@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "platform-langfuse"
+version = "0.1.0"
+description = "Langfuse bootstrap (evaluators, rules, dataset) and dataset experiment runner for the agora chatbot."
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.27,<1",
+    "langfuse>=4,<5",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pyyaml>=6.0,<7",
+    "ruff>=0.4.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["langfuse_setup*"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff.lint.per-file-ignores]
+"langfuse_setup/experiment.py" = ["BLE001"]

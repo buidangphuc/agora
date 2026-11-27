@@ -196,5 +196,6 @@ def test_langfuse_starts_exactly_when_both_keys_are_set(
     keys = {
         "LANGFUSE_PUBLIC_KEY": "pk",
         "LANGFUSE_SECRET_KEY": "sk",  # pragma: allowlist secret
+        "LANGFUSE_USER_ID_HMAC_KEY": "hk",  # pragma: allowlist secret
     }
     assert tracker(**keys).client

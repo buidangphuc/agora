@@ -1,0 +1,71 @@
+langfuse:
+  features:
+    telemetryEnabled: false
+  salt:
+    secretKeyRef: { name: langfuse-vault-app, key: salt }
+  encryptionKey:
+    secretKeyRef: { name: langfuse-vault-app, key: encryption-key }
+  nextauth:
+    url: http://langfuse-web.langfuse.svc:3000
+    secret:
+      secretKeyRef: { name: langfuse-vault-app, key: nextauth-secret }
+  ingress:
+    enabled: false
+  image:
+    pullPolicy: IfNotPresent
+  web:
+    image:
+      repository: langfuse/langfuse
+      tag: 4.88.0
+    service:
+      type: ClusterIP
+      port: 3000
+    pod:
+      additionalEnv:
+        - { name: LANGFUSE_INIT_ORG_ID, value: agora }
+        - { name: LANGFUSE_INIT_ORG_NAME, value: agora }
+        - { name: LANGFUSE_INIT_PROJECT_ID, value: agora }
+        - { name: LANGFUSE_INIT_PROJECT_NAME, value: agora }
+        - name: LANGFUSE_INIT_PROJECT_PUBLIC_KEY
+          valueFrom: { secretKeyRef: { name: langfuse-vault-app, key: project-public-key } }
+        - name: LANGFUSE_INIT_PROJECT_SECRET_KEY
+          valueFrom: { secretKeyRef: { name: langfuse-vault-app, key: project-secret-key } }
+        - name: LANGFUSE_INIT_USER_EMAIL
+          valueFrom: { secretKeyRef: { name: langfuse-vault-app, key: admin-email } }
+        - name: LANGFUSE_INIT_USER_NAME
+          valueFrom: { secretKeyRef: { name: langfuse-vault-app, key: admin-name } }
+        - name: LANGFUSE_INIT_USER_PASSWORD
+          valueFrom: { secretKeyRef: { name: langfuse-vault-app, key: admin-password } }
+  worker:
+    image:
+      repository: langfuse/langfuse-worker
+      tag: 4.88.0
+postgresql:
+  deploy: true
+  auth:
+    existingSecret: langfuse-vault-postgres
+  settings:
+    existingSecret: langfuse-vault-postgres
+  userDatabase:
+    existingSecret: langfuse-vault-postgres
+redis:
+  deploy: true
+  auth:
+    existingSecret: langfuse-vault-redis
+    existingSecretPasswordKey: default
+    usersExistingSecret: langfuse-vault-redis
+clickhouse:
+  deploy: true
+  crdCheck: false
+  auth:
+    existingSecret: langfuse-vault-clickhouse
+    existingSecretKey: password
+s3:
+  deploy: true
+  auth:
+    existingSecret: langfuse-vault-s3
+    rootUserSecretKey: accessKey
+    rootPasswordSecretKey: secretKey
+  allInOne:
+    s3:
+      existingConfigSecret: langfuse-vault-s3

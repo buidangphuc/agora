@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal
@@ -32,6 +34,7 @@ class LangfuseLLMTracker:
     callback_handler_factory: Callable[[], Any] | None = None
     default_tags: tuple[str, ...] = ()
     prompt_cache_ttl_seconds: int = 60
+    user_id_hmac_key: str = ""
 
     def trace_config(self, context: LLMTraceContext | None = None) -> dict[str, Any]:
         context = context or LLMTraceContext()
@@ -104,9 +107,14 @@ class LangfuseLLMTracker:
             metadata["request_id"] = context.request_id
         if context.session_id:
             metadata["langfuse_session_id"] = context.session_id
-        if context.user_id:
-            metadata["langfuse_user_id"] = context.user_id
+        if context.user_id and self.user_id_hmac_key:
+            metadata["langfuse_user_id"] = self._pseudonym(context.user_id)
         return metadata
+
+    def _pseudonym(self, user_id: str) -> str:
+        return hmac.new(
+            self.user_id_hmac_key.encode(), user_id.encode(), hashlib.sha256
+        ).hexdigest()
 
     def _tags(self, context: LLMTraceContext) -> list[str]:
         return [
@@ -155,6 +163,7 @@ def build_langfuse_tracker(
         client=_build_langfuse_client(settings),
         default_tags=tags,
         prompt_cache_ttl_seconds=settings.LANGFUSE_PROMPT_CACHE_TTL_SECONDS,
+        user_id_hmac_key=settings.LANGFUSE_USER_ID_HMAC_KEY,
     )
 
 

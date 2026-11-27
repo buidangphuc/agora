@@ -1,6 +1,6 @@
 """Local smoke that drives a fake LLM call through the Langfuse callback.
 
-Run against the local self-hosted Langfuse stack (`make docker-run-langfuse`)
+Run against the local self-hosted Langfuse stack (compose profile `langfuse`)
 to verify the per-instance tracker wires the LangChain callback, propagates
 session/user/request metadata, and flushes on shutdown. Uses the in-process
 `FakeListChatModel` so no real provider credentials are needed.

@@ -1,0 +1,96 @@
+import httpx
+import pytest
+
+from langfuse_setup import definitions as d
+from langfuse_setup.api import LangfuseApi
+from langfuse_setup.bootstrap import run_bootstrap
+from langfuse_setup.cli import main
+from langfuse_setup.errors import StepError
+from tests.conftest import SECRET, FakeLangfuse
+
+
+def test_first_run_creates_everything(settings):
+    fake = FakeLangfuse()
+    run_bootstrap(fake.api(settings), settings)
+    assert set(fake.connections) == {"llm-fake"}
+    assert fake.connections["llm-fake"]["baseURL"] == "http://llm-fake:8099/v1"
+    assert fake.connections["llm-fake"]["customModels"] == ["judge"]
+    assert sorted(e["name"] for e in fake.evaluators.values()) == sorted(d.EVALUATOR_NAMES)
+    assert len(fake.rules) == 4
+    for rule in fake.rules.values():
+        assert rule["sampling"] == 1.0
+        assert {"type": "boolean", "column": "isRootObservation", "operator": "=", "value": True} in rule[
+            "filter"
+        ]
+        assert rule["filter"][0]["value"] == ["chat"]
+        assert len(rule["evaluatorAssignments"]) == 1
+    assert "chat-mock" in fake.datasets
+    assert len(fake.items) == len(d.load_dataset_items())
+
+
+def test_second_run_makes_no_write_calls(settings):
+    fake = FakeLangfuse()
+    run_bootstrap(fake.api(settings), settings)
+    fake.write_calls.clear()
+    run_bootstrap(fake.api(settings), settings)
+    assert fake.write_calls == []
+
+
+def test_changed_definition_is_updated_not_duplicated(settings):
+    fake = FakeLangfuse()
+    run_bootstrap(fake.api(settings), settings)
+    target = next(e for e in fake.evaluators.values() if e["name"] == "relevance")
+    target["prompt"] = [{"role": "user", "content": "changed"}]
+    fake.write_calls.clear()
+    run_bootstrap(fake.api(settings), settings)
+    assert fake.write_calls == [("PATCH", f"/api/public/v2/evaluators/{target['id']}")]
+    assert len(fake.evaluators) == 4
+
+
+def test_unreachable_fails_without_secrets(monkeypatch, capsys):
+    monkeypatch.setenv("LANGFUSE_BASE_URL", "http://127.0.0.1:1")
+    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-lf-public")
+    monkeypatch.setenv("LANGFUSE_SECRET_KEY", SECRET)
+    code = main(["bootstrap"])
+    out = capsys.readouterr()
+    text = out.out + out.err
+    assert code != 0
+    assert "health-check" in text
+    assert SECRET not in text
+    assert "agora-langfuse-local" not in text
+
+
+def test_unhealthy_names_step(settings):
+    fake = FakeLangfuse(healthy=False)
+    with pytest.raises(StepError) as raised:
+        run_bootstrap(fake.api(settings), settings)
+    assert raised.value.step == "health-check"
+    assert fake.write_calls == []
+
+
+def test_rejected_credentials_name_step_without_secret(settings):
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/public/health":
+            return httpx.Response(200, json={})
+        return httpx.Response(401, json={})
+
+    api = LangfuseApi(
+        settings.base_url, settings.public_key, settings.secret_key, transport=httpx.MockTransport(handler)
+    )
+    with pytest.raises(StepError) as raised:
+        run_bootstrap(api, settings)
+    assert raised.value.step == "auth"
+    assert SECRET not in str(raised.value)
+
+
+def test_paused_evaluator_fails_naming_reason(settings):
+    fake = FakeLangfuse()
+    run_bootstrap(fake.api(settings), settings)
+    target = next(e for e in fake.evaluators.values() if e["name"] == "groundedness")
+    target["status"] = "paused"
+    target["pausedReason"] = "EVAL_MODEL_CONFIG_INVALID"
+    with pytest.raises(StepError) as err:
+        run_bootstrap(fake.api(settings), settings)
+    assert err.value.step == "evaluators"
+    assert "groundedness" in err.value.detail
+    assert "EVAL_MODEL_CONFIG_INVALID" in err.value.detail

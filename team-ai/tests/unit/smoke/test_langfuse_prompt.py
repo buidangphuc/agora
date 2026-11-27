@@ -51,6 +51,7 @@ def prompt_smoke_settings(test_settings: Settings) -> Settings:
             "LANGFUSE_PUBLIC_KEY": "lf_pk_smoke",
             "LANGFUSE_SECRET_KEY": "lf_sk_smoke",  # pragma: allowlist secret
             "LANGFUSE_BASE_URL": "http://localhost:3000",
+            "LANGFUSE_USER_ID_HMAC_KEY": "hk",  # pragma: allowlist secret
         }
     )
 
