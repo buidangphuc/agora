@@ -714,11 +714,24 @@ features:
       exercised: [chat.v1.StreamChat]
     acceptance:
       - "When team-ai runs with Langfuse enabled against the fake provider's ingestion endpoint and a buyer streams a chat message with `X-Request-Id` \"e2e-trace-<random>\""
-      - "Then the fake ingestion endpoint receives a trace containing \"e2e-trace-<random>\" and the buyer's id"
+      - "Then the fake ingestion endpoint receives a trace containing \"e2e-trace-<random>\" and the HMAC of the buyer's id, and does not receive the buyer's raw id"
     tags: [ai, tracing, destructive]
     status: automated
     covered_by: "ai/llm_tracing.feature::A chat trace carries the request id"
     notes: "Scenario: ai/llm_tracing.feature::A chat trace carries the request id. Written ahead of the code (ai-path-resilience); red until the team-ai code track is merged and the llm-fake overlay is up; the integrator flips it to automated."
+
+  - id: ai.llf-langfuse-without-a-pseudonym-key-refuses-to-start
+    title: "Langfuse without a pseudonym key refuses to start"
+    persona: admin
+    priority: P2
+    summary: Unit-verified scenario of change add-langfuse-llm-observability.
+    entry_route: /
+    services: [team-ai]
+    acceptance:
+      - "Langfuse without a pseudonym key refuses to start"
+    tags: [ai, langfuse, unit]
+    status: not-testable
+    notes: "VERIFIED BY `team-ai/tests/unit/modules/test_llm_langfuse.py::test_enabled_without_hmac_key_fails`. Not producible end to end through the gateway (settings load at process start; unit level)."
 
   - id: ai.apr-the-eval-gate-scores-the-deterministic-cases
     title: "The eval gate scores the deterministic cases"
