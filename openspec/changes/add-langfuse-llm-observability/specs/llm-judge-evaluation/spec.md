@@ -41,6 +41,8 @@ WHEN `langfuse-bootstrap` runs against a healthy Langfuse, THE SYSTEM SHALL ensu
   a reason, using that connection;
 - one evaluation rule per evaluator that targets chat generations from team-ai at a 100% sampling rate;
 - the dataset `chat-mock` with the items from `platform-langfuse/datasets/chat-mock.jsonl`.
+- the text prompt `team-ai/chat-system` labelled `production`, with the text of
+  `platform-langfuse/prompts/chat-system.md` (the same text as team-ai's built-in static prompt).
 
 Bootstrap SHALL match existing objects by name and SHALL update an object only when its definition differs. IF an
 evaluator is paused after reconciling (Langfuse pauses an evaluator whose judge model did not answer its save-time test
@@ -65,6 +67,13 @@ print no secret value.
 - **THEN** it SHALL exit non-zero, its output SHALL name the health-check step, and the output SHALL contain neither the
   secret key nor the init password
 - **VERIFIED BY**: `platform-langfuse/tests/test_bootstrap.py::test_unreachable_fails_without_secrets`
+
+#### Scenario: Bootstrap keeps the chat prompt in step
+- **WHEN** the production version of `team-ai/chat-system` differs from `platform-langfuse/prompts/chat-system.md` and
+  bootstrap runs
+- **THEN** bootstrap SHALL create one new version with that text and move the `production` label to it, and a second run
+  SHALL write nothing
+- **VERIFIED BY**: `platform-langfuse/tests/test_bootstrap.py::test_changed_chat_prompt_gets_a_new_production_version`
 
 #### Scenario: A paused evaluator fails bootstrap
 - **WHEN** bootstrap runs and the evaluator `groundedness` is paused with reason `EVAL_MODEL_CONFIG_INVALID`

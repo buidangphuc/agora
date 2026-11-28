@@ -15,8 +15,9 @@ features:
       - "When the infra stack is started with `--profile langfuse` and GET http://localhost:3030/api/public/health is called"
       - "Then the system answers 200 with a body whose `version` equals the pinned Langfuse version"
     tags: [ai, langfuse]
-    status: planned
-    notes: "Scenario id langfuse_up -> ai/llm_judge.feature::Langfuse is healthy on the pinned version. Written ahead of the code (add-langfuse-llm-observability); red until the langfuse stack, bootstrap, llm-fake judge replies and team-ai HMAC land; opt-in lane (-m langfuse), the integrator flips it to automated."
+    status: automated
+    covered_by: "ai/llm_judge.feature::Langfuse is healthy on the pinned version"
+    notes: "add-langfuse-llm-observability: e2e ai/llm_judge.feature::Langfuse is healthy on the pinned version passed on env langfuse (2026-11-28), opt-in lane -m langfuse"
 
   - id: llm-judge.bootstrap-creates-judges
     title: "Bootstrap creates the judges"
@@ -29,8 +30,9 @@ features:
       - "When `langfuse-bootstrap` runs once on a fresh `langfuse` profile"
       - "Then the Langfuse API lists exactly the four evaluators by name, four active evaluation rules, the LLM connection `llm-fake` and the dataset `chat-mock` with as many items as the JSONL file has lines"
     tags: [ai, langfuse, destructive]
-    status: planned
-    notes: "Scenario id bootstrap_creates_judges -> ai/llm_judge.feature::Bootstrap creates the judges. Written ahead of the code (add-langfuse-llm-observability); red until the langfuse stack, bootstrap, llm-fake judge replies and team-ai HMAC land; opt-in lane (-m langfuse), the integrator flips it to automated."
+    status: automated
+    covered_by: "ai/llm_judge.feature::Bootstrap creates the judges"
+    notes: "add-langfuse-llm-observability: e2e ai/llm_judge.feature::Bootstrap creates the judges passed on env langfuse (2026-11-28), opt-in lane -m langfuse"
 
   - id: llm-judge.bootstrap-idempotent
     title: "A second bootstrap changes nothing"
@@ -43,8 +45,9 @@ features:
       - "When `langfuse-bootstrap` runs a second time on the same stack"
       - "Then it exits 0 and the evaluator ids, versions, rule ids and dataset item count equal those after the first run"
     tags: [ai, langfuse, destructive]
-    status: planned
-    notes: "Scenario id bootstrap_idempotent -> ai/llm_judge.feature::A second bootstrap changes nothing. Written ahead of the code (add-langfuse-llm-observability); red until the langfuse stack, bootstrap, llm-fake judge replies and team-ai HMAC land; opt-in lane (-m langfuse), the integrator flips it to automated."
+    status: automated
+    covered_by: "ai/llm_judge.feature::A second bootstrap changes nothing"
+    notes: "add-langfuse-llm-observability: e2e ai/llm_judge.feature::A second bootstrap changes nothing passed on env langfuse (2026-11-28), opt-in lane -m langfuse"
 
   - id: llm-judge.chat-trace-judged
     title: "A chat trace gets four judge scores"
@@ -57,8 +60,9 @@ features:
       - "When a buyer streams a chat message with a random `X-Request-Id` starting \"e2e-judge-\" on the local Langfuse overlay"
       - "Then within 120 s the trace carrying that request id has scores `relevance`, `groundedness`, `safety_scope` and `language_tone`, each a number in [0, 1] with a non-empty comment"
     tags: [ai, langfuse, destructive]
-    status: planned
-    notes: "Scenario id chat_trace_judged -> ai/llm_judge.feature::A chat trace gets four judge scores. Written ahead of the code (add-langfuse-llm-observability); red until the langfuse stack, bootstrap, llm-fake judge replies and team-ai HMAC land; opt-in lane (-m langfuse), the integrator flips it to automated."
+    status: automated
+    covered_by: "ai/llm_judge.feature::A chat trace gets four judge scores"
+    notes: "add-langfuse-llm-observability: e2e ai/llm_judge.feature::A chat trace gets four judge scores passed on env langfuse (2026-11-28), opt-in lane -m langfuse"
 
   - id: llm-judge.judge-score-steered
     title: "The judge score follows the mock directive"
@@ -71,8 +75,9 @@ features:
       - "When a buyer streams a chat message containing `[[fake judge_score=0.2]]`"
       - "Then every judge score on that chat's trace equals 0.2"
     tags: [ai, langfuse, destructive]
-    status: planned
-    notes: "Scenario id judge_score_steered -> ai/llm_judge.feature::The judge score follows the mock directive. Written ahead of the code (add-langfuse-llm-observability); red until the langfuse stack, bootstrap, llm-fake judge replies and team-ai HMAC land; opt-in lane (-m langfuse), the integrator flips it to automated."
+    status: automated
+    covered_by: "ai/llm_judge.feature::The judge score follows the mock directive"
+    notes: "add-langfuse-llm-observability: e2e ai/llm_judge.feature::The judge score follows the mock directive passed on env langfuse (2026-11-28), opt-in lane -m langfuse"
 
   - id: llm-judge.judge-failure-isolated
     title: "A failing judge leaves chat untouched"
@@ -85,8 +90,9 @@ features:
       - "When a control chat is judged normally, then the `llm-fake` mode for model `judge` is set to `500` and a buyer streams a second chat message"
       - "Then the buyer receives a complete reply, and once the control trace has its scores, the second trace has no judge score after 120 s"
     tags: [ai, langfuse, destructive]
-    status: planned
-    notes: "Scenario id judge_failure_isolated -> ai/llm_judge.feature::A failing judge leaves chat untouched. Written ahead of the code (add-langfuse-llm-observability); red until the langfuse stack, bootstrap, llm-fake judge replies and team-ai HMAC land; opt-in lane (-m langfuse), the integrator flips it to automated."
+    status: automated
+    covered_by: "ai/llm_judge.feature::A failing judge leaves chat untouched"
+    notes: "add-langfuse-llm-observability: e2e ai/llm_judge.feature::A failing judge leaves chat untouched passed on env langfuse (2026-11-28), opt-in lane -m langfuse"
 
   - id: llm-judge.traces-need-project-key
     title: "Traces are not readable without a project key"
@@ -99,8 +105,9 @@ features:
       - "When GET http://localhost:3030/api/public/v2/observations is called without credentials, or with the made-up pair `pk-lf-not-a-key` / `sk-lf-not-a-key`"
       - "Then the system answers 401 and returns no trace"
     tags: [ai, langfuse]
-    status: planned
-    notes: "Scenario id traces_need_project_key -> ai/llm_judge.feature::Traces are not readable without a project key. Written ahead of the code (add-langfuse-llm-observability); red until the langfuse stack, bootstrap, llm-fake judge replies and team-ai HMAC land; opt-in lane (-m langfuse), the integrator flips it to automated."
+    status: automated
+    covered_by: "ai/llm_judge.feature::Traces are not readable without a project key"
+    notes: "add-langfuse-llm-observability: e2e ai/llm_judge.feature::Traces are not readable without a project key passed on env langfuse (2026-11-28), opt-in lane -m langfuse"
 
   - id: llm-judge.experiment-run-scored
     title: "An experiment run is recorded and scored"
@@ -113,8 +120,9 @@ features:
       - "When the experiment command runs with a fresh run name on a bootstrapped local stack"
       - "Then Langfuse holds a dataset run of that name with one linked trace per dataset item, and the printed summary reports that item count and four numeric means"
     tags: [ai, langfuse, destructive]
-    status: planned
-    notes: "Scenario id experiment_run_scored -> ai/llm_judge.feature::An experiment run is recorded and scored. Written ahead of the code (add-langfuse-llm-observability); red until the langfuse stack, bootstrap, llm-fake judge replies and team-ai HMAC land; opt-in lane (-m langfuse), the integrator flips it to automated."
+    status: automated
+    covered_by: "ai/llm_judge.feature::An experiment run is recorded and scored"
+    notes: "add-langfuse-llm-observability: e2e ai/llm_judge.feature::An experiment run is recorded and scored passed on env langfuse (2026-11-28), opt-in lane -m langfuse"
 
   - id: llm-judge.profile-off-by-default
     title: "The profile is off by default"
@@ -154,6 +162,19 @@ features:
     tags: [ai, langfuse, unit]
     status: not-testable
     notes: "VERIFIED BY `platform-langfuse/tests/test_bootstrap.py::test_unreachable_fails_without_secrets`. Not producible end to end through the gateway (unit level): bootstrap against a closed port exits non-zero, names the health-check step and prints neither the secret key nor the init password."
+
+  - id: llm-judge.bootstrap-chat-prompt
+    title: "Bootstrap keeps the chat prompt in step"
+    persona: admin
+    priority: P2
+    summary: Unit-verified scenario of change add-langfuse-llm-observability.
+    entry_route: /
+    services: [platform-langfuse]
+    acceptance:
+      - "Bootstrap keeps the chat prompt in step"
+    tags: [ai, langfuse, unit]
+    status: not-testable
+    notes: "VERIFIED BY `platform-langfuse/tests/test_bootstrap.py::test_changed_chat_prompt_gets_a_new_production_version`. Not producible end to end through the gateway (unit level): a drifted production version gets one new version with the file text and the production label, and a second run writes nothing."
 
   - id: llm-judge.mock-default-judge-reply
     title: "Default judge reply"

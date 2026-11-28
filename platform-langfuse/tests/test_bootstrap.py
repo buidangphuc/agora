@@ -26,6 +26,10 @@ def test_first_run_creates_everything(settings):
         assert len(rule["evaluatorAssignments"]) == 1
     assert "chat-mock" in fake.datasets
     assert len(fake.items) == len(d.load_dataset_items())
+    chat_prompt = fake.prompts[d.CHAT_PROMPT_NAME][-1]
+    assert chat_prompt["type"] == "text"
+    assert chat_prompt["labels"] == ["production"]
+    assert chat_prompt["prompt"] == d.load_chat_prompt()
 
 
 def test_second_run_makes_no_write_calls(settings):
@@ -94,3 +98,28 @@ def test_paused_evaluator_fails_naming_reason(settings):
     assert err.value.step == "evaluators"
     assert "groundedness" in err.value.detail
     assert "EVAL_MODEL_CONFIG_INVALID" in err.value.detail
+
+
+def test_changed_chat_prompt_gets_a_new_production_version(settings):
+    fake = FakeLangfuse()
+    run_bootstrap(fake.api(settings), settings)
+    fake.prompts[d.CHAT_PROMPT_NAME][-1]["prompt"] = "edited in the UI"
+    fake.write_calls.clear()
+    run_bootstrap(fake.api(settings), settings)
+    assert fake.write_calls == [("POST", "/api/public/v2/prompts")]
+    versions = fake.prompts[d.CHAT_PROMPT_NAME]
+    assert [v["labels"] for v in versions] == [[], ["production"]]
+    assert versions[-1]["prompt"] == d.load_chat_prompt()
+
+
+def test_chat_prompt_matches_team_ai_static_prompt():
+    import ast
+
+    source = (d.ROOT.parent / "team-ai" / "app" / "modules" / "ai" / "llm" / "prompt.py").read_text()
+    tree = ast.parse(source)
+    static = next(
+        node.value
+        for node in ast.walk(tree)
+        if isinstance(node, ast.AnnAssign) and getattr(node.target, "id", None) == "STATIC_SYSTEM_PROMPT"
+    )
+    assert d.load_chat_prompt() == ast.literal_eval(static)

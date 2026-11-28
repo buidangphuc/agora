@@ -31,6 +31,7 @@ class FakeLangfuse:
         self.datasets = {}
         self.items = {}
         self.experiments = []
+        self.prompts = {}
         self.observations = []
         self.scores = []
         self.write_calls = []
@@ -104,7 +105,23 @@ class FakeLangfuse:
                 self.items[body["id"]] = body
                 return httpx.Response(200, json=body)
             return httpx.Response(200, json={"data": list(self.items.values()), "meta": {"totalPages": 1}})
+        if path == "/api/public/v2/prompts" and method == "POST":
+            versions = self.prompts.setdefault(body["name"], [])
+            for old in versions:
+                old["labels"] = [x for x in old["labels"] if x not in body.get("labels", [])]
+            created = {**body, "version": len(versions) + 1}
+            versions.append(created)
+            return httpx.Response(201, json=created)
+        m = re.fullmatch(r"/api/public/v2/prompts/(.+)", path)
+        if m and method == "GET":
+            label = request.url.params.get("label")
+            match = [v for v in self.prompts.get(m.group(1), []) if label in v["labels"]]
+            if not match:
+                return httpx.Response(404, json={"message": "Prompt not found"})
+            return httpx.Response(200, json=match[-1])
         if path == "/api/public/experiments":
+            if not request.url.params.get("fromStartTime"):
+                return httpx.Response(400, json={"message": "fromStartTime is required"})
             name = request.url.params.get("name")
             data = [e for e in self.experiments if e["name"] == name]
             return httpx.Response(200, json={"data": data, "meta": {}})

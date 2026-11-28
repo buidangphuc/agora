@@ -733,6 +733,32 @@ features:
     status: not-testable
     notes: "VERIFIED BY `team-ai/tests/unit/modules/test_llm_langfuse.py::test_enabled_without_hmac_key_fails`. Not producible end to end through the gateway (settings load at process start; unit level)."
 
+  - id: ai.llf-chat-tags-reach-the-langfuse-trace
+    title: "Chat tags reach the Langfuse trace"
+    persona: admin
+    priority: P2
+    summary: Unit-verified scenario of change add-langfuse-llm-observability.
+    entry_route: /
+    services: [team-ai]
+    acceptance:
+      - "Chat tags reach the Langfuse trace"
+    tags: [ai, langfuse, unit]
+    status: not-testable
+    notes: "VERIFIED BY `team-ai/tests/unit/modules/test_llm_langfuse.py::test_trace_tags_also_travel_as_langfuse_tags_metadata`. The trace config shape is unit level; end to end it is exercised by ai/llm_judge.feature::A chat trace gets four judge scores, whose rules match the chat tag."
+
+  - id: ai.llf-the-langfuse-prompt-fetch-does-not-retry
+    title: "The Langfuse prompt fetch does not retry"
+    persona: admin
+    priority: P2
+    summary: Unit-verified scenario of change add-langfuse-llm-observability.
+    entry_route: /
+    services: [team-ai]
+    acceptance:
+      - "The Langfuse prompt fetch does not retry"
+    tags: [ai, langfuse, unit]
+    status: not-testable
+    notes: "VERIFIED BY `team-ai/tests/unit/modules/test_llm_prompt.py::test_prompt_fetch_does_not_retry_and_carries_the_fallback`. Not producible end to end through the gateway (SDK call arguments); the latency effect is recorded in platform-langfuse/README.md."
+
   - id: ai.apr-the-eval-gate-scores-the-deterministic-cases
     title: "The eval gate scores the deterministic cases"
     persona: admin

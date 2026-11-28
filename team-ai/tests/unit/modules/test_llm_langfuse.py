@@ -256,3 +256,18 @@ def test_enabled_without_hmac_key_fails():
             LANGFUSE_PUBLIC_KEY="pk",
             LANGFUSE_SECRET_KEY="sk",  # pragma: allowlist secret
         )
+
+
+def test_trace_tags_also_travel_as_langfuse_tags_metadata():
+    tracker = LangfuseLLMTracker(
+        instance_id="grpc-chat",
+        service_name="team-ai.chat",
+        client=_fake(FakeLangfuseClient()),
+        callback_handler_factory=object,
+        default_tags=("grpc",),
+    )
+
+    config = tracker.trace_config(LLMTraceContext(tags=("chat",)))
+
+    assert config["metadata"]["langfuse_tags"] == config["tags"]
+    assert "chat" in config["metadata"]["langfuse_tags"]

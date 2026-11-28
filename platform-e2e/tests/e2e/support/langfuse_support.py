@@ -67,8 +67,9 @@ def paged(path: str, **params) -> list[dict]:
     items: list[dict] = []
     query: dict = {"limit": 100, **params}
     page = 1
+    cursor_paged = "/v2/" in path or "/v3/" in path
     while True:
-        if "cursor" not in query:
+        if not cursor_paged and "cursor" not in query:
             query["page"] = page
         body = get_json(path, **query)
         data = body.get("data", []) if isinstance(body, dict) else body
@@ -78,7 +79,7 @@ def paged(path: str, **params) -> list[dict]:
             query.pop("page", None)
             query["cursor"] = meta["cursor"]
             continue
-        if "cursor" in query or page >= meta.get("totalPages", 1) or not data:
+        if cursor_paged or "cursor" in query or page >= meta.get("totalPages", 1) or not data:
             return items
         page += 1
 
@@ -246,5 +247,7 @@ def summary_json(stdout: str) -> dict:
 
 
 def experiment_runs(run_name: str) -> list[dict]:
-    body = get_json("/api/public/experiments", name=run_name, limit=10)
+    body = get_json(
+        "/api/public/experiments", name=run_name, limit=10, fromStartTime="1970-01-01T00:00:00Z"
+    )
     return list(body.get("data", []) if isinstance(body, dict) else body)
