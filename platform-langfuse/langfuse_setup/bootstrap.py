@@ -1,5 +1,6 @@
 import sys
 from pathlib import Path
+from urllib.parse import quote
 
 from langfuse_setup import definitions as d
 from langfuse_setup.api import LangfuseApi
@@ -90,6 +91,29 @@ def _ensure_dataset(api: LangfuseApi, root: Path) -> None:
         _log("updated" if existing else "created", "dataset-item", item["id"])
 
 
+def _ensure_chat_prompt(api: LangfuseApi, root: Path) -> None:
+    step = "prompt"
+    name = d.CHAT_PROMPT_NAME
+    text = d.load_chat_prompt(root)
+    current = api.request(
+        step,
+        "GET",
+        f"/api/public/v2/prompts/{quote(name, safe='')}",
+        params={"label": d.CHAT_PROMPT_LABEL},
+        ok_404=True,
+    )
+    if current and current.get("type") == "text" and current.get("prompt") == text:
+        _log("unchanged", "prompt", name)
+        return
+    api.request(
+        step,
+        "POST",
+        "/api/public/v2/prompts",
+        json={"name": name, "type": "text", "prompt": text, "labels": [d.CHAT_PROMPT_LABEL]},
+    )
+    _log("updated" if current else "created", "prompt", name)
+
+
 def _require_active_evaluators(api: LangfuseApi) -> None:
     step = "evaluators"
     paused = [
@@ -115,6 +139,7 @@ def run_bootstrap(api: LangfuseApi, settings: Settings, root: Path = ROOT) -> No
     _require_active_evaluators(api)
     _ensure_rules(api, ids)
     _ensure_dataset(api, root)
+    _ensure_chat_prompt(api, root)
     _log("done", "bootstrap", "agora")
 
 

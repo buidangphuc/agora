@@ -6,6 +6,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY langfuse_setup ./langfuse_setup
 COPY evaluators ./evaluators
 COPY datasets ./datasets
+COPY prompts ./prompts
 RUN adduser -S -D -H -u 1001 app
 USER 1001
 

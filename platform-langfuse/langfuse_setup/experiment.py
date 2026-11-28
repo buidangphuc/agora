@@ -20,6 +20,7 @@ CHAT_STREAM = "/platform.chat.v1.ChatService/StreamChat"
 TEST_PASSWORD = "Sup3r-secret-pass!"
 SCORE_WAIT_SECONDS = 300
 POLL_SECONDS = 5.0
+EPOCH = "1970-01-01T00:00:00Z"
 
 
 def request_id(run_name: str, item_id: str) -> str:
@@ -28,7 +29,9 @@ def request_id(run_name: str, item_id: str) -> str:
 
 def run_exists(api: LangfuseApi, run_name: str) -> bool:
     step = "run-check"
-    experiments = api.request(step, "GET", "/api/public/experiments", params={"name": run_name, "limit": 1})
+    experiments = api.request(
+        step, "GET", "/api/public/experiments", params={"name": run_name, "limit": 1, "fromStartTime": EPOCH}
+    )
     return bool((experiments or {}).get("data"))
 
 

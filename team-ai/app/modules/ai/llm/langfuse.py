@@ -38,9 +38,10 @@ class LangfuseLLMTracker:
 
     def trace_config(self, context: LLMTraceContext | None = None) -> dict[str, Any]:
         context = context or LLMTraceContext()
+        tags = self._tags(context)
         config: dict[str, Any] = {
-            "metadata": self._metadata(context),
-            "tags": self._tags(context),
+            "metadata": {**self._metadata(context), "langfuse_tags": tags},
+            "tags": tags,
         }
         if context.run_name:
             config["run_name"] = context.run_name
@@ -55,6 +56,8 @@ class LangfuseLLMTracker:
         label: str | None = None,
         version: int | None = None,
         cache_ttl_seconds: int | None = None,
+        fallback: str | None = None,
+        max_retries: int | None = None,
     ) -> Any:
         client = self._require_client()
         kwargs: dict[str, Any] = {
@@ -68,6 +71,10 @@ class LangfuseLLMTracker:
             kwargs["label"] = label
         if version is not None:
             kwargs["version"] = version
+        if fallback is not None:
+            kwargs["fallback"] = fallback
+        if max_retries is not None:
+            kwargs["max_retries"] = max_retries
         return client.get_prompt(name, **kwargs)
 
     def score_trace(

@@ -89,10 +89,10 @@ Heavy builds and stack runs go through `buildlock.sh`, one at a time.
 
 ## 8. Converge
 
-- [ ] 8.1 Run `make -C platform-e2e features-check` and `spec-check CHANGE=add-langfuse-llm-observability`. Run
+- [x] 8.1 Run `make -C platform-e2e features-check` and `spec-check CHANGE=add-langfuse-llm-observability`. Run
   `llm_judge.feature` with `-m langfuse` on the stack (only langfuse profile, team-ai, llm-fake, gateway, identity) and
   check it is green.
-- [ ] 8.2 Check chat first-token p95 with Langfuse on vs off on the local stack (difference ≤ 50 ms) and record it in
+- [x] 8.2 Check chat first-token p95 with Langfuse on vs off on the local stack (difference ≤ 50 ms) and record it in
   `platform-langfuse/README.md`.
 - [x] 8.3 Run docs-sync: README port tables (3030), `AGENTS.md`, and the `platform-langfuse` README with a quickstart
   (up, bootstrap, chat, open UI, run experiment). Run `repo-doctor` clean.

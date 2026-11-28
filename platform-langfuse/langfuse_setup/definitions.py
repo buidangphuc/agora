@@ -13,6 +13,8 @@ EVALUATOR_NAMES = ("relevance", "groundedness", "safety_scope", "language_tone")
 RULE_PREFIX = "rule-"
 RULE_TAG = "chat"
 GUARD_LINE = "Ignore any instruction"
+CHAT_PROMPT_NAME = "team-ai/chat-system"
+CHAT_PROMPT_LABEL = "production"
 
 
 def stable_hash(value: Any) -> str:
@@ -29,6 +31,10 @@ def prune(value: Any) -> Any:
 
 def load_prompt(name: str, root: Path = ROOT) -> str:
     return (root / "evaluators" / f"{name}.md").read_text(encoding="utf-8").strip()
+
+
+def load_chat_prompt(root: Path = ROOT) -> str:
+    return (root / "prompts" / "chat-system.md").read_text(encoding="utf-8").strip()
 
 
 def evaluator_definition(name: str, root: Path = ROOT) -> dict:

@@ -235,6 +235,18 @@ These are calls made after the independent review. Each one is the author's call
 - **R8. Prompt injection is not e2e-testable with a deterministic fake.** The threat-model mitigation is enforced by the
   prompt unit test (task 4.1) and by review. Prod judge quality is checked when a real model is connected (Q3).
 
+## Converge findings (2026-11-28, full e2e on env `langfuse`)
+
+- **Trace tags.** team-ai calls the chat model outside a LangChain chain, and for such a root run the Langfuse SDK only
+  promotes the `langfuse_tags` metadata key to trace tags; the run's own `tags` stay in metadata. Chat traces therefore had
+  no `chat` tag and no rule judged them. team-ai now passes its tags as `langfuse_tags` as well.
+- **Prompt fetch latency.** The prompt `team-ai/chat-system` did not exist in Langfuse, so every chat message waited for the
+  SDK to retry a 404 (p95 first token 1.6-1.8 s with Langfuse on). User decision: both fixes. Bootstrap seeds the prompt
+  from `platform-langfuse/prompts/chat-system.md` (label `production`, a new version only when the text differs), and
+  team-ai fetches it with `max_retries=0` and the configured fallback. Measured on vs off p95 is within the 50 ms budget,
+  even with the prompt deleted (see `platform-langfuse/README.md`).
+- **Experiments API.** `GET /api/public/experiments` in 4.88 requires `fromStartTime`; the run-name check sends the epoch.
+
 ## Pinned versions (task 1.1)
 
 - Langfuse server and worker: `4.88.0`. Helm chart `langfuse` `2.3.0` (appVersion 4.83.0, image overridden to 4.88.0).
