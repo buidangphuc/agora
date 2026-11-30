@@ -67,6 +67,7 @@ async def test_lifespan_flushes_langfuse_client_when_enabled(
     keys = {
         "LANGFUSE_PUBLIC_KEY": "pk",
         "LANGFUSE_SECRET_KEY": "sk",  # pragma: allowlist secret
+        "LANGFUSE_USER_ID_HMAC_KEY": "hk",  # pragma: allowlist secret
     }
     settings = test_settings.model_copy(update=keys)
 
@@ -102,6 +103,7 @@ async def test_lifespan_skips_flush_when_init_resources_is_false(
     keys = {
         "LANGFUSE_PUBLIC_KEY": "pk",
         "LANGFUSE_SECRET_KEY": "sk",  # pragma: allowlist secret
+        "LANGFUSE_USER_ID_HMAC_KEY": "hk",  # pragma: allowlist secret
     }
     settings = test_settings.model_copy(update=keys)
 
@@ -155,6 +157,7 @@ async def test_lifespan_flush_tolerates_missing_langfuse_package(
     keys = {
         "LANGFUSE_PUBLIC_KEY": "pk",
         "LANGFUSE_SECRET_KEY": "sk",  # pragma: allowlist secret
+        "LANGFUSE_USER_ID_HMAC_KEY": "hk",  # pragma: allowlist secret
     }
     settings = test_settings.model_copy(update=keys)
 

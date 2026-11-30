@@ -67,10 +67,17 @@ class AISettingsMixin(BaseModel):
     LANGFUSE_SECRET_KEY: str = ""
     LANGFUSE_BASE_URL: str = "https://cloud.langfuse.com"
     LANGFUSE_PROMPT_CACHE_TTL_SECONDS: int = Field(default=60, ge=0)
+    LANGFUSE_USER_ID_HMAC_KEY: str = ""
 
     @property
     def langfuse_enabled(self) -> bool:
         return bool(self.LANGFUSE_PUBLIC_KEY and self.LANGFUSE_SECRET_KEY)
+
+    @model_validator(mode="after")
+    def _langfuse_needs_user_id_hmac_key(self) -> AISettingsMixin:
+        if self.langfuse_enabled and not self.LANGFUSE_USER_ID_HMAC_KEY:
+            raise ValueError("Langfuse requires LANGFUSE_USER_ID_HMAC_KEY")
+        return self
 
     # RAG: on, it uses the Qdrant store and the model_server embeddings, and the
     # listing indexer feeds it from Kafka.

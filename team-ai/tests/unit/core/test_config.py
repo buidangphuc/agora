@@ -20,6 +20,7 @@ def test_settings_defaults_are_local_safe():
     assert settings.LANGFUSE_SECRET_KEY == ""
     assert settings.LANGFUSE_BASE_URL == "https://cloud.langfuse.com"
     assert settings.LANGFUSE_PROMPT_CACHE_TTL_SECONDS == 60
+    assert settings.LANGFUSE_USER_ID_HMAC_KEY == ""
     assert settings.QUOTA_REDIS_PREFIX == "quota"
     assert settings.CHAT_FALLBACK_MODELS == ""
     assert settings.JUDGE_CHAT_MODEL == ""
@@ -219,7 +220,8 @@ def test_env_example_includes_app_settings_defaults():
 
     assert "LANGFUSE_PUBLIC_KEY=\n" in env_example
     assert "LANGFUSE_SECRET_KEY=\n" in env_example
-    assert "LANGFUSE_BASE_URL=http://localhost:3000" in env_example
+    assert "LANGFUSE_BASE_URL=http://localhost:3030" in env_example
+    assert "LANGFUSE_USER_ID_HMAC_KEY=\n" in env_example
     assert "AUTH_API_KEYS=local-user:admin:" in env_example
     assert "AUTH_BEARER_TOKEN" not in env_example
     assert "CHAT_MODEL=" in env_example
@@ -229,19 +231,6 @@ def test_env_example_includes_app_settings_defaults():
     assert "REDIS_HOST=redis" in env_example
     assert "CHAT_FALLBACK_MODELS=" in env_example
     assert "JUDGE_CHAT_MODEL=" in env_example
-
-
-def test_env_langfuse_example_carries_compose_only_overrides():
-    langfuse_example = Path("ops/compose/langfuse.env.example").read_text(
-        encoding="utf-8"
-    )
-    project_id_line = (
-        "LANGFUSE_INIT_PROJECT_ID=local-ai-platform"  # pragma: allowlist secret
-    )
-
-    assert "LANGFUSE_DOCKER_BASE_URL=http://langfuse-web:3000" in langfuse_example
-    assert project_id_line in langfuse_example
-    assert "LANGFUSE_NEXTAUTH_URL=http://localhost:3000" in langfuse_example
 
 
 def test_streaming_deadlines_have_safe_defaults_and_bounds():

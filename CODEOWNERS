@@ -21,6 +21,7 @@
 /platform-featurestore/            @agora/platform-featurestore
 /platform-forecast/                @agora/platform-forecast
 /platform-gitops/                  @agora/platform-gitops
+/platform-langfuse/               @agora/platform-langfuse
 /platform-modelserve/              @agora/platform-modelserve
 /platform-recsys/                  @agora/platform-recsys
 /team-ai/                          @agora/team-ai

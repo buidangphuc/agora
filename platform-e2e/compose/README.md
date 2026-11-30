@@ -19,7 +19,8 @@ the overlays you need to its `-f` list.
 | `modelserve.override.yaml` | `modelserve/*.feature`, `search/hybrid_*.feature` | `tei-fake` and `modelserve-router` now live in the base compose (team-ai's RAG default needs them); this overlay publishes their host ports, names the images `agora-*`, sets `MAX_QUEUE_DEPTH=10` and points team-search and its indexer at the router (`MODEL_SERVER_URL`, `ENABLE_RERANKER=true`) |
 | `llm-fake-breaker.override.yaml` | `ai/llm_breaker.feature` | `LLM_BREAKER_FAILURE_THRESHOLD=2` on team-ai, layered on `llm-fake`; applied by the scenario itself, restored in teardown |
 | `rag-off.override.yaml` | `ai/assistant_grounding.feature` (no-RAG scenario, `@destructive`) | team-ai with `RAG_ENABLED=false` and the listing indexer off; applied by the scenario itself, never part of the standing stack |
-| `llm-fake-langfuse.override.yaml` | `ai/llm_tracing.feature` only | turns Langfuse on in team-ai, pointed at the fake's ingestion endpoint |
+| `llm-fake-langfuse.override.yaml` | `ai/llm_tracing.feature` only | turns Langfuse on in team-ai, pointed at the fake's ingestion endpoint, with the pseudonym key `LANGFUSE_USER_ID_HMAC_KEY=agora-local-langfuse-hmac` |
+| `langfuse-local.override.yaml` | `ai/llm_judge.feature` (`@langfuse @destructive`), manual trials | team-ai `LANGFUSE_*` pointed at the real local Langfuse `http://langfuse-web:3000` with the dev keys `pk-lf-agora-local` / `sk-lf-agora-local` and `LANGFUSE_USER_ID_HMAC_KEY=agora-local-langfuse-hmac`; layered on `llm-fake.override.yaml`, needs the `langfuse` profile |
 | `recs-retrieve-budget.override.yaml` | every recommendation feature that calls `Recommend` (the recommendations row below) | team-ai `RECS_RETRIEVE_TIMEOUT_MS=200` instead of the 15 ms product default, which a local Docker stack exceeds; local main / e2e only |
 
 ## `llm-fake.override.yaml` (change ai-path-resilience)
@@ -55,6 +56,21 @@ the container named by `AI_CONTAINER` (default `agora-team-ai-svc`).
 Only the trace scenario needs it, and it applies it itself: `llm-fake-langfuse.override.yaml` is
 passed as an extra `-f` to `up -d --no-deps team-ai`, and teardown recreates team-ai without it.
 It is never part of the standing stack, which is why the scenario is `@destructive`.
+
+### Langfuse local variant (change add-langfuse-llm-observability)
+
+`langfuse-local.override.yaml` points team-ai at the real self-hosted Langfuse (`http://langfuse-web:3000`, host
+`http://localhost:3030`) instead of the fake's ingestion endpoint. `ai/llm_judge.feature` applies it itself
+(`up -d --no-deps team-ai` with the extra `-f`, `--profile langfuse` for the stack) and teardown recreates team-ai
+without it. It is not part of the standing suite (machine budget); run it with `-m langfuse`:
+
+    DC=~/Library/Caches/ai-first-runs/agora-stack/dc-agora-ov.sh
+    $DC --profile langfuse up -d langfuse-web langfuse-worker
+    platform-e2e/.venv/bin/pytest -m langfuse platform-e2e/tests/e2e/step_definitions/test_llm_judge.py
+
+The steps read Langfuse at `LANGFUSE_URL` (default `http://localhost:3030`) with the dev key pair and run
+`langfuse-bootstrap` and the experiment through `$DC --profile langfuse run --rm`.
+`LANGFUSE_EXPERIMENT_GATEWAY_URL` (default `http://team-gateway:8080`) is the gateway as seen from inside the compose network.
 
 ### Unit tests for the fake
 

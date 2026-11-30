@@ -12,4 +12,5 @@ services:
     environment:
       LANGFUSE_PUBLIC_KEY: pk-lf-e2e-dummy
       LANGFUSE_SECRET_KEY: sk-lf-e2e-dummy
+      LANGFUSE_USER_ID_HMAC_KEY: agora-local-langfuse-hmac
       LANGFUSE_BASE_URL: http://llm-fake:8099

@@ -1,0 +1,19 @@
+# team-ai against the real local Langfuse (change add-langfuse-llm-observability, design D10),
+# for ai/llm_judge.feature and manual trials.
+#
+# Layered on llm-fake.override.yaml (the wrapper already carries it), plus the `langfuse` compose
+# profile for langfuse-web, langfuse-worker and their stores. Not part of the standing stack: the
+# scenario applies it with
+#   <DC_WRAPPER> -f <this file> up -d --no-deps team-ai
+# and restores the standing configuration in teardown with
+#   <DC_WRAPPER> up -d --no-deps team-ai
+# The keys are the headless-init dev constants of the local compose Langfuse; the pseudonym key is
+# the one the tracing scenario recomputes the buyer's HMAC with. Compare llm-fake-langfuse.override.yaml,
+# which points the same settings at the fake's own ingestion endpoint instead.
+services:
+  team-ai:
+    environment:
+      LANGFUSE_PUBLIC_KEY: pk-lf-agora-local
+      LANGFUSE_SECRET_KEY: sk-lf-agora-local
+      LANGFUSE_BASE_URL: http://langfuse-web:3000
+      LANGFUSE_USER_ID_HMAC_KEY: agora-local-langfuse-hmac

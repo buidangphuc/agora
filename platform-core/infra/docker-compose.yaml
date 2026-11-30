@@ -5,6 +5,48 @@
 # the MLflow model registry (MLflow owns its own schema/migrations).
 name: platform-core
 
+x-langfuse-env: &langfuse-env
+  HOSTNAME: 0.0.0.0
+  LANGFUSE_LLM_CONNECTION_WHITELISTED_HOST: llm-fake
+  DATABASE_URL: postgresql://langfuse:langfuse@postgres-langfuse:5432/langfuse
+  CLICKHOUSE_URL: http://clickhouse:8123
+  CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
+  CLICKHOUSE_USER: clickhouse
+  CLICKHOUSE_PASSWORD: clickhouse
+  CLICKHOUSE_CLUSTER_ENABLED: "false"
+  REDIS_HOST: redis-langfuse
+  REDIS_PORT: "6379"
+  REDIS_AUTH: langfuse-redis-local
+  NEXTAUTH_URL: http://localhost:3030
+  NEXTAUTH_SECRET: agora-langfuse-local-nextauth-secret
+  SALT: agora-langfuse-local-salt
+  ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
+  TELEMETRY_ENABLED: "false"
+  LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse-events
+  LANGFUSE_S3_EVENT_UPLOAD_REGION: us-east-1
+  LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://minio:9000
+  LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: minioadmin
+  LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: minioadmin
+  LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse-events
+  LANGFUSE_S3_MEDIA_UPLOAD_REGION: us-east-1
+  LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://minio:9000
+  LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: minioadmin
+  LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: minioadmin
+  LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
+
+x-langfuse-depends: &langfuse-depends
+  postgres-langfuse:
+    condition: service_healthy
+  clickhouse:
+    condition: service_healthy
+  redis-langfuse:
+    condition: service_healthy
+  minio:
+    condition: service_healthy
+  minio-init:
+    condition: service_completed_successfully
+
 services:
   # ── SHARED INFRA — every service may connect ──────────────────────────
   redis:
@@ -119,6 +161,86 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+
+  postgres-langfuse:
+    profiles: ["langfuse"]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: langfuse
+      POSTGRES_PASSWORD: langfuse
+      POSTGRES_DB: langfuse
+    volumes:
+      - pg_langfuse_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U langfuse -d langfuse"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  clickhouse:
+    profiles: ["langfuse"]
+    image: clickhouse/clickhouse-server:26.10.15-alpine
+    user: "101:101"
+    environment:
+      CLICKHOUSE_DB: default
+      CLICKHOUSE_USER: clickhouse
+      CLICKHOUSE_PASSWORD: clickhouse
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - clickhouse_logs:/var/log/clickhouse-server
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8123/ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis-langfuse:
+    profiles: ["langfuse"]
+    image: redis:7.4.11-alpine
+    command: ["redis-server", "--requirepass", "langfuse-redis-local", "--maxmemory-policy", "noeviction"]
+    environment:
+      REDISCLI_AUTH: langfuse-redis-local
+    volumes:
+      - redis_langfuse_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  langfuse-worker:
+    profiles: ["langfuse"]
+    image: langfuse/langfuse-worker:4.88.0
+    environment: *langfuse-env
+    depends_on: *langfuse-depends
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3030/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  langfuse-web:
+    profiles: ["langfuse"]
+    image: langfuse/langfuse:4.88.0
+    ports:
+      - "127.0.0.1:3030:3000"
+    environment:
+      <<: *langfuse-env
+      LANGFUSE_INIT_ORG_ID: agora
+      LANGFUSE_INIT_ORG_NAME: agora
+      LANGFUSE_INIT_PROJECT_ID: agora
+      LANGFUSE_INIT_PROJECT_NAME: agora
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: pk-lf-agora-local
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: sk-lf-agora-local
+      LANGFUSE_INIT_USER_EMAIL: admin@agora.local
+      LANGFUSE_INIT_USER_NAME: admin
+      LANGFUSE_INIT_USER_PASSWORD: agora-langfuse-local
+    depends_on: *langfuse-depends
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/api/public/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
 
   # ── ASYNC BROKERS — two, by role (see docs/ADR/0002) ──────────────────
   # Kafka (Redpanda locally) = event streaming between services; RabbitMQ =
@@ -289,6 +411,7 @@ services:
       mc mb --ignore-existing local/listing-images;
       mc anonymous set download local/listing-images;
       mc mb --ignore-existing local/mlflow-artifacts;
+      mc mb --ignore-existing local/langfuse-events;
       exit 0
       "
 
@@ -296,6 +419,10 @@ volumes:
   redis_data:
   pg_data:
   pg_mlflow_data:
+  pg_langfuse_data:
+  clickhouse_data:
+  clickhouse_logs:
+  redis_langfuse_data:
   qdrant_data:
   flipt_data:
   redpanda_data:

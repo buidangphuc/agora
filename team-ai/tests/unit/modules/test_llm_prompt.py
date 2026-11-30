@@ -77,3 +77,19 @@ def test_static_prompt_is_team_ais_text_verbatim():
         "You are the shopping assistant of an online marketplace."
     )
     assert STATIC_SYSTEM_PROMPT.endswith("never try to guess it.")
+
+
+async def test_prompt_fetch_does_not_retry_and_carries_the_fallback():
+    seen: list[dict[str, Any]] = []
+
+    class _Recording(_Client):
+        def get_prompt(self, name: str, **kwargs: Any) -> Any:
+            seen.append(kwargs)
+            return super().get_prompt(name, **kwargs)
+
+    client = _Recording(prompt=_Prompt("Be brief."))
+
+    await PromptProvider(_tracker(client), fallback="Fallback.").system_prompt()
+
+    assert seen[0]["max_retries"] == 0
+    assert seen[0]["fallback"] == "Fallback."
