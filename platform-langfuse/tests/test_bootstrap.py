@@ -184,7 +184,9 @@ def test_numeric_evaluators_migrated_in_place_then_idempotent(settings):
     for name, rule_id in rule_ids.items():
         rule = fake.rules[rule_id]
         assert rule["filter"][0]["value"] == ["chat", "assistant"]
-        assert {"type": "boolean", "column": "isRootObservation", "operator": "=", "value": True} in rule["filter"]
+        assert {"type": "boolean", "column": "isRootObservation", "operator": "=", "value": True} in rule[
+            "filter"
+        ]
         assert rule["evaluatorAssignments"] == [{"evaluatorId": ids[name]}]
     after_first = _snapshot(fake)
     fake.write_calls.clear()
@@ -233,7 +235,7 @@ class RejectingTypeChangeFake(FakeLangfuse):
 
 def test_numeric_migration_when_patch_rejects_type_change_creates_new_version_never_deletes(settings):
     fake = RejectingTypeChangeFake()
-    ids, rule_ids = _seed_numeric(fake)
+    _ids, rule_ids = _seed_numeric(fake)
     run_bootstrap(fake.api(settings), settings)
     assert not [c for c in fake.write_calls if c[0] == "DELETE"]
     assert sorted(e["name"] for e in fake.evaluators.values()) == sorted(d.EVALUATOR_NAMES)
