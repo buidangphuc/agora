@@ -7,7 +7,7 @@ e2e: per-slice step checks collection/red only; real e2e runs once per wave on t
 
 | wave | slices | base | status |
 |---|---|---|---|
-| W0 | eval-contract | feat/llm-eval-platform | pending |
+| W0 | eval-contract | feat/llm-eval-platform @ 4e7e7765a | merged (feature-reviewer pass; pre-existing reds: Q6Gate x2 w/o local main, TrustLegal payout pin, pah/gaps/checkout copy scripts) |
 | W1 | eval-binary-judges, eval-labeler-role, eval-labeling-service | after W0 merge | pending |
 | W2 | eval-inline-guard, eval-gateway-routes | after W1 merge | pending |
 | W3 | eval-dashboards, eval-admin-labeling-ui, eval-buyer-feedback | after W2 merge | pending |

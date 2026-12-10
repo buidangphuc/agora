@@ -16,7 +16,13 @@ Implement OpenSpec change `eval-contract` test-first per its tasks.md (scenario 
 - platform-core/packages/proto/platform/identity/v1/identity_contract_test.go
 - platform-core/packages/proto/platform/audit/v1/audit.proto
 - platform-core/packages/proto/platform/audit/v1/auditquery_roundtrip_test.go
+- platform-core/packages/proto/*_test.go
+- platform-core/packages/proto/platform/identity/v1/*_test.go
+- platform-core/packages/proto/platform/audit/v1/*_test.go
 - platform-core/FEATURES.yaml
+- platform-core/README.md
+- team-identity/README.md
+- team-identity/proto/README.md
 - team-*/proto/platform/identity/v1/identity.proto
 - team-*/proto/platform/audit/v1/audit.proto
 - fe-platform/packages/api-client/src/generated/platform/identity/v1/*
