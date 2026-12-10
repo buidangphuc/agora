@@ -20,10 +20,11 @@ var (
 
 // User is the persistence-layer account.
 type User struct {
-	ID           string
-	Username     string
-	PasswordHash string
-	Roles        []string
+	ID                 string
+	Username           string
+	PasswordHash       string
+	Roles              []string
+	MustChangePassword bool
 
 	// Enforcement state. Zero times map to NULL.
 	Status          string
