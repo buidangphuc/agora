@@ -128,7 +128,7 @@ func TestOldestBatchDrainsFirst_EB25(t *testing.T) {
 	}
 }
 
-func TestEmptyUserIDNotFound(t *testing.T) {
+func TestEmptyUserIDNotFound_EB26(t *testing.T) {
 	admin, svc, pool, _ := lenv(t, syntheticGrid([]string{"price"}, 8)...)
 	create(t, admin, req(8, evalv1.Audience_AUDIENCE_SYNTHETIC, "price"))
 	ctx := auth.WithPrincipal(context.Background(), auth.Principal{ID: "", Type: auth.TypeUser, Scopes: []string{"eval.label"}})

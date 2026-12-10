@@ -38,7 +38,7 @@ func TestSubmitCountsLabel_EB12(t *testing.T) {
 	}
 }
 
-func TestSubmitStoresFields(t *testing.T) {
+func TestSubmitStoresFields_EB20(t *testing.T) {
 	admin, svc, pool, _ := lenv(t, syntheticGrid([]string{"price"}, 8)...)
 	create(t, admin, req(8, evalv1.Audience_AUDIENCE_SYNTHETIC, "price"))
 	ctx := labelerCtx("lab-a")
@@ -181,7 +181,7 @@ func TestSubmitUnknownTaskNotFound_EL03(t *testing.T) {
 	}
 }
 
-func TestNextTaskP95(t *testing.T) {
+func TestNextTaskP95_EB11(t *testing.T) {
 	_, svc, pool, _ := lenv(t)
 	bulkBatch(t, pool, 1000)
 	ds := concurrently(50, func(i int) time.Duration {
@@ -198,7 +198,7 @@ func TestNextTaskP95(t *testing.T) {
 	}
 }
 
-func TestSubmitLabelP95(t *testing.T) {
+func TestSubmitLabelP95_EB22(t *testing.T) {
 	_, svc, pool, lf := lenv(t)
 	bulkBatch(t, pool, 100)
 	ctxs := make([]context.Context, 50)
