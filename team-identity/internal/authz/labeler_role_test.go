@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/buidangphuc/team-identity/internal/authz"
+	"github.com/buidangphuc/team-identity/internal/store"
 )
 
 func scopeSet(s []string) map[string]bool {
@@ -57,7 +58,7 @@ func TestBuyerAndSellerCarryNoEvalScope(t *testing.T) { // scenario: Buyer and s
 }
 
 func TestDeletedAdminLosesEveryScope(t *testing.T) { // scenario: A deleted admin loses every scope including the eval scopes
-	got := authz.ScopesForUser([]string{authz.RoleAdmin}, "deleted")
+	got := authz.ScopesForUser([]string{authz.RoleAdmin}, store.StatusDeleted)
 	if len(got) != 0 {
 		t.Fatalf("deleted admin scopes = %v, want empty", got)
 	}
