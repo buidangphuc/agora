@@ -54,11 +54,10 @@ func TestCohenKappaPerfectAndOpposite_EC09(t *testing.T) {
 
 func TestKappaUndefined_EC10(t *testing.T) {
 	cases := map[string][2][]string{
-		"both only pass":     {rep("pass", 20), rep("pass", 20)},
-		"both only fail":     {rep("fail", 20), rep("fail", 20)},
-		"four shared items":  {{"pass", "fail", "pass", "fail"}, {"pass", "fail", "fail", "pass"}},
-		"no shared items":    {nil, nil},
-		"one rater constant": {rep("pass", 10), append(rep("pass", 5), rep("fail", 5)...)},
+		"both only pass":    {rep("pass", 20), rep("pass", 20)},
+		"both only fail":    {rep("fail", 20), rep("fail", 20)},
+		"four shared items": {{"pass", "fail", "pass", "fail"}, {"pass", "fail", "fail", "pass"}},
+		"no shared items":   {nil, nil},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {

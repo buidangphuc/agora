@@ -3,11 +3,15 @@ package rpc
 import (
 	"context"
 	crand "crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"math"
 	"math/rand/v2"
 	"slices"
+	"sort"
+	"strconv"
 	"sync"
 
 	"github.com/google/uuid"
@@ -19,6 +23,7 @@ import (
 
 	evalv1 "github.com/buidangphuc/team-eval/generated/platform/eval/v1"
 	"github.com/buidangphuc/team-eval/internal/langfuse"
+	"github.com/buidangphuc/team-eval/internal/reliability"
 	"github.com/buidangphuc/team-eval/internal/sampling"
 	"github.com/buidangphuc/team-eval/internal/store"
 )
@@ -171,4 +176,63 @@ func newRNG() *rand.Rand {
 	var seed [32]byte
 	_, _ = crand.Read(seed[:])
 	return rand.New(rand.NewChaCha8(seed))
+}
+
+const (
+	defaultStatsPage = 50
+	maxStatsPage     = 100
+)
+
+func pseudonym(labeler string) string {
+	h := sha256.Sum256([]byte(labeler))
+	return hex.EncodeToString(h[:8])
+}
+
+func (s *AdminService) ListLabelerStats(ctx context.Context, r *evalv1.ListLabelerStatsRequest) (*evalv1.ListLabelerStatsResponse, error) {
+	if _, err := auth.RequireScopes(ctx, scopeAdmin); err != nil {
+		return nil, err
+	}
+	size := int(r.GetPageSize())
+	if size < 0 || size > maxStatsPage {
+		return nil, status.Error(codes.InvalidArgument, "page_size must be 0..100")
+	}
+	if size == 0 {
+		size = defaultStatsPage
+	}
+	offset := 0
+	if t := r.GetPageToken(); t != "" {
+		n, err := strconv.Atoi(t)
+		if err != nil || n < 0 {
+			return nil, status.Error(codes.InvalidArgument, "invalid page_token")
+		}
+		offset = n
+	}
+	all, err := s.store.LabelerReliability(ctx)
+	if err != nil {
+		return nil, status.Error(codes.Internal, "read labeler stats")
+	}
+	sort.Slice(all, func(i, j int) bool { return pseudonym(all[i].LabelerID) < pseudonym(all[j].LabelerID) })
+	if offset > len(all) {
+		offset = len(all)
+	}
+	end := min(offset+size, len(all))
+	th := reliability.DefaultThresholds()
+	resp := &evalv1.ListLabelerStatsResponse{}
+	for _, l := range all[offset:end] {
+		st := &evalv1.LabelerStat{
+			LabelerPseudonym: pseudonym(l.LabelerID),
+			ControlSamples:   int32(l.Metrics.ControlSamples()),
+			Weight:           reliability.Weight(l.Metrics, th),
+		}
+		st.GoldAccuracy, _ = l.Metrics.GoldAccuracy()
+		st.SelfConsistency, _ = l.Metrics.SelfConsistency()
+		if l.Metrics.Kappa != nil {
+			st.Kappa = *l.Metrics.Kappa
+		}
+		resp.Stats = append(resp.Stats, st)
+	}
+	if end < len(all) {
+		resp.NextPageToken = strconv.Itoa(end)
+	}
+	return resp, nil
 }
