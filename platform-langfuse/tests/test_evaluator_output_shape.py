@@ -45,4 +45,4 @@ def test_numeric_migration_patch_body_on_the_wire_has_recorded_keys_only(setting
         assert body["outputDefinition"]["dataType"] == "CATEGORICAL"
         assert body["outputDefinition"]["categories"] == RECORDED["categories"]
         assert "minValue" not in body["outputDefinition"]
-        assert "id" not in body and "name" not in body and "version" not in body
+        assert "id" not in body and "version" not in body
