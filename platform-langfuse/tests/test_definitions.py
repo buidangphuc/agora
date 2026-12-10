@@ -29,3 +29,27 @@ def test_prompts_are_binary_with_injection_guard(name):
     assert "critique" in lowered
     for pattern in NUMERIC_WORDING:
         assert not re.search(pattern, lowered), pattern
+
+
+def test_experiment_traces_carry_tags_matched_by_rule_filter_bootstrap_creates_judges(settings, monkeypatch):
+    from contextlib import contextmanager
+
+    from langfuse_setup import experiment
+    from tests.conftest import FakeLangfuse
+    from tests.test_experiment import FakeDataset, FakeGateway, FakeSdk
+
+    seen = []
+
+    @contextmanager
+    def capture(**kwargs):
+        if "tags" in kwargs:
+            seen.append(list(kwargs["tags"]))
+        yield
+
+    monkeypatch.setattr(experiment, "propagate_attributes", capture)
+    fake = FakeLangfuse()
+    sdk = FakeSdk(FakeDataset(fake))
+    experiment.run_experiment(fake.api(settings), sdk, FakeGateway().client(), "tagrun", sleep=lambda s: None)
+    rule_tags = next(f["value"] for f in d.rule_filter() if f["column"] == "tags")
+    assert seen
+    assert all(set(tags) & set(rule_tags) for tags in seen)
