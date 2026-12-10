@@ -5,10 +5,17 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/buidangphuc/team-identity/internal/authz"
 	"github.com/buidangphuc/team-identity/internal/store/storetest"
 )
 
 func TestRegisterWithLabelerRoleYieldsBuyer(t *testing.T) { // scenario: Register with role labeler yields a buyer
+	if authz.RoleLabeler != "labeler" {
+		t.Fatalf("authz.RoleLabeler = %q, want labeler", authz.RoleLabeler)
+	}
+	if got := authz.ScopesForRoles([]string{authz.RoleLabeler}); !reflect.DeepEqual(got, []string{"eval.label"}) {
+		t.Fatalf("labeler scopes = %v, want [eval.label]", got)
+	}
 	repo := storetest.NewInMemoryUserRepository()
 	svc := newSvc(t, repo, storetest.NewInMemorySessionRepository())
 	ctx := context.Background()
