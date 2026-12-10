@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS eval_meta (
+    key        VARCHAR(64) PRIMARY KEY,
+    value      TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
