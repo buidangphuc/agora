@@ -212,9 +212,13 @@ func TestReadOnlyRoleCannotWrite_EO19(t *testing.T) {
 		}
 	}
 	for _, tbl := range baseTables {
+		var col string
+		if err := a.QueryRow(ctx, "SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name=$1 ORDER BY ordinal_position LIMIT 1", tbl).Scan(&col); err != nil {
+			t.Fatalf("first column of %s: %v", tbl, err)
+		}
 		stmts = append(stmts,
 			"INSERT INTO "+tbl+" DEFAULT VALUES",
-			"UPDATE "+tbl+" SET created_at = NOW()",
+			"UPDATE "+tbl+" SET "+col+" = "+col,
 			"DELETE FROM "+tbl,
 			"TRUNCATE "+tbl,
 		)
@@ -222,12 +226,8 @@ func TestReadOnlyRoleCannotWrite_EO19(t *testing.T) {
 	stmts = append(stmts, "CREATE TABLE eval_ro_made_this (id int)", "CREATE TABLE eval_dash.eval_ro_made_this (id int)", "CREATE VIEW eval_dash.eval_ro_view AS SELECT 1")
 	for _, s := range stmts {
 		_, err := c.Exec(ctx, s)
-		var pe *pgconn.PgError
 		if err == nil {
 			t.Errorf("%s: succeeded, want rejection", s)
-			continue
-		}
-		if errors.As(err, &pe) && (pe.Code == "42703" || pe.Code == "42P01") && strings.HasPrefix(s, "UPDATE") {
 			continue
 		}
 		requireDenied(t, err, s)
@@ -301,10 +301,17 @@ func TestReadOnlyRolePassword_EO23(t *testing.T) {
 
 	db1 := withDB(t, adminURL)
 	migrateWith(t, db1)
-	if _, err := pgx.Connect(context.Background(), roleURL(t, db1, "eval_ro", "eval_ro_local")); err != nil {
+	tryLogin := func(dsn string) error {
+		c, err := pgx.Connect(context.Background(), dsn)
+		if err == nil {
+			_ = c.Close(context.Background())
+		}
+		return err
+	}
+	if err := tryLogin(roleURL(t, db1, "eval_ro", "eval_ro_local")); err != nil {
 		t.Fatalf("eval_ro must log in with the default password: %v", err)
 	}
-	if _, err := pgx.Connect(context.Background(), roleURL(t, db1, "eval_ro", "wrong")); err == nil {
+	if err := tryLogin(roleURL(t, db1, "eval_ro", "wrong")); err == nil {
 		t.Error("wrong password must be rejected")
 	}
 
@@ -316,10 +323,10 @@ func TestReadOnlyRolePassword_EO23(t *testing.T) {
 		t.Fatalf("eval_ro must log in with EVAL_RO_PASSWORD: %v", err)
 	}
 	_ = c.Close(context.Background())
-	if _, err := pgx.Connect(context.Background(), roleURL(t, db2, "eval_ro", "eval_ro_local")); err == nil {
+	if err := tryLogin(roleURL(t, db2, "eval_ro", "eval_ro_local")); err == nil {
 		t.Error("default password must be rejected once EVAL_RO_PASSWORD is set")
 	}
-	if _, err := pgx.Connect(context.Background(), roleURL(t, db2, "eval_ro", "wrong")); err == nil {
+	if err := tryLogin(roleURL(t, db2, "eval_ro", "wrong")); err == nil {
 		t.Error("wrong password must be rejected")
 	}
 }
@@ -371,5 +378,24 @@ func TestViewsHoldNoSensitiveColumns_EO21(t *testing.T) {
 				t.Errorf("%s exposes forbidden column %s", tn, cn)
 			}
 		}
+	}
+}
+
+func TestReliabilityViewDoesNotComputePseudonym_EO21(t *testing.T) {
+	adminDSN, _ := migratedDB(t)
+	a := connect(t, adminDSN)
+	var def string
+	if err := a.QueryRow(context.Background(), "SELECT pg_get_viewdef('eval_dash.labeler_reliability'::regclass)").Scan(&def); err != nil {
+		t.Fatal(err)
+	}
+	low := strings.ToLower(def)
+	for _, weak := range []string{"md5(", "sha1(", "sha256(", "digest(", "hmac(", "user_id", "identity"} {
+		if strings.Contains(low, weak) {
+			t.Errorf("labeler_reliability must expose the stored pseudonym, not derive or reference %q: %s", weak, def)
+		}
+	}
+	var ty string
+	if err := a.QueryRow(context.Background(), "SELECT data_type FROM information_schema.columns WHERE table_schema='eval_dash' AND table_name='labeler_reliability' AND column_name='labeler_pseudonym'").Scan(&ty); err != nil || ty != "text" {
+		t.Errorf("labeler_pseudonym type = %q, %v, want text", ty, err)
 	}
 }
