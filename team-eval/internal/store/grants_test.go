@@ -191,12 +191,25 @@ func TestReadOnlyRoleCannotWrite_EO19(t *testing.T) {
 	ctx := context.Background()
 	stmts := []string{}
 	for _, v := range dashViews {
-		stmts = append(stmts,
-			"INSERT INTO eval_dash."+v+" DEFAULT VALUES",
-			"UPDATE eval_dash."+v+" SET ts = NULL",
-			"DELETE FROM eval_dash."+v,
-			"TRUNCATE eval_dash."+v,
-		)
+		for _, priv := range []string{"INSERT", "UPDATE", "DELETE", "TRUNCATE"} {
+			var held bool
+			if err := a.QueryRow(ctx, "SELECT has_table_privilege('eval_ro', $1, $2)", "eval_dash."+v, priv).Scan(&held); err != nil {
+				t.Fatal(err)
+			}
+			if held {
+				t.Errorf("eval_ro must not hold %s on eval_dash.%s", priv, v)
+			}
+		}
+		for _, s := range []string{
+			"INSERT INTO eval_dash." + v + " DEFAULT VALUES",
+			"UPDATE eval_dash." + v + " SET ts = NULL",
+			"DELETE FROM eval_dash." + v,
+		} {
+			_, err := c.Exec(ctx, s)
+			if err == nil {
+				t.Errorf("%s: succeeded, want rejection", s)
+			}
+		}
 	}
 	for _, tbl := range baseTables {
 		stmts = append(stmts,
