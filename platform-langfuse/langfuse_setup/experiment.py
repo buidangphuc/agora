@@ -180,7 +180,7 @@ def run_experiment(
             return stream_chat(gateway, token, item.input, rid, session)
 
     try:
-        with propagate_attributes(tags=[d.RULE_TAG]):
+        with propagate_attributes(tags=[d.RULE_TAGS[0]]):
             result = dataset.run_experiment(name=run_name, run_name=run_name, task=task, max_concurrency=1)
         client.flush()
     except StepError:
