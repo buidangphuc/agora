@@ -76,7 +76,7 @@ class FakeLangfuse:
                 self.evaluators[evaluator["id"]] = evaluator
                 return httpx.Response(201, json=evaluator)
             return httpx.Response(200, json={"data": list(self.evaluators.values()), "meta": {}})
-        m = re.fullmatch(r"/api/public/v2/evaluators/(\w+)", path)
+        m = re.fullmatch(r"/api/public/v2/evaluators/([\w-]+)", path)
         if m and method == "PATCH":
             current = self.evaluators[m.group(1)]
             current.update(body)
