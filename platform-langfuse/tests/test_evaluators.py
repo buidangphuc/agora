@@ -14,8 +14,7 @@ def test_prompt_is_guarded(name):
     assert "<output>\n{{output}}\n</output>" in prompt
     assert d.GUARD_LINE in prompt
     assert "data" in prompt
-    assert "between 0 and 1" in prompt
-    assert "reason" in prompt
+    assert "critique" in prompt
     assert set(re.findall(r"{{(\w+)}}", prompt)) == {"input", "output"}
 
 
