@@ -1,0 +1,28 @@
+{
+  "langfuse_version": "4.88.0",
+  "create_request": {
+    "method": "POST",
+    "path": "/api/public/v2/evaluators",
+    "body": {
+      "name": "relevance",
+      "type": "llm_as_judge",
+      "outputDefinition": {
+        "dataType": "CATEGORICAL",
+        "categories": ["pass", "fail"],
+        "scoreValueInstructions": "pass or fail",
+        "scoreReasoningInstructions": "A critique of one or two sentences naming the defect, or why it passes."
+      }
+    }
+  },
+  "patch_request": {
+    "method": "PATCH",
+    "path": "/api/public/v2/evaluators/{id}",
+    "body_keys": ["prompt", "modelConfig", "variableMapping", "outputDefinition"],
+    "output_definition_data_type_change_allowed": true
+  },
+  "fallback_boolean_output_definition": {
+    "dataType": "BOOLEAN",
+    "scoreValueInstructions": "true when the answer passes",
+    "scoreReasoningInstructions": "A critique of one or two sentences."
+  }
+}

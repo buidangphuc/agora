@@ -22,7 +22,7 @@ def test_first_run_creates_everything(settings):
         assert {"type": "boolean", "column": "isRootObservation", "operator": "=", "value": True} in rule[
             "filter"
         ]
-        assert rule["filter"][0]["value"] == ["chat"]
+        assert rule["filter"][0]["value"] == ["chat", "assistant"]
         assert len(rule["evaluatorAssignments"]) == 1
     assert "chat-mock" in fake.datasets
     assert len(fake.items) == len(d.load_dataset_items())
@@ -123,3 +123,43 @@ def test_chat_prompt_matches_team_ai_static_prompt():
         if isinstance(node, ast.AnnAssign) and getattr(node.target, "id", None) == "STATIC_SYSTEM_PROMPT"
     )
     assert d.load_chat_prompt() == ast.literal_eval(static)
+
+
+def _seed_numeric(fake):
+    numeric = {
+        "dataType": "NUMERIC",
+        "minValue": 0,
+        "maxValue": 1,
+        "scoreValueInstructions": "A number between 0 and 1.",
+        "scoreReasoningInstructions": "One or two sentences explaining the score.",
+    }
+    for name in d.EVALUATOR_NAMES:
+        old = d.evaluator_definition(name)
+        old["outputDefinition"] = numeric
+        evaluator_id = f"old-{name}"
+        fake.evaluators[evaluator_id] = {**old, "id": evaluator_id, "version": 1}
+    return numeric
+
+
+def test_numeric_evaluators_migrated_in_place_then_idempotent(settings):
+    fake = FakeLangfuse()
+    _seed_numeric(fake)
+    old_ids = set(fake.evaluators)
+    run_bootstrap(fake.api(settings), settings)
+    assert set(fake.evaluators) == old_ids
+    for evaluator in fake.evaluators.values():
+        assert evaluator["outputDefinition"]["dataType"] == "CATEGORICAL"
+        assert evaluator["outputDefinition"]["categories"] == ["pass", "fail"]
+        assert evaluator["version"] == 2
+    patched = [c for c in fake.write_calls if c[0] == "PATCH" and "/evaluators/" in c[1]]
+    assert sorted(p[1] for p in patched) == sorted(f"/api/public/v2/evaluators/{i}" for i in old_ids)
+    fake.write_calls.clear()
+    run_bootstrap(fake.api(settings), settings)
+    assert fake.write_calls == []
+
+
+def test_migration_sends_no_delete(settings):
+    fake = FakeLangfuse()
+    _seed_numeric(fake)
+    run_bootstrap(fake.api(settings), settings)
+    assert not [c for c in fake.write_calls if c[0] == "DELETE"]
