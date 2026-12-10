@@ -11437,3 +11437,558 @@ features:
     tags: [docs-ai-data-contract, unit]
     status: not-testable
     notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/aidata_consumer_copies_test.sh` 'lint-and-build' (tasks 2.1)"
+
+  - id: eval-contract.unit-the-package-builds-and-is-backward-compatible
+    title: "The package builds and is backward compatible"
+    persona: guest
+    priority: P2
+    summary: "The package builds and is backward compatible"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "The package builds and is backward compatible (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestEvalContractShape in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-a-breaking-edit-is-rejected
+    title: "A breaking edit is rejected"
+    persona: guest
+    priority: P2
+    summary: "A breaking edit is rejected"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A breaking edit is rejected (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestBreakingGateRejectsRenumber in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-blindtask-has-only-the-allowed-fields
+    title: "BlindTask has only the allowed fields"
+    persona: guest
+    priority: P2
+    summary: "BlindTask has only the allowed fields"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "BlindTask has only the allowed fields (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestBlindTaskFields in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-card-has-only-the-display-fields
+    title: "Card has only the display fields"
+    persona: guest
+    priority: P2
+    summary: "Card has only the display fields"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Card has only the display fields (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestCardShape in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-blindtask-and-reviewitem-use-the-same-card
+    title: "BlindTask and ReviewItem use the same Card"
+    persona: guest
+    priority: P2
+    summary: "BlindTask and ReviewItem use the same Card"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "BlindTask and ReviewItem use the same Card (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestCardUsedByBlindTaskAndReviewItem in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-nexttaskresponse-shape
+    title: "NextTaskResponse shape"
+    persona: guest
+    priority: P2
+    summary: "NextTaskResponse shape"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "NextTaskResponse shape (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestNextTaskResponseShape in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-no-forbidden-field-name-reaches-a-labeller-facing-message
+    title: "No forbidden field name reaches a labeller-facing message"
+    persona: guest
+    priority: P2
+    summary: "No forbidden field name reaches a labeller-facing message"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "No forbidden field name reaches a labeller-facing message (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestLabelerFacingMessagesAreBlind in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-verdict-enum-values
+    title: "Verdict enum values"
+    persona: guest
+    priority: P2
+    summary: "Verdict enum values"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Verdict enum values (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestVerdictEnum in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-submitlabelrequest-shape-and-limits
+    title: "SubmitLabelRequest shape and limits"
+    persona: guest
+    priority: P2
+    summary: "SubmitLabelRequest shape and limits"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "SubmitLabelRequest shape and limits (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestSubmitLabelRequestShape in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-verdict-has-no-value-beyond-pass-and-fail
+    title: "Verdict has no value beyond pass and fail"
+    persona: guest
+    priority: P2
+    summary: "Verdict has no value beyond pass and fail"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Verdict has no value beyond pass and fail (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestVerdictEnumHasNoExtraValues in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-createbatchrequest-shape
+    title: "CreateBatchRequest shape"
+    persona: guest
+    priority: P2
+    summary: "CreateBatchRequest shape"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "CreateBatchRequest shape (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestCreateBatchRequestShape in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-batch-limits-are-documented
+    title: "Batch limits are documented"
+    persona: guest
+    priority: P2
+    summary: "Batch limits are documented"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Batch limits are documented (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestCreateBatchLimitsDocumented in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-createbatchresponse-and-getbatchreport-shapes
+    title: "CreateBatchResponse and GetBatchReport shapes"
+    persona: guest
+    priority: P2
+    summary: "CreateBatchResponse and GetBatchReport shapes"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "CreateBatchResponse and GetBatchReport shapes (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestBatchReportShapes in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-listlabelerstats-shape-exposes-a-pseudonym-only
+    title: "ListLabelerStats shape exposes a pseudonym only"
+    persona: guest
+    priority: P2
+    summary: "ListLabelerStats shape exposes a pseudonym only"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "ListLabelerStats shape exposes a pseudonym only (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestLabelerStatsShapeIsPseudonymous in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-getjudgeagreement-shape
+    title: "GetJudgeAgreement shape"
+    persona: guest
+    priority: P2
+    summary: "GetJudgeAgreement shape"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "GetJudgeAgreement shape (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestJudgeAgreementShape in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-a-list-or-report-request-with-a-page-size-over-100-is-documented-as-invalid
+    title: "A list or report request with a page size over 100 is documented as invalid"
+    persona: guest
+    priority: P2
+    summary: "A list or report request with a page size over 100 is documented as invalid"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A list or report request with a page size over 100 is documented as invalid (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestPageSizeBoundDocumented in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-report-rpcs-document-the-admin-scope
+    title: "Report RPCs document the admin scope"
+    persona: guest
+    priority: P2
+    summary: "Report RPCs document the admin scope"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Report RPCs document the admin scope (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestReportRpcsDocumentAdminScope in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-recordevalrunrequest-shape
+    title: "RecordEvalRunRequest shape"
+    persona: guest
+    priority: P2
+    summary: "RecordEvalRunRequest shape"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "RecordEvalRunRequest shape (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestRecordEvalRunShape in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-feedback-message-shapes
+    title: "Feedback message shapes"
+    persona: guest
+    priority: P2
+    summary: "Feedback message shapes"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Feedback message shapes (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestFeedbackShapes in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-limits-documented
+    title: "Limits documented"
+    persona: guest
+    priority: P2
+    summary: "Limits documented"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Limits documented (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestPagingAndSizeLimitsDocumented in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-a-feedback-request-carries-no-user-identity
+    title: "A feedback request carries no user identity"
+    persona: guest
+    priority: P2
+    summary: "A feedback request carries no user identity"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A feedback request carries no user identity (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestFeedbackRequestHasNoUserId in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-review-item-shapes
+    title: "Review item shapes"
+    persona: guest
+    priority: P2
+    summary: "Review item shapes"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Review item shapes (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestReviewItemShapes in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-reviewitem-hides-guard-information
+    title: "ReviewItem hides guard information"
+    persona: guest
+    priority: P2
+    summary: "ReviewItem hides guard information"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "ReviewItem hides guard information (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestReviewItemIsBlind in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-resolve-rules-are-documented
+    title: "Resolve rules are documented"
+    persona: guest
+    priority: P2
+    summary: "Resolve rules are documented"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Resolve rules are documented (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestResolveRulesDocumented in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-scopes-appear-in-the-descriptors
+    title: "Scopes appear in the descriptors"
+    persona: guest
+    priority: P2
+    summary: "Scopes appear in the descriptors"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Scopes appear in the descriptors (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestScopesDocumented in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-a-scope-is-not-granted-to-a-role-where-documented-otherwise
+    title: "A scope is not granted to a role where documented otherwise"
+    persona: guest
+    priority: P2
+    summary: "A scope is not granted to a role where documented otherwise"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A scope is not granted to a role where documented otherwise (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestEvalRunScopeNotRoleGranted in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-createlabeler-shape
+    title: "CreateLabeler shape"
+    persona: guest
+    priority: P2
+    summary: "CreateLabeler shape"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "CreateLabeler shape (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestCreateLabelerShape in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-createlabeler-documentation
+    title: "CreateLabeler documentation"
+    persona: guest
+    priority: P2
+    summary: "CreateLabeler documentation"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "CreateLabeler documentation (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestCreateLabelerDocumented in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-audit-catalogue-gains-labeler-create
+    title: "Audit catalogue gains labeler.create"
+    persona: guest
+    priority: P2
+    summary: "Audit catalogue gains labeler.create"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Audit catalogue gains labeler.create (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestAuditCatalogueHasLabelerCreate in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-createlabelerrequest-has-no-password-field
+    title: "CreateLabelerRequest has no password field"
+    persona: guest
+    priority: P2
+    summary: "CreateLabelerRequest has no password field"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "CreateLabelerRequest has no password field (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestCreateLabelerRequestHasNoPassword in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-authresult-carries-must-change-password
+    title: "AuthResult carries must_change_password"
+    persona: guest
+    priority: P2
+    summary: "AuthResult carries must_change_password"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "AuthResult carries must_change_password (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestAuthResultMustChangePassword in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-createlabeler-documents-admin-only-scope
+    title: "CreateLabeler documents admin-only scope"
+    persona: guest
+    priority: P2
+    summary: "CreateLabeler documents admin-only scope"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "CreateLabeler documents admin-only scope (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestCreateLabelerScopeDocumented in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-getuserconsent-shape
+    title: "GetUserConsent shape"
+    persona: guest
+    priority: P2
+    summary: "GetUserConsent shape"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "GetUserConsent shape (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestConsentLookupShape in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-unspecified-purpose-is-documented-as-invalid
+    title: "Unspecified purpose is documented as invalid"
+    persona: guest
+    priority: P2
+    summary: "Unspecified purpose is documented as invalid"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Unspecified purpose is documented as invalid (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestConsentLookupUnspecifiedDocumented in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-consent-scope-documented
+    title: "Consent scope documented"
+    persona: guest
+    priority: P2
+    summary: "Consent scope documented"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Consent scope documented (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestConsentLookupScopeDocumented in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-identity-and-audit-protos-pass-the-gates
+    title: "Identity and audit protos pass the gates"
+    persona: guest
+    priority: P2
+    summary: "Identity and audit protos pass the gates"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Identity and audit protos pass the gates (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestIdentityAdditionsAreAdditive in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-a-breaking-identity-edit-is-rejected
+    title: "A breaking identity edit is rejected"
+    persona: guest
+    priority: P2
+    summary: "A breaking identity edit is rejected"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A breaking identity edit is rejected (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestIdentityBreakingEditRejected in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
