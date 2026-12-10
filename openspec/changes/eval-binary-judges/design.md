@@ -1,0 +1,47 @@
+## Decisions
+
+### D1. Categorical `pass`/`fail`, not boolean
+Langfuse's evaluator output definition supports NUMERIC, BOOLEAN and CATEGORICAL (to be confirmed on the pinned 4.88.0 in
+task 1.1). Categorical is chosen: the score value is the string `pass` or `fail`, which is the human-label vocabulary
+(`Verdict` PASS/FAIL in the initiative contract) and the guard's. A boolean renders as 0/1 and loses the name.
+`evaluator_definition` becomes `outputDefinition: {dataType: CATEGORICAL, categories: [pass, fail],
+scoreValueInstructions, scoreReasoningInstructions: "A critique of one or two sentences naming the defect, or why it passes."}`.
+If 4.88.0 rejects the shape, the fallback is BOOLEAN (true = pass); the scenarios speak of "verdict" so only the
+step helper changes. *Alternative rejected:* keep numeric and threshold at 0.5; the judge would still be asked for a scale.
+
+### D2. One rule per evaluator, tag filter `any of [chat, assistant]`
+The existing filter column `tags` with operator `any of` already takes a list, so the rule gets the value
+`["chat", "assistant"]` and keeps `isRootObservation = true`. No second rule set, so rule ids stay and the "four active
+rules" count holds. *Alternative rejected:* separate `assistant` rules: eight rules, double judge calls on any trace with both tags.
+
+### D3. Migration is the normal reconcile
+Reconcile already matches by name and PATCHes when the comparable definition differs; the numeric -> categorical change
+and the new tag filter both differ, so the existing path migrates. Added: the evaluator hash covers `dataType` and
+`categories`; if the PATCH of an evaluator is rejected because the output type cannot change, bootstrap creates the new
+version under the same name (Langfuse versions evaluators on update) and re-points the rule, never deleting. A paused
+evaluator after migration still fails bootstrap (existing rule). Old numeric scores stay as history; dashboards that read
+them must filter on data type.
+
+### D4. llm-fake verdict
+`verdict` = directive `judge_verdict` (`pass`|`fail`, anything else -> 400), else `pass` when `judge_score >= 0.5`
+(default 0.8 -> `pass`). Per schema property: number -> `judge_score` (unchanged); boolean -> verdict is pass; string with
+`enum` -> `pass` or `fail` if the enum holds them (else the first enum value); other string -> the fixed critique.
+Existing `judge_score` scenarios stay valid. Both directives present: `judge_verdict` wins for verdict fields,
+`judge_score` for numeric fields.
+
+### D5. Experiment summary
+`collect_scores` reads the string value; `summarize` returns `{"run_name", "items", "pass_rates"}` with a rate in [0, 1] per
+judge. Completeness check is unchanged (4 scores per trace).
+
+### D6. e2e on an assistant trace
+A new step has a buyer call `AIService.ShoppingAssistant` through the gateway on the Langfuse overlay and finds the trace
+by metadata `request_id` (= `ShoppingAssistantResponse.request_id`, per the initiative's Langfuse conventions). The trace and
+that metadata come from `eval-inline-guard`, which adds ShoppingAssistant tracing through the existing LangfuseLLMTracker. It
+needs `ASSISTANT_BACKEND=llm_router` in the overlay so the assistant instance is traced.
+
+## Open questions
+Listed in the final report: pinned-version output shape, overlay backend setting, sequencing of the assistant e2e scenarios behind `eval-inline-guard`.
+
+### D7. Gateway experiment vs synthetic runner
+The gateway-based `experiment` command is kept, consistent with D5 (binary verdicts, `pass_rates`). The synthetic runner (direct
+team-ai call as `service-eval-synth`, tags `synthetic`, `scenario:*`) belongs to `eval-l1-synthetic`; this slice adds no runner.

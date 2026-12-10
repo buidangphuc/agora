@@ -1,0 +1,55 @@
+# LOCK — llm-eval-platform
+status: approved
+approved-by: Bùi Đăng Phúc (chat, "Duyệt LOCK, build")
+date: 2026-12-10
+spec: plans/llm-eval-platform/00-spec.md (Locked 2026-11-30)
+interfaces: plans/llm-eval-platform/interfaces.md (shared names pinned across slices)
+
+## Slices
+| slice | owner | depends_on | rounds | validate | spec_lint | spec-quality | decide (spec) | digest | approve |
+|---|---|---|---|---|---|---|---|---|---|
+| eval-contract | platform-core | [] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | c42d49a7191f | [x] |
+| eval-labeler-role | team-identity | [eval-contract] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 30c899fe7883 | [x] |
+| eval-labeling-service | team-eval (new) | [eval-contract] | 3 + clarify | pass | pass (8 PERM warn, internal workers) | pass | ENGINE_DOWN (LLM fallback) | a9bef9157e27 | [x] |
+| eval-gateway-routes | team-gateway | [eval-contract, eval-labeling-service, eval-labeler-role] | 2 + clarify (2026-12-10, CreateLabeler route, re-approved by human) | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 11a6b2bdb548 | [x] |
+| eval-binary-judges | platform-langfuse | [] | 2 | pass (archive INFO, see below) | pass (9 singular warn) | pass | ENGINE_DOWN (LLM fallback) | 32175f2bbc10 | [x] |
+| eval-inline-guard | team-ai | [eval-binary-judges] | 2 | pass | pass (3 PERM warn, no authz surface) | pass | ENGINE_DOWN (LLM fallback) | ef411b9e98f0 | [x] |
+| eval-l1-synthetic | team-ai | [eval-inline-guard, eval-labeling-service] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 5b921c29b314 | [x] |
+| eval-admin-labeling-ui | team-frontend-admin | [eval-gateway-routes, eval-labeler-role] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 0018dceed063 | [x] |
+| eval-buyer-feedback | team-frontend | [eval-gateway-routes] | 2 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | c86f81fca3be | [x] |
+| eval-dashboards | platform-core | [eval-labeling-service, eval-inline-guard] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | cecf50e0e024 | [x] |
+
+decide.py could not run (kev engine down / no units); the spec-quality-reviewer ISO 29148 / EARS checklist is the verdict.
+
+## Build order (cross_change_check)
+1. eval-contract (sequential, first)  2. eval-binary-judges  3. eval-inline-guard  4. eval-labeler-role  5. eval-labeling-service
+6. eval-dashboards  7. eval-gateway-routes  8. eval-admin-labeling-ui  9. eval-buyer-feedback  10. eval-l1-synthetic
+Hot-file pairs that must not run in parallel:
+- eval-inline-guard ↔ eval-l1-synthetic (team-ai assistant module, `team-ai/app/bootstrap/services.py`)
+- eval-labeling-service ↔ eval-gateway-routes (`docker-compose.services.yaml`)
+- eval-labeling-service ↔ eval-dashboards (`platform-core/infra/docker-compose.yaml`: eval_ro password / Grafana datasource)
+
+## Cross-change check
+pass (round 1 ownership duplicate between eval-contract and eval-labeler-role fixed in round 2)
+
+## Open issues / NEEDS_HUMAN
+- Rebase: this branch sits on PR #133 (add-langfuse-llm-observability). eval-binary-judges MODIFIES capability
+  `llm-judge-evaluation`, which only exists after #133 is archived: archive #133 first, then this initiative.
+- Converge-only e2e: the assistant-path scenarios of eval-binary-judges (assistant_trace_judged, judge_verdict_steered,
+  untagged_trace_not_judged, judge_failure_isolated) go green only after eval-inline-guard adds ShoppingAssistant tracing.
+- Langfuse 4.88 unknowns verified in build (task 1.1 of eval-binary-judges): CATEGORICAL evaluator output and PATCH of dataType
+  (BOOLEAN fallback documented).
+- DPO (deploy-time, not blocking local): prod retention of real-trace labels and critiques (`EVAL_REAL_LABEL_RETENTION_DAYS`,
+  local default 90); lawful basis for labeller reliability scores; analytics-consent basis for buyer thumbs and behaviour labels.
+- Routed risk: auth (labeler role, CreateLabeler, forced password change, eval scopes, service principals), pii (real traces to
+  moderators, snapshot of HMAC user ids and question hashes, buyer feedback, consent sweep), proto (eval.v1, identity additions).
+- Human decisions locked in (2026-11-30): ShoppingAssistant only; team-eval (Go, eval_db); binary judges; guard hold|flag per
+  feature, 800 ms p95, regenerate once then safe answer; labeler via CreateLabeler with one-time password, no in-app terms;
+  contractors see synthetic traces only; three labelling modes; reliability 0.8 / 0.8 / 0.4; snapshot every assistant trace;
+  gold = hand-written + consensus (no admin promotion); consent withdrawal deletes covert labels; A/B on consented events only,
+  winner by business metrics with error/latency/cost guardrails; NextTask serves the oldest batch first; Grafana overview.
+- Planner calls (review before signing): consent withdrawal via a daily GetUserConsent sweep (no new identity event);
+  service principals via existing metadata pattern (no tokens); synthetic tag requires principal type service AND id
+  service-eval-synth; repeat-question rule via snapshot `question_hash` + same HMAC user within 30 min (analytics export has no
+  question text); gold lines carry a criterion and the runner writes `gold_criterion`; eval-l1-synthetic owns the hand-written
+  gold set; default Vietnamese safe answers in interfaces.md.
