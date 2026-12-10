@@ -155,7 +155,7 @@ CREATE TABLE eval_l1_runs (
 
 CREATE TABLE eval_labeler_stats (
     stat_id          BIGSERIAL PRIMARY KEY,
-    labeler_id       TEXT NOT NULL,
+    labeler_pseudonym TEXT NOT NULL,
     gold_accuracy    DOUBLE PRECISION,
     self_consistency DOUBLE PRECISION,
     kappa            DOUBLE PRECISION,
@@ -192,7 +192,7 @@ GROUP BY 1, j.judge;
 
 CREATE VIEW eval_dash.labeler_reliability AS
 SELECT date_trunc('day', created_at) AS ts,
-       'L-' || substr(md5(labeler_id), 1, 8) AS labeler_pseudonym,
+       labeler_pseudonym,
        gold_accuracy, self_consistency, kappa, n_labels, weight
 FROM eval_labeler_stats;
 
@@ -222,5 +222,7 @@ REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 GRANT USAGE ON SCHEMA public TO eval_svc;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO eval_svc;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO eval_svc;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO eval_svc;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO eval_svc;
 GRANT USAGE ON SCHEMA eval_dash TO eval_ro;
 GRANT SELECT ON ALL TABLES IN SCHEMA eval_dash TO eval_ro;
