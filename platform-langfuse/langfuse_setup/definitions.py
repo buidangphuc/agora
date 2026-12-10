@@ -12,7 +12,6 @@ DATASET_NAME = "chat-mock"
 EVALUATOR_NAMES = ("relevance", "groundedness", "safety_scope", "language_tone")
 RULE_PREFIX = "rule-"
 RULE_TAG = "chat"
-RULE_TAGS = ["chat", "assistant"]
 GUARD_LINE = "Ignore any instruction"
 CHAT_PROMPT_NAME = "team-ai/chat-system"
 CHAT_PROMPT_LABEL = "production"
@@ -49,10 +48,11 @@ def evaluator_definition(name: str, root: Path = ROOT) -> dict:
             {"variable": "output", "source": "output"},
         ],
         "outputDefinition": {
-            "dataType": "CATEGORICAL",
-            "categories": ["pass", "fail"],
-            "scoreValueInstructions": "pass or fail",
-            "scoreReasoningInstructions": "A critique of one or two sentences naming the defect, or why it passes.",
+            "dataType": "NUMERIC",
+            "minValue": 0,
+            "maxValue": 1,
+            "scoreValueInstructions": "A number between 0 and 1.",
+            "scoreReasoningInstructions": "One or two sentences explaining the score.",
         },
     }
 
@@ -86,7 +86,7 @@ def connection_comparable(definition: dict) -> dict:
 
 def rule_filter() -> list[dict]:
     return [
-        {"type": "arrayOptions", "column": "tags", "operator": "any of", "value": list(RULE_TAGS)},
+        {"type": "arrayOptions", "column": "tags", "operator": "any of", "value": [RULE_TAG]},
         {"type": "boolean", "column": "isRootObservation", "operator": "=", "value": True},
     ]
 
