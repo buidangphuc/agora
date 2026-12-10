@@ -173,3 +173,24 @@ func toResult(r identity.AuthResult) *identityv1.AuthResult {
 		MustChangePassword: r.MustChangePassword,
 	}
 }
+
+func (h *AuthHandler) denyForcedChange(ctx context.Context, fullMethod string) error {
+	if fullMethod == changePasswordMethod {
+		return nil
+	}
+	p, ok := auth.FromContext(ctx)
+	if !ok || p.Type != auth.TypeUser || len(p.Scopes) != 0 {
+		return nil
+	}
+	me, err := h.svc.GetMyAccount(ctx, p.ID)
+	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			return nil
+		}
+		return statusErr(ctx, h.logger, err)
+	}
+	if me.MustChangePassword {
+		return status.Error(codes.PermissionDenied, "password change required")
+	}
+	return nil
+}
