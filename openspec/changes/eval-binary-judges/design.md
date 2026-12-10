@@ -2,7 +2,8 @@
 
 ### D1. Categorical `pass`/`fail`, not boolean
 Langfuse's evaluator output definition supports NUMERIC, BOOLEAN and CATEGORICAL (to be confirmed on the pinned 4.88.0 in
-task 1.1). Categorical is chosen: the score value is the string `pass` or `fail`, which is the human-label vocabulary
+task 1.1). Confirmed on 4.88.0: CATEGORICAL is accepted on create and PATCH (recorded in
+`platform-langfuse/tests/fixtures/evaluator_categorical_4_88_0.json`), so no BOOLEAN fallback is needed. Categorical is chosen: the score value is the string `pass` or `fail`, which is the human-label vocabulary
 (`Verdict` PASS/FAIL in the initiative contract) and the guard's. A boolean renders as 0/1 and loses the name.
 `evaluator_definition` becomes `outputDefinition: {dataType: CATEGORICAL, categories: [pass, fail],
 scoreValueInstructions, scoreReasoningInstructions: "A critique of one or two sentences naming the defect, or why it passes."}`.
