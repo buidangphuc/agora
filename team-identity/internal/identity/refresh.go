@@ -109,11 +109,14 @@ func (s *AuthService) RefreshSession(ctx context.Context, refreshToken string) (
 		return AuthResult{}, ErrAccountLocked
 	}
 	scopes := authz.ScopesForUser(u.Roles, u.Status)
+	if u.MustChangePassword {
+		scopes = nil
+	}
 	signed, err := s.signer.SignWithSession(u.ID, u.Username, "user", scopes, res.Session.ID, u.Status, s.ttl)
 	if err != nil {
 		return AuthResult{}, ErrRefreshInternal
 	}
-	out := AuthResult{Token: signed, UserID: u.ID, Username: u.Username, Type: "user", Scopes: scopes}
+	out := AuthResult{Token: signed, UserID: u.ID, Username: u.Username, Type: "user", Scopes: scopes, MustChangePassword: u.MustChangePassword}
 	if res.Outcome == store.RotateRotated {
 		out.RefreshToken, out.RefreshExpiresAt = newRaw, res.Session.RefreshExpiresAt
 	}

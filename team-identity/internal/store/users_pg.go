@@ -154,7 +154,7 @@ func (r *PostgresUserRepository) GetByIDs(ctx context.Context, ids []string) ([]
 
 // UpdatePassword updates user password hash.
 func (r *PostgresUserRepository) UpdatePassword(ctx context.Context, userID, newPasswordHash string) error {
-	const q = `UPDATE users SET password_hash = $2 WHERE id = $1`
+	const q = `UPDATE users SET password_hash = $2, must_change_password = false WHERE id = $1`
 	res, err := r.pool.Exec(ctx, q, userID, newPasswordHash)
 	if err != nil {
 		return fmt.Errorf("update password for %q: %w", userID, err)

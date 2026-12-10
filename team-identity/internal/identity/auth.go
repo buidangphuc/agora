@@ -48,6 +48,8 @@ type AuthResult struct {
 	Type     string // always "user" here
 	Scopes   []string
 
+	MustChangePassword bool
+
 	// RefreshToken is the raw opaque refresh token (only on issue/rotation; never stored raw).
 	RefreshToken     string
 	RefreshExpiresAt time.Time
@@ -262,6 +264,9 @@ func (s *AuthService) Login(ctx context.Context, username, password string) (Aut
 
 func (s *AuthService) issue(ctx context.Context, u store.User) (AuthResult, error) {
 	scopes := authz.ScopesForUser(u.Roles, u.Status)
+	if u.MustChangePassword {
+		scopes = nil
+	}
 	c, _ := ctx.Value(clientCtxKey{}).(ClientInfo)
 	refreshToken, err := newRefreshToken()
 	if err != nil {
@@ -281,7 +286,7 @@ func (s *AuthService) issue(ctx context.Context, u store.User) (AuthResult, erro
 		return AuthResult{}, err
 	}
 	return AuthResult{
-		Token: signed, UserID: u.ID, Username: u.Username, Type: "user", Scopes: scopes,
+		Token: signed, UserID: u.ID, Username: u.Username, Type: "user", Scopes: scopes, MustChangePassword: u.MustChangePassword,
 		RefreshToken: refreshToken, RefreshExpiresAt: refreshExp,
 	}, nil
 }
@@ -298,6 +303,9 @@ func (s *AuthService) ChangePassword(ctx context.Context, userID, oldPassword, n
 	}
 	if bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(oldPassword)) != nil {
 		return ErrInvalidCredentials
+	}
+	if u.MustChangePassword && newPassword == oldPassword {
+		return &FieldError{Field: "new_password"}
 	}
 	newHash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
 	if err != nil {
