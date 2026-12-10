@@ -15,14 +15,14 @@ and no database of its own.
 
 ## Contract
 
-There are no RPCs served here. This repo defines them: 19 `.proto` files under
+There are no RPCs served here. This repo defines them: 20 `.proto` files under
 `packages/proto/platform/<domain>/v1/`.
 
 | Proto package | Services defined |
 |---|---|
 | `common` | shared messages (incl. `Principal`), no service |
 | `events` | `EventEnvelope` only, no service (see Events) |
-| `identity` | `AuthService`, `AddressService`, `SessionService`, `PublicProfileService`, `AccountAdminService`, `PrivacyService` |
+| `identity` | `AuthService`, `AddressService`, `SessionService`, `PublicProfileService`, `AccountAdminService`, `PrivacyService`, `ConsentLookupService` |
 | `listing` | `ListingService` |
 | `search` | `SearchService` |
 | `engagement` | `EngagementService` |
@@ -38,6 +38,7 @@ There are no RPCs served here. This repo defines them: 19 `.proto` files under
 | `ai` | `AIService` |
 | `analytics` | `AnalyticsQueryService` |
 | `recommendation` | `RecommendationService` |
+| `eval` | `LabelingService`, `EvalAdminService`, `FeedbackService` (contract only, eval-contract; no serving repo yet) |
 
 Authorization is **not** declared in the proto. Each serving repo enforces scopes
 (`RequireScopes`) on the `Principal` forwarded as `x-principal-*` gRPC metadata

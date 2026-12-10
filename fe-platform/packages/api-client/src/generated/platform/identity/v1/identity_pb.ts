@@ -692,6 +692,17 @@ export class AuthResult extends Message<AuthResult> {
    */
   refreshExpiresAt?: Timestamp;
 
+  /**
+   * True for a labeler account that still holds its one-time password. While
+   * true the issued token carries an empty scope list and ChangePassword
+   * accepts it only for the caller's own user_id. Refresh re-reads the flag, so
+   * a refreshed token stays restricted. The new password must follow the
+   * existing password policy and differ from the one-time password.
+   *
+   * @generated from field: bool must_change_password = 6;
+   */
+  mustChangePassword = false;
+
   constructor(data?: PartialMessage<AuthResult>) {
     super();
     proto3.util.initPartial(data, this);
@@ -705,6 +716,7 @@ export class AuthResult extends Message<AuthResult> {
     { no: 3, name: "username", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 4, name: "refresh_token", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 5, name: "refresh_expires_at", kind: "message", T: Timestamp },
+    { no: 6, name: "must_change_password", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AuthResult {
@@ -2167,6 +2179,168 @@ export class GetPublicProfilesResponse extends Message<GetPublicProfilesResponse
 
   static equals(a: GetPublicProfilesResponse | PlainMessage<GetPublicProfilesResponse> | undefined, b: GetPublicProfilesResponse | PlainMessage<GetPublicProfilesResponse> | undefined): boolean {
     return proto3.util.equals(GetPublicProfilesResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message platform.identity.v1.CreateLabelerRequest
+ */
+export class CreateLabelerRequest extends Message<CreateLabelerRequest> {
+  /**
+   * @generated from field: string username = 1;
+   */
+  username = "";
+
+  constructor(data?: PartialMessage<CreateLabelerRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "platform.identity.v1.CreateLabelerRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "username", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateLabelerRequest {
+    return new CreateLabelerRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CreateLabelerRequest {
+    return new CreateLabelerRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CreateLabelerRequest {
+    return new CreateLabelerRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: CreateLabelerRequest | PlainMessage<CreateLabelerRequest> | undefined, b: CreateLabelerRequest | PlainMessage<CreateLabelerRequest> | undefined): boolean {
+    return proto3.util.equals(CreateLabelerRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message platform.identity.v1.CreateLabelerResponse
+ */
+export class CreateLabelerResponse extends Message<CreateLabelerResponse> {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId = "";
+
+  /**
+   * One-time secret, shown once. Never log it.
+   *
+   * @generated from field: string one_time_password = 2;
+   */
+  oneTimePassword = "";
+
+  constructor(data?: PartialMessage<CreateLabelerResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "platform.identity.v1.CreateLabelerResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "user_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "one_time_password", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateLabelerResponse {
+    return new CreateLabelerResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CreateLabelerResponse {
+    return new CreateLabelerResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CreateLabelerResponse {
+    return new CreateLabelerResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: CreateLabelerResponse | PlainMessage<CreateLabelerResponse> | undefined, b: CreateLabelerResponse | PlainMessage<CreateLabelerResponse> | undefined): boolean {
+    return proto3.util.equals(CreateLabelerResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message platform.identity.v1.GetUserConsentRequest
+ */
+export class GetUserConsentRequest extends Message<GetUserConsentRequest> {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId = "";
+
+  /**
+   * @generated from field: platform.identity.v1.ConsentPurpose purpose = 2;
+   */
+  purpose = ConsentPurpose.UNSPECIFIED;
+
+  constructor(data?: PartialMessage<GetUserConsentRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "platform.identity.v1.GetUserConsentRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "user_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "purpose", kind: "enum", T: proto3.getEnumType(ConsentPurpose) },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetUserConsentRequest {
+    return new GetUserConsentRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetUserConsentRequest {
+    return new GetUserConsentRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetUserConsentRequest {
+    return new GetUserConsentRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetUserConsentRequest | PlainMessage<GetUserConsentRequest> | undefined, b: GetUserConsentRequest | PlainMessage<GetUserConsentRequest> | undefined): boolean {
+    return proto3.util.equals(GetUserConsentRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message platform.identity.v1.GetUserConsentResponse
+ */
+export class GetUserConsentResponse extends Message<GetUserConsentResponse> {
+  /**
+   * @generated from field: bool granted = 1;
+   */
+  granted = false;
+
+  constructor(data?: PartialMessage<GetUserConsentResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "platform.identity.v1.GetUserConsentResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "granted", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetUserConsentResponse {
+    return new GetUserConsentResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetUserConsentResponse {
+    return new GetUserConsentResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetUserConsentResponse {
+    return new GetUserConsentResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: GetUserConsentResponse | PlainMessage<GetUserConsentResponse> | undefined, b: GetUserConsentResponse | PlainMessage<GetUserConsentResponse> | undefined): boolean {
+    return proto3.util.equals(GetUserConsentResponse, a, b);
   }
 }
 

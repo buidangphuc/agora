@@ -43,6 +43,8 @@ not check scopes except in `GetPublicProfiles` (`identity.read`) and `AccountAdm
 | `PublicProfileService.GetPublicProfiles` | Service principal (`PRINCIPAL_TYPE_SERVICE`) with scope `identity.read` only; otherwise `PERMISSION_DENIED`. Max 100 ids (`InvalidArgument` above). Returns `{user_id, display_name}` where display name is the username. |
 | `AccountAdminService.ListUsers` | Scope `admin` (`PERMISSION_DENIED` otherwise); username prefix or exact id, optional status filter. |
 | `AccountAdminService.SetUserStatus` | Scope `admin`. Writes a `user.set_status` audit entry to team-audit first (fails `UNAVAILABLE` with no change if it is down). Refuses the caller's own id or another admin (`FAILED_PRECONDITION`). Moving to `RESTRICTED`, `SUSPENDED` or `BANNED` revokes all of the user's sessions. |
+| `AccountAdminService.CreateLabeler` | Contract only (eval-contract, not built): served by the embedded `UnimplementedAccountAdminServiceServer` (`internal/rpc/accountadmin.go:40`), so it returns `UNIMPLEMENTED`. |
+| `ConsentLookupService.GetUserConsent` | Contract only (eval-contract, not built): the service is not registered. |
 | `grpc.health.v1.Health` | Open. |
 | `ServerReflection` | Registered when `GRPC_REFLECTION_ENABLED=true`. |
 
