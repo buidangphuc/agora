@@ -272,3 +272,19 @@ func (c *Client) DeleteScore(ctx context.Context, id string) error {
 	_, err := c.do(ctx, http.MethodDelete, "/api/public/scores/"+url.PathEscape(id), nil, nil)
 	return err
 }
+
+type TraceGetter interface {
+	GetTrace(ctx context.Context, id string) (Trace, error)
+}
+
+func (c *Client) GetTrace(ctx context.Context, id string) (Trace, error) {
+	data, err := c.do(ctx, http.MethodGet, "/api/public/traces/"+url.PathEscape(id), nil, nil)
+	if err != nil {
+		return Trace{}, err
+	}
+	var w wireTrace
+	if err := json.Unmarshal(data, &w); err != nil {
+		return Trace{}, fmt.Errorf("langfuse trace: %w", err)
+	}
+	return w.toTrace(), nil
+}
