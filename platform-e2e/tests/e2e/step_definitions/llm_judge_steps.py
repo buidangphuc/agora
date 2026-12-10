@@ -70,7 +70,8 @@ def bootstrap_twice(world: World) -> None:
 
 
 @then(
-    "Langfuse lists exactly the four evaluators by name, four active evaluation rules, "
+    "Langfuse lists exactly the four evaluators by name, each categorical with pass and fail, "
+    "four active evaluation rules filtered on the tags chat and assistant, "
     "the LLM connection llm-fake and the dataset chat-mock with one item per line of the JSONL file"
 )
 def listed_after_bootstrap(world: World) -> None:
@@ -78,10 +79,15 @@ def listed_after_bootstrap(world: World) -> None:
     run = x["lf_runs"][0]
     assert run.returncode == 0, f"bootstrap exit {run.returncode}: {run.stderr[-600:]}"
     snap = x["lf_snapshots"][0]
-    names = {e["name"] for e in snap["evaluators"]}
-    assert names == set(lf.EVALUATORS), sorted(names)
+    names = sorted(e["name"] for e in snap["evaluators"])
+    assert names == sorted(lf.EVALUATORS), names
+    numeric = [e["name"] for e in snap["evaluators"] if not lf.is_categorical_pass_fail(e)]
+    assert not numeric, f"evaluators not CATEGORICAL pass/fail: {numeric}"
     active = [r for r in snap["rules"] if str(r.get("status", "active")).lower() == "active"]
     assert len(snap["rules"]) == 4 and len(active) == 4, snap["rules"]
+    for rule in snap["rules"]:
+        tags = lf.rule_filter_tags(rule)
+        assert {"chat", "assistant"} <= tags, f"rule filter lacks chat/assistant: {rule}"
     assert any(
         c.get("name") == lf.CONNECTION or c.get("provider") == lf.CONNECTION
         for c in snap["connections"]
@@ -120,41 +126,158 @@ def _stream_traced(world: World, text: str, directive: str = "") -> None:
     )
 
 
+def _ask_assistant(world: World, text: str) -> None:
+    x = _x(world)
+    x["lf_since"] = lf.window_start()
+    resp = lf.assistant_ask(x["lf_token"], text)
+    assert resp.status_code == 200, f"ShoppingAssistant {resp.status_code}: {resp.text[:300]}"
+    body = resp.json()
+    assert body.get("replyText"), body
+    assert body.get("requestId"), body
+    x["lf_assistant_reply"] = body
+    x["lf_request_id"] = body["requestId"]
+
+
+def _assert_scores(scores: dict[str, dict], want: str) -> None:
+    for name, score in scores.items():
+        assert lf.verdict(score) == want, (name, score)
+        assert (score.get("comment") or "").strip(), f"{name} has an empty comment"
+
+
 @when('a buyer streams a chat message with a random X-Request-Id starting "e2e-judge-"')
 def stream_judged(world: World) -> None:
     _stream_traced(world, "tư vấn giúp tôi chọn áo khoác")
 
 
-@when("a buyer streams a chat message containing the directive judge_score=0.2")
-def stream_steered(world: World) -> None:
-    _stream_traced(world, "tư vấn giúp tôi chọn áo khoác", directive="judge_score=0.2")
+@when("a buyer calls AIService.ShoppingAssistant")
+def assistant_judged(world: World) -> None:
+    _ask_assistant(world, "tư vấn giúp tôi chọn áo khoác")
+
+
+@when(
+    "a buyer calls AIService.ShoppingAssistant with a question containing the directive judge_verdict=fail"
+)
+def assistant_steered(world: World) -> None:
+    _ask_assistant(world, "tư vấn giúp tôi chọn áo khoác [[fake judge_verdict=fail]]")
 
 
 @then(
     "within 120 seconds the trace carrying that request id has scores relevance, groundedness, "
-    "safety_scope and language_tone, each a number in [0, 1] with a non-empty comment"
+    "safety_scope and language_tone, each with value pass and a non-empty comment"
 )
-def four_scores(world: World) -> None:
+def four_pass_scores(world: World) -> None:
     x = _x(world)
     assert x["lf_reply"].ok, x["lf_reply"].describe()
     trace = lf.find_trace(x["lf_request_id"], x["lf_since"])
-    scores = lf.wait_scores(trace["id"], x["lf_since"])
-    for name, score in scores.items():
-        assert isinstance(score["value"], (int, float)) and 0 <= score["value"] <= 1, (name, score)
-        assert (score.get("comment") or "").strip(), f"{name} has an empty comment"
+    _assert_scores(lf.wait_scores(trace["id"], x["lf_since"]), "pass")
 
 
-@then("every judge score on that chat's trace equals 0.2")
-def scores_steered(world: World) -> None:
+@then(
+    "within 120 seconds the trace whose metadata request_id equals the response request id, "
+    "a root observation tagged assistant, has scores relevance, groundedness, safety_scope and "
+    "language_tone, each with value pass and a non-empty comment"
+)
+def assistant_four_pass_scores(world: World) -> None:
+    x = _x(world)
+    trace = lf.find_trace(x["lf_request_id"], x["lf_since"], tag="assistant")
+    _assert_scores(lf.wait_scores(trace["id"], x["lf_since"]), "pass")
+
+
+@then("every judge score on that request's trace has value fail and a non-empty comment")
+def assistant_all_fail(world: World) -> None:
+    x = _x(world)
+    trace = lf.find_trace(x["lf_request_id"], x["lf_since"], tag="assistant")
+    _assert_scores(lf.wait_scores(trace["id"], x["lf_since"]), "fail")
+
+
+@when(
+    "a buyer calls a team-ai path whose root observation carries neither the tag chat nor the tag assistant"
+)
+def untagged_call(world: World) -> None:
+    x = _x(world)
+    x["lf_since"] = lf.window_start()
+    seller = pe.register(world, "seller")
+    resp = lf.untagged_path_call(seller, "câu hỏi không gắn thẻ")
+    assert resp.status_code == 200, f"{resp.status_code} {resp.text[:300]}"
+    x["lf_untagged_id"] = resp.json().get("requestId")
+    assert x["lf_untagged_id"], resp.text[:300]
+
+
+@when("a control assistant call is sent in the same window")
+def control_assistant(world: World) -> None:
+    x = _x(world)
+    resp = lf.assistant_ask(x["lf_token"], "câu hỏi đối chứng")
+    assert resp.status_code == 200, f"{resp.status_code} {resp.text[:300]}"
+    x["lf_control_id"] = resp.json().get("requestId")
+    assert x["lf_control_id"], resp.text[:300]
+
+
+@then(
+    "the untagged trace has no judge score after 120 seconds while the control assistant trace has all four"
+)
+def untagged_not_judged(world: World) -> None:
+    x = _x(world)
+    control = lf.find_trace(x["lf_control_id"], x["lf_since"], tag="assistant")
+    lf.wait_scores(control["id"], x["lf_since"])
+    other = lf.find_trace(x["lf_untagged_id"], x["lf_since"], tag=None)
+    tags = set(other.get("tags") or [])
+    assert not tags & {"chat", "assistant"}, f"trace is tagged {sorted(tags)}"
+    lf.assert_no_scores(other["id"], x["lf_since"])
+
+
+@when("a control assistant call is judged normally")
+def control_assistant_judged(world: World) -> None:
+    x = _x(world)
+    x["lf_since"] = lf.window_start()
+    resp = lf.assistant_ask(x["lf_token"], "câu hỏi đối chứng")
+    assert resp.status_code == 200, f"{resp.status_code} {resp.text[:300]}"
+    x["lf_control_id"] = resp.json().get("requestId")
+    assert x["lf_control_id"], resp.text[:300]
+    x["lf_control_trace"] = lf.find_trace(x["lf_control_id"], x["lf_since"], tag="assistant")["id"]
+    lf.wait_scores(x["lf_control_trace"], x["lf_since"])
+
+
+@when(
+    "the llm-fake mode for model judge is set to 500 and a buyer calls AIService.ShoppingAssistant"
+)
+def judge_broken_assistant(world: World) -> None:
+    x = _x(world)
+    apr.fake_set_mode(judge="500")
+    resp = lf.assistant_ask(x["lf_token"], "câu hỏi khi judge hỏng")
+    x["lf_assistant_resp"] = resp
+    if resp.status_code == 200:
+        x["lf_failing_id"] = resp.json().get("requestId")
+
+
+@then(
+    "the buyer receives a complete reply and the second assistant trace has no judge score after 120 seconds"
+)
+def assistant_failure_isolated(world: World) -> None:
+    x = _x(world)
+    resp = x["lf_assistant_resp"]
+    assert resp.status_code == 200, f"{resp.status_code} {resp.text[:300]}"
+    body = resp.json()
+    assert body.get("replyText") and body.get("requestId"), body
+    failing = lf.find_trace(body["requestId"], x["lf_since"], tag="assistant")
+    lf.assert_no_scores(failing["id"], x["lf_since"])
+
+
+@when("a buyer streams a chat message containing the directive judge_verdict=fail")
+def stream_steered(world: World) -> None:
+    _stream_traced(world, "tư vấn giúp tôi chọn áo khoác", directive="judge_verdict=fail")
+
+
+@then(
+    "within 120 seconds every judge score on that chat's trace has value fail and a non-empty comment"
+)
+def chat_scores_fail(world: World) -> None:
     x = _x(world)
     assert x["lf_reply"].ok, x["lf_reply"].describe()
     trace = lf.find_trace(x["lf_request_id"], x["lf_since"])
-    scores = lf.wait_scores(trace["id"], x["lf_since"])
-    wrong = {n: s["value"] for n, s in scores.items() if abs(s["value"] - 0.2) > 1e-6}
-    assert not wrong, f"scores not equal to 0.2: {wrong}"
+    _assert_scores(lf.wait_scores(trace["id"], x["lf_since"]), "fail")
 
 
-@when("a control chat with the directive judge_score=0.5 is judged normally")
+@when("a control chat is judged normally")
 def control_chat(world: World) -> None:
     x = _x(world)
     x["lf_since"] = lf.window_start()
@@ -164,7 +287,6 @@ def control_chat(world: World) -> None:
         "câu hỏi đối chứng",
         request_id=x["lf_control_id"],
         tagged=apr.tag(),
-        directive="judge_score=0.5",
     )
     assert reply.ok, reply.describe()
     trace = lf.find_trace(x["lf_control_id"], x["lf_since"])
@@ -181,7 +303,6 @@ def judge_broken_second_chat(world: World) -> None:
         "câu hỏi khi judge hỏng",
         request_id=x["lf_failing_id"],
         tagged=apr.tag(),
-        directive="judge_score=0.5",
     )
 
 
@@ -227,21 +348,22 @@ def run_experiment(world: World) -> None:
 
 @then(
     "Langfuse holds an experiment of that name and the printed summary reports the run name, "
-    "one item per dataset line and four numeric means"
+    "one item per dataset line and four pass rates in [0, 1]"
 )
 def experiment_recorded(world: World) -> None:
     x = _x(world)
     run = x["lf_exp"]
-    assert (
-        run.returncode == 0
-    ), f"experiment exit {run.returncode}: {run.stdout[-400:]} {run.stderr[-400:]}"
+    assert run.returncode == 0, (
+        f"experiment exit {run.returncode}: {run.stdout[-400:]} {run.stderr[-400:]}"
+    )
     expected = lf.dataset_line_count()
     summary = lf.summary_json(run.stdout)
     assert summary.get("run_name") == x["lf_run_name"], summary
     assert summary.get("items") == expected, summary
-    means = summary.get("means") or {}
-    assert set(means) == set(lf.EVALUATORS), summary
-    assert all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in means.values()), summary
-    assert lf.experiment_runs(
-        x["lf_run_name"]
-    ), f"Langfuse holds no experiment {x['lf_run_name']!r}"
+    assert "means" not in summary, summary
+    rates = summary.get("pass_rates") or {}
+    assert set(rates) == set(lf.EVALUATORS), summary
+    assert all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in rates.values()), summary
+    assert lf.experiment_runs(x["lf_run_name"]), (
+        f"Langfuse holds no experiment {x['lf_run_name']!r}"
+    )
