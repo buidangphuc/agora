@@ -221,7 +221,7 @@ func (s *AdminService) ListLabelerStats(ctx context.Context, r *evalv1.ListLabel
 	for _, l := range all[offset:end] {
 		st := &evalv1.LabelerStat{
 			LabelerPseudonym: pseudonym(l.LabelerID),
-			ControlSamples:   int32(l.Metrics.ControlSamples()),
+			ControlSamples:   int32(min(l.Metrics.ControlSamples(), math.MaxInt32)),
 			Weight:           reliability.Weight(l.Metrics, th),
 		}
 		st.GoldAccuracy, _ = l.Metrics.GoldAccuracy()
