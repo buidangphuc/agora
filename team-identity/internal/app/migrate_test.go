@@ -60,7 +60,7 @@ func TestMigrateUpgradesVersionEightDatabase(t *testing.T) {
 		('ev-a', 'User', 'u-1', 'platform.identity.v1.UserStatusChanged', 'x', now() - interval '1 hour'),
 		('ev-m', 'Session', 'u-2', 'platform.identity.v1.SessionRevoked', 'x', now() - interval '30 minutes')`)
 	snap := func(table string) string {
-		return queryString(t, url, `SELECT coalesce(jsonb_agg(to_jsonb(t) - 'seller_terms_version' - 'seller_terms_accepted_at' - 'deletion_requested_at' - 'erase_after' ORDER BY t.id)::text, '') FROM `+table+` t`)
+		return queryString(t, url, `SELECT coalesce(jsonb_agg(to_jsonb(t) - 'seller_terms_version' - 'seller_terms_accepted_at' - 'deletion_requested_at' - 'erase_after' - 'must_change_password' ORDER BY t.id)::text, '') FROM `+table+` t`)
 	}
 	usersBefore, sessionsBefore := snap("users"), snap("sessions")
 
@@ -70,6 +70,9 @@ func TestMigrateUpgradesVersionEightDatabase(t *testing.T) {
 
 	if got := snap("users"); got != usersBefore {
 		t.Errorf("users changed by the upgrade:\n before %s\n after  %s", usersBefore, got)
+	}
+	if n := queryInt(t, url, `SELECT count(*) FROM users WHERE must_change_password`); n != 0 {
+		t.Errorf("users flagged must_change_password after upgrade = %d, want 0", n)
 	}
 	if got := snap("sessions"); got != sessionsBefore {
 		t.Errorf("sessions changed by the upgrade:\n before %s\n after  %s", sessionsBefore, got)
