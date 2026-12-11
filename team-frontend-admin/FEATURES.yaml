@@ -4331,7 +4331,6 @@ features:
       - "Then the next task is shown and no screen or request in the session exposes judge verdict, source, arm or model"
     tags: [admin, eval]
     status: planned
-    covered_by: "frontend/admin_eval_labeling_ui.feature::Labeling UI: A labeler works through the queue in the browser"
 
   - id: frontend.eval-labeling-ui-a-labeler-lands-on-the-labelling-screen-and-cannot-open-admin-pages
     title: 'Labeling UI: A labeler lands on the labelling screen and cannot open admin pages'
@@ -4347,7 +4346,6 @@ features:
       - "Then the browser lands on /label, every admin page renders the forbidden view and the api answers 403"
     tags: [admin, eval]
     status: planned
-    covered_by: "frontend/admin_eval_labeling_ui.feature::Labeling UI: A labeler lands on the labelling screen and cannot open admin pages"
 
   - id: frontend.eval-admin-ui-an-admin-creates-a-labeler-who-can-sign-in
     title: 'Eval admin UI: An admin creates a labeler who can sign in'
@@ -4363,7 +4361,6 @@ features:
       - "Then the labeler lands on /label"
     tags: [admin, eval]
     status: planned
-    covered_by: "frontend/admin_eval_labeling_ui.feature::Eval admin UI: An admin creates a labeler who can sign in"
 
   - id: frontend.eval-admin-ui-the-one-time-password-leaves-no-trace-in-the-browser
     title: 'Eval admin UI: The one-time password leaves no trace in the browser'
@@ -4379,7 +4376,6 @@ features:
       - "Then the password string appears in none of the URL, cookies, localStorage, sessionStorage or the reloaded page text"
     tags: [admin, eval]
     status: planned
-    covered_by: "frontend/admin_eval_labeling_ui.feature::Eval admin UI: The one-time password leaves no trace in the browser"
 
   - id: frontend.moderation-ui-an-assistant-reply-is-moderated-like-a-listing
     title: 'Moderation UI: An assistant reply is moderated like a listing'
@@ -4395,4 +4391,3 @@ features:
       - "Then both items disappear from the queue and the page text never contained eval wording"
     tags: [admin, eval]
     status: planned
-    covered_by: "frontend/admin_eval_labeling_ui.feature::Moderation UI: An assistant reply is moderated like a listing"

@@ -33,7 +33,7 @@
         },
         "title": { "type": "string", "description": "Human-readable feature name." },
         "persona": {
-          "enum": ["guest", "buyer", "seller", "admin"],
+          "enum": ["guest", "buyer", "seller", "admin", "labeler"],
           "description": "Primary actor — drives which account the generator logs in as."
         },
         "priority": {
@@ -61,7 +61,7 @@
           "additionalProperties": false,
           "properties": {
             "login": {
-              "enum": ["guest", "buyer", "seller", "admin", null],
+              "enum": ["guest", "buyer", "seller", "admin", "labeler", null],
               "description": "Session to establish before the journey (null/guest = anonymous)."
             },
             "seed_tag": {
