@@ -334,3 +334,96 @@ def test_refresh_of_one_minute_or_more_passes_gate__scenario_refresh(tree, refre
     save(tree, "judge-human-alignment", body)
     result = run(tree)
     assert result.returncode == 0, output(result)
+
+
+def test_unknown_datasource_failure_names_offending_uid__scenario_unknown_datasource(tree):
+    body = load(tree, "judge-pass-rate")
+    body["panels"][0]["datasource"] = {"type": "postgres", "uid": "ghost-ds-77"}
+    for target in body["panels"][0]["targets"]:
+        target["datasource"] = {"type": "postgres", "uid": "ghost-ds-77"}
+    save(tree, "judge-pass-rate", body)
+    result = run(tree)
+    assert result.returncode == 1
+    assert "ghost-ds-77" in output(result)
+
+
+def test_unknown_datasource_on_target_only_names_offending_uid__scenario_unknown_datasource(tree):
+    body = load(tree, "inline-guard")
+    body["panels"][0]["targets"][0]["datasource"] = {"type": "prometheus", "uid": "ghost-ds-78"}
+    save(tree, "inline-guard", body)
+    result = run(tree)
+    assert result.returncode == 1
+    assert "ghost-ds-78" in output(result)
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        'SELECT * FROM "public"."labels" WHERE $__timeFilter(ts)',
+        'SELECT * FROM "labels" WHERE $__timeFilter(ts)',
+        'SELECT * FROM "eval_dash"."l1_pass_rate" a JOIN "public"."labels" b ON true WHERE $__timeFilter(a.ts)',
+        "SELECT * FROM (SELECT * FROM public.labels) x WHERE $__timeFilter(ts)",
+        "SELECT * FROM (SELECT * FROM labels) x WHERE $__timeFilter(ts)",
+        "WITH x AS (SELECT * FROM public.labels) SELECT * FROM x WHERE $__timeFilter(ts)",
+        "WITH x AS (SELECT * FROM eval_dash.l1_pass_rate WHERE $__timeFilter(ts)) SELECT * FROM public.labels",
+    ],
+)
+def test_quoted_subquery_and_cte_relations_outside_eval_dash_fail_gate__scenario_views_only(tree, sql):
+    body = load(tree, "l1-pass-rate")
+    body["panels"][0]["targets"][0]["rawSql"] = sql
+    save(tree, "l1-pass-rate", body)
+    result = run(tree)
+    assert result.returncode == 1
+    assert "l1-pass-rate" in output(result)
+
+
+def test_quoted_eval_dash_relation_passes_gate__scenario_views_only(tree):
+    body = load(tree, "l1-pass-rate")
+    body["panels"][0]["targets"][0]["rawSql"] = (
+        'SELECT ts AS time, passed, total FROM "eval_dash"."l1_pass_rate" WHERE $__timeFilter(ts)'
+    )
+    save(tree, "l1-pass-rate", body)
+    result = run(tree)
+    assert result.returncode == 0, output(result)
+
+
+@pytest.mark.parametrize("uid", list(DASHBOARDS))
+@pytest.mark.parametrize("column", ["labeler_id", "user_id", "email", "trace_id"])
+def test_identity_column_in_query_fails_every_dashboard__scenario_identity_columns(tree, uid, column):
+    relation, time_col = DASHBOARDS[uid]
+    body = load(tree, uid)
+    body["panels"][0]["targets"][0]["rawSql"] = (
+        f"SELECT {time_col} AS time, {column} FROM {relation} WHERE $__timeFilter({time_col})"
+    )
+    save(tree, uid, body)
+    result = run(tree)
+    assert result.returncode == 1
+    assert uid in output(result)
+    assert column in output(result)
+
+
+@pytest.mark.parametrize("uid", list(DASHBOARDS))
+@pytest.mark.parametrize("column", ["labeler_id", "user_id", "email", "trace_id"])
+def test_identity_column_in_column_mapping_fails_every_dashboard__scenario_identity_columns(tree, uid, column):
+    body = load(tree, uid)
+    body["panels"][0]["transformations"] = [
+        {"id": "organize", "options": {"renameByName": {column: "Who"}}}
+    ]
+    save(tree, uid, body)
+    result = run(tree)
+    assert result.returncode == 1
+    assert uid in output(result)
+    assert column in output(result)
+
+
+@pytest.mark.parametrize("column", ["labeler_id", "user_id", "email", "trace_id"])
+def test_identity_column_in_inline_guard_transformation_fails_gate__scenario_identity_columns(tree, column):
+    body = load(tree, "inline-guard")
+    body["panels"][0]["transformations"] = [
+        {"id": "organize", "options": {"renameByName": {column: "Who"}}}
+    ]
+    save(tree, "inline-guard", body)
+    result = run(tree)
+    assert result.returncode == 1
+    assert "inline-guard" in output(result)
+    assert column in output(result)
