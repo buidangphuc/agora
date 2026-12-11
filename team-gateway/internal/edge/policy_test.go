@@ -51,6 +51,7 @@ func TestAdminProceduresPinnedSet(t *testing.T) {
 		listingv1connect.ListingServiceListModerationQueueProcedure,          // domain-listing-moderation: admin-gated
 		identityv1connect.AccountAdminServiceListUsersProcedure,
 		identityv1connect.AccountAdminServiceSetUserStatusProcedure,
+		identityv1connect.AccountAdminServiceCreateLabelerProcedure,
 		promotionv1connect.VoucherServiceDeactivateVoucherProcedure,
 		promotionv1connect.VoucherServiceUpdateVoucherProcedure,
 		promotionv1connect.FlashSaleServiceListCampaignsProcedure,
