@@ -20,3 +20,9 @@ e2e: per-slice step checks collection/red only; real e2e runs once per wave on t
   uncommitted implementer work in team-eval/internal/{rpc,store} left as is). Resume: Workflow scriptPath eval-wave-build-*.js with
   resumeFromRunId wf_52b1f080-e73 and the W1 args (agents re-detect committed tasks as covered).
 - 2026-12-11 human: start W2+W3 early in a second workflow (WIP 8, two build workflows at once allowed this time); code against interfaces.md; merge stays in DAG order, compose/pyproject conflicts resolved at merge. eval-l1-synthetic still waits for eval-inline-guard.
+- 2026-12-11 PAUSED by human ("tạm dừng"). W1: eval-binary-judges + eval-labeler-role merged; eval-labeling-service fix round done, task 1.5
+  doubles/shortfalls red tests committed (ad971a0d0), implementer stopped mid-way (uncommitted edits may exist in its worktree); p95 EB-11 to be
+  re-measured on an idle machine (human: keep FK). W2/W3 early: eval-buyer-feedback built (896d82d57, waits for gateway-routes merge);
+  inline-guard (1.1-1.5), gateway-routes (1.1-1.3), dashboards (1.1), admin-labeling-ui (1.1-1.3) approved, workflow wf_be64bbc3-5db stopped mid-run.
+  Resume: implementer for labeling-service 1.5, then re-run the 4 W2/W3 slices with args.done.
+- 2026-12-11 resumed: implementer labeling-service 1.5 + workflow wf_be64bbc3-5db (4 early W2/W3 slices) relaunched.
