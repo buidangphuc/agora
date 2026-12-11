@@ -28,3 +28,4 @@ e2e: per-slice step checks collection/red only; real e2e runs once per wave on t
 - 2026-12-11 resumed: implementer labeling-service 1.5 + workflow wf_be64bbc3-5db (4 early W2/W3 slices) relaunched.
 - 2026-12-11 W1 fully merged (789791d46). Live e2e of W1 deferred to run together with W2 (labeling-service e2e goes through the gateway routes).
 - 2026-12-11 W2/W3 early round 2 done: buyer-feedback built; inline-guard, gateway-routes, admin-labeling-ui built but feature-review fail on converge items; dashboards stuck at 1.4 (task-level write-set). Four parallel converge-fix agents launched (stale pin tests + exempt, features planned/covered_by, notes pointers, dashboards tooltip rule + remaining tasks, admin /admin/eval/batches page + labeler persona in features schema).
+- NEEDS_HUMAN doc: eval-admin-labeling-ui proposal says 'No new cookie' but the change adds flag cookie admin_session.mcp (value 1, no personal data); spec-clarify at converge.
