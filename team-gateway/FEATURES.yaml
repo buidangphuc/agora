@@ -3534,10 +3534,9 @@ features:
     acceptance:
       - "When the keys of adminProcedures that name an eval service are listed"
     tags: [eval-gateway-routes, authz, unit]
-    tags: [eval-gateway-routes, authz, unit]
     kind: authz
     status: not-testable
-    notes: "eval-gateway-routes (edge-route-policy): VERIFIED BY team-gateway internal/edge TestAdminProceduresSetPinned. Not verifiable end to end: no public-edge call can read the unexported policy map or force an empty config value."
+    notes: "eval-gateway-routes (edge-route-policy): VERIFIED BY team-gateway internal/edge/policy_eval_test.go TestAdminProceduresSetPinned. Not verifiable end to end: no public-edge call can read the unexported adminProcedures map."
   - id: gateway.egr-record-eval-run-not-routed
     title: "The admin cannot record an eval run through the gateway"
     persona: admin
@@ -3822,10 +3821,9 @@ features:
     acceptance:
       - "When the adminProcedures entry for AccountAdminService/CreateLabeler is read"
     tags: [eval-gateway-routes, authz, unit]
-    tags: [eval-gateway-routes, authz, unit]
     kind: authz
     status: not-testable
-    notes: "eval-gateway-routes (edge-route-policy): VERIFIED BY team-gateway internal/edge TestAdminProceduresSetPinned. Not verifiable end to end: no public-edge call can read the unexported policy map or force an empty config value."
+    notes: "eval-gateway-routes (edge-route-policy): VERIFIED BY team-gateway internal/edge/policy_eval_test.go TestAdminProceduresCreateLabelerPinned. Not verifiable end to end: no public-edge call can read the unexported adminProcedures map."
   - id: gateway.egr-empty-eval-addr-rejected
     title: "An empty eval address is rejected"
     persona: admin
@@ -3838,10 +3836,9 @@ features:
     acceptance:
       - "When config loads with UPSTREAM_EVAL_ADDR empty"
     tags: [eval-gateway-routes, authz, unit]
-    tags: [eval-gateway-routes, authz, unit]
     kind: authz
     status: not-testable
-    notes: "eval-gateway-routes (gateway-service-runtime): VERIFIED BY team-gateway internal/config TestLoadRefusesEmptyUpstreamAddr. Not verifiable end to end: no public-edge call can read the unexported policy map or force an empty config value."
+    notes: "eval-gateway-routes (gateway-service-runtime): VERIFIED BY team-gateway internal/config/config_test.go TestEvalAddrEmptyRejected_gatewayServiceRuntime_EmptyEvalAddressRejected, TestEvalAddrUnsetRejectedWithoutDefault_gatewayServiceRuntime_EmptyEvalAddressRejected and TestLoadRefusesEmptyUpstreamAddr. Not verifiable end to end: no public-edge call can force an empty config value on the running gateway."
   - id: gateway.egr-eval-addr-in-env-example
     title: "The eval address is listed in the env example"
     persona: admin
@@ -3854,10 +3851,9 @@ features:
     acceptance:
       - "When the declared env keys and the .env.example keys are compared"
     tags: [eval-gateway-routes, authz, unit]
-    tags: [eval-gateway-routes, authz, unit]
     kind: authz
     status: not-testable
-    notes: "eval-gateway-routes (gateway-service-runtime): VERIFIED BY team-gateway internal/config TestEnvExampleListsDeclaredKeys. Not verifiable end to end: no public-edge call can read the unexported policy map or force an empty config value."
+    notes: "eval-gateway-routes (gateway-service-runtime): VERIFIED BY team-gateway internal/config/config_test.go TestEvalAddrListedInEnvExample_gatewayServiceRuntime_EnvExampleListsIt and TestEnvExampleInSync. Not verifiable end to end: the .env.example file is a repo artifact no public-edge call can read."
   - id: gateway.egr-eval-addr-in-compose
     title: "The eval address is set in the compose file"
     persona: admin
