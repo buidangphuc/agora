@@ -7,7 +7,9 @@ from typing import Any, Final, Protocol
 from loguru import logger
 
 from app.core.redaction import RedactionPolicy
+from app.modules.business.ai_assistant.classifier import classify_feature
 from app.modules.business.ai_assistant.grounding import ListingGrounding
+from app.modules.business.ai_assistant.guard import AnswerGuard
 from app.modules.business.ai_assistant.schemas import (
     ProductCard,
     ShoppingAssistantRequest,
@@ -101,7 +103,9 @@ class ShoppingAssistantService:
         replier: AssistantReplier,
         *,
         redaction: RedactionPolicy,
+        guard: AnswerGuard | None = None,
     ) -> None:
+        self._guard = guard
         self._grounding = grounding
         self._replier = replier
         self._redaction = redaction
@@ -120,6 +124,22 @@ class ShoppingAssistantService:
             reply = AssistantReply(_build_assistant_reply(safe_query, []), MOCK_BACKEND)
         else:
             reply = await self._replier.compose(safe_query, grounded.cards)
+            if self._guard is not None:
+                cards = grounded.cards
+
+                async def regenerate(critique: str) -> AssistantReply:
+                    return await self._replier.compose(
+                        f"{safe_query}\n\nGiám khảo phản hồi: {critique}", cards
+                    )
+
+                outcome = await self._guard.hold(
+                    feature=classify_feature(query, grounded),
+                    question=safe_query,
+                    reply=reply,
+                    cards=cards,
+                    regenerate=regenerate,
+                )
+                reply = outcome.reply
 
         model_version = f"{reply.backend}:{MODEL_NAME}"
         if grounded.search_model_version:
