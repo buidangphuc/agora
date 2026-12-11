@@ -44,6 +44,7 @@ markers = [
     "tracking: analytics browsing-beacon / TrackingEvent emission (emit-tracking-events)",
     "observability: admin cockpit live per-service metrics (replace-cockpit-mock-metrics)",
     "admin: admin persona / operator journeys",
+    "evalLabelingUi: blind labelling screen, labeler accounts and assistant review items in the admin app (change eval-admin-labeling-ui)",
     "featureflags: OpenFeature + Flipt flag-gated behaviour (wire-openfeature)",
     "promo: promotion vouchers and discounts",
     "ads: sponsored ad slots, impression tokens and click charging (promotion-ads-serving)",
