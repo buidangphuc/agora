@@ -75,7 +75,7 @@ func TestNonServiceOrUnknownMetadataDoesNotResolve(t *testing.T) { // scenario: 
 	cases := map[string]metadata.MD{
 		"user type claiming a service id": metadata.Pairs("x-principal-id", "service-team-eval", "x-principal-type", "user"),
 		"unknown service id":              metadata.Pairs("x-principal-id", "service-nope", "x-principal-type", "service"),
-		"no principal metadata":           metadata.MD{},
+		"no principal metadata":           {},
 	}
 	for name, md := range cases {
 		if _, _, ok := authz.ResolveServicePrincipal(md); ok {
