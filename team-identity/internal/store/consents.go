@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -117,4 +118,18 @@ func (r *PostgresUserRepository) ListConsents(ctx context.Context, userID, curso
 		next = encodeConsentCursor(out[limit-1])
 	}
 	return out, next, nil
+}
+
+func (r *PostgresUserRepository) LatestConsentGranted(ctx context.Context, userID, purpose string) (bool, error) {
+	var granted bool
+	err := r.pool.QueryRow(ctx, `SELECT c.granted FROM consents c JOIN users u ON u.id = c.user_id
+WHERE c.user_id = $1 AND c.purpose = $2 AND u.status <> 'deleted'
+ORDER BY c.recorded_at DESC, c.id DESC LIMIT 1`, userID, purpose).Scan(&granted)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("latest consent: %w", err)
+	}
+	return granted, nil
 }

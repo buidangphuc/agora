@@ -173,6 +173,7 @@ func build(ctx context.Context, s config.Settings, pub outbox.Publisher) (b *bui
 		Profile: rpc.NewProfileHandler(users, logger),
 		Admin:   rpc.NewAccountAdminHandler(svc, users, logger),
 		Privacy: rpc.NewPrivacyHandler(users, s.LegalTerms, s.PrivacyPolicy, s.SellerTerms, logger).WithAccountDeletion(deletion).WithExport(store.NewPostgresExportRepository(pool)),
+		Consent: rpc.NewConsentLookupHandler(users, logger),
 	})
 
 	relayer, err := outbox.NewRelayer(outStore, pub, outbox.RelayerOptions{
