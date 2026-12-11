@@ -7,6 +7,7 @@ from typing import Any, Final, Protocol
 from loguru import logger
 
 from app.core.redaction import RedactionPolicy
+from app.modules.business.ai_assistant import metrics
 from app.modules.business.ai_assistant.classifier import classify_feature
 from app.modules.business.ai_assistant.grounding import ListingGrounding
 from app.modules.business.ai_assistant.guard import AnswerGuard
@@ -132,8 +133,15 @@ class ShoppingAssistantService:
                         f"{safe_query}\n\nGiám khảo phản hồi: {critique}", cards
                     )
 
+                feature = classify_feature(query, grounded)
+                await self._guard.flag(
+                    feature=feature,
+                    question=safe_query,
+                    reply=reply,
+                    cards=cards,
+                )
                 outcome = await self._guard.hold(
-                    feature=classify_feature(query, grounded),
+                    feature=feature,
                     question=safe_query,
                     reply=reply,
                     cards=cards,
@@ -141,6 +149,7 @@ class ShoppingAssistantService:
                 )
                 reply = outcome.reply
 
+        metrics.record_reply("control")
         model_version = f"{reply.backend}:{MODEL_NAME}"
         if grounded.search_model_version:
             model_version += f"|{grounded.search_model_version}"
