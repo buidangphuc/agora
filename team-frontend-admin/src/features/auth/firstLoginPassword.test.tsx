@@ -110,11 +110,18 @@ describe("first login forced password change", () => {
       newPassword: "brand-new-pw",
     });
     const jar = await cookies();
-    expect(jar.set).toHaveBeenCalledWith(
-      "admin_session",
-      expect.stringContaining("eval.label"),
-      expect.anything(),
+    const sessionCall = vi
+      .mocked(jar.set)
+      .mock.calls.filter((c) => c[0] === "admin_session")
+      .at(-1);
+    expect(sessionCall).toBeDefined();
+    const payload = JSON.parse(
+      Buffer.from(
+        String(sessionCall?.[1]).split(".")[1],
+        "base64url",
+      ).toString(),
     );
+    expect(payload.scopes).toEqual(["eval.label"]);
     expect(redirect).toHaveBeenCalledWith("/label");
   });
 
