@@ -11,6 +11,7 @@ Implement OpenSpec change `eval-binary-judges` test-first per its tasks.md; cont
 - caveat: e2e task 2.2 (`assistant_trace_judged`, `untagged_trace_not_judged`, `judge_failure_isolated` on the assistant path) needs eval-inline-guard tracing, which lands in wave 2; those scenarios stay red/pending here and go green at the wave-2 converge.
 
 ## Write-set (EXCLUSIVE)
+- openspec/changes/eval-binary-judges/design.md (task 1.1 records the verified Langfuse shapes only)
 - platform-langfuse/evaluators/**
 - platform-langfuse/langfuse_setup/**
 - platform-langfuse/tests/**
