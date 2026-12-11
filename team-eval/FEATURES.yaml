@@ -20,7 +20,7 @@ features:
   - eval
   - eval-batches
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/sampling/stratify_test.go` `TestBatchDrawsEqualQuotaPerStratum`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/sampling/stratify_test.go` `TestBatchDrawsEqualQuotaPerStratum_EB01`'
 - id: eval.eb-27-a-size-remainder-goes-to-randomly-chosen-strata
   title: EB-27 A size remainder goes to randomly chosen strata
   persona: admin
@@ -39,7 +39,7 @@ features:
   - eval
   - eval-batches
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/sampling/stratify_test.go` `TestRemainderRandomStrata`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/sampling/stratify_test.go` `TestRemainderRandomStrata_EB27`'
 - id: eval.eb-28-both-audience-quota-spans-synthetic-and-real-strata
   title: EB-28 Both-audience quota spans synthetic and real strata
   persona: admin
@@ -59,7 +59,7 @@ features:
   - eval
   - eval-batches
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/sampling/stratify_test.go` `TestAudienceBothQuotaOverUnion`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/sampling/stratify_test.go` `TestAudienceBothQuotaOverUnion_EB28`'
 - id: eval.eb-02-same-request-twice-draws-different-samples
   title: EB-02 Same request twice draws different samples
   persona: admin
@@ -194,7 +194,7 @@ features:
   - eval
   - eval-batches
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/sampling/stratify_test.go` `TestUnsnapshottedTraceIneligible`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/rpc/createbatch_test.go` `TestUnsnapshottedTraceIneligible_EB23`'
 - id: eval.eb-24-a-500-item-batch-builds-within-the-limit
   title: EB-24 A 500-item batch builds within the limit
   persona: admin
@@ -212,7 +212,7 @@ features:
   - eval
   - eval-batches
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/rpc/createbatch_bench_test.go` `TestCreateBatch500Within30s`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/rpc/createbatch_bench_test.go` `TestCreateBatch500Within30s_EB24`'
 - id: eval.eb-21-getbatchreport-needs-eval-admin-and-a-known-batch
   title: EB-21 GetBatchReport needs eval.admin and a known batch
   persona: admin
@@ -366,7 +366,7 @@ features:
   - eval
   - eval-batches
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/rpc/nexttask_test.go` `TestEmptyUserIDNotFound`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/rpc/nexttask_test.go` `TestEmptyUserIDNotFound_EB26`'
 - id: eval.eb-11-nexttask-latency
   title: EB-11 NextTask latency
   persona: admin
@@ -384,7 +384,7 @@ features:
   - eval
   - eval-batches
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/rpc/nexttask_bench_test.go` `TestNextTaskP95`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/rpc/submitlabel_test.go` `TestNextTaskP95_EB11`'
 - id: eval.eb-12-submit-counts-the-label
   title: EB-12 Submit counts the label
   persona: admin
@@ -423,7 +423,7 @@ features:
   - eval
   - eval-batches
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/store/labels_test.go` `TestSubmitStoresFields`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/rpc/submitlabel_test.go` `TestSubmitStoresFields_EB20`'
 - id: eval.eb-13-unspecified-verdict-or-oversize-text-is-rejected
   title: EB-13 Unspecified verdict or oversize text is rejected
   persona: admin
@@ -538,7 +538,7 @@ features:
   - eval
   - eval-batches
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/rpc/submitlabel_bench_test.go` `TestSubmitLabelP95`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/rpc/submitlabel_test.go` `TestSubmitLabelP95_EB22`'
 - id: eval.el-01-the-response-carries-only-the-blind-fields
   title: EL-01 The response carries only the blind fields
   persona: admin
@@ -733,7 +733,7 @@ features:
   - eval
   - eval-blinding
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/sampling/audience_test.go` `TestSyntheticOnlyFromTag`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/sampling/audience_test.go` `TestSyntheticOnlyFromTag_EL08`'
 - id: eval.ec-01-ratios-are-honoured
   title: EC-01 Ratios are honoured
   persona: admin
@@ -772,7 +772,7 @@ features:
   - eval
   - eval-controls
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/queue/controls_test.go` `TestControlCountRounding`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/queue/controls_test.go` `TestControlCountRounding_EC24`'
 - id: eval.ec-02-positions-are-random
   title: EC-02 Positions are random
   persona: admin
@@ -790,7 +790,7 @@ features:
   - eval
   - eval-controls
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/queue/controls_test.go` `TestControlPositionsRandom`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/queue/controls_test.go` `TestControlPositionsRandom_EC02`'
 - id: eval.ec-03-a-repeat-never-follows-its-original-closely
   title: EC-03 A repeat never follows its original closely
   persona: admin
@@ -808,7 +808,7 @@ features:
   - eval
   - eval-controls
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/queue/controls_test.go` `TestRepeatGap`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/queue/controls_test.go` `TestRepeatGap_EC03`'
 - id: eval.ec-18-a-repeat-that-cannot-be-placed-10-positions-later-is-dropped
   title: EC-18 A repeat that cannot be placed 10 positions later is dropped
   persona: admin
@@ -826,7 +826,7 @@ features:
   - eval
   - eval-controls
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/queue/controls_test.go` `TestRepeatDroppedWhenNoRoom`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/queue/controls_test.go` `TestRepeatDroppedWhenNoRoom_EC18`'
 - id: eval.ec-04-a-missing-gold-pool-shrinks-controls-and-is-reported
   title: EC-04 A missing gold pool shrinks controls and is reported
   persona: admin
@@ -864,7 +864,7 @@ features:
   - eval
   - eval-controls
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/queue/controls_test.go` `TestGoldSyntheticOnly`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/queue/controls_test.go` `TestGoldSyntheticOnly_EC17`'
 - id: eval.ec-20-consensus-makes-an-item-gold
   title: EC-20 Consensus makes an item gold
   persona: admin
@@ -883,7 +883,7 @@ features:
   - eval
   - eval-controls
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/queue/gold_test.go` `TestConsensusGold`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/queue/gold_test.go` `TestConsensusGold_EC20`'
 - id: eval.ec-05-a-double-item-reaches-two-different-labellers
   title: EC-05 A double item reaches two different labellers
   persona: admin
@@ -920,7 +920,7 @@ features:
   - eval
   - eval-controls
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/queue/controls_test.go` `TestRealOnlyBatchHasNoDoubles`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/queue/controls_test.go` `TestRealOnlyBatchHasNoDoubles_EC25`'
 - id: eval.ec-26-shortfall-gold-is-0-before-any-queue-is-built
   title: EC-26 Shortfall gold is 0 before any queue is built
   persona: admin
@@ -939,7 +939,7 @@ features:
   - eval
   - eval-controls
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/queue/controls_test.go` `TestShortfallGoldZeroBeforeQueue`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/queue/controls_test.go` `TestShortfallGoldZeroBeforeQueue_EC26`'
 - id: eval.ec-27-a-hand-written-verdict-applies-to-the-batch-criterion
   title: EC-27 A hand-written verdict applies to the batch criterion
   persona: admin
@@ -958,7 +958,7 @@ features:
   - eval
   - eval-controls
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/queue/gold_test.go` `TestGoldVerdictPerBatchCriterion`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/queue/gold_test.go` `TestGoldVerdictPerBatchCriterion_EC27`'
 - id: eval.ec-22-double-items-are-fixed-at-batch-creation
   title: EC-22 Double items are fixed at batch creation
   persona: admin
@@ -976,7 +976,7 @@ features:
   - eval
   - eval-controls
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/queue/controls_test.go` `TestDoublesFixedAtCreation`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/queue/controls_test.go` `TestDoublesFixedAtCreation_EC22`'
 - id: eval.ec-19-a-single-labeller-reports-the-double-shortfall
   title: EC-19 A single labeller reports the double shortfall
   persona: admin
@@ -1052,7 +1052,7 @@ features:
   - eval
   - eval-controls
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/reliability/kappa_test.go` `TestCohenKappa`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/reliability/kappa_test.go` `TestCohenKappa_EC09`'
 - id: eval.ec-10-undefined-kappa-is-unset-not-an-error
   title: EC-10 Undefined kappa is unset, not an error
   persona: admin
@@ -1070,7 +1070,7 @@ features:
   - eval
   - eval-controls
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/reliability/kappa_test.go` `TestKappaUndefined`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/reliability/kappa_test.go` `TestKappaUndefined_EC10`'
 - id: eval.ec-11-a-labeler-cannot-read-reliability
   title: EC-11 A labeler cannot read reliability
   persona: admin
@@ -1147,7 +1147,7 @@ features:
   - eval
   - eval-controls
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/reliability/weight_test.go` `TestWeightZeroExcluded`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/reliability/weight_test.go` `TestWeightZeroExcluded_EC13`'
 - id: eval.ec-14-threshold-boundary
   title: EC-14 Threshold boundary
   persona: admin
@@ -1165,7 +1165,7 @@ features:
   - eval
   - eval-controls
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/reliability/weight_test.go` `TestThresholdBoundary`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/reliability/weight_test.go` `TestThresholdBoundary_EC14`'
 - id: eval.ec-15-few-control-answers-stay-provisional
   title: EC-15 Few control answers stay provisional
   persona: admin
@@ -1183,7 +1183,7 @@ features:
   - eval
   - eval-controls
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/reliability/weight_test.go` `TestProvisional`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/reliability/weight_test.go` `TestProvisional_EC15`'
 - id: eval.ec-16-a-recovered-labeller-regains-weight
   title: EC-16 A recovered labeller regains weight
   persona: admin
@@ -1201,7 +1201,7 @@ features:
   - eval
   - eval-controls
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/reliability/weight_test.go` `TestWeightRecovers`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/reliability/weight_test.go` `TestWeightRecovers_EC16`'
 - id: eval.er-01-a-guard-fail-trace-becomes-a-review-item
   title: ER-01 A guard_fail trace becomes a review item
   persona: admin
@@ -1979,7 +1979,7 @@ features:
   - eval
   - eval-judge-agreement
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/agreement/agreement_test.go` `TestWeightedConsensus`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/agreement/agreement_test.go` `TestWeightedConsensus_EJ02`'
 - id: eval.ej-13-only-batch-and-moderator-labels-form-the-consensus
   title: EJ-13 Only batch and moderator labels form the consensus
   persona: admin
@@ -1998,7 +1998,7 @@ features:
   - eval
   - eval-judge-agreement
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/agreement/agreement_test.go` `TestConsensusBatchAndModeratorOnly`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/agreement/agreement_test.go` `TestConsensusBatchAndModeratorOnly_EJ13`'
 - id: eval.ej-03-no-human-labels-gives-an-unset-row
   title: EJ-03 No human labels gives an unset row
   persona: admin
@@ -2017,7 +2017,7 @@ features:
   - eval
   - eval-judge-agreement
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/agreement/agreement_test.go` `TestEmptyAgreement`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/agreement/agreement_test.go` `TestEmptyAgreement_EJ03`'
 - id: eval.ej-04-judges-are-reported-separately
   title: EJ-04 Judges are reported separately
   persona: admin
@@ -2093,7 +2093,7 @@ features:
   - eval
   - eval-judge-agreement
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/agreement/agreement_test.go` `TestDayBucketIsTraceTimestampUTC`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/agreement/agreement_test.go` `TestDayBucketIsTraceTimestampUTC_EJ11`'
 - id: eval.ej-07-the-score-appears-on-the-trace
   title: EJ-07 The score appears on the trace
   persona: admin
@@ -2170,7 +2170,7 @@ features:
   - eval
   - eval-judge-agreement
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/writeback/pseudonym_test.go` `TestPseudonymStable`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/writeback/pseudonym_test.go` `TestPseudonymStable_EJ10`'
 - id: eval.ej-12-covert-labels-are-not-written-to-langfuse
   title: EJ-12 Covert labels are not written to Langfuse
   persona: admin
@@ -2188,7 +2188,7 @@ features:
   - eval
   - eval-judge-agreement
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/writeback/worker_test.go` `TestCovertLabelsNotWritten`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/writeback/worker_test.go` `TestCovertLabelsNotWritten_EJ12`'
 - id: eval.eo-01-a-run-summary-is-stored
   title: EO-01 A run summary is stored
   persona: admin
@@ -2286,7 +2286,7 @@ features:
   - eval
   - eval-service-ops
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/store/l1runs_test.go` `TestZeroTotalHasNoRate`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/rpc/evalrun_test.go` `TestZeroTotalHasNoRate_EO18`'
 - id: eval.eo-05-metrics-reflect-activity
   title: EO-05 Metrics reflect activity
   persona: admin
@@ -2552,7 +2552,7 @@ features:
   - eval
   - eval-service-ops
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/retention/sweep_test.go` `TestRetentionBoundary`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/retention/sweep_test.go` `TestRetentionBoundary_EO09`'
 - id: eval.eo-10-synthetic-labels-are-never-swept
   title: EO-10 Synthetic labels are never swept
   persona: admin
@@ -2570,7 +2570,7 @@ features:
   - eval
   - eval-service-ops
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/retention/sweep_test.go` `TestSyntheticKept`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/retention/sweep_test.go` `TestSyntheticKept_EO10`'
 - id: eval.eo-11-a-failed-langfuse-delete-is-retried-not-forgotten
   title: EO-11 A failed Langfuse delete is retried, not forgotten
   persona: admin
@@ -2588,7 +2588,7 @@ features:
   - eval
   - eval-service-ops
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/retention/sweep_test.go` `TestScoreDeleteRetried`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/retention/sweep_test.go` `TestScoreDeleteRetried_EO11`'
 - id: eval.eo-12-a-buyer-s-data-is-deleted
   title: EO-12 A buyer's data is deleted
   persona: admin
@@ -2628,7 +2628,7 @@ features:
   - eval
   - eval-service-ops
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/erasure/consumer_test.go` `TestErasureIdempotent`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/erasure/consumer_test.go` `TestErasureIdempotent_EO13`'
 - id: eval.eo-14-a-malformed-event-is-rejected-without-blocking
   title: EO-14 A malformed event is rejected without blocking
   persona: admin
@@ -2646,7 +2646,7 @@ features:
   - eval
   - eval-service-ops
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/erasure/consumer_test.go` `TestMalformedEventSkipped`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/erasure/consumer_test.go` `TestMalformedEventSkipped_EO14`'
 - id: eval.eo-15-an-erased-labeller-loses-attribution
   title: EO-15 An erased labeller loses attribution
   persona: admin
@@ -2704,7 +2704,7 @@ features:
   - eval
   - eval-service-ops
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/app/app_test.go` `TestStartFailsWithoutDatabase`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/app/app_test.go` `TestStartFailsWithoutDatabase_EO17`'
 - id: eval.es-01-every-assistant-trace-gets-a-snapshot-row
   title: ES-01 Every assistant trace gets a snapshot row
   persona: admin
@@ -2725,7 +2725,7 @@ features:
   - eval
   - eval-snapshot
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/snapshot/poll_test.go` `TestSnapshotEveryAssistantTrace`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/snapshot/poll_test.go` `TestSnapshotEveryAssistantTrace_ES01`'
 - id: eval.es-02-polling-again-does-not-duplicate
   title: ES-02 Polling again does not duplicate
   persona: admin
@@ -2743,7 +2743,7 @@ features:
   - eval
   - eval-snapshot
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/snapshot/poll_test.go` `TestSnapshotIdempotent`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/snapshot/poll_test.go` `TestSnapshotIdempotent_ES02`'
 - id: eval.es-03-text-is-copied-only-for-selected-traces
   title: ES-03 Text is copied only for selected traces
   persona: admin
@@ -2762,7 +2762,7 @@ features:
   - eval
   - eval-snapshot
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/snapshot/select_test.go` `TestTextOnlyForSelected`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/snapshot/select_test.go` `TestTextOnlyForSelected_ES03`'
 - id: eval.es-04-a-trace-without-optional-fields-is-stored-with-unset-values
   title: ES-04 A trace without optional fields is stored with unset values
   persona: admin
@@ -2780,7 +2780,7 @@ features:
   - eval
   - eval-snapshot
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/snapshot/poll_test.go` `TestSnapshotOptionalFieldsNull`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/snapshot/poll_test.go` `TestSnapshotOptionalFieldsNull_ES04`'
 - id: eval.es-05-a-changed-judge-score-replaces-the-earlier-one
   title: ES-05 A changed judge score replaces the earlier one
   persona: admin
@@ -2798,7 +2798,7 @@ features:
   - eval
   - eval-snapshot
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/snapshot/poll_test.go` `TestJudgeScoresRefreshedEachPoll`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/snapshot/poll_test.go` `TestJudgeScoresRefreshedEachPoll_ES05`'
 - id: eval.es-06-a-trace-without-request-id-is-skipped
   title: ES-06 A trace without request_id is skipped
   persona: admin
@@ -2817,7 +2817,7 @@ features:
   - eval
   - eval-snapshot
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/snapshot/poll_test.go` `TestSnapshotSkipsTraceWithoutRequestID`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/snapshot/poll_test.go` `TestSnapshotSkipsTraceWithoutRequestID_ES06`'
 - id: eval.es-07-a-poll-failure-leaves-the-snapshot-intact
   title: ES-07 A poll failure leaves the snapshot intact
   persona: admin
@@ -2835,4 +2835,4 @@ features:
   - eval
   - eval-snapshot
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/snapshot/poll_test.go` `TestSnapshotPollErrorKeepsRows`'
+  notes: 'Unit-verified, no e2e: `team-eval/internal/snapshot/poll_test.go` `TestSnapshotPollErrorKeepsRows_ES07`'
