@@ -227,6 +227,25 @@ describe("admin logoutAction", () => {
     expect(redirect).toHaveBeenCalledWith("/login");
   });
 
+  it("logs a labeler out with only a session revoke and no admin rpc (Labeling UI: Exempt routes stay reachable for a labeler)", async () => {
+    const jar = await freshJar();
+    const tok = jwt({
+      sub: "l1",
+      sid: "sess-L",
+      scopes: ["eval.label"],
+      exp: future(),
+    });
+    jar.set("admin_session", tok);
+    jar.set("admin_refresh", "rt");
+
+    await logoutAction();
+
+    expect(seen.calls.map((c) => c.method)).toEqual(["RevokeSession"]);
+    expect(jar.delete).toHaveBeenCalledWith("admin_session");
+    expect(jar.delete).toHaveBeenCalledWith("admin_refresh");
+    expect(redirect).toHaveBeenCalledWith("/login");
+  });
+
   it("Per-app logout: clears only the admin cookies, never another app’s", async () => {
     const jar = await freshJar();
     jar.set("admin_session", jwt({ sub: "u1", sid: "sess-P", exp: future() }));

@@ -97,3 +97,99 @@ describe("admin middleware", () => {
     expect(res.cookies.get("admin_refresh")?.value).toBe("");
   });
 });
+
+function scopedJwt(scopes: string[]): string {
+  const b = (o: object) =>
+    btoa(JSON.stringify(o))
+      .replace(/=+$/, "")
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_");
+  return `${b({ alg: "RS256" })}.${b({ sub: "l1", name: "lab", scopes, exp: nowSec() + 1800 })}.sig`;
+}
+
+function reqAt(path: string, scopes: string[] | null, method = "GET") {
+  const cookie = scopes ? `admin_session=${scopedJwt(scopes)}` : "";
+  return new NextRequest(`http://localhost${path}`, {
+    method,
+    headers: cookie ? { cookie } : {},
+  });
+}
+
+function passesThrough(res: Response): boolean {
+  return res.status === 200 && res.headers.get("x-middleware-next") === "1";
+}
+
+function sentToForbidden(res: Response): boolean {
+  const loc = res.headers.get("location");
+  const rewrite = res.headers.get("x-middleware-rewrite");
+  const target = loc ?? rewrite;
+  if (!target) return false;
+  return new URL(target, "http://localhost").pathname === "/forbidden";
+}
+
+describe("labeler enforcement in middleware", () => {
+  it.each([
+    "/admin/listings",
+    "/admin/users",
+    "/admin/eval/batches",
+    "/admin",
+    "/",
+  ])(
+    "does not let a labeler session through to %s (Labeling UI: A labeler opening an admin page is refused)",
+    async (path) => {
+      const res = await middleware(reqAt(path, ["eval.label"]));
+      expect(passesThrough(res)).toBe(false);
+      expect(sentToForbidden(res)).toBe(true);
+    },
+  );
+
+  it.each([["GET"], ["POST"]])(
+    "answers 403 to a labeler on /api/admin/metrics via %s (Labeling UI: A labeler calling an admin API route is denied)",
+    async (method) => {
+      const res = await middleware(
+        reqAt("/api/admin/metrics", ["eval.label"], method),
+      );
+      expect(res.status).toBe(403);
+      expect(passesThrough(res)).toBe(false);
+    },
+  );
+
+  it.each([
+    "/login",
+    "/change-password",
+    "/label",
+    "/forbidden",
+    "/_next/static/x.js",
+  ])(
+    "lets a labeler session through to %s (Labeling UI: Exempt routes stay reachable for a labeler)",
+    async (path) => {
+      const res = await middleware(reqAt(path, ["eval.label"]));
+      expect(passesThrough(res)).toBe(true);
+    },
+  );
+
+  it("lets a labeler POST to the exempt /label route that hosts the logout action (Labeling UI: Exempt routes stay reachable for a labeler)", async () => {
+    const res = await middleware(reqAt("/label", ["eval.label"], "POST"));
+    expect(passesThrough(res)).toBe(true);
+  });
+
+  it("lets an admin session through to admin pages and admin api (Labeling UI: A labeler opening an admin page is refused)", async () => {
+    for (const path of ["/admin/users", "/api/admin/metrics"]) {
+      const res = await middleware(reqAt(path, ["admin"]));
+      expect(passesThrough(res)).toBe(true);
+    }
+  });
+
+  it("treats a session holding both admin and eval.label as an admin (Labeling UI: A labeler opening an admin page is refused)", async () => {
+    const res = await middleware(
+      reqAt("/admin/users", ["admin", "eval.label"]),
+    );
+    expect(passesThrough(res)).toBe(true);
+  });
+
+  it("leaves an anonymous visitor to the layout login redirect (Labeling UI: An anonymous visitor is redirected to login)", async () => {
+    const res = await middleware(reqAt("/admin/users", null));
+    expect(passesThrough(res)).toBe(true);
+    expect(sentToForbidden(res)).toBe(false);
+  });
+});
