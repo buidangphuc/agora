@@ -15,6 +15,10 @@ import { AuditService } from "@/generated/platform/audit/v1/audit_connect.js";
 import { ChatService } from "@/generated/platform/chat/v1/chat_connect.js";
 import { EngagementService } from "@/generated/platform/engagement/v1/engagement_connect.js";
 import {
+  EvalAdminService,
+  LabelingService,
+} from "@/generated/platform/eval/v1/eval_connect.js";
+import {
   AccountAdminService,
   AddressService,
   AuthService,
@@ -77,5 +81,7 @@ export function makeClients(
     flashSale: createPromiseClient(FlashSaleService, transport),
     subscription: createPromiseClient(SubscriptionService, transport),
     verification: createPromiseClient(VerificationService, transport),
+    labeling: createPromiseClient(LabelingService, transport),
+    evalAdmin: createPromiseClient(EvalAdminService, transport),
   };
 }
