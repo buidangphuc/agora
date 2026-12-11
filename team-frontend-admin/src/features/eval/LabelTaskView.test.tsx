@@ -8,7 +8,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BlindTaskView } from "@/lib/gateway/eval";
-import { forbiddenMatches } from "@/test/forbiddenWords";
+import { forbiddenMatches, visibleText } from "@/test/forbiddenWords";
 
 import { LabelTaskView } from "./LabelTaskView";
 import { submitLabelAction } from "./labelActions";
@@ -72,7 +72,7 @@ describe("LabelTaskView", () => {
 
   it("has no forbidden words in visible text (Labeling UI: Forbidden words are absent from the labelling screen)", () => {
     const withTask = render(<LabelTaskView task={task} remaining={3} />);
-    expect(forbiddenMatches(withTask.container.textContent ?? "")).toEqual([]);
+    expect(forbiddenMatches(visibleText(withTask.container))).toEqual([]);
     cleanup();
     const counted = render(<LabelTaskView task={task} remaining={4271} />);
     expect(counted.container.textContent ?? "").not.toContain("4271");
@@ -80,7 +80,7 @@ describe("LabelTaskView", () => {
     cleanup();
     const done = render(<LabelTaskView task={null} remaining={0} />);
     expect(done.container.textContent ?? "").not.toBe("");
-    expect(forbiddenMatches(done.container.textContent ?? "")).toEqual([]);
+    expect(forbiddenMatches(visibleText(done.container))).toEqual([]);
   });
 
   it("renders task text as plain text (Labeling UI: Task text is never interpreted as HTML)", () => {

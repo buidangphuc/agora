@@ -8,6 +8,11 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { formatPrice } from "@/components/ui/format";
+import {
+  MODERATION_FORBIDDEN_WORDS,
+  forbiddenMatches,
+  visibleText,
+} from "@/test/forbiddenWords";
 import { ModerationQueueView } from "./ModerationQueueView";
 import { moderateListingAction } from "./moderationActions";
 import { resolveReviewItemAction } from "./reviewItemActions";
@@ -173,8 +178,8 @@ describe("ModerationQueueView", () => {
 //   resolveReviewItemAction(itemId, "fail", reason); "Cần nhập lý do" is shown
 //   for a blank reason without calling. Resolved rows leave the table.
 
-const FORBIDDEN = /\b(eval|label|judge|guard|ai quality|pass|fail)\b/gi;
-const forbiddenMatches = (text: string) => text.match(FORBIDDEN) ?? [];
+const forbidden = (text: string) =>
+  forbiddenMatches(text, MODERATION_FORBIDDEN_WORDS);
 
 const review = (over: Record<string, unknown> = {}) => ({
   itemId: "r-1",
@@ -223,7 +228,7 @@ describe("ModerationQueueView review items", () => {
     expect(text).toContain("Căn hộ Sunrise");
     expect(text).toContain("Căn hộ Riverside");
     expect(rows[0].querySelectorAll("img")).toHaveLength(2);
-    expect(forbiddenMatches(container.textContent ?? "")).toHaveLength(0);
+    expect(forbidden(visibleText(container))).toHaveLength(0);
   });
 
   it("matches forbidden words as whole words in visible text (Moderation UI: Forbidden words match whole words only)", () => {
@@ -234,9 +239,9 @@ describe("ModerationQueueView review items", () => {
         reviewItems={[review()] as never}
       />,
     );
-    expect(forbiddenMatches(container.textContent ?? "")).toHaveLength(0);
-    expect(forbiddenMatches("Pass")).toHaveLength(1);
-    expect(forbiddenMatches("Passport")).toHaveLength(0);
+    expect(forbidden(visibleText(container))).toHaveLength(0);
+    expect(forbidden("Pass")).toHaveLength(1);
+    expect(forbidden("Passport")).toHaveLength(0);
   });
 
   it("renders unchanged without review items (Moderation UI: An empty review list changes nothing)", () => {
