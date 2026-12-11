@@ -30,6 +30,7 @@
 /team-chat/                        @agora/team-chat
 /team-domain/                      @agora/team-domain
 /team-engagement/                  @agora/team-engagement
+/team-eval/                        @agora/team-eval
 /team-frontend/                    @agora/team-frontend
 /team-gateway/                     @agora/team-gateway
 /team-identity/                    @agora/team-identity
