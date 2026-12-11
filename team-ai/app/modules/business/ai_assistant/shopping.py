@@ -7,6 +7,7 @@ from typing import Any, Final, Protocol
 from loguru import logger
 
 from app.core.redaction import RedactionPolicy
+from app.modules.ai.llm.langfuse import LLMTraceContext
 from app.modules.business.ai_assistant import metrics
 from app.modules.business.ai_assistant.arms import (
     ArmAssigner,
@@ -138,7 +139,9 @@ class ShoppingAssistantService:
         redaction: RedactionPolicy,
         guard: AnswerGuard | None = None,
         arms: ArmAssigner | None = None,
+        tracker: Any = None,
     ) -> None:
+        self._tracker = tracker
         self._arms = arms
         self._guard = guard
         self._grounding = grounding
@@ -194,6 +197,9 @@ class ShoppingAssistantService:
         grounded = await self._grounding.ground(query, **ground_kwargs)
         if "max_cards" in retrieval and len(grounded.cards) > retrieval["max_cards"]:
             grounded = replace(grounded, cards=grounded.cards[: retrieval["max_cards"]])
+        feature = classify_feature(query, grounded)
+        guard_verdict = "none"
+        guard_tags: tuple[str, ...] = ()
         if grounded.failed:
             reply = AssistantReply(RAG_UNAVAILABLE_REPLY, MOCK_BACKEND)
         elif not grounded.cards:
@@ -212,7 +218,6 @@ class ShoppingAssistantService:
                         **compose_kwargs,
                     )
 
-                feature = classify_feature(query, grounded)
                 await guard.flag(
                     feature=feature,
                     question=safe_query,
@@ -227,18 +232,71 @@ class ShoppingAssistantService:
                     regenerate=regenerate,
                 )
                 reply = outcome.reply
+                guard_verdict = outcome.verdict
+                guard_tags = outcome.tags
 
         metrics.record_reply(assignment.arm)
         model_version = f"{reply.backend}:{MODEL_NAME}"
         if grounded.search_model_version:
             model_version += f"|{grounded.search_model_version}"
+        request_id = uuid.uuid4().hex
+        self._export_trace(
+            trace,
+            request_id=request_id,
+            principal_id=principal_id,
+            feature=feature,
+            guard_verdict=guard_verdict,
+            guard_tags=guard_tags,
+        )
         return ShoppingAssistantResponse(
             reply_text=reply.text,
             product_cards=grounded.cards,
             suggested_followups=_build_suggested_followups(query),
-            request_id=uuid.uuid4().hex,
+            request_id=request_id,
             model_version=model_version,
         )
+
+    def _export_trace(
+        self,
+        trace: dict[str, Any] | None,
+        *,
+        request_id: str,
+        principal_id: str,
+        feature: str,
+        guard_verdict: str,
+        guard_tags: tuple[str, ...],
+    ) -> None:
+        if self._tracker is None:
+            return
+        try:
+            trace = trace or {}
+            metadata = {
+                key: value
+                for key, value in trace.get("metadata", {}).items()
+                if key not in ("scenario", "gold_verdict")
+            }
+            metadata.update(
+                feature=feature, guard_verdict=guard_verdict, request_id=request_id
+            )
+            tags = [
+                tag
+                for tag in trace.get("tags", [])
+                if tag != "assistant" and not tag.startswith("feature:")
+            ]
+            tags = ["assistant", f"feature:{feature}", *tags, *guard_tags]
+            self._tracker.export_trace(
+                LLMTraceContext(
+                    run_name="shopping_assistant",
+                    user_id=principal_id or None,
+                    request_id=request_id,
+                    tags=tuple(dict.fromkeys(tags)),
+                    metadata=metadata,
+                )
+            )
+        except Exception as exc:
+            logger.warning(
+                "shopping_assistant.trace_failed error={}", type(exc).__name__
+            )
 
 
 def _build_assistant_reply(query: str, products: list[ProductCard]) -> str:

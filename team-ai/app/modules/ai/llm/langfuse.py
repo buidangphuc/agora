@@ -8,6 +8,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal
 
+from loguru import logger
+
 from app.core.config import Settings
 
 if TYPE_CHECKING:
@@ -48,6 +50,25 @@ class LangfuseLLMTracker:
         if self.client is not None:
             config["callbacks"] = [self._new_callback_handler()]
         return config
+
+    def export_trace(self, context: LLMTraceContext) -> None:
+        if self.client is None:
+            return
+        try:
+            tags = self._tags(context)
+            metadata = self._metadata(context)
+            with self.client.start_as_current_span(
+                name=context.run_name or "shopping_assistant"
+            ) as span:
+                span.update_trace(
+                    name=context.run_name or "shopping_assistant",
+                    user_id=metadata.get("langfuse_user_id"),
+                    session_id=context.session_id,
+                    tags=tags,
+                    metadata=metadata,
+                )
+        except Exception as exc:
+            logger.warning("langfuse.export_failed error={}", type(exc).__name__)
 
     def get_prompt(
         self,

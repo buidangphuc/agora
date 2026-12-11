@@ -30,6 +30,27 @@ class FeatureGuard:
     safe_answer: str = ""
 
 
+DEFAULT_GUARD_CONFIG: Final[dict[str, FeatureGuard]] = {
+    "price": FeatureGuard(
+        "hold",
+        "Mình chưa chắc chắn về giá chính xác của sản phẩm này. Bạn vui lòng xem giá hiện tại trên trang sản phẩm nhé.",
+    ),
+    "stock": FeatureGuard(
+        "hold",
+        "Mình chưa xác nhận được tình trạng còn hàng. Bạn vui lòng kiểm tra trên trang sản phẩm hoặc nhắn người bán nhé.",
+    ),
+    "returns": FeatureGuard(
+        "hold",
+        "Để chắc chắn về điều kiện đổi trả, bạn vui lòng xem trang Chính sách đổi trả hoặc liên hệ người bán nhé.",
+    ),
+    "cod": FeatureGuard(
+        "hold",
+        "Để biết sản phẩm có hỗ trợ thanh toán khi nhận hàng (COD) không, bạn vui lòng xem ở bước thanh toán nhé.",
+    ),
+    "general": FeatureGuard("flag", ""),
+}
+
+
 @dataclass(frozen=True, slots=True)
 class GuardOutcome:
     reply: "AssistantReply"
