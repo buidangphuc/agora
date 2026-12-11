@@ -10,6 +10,7 @@ import (
 	"github.com/buidangphuc/team-gateway/generated/platform/analytics/v1/analyticsv1connect"
 	"github.com/buidangphuc/team-gateway/generated/platform/audit/v1/auditv1connect"
 	"github.com/buidangphuc/team-gateway/generated/platform/engagement/v1/engagementv1connect"
+	"github.com/buidangphuc/team-gateway/generated/platform/eval/v1/evalv1connect"
 	"github.com/buidangphuc/team-gateway/generated/platform/identity/v1/identityv1connect"
 	"github.com/buidangphuc/team-gateway/generated/platform/listing/v1/listingv1connect"
 	"github.com/buidangphuc/team-gateway/generated/platform/order/v1/orderv1connect"
@@ -54,6 +55,15 @@ func TestAdminProceduresPinnedSet(t *testing.T) {
 		promotionv1connect.FlashSaleServiceListCampaignsProcedure,
 		promotionv1connect.FlashSaleServiceCancelCampaignProcedure,
 		promotionv1connect.FlashSaleServiceUpdateCampaignProcedure,
+		evalv1connect.LabelingServiceNextTaskProcedure,
+		evalv1connect.LabelingServiceSubmitLabelProcedure,
+		evalv1connect.EvalAdminServiceCreateBatchProcedure,
+		evalv1connect.EvalAdminServiceGetBatchReportProcedure,
+		evalv1connect.EvalAdminServiceListLabelerStatsProcedure,
+		evalv1connect.EvalAdminServiceGetJudgeAgreementProcedure,
+		evalv1connect.EvalAdminServiceListReviewItemsProcedure,
+		evalv1connect.EvalAdminServiceResolveReviewItemProcedure,
+		evalv1connect.FeedbackServiceRecordAssistantFeedbackProcedure,
 	}
 	var got []string
 	for k := range adminProcedures {
