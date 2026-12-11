@@ -1,0 +1,51 @@
+"""Grafana dashboards of the "LLM eval" folder, driven in the browser."""
+
+from __future__ import annotations
+
+import os
+
+from playwright.sync_api import Locator, Page
+
+
+class GrafanaPage:
+    def __init__(self, page: Page) -> None:
+        self.page = page
+        self.base = os.getenv("GRAFANA_URL", "http://localhost:3001").rstrip("/")
+
+    def login(self, user: str = "admin", password: str = "admin") -> None:
+        self.page.goto(f"{self.base}/login")
+        self.page.get_by_test_id("data-testid Username input field").fill(user)
+        self.page.get_by_test_id("data-testid Password input field").fill(password)
+        self.page.get_by_test_id("data-testid Login button").click()
+        self.page.wait_for_url(lambda url: "/login" not in url, timeout=30_000)
+
+    def open_dashboard(self, uid: str) -> None:
+        self.page.goto(f"{self.base}/d/{uid}?kiosk")
+        self.page.wait_for_load_state("networkidle")
+
+    def panel(self, title: str) -> Locator:
+        return self.page.locator(f'[data-testid="data-testid Panel header {title}"]').first
+
+    def panel_with_title_like(self, fragment: str) -> Locator:
+        return self.page.locator('[data-testid^="data-testid Panel header"]').filter(has_text=fragment).first
+
+    def legend_items(self, panel: Locator) -> list[str]:
+        return [t.strip() for t in panel.locator('[data-testid="data-testid VizLegend series ' + '"]').all_inner_texts()] or [
+            t.strip() for t in panel.locator('[class*="legend"] button, [class*="legend"] label').all_inner_texts()
+        ]
+
+    def legend_color(self, panel: Locator, series: str) -> str:
+        marker = panel.locator('[class*="legend"]').filter(has_text=series).locator(
+            '[data-testid="series-color-picker-popover-trigger"], [class*="icon"], [class*="color"]'
+        ).first
+        return marker.evaluate("e => getComputedStyle(e).backgroundColor || getComputedStyle(e).color")
+
+    def row_background(self, panel: Locator, cell_text: str) -> str:
+        cell = panel.get_by_role("cell", name=cell_text, exact=True).first
+        return cell.evaluate(
+            "e => { let n = e; while (n && getComputedStyle(n).backgroundColor === 'rgba(0, 0, 0, 0)') n = n.parentElement;"
+            " return n ? getComputedStyle(n).backgroundColor : 'rgba(0, 0, 0, 0)'; }"
+        )
+
+    def threshold_lines(self, panel: Locator) -> int:
+        return panel.locator("canvas").count()
