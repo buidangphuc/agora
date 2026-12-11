@@ -44,3 +44,7 @@ Implement OpenSpec change `eval-inline-guard` test-first per its tasks.md; conte
 - `cd team-ai && uv sync --dev --all-extras && uv run --all-extras python -m scripts.gen_proto && uv run --all-extras pytest -q && uv run --all-extras python -m scripts.run_eval --min-score 0.8 && uv run --all-extras python -m scripts.check_env_example`
 - `cd platform-e2e && $PY -m pytest fakes/llm_fake/tests -q`
 - e2e: `cd platform-e2e && HEADLESS=true $PY -m pytest tests/e2e/step_definitions/test_assistant_guard.py tests/e2e/step_definitions/test_assistant_arms.py tests/e2e/step_definitions/test_assistant_synthetic_tag.py tests/e2e/step_definitions/test_assistant_metrics.py -q`, then re-run `test_llm_judge.py -m langfuse` (assistant-path scenarios of eval-binary-judges) (PY=/Users/phuc.buidang/Documents/agora/platform-e2e/.venv/bin/python; feature env via `agora_env.py`; services: team-ai, llm-fake, flipt, langfuse profile, team-gateway, team-identity, team-search/listing grounding path)
+
+## Task 1.5 notes
+- Wiring deferred: ArmAssigner is not constructed or passed to ShoppingAssistantService in bootstrap/services.py or addons/assistant.py; the settings it needs (RECS_FLIPT_URL, ASSISTANT_ARM_FLAG, ASSISTANT_ARM_TIMEOUT_MS, HMAC key) are outside the 1.5 write-set. Deferred to task 1.1 or 1.2b.
+- Real-router plumbing deferred: the replier passes model_target and prompt_version as kwargs to llm.ainvoke; resolving them through a router/llm factory and prompt resolver belongs to the later wiring task.

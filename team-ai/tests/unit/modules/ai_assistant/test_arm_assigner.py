@@ -394,7 +394,7 @@ class RecordingLLM:
 
     async def ainvoke(self, messages, *args, **kwargs):
         self.calls.append({"messages": messages, "args": args, "kwargs": kwargs})
-        return SimpleNamespace(content="llm-reply")
+        return SimpleNamespace(content="Gợi ý: **Giày 0** phù hợp.")
 
 
 def llm_call_text(llm):
@@ -408,7 +408,7 @@ async def test_model_target_override_is_passed_to_the_llm_call_reaches_the_model
     llm = RecordingLLM()
     replier = LLMAssistantReplier(llm, timeout_seconds=1.0)
     reply = await replier.compose("giày", CARDS, model_target="openai:fake-b")
-    assert reply.text == "llm-reply"
+    assert "Giày 0" in reply.text
     assert len(llm.calls) == 1
     assert "openai:fake-b" in llm_call_text(llm)
 
