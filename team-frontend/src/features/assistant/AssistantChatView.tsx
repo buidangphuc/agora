@@ -5,7 +5,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link } from "@/components/ui/Link";
 import { trackEcommerce } from "@/lib/analytics";
 import { type AiProvenance, trackAiInteraction } from "@/lib/analytics/ai";
-import { askAssistantAction } from "./actions";
+import { readConsent } from "@/lib/consent/consent";
+import { askAssistantAction, recordAssistantFeedbackAction } from "./actions";
 
 interface ProductCard {
   listing_id: string;
@@ -32,7 +33,11 @@ const PLACEMENT = "assistant.suggestions";
 const APOLOGY =
   "Xin lỗi, trợ lý AI đang tạm thời không phản hồi. Vui lòng thử lại.";
 
-export function AssistantChatView() {
+export function AssistantChatView({
+  signedIn = false,
+}: {
+  signedIn?: boolean;
+}) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "msg_1",
@@ -49,6 +54,41 @@ export function AssistantChatView() {
 
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const [votes, setVotes] = useState<Record<string, boolean>>({});
+  const [consented, setConsented] = useState(false);
+  const inFlight = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    setConsented(readConsent().analytics);
+  }, []);
+
+  const handleVote = async (requestId: string, helpful: boolean) => {
+    const analytics = readConsent().analytics;
+    setConsented(analytics);
+    if (!analytics) return;
+    if (inFlight.current.has(requestId)) return;
+    if (votes[requestId] === helpful) return;
+    const previous = votes[requestId];
+    inFlight.current.add(requestId);
+    setVotes((v) => ({ ...v, [requestId]: helpful }));
+    let ok = false;
+    try {
+      const res = await recordAssistantFeedbackAction(requestId, helpful);
+      ok = res.ok;
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      setVotes((v) => {
+        const next = { ...v };
+        if (previous === undefined) delete next[requestId];
+        else next[requestId] = previous;
+        return next;
+      });
+    }
+    inFlight.current.delete(requestId);
+  };
 
   const reportedShown = useRef<Set<string>>(new Set());
   useEffect(() => {
@@ -262,6 +302,32 @@ export function AssistantChatView() {
                 </div>
               </div>
             </div>
+
+            {signedIn &&
+              consented &&
+              msg.sender === "ai" &&
+              msg.provenance?.requestId && (
+                <div className="flex gap-2 mt-2 ml-10">
+                  {[
+                    { helpful: true, label: "Hữu ích", icon: "👍" },
+                    { helpful: false, label: "Không hữu ích", icon: "👎" },
+                  ].map((b) => {
+                    const requestId = msg.provenance?.requestId ?? "";
+                    return (
+                      <button
+                        key={b.label}
+                        type="button"
+                        aria-label={b.label}
+                        aria-pressed={votes[requestId] === b.helpful}
+                        onClick={() => handleVote(requestId, b.helpful)}
+                        className="px-2 py-1 rounded-full text-xs border border-border-subtle aria-pressed:bg-primary-100"
+                      >
+                        <span aria-hidden="true">{b.icon}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
             {/* Suggested Followups */}
             {msg.suggested_followups && msg.suggested_followups.length > 0 && (
