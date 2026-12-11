@@ -8,10 +8,10 @@ e2e: per-slice step checks collection/red only; real e2e runs once per wave on t
 | wave | slices | base | status |
 |---|---|---|---|
 | W0 | eval-contract | feat/llm-eval-platform @ 4e7e7765a | merged (feature-reviewer pass; pre-existing reds: Q6Gate x2 w/o local main, TrustLegal payout pin, pah/gaps/checkout copy scripts) |
-| W1 | eval-binary-judges, eval-labeler-role, eval-labeling-service | feat/llm-eval-platform @ b0db5de09 | running (resumed wf_52b1f080-e73) |
+| W1 | eval-binary-judges, eval-labeler-role, eval-labeling-service | feat/llm-eval-platform @ b0db5de09 | merged (labeling-service privacy pass after fix round; p95 EB-11 green in last run) |
 | W2 | eval-inline-guard, eval-gateway-routes | feat/llm-eval-platform @ b0db5de09 (started early) | running (wf_ef61c567-714) |
 | W3 | eval-dashboards, eval-admin-labeling-ui, eval-buyer-feedback | feat/llm-eval-platform @ b0db5de09 (started early) | running (wf_ef61c567-714) |
-| W4 | eval-l1-synthetic | after W3 merge | pending |
+| W4 | eval-l1-synthetic | asdlc/eval-inline-guard tip + feat/llm-eval-platform (started early, human 2026-12-11) | running (wf_de3a1442-c62) |
 
 ## Events
 - 2026-12-10 LOCK approved; spec-clarify during build: CreateLabeler gateway route added to eval-gateway-routes (human), depends_on += eval-labeler-role
@@ -26,3 +26,5 @@ e2e: per-slice step checks collection/red only; real e2e runs once per wave on t
   inline-guard (1.1-1.5), gateway-routes (1.1-1.3), dashboards (1.1), admin-labeling-ui (1.1-1.3) approved, workflow wf_be64bbc3-5db stopped mid-run.
   Resume: implementer for labeling-service 1.5, then re-run the 4 W2/W3 slices with args.done.
 - 2026-12-11 resumed: implementer labeling-service 1.5 + workflow wf_be64bbc3-5db (4 early W2/W3 slices) relaunched.
+- 2026-12-11 W1 fully merged (789791d46). Live e2e of W1 deferred to run together with W2 (labeling-service e2e goes through the gateway routes).
+- 2026-12-11 W2/W3 early round 2 done: buyer-feedback built; inline-guard, gateway-routes, admin-labeling-ui built but feature-review fail on converge items; dashboards stuck at 1.4 (task-level write-set). Four parallel converge-fix agents launched (stale pin tests + exempt, features planned/covered_by, notes pointers, dashboards tooltip rule + remaining tasks, admin /admin/eval/batches page + labeler persona in features schema).
