@@ -150,10 +150,14 @@ FOR UPDATE OF t`, l.TaskID, l.Labeler, v == ViewerAdmin).Scan(&itemID, &trace, &
 	if answered {
 		return ErrTaskAnswered
 	}
-	if _, err := tx.Exec(ctx, `
+	var labelID int64
+	if err := tx.QueryRow(ctx, `
 INSERT INTO eval_labels (task_id, item_id, labeler_id, trace_id, criterion, verdict, critique, edited_answer, mode, source)
-VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, 'blind', 'batch')`,
-		l.TaskID, itemID, l.Labeler, trace, criterion, l.Verdict, l.Critique, l.EditedAnswer); err != nil {
+VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, 'blind', 'batch') RETURNING label_id`,
+		l.TaskID, itemID, l.Labeler, trace, criterion, l.Verdict, l.Critique, l.EditedAnswer).Scan(&labelID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO eval_writebacks (label_id, trace_id) VALUES ($1, $2)`, labelID, trace); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE eval_tasks SET answered_at = NOW() WHERE task_id = $1::uuid`, l.TaskID); err != nil {

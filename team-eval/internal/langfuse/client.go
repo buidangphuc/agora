@@ -265,6 +265,9 @@ func (c *Client) CreateScore(ctx context.Context, s Score) error {
 	if s.Comment != "" {
 		body["comment"] = s.Comment
 	}
+	if len(s.Metadata) > 0 {
+		body["metadata"] = s.Metadata
+	}
 	_, err := c.do(ctx, http.MethodPost, "/api/public/scores", nil, body)
 	return err
 }
