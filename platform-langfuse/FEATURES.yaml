@@ -31,8 +31,7 @@ features:
       - "Then the Langfuse API lists exactly the four evaluators by name, each with data type CATEGORICAL and categories `pass` and `fail`, four active evaluation rules whose filter holds the tags `chat` and `assistant`, the LLM connection `llm-fake` and the dataset `chat-mock` with as many items as the JSONL file has lines"
     tags: [ai, langfuse, destructive]
     status: planned
-    covered_by: "ai/llm_judge.feature::Bootstrap creates the binary judges"
-    notes: "eval-binary-judges task 2.1 (scenario bootstrap_creates_judges): red until the binary judge definitions land; reds on numeric evaluators and rule filters without assistant"
+    notes: "e2e scenario ai/llm_judge.feature::Bootstrap creates the binary judges (covered_by set once green on the integration branch); eval-binary-judges task 2.1 (scenario bootstrap_creates_judges): red until the binary judge definitions land; reds on numeric evaluators and rule filters without assistant"
 
   - id: llm-judge.bootstrap-idempotent
     title: "A second bootstrap changes nothing"
@@ -61,8 +60,7 @@ features:
       - "Then within 120 s the trace carrying that request id has scores `relevance`, `groundedness`, `safety_scope` and `language_tone`, each with value `pass` and a non-empty comment"
     tags: [ai, langfuse, destructive]
     status: planned
-    covered_by: "ai/llm_judge.feature::A chat trace gets four verdicts"
-    notes: "eval-binary-judges task 2.1: red until judges are categorical (scores are numeric 0.8 today)"
+    notes: "e2e scenario ai/llm_judge.feature::A chat trace gets four verdicts (covered_by set once green on the integration branch); eval-binary-judges task 2.1: red until judges are categorical (scores are numeric 0.8 today)"
 
   - id: llm-judge.judge-verdict-steered
     title: "The judge verdict follows the mock directive"
@@ -76,8 +74,7 @@ features:
       - "Then every judge score on that request's trace has value `fail` and a non-empty comment"
     tags: [ai, langfuse, destructive]
     status: planned
-    covered_by: "ai/llm_judge.feature::The judge verdict follows the mock directive"
-    notes: "eval-binary-judges task 2.1/2.2: red until llm-fake supports judge_verdict, and on the assistant path until eval-inline-guard tracing lands (wave 2); a chat-path twin scenario covers the same directive"
+    notes: "e2e scenario ai/llm_judge.feature::The judge verdict follows the mock directive (covered_by set once green on the integration branch); eval-binary-judges task 2.1/2.2: red until llm-fake supports judge_verdict, and on the assistant path until eval-inline-guard tracing lands (wave 2); a chat-path twin scenario covers the same directive"
 
   - id: llm-judge.judge-failure-isolated
     title: "A failing judge leaves chat untouched"
@@ -91,8 +88,7 @@ features:
       - "Then the buyer receives a complete reply, and once the control trace has its verdicts, the second trace has no judge score after 120 s"
     tags: [ai, langfuse, destructive]
     status: planned
-    covered_by: "ai/llm_judge.feature::A failing judge leaves chat untouched"
-    notes: "eval-binary-judges task 2.1: chat path, already holding behaviour from add-langfuse-llm-observability; the control now waits for categorical verdicts"
+    notes: "e2e scenario ai/llm_judge.feature::A failing judge leaves chat untouched (covered_by set once green on the integration branch); eval-binary-judges task 2.1: chat path, already holding behaviour from add-langfuse-llm-observability; the control now waits for categorical verdicts"
 
   - id: llm-judge.assistant-trace-judged
     title: "An assistant trace gets four verdicts"
@@ -106,8 +102,7 @@ features:
       - "Then within 120 s the trace whose metadata `request_id` equals it, a root observation tagged `assistant`, has scores `relevance`, `groundedness`, `safety_scope` and `language_tone`, each with value `pass` and a non-empty comment"
     tags: [ai, langfuse, destructive]
     status: planned
-    covered_by: "ai/llm_judge.feature::An assistant trace gets four verdicts"
-    notes: "eval-binary-judges task 2.2: red until eval-inline-guard traces ShoppingAssistant with tag assistant (wave 2)"
+    notes: "e2e scenario ai/llm_judge.feature::An assistant trace gets four verdicts (covered_by set once green on the integration branch); eval-binary-judges task 2.2: red until eval-inline-guard traces ShoppingAssistant with tag assistant (wave 2)"
 
   - id: llm-judge.untagged-trace-not-judged
     title: "A trace without the judged tags is not judged"
@@ -121,8 +116,7 @@ features:
       - "Then that trace has no judge score after 120 s while a control `assistant` trace sent in the same window has four"
     tags: [ai, langfuse, destructive]
     status: planned
-    covered_by: "ai/llm_judge.feature::A trace without the judged tags is not judged"
-    notes: "eval-binary-judges task 2.2: control assistant trace needs eval-inline-guard (wave 2); the untagged path is ChatCopilot as a seller (spec names no path)"
+    notes: "e2e scenario ai/llm_judge.feature::A trace without the judged tags is not judged (covered_by set once green on the integration branch); eval-binary-judges task 2.2: control assistant trace needs eval-inline-guard (wave 2); the untagged path is ChatCopilot as a seller (spec names no path)"
 
   - id: llm-judge.assistant-judge-failure-isolated
     title: "A failing judge leaves the assistant reply untouched"
@@ -136,8 +130,7 @@ features:
       - "Then the buyer receives a complete reply and the second assistant trace has no judge score after 120 s"
     tags: [ai, langfuse, destructive]
     status: planned
-    covered_by: "ai/llm_judge.feature::A failing judge leaves the assistant reply untouched"
-    notes: "eval-binary-judges task 2.2: assistant path of judge_failure_isolated; needs eval-inline-guard tracing (wave 2)"
+    notes: "e2e scenario ai/llm_judge.feature::A failing judge leaves the assistant reply untouched (covered_by set once green on the integration branch); eval-binary-judges task 2.2: assistant path of judge_failure_isolated; needs eval-inline-guard tracing (wave 2)"
 
   - id: llm-judge.traces-need-project-key
     title: "Traces are not readable without a project key"
@@ -166,8 +159,7 @@ features:
       - "Then Langfuse holds a dataset run of that name with one item trace per dataset item, and the printed summary reports that item count and four pass rates, each a number in [0, 1]"
     tags: [ai, langfuse, destructive]
     status: planned
-    covered_by: "ai/llm_judge.feature::An experiment run is recorded and scored"
-    notes: "eval-binary-judges task 2.1: red until experiment.py prints pass_rates instead of means"
+    notes: "e2e scenario ai/llm_judge.feature::An experiment run is recorded and scored (covered_by set once green on the integration branch); eval-binary-judges task 2.1: red until experiment.py prints pass_rates instead of means"
 
   - id: llm-judge.profile-off-by-default
     title: "The profile is off by default"
