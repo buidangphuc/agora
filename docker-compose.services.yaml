@@ -687,6 +687,7 @@ services:
       - UPSTREAM_VERIFICATION_ADDR=team-verification-svc:50064
       - UPSTREAM_SHARING_ADDR=team-sharing-svc:50065
       - UPSTREAM_AUDIT_ADDR=team-audit-svc:50066
+      - UPSTREAM_EVAL_ADDR=team-eval:50067
     ports:
       - "8080:8080"
 
