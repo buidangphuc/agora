@@ -1,6 +1,8 @@
 package rpc
 
 import (
+	"context"
+
 	"google.golang.org/grpc"
 
 	identityv1 "github.com/buidangphuc/team-identity/generated/platform/identity/v1"
@@ -13,25 +15,60 @@ type Handlers struct {
 	Profile *ProfileHandler
 	Admin   *AccountAdminHandler
 	Privacy *PrivacyHandler
+	Consent *ConsentLookupHandler
 }
 
 func Register(srv *grpc.Server, h Handlers) {
+	g := forcedChangeGuard(h.Auth)
 	if h.Auth != nil {
-		identityv1.RegisterAuthServiceServer(srv, h.Auth)
+		srv.RegisterService(g(&identityv1.AuthService_ServiceDesc), h.Auth)
 	}
 	if h.Address != nil {
-		identityv1.RegisterAddressServiceServer(srv, h.Address)
+		srv.RegisterService(g(&identityv1.AddressService_ServiceDesc), h.Address)
 	}
 	if h.Session != nil {
-		identityv1.RegisterSessionServiceServer(srv, h.Session)
+		srv.RegisterService(g(&identityv1.SessionService_ServiceDesc), h.Session)
 	}
 	if h.Profile != nil {
-		identityv1.RegisterPublicProfileServiceServer(srv, h.Profile)
+		srv.RegisterService(g(&identityv1.PublicProfileService_ServiceDesc), h.Profile)
 	}
 	if h.Admin != nil {
-		identityv1.RegisterAccountAdminServiceServer(srv, h.Admin)
+		srv.RegisterService(g(&identityv1.AccountAdminService_ServiceDesc), h.Admin)
 	}
 	if h.Privacy != nil {
-		identityv1.RegisterPrivacyServiceServer(srv, h.Privacy)
+		srv.RegisterService(g(&identityv1.PrivacyService_ServiceDesc), h.Privacy)
+	}
+	if h.Consent != nil {
+		srv.RegisterService(g(&identityv1.ConsentLookupService_ServiceDesc), h.Consent)
+	}
+}
+
+const changePasswordMethod = "/platform.identity.v1.AuthService/ChangePassword"
+
+func forcedChangeGuard(a *AuthHandler) func(*grpc.ServiceDesc) *grpc.ServiceDesc {
+	return func(desc *grpc.ServiceDesc) *grpc.ServiceDesc {
+		if a == nil {
+			return desc
+		}
+		out := *desc
+		out.Methods = make([]grpc.MethodDesc, len(desc.Methods))
+		for i, m := range desc.Methods {
+			orig := m.Handler
+			m.Handler = func(srv any, ctx context.Context, dec func(any) error, ic grpc.UnaryServerInterceptor) (any, error) {
+				if ic == nil {
+					return orig(srv, ctx, dec, nil)
+				}
+				return orig(srv, ctx, dec, func(ctx context.Context, req any, info *grpc.UnaryServerInfo, next grpc.UnaryHandler) (any, error) {
+					return ic(ctx, req, info, func(ctx context.Context, req any) (any, error) {
+						if err := a.denyForcedChange(ctx, info.FullMethod); err != nil {
+							return nil, err
+						}
+						return next(ctx, req)
+					})
+				})
+			}
+			out.Methods[i] = m
+		}
+		return &out
 	}
 }

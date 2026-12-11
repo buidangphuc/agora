@@ -6373,3 +6373,680 @@ features:
     tags: [auth, unit]
     status: not-testable
     notes: "identity-data-export E15: VERIFIED BY team-identity `team-identity/internal/rpc/export_test.go` TestExportMyDataLogsNoPersonalData. Not producible end to end: needs fault injection, log capture, a service principal, or a load/size shape the gateway stack cannot set up."
+
+  # identity-labeler-role (e2e-author; planned until the implementation is merged and the stack run is green)
+  - id: identity.labeler-role-register-with-role-labeler-yields-a-buyer
+    title: "Register with role labeler yields a buyer"
+    persona: admin
+    priority: P1
+    summary: "Register with role labeler yields a buyer (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "Register with role labeler yields a buyer"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-a-labeler-token-carries-exactly-one-scope
+    title: "A labeler token carries exactly one scope"
+    persona: admin
+    priority: P1
+    summary: "A labeler token carries exactly one scope (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "A labeler token carries exactly one scope"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-unknown-and-admin-role-inputs-still-fall-back-to-buyer
+    title: "Unknown and admin role inputs still fall back to buyer"
+    persona: admin
+    priority: P1
+    summary: "Unknown and admin role inputs still fall back to buyer (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "Unknown and admin role inputs still fall back to buyer"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-an-admin-token-carries-the-eval-scopes
+    title: "An admin token carries the eval scopes"
+    persona: admin
+    priority: P1
+    summary: "An admin token carries the eval scopes (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "An admin token carries the eval scopes"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-buyer-and-seller-tokens-carry-no-eval-scope
+    title: "Buyer and seller tokens carry no eval scope"
+    persona: admin
+    priority: P1
+    summary: "Buyer and seller tokens carry no eval scope (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "Buyer and seller tokens carry no eval scope"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-a-deleted-admin-loses-every-scope-including-the-eval-scopes
+    title: "A deleted admin loses every scope including the eval scopes"
+    persona: admin
+    priority: P1
+    summary: "A deleted admin loses every scope including the eval scopes (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "A deleted admin loses every scope including the eval scopes"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-admin-creates-a-labeler
+    title: "Admin creates a labeler"
+    persona: admin
+    priority: P1
+    summary: "Admin creates a labeler (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "Admin creates a labeler"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-the-one-time-password-has-the-pinned-shape
+    title: "The one-time password has the pinned shape"
+    persona: admin
+    priority: P1
+    summary: "The one-time password has the pinned shape (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "The one-time password has the pinned shape"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-the-one-time-password-is-shown-once-and-not-stored-in-clear
+    title: "The one-time password is shown once and not stored in clear"
+    persona: admin
+    priority: P1
+    summary: "The one-time password is shown once and not stored in clear (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "The one-time password is shown once and not stored in clear"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-the-one-time-password-is-not-logged
+    title: "The one-time password is not logged"
+    persona: admin
+    priority: P1
+    summary: "The one-time password is not logged (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "The one-time password is not logged"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-non-admin-principals-are-denied-createlabeler
+    title: "Non-admin principals are denied CreateLabeler"
+    persona: admin
+    priority: P1
+    summary: "Non-admin principals are denied CreateLabeler (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "Non-admin principals are denied CreateLabeler"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-a-user-principal-is-denied-at-the-gateway-route-as-well
+    title: "A user principal is denied at the gateway route as well"
+    persona: admin
+    priority: P1
+    summary: "A user principal is denied at the gateway route as well (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "A user principal is denied at the gateway route as well"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-anonymous-caller-is-unauthenticated
+    title: "Anonymous caller is unauthenticated"
+    persona: admin
+    priority: P1
+    summary: "Anonymous caller is unauthenticated (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "Anonymous caller is unauthenticated"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-duplicate-username-is-rejected
+    title: "Duplicate username is rejected"
+    persona: admin
+    priority: P1
+    summary: "Duplicate username is rejected (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "Duplicate username is rejected"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-invalid-input-is-rejected
+    title: "Invalid input is rejected"
+    persona: admin
+    priority: P1
+    summary: "Invalid input is rejected (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "Invalid input is rejected"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-boundary-username-length
+    title: "Boundary username length"
+    persona: admin
+    priority: P1
+    summary: "Boundary username length (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "Boundary username length"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-no-terms-or-consent-rows-and-no-userregistered-event
+    title: "No terms or consent rows and no UserRegistered event"
+    persona: admin
+    priority: P1
+    summary: "No terms or consent rows and no UserRegistered event (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "No terms or consent rows and no UserRegistered event"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-the-labeler-holds-no-seller-or-buyer-role
+    title: "The labeler holds no seller or buyer role"
+    persona: admin
+    priority: P1
+    summary: "The labeler holds no seller or buyer role (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "The labeler holds no seller or buyer role"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-login-with-the-one-time-password-signals-a-forced-change
+    title: "Login with the one-time password signals a forced change"
+    persona: admin
+    priority: P1
+    summary: "Login with the one-time password signals a forced change (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "Login with the one-time password signals a forced change"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-every-other-call-is-denied-until-the-password-is-changed
+    title: "Every other call is denied until the password is changed"
+    persona: admin
+    priority: P1
+    summary: "Every other call is denied until the password is changed (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "Every other call is denied until the password is changed"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-refresh-does-not-lift-the-forced-change
+    title: "Refresh does not lift the forced change"
+    persona: admin
+    priority: P1
+    summary: "Refresh does not lift the forced change (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "Refresh does not lift the forced change"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-changepassword-for-another-user-is-denied
+    title: "ChangePassword for another user is denied"
+    persona: admin
+    priority: P1
+    summary: "ChangePassword for another user is denied (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "ChangePassword for another user is denied"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-changepassword-is-allowed-while-a-change-is-forced
+    title: "ChangePassword is allowed while a change is forced"
+    persona: admin
+    priority: P1
+    summary: "ChangePassword is allowed while a change is forced (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "ChangePassword is allowed while a change is forced"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-the-new-password-must-differ-from-the-one-time-password
+    title: "The new password must differ from the one-time password"
+    persona: admin
+    priority: P1
+    summary: "The new password must differ from the one-time password (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "The new password must differ from the one-time password"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-the-new-password-follows-the-existing-password-policy
+    title: "The new password follows the existing password policy"
+    persona: admin
+    priority: P1
+    summary: "The new password follows the existing password policy (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "The new password follows the existing password policy"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-after-the-change-the-labeler-gets-the-labeler-scope
+    title: "After the change the labeler gets the labeler scope"
+    persona: admin
+    priority: P1
+    summary: "After the change the labeler gets the labeler scope (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "After the change the labeler gets the labeler scope"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-normal-accounts-never-get-the-flag
+    title: "Normal accounts never get the flag"
+    persona: admin
+    priority: P1
+    summary: "Normal accounts never get the flag (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "Normal accounts never get the flag"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-a-successful-call-writes-one-audit-entry
+    title: "A successful call writes one audit entry"
+    persona: admin
+    priority: P1
+    summary: "A successful call writes one audit entry (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "A successful call writes one audit entry"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-the-audit-entry-holds-no-secret
+    title: "The audit entry holds no secret"
+    persona: admin
+    priority: P1
+    summary: "The audit entry holds no secret (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "The audit entry holds no secret"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-audit-store-down-refuses-the-creation
+    title: "Audit store down refuses the creation"
+    persona: admin
+    priority: P1
+    summary: "Audit store down refuses the creation (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "Audit store down refuses the creation"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-a-rejected-call-writes-no-audit-entry
+    title: "A rejected call writes no audit entry"
+    persona: admin
+    priority: P1
+    summary: "A rejected call writes no audit entry (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "A rejected call writes no audit entry"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-granted-analytics-consent-is-reported
+    title: "Granted analytics consent is reported"
+    persona: admin
+    priority: P1
+    summary: "Granted analytics consent is reported (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "Granted analytics consent is reported"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-withdrawn-consent-is-reported
+    title: "Withdrawn consent is reported"
+    persona: admin
+    priority: P1
+    summary: "Withdrawn consent is reported (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "Withdrawn consent is reported"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-records-with-the-same-timestamp-resolve-by-highest-record-id
+    title: "Records with the same timestamp resolve by highest record id"
+    persona: admin
+    priority: P1
+    summary: "Records with the same timestamp resolve by highest record id (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "Records with the same timestamp resolve by highest record id"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-unspecified-purpose-is-invalid
+    title: "Unspecified purpose is invalid"
+    persona: admin
+    priority: P1
+    summary: "Unspecified purpose is invalid (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "Unspecified purpose is invalid"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-no-record-means-no-consent
+    title: "No record means no consent"
+    persona: admin
+    priority: P1
+    summary: "No record means no consent (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "No record means no consent"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-unknown-or-deleted-user-returns-false
+    title: "Unknown or deleted user returns false"
+    persona: admin
+    priority: P1
+    summary: "Unknown or deleted user returns false (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "Unknown or deleted user returns false"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-a-user-principal-is-denied-getuserconsent
+    title: "A user principal is denied GetUserConsent"
+    persona: admin
+    priority: P1
+    summary: "A user principal is denied GetUserConsent (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "A user principal is denied GetUserConsent"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-a-service-without-the-scope-is-denied
+    title: "A service without the scope is denied"
+    persona: admin
+    priority: P1
+    summary: "A service without the scope is denied (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "A service without the scope is denied"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-anonymous-getuserconsent-is-unauthenticated
+    title: "Anonymous GetUserConsent is unauthenticated"
+    persona: admin
+    priority: P1
+    summary: "Anonymous GetUserConsent is unauthenticated (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "Anonymous GetUserConsent is unauthenticated"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-a-client-supplied-service-principal-is-ignored-at-the-gateway
+    title: "A client-supplied service principal is ignored at the gateway"
+    persona: admin
+    priority: P1
+    summary: "A client-supplied service principal is ignored at the gateway (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "A client-supplied service principal is ignored at the gateway"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-the-service-only-scopes-are-granted-to-no-role
+    title: "The service-only scopes are granted to no role"
+    persona: admin
+    priority: P1
+    summary: "The service-only scopes are granted to no role (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "The service-only scopes are granted to no role"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-eval-run-is-held-only-by-service-team-ai-and-consent-read-only-by-service-team-eval
+    title: "eval.run is held only by service-team-ai and consent.read only by service-team-eval"
+    persona: admin
+    priority: P1
+    summary: "eval.run is held only by service-team-ai and consent.read only by service-team-eval (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "eval.run is held only by service-team-ai and consent.read only by service-team-eval"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-a-service-principal-is-recognised-from-metadata-without-a-token
+    title: "A service principal is recognised from metadata without a token"
+    persona: admin
+    priority: P1
+    summary: "A service principal is recognised from metadata without a token (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "A service principal is recognised from metadata without a token"
+    tags: [auth, labeler_role]
+    status: planned
+  - id: identity.labeler-role-record-createlabeler-and-getuserconsent-p95-on-the-local-stack
+    title: "Record CreateLabeler and GetUserConsent p95 on the local stack"
+    persona: admin
+    priority: P1
+    summary: "Record CreateLabeler and GetUserConsent p95 on the local stack (change eval-labeler-role)"
+    entry_route: /
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    preconditions:
+      login: admin
+    api:
+      exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
+    acceptance:
+      - "Record CreateLabeler and GetUserConsent p95 on the local stack"
+    tags: [auth, labeler_role, nfr]
+    status: planned

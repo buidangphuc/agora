@@ -4,9 +4,10 @@ package authz
 
 // Known roles.
 const (
-	RoleAdmin  = "admin"
-	RoleSeller = "seller"
-	RoleBuyer  = "buyer"
+	RoleAdmin   = "admin"
+	RoleSeller  = "seller"
+	RoleBuyer   = "buyer"
+	RoleLabeler = "labeler"
 )
 
 // roleScopes is the role → scopes table. Scopes match what services enforce via
@@ -32,9 +33,10 @@ const (
 //
 // See TestServiceOnlyScopesGrantedToNoRole.
 var roleScopes = map[string][]string{
-	RoleAdmin:  {"listing.read", "listing.write", "search:read", "search:write", "engagement:read", "engagement:write", "recommendations:read", "ai:use", "admin", "order.admin", "promotion.admin"},
-	RoleSeller: {"listing.read", "listing.write", "search:read", "search:write", "engagement:read", "engagement:write", "recommendations:read", "ai:use"},
-	RoleBuyer:  {"listing.read", "search:read", "search:write", "engagement:read", "engagement:write", "recommendations:read", "ai:use"},
+	RoleAdmin:   {"listing.read", "listing.write", "search:read", "search:write", "engagement:read", "engagement:write", "recommendations:read", "ai:use", "admin", "order.admin", "promotion.admin", "eval.label", "eval.admin"},
+	RoleLabeler: {"eval.label"},
+	RoleSeller:  {"listing.read", "listing.write", "search:read", "search:write", "engagement:read", "engagement:write", "recommendations:read", "ai:use"},
+	RoleBuyer:   {"listing.read", "search:read", "search:write", "engagement:read", "engagement:write", "recommendations:read", "ai:use"},
 }
 
 // ScopesForRoles returns the deduped union of scopes granted by the given roles.

@@ -26,6 +26,8 @@ var enforcedScopes = []enforcedScope{
 	{"ai:use", "team-ai"},
 	{"order.admin", "team-order (ForceFailSaga with admin; admin override on GetOrder, GetSagaState, UpdateOrderStatus, shipment and return RPCs)"},
 	{"promotion.admin", "team-promotion (admin-only voucher and campaign RPCs with admin; admin branch of CreateVoucher, CreateCampaign and CreateAdCampaign), team-gateway edge policy"},
+	{"eval.label", "team-eval"},
+	{"eval.admin", "team-eval"},
 	{"admin", "team-gateway edge policy, team-engagement, team-verification, team-audit, team-promotion, team-payment, team-analytics, team-domain (admin-only RPCs and ownership overrides)"},
 }
 
@@ -39,6 +41,8 @@ var serviceOnlyScopes = []enforcedScope{
 	{"identity.read", "team-identity (GetPublicProfiles for a service principal, held by team-notification)"},
 	{"features.read", "team-analytics FeatureService GetOnlineFeatures/DescribeFeatures (held by service-team-ai)"},
 	{"features.dataset", "team-analytics FeatureService BuildDataset/GetDatasetBuild (held by service-platform-recsys, the recsys trainer)"},
+	{"consent.read", "team-identity ConsentLookupService GetUserConsent (held by service-team-eval)"},
+	{"eval.run", "team-eval run RPCs (held by service-team-ai)"},
 }
 
 // serviceOnlyHeld returns every (role, scope) pair in the given role table that grants a
@@ -65,6 +69,12 @@ func TestServiceOnlyGuardCatchesFeatureScopes(t *testing.T) {
 			t.Fatalf("guard missed %s granted to a role: %v", sc, got)
 		}
 	}
+	for _, sc := range []string{"consent.read", "eval.run"} {
+		got := serviceOnlyHeld(map[string][]string{"labeler": {"eval.label", sc}})
+		if len(got) != 1 || got[0] != "labeler:"+sc {
+			t.Fatalf("guard missed %s granted to labeler: %v", sc, got)
+		}
+	}
 	if got := serviceOnlyHeld(map[string][]string{"buyer": {"listing.read"}}); len(got) != 0 {
 		t.Fatalf("false positive: %v", got)
 	}
@@ -87,7 +97,7 @@ func uncoveredScopes(declared []enforcedScope, roles []string) []string {
 }
 
 func TestEveryEnforcedScopeIsGrantedToSomeRole(t *testing.T) {
-	roles := []string{authz.RoleBuyer, authz.RoleSeller, authz.RoleAdmin}
+	roles := []string{authz.RoleBuyer, authz.RoleSeller, authz.RoleAdmin, authz.RoleLabeler}
 	if missing := uncoveredScopes(enforcedScopes, roles); len(missing) > 0 {
 		t.Fatalf("scopes enforced by a service but granted to no role: %v", missing)
 	}
@@ -95,14 +105,23 @@ func TestEveryEnforcedScopeIsGrantedToSomeRole(t *testing.T) {
 
 func TestCoverageCheckNamesAnUngrantedScope(t *testing.T) {
 	declared := append(append([]enforcedScope{}, enforcedScopes...), enforcedScope{"ghost:write", "team-ghost"})
-	missing := uncoveredScopes(declared, []string{authz.RoleBuyer, authz.RoleSeller, authz.RoleAdmin})
+	missing := uncoveredScopes(declared, []string{authz.RoleBuyer, authz.RoleSeller, authz.RoleAdmin, authz.RoleLabeler})
 	if len(missing) != 1 || missing[0] != "ghost:write (enforced by team-ghost)" {
 		t.Fatalf("expected the ungranted scope to be named, got %v", missing)
 	}
 }
 
-func TestServiceOnlyScopesGrantedToNoRole(t *testing.T) {
-	for _, role := range []string{authz.RoleBuyer, authz.RoleSeller, authz.RoleAdmin} {
+func TestServiceOnlyScopesGrantedToNoRole(t *testing.T) { // scenario: The service-only scopes are granted to no role
+	declared := map[string]bool{}
+	for _, so := range serviceOnlyScopes {
+		declared[so.scope] = true
+	}
+	for _, sc := range []string{"consent.read", "eval.run"} {
+		if !declared[sc] {
+			t.Fatalf("%s must be declared in serviceOnlyScopes", sc)
+		}
+	}
+	for _, role := range []string{authz.RoleBuyer, authz.RoleSeller, authz.RoleAdmin, authz.RoleLabeler} {
 		for _, s := range authz.ScopesForRoles([]string{role}) {
 			for _, so := range serviceOnlyScopes {
 				if s == so.scope {
@@ -111,7 +130,7 @@ func TestServiceOnlyScopesGrantedToNoRole(t *testing.T) {
 			}
 		}
 	}
-	all := authz.ScopesForRoles([]string{authz.RoleBuyer, authz.RoleSeller, authz.RoleAdmin})
+	all := authz.ScopesForRoles([]string{authz.RoleBuyer, authz.RoleSeller, authz.RoleAdmin, authz.RoleLabeler})
 	for _, s := range all {
 		for _, so := range serviceOnlyScopes {
 			if s == so.scope {
