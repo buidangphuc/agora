@@ -271,3 +271,98 @@ func TestStatsPageAndHideIdentity_EC23(t *testing.T) {
 	}
 	_ = proto.Size
 }
+
+func (c *control) sharedDoubles(t *testing.T, a, b string, pairs [][2]string) {
+	t.Helper()
+	for _, p := range pairs {
+		it := c.item(t, "")
+		c.answer(t, a, "double", it, p[0])
+		c.answer(t, b, "double", it, p[1])
+	}
+}
+
+func repeatPair(v1, v2 string, n int) [][2]string {
+	out := make([][2]string, n)
+	for i := range out {
+		out[i] = [2]string{v1, v2}
+	}
+	return out
+}
+
+func kappas(r *evalv1.ListLabelerStatsResponse) []float64 {
+	var out []float64
+	for _, s := range r.GetStats() {
+		out = append(out, s.GetKappa())
+	}
+	return out
+}
+
+func TestKappaOfPairOverRpc_EC09(t *testing.T) {
+	admin, _, pool, _ := lenv(t)
+	c := newControl(t, pool)
+	var pairs [][2]string
+	pairs = append(pairs, repeatPair("pass", "pass", 8)...)
+	pairs = append(pairs, repeatPair("pass", "fail", 2)...)
+	pairs = append(pairs, repeatPair("fail", "pass", 2)...)
+	pairs = append(pairs, repeatPair("fail", "fail", 8)...)
+	c.sharedDoubles(t, "lab-a", "lab-b", pairs)
+	r := stats(t, admin, 10, "")
+	if len(r.GetStats()) != 2 {
+		t.Fatalf("stats = %d, want 2", len(r.GetStats()))
+	}
+	for _, k := range kappas(r) {
+		if !near(k, 0.6) {
+			t.Fatalf("kappas = %v, want 0.6 for both", kappas(r))
+		}
+	}
+}
+
+func TestUndefinedKappaIsUnsetAndCallSucceeds_EC10(t *testing.T) {
+	for name, n := range map[string]int{"only pass on 20 shared": 20, "only pass on 4 shared": 4} {
+		t.Run(name, func(t *testing.T) {
+			admin, _, pool, _ := lenv(t)
+			c := newControl(t, pool)
+			c.sharedDoubles(t, "lab-a", "lab-b", repeatPair("pass", "pass", n))
+			r := stats(t, admin, 10, "")
+			if len(r.GetStats()) != 2 {
+				t.Fatalf("stats = %d, want 2", len(r.GetStats()))
+			}
+			for _, k := range kappas(r) {
+				if k != 0 {
+					t.Fatalf("kappa = %v, want unset (0)", k)
+				}
+			}
+		})
+	}
+}
+
+func TestKappaIsLowestPairwiseNotPooled_EC09(t *testing.T) {
+	admin, _, pool, _ := lenv(t)
+	c := newControl(t, pool)
+	a := []string{"pass", "fail", "pass", "fail", "pass"}
+	b := []string{"pass", "fail", "pass", "fail", "pass"}
+	cc := []string{"fail", "pass", "fail", "pass", "fail"}
+	var withB, withC [][2]string
+	for i := range a {
+		withB = append(withB, [2]string{a[i], b[i]})
+		withC = append(withC, [2]string{a[i], cc[i]})
+	}
+	c.sharedDoubles(t, "lab-a", "lab-b", withB)
+	c.sharedDoubles(t, "lab-a", "lab-c", withC)
+	r := stats(t, admin, 10, "")
+	if len(r.GetStats()) != 3 {
+		t.Fatalf("stats = %d, want 3", len(r.GetStats()))
+	}
+	var ones, lows int
+	for _, k := range kappas(r) {
+		switch {
+		case near(k, 1):
+			ones++
+		case near(k, -12.0/13.0):
+			lows++
+		}
+	}
+	if ones != 1 || lows != 2 {
+		t.Fatalf("kappas = %v, want one 1 (lab-b) and two -12/13 (lab-a lowest pair, lab-c)", kappas(r))
+	}
+}
