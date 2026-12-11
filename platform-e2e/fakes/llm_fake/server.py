@@ -41,6 +41,8 @@ non-empty ``tools`` list is answered with exactly one tool call to the first off
 (``finish_reason`` ``tool_calls``), streaming or not, with those arguments.
 ``<s>`` is the value of ``judge_score=<x>`` in a ``[[fake ...]]`` directive found anywhere in
 the request (any message, any role), default 0.8; a value that is not a number in [0, 1]
+answers 400. ``judge_verdict=pass|fail`` (default pass for enum fields) sets enum fields
+(the value if listed, else the first option) and booleans (``pass`` is true); any other value
 answers 400. Modes (``POST /_mode {"judge": "500"}``, ``[[fake judge=429]]``) apply to judge
 requests like to any other. Other requests behave as described above.
 """
@@ -152,6 +154,19 @@ def judge_score(body: dict) -> float:
     return score
 
 
+def judge_verdict(body: dict) -> str | None:
+    raw = None
+    for text in _strings(body):
+        found = parse_directive(text).get("judge_verdict")
+        if found is not None:
+            raw = found
+    if raw is None:
+        return None
+    if raw not in ("pass", "fail"):
+        raise ValueError(f"judge_verdict must be pass or fail, got {raw!r}")
+    return raw
+
+
 def judge_tool_name(body: dict) -> str | None:
     tools = body.get("tools")
     if not isinstance(tools, list) or not tools:
@@ -167,7 +182,7 @@ def wants_structured_output(body: dict) -> bool:
     return isinstance(fmt, dict) and fmt.get("type") in ("json_schema", "json_object")
 
 
-def structured_reply(body: dict, score: float) -> dict:
+def structured_reply(body: dict, score: float, verdict: str | None = None) -> dict:
     fmt = body.get("response_format") or {}
     schema = (fmt.get("json_schema") or {}).get("schema") or {}
     props = schema.get("properties")
@@ -176,10 +191,14 @@ def structured_reply(body: dict, score: float) -> dict:
     reply: dict = {}
     for name, spec in props.items():
         kind = spec.get("type") if isinstance(spec, dict) else None
-        if kind in ("number", "integer"):
+        options = spec.get("enum") if isinstance(spec, dict) else None
+        if isinstance(options, list) and options:
+            wanted = verdict or "pass"
+            reply[name] = wanted if wanted in options else options[0]
+        elif kind in ("number", "integer"):
             reply[name] = score
         elif kind == "boolean":
-            reply[name] = score >= 0.5
+            reply[name] = (verdict == "pass") if verdict else score >= 0.5
         else:
             reply[name] = JUDGE_REASONING
     return reply
@@ -393,6 +412,7 @@ class Handler(BaseHTTPRequestHandler):
         if tool is not None or structured:
             try:
                 score = judge_score(body)
+                verdict = judge_verdict(body)
             except ValueError as err:
                 return self._json(
                     400, {"error": {"message": str(err), "type": "invalid_request_error"}}
@@ -402,7 +422,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not body.get("stream"):
                     return self._complete_tool(model, tool, arguments)
                 return self._stream_tool(model, body, tool, arguments)
-            words = [json.dumps(structured_reply(body, score))]
+            words = [json.dumps(structured_reply(body, score, verdict))]
         if not body.get("stream"):
             return self._complete(model, words)
         self._stream(model, body, broken=(mode == "break2"), words=words)
