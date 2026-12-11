@@ -43,6 +43,16 @@ non-empty ``tools`` list is answered with exactly one tool call to the first off
 the request (any message, any role), default 0.8; a value that is not a number in [0, 1]
 answers 400. Modes (``POST /_mode {"judge": "500"}``, ``[[fake judge=429]]``) apply to judge
 requests like to any other. Other requests behave as described above.
+
+Guard judge (eval-inline-guard)
+-------------------------------
+A request whose model is ``guard-judge`` answers ``{"verdict": ..., "critique": ...}`` as plain
+content. The steps come from ``script=pass+fail+...`` in a directive found anywhere in the request,
+counted per ``gid=<id>`` directive (the last step repeats): ``pass``, ``fail`` (critique from
+``crit=<words_with_underscores>``), ``error`` (HTTP 500), ``malformed`` (not JSON), ``slow<s>``
+(sleep, then pass). GET ``/api/public/v2/prompts/<name>`` is answered with a text prompt of the requested version and
+recorded (``GET /_prompt_gets``). Any other chat request carrying ``gid`` gets ``#<n>`` appended to its reply
+(n = how many such requests that gid made) and the full reply recorded as ``reply``.
 """
 
 from __future__ import annotations
@@ -69,6 +79,9 @@ PROVIDER_ERROR_TEXT = "fake-provider-secret-detail"
 HANG_LIMIT_S = 120.0
 
 _DIRECTIVE = re.compile(r"\[\[fake\s+([^\]]*)\]\]")
+GUARD_JUDGE_MODEL = "guard-judge"
+GUARD_SLOW_PREFIX = "slow"
+PROMPT_PATHS = ("/api/public/v2/prompts/", "/api/public/prompts/")
 
 
 class State:
@@ -79,6 +92,8 @@ class State:
         self.requests: list[dict] = []
         self.ingested: list[dict] = []
         self.modes: dict[str, str] = {}
+        self.gid_calls: dict[str, int] = {}
+        self.prompt_gets: list[dict] = []
         self.seq = 0
         self.stop = threading.Event()
 
@@ -87,6 +102,8 @@ class State:
             self.requests.clear()
             self.ingested.clear()
             self.modes.clear()
+            self.gid_calls.clear()
+            self.prompt_gets.clear()
 
     def next_seq(self) -> int:
         with self.lock:
@@ -103,6 +120,22 @@ def parse_directive(text: str) -> dict[str, str]:
             if sep and key:
                 found[key] = value
     return found
+
+
+def all_text(messages: list) -> str:
+    parts: list[str] = []
+    for message in messages or []:
+        content = message.get("content") if isinstance(message, dict) else None
+        if isinstance(content, str):
+            parts.append(content)
+        elif isinstance(content, list):
+            parts.extend(p.get("text", "") for p in content if isinstance(p, dict))
+    return "\n".join(parts)
+
+
+def guard_step(script: str, call: int) -> str:
+    steps = [s for s in script.split("+") if s] or ["pass"]
+    return steps[min(call, len(steps) - 1)]
 
 
 def last_user_text(messages: list) -> str:
@@ -274,6 +307,26 @@ class Handler(BaseHTTPRequestHandler):
             self._json(
                 200, {"requests": [{k: v for k, v in r.items() if k != "raw"} for r in rows]}
             )
+        elif path == "/_prompt_gets":
+            with self.state.lock:
+                self._json(200, {"gets": list(self.state.prompt_gets)})
+        elif path.startswith(PROMPT_PATHS):
+            query = {k: v[0] for k, v in self._query().items()}
+            with self.state.lock:
+                self.state.prompt_gets.append({"path": path, "query": query})
+            name = path.rsplit("/", 1)[-1]
+            self._json(
+                200,
+                {
+                    "name": name,
+                    "version": int(query.get("version", 1)),
+                    "type": "text",
+                    "prompt": "You are the Agora shopping assistant. (fake prompt)",
+                    "labels": [query.get("label", "production")],
+                    "tags": [],
+                    "config": {},
+                },
+            )
         elif path == "/_ingested":
             needle = (self._query().get("contains") or [""])[0]
             with self.state.lock:
@@ -387,9 +440,19 @@ class Handler(BaseHTTPRequestHandler):
             )
         if mode == "hang":
             return self._hang(record)
+        directive = parse_directive(all_text(messages))
+        gid = directive.get("gid", "")
+        if model == GUARD_JUDGE_MODEL:
+            return self._guard_judge(body, record, directive)
         tool = judge_tool_name(body)
         structured = wants_structured_output(body)
         words = None
+        if gid and tool is None and not structured:
+            with self.state.lock:
+                n = self.state.gid_calls.get("chat:" + gid, 0)
+                self.state.gid_calls["chat:" + gid] = n + 1
+            words = [*reply_words(model), f"#{n + 1}"]
+            record["reply"] = "".join(words)
         if tool is not None or structured:
             try:
                 score = judge_score(body)
@@ -406,6 +469,27 @@ class Handler(BaseHTTPRequestHandler):
         if not body.get("stream"):
             return self._complete(model, words)
         self._stream(model, body, broken=(mode == "break2"), words=words)
+
+    def _guard_judge(self, body: dict, record: dict, directive: dict[str, str]) -> None:
+        gid = directive.get("gid", "")
+        with self.state.lock:
+            call = self.state.gid_calls.get("judge:" + gid, 0)
+            self.state.gid_calls["judge:" + gid] = call + 1
+        step = guard_step(directive.get("script", "pass"), call)
+        critique = directive.get("crit", "").replace("_", " ")
+        record["guard_step"] = step
+        if step.startswith(GUARD_SLOW_PREFIX):
+            time.sleep(float(step[len(GUARD_SLOW_PREFIX) :] or 5))
+            step = "pass"
+        if step == "error":
+            return self._json(500, {"error": {"message": f"{PROVIDER_ERROR_TEXT}: internal error"}})
+        if step == "malformed":
+            words = ["this is not the verdict json"]
+        else:
+            words = [json.dumps({"verdict": step, "critique": critique if step == "fail" else ""})]
+        if not body.get("stream"):
+            return self._complete(str(body.get("model", "")), words)
+        self._stream(str(body.get("model", "")), body, broken=False, words=words)
 
     def _hang(self, record: dict) -> None:
         deadline = time.monotonic() + HANG_LIMIT_S
@@ -427,7 +511,10 @@ class Handler(BaseHTTPRequestHandler):
                 "choices": [
                     {
                         "index": 0,
-                        "message": {"role": "assistant", "content": "".join(words or reply_words(model))},
+                        "message": {
+                            "role": "assistant",
+                            "content": "".join(words or reply_words(model)),
+                        },
                         "finish_reason": "stop",
                     }
                 ],
@@ -498,9 +585,7 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError, OSError):
             self.close_connection = True
 
-    def _stream(
-        self, model: str, body: dict, broken: bool, words: list[str] | None = None
-    ) -> None:
+    def _stream(self, model: str, body: dict, broken: bool, words: list[str] | None = None) -> None:
         include_usage = bool((body.get("stream_options") or {}).get("include_usage"))
         cid = f"chatcmpl-{int(time.time() * 1000)}"
         created = int(time.time())

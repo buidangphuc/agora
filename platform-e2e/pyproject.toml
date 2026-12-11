@@ -93,6 +93,7 @@ markers = [
     "integration: end-to-end multi-service integration tests",
     "journeys: end-to-end full user journey scenarios",
     "handoff: one-time hand-off code that opens a session on the other app (change identity-sso-handoff)",
+    "assistant_guard: shopping assistant guard, arms, synthetic tag and metrics (change eval-inline-guard); needs compose/assistant-guard.override.yaml on team-ai",
 ]
 
 [tool.ruff]
