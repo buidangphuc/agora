@@ -164,7 +164,7 @@ def then_stored_batch(ev, key, size, g, r, d):
     batch_id = ev.batches[key]
     got = st.rows(
         "SELECT size, gold_ratio, repeat_ratio, double_ratio FROM eval_batches "
-        f"WHERE id::text = {st.sql_lit(batch_id)}"
+        f"WHERE batch_id::text = {st.sql_lit(batch_id)}"
     )
     assert got, f"no eval_batches row for {batch_id}"
     sz, gr, rr, dr = got[0]
