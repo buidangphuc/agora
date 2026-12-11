@@ -26,6 +26,8 @@ from app.modules.business.ai_assistant.text import strip_accents
 MOCK_BACKEND: Final = "mock"
 LLM_BACKEND: Final = "llm_router"
 MODEL_NAME: Final = "assistant-v1"
+SYNTHETIC_PRINCIPAL_ID: Final = "service-eval-synth"
+SYNTHETIC_PRINCIPAL_TYPE: Final = "service"
 
 RAG_UNAVAILABLE_REPLY: Final = (
     "Dạ xin lỗi bạn, hiện mình chưa tra cứu được kho sản phẩm nên chưa gợi ý được "
@@ -148,6 +150,7 @@ class ShoppingAssistantService:
         request: ShoppingAssistantRequest,
         *,
         principal_id: str = "",
+        principal_type: str = "",
         trace: dict[str, Any] | None = None,
     ) -> ShoppingAssistantResponse:
         if self._arms is not None:
@@ -167,7 +170,13 @@ class ShoppingAssistantService:
             metadata["arm_flag"] = assignment.flag
             if applied:
                 metadata["arm_overrides"] = sorted(applied)
-            trace.setdefault("tags", []).append(f"arm:{assignment.arm}")
+            tags = trace.setdefault("tags", [])
+            tags.append(f"arm:{assignment.arm}")
+            if (
+                principal_type == SYNTHETIC_PRINCIPAL_TYPE
+                and principal_id == SYNTHETIC_PRINCIPAL_ID
+            ):
+                tags.append("synthetic")
         if guard is not None and "guard_config" in overrides:
             guard = guard.with_config(guard_overrides(overrides["guard_config"]))
         compose_kwargs = {
