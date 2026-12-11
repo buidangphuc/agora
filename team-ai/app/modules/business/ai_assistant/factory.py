@@ -1,5 +1,6 @@
 import importlib.util
 from dataclasses import dataclass
+from typing import Any
 
 from app.core.config import Settings
 from app.core.redaction import RedactionPolicy
@@ -28,7 +29,9 @@ class AIAssistantServices:
 
 
 class _UngroundedSearch:
-    async def ground(self, query: str) -> GroundedCards:
+    async def ground(
+        self, query: str, *, page_size: int | None = None
+    ) -> GroundedCards:
         return GroundedCards(failed=True)
 
 
@@ -36,6 +39,7 @@ def build_ai_assistant_services(
     *,
     grounding: ListingGrounding | None = None,
     replier: AssistantReplier | None = None,
+    tracker: Any = None,
 ) -> AIAssistantServices:
     redaction = RedactionPolicy(mode="redacted")
     return AIAssistantServices(
@@ -43,6 +47,7 @@ def build_ai_assistant_services(
             grounding or _UngroundedSearch(),  # type: ignore[arg-type]
             replier or MockAssistantReplier(),
             redaction=redaction,
+            tracker=tracker,
         ),
         listing=ListingCopywriter(redaction=redaction),
         copilot=ChatCopilotService(redaction=redaction),

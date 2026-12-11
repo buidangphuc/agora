@@ -116,3 +116,92 @@ def test_env_example_lists_copilot_keys():
     keys = parse_env_keys(ENV_EXAMPLE_PATH.read_text(encoding="utf-8"))
 
     assert set(COPILOT_KEYS) <= keys
+
+
+GUARD_KEYS = (
+    "ASSISTANT_GUARD_ENABLED",
+    "ASSISTANT_GUARD_CONFIG",
+    "ASSISTANT_GUARD_TIMEOUT_MS",
+    "ASSISTANT_GUARD_MAX_PENDING",
+    "ASSISTANT_ARM_FLAG",
+    "ASSISTANT_ARM_TIMEOUT_MS",
+)
+
+
+def test_guard_and_arm_defaults():
+    """Scenario: Guard disabled bypasses the judge (defaults: enabled, bounded budgets)."""
+    settings = build_test_settings()
+
+    assert settings.ASSISTANT_GUARD_ENABLED is True
+    assert settings.ASSISTANT_GUARD_TIMEOUT_MS == 800
+    assert settings.ASSISTANT_GUARD_MAX_PENDING == 32
+    assert settings.ASSISTANT_ARM_FLAG == "assistant-arm"
+    assert settings.ASSISTANT_ARM_TIMEOUT_MS == 50
+
+
+def test_guard_can_be_disabled():
+    """Scenario: Guard disabled bypasses the judge."""
+    assert (
+        build_test_settings(ASSISTANT_GUARD_ENABLED=False).ASSISTANT_GUARD_ENABLED
+        is False
+    )
+
+
+def test_unset_guard_config_loads():
+    """Scenario: Default safe answers are the pinned texts (loads without config)."""
+    build_test_settings()
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        '{"price":{"mode":"stream","safe_answer":"x"}}',
+        "not json",
+        '["price"]',
+    ],
+)
+def test_invalid_guard_config_stops_startup(value):
+    """Scenario: An invalid mode stops startup."""
+    with pytest.raises(ValidationError, match="ASSISTANT_GUARD_CONFIG"):
+        build_test_settings(ASSISTANT_GUARD_CONFIG=value)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        '{"cod":{"mode":"hold","safe_answer":""}}',
+        '{"price":{"mode":"hold"}}',
+    ],
+)
+def test_hold_feature_without_safe_answer_stops_startup(value):
+    """Scenario: A hold feature without a safe answer stops startup."""
+    with pytest.raises(ValidationError, match="ASSISTANT_GUARD_CONFIG"):
+        build_test_settings(ASSISTANT_GUARD_CONFIG=value)
+
+
+def test_valid_partial_override_loads():
+    """Scenario: A partial override keeps the other defaults (accepted)."""
+    build_test_settings(
+        ASSISTANT_GUARD_CONFIG='{"price":{"mode":"flag","safe_answer":""}}'
+    )
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "ASSISTANT_GUARD_TIMEOUT_MS",
+        "ASSISTANT_GUARD_MAX_PENDING",
+        "ASSISTANT_ARM_TIMEOUT_MS",
+    ],
+)
+def test_guard_budgets_must_be_positive(field):
+    """Scenario: An invalid mode stops startup (bounds fail fast)."""
+    with pytest.raises(ValidationError, match=field):
+        build_test_settings(**{field: 0})
+
+
+def test_env_example_lists_guard_keys():
+    """Scenario: Guard disabled bypasses the judge (env example)."""
+    keys = parse_env_keys(ENV_EXAMPLE_PATH.read_text(encoding="utf-8"))
+
+    assert set(GUARD_KEYS) <= keys

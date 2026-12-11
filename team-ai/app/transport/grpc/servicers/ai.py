@@ -67,12 +67,16 @@ class AIServicer(ai_pb2_grpc.AIServiceServicer):
         request: ai_pb2.ShoppingAssistantRequest,
         context: grpc.aio.ServicerContext,
     ) -> ai_pb2.ShoppingAssistantResponse:
+        principal = current_principal()
         result = await self._services.shopping.answer(
             ShoppingAssistantRequest(
                 message=request.message,
                 user_id=request.user_id,
                 previous_context=list(request.previous_context),
-            )
+            ),
+            principal_id=principal.id if principal else "",
+            principal_type=principal.type if principal else "",
+            trace={},
         )
         return ai_pb2.ShoppingAssistantResponse(
             reply_text=result.reply_text,

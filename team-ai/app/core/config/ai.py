@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
@@ -101,7 +102,45 @@ class AISettingsMixin(BaseModel):
     ASSISTANT_LISTING_ADDR: str = "localhost:50051"
     ASSISTANT_LISTING_PRINCIPAL_ID: str = "team-ai"
     ASSISTANT_LISTING_PRINCIPAL_SCOPES: str = "listing.read"
+    ASSISTANT_GUARD_ENABLED: bool = True
+    ASSISTANT_GUARD_CONFIG: str = ""
+    ASSISTANT_GUARD_TIMEOUT_MS: int = Field(default=800, gt=0)
+    ASSISTANT_GUARD_MAX_PENDING: int = Field(default=32, gt=0)
+    ASSISTANT_ARM_FLAG: str = Field(default="assistant-arm", min_length=1)
+    ASSISTANT_ARM_TIMEOUT_MS: int = Field(default=50, gt=0)
     SEARCH_RANKER_VERSION: str = Field(default="v1", min_length=1)
+
+    @model_validator(mode="after")
+    def _guard_config_is_valid(self) -> AISettingsMixin:
+        raw = self.ASSISTANT_GUARD_CONFIG.strip()
+        if not raw:
+            return self
+        try:
+            parsed = json.loads(raw)
+        except ValueError as exc:
+            raise ValueError(
+                f"ASSISTANT_GUARD_CONFIG is not valid JSON: {exc}"
+            ) from exc
+        if not isinstance(parsed, dict):
+            raise ValueError("ASSISTANT_GUARD_CONFIG must be a JSON object")
+        for feature, entry in parsed.items():
+            if not isinstance(entry, dict):
+                raise ValueError(f"ASSISTANT_GUARD_CONFIG[{feature}] must be an object")
+            mode = entry.get("mode")
+            if mode not in ("hold", "flag"):
+                raise ValueError(
+                    f"ASSISTANT_GUARD_CONFIG[{feature}].mode must be hold or flag"
+                )
+            safe_answer = entry.get("safe_answer", "")
+            if not isinstance(safe_answer, str):
+                raise ValueError(
+                    f"ASSISTANT_GUARD_CONFIG[{feature}].safe_answer must be a string"
+                )
+            if mode == "hold" and not safe_answer.strip():
+                raise ValueError(
+                    f"ASSISTANT_GUARD_CONFIG[{feature}] hold mode requires a safe_answer"
+                )
+        return self
 
     @model_validator(mode="after")
     def _rag_needs_its_backends(self) -> AISettingsMixin:

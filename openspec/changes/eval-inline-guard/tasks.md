@@ -1,22 +1,22 @@
 ## 1. Code track (team-ai)
 
-- [ ] 1.1 Settings `ASSISTANT_GUARD_ENABLED`, `ASSISTANT_GUARD_CONFIG` (validated JSON, defaults), `ASSISTANT_GUARD_TIMEOUT_MS`,
+- [x] 1.1 Settings `ASSISTANT_GUARD_ENABLED`, `ASSISTANT_GUARD_CONFIG` (validated JSON, defaults), `ASSISTANT_GUARD_TIMEOUT_MS`,
   `ASSISTANT_GUARD_MAX_PENDING`, `ASSISTANT_ARM_FLAG`, `ASSISTANT_ARM_TIMEOUT_MS`; fail-fast validation. Scenarios: guard
   config invalid mode, hold without safe answer, guard disabled.
-- [ ] 1.2 Rule classifier over message + grounding (`business/ai_assistant`), feature tag. Scenarios: price, COD wins over
+- [x] 1.2 Rule classifier over message + grounding (`business/ai_assistant`), feature tag. Scenarios: price, COD wins over
   price, general without match, grounding failure.
-- [ ] 1.3 Guard module: judge call via `ModelRouter.chat_model("judge")`, strict verdict parse, timeout, hold flow
+- [x] 1.3 Guard module: judge call via `ModelRouter.chat_model("judge")`, strict verdict parse, timeout, hold flow
   (regenerate once with critique, safe answer, `guard_fail`, `guard_error`), judge input without user id. Scenarios: all
   hold-feature scenarios.
-- [ ] 1.4 Flag flow: background check with bounded pending set, `skipped` counter, metrics `eval_guard_decisions_total`,
+- [x] 1.4 Flag flow: background check with bounded pending set, `skipped` counter, metrics `eval_guard_decisions_total`,
   `eval_guard_duration_seconds`, `eval_guard_regenerate_duration_seconds`, `eval_guard_skipped_total`,
   `eval_assistant_replies_total`. Scenarios: metrics requirement. Scenarios: flag does not wait, flag failure tags only, pending bounded.
-- [ ] 1.5 Arm assigner reusing the Flipt client pattern of `FliptExperimentAssigner` (HMAC entity id, attachment parser with
+- [x] 1.5 Arm assigner reusing the Flipt client pattern of `FliptExperimentAssigner` (HMAC entity id, attachment parser with
   range checks); apply overrides to prompt version, model target, guard config, retrieval; trace metadata `arm*`.
   Scenarios: sticky arm, split, Flipt down, client cannot choose, each override, out-of-range attachment, no attachment.
-- [ ] 1.2b Servicer passes the forwarded principal (type, id) into `ShoppingAssistantService.answer`; `synthetic` tag iff the principal type is `service` and
+- [x] 1.2b Servicer passes the forwarded principal (type, id) into `ShoppingAssistantService.answer`; `synthetic` tag iff the principal type is `service` and
   the id is `service-eval-synth`. Scenarios: synthetic principal, buyer cannot forge, buyer principal never synthetic, user principal named like the service, missing principal.
-- [ ] 1.6 Trace the unary assistant call with `LangfuseLLMTracker` (tags `assistant`, `feature:<id>`, `arm:<id>`, `guard_fail`, `guard_error`, `synthetic`;
+- [x] 1.6 Trace the unary assistant call with `LangfuseLLMTracker` (tags `assistant`, `feature:<id>`, `arm:<id>`, `guard_fail`, `guard_error`, `synthetic`;
   metadata `request_id`, `feature`, `arm`, `guard_verdict`); default safe answers as pinned in `interfaces.md`.
   Scenarios: traced-call requirement, default safe answers; export failure never fails the RPC. reply key joins trace, tracing failure.
 - [ ] 1.7 Unit tests per scenario above, a latency check for the flag path, and a `scopes.py`/descriptor test showing the RPC
