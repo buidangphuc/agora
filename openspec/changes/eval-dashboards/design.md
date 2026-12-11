@@ -57,8 +57,9 @@ Prometheus series (eval-inline-guard, pinned):
 - Tooltip of the L1 and judge series shows `passed` and `total` next to the rate.
 - A/B panels are named "Card click rate", "Add-to-cart rate", "Error rate", "P95 latency", "Token cost". The "P95 latency"
   query computes a column `breach` in SQL: 1 when the arm is not `control` and its p95_latency_ms exceeds 1.2 times the
-  `control` p95_latency_ms of the same day (20 % relative), else 0. A field override colours the series red where
-  `breach` = 1. Only latency has a breach rule.
+  `control` p95_latency_ms of the same day (20 % relative), else 0. Grafana cannot colour one field by another
+  field's value, so `breach` is drawn as red points on a hidden 0-1 axis (human decision 2026-12-11). Only latency has
+  a breach rule.
 - Guard p95 panel draws a threshold at 0.8 s and colours it red above; only `mode="hold"` series are compared
   with the budget. Outcome-rate panels include every feature, `flag` ones too.
 - A/B dashboard: business panels on the left, guardrail panels on the right, each with the same arm legend so a

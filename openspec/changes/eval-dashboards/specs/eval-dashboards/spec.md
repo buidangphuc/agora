@@ -196,8 +196,9 @@ The dashboard `ab-arms` SHALL have the panels "Card click rate", "Add-to-cart ra
 of `eval_dash.ab_arm_metrics` (columns `arm`, `day`, `replies`, ...), filtered with `$__timeFilter(day)`, with the same
 arm legend and colours in every panel. Arm names SHALL come from the data, not from the dashboard file. The "P95 latency"
 query SHALL compute a SQL column `breach`: 1 when the arm is not `control` and its p95_latency_ms is more than 20 %
-(relative) above the `control` p95_latency_ms of the same day, else 0; a field override colours the series red where
-`breach` = 1.
+(relative) above the `control` p95_latency_ms of the same day, else 0. The panel SHALL draw `breach` as red points on a
+hidden 0-1 axis (transparent at 0, red at 1, not in the legend), so each breaching arm-day is marked red next to the
+arm's p95 line; the p95 lines keep their arm colours. The `breach` field is not an arm series.
 
 #### Scenario: Guardrails per arm come from the same view
 - **WHEN** `check_dashboards.py` scans `ab-arms`
@@ -205,7 +206,7 @@ query SHALL compute a SQL column `breach`: 1 when the arm is not `control` and i
 
 #### Scenario: Two arms side by side
 - **WHEN** `eval_dash.ab_arm_metrics` holds arms `control` and `candidate` in the window
-- **THEN** every panel on `ab-arms` SHALL show exactly those two series
+- **THEN** every panel on `ab-arms` SHALL show exactly those two arm series, not counting the `breach` field of "P95 latency"
 
 #### Scenario: Arm colours are shared
 - **WHEN** `eval_dash.ab_arm_metrics` holds arms `control` and `candidate` in the window
@@ -217,7 +218,7 @@ query SHALL compute a SQL column `breach`: 1 when the arm is not `control` and i
 
 #### Scenario: A guardrail breach is visible next to a business gain
 - **WHEN** arm `candidate` has a higher card_click_rate and a p95 latency of 130 ms against 100 ms for `control` on the same day
-- **THEN** the "P95 latency" panel SHALL colour `candidate` red
+- **THEN** the "P95 latency" panel SHALL show a red breach point for `candidate` on that day
 
 #### Scenario: The breach column is computed in SQL
 - **WHEN** arm `candidate` has a p95 latency of 130 ms against 100 ms for `control` on the same day and the "P95 latency" query is run through `POST /api/ds/query`
