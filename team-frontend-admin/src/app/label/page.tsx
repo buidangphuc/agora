@@ -1,9 +1,11 @@
+import { redirect } from "next/navigation";
+
 import { Result } from "@/components/ui/Result";
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { LabelRetry } from "@/features/eval/LabelRetry";
 import { LabelTaskView } from "@/features/eval/LabelTaskView";
 import { nextTask } from "@/lib/gateway/eval";
-import { canLabel } from "@/lib/gateway/scopes";
+import { canLabel, mustChangePassword } from "@/lib/gateway/scopes";
 import { getPrincipal } from "@/lib/gateway/session";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +21,7 @@ function Forbidden() {
 export default async function LabelPage() {
   const principal = getPrincipal();
   if (!principal) return redirectGuestToLogin("/label");
+  if (mustChangePassword(principal)) return redirect("/change-password");
   if (!canLabel(principal)) return <Forbidden />;
 
   const res = await nextTask();
