@@ -309,3 +309,22 @@ func TestRetryQueueSurvivesNewSweeper_EO11(t *testing.T) {
 		t.Error("score delete lost across sweeper instances")
 	}
 }
+
+func TestExpiredTraceJudgeScoresDeleted_EO08(t *testing.T) {
+	pool := newDB(t)
+	sc := newFakeScores()
+	seedTrace(t, pool, "t-old", 91, false)
+	seedTrace(t, pool, "t-new", 1, false)
+	for _, tr := range []string{"t-old", "t-new"} {
+		exec(t, pool, `INSERT INTO eval_judge_scores (trace_id, judge, criterion, verdict, critique) VALUES ($1, 'groundedness', 'groundedness', 'fail', 'judge critique')`, tr)
+	}
+	if err := sweeper(pool, sc, 90).SweepOnce(context.Background()); err != nil {
+		t.Fatalf("SweepOnce: %v", err)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM eval_judge_scores WHERE trace_id = 't-old'`); n != 0 {
+		t.Errorf("judge scores of expired trace = %d, want 0", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM eval_judge_scores WHERE trace_id = 't-new'`); n != 1 {
+		t.Errorf("judge scores of live trace = %d, want 1", n)
+	}
+}

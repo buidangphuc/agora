@@ -414,3 +414,22 @@ func TestErasedLabellerLosesAttribution_EO15(t *testing.T) {
 		}
 	}
 }
+
+func TestBuyerTraceJudgeScoresDeleted_EO12(t *testing.T) {
+	pool := newDB(t)
+	sc := newFakeScores()
+	seedBuyer(t, pool, "buyer-gone", sc, "t-gone")
+	seedBuyer(t, pool, "buyer-keep", sc, "t-keep")
+	for _, tr := range []string{"t-gone", "t-keep"} {
+		exec(t, pool, `INSERT INTO eval_judge_scores (trace_id, judge, criterion, verdict, critique) VALUES ($1, 'groundedness', 'groundedness', 'fail', 'judge critique')`, tr)
+	}
+	if err := newConsumer(pool, sc, metrics.New()).Handle(context.Background(), userErased(t, "e-judge", "buyer-gone", "buyer")); err != nil {
+		t.Fatalf("Handle: %v", err)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM eval_judge_scores WHERE trace_id = 't-gone'`); n != 0 {
+		t.Errorf("judge scores of erased buyer's trace = %d, want 0", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM eval_judge_scores WHERE trace_id = 't-keep'`); n != 1 {
+		t.Errorf("judge scores of other buyer's trace = %d, want 1", n)
+	}
+}
