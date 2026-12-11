@@ -18,11 +18,14 @@ const (
 )
 
 func Migrations() fs.FS {
+	return MigrationsFor(os.Getenv(roPasswordEnv))
+}
+
+func MigrationsFor(password string) fs.FS {
 	sub, err := fs.Sub(migrationFiles, "migrations")
 	if err != nil {
 		panic(err)
 	}
-	password := os.Getenv(roPasswordEnv)
 	if password == "" {
 		password = roLocalDefault
 	}

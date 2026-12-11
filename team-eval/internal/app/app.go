@@ -35,7 +35,10 @@ type built struct {
 }
 
 func Migrate(ctx context.Context, s config.Settings) error {
-	return migrate.Up(ctx, s.Postgres.URL, store.Migrations())
+	if s.Eval.ROPassword == "" {
+		return migrate.Up(ctx, s.Postgres.URL, store.Migrations())
+	}
+	return migrate.Up(ctx, s.Postgres.URL, store.MigrationsFor(s.Eval.ROPassword))
 }
 
 func build(ctx context.Context, s config.Settings) (b *built, err error) {

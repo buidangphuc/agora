@@ -2,7 +2,7 @@ services:
   team-eval-svc:
     ports:
       - "127.0.0.1:${EVAL_HOST_PORT:-50067}:50067"
-      - "127.0.0.1:${EVAL_METRICS_HOST_PORT:-18067}:${EVAL_HTTP_CONTAINER_PORT:-8080}"
+      - "127.0.0.1:${EVAL_METRICS_HOST_PORT:-18067}:9467"
     volumes:
       - ${EVAL_ANALYTICS_EXPORT_HOST_DIR:-/tmp/agora-eval-export}:/exports/analytics:ro
     environment:

@@ -655,12 +655,23 @@ services:
     depends_on:
       team-eval-migrate:
         condition: service_completed_successfully
+      redpanda-init:
+        condition: service_completed_successfully
     environment:
       - DATABASE_URL=postgres://eval_svc:eval_pass@postgres:5432/eval_db?sslmode=disable
       - GRPC_PORT=50067
       - METRICS_PORT=9467
       - ENV=local
       - GRPC_REFLECTION_ENABLED=true
+      - KAFKA_BROKERS=redpanda:9092
+      - KAFKA_IDENTITY_TOPIC=identity.events
+      - UPSTREAM_IDENTITY_ADDR=team-identity-svc:50053
+      - LANGFUSE_BASE_URL=http://langfuse-web:3000
+      - LANGFUSE_PUBLIC_KEY=pk-lf-agora-local
+      - LANGFUSE_SECRET_KEY=sk-lf-agora-local
+      - EVAL_USER_HMAC_KEY=agora-local-langfuse-hmac
+      - EVAL_PSEUDONYM_KEY=agora-local-eval-pseudonym
+      - EVAL_RO_PASSWORD=${EVAL_RO_PASSWORD:-eval_ro_local}
     expose:
       - "9467"
 
