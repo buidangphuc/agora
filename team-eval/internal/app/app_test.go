@@ -3,11 +3,14 @@ package app_test
 import (
 	"context"
 	"errors"
+	"io"
 	"net"
+	"net/http"
 	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -121,9 +124,11 @@ func TestServiceStartsAfterMigration_EO16(t *testing.T) {
 	}
 
 	port := testkit.FreePort(t)
+	s := settings(port, url)
+	s.Metrics.Port = testkit.FreePort(t)
 	runCtx, stop := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- app.Run(runCtx, settings(port, url)) }()
+	go func() { done <- app.Run(runCtx, s) }()
 	t.Cleanup(func() {
 		stop()
 		select {
@@ -143,5 +148,33 @@ func TestServiceStartsAfterMigration_EO16(t *testing.T) {
 	resp, err := grpc_health_v1.NewHealthClient(conn).Check(ctx, &grpc_health_v1.HealthCheckRequest{}, grpc.WaitForReady(true))
 	if err != nil || resp.GetStatus() != grpc_health_v1.HealthCheckResponse_SERVING {
 		t.Fatalf("health = %v, %v, want SERVING", resp.GetStatus(), err)
+	}
+	assertMetricsServed(t, s.Metrics.Port)
+}
+
+func assertMetricsServed(t *testing.T, port int) {
+	t.Helper()
+	target := "http://127.0.0.1:" + strconv.Itoa(port) + "/metrics"
+	deadline := time.Now().Add(20 * time.Second)
+	for {
+		resp, err := http.Get(target)
+		if err == nil {
+			body, readErr := io.ReadAll(resp.Body)
+			_ = resp.Body.Close()
+			if readErr != nil {
+				t.Fatalf("read /metrics: %v", readErr)
+			}
+			if resp.StatusCode != http.StatusOK {
+				t.Fatalf("GET /metrics = %d, want 200", resp.StatusCode)
+			}
+			if !strings.Contains(string(body), "eval_erasure_malformed_total") {
+				t.Fatalf("/metrics lacks eval_erasure_malformed_total:\n%s", body)
+			}
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("GET /metrics never succeeded: %v", err)
+		}
+		time.Sleep(100 * time.Millisecond)
 	}
 }

@@ -15,8 +15,8 @@ FROM gcr.io/distroless/static:nonroot
 WORKDIR /
 COPY --from=build /out/server /server
 
-ENV GRPC_PORT=50067
-EXPOSE 50067
+ENV GRPC_PORT=50067 METRICS_PORT=9467
+EXPOSE 50067 9467
 
 USER nonroot:nonroot
 ENTRYPOINT ["/server"]

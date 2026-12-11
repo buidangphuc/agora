@@ -3,6 +3,10 @@ package app
 import (
 	"context"
 	"fmt"
+	"net"
+	"net/http"
+	"strconv"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc"
@@ -16,6 +20,7 @@ import (
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/postgres"
 
 	"github.com/buidangphuc/team-eval/internal/config"
+	"github.com/buidangphuc/team-eval/internal/metrics"
 	"github.com/buidangphuc/team-eval/internal/store"
 )
 
@@ -25,6 +30,7 @@ type built struct {
 	pool     *pgxpool.Pool
 	health   *healthx.Health
 	srv      *grpc.Server
+	metrics  lifecycle.Component
 	closeAll func(context.Context) error
 }
 
@@ -67,7 +73,19 @@ func build(ctx context.Context, s config.Settings) (b *built, err error) {
 
 	srv := grpcx.NewServer(grpcx.ServerOptions{Config: s.GRPC, Logger: logger, Health: health})
 
-	return &built{pool: pool, health: health, srv: srv, closeAll: stack.Close}, nil
+	metricsSrv := lifecycle.HTTP(&http.Server{
+		Addr:              net.JoinHostPort(s.Host, strconv.Itoa(s.Metrics.Port)),
+		Handler:           metricsMux(metrics.New()),
+		ReadHeaderTimeout: 5 * time.Second,
+	}, s.ShutdownGrace/2)
+
+	return &built{pool: pool, health: health, srv: srv, metrics: metricsSrv, closeAll: stack.Close}, nil
+}
+
+func metricsMux(m *metrics.Metrics) http.Handler {
+	mux := http.NewServeMux()
+	mux.Handle("GET /metrics", m.Handler())
+	return mux
 }
 
 func Run(ctx context.Context, s config.Settings) error {
@@ -83,5 +101,5 @@ func Run(ctx context.Context, s config.Settings) error {
 		OnShutdown:    []func(){b.health.Drain},
 		Closers:       []func(context.Context) error{b.closeAll},
 		Logger:        logx.New(s.Runtime, serviceName),
-	}, grpcx.Serve(b.srv, serveCfg))
+	}, grpcx.Serve(b.srv, serveCfg), b.metrics)
 }

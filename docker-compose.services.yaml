@@ -658,8 +658,11 @@ services:
     environment:
       - DATABASE_URL=postgres://eval_svc:eval_pass@postgres:5432/eval_db?sslmode=disable
       - GRPC_PORT=50067
+      - METRICS_PORT=9467
       - ENV=local
       - GRPC_REFLECTION_ENABLED=true
+    expose:
+      - "9467"
 
   team-gateway:
     build:

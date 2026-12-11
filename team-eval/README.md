@@ -1,6 +1,6 @@
 # team-eval
 
-Go gRPC service that owns the **LLM evaluation and labeling** bounded context of the assistant (OpenSpec change `eval-labeling-service`, initiative `llm-eval-platform`): Langfuse trace snapshots, labeling batches and blind queues with controls, labeler reliability, judge agreement and score write-back, review items, buyer feedback, behaviour labels and L1 run history. It is a deployed service (compose: `team-eval-svc`, gRPC `:50067`, no host port published) with its own Postgres database `eval_db` (Rule 3, database per service).
+Go gRPC service that owns the **LLM evaluation and labeling** bounded context of the assistant (OpenSpec change `eval-labeling-service`, initiative `llm-eval-platform`): Langfuse trace snapshots, labeling batches and blind queues with controls, labeler reliability, judge agreement and score write-back, review items, buyer feedback, behaviour labels and L1 run history. It is a deployed service (compose: `team-eval-svc`, gRPC `:50067`, Prometheus `/metrics` on HTTP `:9467` scraped by job `team-eval`, no host port published) with its own Postgres database `eval_db` (Rule 3, database per service).
 
 Go 1.26 (`go.mod`; the Dockerfile builds with `golang:1.26` and runs distroless as `nonroot`), module `github.com/buidangphuc/team-eval`.
 
@@ -35,7 +35,7 @@ Dashboard read contract: schema `eval_dash` with views `l1_pass_rate`, `judge_pa
 
 ## Configuration
 
-Loaded by the go-sdk config (`internal/config/config.go`): `GRPC_PORT` (Dockerfile default `50067`), `GRPC_HOST`, `SHUTDOWN_GRACE`, `SHUTDOWN_DRAIN_DELAY`, `DATABASE_URL` and the `ENV`, `LOG_*` and `OTEL_*` groups. Migrations also read `EVAL_RO_PASSWORD`. Health is served as `""` (readiness, follows Postgres) and `liveness`.
+Loaded by the go-sdk config (`internal/config/config.go`): `GRPC_PORT` (Dockerfile default `50067`), `METRICS_PORT` (default `9467`, HTTP `/metrics`), `GRPC_HOST`, `SHUTDOWN_GRACE`, `SHUTDOWN_DRAIN_DELAY`, `DATABASE_URL` and the `ENV`, `LOG_*` and `OTEL_*` groups. Migrations also read `EVAL_RO_PASSWORD`. Health is served as `""` (readiness, follows Postgres) and `liveness`.
 
 ## Run locally
 
