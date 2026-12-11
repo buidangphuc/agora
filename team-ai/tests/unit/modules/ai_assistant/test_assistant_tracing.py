@@ -4,7 +4,6 @@ import asyncio
 import json
 from types import SimpleNamespace
 
-
 from app.core.redaction import RedactionPolicy
 from app.modules.ai.llm.langfuse import LangfuseLLMTracker, LLMTraceContext
 from app.modules.business.ai_assistant.grounding import GroundedCards
@@ -220,7 +219,7 @@ async def test_tracing_failure_does_not_fail_the_reply():
     tracker = FakeTracker(fail=True)
     response = await ask(build(tracker, Judge(PASS)))
     assert response.reply_text == baseline.reply_text
-    assert response.cards == baseline.cards
+    assert response.product_cards == baseline.product_cards
     assert tracker.contexts
 
 
