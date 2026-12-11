@@ -3,6 +3,7 @@ package edge
 import (
 	"slices"
 	"sort"
+	"strings"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -103,7 +104,7 @@ func TestPolicy_GetSearchPerformanceAdminOnly(t *testing.T) {
 func TestRequireProcedureScope(t *testing.T) {
 	anon := resolvedPrincipal{id: "anonymous", ptype: "anonymous", scopes: []string{"listing.read"}}
 	buyer := resolvedPrincipal{id: "u-1", ptype: "user", scopes: []string{"listing.read", "engagement:write"}}
-	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "admin", "promotion.admin"}}
+	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "admin", "promotion.admin", "eval.label", "eval.admin", "ai:use"}}
 	service := resolvedPrincipal{id: "svc-order", ptype: "service", scopes: []string{"audit.write"}}
 
 	for proc := range adminProcedures {
@@ -177,7 +178,7 @@ func TestPromotionAdminPolicyEntries(t *testing.T) {
 		}
 	}
 	for proc, scope := range adminProcedures {
-		if slices.Contains(promotionProcs, proc) {
+		if slices.Contains(promotionProcs, proc) || strings.HasPrefix(proc, "/platform.eval.v1.") {
 			continue
 		}
 		if scope != adminScope {
