@@ -10,7 +10,7 @@ interfaces: plans/llm-eval-platform/interfaces.md (shared names pinned across sl
 |---|---|---|---|---|---|---|---|---|---|
 | eval-contract | platform-core | [] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | c42d49a7191f | [x] |
 | eval-labeler-role | team-identity | [eval-contract] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 30c899fe7883 | [x] |
-| eval-labeling-service | team-eval (new) | [eval-contract] | 3 + clarify | pass | pass (8 PERM warn, internal workers) | pass | ENGINE_DOWN (LLM fallback) | a9bef9157e27 | [x] |
+| eval-labeling-service | team-eval (new) | [eval-contract] | 3 + clarify + doc clarify 2026-12-11 (eval_judge_scores row, ES-03 test name; human-approved) | pass | pass (8 PERM warn, internal workers) | pass | ENGINE_DOWN (LLM fallback) | 34a6a11186b9 | [x] |
 | eval-gateway-routes | team-gateway | [eval-contract, eval-labeling-service, eval-labeler-role] | 2 + clarify (2026-12-10, CreateLabeler route, re-approved by human) | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 11a6b2bdb548 | [x] |
 | eval-binary-judges | platform-langfuse | [] | 2 | pass (archive INFO, see below) | pass (9 singular warn) | pass | ENGINE_DOWN (LLM fallback) | 32175f2bbc10 | [x] |
 | eval-inline-guard | team-ai | [eval-binary-judges] | 2 | pass | pass (3 PERM warn, no authz surface) | pass | ENGINE_DOWN (LLM fallback) | ef411b9e98f0 | [x] |

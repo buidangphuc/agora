@@ -26,7 +26,7 @@ behaviour joins, batch sampling and A/B guardrails read this snapshot, never Lan
 #### Scenario: ES-03 Text is copied only for selected traces
 - **WHEN** 100 assistant traces are snapshotted, 20 are drawn into a batch and 4 gold-pool items are copied by the same CreateBatch
 - **THEN** `eval_items` holds text for exactly those 24 traces and none for the other 76
-- **VERIFIED BY**: `team-eval/internal/snapshot/select_test.go` `TestTextOnlyForSelected`
+- **VERIFIED BY**: `team-eval/internal/snapshot/select_test.go` `TestTextOnlyForSelected_ES03`
 
 #### Scenario: ES-04 A trace without optional fields is stored with unset values
 - **WHEN** a trace has no tag `arm:<id>`, no token cost and no latency
