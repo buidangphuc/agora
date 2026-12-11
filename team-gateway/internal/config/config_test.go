@@ -324,8 +324,6 @@ func TestStrictEnvRequiresKafkaBrokers(t *testing.T) {
 		t.Run(env, func(t *testing.T) {
 			baseEnv(t)
 			t.Setenv("ENV", env)
-			t.Setenv("KAFKA_BROKERS", "kafka:9092")
-			t.Setenv("LOG_KEY_FP_SECRET", "s3cret")
 			t.Setenv("LOG_KEY_FP_SECRET", "s3cret")
 			_, err := config.Load()
 			mustErrNaming(t, err, "KAFKA_BROKERS")
@@ -458,6 +456,8 @@ func TestEvalAddrEmptyRejected_gatewayServiceRuntime_EmptyEvalAddressRejected(t 
 		t.Run(env, func(t *testing.T) {
 			baseEnv(t)
 			t.Setenv("ENV", env)
+			t.Setenv("KAFKA_BROKERS", "kafka:9092")
+			t.Setenv("LOG_KEY_FP_SECRET", "s3cret")
 			t.Setenv("UPSTREAM_EVAL_ADDR", "")
 			_, err := config.Load()
 			mustErrNaming(t, err, "UPSTREAM_EVAL_ADDR")
