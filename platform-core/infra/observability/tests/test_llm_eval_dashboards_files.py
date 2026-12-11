@@ -175,3 +175,11 @@ def test_every_panel_query_is_time_filtered_view_read__scenario_empty_window_sho
     assert queries
     for sql in queries:
         assert "$__timeFilter(ts)" in sql
+
+
+def test_gate_without_arguments_checks_real_provisioning_dir__scenario_fresh_stack_loads_every_dashboard():
+    result = subprocess.run([sys.executable, str(SCRIPT)], capture_output=True, text=True, timeout=60)
+    expected = len(list(DASH_DIR.glob("*.json")))
+    assert expected > 0
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert f"OK {expected} dashboards" in result.stdout
