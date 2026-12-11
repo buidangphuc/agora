@@ -386,3 +386,86 @@ async def test_no_attachment_service_uses_control_values_and_empty_overrides():
     assert not trace["metadata"].get("arm_overrides")
     assert replier.kwargs[-1].get("model_target") is None
     assert replier.kwargs[-1].get("prompt_version") is None
+
+
+class RecordingLLM:
+    def __init__(self):
+        self.calls = []
+
+    async def ainvoke(self, messages, *args, **kwargs):
+        self.calls.append({"messages": messages, "args": args, "kwargs": kwargs})
+        return SimpleNamespace(content="llm-reply")
+
+
+def llm_call_text(llm):
+    return repr([(c["args"], c["kwargs"]) for c in llm.calls])
+
+
+async def test_model_target_override_is_passed_to_the_llm_call_reaches_the_model():
+    """Scenario: A model target override reaches the model."""
+    from app.modules.business.ai_assistant.shopping import LLMAssistantReplier
+
+    llm = RecordingLLM()
+    replier = LLMAssistantReplier(llm, timeout_seconds=1.0)
+    reply = await replier.compose("giày", CARDS, model_target="openai:fake-b")
+    assert reply.text == "llm-reply"
+    assert len(llm.calls) == 1
+    assert "openai:fake-b" in llm_call_text(llm)
+
+
+async def test_prompt_version_override_is_passed_to_the_llm_call_selects_that_prompt():
+    """Scenario: A prompt version override selects that prompt."""
+    from app.modules.business.ai_assistant.shopping import LLMAssistantReplier
+
+    llm = RecordingLLM()
+    replier = LLMAssistantReplier(llm, timeout_seconds=1.0)
+    await replier.compose("giày", CARDS, prompt_version=3)
+    assert len(llm.calls) == 1
+    assert "3" in llm_call_text(llm)
+
+
+async def test_no_override_sends_no_target_or_version_to_the_llm_control_values():
+    """Scenario: A control arm uses control values."""
+    from app.modules.business.ai_assistant.shopping import LLMAssistantReplier
+
+    llm = RecordingLLM()
+    replier = LLMAssistantReplier(llm, timeout_seconds=1.0)
+    await replier.compose("giày", CARDS)
+    assert "fake-b" not in llm_call_text(llm)
+    assert llm.calls[0]["kwargs"].get("model_target") in (None, "")
+
+
+async def test_service_with_model_target_arm_reaches_the_llm_end_to_end():
+    """Scenarios: A model target override reaches the model; is recorded."""
+    from app.modules.business.ai_assistant.shopping import LLMAssistantReplier
+
+    llm = RecordingLLM()
+    service = ShoppingAssistantService(
+        Grounding(),
+        LLMAssistantReplier(llm, timeout_seconds=1.0),
+        redaction=RedactionPolicy(mode="redacted"),
+        guard=None,
+        arms=make_assigner(Flipt(variant("b", {"model_target": "openai:fake-b"}))),
+    )
+    _, trace = await run(service)
+    assert "openai:fake-b" in llm_call_text(llm)
+    assert trace["metadata"]["arm_overrides"] == ["model_target"] or set(
+        trace["metadata"]["arm_overrides"]
+    ) == {"model_target"}
+
+
+async def test_arm_overrides_lists_only_keys_actually_applied():
+    """Scenario: A model target override is recorded (only applied keys listed)."""
+    attachment = {
+        "model_target": "openai:fake-b",
+        "guard_config": {"price": {"mode": "flag", "safe_answer": "x"}},
+    }
+    service = ShoppingAssistantService(
+        Grounding(),
+        Replier(),
+        redaction=RedactionPolicy(mode="redacted"),
+        guard=None,
+        arms=make_assigner(Flipt(variant("b", attachment))),
+    )
+    _, trace = await run(service)
+    assert set(trace["metadata"]["arm_overrides"]) == {"model_target"}
