@@ -3743,7 +3743,7 @@ features:
       - "ai-assistant-guard::A price question is classified as price"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::A price question is classified as price"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A price question is classified as price (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-cash-on-delivery-keyword-wins-over-price
     title: "A cash on delivery keyword wins over price"
@@ -3755,7 +3755,7 @@ features:
       - "ai-assistant-guard::A cash on delivery keyword wins over price"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::A cash on delivery keyword wins over price"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A cash on delivery keyword wins over price (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-cash-on-delivery-reply-carries-a-single-feature-tag
     title: "A cash on delivery reply carries a single feature tag"
@@ -3767,7 +3767,7 @@ features:
       - "ai-assistant-guard::A cash on delivery reply carries a single feature tag"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::A cash on delivery reply carries a single feature tag"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A cash on delivery reply carries a single feature tag (covered_by set once green on the integration branch)"
 
   - id: ai.igd-no-grounding-match-is-general
     title: "No grounding match is general"
@@ -3779,7 +3779,7 @@ features:
       - "ai-assistant-guard::No grounding match is general"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::No grounding match is general"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::No grounding match is general (covered_by set once green on the integration branch)"
 
   - id: ai.igd-grounding-failure-never-fails-the-reply
     title: "Grounding failure never fails the reply"
@@ -3791,7 +3791,7 @@ features:
       - "ai-assistant-guard::Grounding failure never fails the reply"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::Grounding failure never fails the reply"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::Grounding failure never fails the reply (covered_by set once green on the integration branch)"
 
   - id: ai.igd-grounding-failure-is-classified-general
     title: "Grounding failure is classified general"
@@ -3803,7 +3803,7 @@ features:
       - "ai-assistant-guard::Grounding failure is classified general"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::Grounding failure is classified general"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::Grounding failure is classified general (covered_by set once green on the integration branch)"
 
   - id: ai.igd-an-invalid-mode-stops-startup
     title: "An invalid mode stops startup"
@@ -3815,7 +3815,7 @@ features:
       - "ai-assistant-guard::An invalid mode stops startup"
     tags: [ai, eval-inline-guard]
     status: planned
-    notes: "Code track only (unit test on settings loading); no black-box e2e: startup failure and partial override are not observable through the running stack."
+    notes: "VERIFIED BY team-ai/tests/unit/core/test_assistant_settings.py test_invalid_guard_config_stops_startup. Code track only (unit test on settings loading); no black-box e2e: startup failure and partial override are not observable through the running stack."
 
   - id: ai.igd-a-hold-feature-without-a-safe-answer-stops-startup
     title: "A hold feature without a safe answer stops startup"
@@ -3827,7 +3827,7 @@ features:
       - "ai-assistant-guard::A hold feature without a safe answer stops startup"
     tags: [ai, eval-inline-guard]
     status: planned
-    notes: "Code track only (unit test on settings loading); no black-box e2e: startup failure and partial override are not observable through the running stack."
+    notes: "VERIFIED BY team-ai/tests/unit/core/test_assistant_settings.py test_hold_feature_without_safe_answer_stops_startup. Code track only (unit test on settings loading); no black-box e2e: startup failure and partial override are not observable through the running stack."
 
   - id: ai.igd-default-safe-answers-are-the-pinned-texts
     title: "Default safe answers are the pinned texts"
@@ -3839,7 +3839,7 @@ features:
       - "ai-assistant-guard::Default safe answers are the pinned texts"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::Default safe answers are the pinned texts"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::Default safe answers are the pinned texts (covered_by set once green on the integration branch)"
 
   - id: ai.igd-the-stock-default-safe-answer-is-pinned
     title: "The stock default safe answer is pinned"
@@ -3851,7 +3851,7 @@ features:
       - "ai-assistant-guard::The stock default safe answer is pinned"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::The stock default safe answer is pinned"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::The stock default safe answer is pinned (covered_by set once green on the integration branch)"
 
   - id: ai.igd-the-returns-default-safe-answer-is-pinned
     title: "The returns default safe answer is pinned"
@@ -3863,7 +3863,7 @@ features:
       - "ai-assistant-guard::The returns default safe answer is pinned"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::The returns default safe answer is pinned"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::The returns default safe answer is pinned (covered_by set once green on the integration branch)"
 
   - id: ai.igd-the-cod-default-safe-answer-is-pinned
     title: "The cod default safe answer is pinned"
@@ -3875,7 +3875,7 @@ features:
       - "ai-assistant-guard::The cod default safe answer is pinned"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::The cod default safe answer is pinned"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::The cod default safe answer is pinned (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-partial-override-keeps-the-other-defaults
     title: "A partial override keeps the other defaults"
@@ -3887,7 +3887,7 @@ features:
       - "ai-assistant-guard::A partial override keeps the other defaults"
     tags: [ai, eval-inline-guard]
     status: planned
-    notes: "Code track only (unit test on settings loading); no black-box e2e: startup failure and partial override are not observable through the running stack."
+    notes: "VERIFIED BY team-ai/tests/unit/core/test_assistant_settings.py test_valid_partial_override_loads. Code track only (unit test on settings loading); no black-box e2e: startup failure and partial override are not observable through the running stack."
 
   - id: ai.igd-guard-disabled-bypasses-the-judge
     title: "Guard disabled bypasses the judge"
@@ -3899,7 +3899,7 @@ features:
       - "ai-assistant-guard::Guard disabled bypasses the judge"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::Guard disabled bypasses the judge"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::Guard disabled bypasses the judge (covered_by set once green on the integration branch)"
 
   - id: ai.igd-guard-disabled-returns-the-unguarded-reply
     title: "Guard disabled returns the unguarded reply"
@@ -3911,7 +3911,7 @@ features:
       - "ai-assistant-guard::Guard disabled returns the unguarded reply"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::Guard disabled returns the unguarded reply"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::Guard disabled returns the unguarded reply (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-passing-hold-reply-is-returned-unchanged
     title: "A passing hold reply is returned unchanged"
@@ -3923,7 +3923,7 @@ features:
       - "ai-assistant-guard::A passing hold reply is returned unchanged"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::A passing hold reply is returned unchanged"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A passing hold reply is returned unchanged (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-passing-hold-reply-costs-one-judge-call
     title: "A passing hold reply costs one judge call"
@@ -3935,7 +3935,7 @@ features:
       - "ai-assistant-guard::A passing hold reply costs one judge call"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::A passing hold reply costs one judge call"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A passing hold reply costs one judge call (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-passing-hold-reply-is-recorded-as-pass
     title: "A passing hold reply is recorded as pass"
@@ -3947,7 +3947,7 @@ features:
       - "ai-assistant-guard::A passing hold reply is recorded as pass"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::A passing hold reply is recorded as pass"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A passing hold reply is recorded as pass (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-failing-reply-is-regenerated-once-with-the-critique
     title: "A failing reply is regenerated once with the critique"
@@ -3959,7 +3959,7 @@ features:
       - "ai-assistant-guard::A failing reply is regenerated once with the critique"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::A failing reply is regenerated once with the critique"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A failing reply is regenerated once with the critique (covered_by set once green on the integration branch)"
 
   - id: ai.igd-the-regeneration-input-carries-the-critique
     title: "The regeneration input carries the critique"
@@ -3971,7 +3971,7 @@ features:
       - "ai-assistant-guard::The regeneration input carries the critique"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::The regeneration input carries the critique"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::The regeneration input carries the critique (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-regeneration-calls-the-replier-twice
     title: "A regeneration calls the replier twice"
@@ -3983,7 +3983,7 @@ features:
       - "ai-assistant-guard::A regeneration calls the replier twice"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::A regeneration calls the replier twice"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A regeneration calls the replier twice (covered_by set once green on the integration branch)"
 
   - id: ai.igd-two-failures-return-the-fixed-safe-answer
     title: "Two failures return the fixed safe answer"
@@ -3995,7 +3995,7 @@ features:
       - "ai-assistant-guard::Two failures return the fixed safe answer"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::Two failures return the fixed safe answer"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::Two failures return the fixed safe answer (covered_by set once green on the integration branch)"
 
   - id: ai.igd-two-failures-stop-at-one-regeneration
     title: "Two failures stop at one regeneration"
@@ -4007,7 +4007,7 @@ features:
       - "ai-assistant-guard::Two failures stop at one regeneration"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::Two failures stop at one regeneration"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::Two failures stop at one regeneration (covered_by set once green on the integration branch)"
 
   - id: ai.igd-two-failures-tag-the-trace
     title: "Two failures tag the trace"
@@ -4019,7 +4019,7 @@ features:
       - "ai-assistant-guard::Two failures tag the trace"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::Two failures tag the trace"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::Two failures tag the trace (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-judge-timeout-passes-the-reply
     title: "A judge timeout passes the reply"
@@ -4031,7 +4031,7 @@ features:
       - "ai-assistant-guard::A judge timeout passes the reply"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::A judge timeout passes the reply"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A judge timeout passes the reply (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-judge-timeout-returns-the-unguarded-reply
     title: "A judge timeout returns the unguarded reply"
@@ -4043,7 +4043,7 @@ features:
       - "ai-assistant-guard::A judge timeout returns the unguarded reply"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::A judge timeout returns the unguarded reply"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A judge timeout returns the unguarded reply (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-judge-timeout-tags-the-trace
     title: "A judge timeout tags the trace"
@@ -4055,7 +4055,7 @@ features:
       - "ai-assistant-guard::A judge timeout tags the trace"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::A judge timeout tags the trace"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A judge timeout tags the trace (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-malformed-judge-answer-passes-the-reply
     title: "A malformed judge answer passes the reply"
@@ -4067,7 +4067,7 @@ features:
       - "ai-assistant-guard::A malformed judge answer passes the reply"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::A malformed judge answer passes the reply"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A malformed judge answer passes the reply (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-malformed-judge-answer-tags-the-trace
     title: "A malformed judge answer tags the trace"
@@ -4079,7 +4079,7 @@ features:
       - "ai-assistant-guard::A malformed judge answer tags the trace"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::A malformed judge answer tags the trace"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A malformed judge answer tags the trace (covered_by set once green on the integration branch)"
 
   - id: ai.igd-the-judge-never-sees-a-user-identifier
     title: "The judge never sees a user identifier"
@@ -4091,7 +4091,7 @@ features:
       - "ai-assistant-guard::The judge never sees a user identifier"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::The judge never sees a user identifier"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::The judge never sees a user identifier (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-flag-reply-does-not-wait-for-the-judge
     title: "A flag reply does not wait for the judge"
@@ -4103,7 +4103,7 @@ features:
       - "ai-assistant-guard::A flag reply does not wait for the judge"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::A flag reply does not wait for the judge"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A flag reply does not wait for the judge (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-flag-reply-is-the-unguarded-reply
     title: "A flag reply is the unguarded reply"
@@ -4115,7 +4115,7 @@ features:
       - "ai-assistant-guard::A flag reply is the unguarded reply"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::A flag reply is the unguarded reply"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A flag reply is the unguarded reply (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-flag-failure-only-tags-the-trace
     title: "A flag failure only tags the trace"
@@ -4127,7 +4127,7 @@ features:
       - "ai-assistant-guard::A flag failure only tags the trace"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::A flag failure only tags the trace"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A flag failure only tags the trace (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-flag-failure-leaves-the-reply-unchanged
     title: "A flag failure leaves the reply unchanged"
@@ -4139,7 +4139,7 @@ features:
       - "ai-assistant-guard::A flag failure leaves the reply unchanged"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::A flag failure leaves the reply unchanged"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A flag failure leaves the reply unchanged (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-flag-failure-does-not-regenerate
     title: "A flag failure does not regenerate"
@@ -4151,7 +4151,7 @@ features:
       - "ai-assistant-guard::A flag failure does not regenerate"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::A flag failure does not regenerate"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A flag failure does not regenerate (covered_by set once green on the integration branch)"
 
   - id: ai.igd-pending-checks-are-bounded
     title: "Pending checks are bounded"
@@ -4163,7 +4163,7 @@ features:
       - "ai-assistant-guard::Pending checks are bounded"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::Pending checks are bounded"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::Pending checks are bounded (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-skipped-check-is-counted
     title: "A skipped check is counted"
@@ -4175,7 +4175,7 @@ features:
       - "ai-assistant-guard::A skipped check is counted"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::A skipped check is counted"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A skipped check is counted (covered_by set once green on the integration branch)"
 
   - id: ai.igd-flag-latency-stays-within-50-ms-of-guard-off
     title: "Flag latency stays within 50 ms of guard off"
@@ -4187,7 +4187,7 @@ features:
       - "ai-assistant-guard::Flag latency stays within 50 ms of guard off"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_guard.feature::Flag latency stays within 50 ms of guard off"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::Flag latency stays within 50 ms of guard off (covered_by set once green on the integration branch)"
 
   - id: ai.igd-the-eval-service-principal-produces-a-synthetic-trace
     title: "The eval service principal produces a synthetic trace"
@@ -4199,7 +4199,7 @@ features:
       - "ai-assistant-guard::The eval service principal produces a synthetic trace"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_synthetic_tag.feature::The eval service principal produces a synthetic trace"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_synthetic_tag.feature::The eval service principal produces a synthetic trace (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-buyer-cannot-forge-the-tag
     title: "A buyer cannot forge the tag"
@@ -4211,7 +4211,7 @@ features:
       - "ai-assistant-guard::A buyer cannot forge the tag"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_synthetic_tag.feature::A buyer cannot forge the tag"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_synthetic_tag.feature::A buyer cannot forge the tag (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-buyer-principal-is-never-synthetic
     title: "A buyer principal is never synthetic"
@@ -4223,7 +4223,7 @@ features:
       - "ai-assistant-guard::A buyer principal is never synthetic"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_synthetic_tag.feature::A buyer principal is never synthetic"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_synthetic_tag.feature::A buyer principal is never synthetic (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-user-principal-named-like-the-service-is-not-synthetic
     title: "A user principal named like the service is not synthetic"
@@ -4235,7 +4235,7 @@ features:
       - "ai-assistant-guard::A user principal named like the service is not synthetic"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_synthetic_tag.feature::A user principal named like the service is not synthetic"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_synthetic_tag.feature::A user principal named like the service is not synthetic (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-missing-principal-is-never-synthetic
     title: "A missing principal is never synthetic"
@@ -4247,7 +4247,7 @@ features:
       - "ai-assistant-guard::A missing principal is never synthetic"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_synthetic_tag.feature::A missing principal is never synthetic"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_synthetic_tag.feature::A missing principal is never synthetic (covered_by set once green on the integration branch)"
 
   - id: ai.igd-the-reply-key-joins-the-trace
     title: "The reply key joins the trace"
@@ -4259,7 +4259,7 @@ features:
       - "ai-assistant-guard::The reply key joins the trace"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_synthetic_tag.feature::The reply key joins the trace"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_synthetic_tag.feature::The reply key joins the trace (covered_by set once green on the integration branch)"
 
   - id: ai.igd-every-reply-carries-the-assistant-tag
     title: "Every reply carries the assistant tag"
@@ -4271,7 +4271,7 @@ features:
       - "ai-assistant-guard::Every reply carries the assistant tag"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_metrics.feature::Every reply carries the assistant tag"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::Every reply carries the assistant tag (covered_by set once green on the integration branch)"
 
   - id: ai.igd-the-trace-carries-the-arm-tag
     title: "The trace carries the arm tag"
@@ -4283,7 +4283,7 @@ features:
       - "ai-assistant-guard::The trace carries the arm tag"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_metrics.feature::The trace carries the arm tag"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::The trace carries the arm tag (covered_by set once green on the integration branch)"
 
   - id: ai.igd-the-trace-carries-feature-metadata
     title: "The trace carries feature metadata"
@@ -4295,7 +4295,7 @@ features:
       - "ai-assistant-guard::The trace carries feature metadata"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_metrics.feature::The trace carries feature metadata"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::The trace carries feature metadata (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-guard-failure-is-recorded-in-metadata
     title: "A guard failure is recorded in metadata"
@@ -4307,7 +4307,7 @@ features:
       - "ai-assistant-guard::A guard failure is recorded in metadata"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_metrics.feature::A guard failure is recorded in metadata"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::A guard failure is recorded in metadata (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-guard-error-is-recorded-in-metadata
     title: "A guard error is recorded in metadata"
@@ -4319,7 +4319,7 @@ features:
       - "ai-assistant-guard::A guard error is recorded in metadata"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_metrics.feature::A guard error is recorded in metadata"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::A guard error is recorded in metadata (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-passing-reply-counts-as-pass
     title: "A passing reply counts as pass"
@@ -4331,7 +4331,7 @@ features:
       - "ai-assistant-guard::A passing reply counts as pass"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_metrics.feature::A passing reply counts as pass"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::A passing reply counts as pass (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-regenerated-pass-is-counted
     title: "A regenerated pass is counted"
@@ -4343,7 +4343,7 @@ features:
       - "ai-assistant-guard::A regenerated pass is counted"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_metrics.feature::A regenerated pass is counted"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::A regenerated pass is counted (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-safe-answer-is-counted
     title: "A safe answer is counted"
@@ -4355,7 +4355,7 @@ features:
       - "ai-assistant-guard::A safe answer is counted"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_metrics.feature::A safe answer is counted"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::A safe answer is counted (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-guard-error-is-counted
     title: "A guard error is counted"
@@ -4367,7 +4367,7 @@ features:
       - "ai-assistant-guard::A guard error is counted"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_metrics.feature::A guard error is counted"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::A guard error is counted (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-flag-failure-is-counted
     title: "A flag failure is counted"
@@ -4379,7 +4379,7 @@ features:
       - "ai-assistant-guard::A flag failure is counted"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_metrics.feature::A flag failure is counted"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::A flag failure is counted (covered_by set once green on the integration branch)"
 
   - id: ai.igd-judge-latency-is-observed
     title: "Judge latency is observed"
@@ -4391,7 +4391,7 @@ features:
       - "ai-assistant-guard::Judge latency is observed"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_metrics.feature::Judge latency is observed"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::Judge latency is observed (covered_by set once green on the integration branch)"
 
   - id: ai.igd-regeneration-latency-is-observed
     title: "Regeneration latency is observed"
@@ -4403,7 +4403,7 @@ features:
       - "ai-assistant-guard::Regeneration latency is observed"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_metrics.feature::Regeneration latency is observed"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::Regeneration latency is observed (covered_by set once green on the integration branch)"
 
   - id: ai.igd-replies-are-counted-per-arm
     title: "Replies are counted per arm"
@@ -4415,7 +4415,7 @@ features:
       - "ai-assistant-guard::Replies are counted per arm"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_metrics.feature::Replies are counted per arm"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::Replies are counted per arm (covered_by set once green on the integration branch)"
 
   - id: ai.igd-metrics-carry-no-user-label
     title: "Metrics carry no user label"
@@ -4427,7 +4427,7 @@ features:
       - "ai-assistant-guard::Metrics carry no user label"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_metrics.feature::Metrics carry no user label"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::Metrics carry no user label (covered_by set once green on the integration branch)"
 
   - id: ai.igd-tracing-failure-does-not-fail-the-reply
     title: "Tracing failure does not fail the reply"
@@ -4439,7 +4439,7 @@ features:
       - "ai-assistant-guard::Tracing failure does not fail the reply"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_metrics.feature::Tracing failure does not fail the reply"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::Tracing failure does not fail the reply (covered_by set once green on the integration branch)"
 
   - id: ai.igd-the-same-buyer-keeps-the-same-arm
     title: "The same buyer keeps the same arm"
@@ -4451,7 +4451,7 @@ features:
       - "ai-assistant-arms::The same buyer keeps the same arm"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_arms.feature::The same buyer keeps the same arm"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::The same buyer keeps the same arm (covered_by set once green on the integration branch)"
 
   - id: ai.igd-traces-never-hold-the-raw-principal-id
     title: "Traces never hold the raw principal id"
@@ -4463,7 +4463,7 @@ features:
       - "ai-assistant-arms::Traces never hold the raw principal id"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_arms.feature::Traces never hold the raw principal id"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::Traces never hold the raw principal id (covered_by set once green on the integration branch)"
 
   - id: ai.igd-arms-split-across-buyers
     title: "Arms split across buyers"
@@ -4475,7 +4475,7 @@ features:
       - "ai-assistant-arms::Arms split across buyers"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_arms.feature::Arms split across buyers"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::Arms split across buyers (covered_by set once green on the integration branch)"
 
   - id: ai.igd-flipt-down-runs-control
     title: "Flipt down runs control"
@@ -4487,7 +4487,7 @@ features:
       - "ai-assistant-arms::Flipt down runs control"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_arms.feature::Flipt down runs control"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::Flipt down runs control (covered_by set once green on the integration branch)"
 
   - id: ai.igd-flipt-down-records-control
     title: "Flipt down records control"
@@ -4499,7 +4499,7 @@ features:
       - "ai-assistant-arms::Flipt down records control"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_arms.feature::Flipt down records control"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::Flipt down records control (covered_by set once green on the integration branch)"
 
   - id: ai.igd-flipt-down-marks-the-arm-unassigned
     title: "Flipt down marks the arm unassigned"
@@ -4511,7 +4511,7 @@ features:
       - "ai-assistant-arms::Flipt down marks the arm unassigned"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_arms.feature::Flipt down marks the arm unassigned"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::Flipt down marks the arm unassigned (covered_by set once green on the integration branch)"
 
   - id: ai.igd-no-principal-runs-control
     title: "No principal runs control"
@@ -4523,7 +4523,7 @@ features:
       - "ai-assistant-arms::No principal runs control"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_arms.feature::No principal runs control"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::No principal runs control (covered_by set once green on the integration branch)"
 
   - id: ai.igd-no-principal-carries-the-control-arm-tag
     title: "No principal carries the control arm tag"
@@ -4535,7 +4535,7 @@ features:
       - "ai-assistant-arms::No principal carries the control arm tag"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_arms.feature::No principal carries the control arm tag"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::No principal carries the control arm tag (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-client-cannot-choose-the-arm
     title: "A client cannot choose the arm"
@@ -4547,7 +4547,7 @@ features:
       - "ai-assistant-arms::A client cannot choose the arm"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_arms.feature::A client cannot choose the arm"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A client cannot choose the arm (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-model-target-override-reaches-the-model
     title: "A model target override reaches the model"
@@ -4559,7 +4559,7 @@ features:
       - "ai-assistant-arms::A model target override reaches the model"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_arms.feature::A model target override reaches the model"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A model target override reaches the model (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-model-target-override-is-recorded
     title: "A model target override is recorded"
@@ -4571,7 +4571,7 @@ features:
       - "ai-assistant-arms::A model target override is recorded"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_arms.feature::A model target override is recorded"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A model target override is recorded (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-prompt-version-override-selects-that-prompt
     title: "A prompt version override selects that prompt"
@@ -4583,7 +4583,7 @@ features:
       - "ai-assistant-arms::A prompt version override selects that prompt"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_arms.feature::A prompt version override selects that prompt"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A prompt version override selects that prompt (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-prompt-version-override-is-recorded
     title: "A prompt version override is recorded"
@@ -4595,7 +4595,7 @@ features:
       - "ai-assistant-arms::A prompt version override is recorded"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_arms.feature::A prompt version override is recorded"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A prompt version override is recorded (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-guard-override-changes-the-mode
     title: "A guard override changes the mode"
@@ -4607,7 +4607,7 @@ features:
       - "ai-assistant-arms::A guard override changes the mode"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_arms.feature::A guard override changes the mode"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A guard override changes the mode (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-retrieval-override-bounds-the-cards
     title: "A retrieval override bounds the cards"
@@ -4619,7 +4619,7 @@ features:
       - "ai-assistant-arms::A retrieval override bounds the cards"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_arms.feature::A retrieval override bounds the cards"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A retrieval override bounds the cards (covered_by set once green on the integration branch)"
 
   - id: ai.igd-an-out-of-range-attachment-is-ignored
     title: "An out-of-range attachment is ignored"
@@ -4631,7 +4631,7 @@ features:
       - "ai-assistant-arms::An out-of-range attachment is ignored"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_arms.feature::An out-of-range attachment is ignored"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::An out-of-range attachment is ignored (covered_by set once green on the integration branch)"
 
   - id: ai.igd-an-out-of-range-attachment-does-not-fail-the-rpc
     title: "An out-of-range attachment does not fail the RPC"
@@ -4643,7 +4643,7 @@ features:
       - "ai-assistant-arms::An out-of-range attachment does not fail the RPC"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_arms.feature::An out-of-range attachment does not fail the RPC"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::An out-of-range attachment does not fail the RPC (covered_by set once green on the integration branch)"
 
   - id: ai.igd-an-out-of-range-attachment-is-marked-unassigned
     title: "An out-of-range attachment is marked unassigned"
@@ -4655,7 +4655,7 @@ features:
       - "ai-assistant-arms::An out-of-range attachment is marked unassigned"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_arms.feature::An out-of-range attachment is marked unassigned"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::An out-of-range attachment is marked unassigned (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-control-arm-sends-no-overrides
     title: "A control arm sends no overrides"
@@ -4667,7 +4667,7 @@ features:
       - "ai-assistant-arms::A control arm sends no overrides"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_arms.feature::A control arm sends no overrides"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A control arm sends no overrides (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-control-arm-uses-control-values
     title: "A control arm uses control values"
@@ -4679,4 +4679,4 @@ features:
       - "ai-assistant-arms::A control arm uses control values"
     tags: [ai, eval-inline-guard]
     status: planned
-    covered_by: "ai/assistant_arms.feature::A control arm uses control values"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A control arm uses control values (covered_by set once green on the integration branch)"
