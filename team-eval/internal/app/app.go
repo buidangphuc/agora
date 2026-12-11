@@ -31,6 +31,7 @@ import (
 	"github.com/buidangphuc/team-eval/internal/identity"
 	"github.com/buidangphuc/team-eval/internal/langfuse"
 	"github.com/buidangphuc/team-eval/internal/metrics"
+	"github.com/buidangphuc/team-eval/internal/reliability"
 	"github.com/buidangphuc/team-eval/internal/retention"
 	"github.com/buidangphuc/team-eval/internal/review"
 	"github.com/buidangphuc/team-eval/internal/rpc"
@@ -101,7 +102,13 @@ func build(ctx context.Context, s config.Settings) (b *built, err error) {
 
 	srv := grpcx.NewServer(grpcx.ServerOptions{Config: s.GRPC, Logger: logger, Health: health})
 	evalv1.RegisterLabelingServiceServer(srv, rpc.NewLabelingService(rpc.LabelingDeps{Pool: pool, Langfuse: lf, Metrics: m}))
-	evalv1.RegisterEvalAdminServiceServer(srv, rpc.NewAdminService(rpc.AdminDeps{Pool: pool, Langfuse: lf, Metrics: m}))
+	evalv1.RegisterEvalAdminServiceServer(srv, rpc.NewAdminService(rpc.AdminDeps{
+		Pool: pool, Langfuse: lf, Metrics: m,
+		Thresholds: reliability.Thresholds{
+			MinGoldAccuracy: s.Eval.MinGoldAccuracy, MinSelfConsistency: s.Eval.MinSelfConsistency,
+			MinKappa: s.Eval.MinKappa, MinControlSamples: s.Eval.MinControlSamples,
+		},
+	}))
 	evalv1.RegisterFeedbackServiceServer(srv, rpc.NewFeedbackService(rpc.FeedbackDeps{Pool: pool, Consent: consentClient, UserHMACKey: s.Eval.UserHMACKey}))
 
 	erasureConsumer, err := newErasureConsumer(s, pool, lf, m, logger, &stack)

@@ -53,10 +53,15 @@ type AdminService struct {
 	store   *store.Store
 	lf      langfuse.TraceGetter
 	metrics *metrics.Metrics
+	th      reliability.Thresholds
 }
 
 func NewAdminService(d AdminDeps) *AdminService {
-	s := &AdminService{store: store.New(d.Pool), metrics: d.Metrics}
+	th := d.Thresholds
+	if th == (reliability.Thresholds{}) {
+		th = reliability.DefaultThresholds()
+	}
+	s := &AdminService{store: store.New(d.Pool), metrics: d.Metrics, th: th}
 	if g, ok := d.Langfuse.(langfuse.TraceGetter); ok {
 		s.lf = g
 	}
@@ -220,7 +225,7 @@ func (s *AdminService) ListLabelerStats(ctx context.Context, r *evalv1.ListLabel
 		offset = len(all)
 	}
 	end := min(offset+size, len(all))
-	th := reliability.DefaultThresholds()
+	th := s.th
 	resp := &evalv1.ListLabelerStatsResponse{}
 	for _, l := range all[offset:end] {
 		st := &evalv1.LabelerStat{

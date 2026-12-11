@@ -43,7 +43,7 @@ func (s *AdminService) GetJudgeAgreement(ctx context.Context, r *evalv1.GetJudge
 	if err != nil {
 		return nil, status.Error(codes.Internal, "read labeler stats")
 	}
-	th := reliability.DefaultThresholds()
+	th := s.th
 	weights := map[string]float64{}
 	for _, l := range stats {
 		weights[l.LabelerID] = reliability.Weight(l.Metrics, th)
