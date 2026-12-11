@@ -107,9 +107,15 @@ class LLMAssistantReplier:
             ("system", _SYSTEM_PROMPT),
             ("human", f"Câu hỏi: {message}\nSản phẩm:\n{facts}"),
         ]
+        llm_kwargs: dict[str, Any] = {}
+        if model_target:
+            llm_kwargs["model_target"] = model_target
+        if prompt_version is not None:
+            llm_kwargs["prompt_version"] = prompt_version
         try:
             result = await asyncio.wait_for(
-                self._llm.ainvoke(messages), timeout=self._timeout_seconds
+                self._llm.ainvoke(messages, **llm_kwargs),
+                timeout=self._timeout_seconds,
             )
             text = str(result.content).strip()
         except Exception as exc:
@@ -150,15 +156,18 @@ class ShoppingAssistantService:
             assignment = ArmAssignment("control", "none", "")
         overrides = assignment.overrides
         retrieval = overrides.get("retrieval", {})
+        guard = self._guard
+        applied = {
+            key for key in overrides if key != "guard_config" or guard is not None
+        }
         if trace is not None:
             metadata = trace.setdefault("metadata", {})
             metadata["arm"] = assignment.arm
             metadata["arm_status"] = assignment.status
             metadata["arm_flag"] = assignment.flag
-            if overrides:
-                metadata["arm_overrides"] = sorted(overrides)
+            if applied:
+                metadata["arm_overrides"] = sorted(applied)
             trace.setdefault("tags", []).append(f"arm:{assignment.arm}")
-        guard = self._guard
         if guard is not None and "guard_config" in overrides:
             guard = guard.with_config(guard_overrides(overrides["guard_config"]))
         compose_kwargs = {
