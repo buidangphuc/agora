@@ -243,7 +243,9 @@ describe("ModerationQueueView review items", () => {
     const a = render(<ModerationQueueView {...base} />);
     const without = a.container.innerHTML;
     a.unmount();
-    const b = render(<ModerationQueueView {...base} reviewItems={[] as never} />);
+    const b = render(
+      <ModerationQueueView {...base} reviewItems={[] as never} />,
+    );
     expect(b.container.innerHTML).toBe(without);
   });
 
