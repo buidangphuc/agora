@@ -1,13 +1,18 @@
 import asyncio
 import re
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Final, Protocol
 
 from loguru import logger
 
 from app.core.redaction import RedactionPolicy
 from app.modules.business.ai_assistant import metrics
+from app.modules.business.ai_assistant.arms import (
+    ArmAssigner,
+    ArmAssignment,
+    guard_overrides,
+)
 from app.modules.business.ai_assistant.classifier import classify_feature
 from app.modules.business.ai_assistant.grounding import ListingGrounding
 from app.modules.business.ai_assistant.guard import AnswerGuard
@@ -36,12 +41,24 @@ class AssistantReply:
 
 class AssistantReplier(Protocol):
     async def compose(
-        self, message: str, cards: list[ProductCard]
+        self,
+        message: str,
+        cards: list[ProductCard],
+        *,
+        model_target: str | None = None,
+        prompt_version: int | None = None,
     ) -> AssistantReply: ...
 
 
 class MockAssistantReplier:
-    async def compose(self, message: str, cards: list[ProductCard]) -> AssistantReply:
+    async def compose(
+        self,
+        message: str,
+        cards: list[ProductCard],
+        *,
+        model_target: str | None = None,
+        prompt_version: int | None = None,
+    ) -> AssistantReply:
         return AssistantReply(_build_assistant_reply(message, cards), MOCK_BACKEND)
 
 
@@ -73,7 +90,14 @@ class LLMAssistantReplier:
         self._timeout_seconds = timeout_seconds
         self._fallback = MockAssistantReplier()
 
-    async def compose(self, message: str, cards: list[ProductCard]) -> AssistantReply:
+    async def compose(
+        self,
+        message: str,
+        cards: list[ProductCard],
+        *,
+        model_target: str | None = None,
+        prompt_version: int | None = None,
+    ) -> AssistantReply:
         facts = "\n".join(
             f"- {c.title} | giá {c.price} {c.currency}"
             + (f" | đánh giá {c.rating_text}" if c.rating_text else "")
@@ -105,42 +129,79 @@ class ShoppingAssistantService:
         *,
         redaction: RedactionPolicy,
         guard: AnswerGuard | None = None,
+        arms: ArmAssigner | None = None,
     ) -> None:
+        self._arms = arms
         self._guard = guard
         self._grounding = grounding
         self._replier = replier
         self._redaction = redaction
 
     async def answer(
-        self, request: ShoppingAssistantRequest
+        self,
+        request: ShoppingAssistantRequest,
+        *,
+        principal_id: str = "",
+        trace: dict[str, Any] | None = None,
     ) -> ShoppingAssistantResponse:
+        if self._arms is not None:
+            assignment = await self._arms.assign(principal_id)
+        else:
+            assignment = ArmAssignment("control", "none", "")
+        overrides = assignment.overrides
+        retrieval = overrides.get("retrieval", {})
+        if trace is not None:
+            metadata = trace.setdefault("metadata", {})
+            metadata["arm"] = assignment.arm
+            metadata["arm_status"] = assignment.status
+            metadata["arm_flag"] = assignment.flag
+            if overrides:
+                metadata["arm_overrides"] = sorted(overrides)
+            trace.setdefault("tags", []).append(f"arm:{assignment.arm}")
+        guard = self._guard
+        if guard is not None and "guard_config" in overrides:
+            guard = guard.with_config(guard_overrides(overrides["guard_config"]))
+        compose_kwargs = {
+            key: overrides[key]
+            for key in ("model_target", "prompt_version")
+            if key in overrides
+        }
         query = request.message.strip()
         safe_query = self._redaction.redact_text(query)
         logger.info("shopping_assistant.query message={}", safe_query)
 
-        grounded = await self._grounding.ground(query)
+        ground_kwargs = (
+            {"page_size": retrieval["page_size"]} if "page_size" in retrieval else {}
+        )
+        grounded = await self._grounding.ground(query, **ground_kwargs)
+        if "max_cards" in retrieval and len(grounded.cards) > retrieval["max_cards"]:
+            grounded = replace(grounded, cards=grounded.cards[: retrieval["max_cards"]])
         if grounded.failed:
             reply = AssistantReply(RAG_UNAVAILABLE_REPLY, MOCK_BACKEND)
         elif not grounded.cards:
             reply = AssistantReply(_build_assistant_reply(safe_query, []), MOCK_BACKEND)
         else:
-            reply = await self._replier.compose(safe_query, grounded.cards)
-            if self._guard is not None:
+            reply = await self._replier.compose(
+                safe_query, grounded.cards, **compose_kwargs
+            )
+            if guard is not None:
                 cards = grounded.cards
 
                 async def regenerate(critique: str) -> AssistantReply:
                     return await self._replier.compose(
-                        f"{safe_query}\n\nGiám khảo phản hồi: {critique}", cards
+                        f"{safe_query}\n\nGiám khảo phản hồi: {critique}",
+                        cards,
+                        **compose_kwargs,
                     )
 
                 feature = classify_feature(query, grounded)
-                await self._guard.flag(
+                await guard.flag(
                     feature=feature,
                     question=safe_query,
                     reply=reply,
                     cards=cards,
                 )
-                outcome = await self._guard.hold(
+                outcome = await guard.hold(
                     feature=feature,
                     question=safe_query,
                     reply=reply,
@@ -149,7 +210,7 @@ class ShoppingAssistantService:
                 )
                 reply = outcome.reply
 
-        metrics.record_reply("control")
+        metrics.record_reply(assignment.arm)
         model_version = f"{reply.backend}:{MODEL_NAME}"
         if grounded.search_model_version:
             model_version += f"|{grounded.search_model_version}"

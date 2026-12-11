@@ -58,6 +58,17 @@ class AnswerGuard:
         self._timeout_seconds = timeout_seconds
         self._enabled = enabled
 
+    def with_config(self, overrides: Mapping[str, FeatureGuard]) -> "AnswerGuard":
+        clone = AnswerGuard(
+            self._judge,
+            config={**self._config, **overrides},
+            timeout_seconds=self._timeout_seconds,
+            enabled=self._enabled,
+            max_pending=self._max_pending,
+        )
+        clone._pending = self._pending
+        return clone
+
     def is_hold(self, feature: str) -> bool:
         rule = self._config.get(feature)
         return self._enabled and rule is not None and rule.mode == "hold"

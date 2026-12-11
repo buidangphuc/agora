@@ -90,14 +90,16 @@ class ListingGrounding:
         self._search_timeout_s = search_timeout_s
         self._listing_timeout_s = listing_timeout_s
 
-    async def ground(self, query: str) -> GroundedCards:
+    async def ground(
+        self, query: str, *, page_size: int | None = None
+    ) -> GroundedCards:
         max_price = parse_max_price(query)
         try:
             outcome = await asyncio.wait_for(
                 self._search.search(
                     query,
                     max_price=max_price,
-                    page_size=MAX_CARDS,
+                    page_size=page_size or MAX_CARDS,
                     timeout_s=self._search_timeout_s,
                 ),
                 timeout=self._search_timeout_s,
@@ -110,7 +112,7 @@ class ListingGrounding:
             )
             return GroundedCards(failed=True)
 
-        hits = outcome.hits[:MAX_CARDS]
+        hits = outcome.hits[: page_size or MAX_CARDS]
         results = await asyncio.gather(
             *(self._hydrate(hit) for hit in hits), return_exceptions=True
         )

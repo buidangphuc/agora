@@ -28,7 +28,9 @@ class AIAssistantServices:
 
 
 class _UngroundedSearch:
-    async def ground(self, query: str) -> GroundedCards:
+    async def ground(
+        self, query: str, *, page_size: int | None = None
+    ) -> GroundedCards:
         return GroundedCards(failed=True)
 
 
