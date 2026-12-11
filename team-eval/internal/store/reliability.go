@@ -92,7 +92,7 @@ func computeReliability(all []answer) []LabelerReliability {
 		}
 	}
 	for l, m := range metrics {
-		var mine, theirs []string
+		mine, theirs := map[string][]string{}, map[string][]string{}
 		for _, byLabeler := range doubles {
 			v, ok := byLabeler[l]
 			if !ok {
@@ -100,13 +100,16 @@ func computeReliability(all []answer) []LabelerReliability {
 			}
 			for other, ov := range byLabeler {
 				if other != l {
-					mine = append(mine, v)
-					theirs = append(theirs, ov)
+					mine[other] = append(mine[other], v)
+					theirs[other] = append(theirs[other], ov)
 				}
 			}
 		}
-		if k, ok := reliability.CohenKappa(mine, theirs); ok {
-			m.Kappa = &k
+		for other := range mine {
+			if k, ok := reliability.CohenKappa(mine[other], theirs[other]); ok && (m.Kappa == nil || k < *m.Kappa) {
+				kk := k
+				m.Kappa = &kk
+			}
 		}
 	}
 	out := make([]LabelerReliability, 0, len(metrics))
