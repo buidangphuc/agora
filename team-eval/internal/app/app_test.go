@@ -33,6 +33,15 @@ func settings(port int, url string) config.Settings {
 		Runtime:  sdkconfig.Runtime{Env: "local", LogLevel: "error", LogJSON: true},
 		GRPC:     sdkconfig.GRPC{Host: "127.0.0.1", Port: port, ShutdownGrace: 5 * time.Second},
 		Postgres: sdkconfig.Postgres{URL: url},
+		Kafka:    sdkconfig.Kafka{Brokers: "127.0.0.1:1"},
+		LogKeyFP: sdkconfig.LogKeyFP{Secret: "app-test-fp"},
+		Events:   config.Events{IdentityTopic: "identity.events", ErasureGroup: "team-eval-app-test"},
+		Upstream: config.Upstream{IdentityAddr: "127.0.0.1:1"},
+		Langfuse: config.Langfuse{BaseURL: "http://127.0.0.1:1"},
+		Eval: config.Eval{
+			RealLabelRetentionDays: 90, LangfusePollInterval: time.Minute, ConsentSweepInterval: time.Hour,
+			AnalyticsPullInterval: time.Minute, RetentionSweepInterval: time.Hour, ReviewSampleRate: 0.05,
+		},
 	}
 }
 
