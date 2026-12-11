@@ -1,0 +1,172 @@
+{
+  "uid": "labeler-reliability",
+  "title": "Labeller reliability",
+  "editable": false,
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "tags": [
+    "llm-eval"
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "table",
+      "title": "Reliability per labeller",
+      "datasource": {
+        "type": "postgres",
+        "uid": "eval-db"
+      },
+      "gridPos": {
+        "h": 14,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "labeler_pseudonym"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Pseudonym"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "kappa"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Kappa"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "gold_accuracy"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Gold accuracy"
+              },
+              {
+                "id": "unit",
+                "value": "percentunit"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "self_consistency"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Self-consistency"
+              },
+              {
+                "id": "unit",
+                "value": "percentunit"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "n_labels"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Labels"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "weight"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Weight"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "applyToRow": true
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "color": "red",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "transparent"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Weight",
+            "desc": false
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "eval-db"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT DISTINCT ON (labeler_pseudonym) labeler_pseudonym, kappa, gold_accuracy, self_consistency, n_labels, weight FROM eval_dash.labeler_reliability WHERE $__timeFilter(ts) ORDER BY labeler_pseudonym, ts DESC"
+        }
+      ]
+    }
+  ]
+}
