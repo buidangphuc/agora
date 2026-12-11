@@ -292,6 +292,8 @@ func startGateway(t *testing.T, env map[string]string) *gateway {
 		"SHUTDOWN_GRACE": "2s",
 		"JWKS_URL":       "http://" + closedAddr(t) + "/jwks",
 		"KAFKA_BROKERS":  closedAddr(t),
+
+		"UPSTREAM_EVAL_ADDR": closedAddr(t),
 	}
 	for k, v := range env {
 		vars[k] = v
