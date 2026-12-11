@@ -141,7 +141,10 @@ def test_guard_and_arm_defaults():
 
 def test_guard_can_be_disabled():
     """Scenario: Guard disabled bypasses the judge."""
-    assert build_test_settings(ASSISTANT_GUARD_ENABLED=False).ASSISTANT_GUARD_ENABLED is False
+    assert (
+        build_test_settings(ASSISTANT_GUARD_ENABLED=False).ASSISTANT_GUARD_ENABLED
+        is False
+    )
 
 
 def test_unset_guard_config_loads():
