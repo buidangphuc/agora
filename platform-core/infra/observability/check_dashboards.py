@@ -12,7 +12,8 @@ GUARD_RANGE = "now-6h"
 DEFAULT_RANGE = "now-30d"
 MIN_REFRESH_SECONDS = 60
 UNITS = {"s": 1, "m": 60, "h": 3600, "d": 86400, "w": 604800}
-RELATION = re.compile(r"\b(?:from|join)\s+([A-Za-z_][\w$]*(?:\.[A-Za-z_][\w$]*)?)", re.IGNORECASE)
+IDENT = r'(?:"[^"]+"|[A-Za-z_][\w$]*)'
+RELATION = re.compile(rf"\b(?:from|join)\s+({IDENT}(?:\s*\.\s*{IDENT})?)", re.IGNORECASE)
 
 
 def datasource_uids(path):
@@ -64,8 +65,8 @@ def check_panel(dash_uid, panel, known, errors):
         if sql is None:
             continue
         for relation in RELATION.findall(sql):
-            schema, _, name = relation.partition(".")
-            if not name or schema.lower() != "eval_dash":
+            parts = [p.strip().strip('"') for p in relation.split(".")]
+            if len(parts) != 2 or parts[0].lower() != "eval_dash":
                 errors.append(f"{where}: query reads '{relation}' outside the eval_dash views")
         if "$__timeFilter" not in sql:
             errors.append(f"{where}: query has no $__timeFilter")
