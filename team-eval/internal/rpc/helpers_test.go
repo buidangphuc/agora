@@ -122,7 +122,7 @@ func synth(feature, scenario string, n int) []seed {
 	return out
 }
 
-func real(feature string, n int) []seed {
+func realSeeds(feature string, n int) []seed {
 	out := make([]seed, 0, n)
 	for i := 0; i < n; i++ {
 		out = append(out, seed{id: fmt.Sprintf("r-%s-%d", feature, i), feature: feature})

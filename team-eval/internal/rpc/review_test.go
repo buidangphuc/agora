@@ -29,7 +29,8 @@ RETURNING item_id::text`, trace, question, answer, offsetSec).Scan(&id)
 
 func listPending(t *testing.T, svc interface {
 	ListReviewItems(context.Context, *evalv1.ListReviewItemsRequest) (*evalv1.ListReviewItemsResponse, error)
-}, size int32, token string) *evalv1.ListReviewItemsResponse {
+}, size int32, token string,
+) *evalv1.ListReviewItemsResponse {
 	t.Helper()
 	r, err := svc.ListReviewItems(asAdmin(), &evalv1.ListReviewItemsRequest{PageSize: size, PageToken: token})
 	if err != nil {

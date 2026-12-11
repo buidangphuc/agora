@@ -178,7 +178,7 @@ func (s *AdminService) GetBatchReport(ctx context.Context, r *evalv1.GetBatchRep
 func newRNG() *rand.Rand {
 	var seed [32]byte
 	_, _ = crand.Read(seed[:])
-	return rand.New(rand.NewChaCha8(seed))
+	return rand.New(rand.NewChaCha8(seed)) //nolint:gosec
 }
 
 const (

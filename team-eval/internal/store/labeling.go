@@ -28,7 +28,7 @@ type TaskView struct {
 func newRNG() *mrand.Rand {
 	var seed [32]byte
 	_, _ = rand.Read(seed[:])
-	return mrand.New(mrand.NewChaCha8(seed))
+	return mrand.New(mrand.NewChaCha8(seed)) //nolint:gosec
 }
 
 const oldestBatchSQL = `

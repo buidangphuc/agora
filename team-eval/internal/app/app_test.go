@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"context"
+	"errors"
 	"net"
 	"os/exec"
 	"path/filepath"
@@ -96,11 +97,7 @@ func TestServerBinaryExitsNonZeroWithoutDatabaseURL_EO17(t *testing.T) {
 }
 
 func asExit(err error, target **exec.ExitError) bool {
-	e, ok := err.(*exec.ExitError)
-	if ok {
-		*target = e
-	}
-	return ok
+	return errors.As(err, target)
 }
 
 func TestServiceStartsAfterMigration_EO16(t *testing.T) {

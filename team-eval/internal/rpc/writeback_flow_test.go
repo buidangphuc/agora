@@ -32,7 +32,7 @@ func TestSubmitLabelEnqueuesAndWorkerWritesScore_EJ07(t *testing.T) {
 	admin, svc, pool, _ := lenv(t, syntheticGrid([]string{"price"}, 2)...)
 	create(t, admin, req(2, evalv1.Audience_AUDIENCE_SYNTHETIC, "price"))
 	ctx := labelerCtx("lab-a")
-	task := nextTask(t, svc, ctx).GetTask()
+	task := nextTask(ctx, t, svc).GetTask()
 	if _, err := svc.SubmitLabel(ctx, &evalv1.SubmitLabelRequest{TaskId: task.GetTaskId(), Verdict: evalv1.Verdict_VERDICT_FAIL, Critique: "off topic"}); err != nil {
 		t.Fatalf("SubmitLabel: %v", err)
 	}
@@ -58,7 +58,7 @@ func TestSubmitLabelSucceedsWhenScoresUnavailable_EJ08(t *testing.T) {
 	admin, svc, pool, _ := lenv(t, syntheticGrid([]string{"price"}, 2)...)
 	create(t, admin, req(2, evalv1.Audience_AUDIENCE_SYNTHETIC, "price"))
 	ctx := labelerCtx("lab-a")
-	submitPass(t, svc, ctx, nextTask(t, svc, ctx).GetTask().GetTaskId())
+	submitPass(ctx, t, svc, nextTask(ctx, t, svc).GetTask().GetTaskId())
 	if n := count(t, pool, `SELECT count(*) FROM eval_labels`); n != 1 {
 		t.Fatalf("labels = %d", n)
 	}
@@ -68,10 +68,10 @@ func TestSubmitLabelSucceedsWhenScoresUnavailable_EJ08(t *testing.T) {
 }
 
 func TestAdminRealTraceWritebackHasNoComment_EJ09(t *testing.T) {
-	admin, svc, pool, _ := lenv(t, real("price", 3)...)
+	admin, svc, pool, _ := lenv(t, realSeeds("price", 3)...)
 	create(t, admin, req(2, evalv1.Audience_AUDIENCE_REAL, "price"))
 	ctx := adminCtx("admin-1")
-	task := nextTask(t, svc, ctx).GetTask()
+	task := nextTask(ctx, t, svc).GetTask()
 	if _, err := svc.SubmitLabel(ctx, &evalv1.SubmitLabelRequest{TaskId: task.GetTaskId(), Verdict: evalv1.Verdict_VERDICT_FAIL, Critique: "user phone 0901234567"}); err != nil {
 		t.Fatalf("SubmitLabel: %v", err)
 	}

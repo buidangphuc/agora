@@ -150,16 +150,16 @@ func TestImpossibleCountsRejected_EO03(t *testing.T) {
 }
 
 func TestOnlyServiceTeamAIRecordsRuns_EO04(t *testing.T) {
-	ctxs := map[string]context.Context{
-		"ai use only":     asBuyer(),
-		"eval label only": asLabeler(),
-		"eval admin":      asAdmin(),
-		"anonymous":       context.Background(),
+	callers := map[string]func() context.Context{
+		"ai use only":     asBuyer,
+		"eval label only": asLabeler,
+		"eval admin":      asAdmin,
+		"anonymous":       context.Background,
 	}
-	for name, ctx := range ctxs {
+	for name, caller := range callers {
 		t.Run(name, func(t *testing.T) {
 			admin, pool, _ := runEnv(t)
-			_, err := admin.RecordEvalRun(ctx, runReq("r1", fr("price", 18, 20)))
+			_, err := admin.RecordEvalRun(caller(), runReq("r1", fr("price", 18, 20)))
 			if c := code(err); c != codes.PermissionDenied && c != codes.Unauthenticated {
 				t.Fatalf("code = %v, want PermissionDenied", c)
 			}
@@ -210,7 +210,7 @@ func TestMetricsReflectLabelSubmission_EO05(t *testing.T) {
 	const series = `eval_labels_total{mode="blind",source="batch"}`
 	before, _ := sample(t, scrape(t, m), series)
 	ctx := labelerCtx("lab-a")
-	submitPass(t, svc, ctx, nextTask(t, svc, ctx).Task.GetTaskId())
+	submitPass(ctx, t, svc, nextTask(ctx, t, svc).Task.GetTaskId())
 	after, ok := sample(t, scrape(t, m), series)
 	if !ok || after-before != 1 {
 		t.Fatalf("%s went %v -> %v (present %v), want +1", series, before, after, ok)
@@ -218,20 +218,20 @@ func TestMetricsReflectLabelSubmission_EO05(t *testing.T) {
 }
 
 func TestMetricsHoldNoIdentifiers_EO06(t *testing.T) {
-	admin, pool, m := runEnv(t)
+	_, pool, m := runEnv(t)
 	lf := &fakeLangfuse{}
 	seeds := syntheticGrid([]string{"price"}, 8)
 	for _, s := range seeds {
 		lf.add(traceFor(s))
 	}
 	snapshot(t, pool, seeds...)
-	admin = rpc.NewAdminService(rpc.AdminDeps{Pool: pool, Langfuse: lf, Metrics: m})
+	admin := rpc.NewAdminService(rpc.AdminDeps{Pool: pool, Langfuse: lf, Metrics: m})
 	svc := rpc.NewLabelingService(rpc.LabelingDeps{Pool: pool, Langfuse: lf, Metrics: m})
 	create(t, admin, req(8, evalv1.Audience_AUDIENCE_SYNTHETIC, "price"))
 	ctx := labelerCtx("labeler-user-id-77")
-	task := nextTask(t, svc, ctx).Task.GetTaskId()
+	task := nextTask(ctx, t, svc).Task.GetTaskId()
 	trace, _, _ := taskItem(t, pool, task)
-	submitPass(t, svc, ctx, task)
+	submitPass(ctx, t, svc, task)
 	if _, err := admin.RecordEvalRun(asRunner(), runReq("run-id-xyz", fr("price", 18, 20))); err != nil {
 		t.Fatal(err)
 	}

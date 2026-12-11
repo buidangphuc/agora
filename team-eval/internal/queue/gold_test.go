@@ -12,8 +12,12 @@ func lab(item, who string, w float64, verdict string) queue.Label {
 
 func TestConsensusGold_EC20(t *testing.T) {
 	items := []queue.PoolItem{
-		{ItemID: "A", Synthetic: true}, {ItemID: "B", Synthetic: true}, {ItemID: "C", Synthetic: true},
-		{ItemID: "D", Synthetic: true}, {ItemID: "E", Synthetic: true}, {ItemID: "F", Synthetic: true},
+		{ItemID: "A", Synthetic: true},
+		{ItemID: "B", Synthetic: true},
+		{ItemID: "C", Synthetic: true},
+		{ItemID: "D", Synthetic: true},
+		{ItemID: "E", Synthetic: true},
+		{ItemID: "F", Synthetic: true},
 	}
 	labels := []queue.Label{
 		lab("A", "l1", 1, "fail"), lab("A", "l2", 1, "fail"),

@@ -19,7 +19,7 @@ func TestSubmitCountsLabel_EB12(t *testing.T) {
 	admin, svc, _, _ := lenv(t, syntheticGrid([]string{"price"}, 8)...)
 	id := create(t, admin, req(8, evalv1.Audience_AUDIENCE_SYNTHETIC, "price"))
 	ctx := labelerCtx("lab-a")
-	first := nextTask(t, svc, ctx)
+	first := nextTask(ctx, t, svc)
 	resp, err := svc.SubmitLabel(ctx, &evalv1.SubmitLabelRequest{
 		TaskId: first.Task.GetTaskId(), Verdict: evalv1.Verdict_VERDICT_FAIL, Critique: "wrong price", EditedAnswer: "the right answer",
 	})
@@ -32,7 +32,7 @@ func TestSubmitCountsLabel_EB12(t *testing.T) {
 	if r := report(t, admin, id); r.GetOrdinaryDone() != 1 || r.GetControlsDone() != 0 {
 		t.Fatalf("report ordinary_done=%d controls_done=%d, want 1 and 0", r.GetOrdinaryDone(), r.GetControlsDone())
 	}
-	second := nextTask(t, svc, ctx)
+	second := nextTask(ctx, t, svc)
 	if second.Task == nil || second.Task.GetTaskId() == first.Task.GetTaskId() {
 		t.Fatalf("next task = %v, want a different task", second.Task)
 	}
@@ -42,7 +42,7 @@ func TestSubmitStoresFields_EB20(t *testing.T) {
 	admin, svc, pool, _ := lenv(t, syntheticGrid([]string{"price"}, 8)...)
 	create(t, admin, req(8, evalv1.Audience_AUDIENCE_SYNTHETIC, "price"))
 	ctx := labelerCtx("lab-a")
-	first := nextTask(t, svc, ctx)
+	first := nextTask(ctx, t, svc)
 	if _, err := svc.SubmitLabel(ctx, &evalv1.SubmitLabelRequest{
 		TaskId: first.Task.GetTaskId(), Verdict: evalv1.Verdict_VERDICT_FAIL, Critique: "wrong price", EditedAnswer: "the right answer",
 	}); err != nil {
@@ -75,7 +75,7 @@ func TestInvalidSubmissionsRejected_EB13(t *testing.T) {
 			admin, svc, pool, _ := lenv(t, syntheticGrid([]string{"price"}, 8)...)
 			create(t, admin, req(8, evalv1.Audience_AUDIENCE_SYNTHETIC, "price"))
 			ctx := labelerCtx("lab-a")
-			first := nextTask(t, svc, ctx)
+			first := nextTask(ctx, t, svc)
 			r.TaskId = first.Task.GetTaskId()
 			if _, err := svc.SubmitLabel(ctx, r); code(err) != codes.InvalidArgument {
 				t.Fatalf("code = %v, want InvalidArgument", code(err))
@@ -86,7 +86,7 @@ func TestInvalidSubmissionsRejected_EB13(t *testing.T) {
 			if n := count(t, pool, `SELECT count(*) FROM eval_tasks WHERE answered_at IS NOT NULL`); n != 0 {
 				t.Fatalf("%d tasks answered", n)
 			}
-			if again := nextTask(t, svc, ctx); again.Task.GetTaskId() != first.Task.GetTaskId() {
+			if again := nextTask(ctx, t, svc); again.Task.GetTaskId() != first.Task.GetTaskId() {
 				t.Fatal("task changed after a rejected submit")
 			}
 		})
@@ -97,14 +97,14 @@ func TestBoundaryTextSizesAccepted_EB14(t *testing.T) {
 	admin, svc, pool, _ := lenv(t, syntheticGrid([]string{"price"}, 8)...)
 	create(t, admin, req(8, evalv1.Audience_AUDIENCE_SYNTHETIC, "price"))
 	ctx := labelerCtx("lab-a")
-	long := nextTask(t, svc, ctx)
+	long := nextTask(ctx, t, svc)
 	if _, err := svc.SubmitLabel(ctx, &evalv1.SubmitLabelRequest{
 		TaskId: long.Task.GetTaskId(), Verdict: evalv1.Verdict_VERDICT_FAIL,
 		Critique: strings.Repeat(cp, 2000), EditedAnswer: strings.Repeat(cp, 8000),
 	}); err != nil {
 		t.Fatalf("boundary FAIL: %v", err)
 	}
-	pass := nextTask(t, svc, ctx)
+	pass := nextTask(ctx, t, svc)
 	if _, err := svc.SubmitLabel(ctx, &evalv1.SubmitLabelRequest{TaskId: pass.Task.GetTaskId(), Verdict: evalv1.Verdict_VERDICT_PASS}); err != nil {
 		t.Fatalf("PASS with empty critique: %v", err)
 	}
@@ -123,7 +123,7 @@ func TestSecondSubmitRejected_EB15(t *testing.T) {
 	admin, svc, pool, _ := lenv(t, syntheticGrid([]string{"price"}, 8)...)
 	create(t, admin, req(8, evalv1.Audience_AUDIENCE_SYNTHETIC, "price"))
 	ctx := labelerCtx("lab-a")
-	first := nextTask(t, svc, ctx)
+	first := nextTask(ctx, t, svc)
 	if _, err := svc.SubmitLabel(ctx, &evalv1.SubmitLabelRequest{TaskId: first.Task.GetTaskId(), Verdict: evalv1.Verdict_VERDICT_FAIL, Critique: "first"}); err != nil {
 		t.Fatal(err)
 	}
@@ -146,8 +146,8 @@ func TestSecondSubmitRejected_EB15(t *testing.T) {
 func TestOtherLabelersTaskNotFound_EB16(t *testing.T) {
 	admin, svc, pool, _ := lenv(t, syntheticGrid([]string{"price"}, 8)...)
 	create(t, admin, req(8, evalv1.Audience_AUDIENCE_SYNTHETIC, "price"))
-	a := nextTask(t, svc, labelerCtx("lab-a"))
-	nextTask(t, svc, labelerCtx("lab-b"))
+	a := nextTask(labelerCtx("lab-a"), t, svc)
+	nextTask(labelerCtx("lab-b"), t, svc)
 	_, err := svc.SubmitLabel(labelerCtx("lab-b"), &evalv1.SubmitLabelRequest{TaskId: a.Task.GetTaskId(), Verdict: evalv1.Verdict_VERDICT_PASS})
 	if code(err) != codes.NotFound {
 		t.Fatalf("code = %v, want NotFound", code(err))
@@ -160,7 +160,7 @@ func TestOtherLabelersTaskNotFound_EB16(t *testing.T) {
 func TestSubmitLabelNeedsScope_EB19(t *testing.T) {
 	admin, svc, pool, _ := lenv(t, syntheticGrid([]string{"price"}, 8)...)
 	create(t, admin, req(8, evalv1.Audience_AUDIENCE_SYNTHETIC, "price"))
-	a := nextTask(t, svc, labelerCtx("lab-a"))
+	a := nextTask(labelerCtx("lab-a"), t, svc)
 	r := &evalv1.SubmitLabelRequest{TaskId: a.Task.GetTaskId(), Verdict: evalv1.Verdict_VERDICT_PASS}
 	if _, err := svc.SubmitLabel(asBuyer(), r); code(err) != codes.PermissionDenied {
 		t.Fatalf("buyer code = %v, want PermissionDenied", code(err))
@@ -205,7 +205,7 @@ func TestSubmitLabelP95_EB22(t *testing.T) {
 	tasks := make([]string, 50)
 	for i := range ctxs {
 		ctxs[i] = labelerCtx(uuid.NewString())
-		tasks[i] = nextTask(t, svc, ctxs[i]).Task.GetTaskId()
+		tasks[i] = nextTask(ctxs[i], t, svc).Task.GetTaskId()
 	}
 	lf.setFail(errors.New("langfuse down"))
 	ds := concurrently(50, func(i int) time.Duration {

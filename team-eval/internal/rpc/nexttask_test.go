@@ -20,8 +20,8 @@ import (
 func TestTwoLabelersSeeDifferentOrders_EB07(t *testing.T) {
 	admin, svc, pool, _ := lenv(t, syntheticGrid([]string{"price"}, 8)...)
 	create(t, admin, req(20, evalv1.Audience_AUDIENCE_SYNTHETIC, "price"))
-	a := traceIDs(t, pool, drain(t, svc, labelerCtx("lab-a")))
-	b := traceIDs(t, pool, drain(t, svc, labelerCtx("lab-b")))
+	a := traceIDs(t, pool, drain(labelerCtx("lab-a"), t, svc))
+	b := traceIDs(t, pool, drain(labelerCtx("lab-b"), t, svc))
 	if len(a) != 20 || len(b) != 20 {
 		t.Fatalf("served %d and %d tasks, want 20 each", len(a), len(b))
 	}
@@ -34,8 +34,8 @@ func TestNextTaskStableUntilAnswered_EB08(t *testing.T) {
 	admin, svc, _, _ := lenv(t, syntheticGrid([]string{"price"}, 8)...)
 	create(t, admin, req(8, evalv1.Audience_AUDIENCE_SYNTHETIC, "price"))
 	ctx := labelerCtx("lab-a")
-	first := nextTask(t, svc, ctx)
-	second := nextTask(t, svc, ctx)
+	first := nextTask(ctx, t, svc)
+	second := nextTask(ctx, t, svc)
 	if first.Task == nil || first.Task.GetTaskId() == "" {
 		t.Fatal("first NextTask carried no task")
 	}
@@ -48,10 +48,10 @@ func TestExhaustedQueueReturnsNoTask_EB09(t *testing.T) {
 	admin, svc, _, _ := lenv(t, syntheticGrid([]string{"price"}, 8)...)
 	create(t, admin, req(8, evalv1.Audience_AUDIENCE_SYNTHETIC, "price"))
 	ctx := labelerCtx("lab-a")
-	if n := len(drain(t, svc, ctx)); n != 8 {
+	if n := len(drain(ctx, t, svc)); n != 8 {
 		t.Fatalf("drained %d, want 8", n)
 	}
-	r := nextTask(t, svc, ctx)
+	r := nextTask(ctx, t, svc)
 	if r.Task != nil || r.GetRemaining() != 0 {
 		t.Fatalf("exhausted queue returned task=%v remaining=%d", r.Task, r.GetRemaining())
 	}
@@ -61,12 +61,12 @@ func TestRemainingCountsDown_EB18(t *testing.T) {
 	admin, svc, _, _ := lenv(t, syntheticGrid([]string{"price"}, 8)...)
 	create(t, admin, req(20, evalv1.Audience_AUDIENCE_SYNTHETIC, "price"))
 	ctx := labelerCtx("lab-a")
-	first := nextTask(t, svc, ctx)
+	first := nextTask(ctx, t, svc)
 	if first.GetRemaining() != 20 {
 		t.Fatalf("first remaining = %d, want 20", first.GetRemaining())
 	}
-	submitPass(t, svc, ctx, first.Task.GetTaskId())
-	second := nextTask(t, svc, ctx)
+	submitPass(ctx, t, svc, first.Task.GetTaskId())
+	second := nextTask(ctx, t, svc)
 	if second.GetRemaining() != 19 {
 		t.Fatalf("second remaining = %d, want 19", second.GetRemaining())
 	}
@@ -95,7 +95,7 @@ func TestOldestBatchDrainsFirst_EB25(t *testing.T) {
 	b := create(t, admin, req(6, evalv1.Audience_AUDIENCE_SYNTHETIC, "price"))
 	ctx := labelerCtx("lab-a")
 	for i := 0; i < 10; i++ {
-		r := nextTask(t, svc, ctx)
+		r := nextTask(ctx, t, svc)
 		if r.Task == nil {
 			t.Fatalf("call %d: no task", i+1)
 		}
@@ -105,9 +105,9 @@ func TestOldestBatchDrainsFirst_EB25(t *testing.T) {
 		if want := int32(10 - i); r.GetRemaining() != want {
 			t.Fatalf("call %d remaining = %d, want %d", i+1, r.GetRemaining(), want)
 		}
-		submitPass(t, svc, ctx, r.Task.GetTaskId())
+		submitPass(ctx, t, svc, r.Task.GetTaskId())
 	}
-	r := nextTask(t, svc, ctx)
+	r := nextTask(ctx, t, svc)
 	if r.Task == nil {
 		t.Fatal("11th call: no task")
 	}
@@ -117,12 +117,12 @@ func TestOldestBatchDrainsFirst_EB25(t *testing.T) {
 	if r.GetRemaining() != 6 {
 		t.Fatalf("11th remaining = %d, want 6", r.GetRemaining())
 	}
-	submitPass(t, svc, ctx, r.Task.GetTaskId())
+	submitPass(ctx, t, svc, r.Task.GetTaskId())
 	for i := 0; i < 5; i++ {
-		x := nextTask(t, svc, ctx)
-		submitPass(t, svc, ctx, x.Task.GetTaskId())
+		x := nextTask(ctx, t, svc)
+		submitPass(ctx, t, svc, x.Task.GetTaskId())
 	}
-	end := nextTask(t, svc, ctx)
+	end := nextTask(ctx, t, svc)
 	if end.Task != nil || end.GetRemaining() != 0 {
 		t.Fatalf("after 16 submits: task=%v remaining=%d", end.Task, end.GetRemaining())
 	}
@@ -173,7 +173,7 @@ func TestResponseCarriesOnlyBlindFields_EL01(t *testing.T) {
 			t.Fatalf("seed: %v", err)
 		}
 	}
-	r := nextTask(t, svc, labelerCtx("lab-a"))
+	r := nextTask(labelerCtx("lab-a"), t, svc)
 	if r.Task == nil {
 		t.Fatal("no task")
 	}
@@ -221,7 +221,7 @@ SELECT $1::uuid, 'gold-' || g, 'gold', true, 'gold q ' || g, 'gold a ' || g, '[{
 FROM generate_series(1, 4) g`, id); err != nil {
 		t.Fatalf("seed gold: %v", err)
 	}
-	tasks := drain(t, svc, labelerCtx("lab-a"))
+	tasks := drain(labelerCtx("lab-a"), t, svc)
 	kinds := map[string]int{}
 	rows, err := pool.Query(context.Background(), `SELECT kind, count(*) FROM eval_tasks WHERE batch_id = $1::uuid GROUP BY kind`, id)
 	if err != nil {
@@ -272,7 +272,7 @@ func TestErrorMessageLeaksNothing_EL03(t *testing.T) {
 	admin, svc, _, _ := lenv(t, syntheticGrid([]string{"price"}, 8)...)
 	create(t, admin, req(8, evalv1.Audience_AUDIENCE_SYNTHETIC, "price"))
 	ctx := labelerCtx("lab-a")
-	nextTask(t, svc, ctx)
+	nextTask(ctx, t, svc)
 	_, err := svc.SubmitLabel(ctx, &evalv1.SubmitLabelRequest{TaskId: uuid.NewString(), Verdict: evalv1.Verdict_VERDICT_PASS})
 	if code(err) != codes.NotFound {
 		t.Fatalf("code = %v, want NotFound", code(err))
@@ -287,13 +287,13 @@ func TestErrorMessageLeaksNothing_EL03(t *testing.T) {
 }
 
 func bothPool() []seed {
-	return append(synth("price", "one_match", 50), real("price", 50)...)
+	return append(synth("price", "one_match", 50), realSeeds("price", 50)...)
 }
 
 func TestLabelerQueueNeverHoldsRealTrace_EL04_NextTask(t *testing.T) {
 	admin, svc, pool, _ := lenv(t, bothPool()...)
 	create(t, admin, req(100, evalv1.Audience_AUDIENCE_BOTH, "price"))
-	tasks := drain(t, svc, labelerCtx("lab-a"))
+	tasks := drain(labelerCtx("lab-a"), t, svc)
 	if len(tasks) != 50 {
 		t.Fatalf("served %d tasks, want 50", len(tasks))
 	}
@@ -307,7 +307,7 @@ func TestLabelerQueueNeverHoldsRealTrace_EL04_NextTask(t *testing.T) {
 func TestRealTaskIDNotFoundForLabeler_EL05(t *testing.T) {
 	admin, svc, pool, _ := lenv(t, bothPool()...)
 	create(t, admin, req(100, evalv1.Audience_AUDIENCE_BOTH, "price"))
-	nextTask(t, svc, adminCtx("adm-1"))
+	nextTask(adminCtx("adm-1"), t, svc)
 	var realTask string
 	err := pool.QueryRow(context.Background(), `
 SELECT t.task_id::text FROM eval_tasks t JOIN eval_items i ON i.item_id = t.item_id
@@ -325,9 +325,9 @@ WHERE t.labeler_id = 'adm-1' AND NOT i.synthetic LIMIT 1`).Scan(&realTask)
 }
 
 func TestRealOnlyBatchEmptyForLabeler_EL06(t *testing.T) {
-	admin, svc, _, _ := lenv(t, real("price", 10)...)
+	admin, svc, _, _ := lenv(t, realSeeds("price", 10)...)
 	create(t, admin, req(5, evalv1.Audience_AUDIENCE_REAL, "price"))
-	r := nextTask(t, svc, labelerCtx("lab-a"))
+	r := nextTask(labelerCtx("lab-a"), t, svc)
 	if r.Task != nil || r.GetRemaining() != 0 {
 		t.Fatalf("labeler got task=%v remaining=%d on a real-only batch", r.Task, r.GetRemaining())
 	}
@@ -336,7 +336,7 @@ func TestRealOnlyBatchEmptyForLabeler_EL06(t *testing.T) {
 func TestAdminDrainsRealAndSynthetic_EL07(t *testing.T) {
 	admin, svc, pool, _ := lenv(t, bothPool()...)
 	create(t, admin, req(100, evalv1.Audience_AUDIENCE_BOTH, "price"))
-	tasks := drain(t, svc, adminCtx("adm-1"))
+	tasks := drain(adminCtx("adm-1"), t, svc)
 	var realN, synN int
 	for _, k := range tasks {
 		if _, syn, _ := taskItem(t, pool, k.GetTaskId()); syn {

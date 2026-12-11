@@ -174,11 +174,11 @@ func TestWeakLabelerKeepsReceivingTasks_EC12(t *testing.T) {
 	create(t, admin, req(8, evalv1.Audience_AUDIENCE_SYNTHETIC, "price"))
 	newControl(t, pool).golds(t, "lab-weak", 5, 5)
 	ctx := labelerCtx("lab-weak")
-	r := nextTask(t, svc, ctx)
+	r := nextTask(ctx, t, svc)
 	if r.Task == nil || r.GetRemaining() != 8 {
 		t.Fatalf("weak labeller NextTask task=%v remaining=%d, want a task and 8", r.Task, r.GetRemaining())
 	}
-	submitPass(t, svc, ctx, r.Task.GetTaskId())
+	submitPass(ctx, t, svc, r.Task.GetTaskId())
 	s := only(t, stats(t, admin, 10, ""))
 	if !near(s.GetGoldAccuracy(), 0.5) || s.GetWeight() != 0 {
 		t.Fatalf("gold_accuracy=%v weight=%v, want 0.5 and 0", s.GetGoldAccuracy(), s.GetWeight())

@@ -117,7 +117,7 @@ func (c *Consumer) Handle(ctx context.Context, rec consume.Record) error {
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	tag, err := tx.Exec(ctx, `INSERT INTO eval_erasure_events (event_id) VALUES ($1) ON CONFLICT DO NOTHING`, e.eventID)
 	if err != nil {
 		return err

@@ -29,7 +29,7 @@ func labelerCtx(id string) context.Context { return asUser(id, "eval.label") }
 
 func adminCtx(id string) context.Context { return asUser(id, "eval.admin", "eval.label") }
 
-func nextTask(t *testing.T, svc *rpc.LabelingService, ctx context.Context) *evalv1.NextTaskResponse {
+func nextTask(ctx context.Context, t *testing.T, svc *rpc.LabelingService) *evalv1.NextTaskResponse {
 	t.Helper()
 	r, err := svc.NextTask(ctx, &evalv1.NextTaskRequest{})
 	if err != nil {
@@ -38,18 +38,18 @@ func nextTask(t *testing.T, svc *rpc.LabelingService, ctx context.Context) *eval
 	return r
 }
 
-func submitPass(t *testing.T, svc *rpc.LabelingService, ctx context.Context, taskID string) {
+func submitPass(ctx context.Context, t *testing.T, svc *rpc.LabelingService, taskID string) {
 	t.Helper()
 	if _, err := svc.SubmitLabel(ctx, &evalv1.SubmitLabelRequest{TaskId: taskID, Verdict: evalv1.Verdict_VERDICT_PASS}); err != nil {
 		t.Fatalf("SubmitLabel: %v", err)
 	}
 }
 
-func drain(t *testing.T, svc *rpc.LabelingService, ctx context.Context) []*evalv1.BlindTask {
+func drain(ctx context.Context, t *testing.T, svc *rpc.LabelingService) []*evalv1.BlindTask {
 	t.Helper()
 	var out []*evalv1.BlindTask
 	for i := 0; i < 5000; i++ {
-		r := nextTask(t, svc, ctx)
+		r := nextTask(ctx, t, svc)
 		if r.Task == nil {
 			if r.GetRemaining() != 0 {
 				t.Fatalf("no task but remaining %d", r.GetRemaining())
@@ -57,7 +57,7 @@ func drain(t *testing.T, svc *rpc.LabelingService, ctx context.Context) []*evalv
 			return out
 		}
 		out = append(out, r.Task)
-		submitPass(t, svc, ctx, r.Task.GetTaskId())
+		submitPass(ctx, t, svc, r.Task.GetTaskId())
 	}
 	t.Fatal("queue never drained")
 	return nil

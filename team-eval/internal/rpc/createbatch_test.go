@@ -177,7 +177,7 @@ func TestCreateBatchRemainderSizeDistributed_EB27(t *testing.T) {
 }
 
 func TestCreateBatchAudienceBothQuotaOverUnion_EB28(t *testing.T) {
-	svc, pool, _ := env(t, append(synth("price", "one_match", 50), real("price", 50)...)...)
+	svc, pool, _ := env(t, append(synth("price", "one_match", 50), realSeeds("price", 50)...)...)
 	id := create(t, svc, req(100, evalv1.Audience_AUDIENCE_BOTH))
 	if r := report(t, svc, id); r.GetSize() != 100 {
 		t.Fatalf("size = %d, want 100", r.GetSize())
@@ -402,7 +402,7 @@ func TestReportSizeExcludesDoubles_EB21(t *testing.T) {
 }
 
 func TestAudienceBothBatchIsSyntheticOnlyForLabeler_EL10(t *testing.T) {
-	svc, pool, _ := env(t, append(synth("price", "one_match", 50), real("price", 50)...)...)
+	svc, pool, _ := env(t, append(synth("price", "one_match", 50), realSeeds("price", 50)...)...)
 	id := create(t, svc, req(100, evalv1.Audience_AUDIENCE_BOTH))
 	st := store.New(pool)
 	lab, err := st.BatchItems(context.Background(), id, store.ViewerLabeler)
@@ -421,21 +421,21 @@ func TestAudienceBothBatchIsSyntheticOnlyForLabeler_EL10(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	real, syn := 0, 0
+	realN, syn := 0, 0
 	for _, it := range adm {
 		if it.Synthetic {
 			syn++
 		} else {
-			real++
+			realN++
 		}
 	}
-	if real != 50 || syn != 50 {
-		t.Fatalf("admin view real %d synthetic %d, want 50 and 50", real, syn)
+	if realN != 50 || syn != 50 {
+		t.Fatalf("admin view real %d synthetic %d, want 50 and 50", realN, syn)
 	}
 }
 
 func TestLabelerQueueNeverHoldsRealTrace_EL04(t *testing.T) {
-	svc, pool, _ := env(t, append(synth("price", "one_match", 50), real("price", 50)...)...)
+	svc, pool, _ := env(t, append(synth("price", "one_match", 50), realSeeds("price", 50)...)...)
 	r := req(100, evalv1.Audience_AUDIENCE_BOTH)
 	id := create(t, svc, r)
 	items, err := store.New(pool).BatchItems(context.Background(), id, store.ViewerLabeler)
@@ -453,7 +453,7 @@ func TestLabelerQueueNeverHoldsRealTrace_EL04(t *testing.T) {
 }
 
 func TestRealOnlyBatchEmptyForLabelerView_EL04(t *testing.T) {
-	svc, pool, _ := env(t, real("price", 20)...)
+	svc, pool, _ := env(t, realSeeds("price", 20)...)
 	id := create(t, svc, req(10, evalv1.Audience_AUDIENCE_REAL))
 	items, err := store.New(pool).BatchItems(context.Background(), id, store.ViewerLabeler)
 	if err != nil {
@@ -466,7 +466,7 @@ func TestRealOnlyBatchEmptyForLabelerView_EL04(t *testing.T) {
 
 func TestSyntheticOnlyFromTagInStore_EL08(t *testing.T) {
 	claimed := seed{id: "claims-synth", feature: "price", scenario: "one_match", synthetic: false}
-	svc, pool, _ := env(t, append(real("price", 4), claimed)...)
+	svc, pool, _ := env(t, append(realSeeds("price", 4), claimed)...)
 	id := create(t, svc, req(5, evalv1.Audience_AUDIENCE_BOTH))
 	st := store.New(pool)
 	all, err := st.BatchItems(context.Background(), id, store.ViewerAdmin)

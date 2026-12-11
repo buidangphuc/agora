@@ -74,7 +74,7 @@ func TestListTracesPagesAndMapsFields_ES01(t *testing.T) {
 
 func TestListTracesTimesOut_ES07(t *testing.T) {
 	release := make(chan struct{})
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 		select {
 		case <-release:
 		case <-r.Context().Done():
@@ -94,7 +94,7 @@ func TestListTracesTimesOut_ES07(t *testing.T) {
 }
 
 func TestListTracesServerErrorIsAnError_ES07(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "boom", http.StatusInternalServerError)
 	}))
 	defer srv.Close()
@@ -157,7 +157,7 @@ func TestCreateScoreWritesCategorical_ES05(t *testing.T) {
 }
 
 func TestCreateScoreRejectedIsAnError_ES07(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "bad", http.StatusBadRequest)
 	}))
 	defer srv.Close()
@@ -182,7 +182,7 @@ func TestDeleteScoreCallsDeleteByID_ES05(t *testing.T) {
 }
 
 func TestDeleteScoreServerErrorIsAnError_ES07(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "boom", http.StatusInternalServerError)
 	}))
 	defer srv.Close()
