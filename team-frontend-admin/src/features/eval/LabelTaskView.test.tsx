@@ -136,9 +136,13 @@ describe("LabelTaskView", () => {
   });
 
   it("never shows the remaining count (Labeling UI: A task shows the blind content only)", () => {
-    const { container } = render(<LabelTaskView task={task} remaining={4271} />);
+    const { container } = render(
+      <LabelTaskView task={task} remaining={4271} />,
+    );
     expect(container.textContent ?? "").not.toMatch(/4271/);
-    expect(container.textContent ?? "").not.toMatch(/c\u00f2n l\u1ea1i|remaining|queue|h\u00e0ng \u0111\u1ee3i/i);
+    expect(container.textContent ?? "").not.toMatch(
+      /c\u00f2n l\u1ea1i|remaining|queue|h\u00e0ng \u0111\u1ee3i/i,
+    );
   });
 
   it("replaces a task that is gone with the next one (Labeling UI: A task that is no longer available is replaced)", async () => {
