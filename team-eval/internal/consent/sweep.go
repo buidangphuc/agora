@@ -12,8 +12,9 @@ type Checker interface {
 }
 
 type Config struct {
-	Pool    *pgxpool.Pool
-	Consent Checker
+	Pool        *pgxpool.Pool
+	Consent     Checker
+	UserHMACKey string
 }
 
 type Stats struct {

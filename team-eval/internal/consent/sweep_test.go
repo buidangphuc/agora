@@ -2,7 +2,9 @@ package consent_test
 
 import (
 	"context"
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"net/url"
@@ -119,8 +121,16 @@ func count(t *testing.T, pool *pgxpool.Pool, q string, args ...any) int {
 	return n
 }
 
+const hmacKey = "consent-sweep-test-key"
+
+func userHMAC(user string) string {
+	m := hmac.New(sha256.New, []byte(hmacKey))
+	m.Write([]byte(user))
+	return hex.EncodeToString(m.Sum(nil))
+}
+
 func sweeper(pool *pgxpool.Pool, c *fakeConsent) *consent.Sweeper {
-	return consent.New(consent.Config{Pool: pool, Consent: c})
+	return consent.New(consent.Config{Pool: pool, Consent: c, UserHMACKey: hmacKey})
 }
 
 func TestWithdrawnConsentDeletesCovertLabels_ER27(t *testing.T) {
@@ -202,5 +212,36 @@ func TestSweepIdentityOutage(t *testing.T) {
 	}
 	if got := s.Stats().Errors; got != 1 {
 		t.Errorf("errors after recovery = %d, want still 1", got)
+	}
+}
+
+func TestWithdrawnConsentDeletesFeedbackAndBehaviour_ER27(t *testing.T) {
+	pool := newDB(t)
+	c := &fakeConsent{granted: map[string]bool{"buyer-keep": true}}
+	addLabel(t, pool, "buyer-gone", "t-1", "buyer_thumb", "helpful")
+	addLabel(t, pool, "buyer-keep", "t-2", "buyer_thumb", "helpful")
+	for _, u := range []string{"buyer-gone", "buyer-keep"} {
+		if _, err := pool.Exec(context.Background(), `INSERT INTO eval_buyer_feedback (request_id, user_hmac, helpful) VALUES ($1, $2, true)`, "req-"+u, userHMAC(u)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pool.Exec(context.Background(), `INSERT INTO eval_behaviour (request_id, user_hmac, label) VALUES ($1, $2, 'click')`, "req-"+u, userHMAC(u)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := sweeper(pool, c).SweepOnce(context.Background()); err != nil {
+		t.Fatalf("SweepOnce: %v", err)
+	}
+	gone, keep := userHMAC("buyer-gone"), userHMAC("buyer-keep")
+	if n := count(t, pool, `SELECT count(*) FROM eval_buyer_feedback WHERE user_hmac = $1`, gone); n != 0 {
+		t.Errorf("withdrawn buyer feedback rows = %d, want 0", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM eval_behaviour WHERE user_hmac = $1`, gone); n != 0 {
+		t.Errorf("withdrawn buyer behaviour rows = %d, want 0", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM eval_buyer_feedback WHERE user_hmac = $1`, keep); n != 1 {
+		t.Errorf("consenting buyer feedback rows = %d, want 1", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM eval_behaviour WHERE user_hmac = $1`, keep); n != 1 {
+		t.Errorf("consenting buyer behaviour rows = %d, want 1", n)
 	}
 }
