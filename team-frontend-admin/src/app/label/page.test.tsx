@@ -115,4 +115,15 @@ describe("/label page", () => {
     expect(screen.getByRole("radio", { name: "Đạt" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Không đạt" })).toBeTruthy();
   });
+
+  it("hides the queue length (Labeling UI: Forbidden words are absent from the labelling screen)", async () => {
+    vi.mocked(nextTask).mockResolvedValue({
+      status: "ok",
+      task,
+      remaining: 4271,
+    });
+    const { container } = await renderPage();
+    expect(container.textContent ?? "").not.toContain("4271");
+    expect(forbiddenMatches(container.textContent ?? "")).toEqual([]);
+  });
 });

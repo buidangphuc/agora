@@ -74,6 +74,10 @@ describe("LabelTaskView", () => {
     const withTask = render(<LabelTaskView task={task} remaining={3} />);
     expect(forbiddenMatches(withTask.container.textContent ?? "")).toEqual([]);
     cleanup();
+    const counted = render(<LabelTaskView task={task} remaining={4271} />);
+    expect(counted.container.textContent ?? "").not.toContain("4271");
+    expect(counted.container.innerHTML).not.toContain("4271");
+    cleanup();
     const done = render(<LabelTaskView task={null} remaining={0} />);
     expect(done.container.textContent ?? "").not.toBe("");
     expect(forbiddenMatches(done.container.textContent ?? "")).toEqual([]);
@@ -129,5 +133,60 @@ describe("LabelTaskView", () => {
       expect(screen.getByText("Hết việc cần gán nhãn")).toBeTruthy(),
     );
     expect(submitLabelAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("never shows the remaining count (Labeling UI: A task shows the blind content only)", () => {
+    const { container } = render(<LabelTaskView task={task} remaining={4271} />);
+    expect(container.textContent ?? "").not.toMatch(/4271/);
+    expect(container.textContent ?? "").not.toMatch(/c\u00f2n l\u1ea1i|remaining|queue|h\u00e0ng \u0111\u1ee3i/i);
+  });
+
+  it("replaces a task that is gone with the next one (Labeling UI: A task that is no longer available is replaced)", async () => {
+    vi.mocked(submitLabelAction).mockResolvedValue({
+      ok: false,
+      error: "Nhiệm vụ không còn khả dụng",
+    });
+    const next: BlindTaskView = {
+      taskId: "task-next",
+      question: "Câu hỏi tiếp theo?",
+      answer: "Trả lời tiếp theo.",
+      context: "Ngữ cảnh tiếp theo.",
+      cards: [],
+    };
+    const { rerender } = render(<LabelTaskView task={task} remaining={2} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Đạt" }));
+    fireEvent.click(submitButton());
+    await waitFor(() =>
+      expect(screen.getByText("Nhiệm vụ không còn khả dụng")).toBeTruthy(),
+    );
+    rerender(<LabelTaskView task={next} remaining={1} />);
+    await waitFor(() => expect(screen.getByText(next.question)).toBeTruthy());
+    expect(screen.queryByText(task.question)).toBeNull();
+    expect(screen.queryByText(task.answer)).toBeNull();
+    expect((submitButton() as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: "Đạt" }));
+    fireEvent.click(submitButton());
+    expect(vi.mocked(submitLabelAction).mock.calls.at(-1)?.[0]).toMatchObject({
+      taskId: "task-next",
+    });
+  });
+
+  it("shows the next task returned by a successful submit (Labeling UI: A task that is no longer available is replaced)", async () => {
+    const next: BlindTaskView = {
+      taskId: "task-next",
+      question: "Câu hỏi kế?",
+      answer: "Đáp án kế.",
+      context: "Ngữ cảnh kế.",
+      cards: [],
+    };
+    vi.mocked(submitLabelAction).mockResolvedValue({
+      ok: true,
+      data: { task: next, remaining: 1 },
+    });
+    render(<LabelTaskView task={task} remaining={2} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Đạt" }));
+    fireEvent.click(submitButton());
+    await waitFor(() => expect(screen.getByText(next.question)).toBeTruthy());
+    expect(screen.queryByText(task.question)).toBeNull();
   });
 });
