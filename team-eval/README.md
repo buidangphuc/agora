@@ -56,5 +56,7 @@ DATABASE_URL=postgres://... make run         # go run ./cmd/server
 
 ## Known gaps
 
-- `internal/app` serves only gRPC health: it does not yet register the `internal/rpc` services, start the workers, serve the metrics handler or load the Langfuse, consent-lookup, HMAC (`EVAL_USER_HMAC_KEY`) and reliability-threshold settings. Until then the compose service is not scraped by Prometheus.
+- `internal/app` serves gRPC health and the `/metrics` handler (`internal/app/app.go:74`, `:78`) but does not yet register the `internal/rpc` services, start the workers or load the Langfuse, consent-lookup, HMAC (`EVAL_USER_HMAC_KEY`) and reliability-threshold settings, so the metrics stay at zero and the RPCs answer `Unimplemented`.
+- `platform-e2e/compose/eval-labeling.override.yaml:5` maps the HTTP host port to container port `${EVAL_HTTP_CONTAINER_PORT:-8080}`, while the metrics server listens on `METRICS_PORT` (default `9467`, `internal/config/config.go:14`); the `EVAL_*` interval and key variables it sets (`:10`-`:18`) are not read by `internal/config` yet.
+- No `.env.example` and no `TestEnvExampleInSync` in `internal/config`: `make check-env` passes without checking anything.
 - Gateway routes (`UPSTREAM_EVAL_ADDR`) come with the change `eval-gateway-routes`; until then callers reach `team-eval-svc:50067` directly with minted principals.
