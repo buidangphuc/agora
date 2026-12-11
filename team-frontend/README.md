@@ -120,7 +120,7 @@ Three tiers, documented in `platform-core/docs/UI_SYSTEM_DESIGN.md`: primitives 
 
 ## 7. Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (922 features: 563 `automated`, 353 `not-testable`, 6 `planned`). The frontend owns only presentational and cross-cutting journeys; capability journeys live in the owning repo's manifest. Seller and admin entries live in `team-frontend-seller/FEATURES.yaml` and `team-frontend-admin/FEATURES.yaml`.
+- Feature manifest: `FEATURES.yaml` (939 features: 563 `automated`, 364 `not-testable`, 12 `planned`). The frontend owns only presentational and cross-cutting journeys; capability journeys live in the owning repo's manifest. Seller and admin entries live in `team-frontend-seller/FEATURES.yaml` and `team-frontend-admin/FEATURES.yaml`.
 - E2E: `platform-e2e` (pytest-bdd + Playwright) drives `team-frontend:3000` through the gateway `:8080`. Gates: `make -C platform-e2e features-check` and `make -C platform-e2e spec-check CHANGE=<id>`.
 - Changes are specified through OpenSpec (`openspec/changes/<id>`), then `FEATURES.yaml`, then platform-e2e, then `npm run check`, per the root README's ASDLC.
 
@@ -137,7 +137,9 @@ Three tiers, documented in `platform-core/docs/UI_SYSTEM_DESIGN.md`: primitives 
 
 - `/api/suggest` and `/api/listings` swallow every error and return empty results, hiding gateway outages from the UI.
 - `.env.example` omits `NEXT_PUBLIC_MEDIA_BASE_URL`, whose default points at a local MinIO URL that is wrong outside local dev.
-- `FEATURES.yaml` has 13 `planned` features with no automated coverage yet.
+- `FEATURES.yaml` has 12 `planned` features with no automated coverage yet.
+- The six `planned` `eval-buyer-feedback.*` entries set `covered_by` (`FEATURES.yaml:14676`-`14751`), which `make -C platform-e2e features-check` rejects until their e2e scenarios run and flip them to `automated`.
+- The eval `FeedbackService` client (`src/lib/gateway/client.ts`) has no gateway route or team-eval handler on this branch (`team-gateway/internal/edge/` has no eval route); they land with sibling slices of `llm-eval-platform`, so the thumbs are unit-tested against mocked clients only.
 - `/seller*` and `/sell` moved to `team-frontend-seller` (`:3001`) and are a 404 here (`src/app/sellerRoutes.test.ts`).
 - `/listing/[id]` still shows the admin review-moderation controls when the buyer session carries scope `admin`.
 - SSO covers the buyer and seller apps only (one-time hand-off code); the admin app is excluded by design, and logout still clears only this app's cookies.
