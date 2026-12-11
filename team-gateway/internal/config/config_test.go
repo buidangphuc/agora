@@ -17,7 +17,7 @@ var upstreamKeys = []string{
 	"UPSTREAM_ORDER_ADDR", "UPSTREAM_PAYMENT_ADDR", "UPSTREAM_CHAT_ADDR", "UPSTREAM_AI_ADDR",
 	"UPSTREAM_RECOMMENDATION_ADDR", "UPSTREAM_PROMOTION_ADDR", "UPSTREAM_NOTIFICATION_ADDR",
 	"UPSTREAM_ANALYTICS_ADDR", "UPSTREAM_REFERRAL_ADDR", "UPSTREAM_VERIFICATION_ADDR",
-	"UPSTREAM_SHARING_ADDR", "UPSTREAM_AUDIT_ADDR",
+	"UPSTREAM_SHARING_ADDR", "UPSTREAM_AUDIT_ADDR", "UPSTREAM_EVAL_ADDR",
 }
 
 var managedKeys = append([]string{
@@ -50,6 +50,7 @@ func baseEnv(t *testing.T) {
 	t.Setenv("ENV", "local")
 	t.Setenv("GRPC_PORT", "8080")
 	t.Setenv("JWKS_URL", jwksURL)
+	t.Setenv("UPSTREAM_EVAL_ADDR", "team-eval-svc:50067")
 }
 
 func unset(t *testing.T, key string) {
@@ -448,4 +449,53 @@ func TestGWFP10_LogKeySecretKeyIsDeclared(t *testing.T) {
 		}
 	}
 	t.Error("LOG_KEY_FP_SECRET is not declared by Settings")
+}
+
+func TestEvalAddrEmptyRejected_gatewayServiceRuntime_EmptyEvalAddressRejected(t *testing.T) {
+	for _, env := range []string{"local", "test", "staging", "prod"} {
+		t.Run(env, func(t *testing.T) {
+			baseEnv(t)
+			t.Setenv("ENV", env)
+			t.Setenv("UPSTREAM_EVAL_ADDR", "")
+			_, err := config.Load()
+			mustErrNaming(t, err, "UPSTREAM_EVAL_ADDR")
+		})
+	}
+}
+
+func TestEvalAddrUnsetRejectedWithoutDefault_gatewayServiceRuntime_EmptyEvalAddressRejected(t *testing.T) {
+	baseEnv(t)
+	unset(t, "UPSTREAM_EVAL_ADDR")
+	_, err := config.Load()
+	mustErrNaming(t, err, "UPSTREAM_EVAL_ADDR")
+}
+
+func TestEvalAddrLoadedWhenSet_gatewayServiceRuntime_EmptyEvalAddressRejected(t *testing.T) {
+	baseEnv(t)
+	s, err := config.Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if got := text(t, s, "UPSTREAM_EVAL_ADDR"); got != "team-eval-svc:50067" {
+		t.Fatalf("UPSTREAM_EVAL_ADDR = %q", got)
+	}
+}
+
+func TestEvalAddrListedInEnvExample_gatewayServiceRuntime_EnvExampleListsIt(t *testing.T) {
+	raw, err := os.ReadFile("../../.env.example")
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, l := range strings.Split(string(raw), "\n") {
+		if k, v, ok := strings.Cut(strings.TrimSpace(l), "="); ok && k == "UPSTREAM_EVAL_ADDR" && v != "" {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("example env file does not list UPSTREAM_EVAL_ADDR with a value")
+	}
+	if err := sdkconfig.CheckEnvExample("../../.env.example", config.Settings{}); err != nil {
+		t.Fatal(err)
+	}
 }
