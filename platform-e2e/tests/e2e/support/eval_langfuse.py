@@ -155,3 +155,17 @@ def delete_traces(trace_ids: list[str]) -> None:
             auth=lf.auth(),
             timeout=60,
         )
+    wait_deleted(trace_ids)
+
+
+def wait_deleted(trace_ids: list[str], timeout_s: float = 180.0) -> None:
+    pending = list(trace_ids)
+    deadline = time.monotonic() + timeout_s
+    with httpx.Client(base_url=lf.base_url(), auth=lf.auth(), timeout=15) as client:
+        while pending and time.monotonic() < deadline:
+            pending = [
+                t for t in pending if client.get(f"/api/public/traces/{t}").status_code != 404
+            ]
+            if pending:
+                time.sleep(2)
+    assert not pending, f"{len(pending)} traces still in Langfuse {timeout_s:.0f}s after delete"
