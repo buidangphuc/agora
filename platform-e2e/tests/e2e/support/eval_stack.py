@@ -40,7 +40,7 @@ def eval_container() -> str:
 
 
 def compose_service() -> str:
-    return os.getenv("EVAL_COMPOSE_SERVICE", "team-eval-svc")
+    return os.getenv("EVAL_COMPOSE_SERVICE", "team-eval")
 
 
 def sql_lit(value: str) -> str:
