@@ -12,6 +12,7 @@ import { scopesOfToken } from "@/lib/gateway/scopes";
 import {
   accessCookieOptions,
   isSecureRequest,
+  mustChangeCookieName,
   refreshCookieOptions,
   sessionCookieNames,
 } from "@/lib/gateway/session-cookie";
@@ -37,7 +38,11 @@ function failure(
     : { ok: false, error, username };
 }
 
-async function setSession(token: string, refreshToken: string) {
+async function setSession(
+  token: string,
+  refreshToken: string,
+  mustChange: boolean,
+) {
   const h = await headers();
   const secure = isSecureRequest(h);
   const names = sessionCookieNames(h);
@@ -45,6 +50,11 @@ async function setSession(token: string, refreshToken: string) {
   jar.set(names.access, token, accessCookieOptions(secure));
   if (refreshToken) {
     jar.set(names.refresh, refreshToken, refreshCookieOptions(secure));
+  }
+  if (mustChange) {
+    jar.set(mustChangeCookieName(names), "1", refreshCookieOptions(secure));
+  } else {
+    jar.delete(mustChangeCookieName(names));
   }
 }
 
@@ -96,7 +106,7 @@ export async function loginAction(
     return failure(username, "Không thể kết nối đến máy chủ xác thực.");
   }
   if (!token) return failure(username, "Không nhận được phiên đăng nhập.");
-  await setSession(token, refreshToken);
+  await setSession(token, refreshToken, mustChange);
   if (mustChange) redirect("/change-password");
   const returnUrl = safeReturnUrl(String(formData.get("returnUrl") ?? ""));
   if (returnUrl === "/") {

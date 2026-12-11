@@ -35,5 +35,5 @@ export function scopesOfToken(token: string): string[] | null {
 }
 
 export function mustChangePassword(principal: SessionPrincipal): boolean {
-  return principal.scopes.length === 0;
+  return principal.mustChangePassword ?? principal.scopes.length === 0;
 }
