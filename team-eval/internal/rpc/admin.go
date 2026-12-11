@@ -42,9 +42,10 @@ var (
 )
 
 type AdminDeps struct {
-	Pool     *pgxpool.Pool
-	Langfuse langfuse.API
-	Metrics  *metrics.Metrics
+	Pool       *pgxpool.Pool
+	Langfuse   langfuse.API
+	Metrics    *metrics.Metrics
+	Thresholds reliability.Thresholds
 }
 
 type AdminService struct {

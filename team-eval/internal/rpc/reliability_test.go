@@ -13,6 +13,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	evalv1 "github.com/buidangphuc/team-eval/generated/platform/eval/v1"
+	"github.com/buidangphuc/team-eval/internal/reliability"
 	"github.com/buidangphuc/team-eval/internal/rpc"
 )
 
@@ -364,5 +365,20 @@ func TestKappaIsLowestPairwiseNotPooled_EC09(t *testing.T) {
 	}
 	if ones != 1 || lows != 2 {
 		t.Fatalf("kappas = %v, want one 1 (lab-b) and two -12/13 (lab-a lowest pair, lab-c)", kappas(r))
+	}
+}
+
+func TestConfiguredThresholdsDriveWeight_EC07(t *testing.T) {
+	_, _, pool, _ := lenv(t)
+	newControl(t, pool).golds(t, "lab-a", 9, 1)
+	strict := rpc.NewAdminService(rpc.AdminDeps{Pool: pool, Thresholds: reliability.Thresholds{
+		MinGoldAccuracy: 0.95, MinSelfConsistency: 0.8, MinKappa: 0.4, MinControlSamples: 5,
+	}})
+	if w := only(t, stats(t, strict, 10, "")).GetWeight(); w != 0 {
+		t.Fatalf("weight with EVAL_MIN_GOLD_ACCURACY 0.95 and gold accuracy 0.9 = %v, want 0", w)
+	}
+	lenient := rpc.NewAdminService(rpc.AdminDeps{Pool: pool})
+	if w := only(t, stats(t, lenient, 10, "")).GetWeight(); w != 1 {
+		t.Fatalf("weight with default thresholds = %v, want 1", w)
 	}
 }
