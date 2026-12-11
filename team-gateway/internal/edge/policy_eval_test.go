@@ -44,3 +44,11 @@ func TestAdminProceduresSetPinned(t *testing.T) {
 		t.Errorf("RecordEvalRun must not be in adminProcedures")
 	}
 }
+
+// Scenario: edge-route-policy: The policy entry is pinned
+func TestAdminProceduresCreateLabelerPinned(t *testing.T) {
+	const proc = "/platform.identity.v1.AccountAdminService/CreateLabeler"
+	if got := adminProcedures[proc]; got != "admin" {
+		t.Fatalf("adminProcedures[%s] = %q, want admin", proc, got)
+	}
+}
