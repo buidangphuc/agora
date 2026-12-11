@@ -8,6 +8,8 @@ HERE = Path(__file__).resolve().parent
 IDENTITY_COLUMNS = ("labeler_id", "user_id", "email", "trace_id")
 INLINE_GUARD = "inline-guard"
 AB_ARMS = "ab-arms"
+L1_PASS_RATE = "l1-pass-rate"
+L1_TOOLTIP_FIELDS = ("passed", "total")
 GUARD_RANGE = "now-6h"
 DEFAULT_RANGE = "now-30d"
 MIN_REFRESH_SECONDS = 60
@@ -130,11 +132,24 @@ def check_panel(dash_uid, panel, known, errors):
             errors.append(f"{where}: identity column '{column}' is not allowed")
 
 
+def check_l1_tooltip(body, errors):
+    panels = body.get("panels") or []
+    first = panels[0] if panels and isinstance(panels[0], dict) else {}
+    options = first.get("options") if isinstance(first.get("options"), dict) else {}
+    tooltip = options.get("tooltip") if isinstance(options.get("tooltip"), dict) else {}
+    fields = tooltip.get("fields") if isinstance(tooltip.get("fields"), list) else []
+    missing = [f for f in L1_TOOLTIP_FIELDS if f not in fields]
+    if missing:
+        errors.append(f"{L1_PASS_RATE}: panel tooltip must list fields {', '.join(missing)}")
+
+
 def check_dashboard(path, body, known, errors):
     uid = body["uid"]
     before = len(errors)
     for panel in walk_panels(body.get("panels")):
         check_panel(uid, panel, known, errors)
+    if uid == L1_PASS_RATE:
+        check_l1_tooltip(body, errors)
     expected = GUARD_RANGE if uid == INLINE_GUARD else DEFAULT_RANGE
     time = body.get("time")
     if not isinstance(time, dict) or time.get("from") != expected:
@@ -147,7 +162,7 @@ def check_dashboard(path, body, known, errors):
 
 def main(argv=None):
     parser = argparse.ArgumentParser()
-    parser.add_argument("--dashboards", default=str(HERE / "grafana" / "dashboards" / "llm-eval"))
+    parser.add_argument("--dashboards", default=str(HERE / "grafana" / "provisioning" / "dashboards" / "llm-eval"))
     parser.add_argument("--datasources", default=str(HERE / "grafana" / "provisioning" / "datasources" / "datasources.yml"))
     args = parser.parse_args(argv)
     errors = []
