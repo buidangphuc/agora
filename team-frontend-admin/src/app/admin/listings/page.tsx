@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { Result } from "@/components/ui/Result";
 import { ModerationQueueView } from "@/features/admin/ModerationQueueView";
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
+import { listReviewItems } from "@/lib/gateway/eval";
 import { listModerationQueue } from "@/lib/gateway/moderation";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 
@@ -62,7 +63,24 @@ export default async function ListingsPage({
   const raw = Array.isArray(sp.cursor) ? sp.cursor[0] : sp.cursor;
   const cursor = (raw ?? "").trim().slice(0, 256);
 
-  const result = await listModerationQueue(cursor);
+  const rawRt = Array.isArray(sp.rt) ? sp.rt[0] : sp.rt;
+  const reviewToken = (rawRt ?? "").trim().slice(0, 256);
+  const firstPage = !cursor && !reviewToken;
+
+  const [result, reviews] = await Promise.all([
+    firstPage || cursor
+      ? listModerationQueue(cursor)
+      : Promise.resolve({
+          status: "ok" as const,
+          items: [],
+          nextCursor: "",
+        }),
+    firstPage || reviewToken
+      ? listReviewItems(reviewToken).catch(
+          () => ({ status: "unavailable" }) as const,
+        )
+      : Promise.resolve(null),
+  ]);
   if (result.status === "unauthenticated") {
     redirectGuestToLogin("/admin/listings");
     return null;
@@ -91,6 +109,8 @@ export default async function ListingsPage({
         items={result.items}
         nextCursor={result.nextCursor}
         basePath="/admin/listings"
+        reviewItems={reviews?.status === "ok" ? reviews.items : []}
+        reviewNextToken={reviews?.status === "ok" ? reviews.nextToken : ""}
       />
     </div>
   );
