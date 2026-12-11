@@ -12,6 +12,7 @@ import { createConnectTransport } from "@connectrpc/connect-node";
 import { AIService } from "@/generated/platform/ai/v1/ai_connect.js";
 import { ChatService } from "@/generated/platform/chat/v1/chat_connect.js";
 import { EngagementService } from "@/generated/platform/engagement/v1/engagement_connect.js";
+import { FeedbackService } from "@/generated/platform/eval/v1/eval_connect.js";
 import {
   AddressService,
   AuthService,
@@ -62,6 +63,7 @@ export function makeClients(
     payment: createPromiseClient(PaymentService, transport),
     chat: createPromiseClient(ChatService, transport),
     ai: createPromiseClient(AIService, transport),
+    feedback: createPromiseClient(FeedbackService, transport),
     recommendation: createPromiseClient(RecommendationService, transport),
   };
 }
