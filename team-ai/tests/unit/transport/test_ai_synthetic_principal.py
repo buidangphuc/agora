@@ -128,3 +128,83 @@ async def test_missing_principal_is_never_synthetic():
             pytest.skip("anonymous callers are rejected before the servicer")
 
     assert "synthetic" not in _tags(recorder)
+
+
+class _ExportRecorder:
+    def __init__(self, fail: bool) -> None:
+        self.fail = fail
+        self.contexts: list[Any] = []
+
+    def export_trace(self, context) -> None:
+        self.contexts.append(context)
+        if self.fail:
+            raise ConnectionError("langfuse ingestion unavailable")
+
+    def trace_config(self, context=None):
+        self.contexts.append(context)
+        if self.fail:
+            raise ConnectionError("langfuse ingestion unavailable")
+        return {}
+
+    def flush(self) -> None:
+        if self.fail:
+            raise ConnectionError("langfuse ingestion unavailable")
+
+
+@asynccontextmanager
+async def _serving_traced(tracker) -> AsyncIterator[ai_pb2_grpc.AIServiceStub]:
+    services = build_ai_assistant_services(tracker=tracker)
+    server = build_grpc_server(
+        registrations=(
+            ai_service_registration(
+                services,
+                TagClassifierService(store=None),
+                screen=MockScreenService("m"),
+                require_ai_use=False,
+            ),
+        ),
+        rate_limiter=allow_all_limiter(),
+    )
+    port = server.add_insecure_port("127.0.0.1:0")
+    await server.start()
+    try:
+        async with grpc.aio.insecure_channel(f"127.0.0.1:{port}") as channel:
+            yield ai_pb2_grpc.AIServiceStub(channel)
+    finally:
+        await server.stop(None)
+
+
+async def test_rpc_reply_key_joins_the_exported_trace():
+    """Scenarios: The reply key joins the trace; Every reply carries the assistant tag."""
+    tracker = _ExportRecorder(fail=False)
+    async with _serving_traced(tracker) as stub:
+        reply = await _call(stub, _md("b1", "user", "ai:use"))
+
+    assert len(tracker.contexts) == 1
+    ctx = tracker.contexts[0]
+    assert reply.request_id
+    assert ctx.metadata.get("request_id", ctx.request_id) == reply.request_id
+    assert "assistant" in ctx.tags
+    assert "b1" not in str(ctx.metadata) + str(ctx.tags)
+
+
+async def test_rpc_synthetic_principal_tag_is_exported():
+    """Scenario: The eval service principal produces a synthetic trace."""
+    tracker = _ExportRecorder(fail=False)
+    async with _serving_traced(tracker) as stub:
+        await _call(stub, _md(SYNTH, "service", "ai:use"), user_id="")
+
+    assert "synthetic" in tracker.contexts[0].tags
+
+
+async def test_rpc_tracing_failure_answers_ok_with_unchanged_reply():
+    """Scenario: Tracing failure does not fail the reply."""
+    async with _serving_traced(None) as stub:
+        baseline = await _call(stub, _md("b1", "user", "ai:use"))
+    tracker = _ExportRecorder(fail=True)
+    async with _serving_traced(tracker) as stub:
+        reply = await _call(stub, _md("b1", "user", "ai:use"))
+
+    assert tracker.contexts
+    assert reply.reply_text == baseline.reply_text
+    assert reply.request_id
