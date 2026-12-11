@@ -35,6 +35,7 @@ type Score struct {
 	Value     string
 	Comment   string
 	Timestamp time.Time
+	Metadata  map[string]string
 }
 
 type TracesQuery struct {
