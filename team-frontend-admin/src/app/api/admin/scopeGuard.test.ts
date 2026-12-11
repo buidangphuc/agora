@@ -30,7 +30,11 @@ describe("api admin scope guard", () => {
   });
 
   it("denies an account without the admin scope (Labeling UI: A labeler calling an admin API route is denied)", async () => {
-    getPrincipal.mockReturnValue({ id: "b1", name: "b", scopes: ["order.read"] });
+    getPrincipal.mockReturnValue({
+      id: "b1",
+      name: "b",
+      scopes: ["order.read"],
+    });
     const res = await GET();
     expect(res.status).toBe(403);
     expect(fetchCockpit).not.toHaveBeenCalled();

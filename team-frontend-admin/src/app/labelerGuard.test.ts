@@ -10,9 +10,12 @@ describe("labeler route guard", () => {
     "/_next/image",
     "/favicon.ico",
     "/label",
-  ])("leaves exempt routes reachable for a labeler (Labeling UI: Exempt routes stay reachable for a labeler) %s", (p) => {
-    expect(labelerMayOpen(p)).toBe(true);
-  });
+  ])(
+    "leaves exempt routes reachable for a labeler (Labeling UI: Exempt routes stay reachable for a labeler) %s",
+    (p) => {
+      expect(labelerMayOpen(p)).toBe(true);
+    },
+  );
 
   it.each([
     "/",
@@ -26,7 +29,10 @@ describe("labeler route guard", () => {
     "/change-password/x",
     "/labelx",
     "/forbidden-other",
-  ])("refuses every other route for a labeler (Labeling UI: A labeler opening an admin page is refused) %s", (p) => {
-    expect(labelerMayOpen(p)).toBe(false);
-  });
+  ])(
+    "refuses every other route for a labeler (Labeling UI: A labeler opening an admin page is refused) %s",
+    (p) => {
+      expect(labelerMayOpen(p)).toBe(false);
+    },
+  );
 });
