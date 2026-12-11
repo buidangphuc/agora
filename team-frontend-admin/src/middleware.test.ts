@@ -193,3 +193,66 @@ describe("labeler enforcement in middleware", () => {
     expect(sentToForbidden(res)).toBe(false);
   });
 });
+
+function rawCookieReq(path: string, token: string) {
+  return new NextRequest(`http://localhost${path}`, {
+    headers: { cookie: `admin_session=${token}` },
+  });
+}
+
+function b64u(o: object): string {
+  return Buffer.from(JSON.stringify(o)).toString("base64url");
+}
+
+describe("labeler enforcement edge cases", () => {
+  it("answers a JSON 403 to a labeler on other /api/admin routes (Labeling UI: A labeler calling an admin API route is denied)", async () => {
+    const res = await middleware(
+      reqAt("/api/admin/users/export", ["eval.label"]),
+    );
+    expect(res.status).toBe(403);
+    expect(res.headers.get("content-type")).toContain("application/json");
+    await expect(res.json()).resolves.toBeDefined();
+  });
+
+  it("refuses a labeler on an admin-looking path outside /admin (Labeling UI: A labeler opening an admin page is refused)", async () => {
+    const res = await middleware(reqAt("/settings", ["eval.label"]));
+    expect(passesThrough(res)).toBe(false);
+  });
+
+  it("does not treat an expired labeler token as a labeler (Labeling UI: An anonymous visitor is redirected to login)", async () => {
+    const token = `${b64u({ alg: "RS256" })}.${b64u({ sub: "l1", scopes: ["eval.label"], exp: nowSec() - 60 })}.sig`;
+    const res = await middleware(rawCookieReq("/admin/users", token));
+    expect(sentToForbidden(res)).toBe(false);
+    expect(res.status).not.toBe(403);
+  });
+
+  it("decodes base64url payloads with non-ASCII names and no padding (Labeling UI: A labeler opening an admin page is refused)", async () => {
+    const token = `${b64u({ alg: "RS256" })}.${b64u({ sub: "l1", name: "Nguyễn Văn Ạ??>>", scopes: ["eval.label"], exp: nowSec() + 1800 })}.sig`;
+    const res = await middleware(rawCookieReq("/admin/users", token));
+    expect(sentToForbidden(res)).toBe(true);
+  });
+
+  it.each(["garbage", "a.b.c", "a..c", `${b64u({})}.%%%.sig`])(
+    "does not crash or refuse on malformed token %s (Labeling UI: An anonymous visitor is redirected to login)",
+    async (token) => {
+      const res = await middleware(rawCookieReq("/admin/users", token));
+      expect(sentToForbidden(res)).toBe(false);
+      expect(res.status).not.toBe(403);
+    },
+  );
+
+  it("ignores a token whose scopes claim is not an array (Labeling UI: A labeler opening an admin page is refused)", async () => {
+    const token = `${b64u({ alg: "x" })}.${b64u({ sub: "l1", scopes: "eval.label", exp: nowSec() + 1800 })}.sig`;
+    const res = await middleware(rawCookieReq("/admin/users", token));
+    expect(res.status).not.toBe(500);
+  });
+
+  it("does not treat the buyer session cookie as a labeler (Labeling UI: A buyer account is refused on the labelling screen)", async () => {
+    const res = await middleware(
+      new NextRequest("http://localhost/admin/users", {
+        headers: { cookie: `session=${scopedJwt(["eval.label"])}` },
+      }),
+    );
+    expect(sentToForbidden(res)).toBe(false);
+  });
+});
