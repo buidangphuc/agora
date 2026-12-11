@@ -10,6 +10,7 @@ import { getPrincipal } from "@/lib/gateway/session";
 export const metadata: Metadata = {
   title: "Lô gán nhãn",
   description: "Tạo lô gán nhãn cho bộ chấm.",
+  referrer: "no-referrer",
 };
 
 export const dynamic = "force-dynamic";

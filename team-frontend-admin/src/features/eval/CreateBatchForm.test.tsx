@@ -7,8 +7,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createBatchAction } from "./batchActions";
 import { CreateBatchForm } from "./CreateBatchForm";
+import { createBatchAction } from "./batchActions";
 
 vi.mock("./batchActions", () => ({ createBatchAction: vi.fn() }));
 
@@ -112,16 +112,16 @@ describe("CreateBatchForm", () => {
     });
     submit();
     await waitFor(() =>
-      expect(screen.getByLabelText("Kích thước lô")).toHaveAccessibleDescription(
-        "Kích thước phải từ 1 đến 500",
-      ),
+      expect(
+        screen.getByLabelText("Kích thước lô"),
+      ).toHaveAccessibleDescription("Kích thước phải từ 1 đến 500"),
     );
     expect(screen.getByLabelText("Tỷ lệ gold")).toHaveAccessibleDescription(
       "Tỷ lệ phải từ 0 đến 0.5",
     );
-    expect(screen.getByLabelText("Tỷ lệ lặp lại")).not.toHaveAccessibleDescription(
-      "Tỷ lệ phải từ 0 đến 0.5",
-    );
+    expect(
+      screen.getByLabelText("Tỷ lệ lặp lại"),
+    ).not.toHaveAccessibleDescription("Tỷ lệ phải từ 0 đến 0.5");
     expect(screen.getByLabelText("Kích thước lô")).toHaveValue("501");
     expect(screen.queryByText(GENERAL)).toBeNull();
     expect(screen.queryByTestId("batch-id")).toBeNull();
@@ -137,9 +137,9 @@ describe("CreateBatchForm", () => {
     fill();
     submit();
     await waitFor(() =>
-      expect(screen.getByLabelText("Kích thước lô")).toHaveAccessibleDescription(
-        "Giá trị không hợp lệ",
-      ),
+      expect(
+        screen.getByLabelText("Kích thước lô"),
+      ).toHaveAccessibleDescription("Giá trị không hợp lệ"),
     );
     expect(screen.queryByText(GENERAL)).toBeNull();
     expect(screen.queryByText("Dữ liệu không hợp lệ")).toBeNull();
