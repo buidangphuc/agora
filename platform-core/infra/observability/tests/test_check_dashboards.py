@@ -88,6 +88,7 @@ def good_dashboards():
     for uid, (relation, col) in DASHBOARDS.items():
         out[uid] = dashboard(uid, pg_panel(f"{uid} panel", relation, col))
     out["inline-guard"] = dashboard("inline-guard", prom_panel("Guard outcomes"))
+    out["l1-pass-rate"]["panels"][0]["options"] = {"tooltip": {"mode": "multi", "fields": ["passed", "total"]}}
     return out
 
 
@@ -563,3 +564,28 @@ def test_unknown_target_datasource_message_pairs_dashboard_panel_and_uid_on_one_
     lines = offending_lines(result, "ghost-pair-2")
     assert lines
     assert any("inline-guard" in l and "Guard outcomes" in l for l in lines), lines
+
+
+def test_l1_tooltip_without_passed_and_total_fails_gate__scenario_l1_tooltip_lists_fields(tree):
+    body = load(tree, "l1-pass-rate")
+    body["panels"][0]["options"] = {"tooltip": {"mode": "multi"}}
+    save(tree, "l1-pass-rate", body)
+    result = run(tree)
+    assert result.returncode == 1
+    assert "l1-pass-rate" in output(result)
+
+
+@pytest.mark.parametrize("missing", ["passed", "total"])
+def test_l1_tooltip_missing_one_field_fails_gate__scenario_l1_tooltip_lists_fields(tree, missing):
+    body = load(tree, "l1-pass-rate")
+    fields = [f for f in ("passed", "total") if f != missing]
+    body["panels"][0]["options"] = {"tooltip": {"mode": "multi", "fields": fields}}
+    save(tree, "l1-pass-rate", body)
+    result = run(tree)
+    assert result.returncode == 1
+    assert "l1-pass-rate" in output(result)
+
+
+def test_l1_tooltip_listing_passed_and_total_passes_gate__scenario_l1_tooltip_lists_fields(tree):
+    result = run(tree)
+    assert result.returncode == 0, output(result)
