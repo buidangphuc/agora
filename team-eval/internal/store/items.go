@@ -63,6 +63,8 @@ type NewBatch struct {
 
 type NewItem struct {
 	TraceID   string
+	Kind      string
+	Expected  string
 	Synthetic bool
 	Question  string
 	Answer    string
@@ -93,8 +95,16 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING batch_id::text`,
 		if len(cards) == 0 {
 			cards = []byte("[]")
 		}
-		batch.Queue(`INSERT INTO eval_items (batch_id, trace_id, kind, synthetic, question, answer, cards, context)
-VALUES ($1, $2, 'ordinary', $3, $4, $5, $6, $7)`, id, it.TraceID, it.Synthetic, it.Question, it.Answer, cards, it.Context)
+		kind := it.Kind
+		if kind == "" {
+			kind = "ordinary"
+		}
+		var expected any
+		if it.Expected != "" {
+			expected = it.Expected
+		}
+		batch.Queue(`INSERT INTO eval_items (batch_id, trace_id, kind, synthetic, question, answer, cards, context, expected_verdict)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`, id, it.TraceID, kind, it.Synthetic, it.Question, it.Answer, cards, it.Context, expected)
 	}
 	br := tx.SendBatch(ctx, batch)
 	for range items {

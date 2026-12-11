@@ -14,18 +14,20 @@ import (
 )
 
 type Trace struct {
-	ID           string
-	Timestamp    time.Time
-	UserID       string
-	Tags         []string
-	RequestID    string
-	GuardVerdict string
-	Question     string
-	Answer       string
-	Cards        json.RawMessage
-	Context      string
-	LatencyMS    *float64
-	TokenCost    *float64
+	ID            string
+	Timestamp     time.Time
+	UserID        string
+	Tags          []string
+	RequestID     string
+	GuardVerdict  string
+	Question      string
+	Answer        string
+	Cards         json.RawMessage
+	Context       string
+	LatencyMS     *float64
+	TokenCost     *float64
+	GoldVerdict   string
+	GoldCriterion string
 }
 
 type Score struct {
@@ -167,6 +169,8 @@ func (w wireTrace) toTrace() Trace {
 	t.Context = asString(w.Metadata["context"])
 	t.LatencyMS = asFloat(w.Metadata["latency_ms"])
 	t.TokenCost = asFloat(w.Metadata["token_cost"])
+	t.GoldVerdict = asString(w.Metadata["gold_verdict"])
+	t.GoldCriterion = asString(w.Metadata["gold_criterion"])
 	switch o := w.Output.(type) {
 	case map[string]any:
 		t.Answer = asString(o["answer"])

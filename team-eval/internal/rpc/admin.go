@@ -118,10 +118,24 @@ func (s *AdminService) CreateBatch(ctx context.Context, r *evalv1.CreateBatchReq
 	}
 	aud, audName := audienceOf(r.GetAudience())
 	drawn := sampling.Draw(pool, int(r.GetSize()), aud, r.GetFeatures(), newRNG())
-	items, err := s.fetch(ctx, drawn)
+	var hand []sampling.Candidate
+	var handExpected map[string]string
+	var consensus []store.NewItem
+	if r.GetGoldRatio() > 0 {
+		hand, handExpected, consensus, err = s.goldPool(ctx, r.GetCriterion(), drawn)
+		if err != nil {
+			return nil, status.Error(codes.Internal, "read gold pool")
+		}
+	}
+	items, err := s.fetch(ctx, append(slices.Clone(drawn), hand...))
 	if err != nil {
 		return nil, status.Error(codes.Unavailable, "langfuse unavailable")
 	}
+	for i := len(drawn); i < len(items); i++ {
+		items[i].Kind = "gold"
+		items[i].Expected = handExpected[items[i].TraceID]
+	}
+	items = append(items, consensus...)
 	id, err := s.store.CreateBatch(ctx, store.NewBatch{
 		Size: r.GetSize(), Criterion: r.GetCriterion(), Audience: audName, Features: r.GetFeatures(),
 		GoldRatio: r.GetGoldRatio(), RepeatRatio: r.GetRepeatRatio(), DoubleRatio: r.GetDoubleRatio(), CreatedBy: p.ID,
@@ -130,6 +144,50 @@ func (s *AdminService) CreateBatch(ctx context.Context, r *evalv1.CreateBatchReq
 		return nil, status.Error(codes.Internal, "store batch")
 	}
 	return &evalv1.CreateBatchResponse{BatchId: id}, nil
+}
+
+func (s *AdminService) goldPool(ctx context.Context, criterion string, drawn []sampling.Candidate) ([]sampling.Candidate, map[string]string, []store.NewItem, error) {
+	taken := make(map[string]bool, len(drawn))
+	for _, c := range drawn {
+		taken[c.TraceID] = true
+	}
+	handGold, err := s.store.HandGold(ctx, criterion)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	var hand []sampling.Candidate
+	expected := make(map[string]string, len(handGold))
+	for _, g := range handGold {
+		if taken[g.TraceID] {
+			continue
+		}
+		taken[g.TraceID] = true
+		hand = append(hand, sampling.Candidate{TraceID: g.TraceID, Synthetic: true})
+		expected[g.TraceID] = g.Expected
+	}
+	stats, err := s.store.LabelerReliability(ctx)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	metricsOf := make(map[string]reliability.Metrics, len(stats))
+	for _, l := range stats {
+		metricsOf[l.LabelerID] = l.Metrics
+	}
+	consensus, err := s.store.ConsensusGold(ctx, criterion, func(labeler string) float64 {
+		return reliability.Weight(metricsOf[labeler], s.th)
+	})
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	var out []store.NewItem
+	for _, it := range consensus {
+		if taken[it.TraceID] {
+			continue
+		}
+		taken[it.TraceID] = true
+		out = append(out, it)
+	}
+	return hand, expected, out, nil
 }
 
 func (s *AdminService) fetch(ctx context.Context, drawn []sampling.Candidate) ([]store.NewItem, error) {

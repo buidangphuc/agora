@@ -112,11 +112,11 @@ func (p *Poller) store(ctx context.Context, tr langfuse.Trace) error {
 		guard = "none"
 	}
 	_, err := p.cfg.Pool.Exec(ctx, `
-INSERT INTO eval_trace_snapshots (trace_id, request_id, user_hmac, tags, feature, arm, guard_verdict, latency_ms, token_cost, question_hash, trace_ts)
-VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+INSERT INTO eval_trace_snapshots (trace_id, request_id, user_hmac, tags, feature, arm, guard_verdict, latency_ms, token_cost, question_hash, trace_ts, gold_verdict, gold_criterion)
+VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,NULLIF($12, ''),NULLIF($13, ''))
 ON CONFLICT DO NOTHING`,
 		tr.ID, tr.RequestID, tr.UserID, tr.Tags, tagValue(tr.Tags, "feature:"), arm, guard,
-		tr.LatencyMS, tr.TokenCost, p.QuestionHash(tr.Question), tr.Timestamp)
+		tr.LatencyMS, tr.TokenCost, p.QuestionHash(tr.Question), tr.Timestamp, tr.GoldVerdict, tr.GoldCriterion)
 	return err
 }
 
