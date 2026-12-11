@@ -1,0 +1,336 @@
+import copy
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+SCRIPT = Path(__file__).resolve().parent.parent / "check_dashboards.py"
+
+DASHBOARDS = {
+    "l1-pass-rate": ("eval_dash.l1_pass_rate", "ts"),
+    "judge-pass-rate": ("eval_dash.judge_pass_rate", "ts"),
+    "judge-human-alignment": ("eval_dash.judge_human_agreement", "ts"),
+    "labeler-reliability": ("eval_dash.labeler_reliability", "ts"),
+    "ab-arms": ("eval_dash.ab_arm_metrics", "day"),
+}
+
+DATASOURCES_YML = """apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    uid: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+  - name: EvalDB
+    type: postgres
+    uid: eval-db
+    access: proxy
+    url: postgres:5432
+    user: eval_ro
+    jsonData:
+      database: eval_db
+      sslmode: disable
+      timeout: 10
+      maxOpenConns: 5
+    secureJsonData:
+      password: $__env{GRAFANA_EVAL_DB_PASSWORD}
+"""
+
+
+def pg_panel(title, relation, time_col, columns="ts AS time, passed, total"):
+    return {
+        "title": title,
+        "type": "timeseries",
+        "datasource": {"type": "postgres", "uid": "eval-db"},
+        "targets": [
+            {
+                "refId": "A",
+                "datasource": {"type": "postgres", "uid": "eval-db"},
+                "format": "time_series",
+                "rawQuery": True,
+                "rawSql": f"SELECT {columns} FROM {relation} WHERE $__timeFilter({time_col})",
+            }
+        ],
+    }
+
+
+def prom_panel(title):
+    return {
+        "title": title,
+        "type": "timeseries",
+        "datasource": {"type": "prometheus", "uid": "prometheus"},
+        "targets": [
+            {
+                "refId": "A",
+                "datasource": {"type": "prometheus", "uid": "prometheus"},
+                "expr": "sum by (feature) (rate(eval_guard_decisions_total[5m]))",
+            }
+        ],
+    }
+
+
+def dashboard(uid, panel):
+    return {
+        "uid": uid,
+        "title": uid,
+        "refresh": "1m",
+        "time": {"from": "now-6h" if uid == "inline-guard" else "now-30d", "to": "now"},
+        "panels": [panel],
+    }
+
+
+def good_dashboards():
+    out = {}
+    for uid, (relation, col) in DASHBOARDS.items():
+        out[uid] = dashboard(uid, pg_panel(f"{uid} panel", relation, col))
+    out["inline-guard"] = dashboard("inline-guard", prom_panel("Guard outcomes"))
+    return out
+
+
+@pytest.fixture
+def tree(tmp_path):
+    dash_dir = tmp_path / "llm-eval"
+    dash_dir.mkdir()
+    for uid, body in good_dashboards().items():
+        (dash_dir / f"{uid}.json").write_text(json.dumps(body))
+    ds = tmp_path / "datasources.yml"
+    ds.write_text(DATASOURCES_YML)
+    return tmp_path
+
+
+def run(tree):
+    return subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPT),
+            "--dashboards",
+            str(tree / "llm-eval"),
+            "--datasources",
+            str(tree / "datasources.yml"),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+
+
+def output(result):
+    return result.stdout + result.stderr
+
+
+def load(tree, uid):
+    return json.loads((tree / "llm-eval" / f"{uid}.json").read_text())
+
+
+def save(tree, uid, body, name=None):
+    (tree / "llm-eval" / (name or f"{uid}.json")).write_text(json.dumps(body))
+
+
+def test_baseline_valid_set_passes_gate(tree):
+    result = run(tree)
+    assert result.returncode == 0, output(result)
+
+
+def test_unknown_datasource_fails_gate__scenario_unknown_datasource(tree):
+    body = load(tree, "judge-pass-rate")
+    body["panels"][0]["title"] = "Mystery panel"
+    body["panels"][0]["datasource"] = {"type": "postgres", "uid": "unknown"}
+    for target in body["panels"][0]["targets"]:
+        target["datasource"] = {"type": "postgres", "uid": "unknown"}
+    save(tree, "judge-pass-rate", body)
+    result = run(tree)
+    assert result.returncode == 1
+    assert "judge-pass-rate" in output(result)
+    assert "Mystery panel" in output(result)
+
+
+def test_unknown_datasource_on_target_only_fails_gate__scenario_unknown_datasource(tree):
+    body = load(tree, "inline-guard")
+    body["panels"][0]["targets"][0]["datasource"] = {"type": "prometheus", "uid": "unknown"}
+    save(tree, "inline-guard", body)
+    result = run(tree)
+    assert result.returncode == 1
+    assert "inline-guard" in output(result)
+    assert "Guard outcomes" in output(result)
+
+
+def test_invalid_json_fails_gate_naming_file__scenario_malformed_file(tree):
+    (tree / "llm-eval" / "broken-file.json").write_text("{not json")
+    result = run(tree)
+    assert result.returncode == 1
+    assert "broken-file.json" in output(result)
+
+
+def test_missing_uid_fails_gate_naming_file__scenario_malformed_file(tree):
+    body = load(tree, "ab-arms")
+    del body["uid"]
+    save(tree, "ab-arms", body)
+    result = run(tree)
+    assert result.returncode == 1
+    assert "ab-arms.json" in output(result)
+
+
+def test_duplicate_uid_fails_gate_naming_file__scenario_malformed_file(tree):
+    body = load(tree, "ab-arms")
+    body["uid"] = "l1-pass-rate"
+    save(tree, "ab-arms", body, name="duplicate-of-l1.json")
+    result = run(tree)
+    assert result.returncode == 1
+    assert "duplicate-of-l1.json" in output(result)
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT * FROM public.labels WHERE $__timeFilter(ts)",
+        "SELECT ts AS time, passed FROM l1_pass_rate WHERE $__timeFilter(ts)",
+        "SELECT ts AS time, passed FROM other_schema.l1_pass_rate WHERE $__timeFilter(ts)",
+        "SELECT a.passed FROM eval_dash.l1_pass_rate a JOIN public.labels b ON true WHERE $__timeFilter(a.ts)",
+    ],
+)
+def test_relation_outside_eval_dash_fails_gate__scenario_views_only(tree, sql):
+    body = load(tree, "l1-pass-rate")
+    body["panels"][0]["targets"][0]["rawSql"] = sql
+    save(tree, "l1-pass-rate", body)
+    result = run(tree)
+    assert result.returncode == 1
+    assert "l1-pass-rate" in output(result)
+
+
+def test_query_without_time_filter_fails_gate__scenario_views_only(tree):
+    body = load(tree, "l1-pass-rate")
+    body["panels"][0]["targets"][0]["rawSql"] = "SELECT ts AS time, passed, total FROM eval_dash.l1_pass_rate"
+    save(tree, "l1-pass-rate", body)
+    result = run(tree)
+    assert result.returncode == 1
+    assert "l1-pass-rate" in output(result)
+
+
+def test_eval_dash_views_with_time_filter_pass__scenario_views_only(tree):
+    body = load(tree, "ab-arms")
+    body["panels"][0]["targets"][0]["rawSql"] = (
+        "SELECT day AS time, arm AS metric, card_click_rate FROM eval_dash.ab_arm_metrics "
+        "WHERE $__timeFilter(day) ORDER BY 1"
+    )
+    save(tree, "ab-arms", body)
+    result = run(tree)
+    assert result.returncode == 0, output(result)
+
+
+@pytest.mark.parametrize("column", ["labeler_id", "user_id", "email", "trace_id"])
+def test_identity_column_in_query_fails_gate__scenario_identity_columns(tree, column):
+    body = load(tree, "labeler-reliability")
+    body["panels"][0]["targets"][0]["rawSql"] = (
+        f"SELECT ts AS time, labeler_pseudonym, {column} FROM eval_dash.labeler_reliability "
+        "WHERE $__timeFilter(ts)"
+    )
+    save(tree, "labeler-reliability", body)
+    result = run(tree)
+    assert result.returncode == 1
+    assert "labeler-reliability" in output(result)
+    assert column in output(result)
+
+
+@pytest.mark.parametrize("column", ["labeler_id", "user_id", "email", "trace_id"])
+def test_identity_column_in_column_mapping_fails_gate__scenario_identity_columns(tree, column):
+    body = load(tree, "labeler-reliability")
+    body["panels"][0]["transformations"] = [
+        {"id": "organize", "options": {"renameByName": {column: "Who"}}}
+    ]
+    save(tree, "labeler-reliability", body)
+    result = run(tree)
+    assert result.returncode == 1
+    assert "labeler-reliability" in output(result)
+    assert column in output(result)
+
+
+def test_pseudonym_columns_pass_gate__scenario_identity_columns(tree):
+    body = load(tree, "labeler-reliability")
+    body["panels"][0]["targets"][0]["rawSql"] = (
+        "SELECT ts AS time, labeler_pseudonym, gold_accuracy, self_consistency, kappa, n_labels, weight "
+        "FROM eval_dash.labeler_reliability WHERE $__timeFilter(ts)"
+    )
+    save(tree, "labeler-reliability", body)
+    result = run(tree)
+    assert result.returncode == 0, output(result)
+
+
+def test_ab_arms_prometheus_target_fails_gate__scenario_guardrails_same_view(tree):
+    body = load(tree, "ab-arms")
+    body["panels"].append(prom_panel("Error rate from Prometheus"))
+    save(tree, "ab-arms", body)
+    result = run(tree)
+    assert result.returncode == 1
+    assert "ab-arms" in output(result)
+
+
+def test_ab_arms_prometheus_target_inside_postgres_panel_fails_gate__scenario_guardrails_same_view(tree):
+    body = load(tree, "ab-arms")
+    body["panels"][0]["targets"].append(
+        {
+            "refId": "B",
+            "datasource": {"type": "prometheus", "uid": "prometheus"},
+            "expr": "sum by (arm) (eval_assistant_replies_total)",
+        }
+    )
+    save(tree, "ab-arms", body)
+    result = run(tree)
+    assert result.returncode == 1
+    assert "ab-arms" in output(result)
+
+
+def test_prometheus_allowed_on_inline_guard__scenario_guardrails_same_view(tree):
+    result = run(tree)
+    assert result.returncode == 0, output(result)
+
+
+def test_inline_guard_wrong_range_fails_gate__scenario_default_ranges(tree):
+    body = load(tree, "inline-guard")
+    body["time"]["from"] = "now-30d"
+    save(tree, "inline-guard", body)
+    result = run(tree)
+    assert result.returncode == 1
+    assert "inline-guard" in output(result)
+
+
+@pytest.mark.parametrize("uid", list(DASHBOARDS))
+def test_postgres_dashboard_wrong_range_fails_gate__scenario_default_ranges(tree, uid):
+    body = load(tree, uid)
+    body["time"]["from"] = "now-6h"
+    save(tree, uid, body)
+    result = run(tree)
+    assert result.returncode == 1
+    assert uid in output(result)
+
+
+@pytest.mark.parametrize("uid", list(DASHBOARDS) + ["inline-guard"])
+def test_missing_time_range_fails_gate__scenario_default_ranges(tree, uid):
+    body = load(tree, uid)
+    del body["time"]
+    save(tree, uid, body)
+    result = run(tree)
+    assert result.returncode == 1
+    assert uid in output(result)
+
+
+@pytest.mark.parametrize("refresh", ["30s", "10s", "5s"])
+def test_refresh_below_one_minute_fails_gate__scenario_refresh(tree, refresh):
+    body = load(tree, "judge-human-alignment")
+    body["refresh"] = refresh
+    save(tree, "judge-human-alignment", body)
+    result = run(tree)
+    assert result.returncode == 1
+    assert "judge-human-alignment" in output(result)
+
+
+@pytest.mark.parametrize("refresh", ["1m", "5m", "1h"])
+def test_refresh_of_one_minute_or_more_passes_gate__scenario_refresh(tree, refresh):
+    body = load(tree, "judge-human-alignment")
+    body["refresh"] = refresh
+    save(tree, "judge-human-alignment", body)
+    result = run(tree)
+    assert result.returncode == 0, output(result)
