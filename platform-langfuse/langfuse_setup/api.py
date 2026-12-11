@@ -38,7 +38,7 @@ class LangfuseApi:
         if resp.status_code in (httpx.codes.UNAUTHORIZED, httpx.codes.FORBIDDEN):
             raise StepError(step, f"credentials rejected (HTTP {resp.status_code})")
         if resp.status_code >= httpx.codes.BAD_REQUEST:
-            raise StepError(step, f"HTTP {resp.status_code} on {method} {path}")
+            raise StepError(step, f"HTTP {resp.status_code} on {method} {path}", resp.status_code)
         if not resp.content:
             return None
         try:

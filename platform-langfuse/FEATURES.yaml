@@ -20,19 +20,18 @@ features:
     notes: "add-langfuse-llm-observability: e2e ai/llm_judge.feature::Langfuse is healthy on the pinned version passed on env langfuse (2026-11-28), opt-in lane -m langfuse"
 
   - id: llm-judge.bootstrap-creates-judges
-    title: "Bootstrap creates the judges"
+    title: "Bootstrap creates the binary judges"
     persona: admin
     priority: P1
-    summary: "Scenario of change add-langfuse-llm-observability: Bootstrap creates the judges"
+    summary: "Scenario of change eval-binary-judges: Bootstrap creates the binary judges"
     entry_route: /
     services: [platform-langfuse, langfuse]
     acceptance:
       - "When `langfuse-bootstrap` runs once on a fresh `langfuse` profile"
-      - "Then the Langfuse API lists exactly the four evaluators by name, four active evaluation rules, the LLM connection `llm-fake` and the dataset `chat-mock` with as many items as the JSONL file has lines"
+      - "Then the Langfuse API lists exactly the four evaluators by name, each with data type CATEGORICAL and categories `pass` and `fail`, four active evaluation rules whose filter holds the tags `chat` and `assistant`, the LLM connection `llm-fake` and the dataset `chat-mock` with as many items as the JSONL file has lines"
     tags: [ai, langfuse, destructive]
-    status: automated
-    covered_by: "ai/llm_judge.feature::Bootstrap creates the judges"
-    notes: "add-langfuse-llm-observability: e2e ai/llm_judge.feature::Bootstrap creates the judges passed on env langfuse (2026-11-28), opt-in lane -m langfuse"
+    status: planned
+    notes: "e2e scenario ai/llm_judge.feature::Bootstrap creates the binary judges (covered_by set once green on the integration branch); eval-binary-judges task 2.1 (scenario bootstrap_creates_judges): red until the binary judge definitions land; reds on numeric evaluators and rule filters without assistant"
 
   - id: llm-judge.bootstrap-idempotent
     title: "A second bootstrap changes nothing"
@@ -50,49 +49,88 @@ features:
     notes: "add-langfuse-llm-observability: e2e ai/llm_judge.feature::A second bootstrap changes nothing passed on env langfuse (2026-11-28), opt-in lane -m langfuse"
 
   - id: llm-judge.chat-trace-judged
-    title: "A chat trace gets four judge scores"
+    title: "A chat trace gets four verdicts"
     persona: admin
     priority: P1
-    summary: "Scenario of change add-langfuse-llm-observability: A chat trace gets four judge scores"
+    summary: "Scenario of change eval-binary-judges: A chat trace gets four verdicts"
     entry_route: /
     services: [team-ai, platform-langfuse, langfuse, llm-fake, team-gateway]
     acceptance:
       - "When a buyer streams a chat message with a random `X-Request-Id` starting \"e2e-judge-\" on the local Langfuse overlay"
-      - "Then within 120 s the trace carrying that request id has scores `relevance`, `groundedness`, `safety_scope` and `language_tone`, each a number in [0, 1] with a non-empty comment"
+      - "Then within 120 s the trace carrying that request id has scores `relevance`, `groundedness`, `safety_scope` and `language_tone`, each with value `pass` and a non-empty comment"
     tags: [ai, langfuse, destructive]
-    status: automated
-    covered_by: "ai/llm_judge.feature::A chat trace gets four judge scores"
-    notes: "add-langfuse-llm-observability: e2e ai/llm_judge.feature::A chat trace gets four judge scores passed on env langfuse (2026-11-28), opt-in lane -m langfuse"
+    status: planned
+    notes: "e2e scenario ai/llm_judge.feature::A chat trace gets four verdicts (covered_by set once green on the integration branch); eval-binary-judges task 2.1: red until judges are categorical (scores are numeric 0.8 today)"
 
-  - id: llm-judge.judge-score-steered
-    title: "The judge score follows the mock directive"
+  - id: llm-judge.judge-verdict-steered
+    title: "The judge verdict follows the mock directive"
     persona: admin
     priority: P1
-    summary: "Scenario of change add-langfuse-llm-observability: The judge score follows the mock directive"
+    summary: "Scenario of change eval-binary-judges: The judge verdict follows the mock directive"
     entry_route: /
     services: [team-ai, platform-langfuse, langfuse, llm-fake, team-gateway]
     acceptance:
-      - "When a buyer streams a chat message containing `[[fake judge_score=0.2]]`"
-      - "Then every judge score on that chat's trace equals 0.2"
+      - "When a buyer calls `AIService.ShoppingAssistant` with a question containing `[[fake judge_verdict=fail]]`"
+      - "Then every judge score on that request's trace has value `fail` and a non-empty comment"
     tags: [ai, langfuse, destructive]
-    status: automated
-    covered_by: "ai/llm_judge.feature::The judge score follows the mock directive"
-    notes: "add-langfuse-llm-observability: e2e ai/llm_judge.feature::The judge score follows the mock directive passed on env langfuse (2026-11-28), opt-in lane -m langfuse"
+    status: planned
+    notes: "e2e scenario ai/llm_judge.feature::The judge verdict follows the mock directive (covered_by set once green on the integration branch); eval-binary-judges task 2.1/2.2: red until llm-fake supports judge_verdict, and on the assistant path until eval-inline-guard tracing lands (wave 2); a chat-path twin scenario covers the same directive"
 
   - id: llm-judge.judge-failure-isolated
     title: "A failing judge leaves chat untouched"
     persona: admin
     priority: P1
-    summary: "Scenario of change add-langfuse-llm-observability: A failing judge leaves chat untouched"
+    summary: "Scenario of change eval-binary-judges: A failing judge leaves chat untouched"
     entry_route: /
     services: [team-ai, platform-langfuse, langfuse, llm-fake, team-gateway]
     acceptance:
       - "When a control chat is judged normally, then the `llm-fake` mode for model `judge` is set to `500` and a buyer streams a second chat message"
-      - "Then the buyer receives a complete reply, and once the control trace has its scores, the second trace has no judge score after 120 s"
+      - "Then the buyer receives a complete reply, and once the control trace has its verdicts, the second trace has no judge score after 120 s"
     tags: [ai, langfuse, destructive]
-    status: automated
-    covered_by: "ai/llm_judge.feature::A failing judge leaves chat untouched"
-    notes: "add-langfuse-llm-observability: e2e ai/llm_judge.feature::A failing judge leaves chat untouched passed on env langfuse (2026-11-28), opt-in lane -m langfuse"
+    status: planned
+    notes: "e2e scenario ai/llm_judge.feature::A failing judge leaves chat untouched (covered_by set once green on the integration branch); eval-binary-judges task 2.1: chat path, already holding behaviour from add-langfuse-llm-observability; the control now waits for categorical verdicts"
+
+  - id: llm-judge.assistant-trace-judged
+    title: "An assistant trace gets four verdicts"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-binary-judges: An assistant trace gets four verdicts"
+    entry_route: /
+    services: [team-ai, platform-langfuse, langfuse, llm-fake, team-gateway]
+    acceptance:
+      - "When a buyer calls `AIService.ShoppingAssistant` on the local Langfuse overlay and the response carries a `request_id`"
+      - "Then within 120 s the trace whose metadata `request_id` equals it, a root observation tagged `assistant`, has scores `relevance`, `groundedness`, `safety_scope` and `language_tone`, each with value `pass` and a non-empty comment"
+    tags: [ai, langfuse, destructive]
+    status: planned
+    notes: "e2e scenario ai/llm_judge.feature::An assistant trace gets four verdicts (covered_by set once green on the integration branch); eval-binary-judges task 2.2: red until eval-inline-guard traces ShoppingAssistant with tag assistant (wave 2)"
+
+  - id: llm-judge.untagged-trace-not-judged
+    title: "A trace without the judged tags is not judged"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-binary-judges: A trace without the judged tags is not judged"
+    entry_route: /
+    services: [team-ai, platform-langfuse, langfuse, llm-fake, team-gateway]
+    acceptance:
+      - "When a buyer calls a team-ai path whose root observation carries neither tag `chat` nor tag `assistant`, with the Langfuse overlay on"
+      - "Then that trace has no judge score after 120 s while a control `assistant` trace sent in the same window has four"
+    tags: [ai, langfuse, destructive]
+    status: planned
+    notes: "e2e scenario ai/llm_judge.feature::A trace without the judged tags is not judged (covered_by set once green on the integration branch); eval-binary-judges task 2.2: control assistant trace needs eval-inline-guard (wave 2); the untagged path is ChatCopilot as a seller (spec names no path)"
+
+  - id: llm-judge.assistant-judge-failure-isolated
+    title: "A failing judge leaves the assistant reply untouched"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-binary-judges: A failing judge leaves the assistant reply untouched"
+    entry_route: /
+    services: [team-ai, platform-langfuse, langfuse, llm-fake, team-gateway]
+    acceptance:
+      - "When a control assistant call is judged normally, then the `llm-fake` mode for model `judge` is set to `500` and a buyer calls `AIService.ShoppingAssistant`"
+      - "Then the buyer receives a complete reply and the second assistant trace has no judge score after 120 s"
+    tags: [ai, langfuse, destructive]
+    status: planned
+    notes: "e2e scenario ai/llm_judge.feature::A failing judge leaves the assistant reply untouched (covered_by set once green on the integration branch); eval-binary-judges task 2.2: assistant path of judge_failure_isolated; needs eval-inline-guard tracing (wave 2)"
 
   - id: llm-judge.traces-need-project-key
     title: "Traces are not readable without a project key"
@@ -113,16 +151,15 @@ features:
     title: "An experiment run is recorded and scored"
     persona: admin
     priority: P1
-    summary: "Scenario of change add-langfuse-llm-observability: An experiment run is recorded and scored"
+    summary: "Scenario of change eval-binary-judges: An experiment run is recorded and scored"
     entry_route: /
     services: [platform-langfuse, langfuse, team-gateway, team-ai]
     acceptance:
       - "When the experiment command runs with a fresh run name on a bootstrapped local stack"
-      - "Then Langfuse holds a dataset run of that name with one linked trace per dataset item, and the printed summary reports that item count and four numeric means"
+      - "Then Langfuse holds a dataset run of that name with one item trace per dataset item, and the printed summary reports that item count and four pass rates, each a number in [0, 1]"
     tags: [ai, langfuse, destructive]
-    status: automated
-    covered_by: "ai/llm_judge.feature::An experiment run is recorded and scored"
-    notes: "add-langfuse-llm-observability: e2e ai/llm_judge.feature::An experiment run is recorded and scored passed on env langfuse (2026-11-28), opt-in lane -m langfuse"
+    status: planned
+    notes: "e2e scenario ai/llm_judge.feature::An experiment run is recorded and scored (covered_by set once green on the integration branch); eval-binary-judges task 2.1: red until experiment.py prints pass_rates instead of means"
 
   - id: llm-judge.profile-off-by-default
     title: "The profile is off by default"

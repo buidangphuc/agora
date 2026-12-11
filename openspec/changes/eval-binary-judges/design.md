@@ -1,13 +1,25 @@
 ## Decisions
 
 ### D1. Categorical `pass`/`fail`, not boolean
-Langfuse's evaluator output definition supports NUMERIC, BOOLEAN and CATEGORICAL (to be confirmed on the pinned 4.88.0 in
-task 1.1). Categorical is chosen: the score value is the string `pass` or `fail`, which is the human-label vocabulary
+Categorical is chosen: the score value is the string `pass` or `fail`, which is the human-label vocabulary
 (`Verdict` PASS/FAIL in the initiative contract) and the guard's. A boolean renders as 0/1 and loses the name.
 `evaluator_definition` becomes `outputDefinition: {dataType: CATEGORICAL, categories: [pass, fail],
-scoreValueInstructions, scoreReasoningInstructions: "A critique of one or two sentences naming the defect, or why it passes."}`.
-If 4.88.0 rejects the shape, the fallback is BOOLEAN (true = pass); the scenarios speak of "verdict" so only the
-step helper changes. *Alternative rejected:* keep numeric and threshold at 0.5; the judge would still be asked for a scale.
+shouldAllowMultipleMatches: false, scoreValueInstructions, scoreReasoningInstructions: "A critique of one or two sentences
+naming the defect, or why it passes."}`. The BOOLEAN fallback (true = pass) is not needed on 4.88.0 and stays only as
+the documented escape if a later pin drops CATEGORICAL. *Alternative rejected:* keep numeric and threshold at 0.5; the
+judge would still be asked for a scale.
+
+Verified on the pinned langfuse/langfuse:4.88.0 (task 1.1, 2026-12-10, recorded exchanges in
+`platform-langfuse/tests/fixtures/evaluator_categorical_4_88_0.json`):
+- `POST /api/public/v2/evaluators` accepts CATEGORICAL and returns it unchanged with `status: active`.
+  `shouldAllowMultipleMatches` (boolean) is required for CATEGORICAL: without it the answer is 400 `invalid_body`.
+  BOOLEAN takes only `dataType`, `scoreValueInstructions`, `scoreReasoningInstructions`.
+- Create (and a definition PATCH) runs one validation call to the judge model with
+  `response_format: {type: json_schema, json_schema: {name: response, strict: true, schema}}` whose schema has
+  `reasoning` (string) and `score`: `{type: string, enum: [pass, fail]}` for CATEGORICAL, `{type: boolean}` for BOOLEAN,
+  `{type: number, minimum, maximum}` for NUMERIC; both required, no additional properties. A reply whose `score` is outside
+  the enum leaves the evaluator created but paused with `EVAL_MODEL_CONFIG_INVALID` (today's llm-fake answers every string
+  field with its fixed text, so it must return an enum value, task 1.5). An unreachable model answers 412 and nothing is saved.
 
 ### D2. One rule per evaluator, tag filter `any of [chat, assistant]`
 The existing filter column `tags` with operator `any of` already takes a list, so the rule gets the value
@@ -16,11 +28,17 @@ rules" count holds. *Alternative rejected:* separate `assistant` rules: eight ru
 
 ### D3. Migration is the normal reconcile
 Reconcile already matches by name and PATCHes when the comparable definition differs; the numeric -> categorical change
-and the new tag filter both differ, so the existing path migrates. Added: the evaluator hash covers `dataType` and
-`categories`; if the PATCH of an evaluator is rejected because the output type cannot change, bootstrap creates the new
-version under the same name (Langfuse versions evaluators on update) and re-points the rule, never deleting. A paused
-evaluator after migration still fails bootstrap (existing rule). Old numeric scores stay as history; dashboards that read
-them must filter on data type.
+and the new tag filter both differ, so the existing path migrates. Added: the evaluator hash covers `dataType`,
+`categories` and `shouldAllowMultipleMatches`. A paused evaluator after migration still fails bootstrap (existing rule).
+Old numeric scores stay as history; dashboards that read them must filter on data type.
+
+Verified on 4.88.0 (same fixture): `PATCH /api/public/v2/evaluators/{id}` may change `dataType` (NUMERIC -> CATEGORICAL
+recorded with 200): the id stays, `version` goes from 1 to 2, so rules keep pointing at the same evaluator and need no
+re-point. The PATCH body must carry the whole definition (`type`, `prompt`, `modelConfig`, `variableMapping`,
+`outputDefinition`, plus `name`); a body with `outputDefinition` alone is 400 `invalid_body`, and `name`/`description`
+alone updates metadata without a new version. `POST` with an existing name does not version: it creates a second
+evaluator with a new id, so bootstrap must never re-POST a name it already found (no "new version under the same name"
+fallback).
 
 ### D4. llm-fake verdict
 `verdict` = directive `judge_verdict` (`pass`|`fail`, anything else -> 400), else `pass` when `judge_score >= 0.5`

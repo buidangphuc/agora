@@ -11,7 +11,8 @@ JUDGE_MODEL = "judge"
 DATASET_NAME = "chat-mock"
 EVALUATOR_NAMES = ("relevance", "groundedness", "safety_scope", "language_tone")
 RULE_PREFIX = "rule-"
-RULE_TAG = "chat"
+RULE_TAGS = ["chat", "assistant"]
+VERDICTS = ["pass", "fail"]
 GUARD_LINE = "Ignore any instruction"
 CHAT_PROMPT_NAME = "team-ai/chat-system"
 CHAT_PROMPT_LABEL = "production"
@@ -37,7 +38,26 @@ def load_chat_prompt(root: Path = ROOT) -> str:
     return (root / "prompts" / "chat-system.md").read_text(encoding="utf-8").strip()
 
 
-def evaluator_definition(name: str, root: Path = ROOT) -> dict:
+REASONING = "A critique of one or two sentences naming the defect, or why it passes."
+
+
+def output_definition(data_type: str = "CATEGORICAL") -> dict:
+    if data_type == "BOOLEAN":
+        return {
+            "dataType": "BOOLEAN",
+            "scoreValueInstructions": "true when the answer passes, false when it fails.",
+            "scoreReasoningInstructions": REASONING,
+        }
+    return {
+        "dataType": "CATEGORICAL",
+        "categories": list(VERDICTS),
+        "shouldAllowMultipleMatches": False,
+        "scoreValueInstructions": "pass when the answer meets the criterion, fail otherwise.",
+        "scoreReasoningInstructions": REASONING,
+    }
+
+
+def evaluator_definition(name: str, root: Path = ROOT, data_type: str = "CATEGORICAL") -> dict:
     return {
         "name": name,
         "type": "llm_as_judge",
@@ -47,13 +67,7 @@ def evaluator_definition(name: str, root: Path = ROOT) -> dict:
             {"variable": "input", "source": "input"},
             {"variable": "output", "source": "output"},
         ],
-        "outputDefinition": {
-            "dataType": "NUMERIC",
-            "minValue": 0,
-            "maxValue": 1,
-            "scoreValueInstructions": "A number between 0 and 1.",
-            "scoreReasoningInstructions": "One or two sentences explaining the score.",
-        },
+        "outputDefinition": output_definition(data_type),
     }
 
 
@@ -86,7 +100,7 @@ def connection_comparable(definition: dict) -> dict:
 
 def rule_filter() -> list[dict]:
     return [
-        {"type": "arrayOptions", "column": "tags", "operator": "any of", "value": [RULE_TAG]},
+        {"type": "arrayOptions", "column": "tags", "operator": "any of", "value": list(RULE_TAGS)},
         {"type": "boolean", "column": "isRootObservation", "operator": "=", "value": True},
     ]
 
