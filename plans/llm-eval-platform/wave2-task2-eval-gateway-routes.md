@@ -18,6 +18,9 @@ Implement OpenSpec change `eval-gateway-routes` test-first per its tasks.md; con
 - team-gateway/internal/app/**
 - team-gateway/internal/edge/eval*.go
 - team-gateway/internal/edge/accountadmin*.go
+- team-gateway/internal/edge/server.go
+- team-gateway/internal/edge/unrouted_test.go
+- team-gateway/internal/app/*_test.go
 - team-gateway/proto/platform/identity/**
 - team-gateway/internal/edge/policy*.go
 - team-gateway/internal/edge/edge_logging_test.go
