@@ -8,9 +8,10 @@ import (
 )
 
 type Metrics struct {
-	reg      *prometheus.Registry
-	passRate *prometheus.GaugeVec
-	labels   *prometheus.CounterVec
+	reg              *prometheus.Registry
+	passRate         *prometheus.GaugeVec
+	labels           *prometheus.CounterVec
+	erasureMalformed prometheus.Counter
 }
 
 func New() *Metrics {
@@ -22,8 +23,11 @@ func New() *Metrics {
 		labels: prometheus.NewCounterVec(prometheus.CounterOpts{
 			Name: "eval_labels_total", Help: "Labels submitted by mode and source.",
 		}, []string{"mode", "source"}),
+		erasureMalformed: prometheus.NewCounter(prometheus.CounterOpts{
+			Name: "eval_erasure_malformed_total", Help: "Malformed UserErased events skipped.",
+		}),
 	}
-	m.reg.MustRegister(m.passRate, m.labels)
+	m.reg.MustRegister(m.passRate, m.labels, m.erasureMalformed)
 	return m
 }
 
@@ -47,4 +51,11 @@ func (m *Metrics) LabelSubmitted(mode, source string) {
 		return
 	}
 	m.labels.WithLabelValues(mode, source).Inc()
+}
+
+func (m *Metrics) ErasureMalformed() {
+	if m == nil {
+		return
+	}
+	m.erasureMalformed.Inc()
 }

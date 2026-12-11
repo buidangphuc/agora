@@ -1,0 +1,69 @@
+package retention
+
+import (
+	"context"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/buidangphuc/team-eval/internal/langfuse"
+	"github.com/buidangphuc/team-eval/internal/store"
+)
+
+type Config struct {
+	Pool          *pgxpool.Pool
+	Scores        langfuse.API
+	RetentionDays int
+}
+
+type Sweeper struct{ cfg Config }
+
+func New(cfg Config) *Sweeper { return &Sweeper{cfg: cfg} }
+
+func (s *Sweeper) SweepOnce(ctx context.Context) error {
+	if err := s.expire(ctx); err != nil {
+		return err
+	}
+	return store.DrainScorePurgeQueue(ctx, s.cfg.Pool, s.cfg.Scores)
+}
+
+func (s *Sweeper) expire(ctx context.Context) error {
+	tx, err := s.cfg.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	rows, err := tx.Query(ctx, `SELECT trace_id FROM eval_trace_snapshots
+		WHERE trace_ts < now() - make_interval(days => $1) AND NOT ('synthetic' = ANY(tags))`, s.cfg.RetentionDays)
+	if err != nil {
+		return err
+	}
+	var traces []string
+	for rows.Next() {
+		var t string
+		if err := rows.Scan(&t); err != nil {
+			rows.Close()
+			return err
+		}
+		traces = append(traces, t)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if len(traces) == 0 {
+		return nil
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM eval_buyer_feedback WHERE request_id IN (SELECT request_id FROM eval_trace_snapshots WHERE trace_id = ANY($1) AND request_id <> '')`, traces); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM eval_behaviour WHERE request_id IN (SELECT request_id FROM eval_trace_snapshots WHERE trace_id = ANY($1) AND request_id <> '')`, traces); err != nil {
+		return err
+	}
+	if err := store.EnqueueScorePurge(ctx, tx, traces); err != nil {
+		return err
+	}
+	if err := store.DeleteTraceData(ctx, tx, traces); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
