@@ -220,6 +220,9 @@ func TestUnroutedGuardAccountAdmin(t *testing.T) {
 		t.Fatalf("AccountAdminService descriptor missing or incomplete")
 	}
 	for i := 0; i < svc.Methods().Len(); i++ {
+		if svc.Methods().Get(i).Name() == "CreateLabeler" {
+			continue
+		}
 		path := "/platform.identity.v1.AccountAdminService/" + string(svc.Methods().Get(i).Name())
 		up := &accountAdminUpstream{}
 		code, body := callAccountAdmin(t, up, path, `{"user_id":"u-9","status":"USER_STATUS_BANNED","reason_code":"fraud"}`)

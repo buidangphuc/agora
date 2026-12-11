@@ -14,11 +14,12 @@ import (
 func loadLocalSettings(t *testing.T) config.Settings {
 	t.Helper()
 	for k, v := range map[string]string{
-		"ENV":           "local",
-		"GRPC_HOST":     "127.0.0.1",
-		"GRPC_PORT":     strconv.Itoa(testkit.FreePort(t)),
-		"JWKS_URL":      "http://" + closedAddr(t) + "/jwks",
-		"KAFKA_BROKERS": closedAddr(t),
+		"ENV":                "local",
+		"GRPC_HOST":          "127.0.0.1",
+		"GRPC_PORT":          strconv.Itoa(testkit.FreePort(t)),
+		"JWKS_URL":           "http://" + closedAddr(t) + "/jwks",
+		"KAFKA_BROKERS":      closedAddr(t),
+		"UPSTREAM_EVAL_ADDR": closedAddr(t),
 	} {
 		t.Setenv(k, v)
 	}
