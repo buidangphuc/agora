@@ -11,6 +11,10 @@ AB_ARMS = "ab-arms"
 GUARD_RANGE = "now-6h"
 DEFAULT_RANGE = "now-30d"
 MIN_REFRESH_SECONDS = 60
+EVAL_DB = "eval-db"
+EVAL_DB_MAX_CONNS = 5
+EVAL_DB_TIMEOUT = 10
+EVAL_DB_PASSWORD_REF = "$__env{GRAFANA_EVAL_DB_PASSWORD}"
 UNITS = {"s": 1, "m": 60, "h": 3600, "d": 86400, "w": 604800}
 IDENT = r'(?:"[^"]+"|[A-Za-z_][\w$]*)'
 RELATION = re.compile(rf"\b(?:from|join)\s+({IDENT}(?:\s*\.\s*{IDENT})?)", re.IGNORECASE)
@@ -19,6 +23,52 @@ RELATION = re.compile(rf"\b(?:from|join)\s+({IDENT}(?:\s*\.\s*{IDENT})?)", re.IG
 def datasource_uids(path):
     text = Path(path).read_text()
     return set(re.findall(r"^\s*(?:-\s*)?uid:\s*['\"]?([\w-]+)['\"]?\s*$", text, re.MULTILINE))
+
+
+def eval_db_settings(path):
+    blocks = []
+    for line in Path(path).read_text().splitlines():
+        if re.match(r"^\s*-\s", line):
+            blocks.append([])
+        if blocks:
+            blocks[-1].append(line)
+    for block in blocks:
+        text = "\n".join(block)
+        if re.search(rf"^\s*(?:-\s*)?uid:\s*['\"]?{EVAL_DB}['\"]?\s*$", text, re.MULTILINE):
+            return parse_block(block)
+    return None
+
+
+def parse_block(block):
+    values = {}
+    stack = []
+    for line in block:
+        match = re.match(r"^(\s*)(?:-\s+)?([\w]+):\s*(.*?)\s*$", line)
+        if not match:
+            continue
+        indent = len(match.group(1))
+        while stack and stack[-1][0] >= indent:
+            stack.pop()
+        key, value = match.group(2), match.group(3)
+        if value == "":
+            stack.append((indent, key))
+            continue
+        path = ".".join([k for _, k in stack] + [key])
+        values[path] = value.strip("'\"")
+    return values
+
+
+def check_eval_db(settings, errors):
+    if settings is None:
+        return
+    if settings.get("jsonData.maxOpenConns") != str(EVAL_DB_MAX_CONNS):
+        errors.append(f"datasource {EVAL_DB}: jsonData.maxOpenConns must be {EVAL_DB_MAX_CONNS}")
+    if settings.get("jsonData.timeout") != str(EVAL_DB_TIMEOUT):
+        errors.append(f"datasource {EVAL_DB}: jsonData.timeout must be {EVAL_DB_TIMEOUT}")
+    if "password" in settings:
+        errors.append(f"datasource {EVAL_DB}: password must live under secureJsonData")
+    if settings.get("secureJsonData.password") != EVAL_DB_PASSWORD_REF:
+        errors.append(f"datasource {EVAL_DB}: secureJsonData.password must be {EVAL_DB_PASSWORD_REF}")
 
 
 def refresh_seconds(value):
@@ -102,6 +152,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     errors = []
     known = datasource_uids(args.datasources)
+    check_eval_db(eval_db_settings(args.datasources), errors)
     seen = {}
     loaded = []
     for path in sorted(Path(args.dashboards).glob("*.json")):
