@@ -38,6 +38,7 @@ var adminProcedures = map[string]string{
 	orderv1connect.OrderServiceForceFailSagaProcedure:                             adminScope,
 	identityv1connect.AccountAdminServiceListUsersProcedure:                       adminScope,
 	identityv1connect.AccountAdminServiceSetUserStatusProcedure:                   adminScope,
+	identityv1connect.AccountAdminServiceCreateLabelerProcedure:                   adminScope,
 	analyticsv1connect.AnalyticsQueryServiceGetTrackingQualityReportProcedure:     adminScope,
 	analyticsv1connect.AnalyticsQueryServiceGetRecommendationPerformanceProcedure: adminScope,
 	analyticsv1connect.AnalyticsQueryServiceGetSearchPerformanceProcedure:         adminScope,

@@ -58,3 +58,22 @@ func (f *AccountAdminForwarder) SetUserStatus(
 	}
 	return connect.NewResponse(out), nil
 }
+
+func (f *AccountAdminForwarder) CreateLabeler(
+	ctx context.Context,
+	req *connect.Request[identityv1.CreateLabelerRequest],
+) (*connect.Response[identityv1.CreateLabelerResponse], error) {
+	if err := requireAdmin(ctx); err != nil {
+		return nil, err
+	}
+	var out *identityv1.CreateLabelerResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.CreateLabeler(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
