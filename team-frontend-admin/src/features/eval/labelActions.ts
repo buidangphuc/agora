@@ -19,7 +19,7 @@ export interface LabelNext {
 
 export type SubmitLabelActionResult =
   | { ok: true; data: LabelNext }
-  | { ok: false; error: string };
+  | { ok: false; error: string; next?: LabelNext };
 
 const PATH = "/label";
 const MAX_CRITIQUE = 2000;
@@ -88,10 +88,15 @@ export async function submitLabelAction(input: {
     case "forbidden":
       return fail("Không có quyền");
     case "not_found":
-    case "failed_precondition":
-      await loadNext();
+    case "failed_precondition": {
+      const reloaded = await loadNext();
       revalidatePath(PATH);
-      return fail("Nhiệm vụ không còn khả dụng");
+      return {
+        ok: false,
+        error: "Nhiệm vụ không còn khả dụng",
+        ...(reloaded.ok ? { next: reloaded.data } : {}),
+      };
+    }
     case "invalid":
       return fail("Dữ liệu không hợp lệ; nhãn chưa được gửi.");
     default:

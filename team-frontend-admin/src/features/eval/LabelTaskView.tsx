@@ -12,20 +12,27 @@ type Verdict = "pass" | "fail";
 
 export function LabelTaskView({
   task: initialTask,
-  remaining: initialRemaining,
 }: {
   task: BlindTaskView | null;
-  remaining: number;
+  remaining?: number;
 }) {
   const router = useRouter();
   const [task, setTask] = useState(initialTask);
-  const [remaining, setRemaining] = useState(initialRemaining);
+  const [seenId, setSeenId] = useState(initialTask?.taskId ?? null);
   const [verdict, setVerdict] = useState<Verdict | "">("");
   const [critique, setCritique] = useState("");
   const [editedAnswer, setEditedAnswer] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
+
+  if ((initialTask?.taskId ?? null) !== seenId) {
+    setSeenId(initialTask?.taskId ?? null);
+    setTask(initialTask);
+    setVerdict("");
+    setCritique("");
+    setEditedAnswer("");
+  }
 
   if (!task) {
     return (
@@ -50,12 +57,18 @@ export function LabelTaskView({
       });
       if (res.ok) {
         setTask(res.data.task);
-        setRemaining(res.data.remaining);
         setVerdict("");
         setCritique("");
         setEditedAnswer("");
       } else {
         setError(res.error);
+        if (res.next) {
+          setTask(res.next.task);
+          setSeenId(res.next.task?.taskId ?? null);
+          setVerdict("");
+          setCritique("");
+          setEditedAnswer("");
+        }
         if (res.error === "Nhiệm vụ không còn khả dụng") router.refresh();
       }
     } catch {
@@ -68,7 +81,6 @@ export function LabelTaskView({
 
   return (
     <main className="mx-auto w-full max-w-page space-y-4 px-4 py-10">
-      <p>Còn lại: {remaining}</p>
       <section>
         <h2 className="font-semibold">Ngữ cảnh</h2>
         <p className="whitespace-pre-wrap">{task.context}</p>
