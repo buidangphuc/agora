@@ -56,6 +56,14 @@ data type (CATEGORICAL for verdicts, NUMERIC for old scores).
   12.7-14.2 ms, Langfuse on 5.0-7.9 ms with the prompt seeded and 18.9 ms with the prompt deleted (budget: on minus off
   at most 50 ms). Before the fix the prompt fetch retried a 404 on every message and Langfuse on cost 1.6-1.8 s.
 
+## Known gaps
+
+- The experiment counts only `pass`/`fail` score values (`langfuse_setup/experiment.py:140`), so if bootstrap fell back
+  to BOOLEAN evaluators (`langfuse_setup/bootstrap.py:68`) the run waits the full 300 s and reports `null` pass rates.
+- The experiment reads the verdict from the v3 score `value` (`langfuse_setup/experiment.py:140`); the live CATEGORICAL
+  score row shape was not recorded (`tests/fixtures/evaluator_categorical_4_88_0.json` holds evaluator calls only), while
+  the e2e helper reads `stringValue` first (`platform-e2e/tests/e2e/support/langfuse_support.py:253`).
+
 ## Environment
 
 | Variable | Used by | Meaning |
