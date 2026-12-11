@@ -117,7 +117,7 @@ def hmac_user_of(user_id: str) -> str:
 
 
 def unique_past_day() -> date:
-    offset = 120 + int(uuid.uuid4().int % 2500)
+    offset = 120 + int(uuid.uuid4().int % 800)
     return (datetime.now(timezone.utc) - timedelta(days=offset)).date()
 
 
