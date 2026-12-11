@@ -59,7 +59,17 @@ function stub(over: {
     evalAdmin,
     accountAdmin,
   } as never);
-  return { labeling, evalAdmin, accountAdmin };
+  return {
+    labeling: labeling as {
+      [K in keyof typeof labeling]-?: NonNullable<(typeof labeling)[K]>;
+    },
+    evalAdmin: evalAdmin as {
+      [K in keyof typeof evalAdmin]-?: NonNullable<(typeof evalAdmin)[K]>;
+    },
+    accountAdmin: accountAdmin as {
+      [K in keyof typeof accountAdmin]-?: NonNullable<(typeof accountAdmin)[K]>;
+    },
+  };
 }
 
 const reject = (code: Code, msg = "upstream 10.0.0.7:50067 detail") =>
@@ -148,12 +158,10 @@ describe("createBatch gateway wrapper", () => {
 describe("createLabeler gateway wrapper", () => {
   it("returns the one-time password on success (Eval admin UI: A gateway field error or outage is shown without a password)", async () => {
     const s = stub({
-      createLabeler: vi
-        .fn()
-        .mockResolvedValue({
-          userId: "u9",
-          oneTimePassword: "abcDEF123_-xyz4567890A",
-        }),
+      createLabeler: vi.fn().mockResolvedValue({
+        userId: "u9",
+        oneTimePassword: "abcDEF123_-xyz4567890A",
+      }),
     });
     const res = await createLabeler({ username: "lab.one" });
     expect(res).toEqual({
