@@ -427,3 +427,139 @@ def test_identity_column_in_inline_guard_transformation_fails_gate__scenario_ide
     assert result.returncode == 1
     assert "inline-guard" in output(result)
     assert column in output(result)
+
+
+def set_datasources(tree, text):
+    (tree / "datasources.yml").write_text(text)
+
+
+@pytest.mark.parametrize(
+    "old,new",
+    [
+        ("maxOpenConns: 5", "maxOpenConns: 50"),
+        ("maxOpenConns: 5", "maxOpenConns: 4"),
+        ("maxOpenConns: 5\n", ""),
+        ("timeout: 10", "timeout: 60"),
+        ("timeout: 10", "timeout: 9"),
+        ("      timeout: 10\n", ""),
+    ],
+)
+def test_eval_db_limits_off_spec_fail_gate__scenario_datasource_limits(tree, old, new):
+    assert old in DATASOURCES_YML
+    set_datasources(tree, DATASOURCES_YML.replace(old, new))
+    result = run(tree)
+    assert result.returncode == 1, output(result)
+    assert "eval-db" in output(result)
+
+
+def test_eval_db_limits_on_spec_pass_gate__scenario_datasource_limits(tree):
+    result = run(tree)
+    assert result.returncode == 0, output(result)
+
+
+@pytest.mark.parametrize(
+    "replacement",
+    [
+        "password: hunter2",
+        "password: eval_ro",
+        "password: ''",
+        "password: $GRAFANA_EVAL_DB_PASSWORD",
+        "password: $__env{OTHER_PASSWORD}",
+    ],
+)
+def test_literal_or_wrong_password_fails_gate__scenario_password_not_in_repo(tree, replacement):
+    old = "password: $__env{GRAFANA_EVAL_DB_PASSWORD}"
+    assert old in DATASOURCES_YML
+    set_datasources(tree, DATASOURCES_YML.replace(old, replacement))
+    result = run(tree)
+    assert result.returncode == 1, output(result)
+    assert "eval-db" in output(result)
+
+
+def test_literal_password_value_is_not_echoed__scenario_password_not_in_repo(tree):
+    old = "password: $__env{GRAFANA_EVAL_DB_PASSWORD}"
+    set_datasources(tree, DATASOURCES_YML.replace(old, "password: s3cr3t-literal-xyz"))
+    result = run(tree)
+    assert result.returncode == 1
+    assert "s3cr3t-literal-xyz" not in output(result)
+
+
+def test_plain_text_password_field_fails_gate__scenario_password_not_in_repo(tree):
+    old = "    secureJsonData:\n      password: $__env{GRAFANA_EVAL_DB_PASSWORD}\n"
+    assert old in DATASOURCES_YML
+    set_datasources(tree, DATASOURCES_YML.replace(old, "    password: hunter2\n"))
+    result = run(tree)
+    assert result.returncode == 1, output(result)
+
+
+def test_unknown_datasource_in_nested_row_panel_fails_gate__scenario_unknown_datasource(tree):
+    body = load(tree, "judge-pass-rate")
+    inner = body["panels"][0]
+    inner["title"] = "Nested mystery"
+    inner["datasource"] = {"type": "postgres", "uid": "ghost-nested-1"}
+    for target in inner["targets"]:
+        target["datasource"] = {"type": "postgres", "uid": "ghost-nested-1"}
+    body["panels"] = [{"type": "row", "title": "Row A", "collapsed": False, "panels": [inner]}]
+    save(tree, "judge-pass-rate", body)
+    result = run(tree)
+    assert result.returncode == 1, output(result)
+    assert "Nested mystery" in output(result)
+    assert "ghost-nested-1" in output(result)
+
+
+def test_non_view_relation_in_nested_row_panel_fails_gate__scenario_views_only(tree):
+    body = load(tree, "judge-pass-rate")
+    inner = pg_panel("Nested raw", "public.labels", "ts")
+    body["panels"] = [{"type": "row", "title": "Row A", "collapsed": True, "panels": [inner]}]
+    save(tree, "judge-pass-rate", body)
+    result = run(tree)
+    assert result.returncode == 1, output(result)
+    assert "Nested raw" in output(result)
+
+
+def test_identity_column_in_nested_row_panel_fails_gate__scenario_identity_columns(tree):
+    body = load(tree, "judge-pass-rate")
+    inner = pg_panel("Nested identity", "eval_dash.judge_pass_rate", "ts", columns="ts AS time, labeler_id")
+    body["panels"] = [{"type": "row", "title": "Row A", "collapsed": False, "panels": [inner]}]
+    save(tree, "judge-pass-rate", body)
+    result = run(tree)
+    assert result.returncode == 1, output(result)
+    assert "Nested identity" in output(result)
+
+
+def test_valid_nested_row_panel_passes_gate__scenario_views_only(tree):
+    body = load(tree, "judge-pass-rate")
+    inner = body["panels"][0]
+    body["panels"] = [{"type": "row", "title": "Row A", "collapsed": False, "panels": [inner]}]
+    save(tree, "judge-pass-rate", body)
+    result = run(tree)
+    assert result.returncode == 0, output(result)
+
+
+def offending_lines(result, needle):
+    return [line for line in output(result).splitlines() if needle in line]
+
+
+def test_unknown_datasource_message_pairs_dashboard_panel_and_uid_on_one_line__scenario_unknown_datasource(tree):
+    body = load(tree, "judge-pass-rate")
+    body["panels"][0]["title"] = "Pair panel"
+    body["panels"][0]["datasource"] = {"type": "postgres", "uid": "ghost-pair-1"}
+    for target in body["panels"][0]["targets"]:
+        target["datasource"] = {"type": "postgres", "uid": "ghost-pair-1"}
+    save(tree, "judge-pass-rate", body)
+    result = run(tree)
+    assert result.returncode == 1
+    lines = offending_lines(result, "ghost-pair-1")
+    assert lines
+    assert any("judge-pass-rate" in l and "Pair panel" in l for l in lines), lines
+
+
+def test_unknown_target_datasource_message_pairs_dashboard_panel_and_uid_on_one_line__scenario_unknown_datasource(tree):
+    body = load(tree, "inline-guard")
+    body["panels"][0]["targets"][0]["datasource"] = {"type": "prometheus", "uid": "ghost-pair-2"}
+    save(tree, "inline-guard", body)
+    result = run(tree)
+    assert result.returncode == 1
+    lines = offending_lines(result, "ghost-pair-2")
+    assert lines
+    assert any("inline-guard" in l and "Guard outcomes" in l for l in lines), lines
