@@ -121,7 +121,7 @@ describe("createLabelerAction", () => {
 
   it("accepts usernames of 3 and 64 (Eval admin UI: Username length boundaries are accepted)", async () => {
     const min = "a.-";
-    const max = "a".repeat(30) + "0._-" + "z".repeat(30);
+    const max = `${"a".repeat(30)}0._-${"z".repeat(30)}`;
     expect(max.length).toBe(64);
     const r1 = await createLabelerAction({ username: min });
     const r2 = await createLabelerAction({ username: max });
