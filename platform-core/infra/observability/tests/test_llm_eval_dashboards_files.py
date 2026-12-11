@@ -103,7 +103,7 @@ def test_real_dashboard_passes_gate__scenario_refresh_at_least_one_minute(path):
         timeout=60,
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "OK 2 dashboards" in result.stdout
+    assert f"OK {len(list(DASH_DIR.glob('*.json')))} dashboards" in result.stdout
 
 
 def test_l1_query_reads_l1_view_per_feature__scenario_l1_pass_rate_per_feature():
