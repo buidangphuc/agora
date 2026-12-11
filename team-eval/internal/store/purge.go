@@ -30,6 +30,7 @@ func DeleteTraceData(ctx context.Context, tx pgx.Tx, traces []string) error {
 		`DELETE FROM eval_labels WHERE trace_id = ANY($1)`,
 		`DELETE FROM eval_items WHERE trace_id = ANY($1)`,
 		`DELETE FROM eval_review_items WHERE trace_id = ANY($1)`,
+		`DELETE FROM eval_judge_scores WHERE trace_id = ANY($1)`,
 		`DELETE FROM eval_trace_snapshots WHERE trace_id = ANY($1)`,
 	}
 	for _, q := range stmts {
