@@ -23,6 +23,7 @@ import (
 
 	evalv1 "github.com/buidangphuc/team-eval/generated/platform/eval/v1"
 	"github.com/buidangphuc/team-eval/internal/langfuse"
+	"github.com/buidangphuc/team-eval/internal/metrics"
 	"github.com/buidangphuc/team-eval/internal/reliability"
 	"github.com/buidangphuc/team-eval/internal/sampling"
 	"github.com/buidangphuc/team-eval/internal/store"
@@ -43,6 +44,7 @@ var (
 type AdminDeps struct {
 	Pool     *pgxpool.Pool
 	Langfuse langfuse.API
+	Metrics  *metrics.Metrics
 }
 
 type AdminService struct {

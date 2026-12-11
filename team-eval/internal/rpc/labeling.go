@@ -15,6 +15,7 @@ import (
 
 	evalv1 "github.com/buidangphuc/team-eval/generated/platform/eval/v1"
 	"github.com/buidangphuc/team-eval/internal/langfuse"
+	"github.com/buidangphuc/team-eval/internal/metrics"
 	"github.com/buidangphuc/team-eval/internal/store"
 )
 
@@ -27,6 +28,7 @@ const (
 type LabelingDeps struct {
 	Pool     *pgxpool.Pool
 	Langfuse langfuse.API
+	Metrics  *metrics.Metrics
 }
 
 type LabelingService struct {
