@@ -49,12 +49,13 @@ type AdminDeps struct {
 
 type AdminService struct {
 	evalv1.UnimplementedEvalAdminServiceServer
-	store *store.Store
-	lf    langfuse.TraceGetter
+	store   *store.Store
+	lf      langfuse.TraceGetter
+	metrics *metrics.Metrics
 }
 
 func NewAdminService(d AdminDeps) *AdminService {
-	s := &AdminService{store: store.New(d.Pool)}
+	s := &AdminService{store: store.New(d.Pool), metrics: d.Metrics}
 	if g, ok := d.Langfuse.(langfuse.TraceGetter); ok {
 		s.lf = g
 	}
@@ -237,4 +238,40 @@ func (s *AdminService) ListLabelerStats(ctx context.Context, r *evalv1.ListLabel
 		resp.NextPageToken = strconv.Itoa(end)
 	}
 	return resp, nil
+}
+
+const scopeRun = "eval.run"
+
+func validRun(r *evalv1.RecordEvalRunRequest) bool {
+	if r.GetRunId() == "" || r.GetCommitSha() == "" {
+		return false
+	}
+	for _, f := range r.GetResults() {
+		t := f.GetToleratedFailureRate()
+		if f.GetFeature() == "" || f.GetPassed() < 0 || f.GetTotal() < 0 || f.GetPassed() > f.GetTotal() ||
+			math.IsNaN(t) || t < 0 || t > 1 {
+			return false
+		}
+	}
+	return true
+}
+
+func (s *AdminService) RecordEvalRun(ctx context.Context, r *evalv1.RecordEvalRunRequest) (*evalv1.RecordEvalRunResponse, error) {
+	if _, err := auth.RequireScopes(ctx, scopeRun); err != nil {
+		return nil, err
+	}
+	if !validRun(r) {
+		return nil, status.Error(codes.InvalidArgument, "invalid eval run")
+	}
+	rs := make([]store.L1Result, 0, len(r.GetResults()))
+	for _, f := range r.GetResults() {
+		rs = append(rs, store.L1Result{Feature: f.GetFeature(), Passed: f.GetPassed(), Total: f.GetTotal(), Tolerated: f.GetToleratedFailureRate()})
+	}
+	if err := s.store.RecordL1Run(ctx, r.GetRunId(), r.GetCommitSha(), r.GetSuite(), rs); err != nil {
+		return nil, status.Error(codes.Internal, "store eval run")
+	}
+	for _, f := range r.GetResults() {
+		s.metrics.SetPassRate(f.GetFeature(), f.GetPassed(), f.GetTotal())
+	}
+	return &evalv1.RecordEvalRunResponse{}, nil
 }

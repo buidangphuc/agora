@@ -33,11 +33,12 @@ type LabelingDeps struct {
 
 type LabelingService struct {
 	evalv1.UnimplementedLabelingServiceServer
-	store *store.Store
+	store   *store.Store
+	metrics *metrics.Metrics
 }
 
 func NewLabelingService(d LabelingDeps) *LabelingService {
-	return &LabelingService{store: store.New(d.Pool)}
+	return &LabelingService{store: store.New(d.Pool), metrics: d.Metrics}
 }
 
 func viewerOf(p auth.Principal) store.Viewer {
@@ -119,5 +120,6 @@ func (s *LabelingService) SubmitLabel(ctx context.Context, r *evalv1.SubmitLabel
 	case err != nil:
 		return nil, status.Error(codes.Internal, "store label")
 	}
+	s.metrics.LabelSubmitted("blind", "batch")
 	return &evalv1.SubmitLabelResponse{}, nil
 }
