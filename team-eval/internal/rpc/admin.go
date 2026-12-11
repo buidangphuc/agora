@@ -24,6 +24,7 @@ import (
 	evalv1 "github.com/buidangphuc/team-eval/generated/platform/eval/v1"
 	"github.com/buidangphuc/team-eval/internal/langfuse"
 	"github.com/buidangphuc/team-eval/internal/metrics"
+	"github.com/buidangphuc/team-eval/internal/queue"
 	"github.com/buidangphuc/team-eval/internal/reliability"
 	"github.com/buidangphuc/team-eval/internal/sampling"
 	"github.com/buidangphuc/team-eval/internal/store"
@@ -136,6 +137,13 @@ func (s *AdminService) CreateBatch(ctx context.Context, r *evalv1.CreateBatchReq
 		items[i].Expected = handExpected[items[i].TraceID]
 	}
 	items = append(items, consensus...)
+	if aud != sampling.AudienceReal {
+		extra, err := s.doubles(ctx, r, pool, items)
+		if err != nil {
+			return nil, status.Error(codes.Unavailable, "langfuse unavailable")
+		}
+		items = append(items, extra...)
+	}
 	id, err := s.store.CreateBatch(ctx, store.NewBatch{
 		Size: r.GetSize(), Criterion: r.GetCriterion(), Audience: audName, Features: r.GetFeatures(),
 		GoldRatio: r.GetGoldRatio(), RepeatRatio: r.GetRepeatRatio(), DoubleRatio: r.GetDoubleRatio(), CreatedBy: p.ID,
@@ -144,6 +152,35 @@ func (s *AdminService) CreateBatch(ctx context.Context, r *evalv1.CreateBatchReq
 		return nil, status.Error(codes.Internal, "store batch")
 	}
 	return &evalv1.CreateBatchResponse{BatchId: id}, nil
+}
+
+func (s *AdminService) doubles(ctx context.Context, r *evalv1.CreateBatchRequest, pool []sampling.Candidate, taken []store.NewItem) ([]store.NewItem, error) {
+	used := make(map[string]bool, len(taken))
+	for _, it := range taken {
+		used[it.TraceID] = true
+	}
+	var ids []string
+	byID := map[string]sampling.Candidate{}
+	for _, c := range pool {
+		if !c.Synthetic || used[c.TraceID] || len(r.GetFeatures()) > 0 && !slices.Contains(r.GetFeatures(), c.Feature) {
+			continue
+		}
+		ids = append(ids, c.TraceID)
+		byID[c.TraceID] = c
+	}
+	chosen := queue.DrawDoubles(ids, r.GetDoubleRatio(), int(r.GetSize()), newRNG())
+	cands := make([]sampling.Candidate, 0, len(chosen))
+	for _, id := range chosen {
+		cands = append(cands, byID[id])
+	}
+	items, err := s.fetch(ctx, cands)
+	if err != nil {
+		return nil, err
+	}
+	for i := range items {
+		items[i].Kind = "double"
+	}
+	return items, nil
 }
 
 func (s *AdminService) goldPool(ctx context.Context, criterion string, drawn []sampling.Candidate) ([]sampling.Candidate, map[string]string, []store.NewItem, error) {

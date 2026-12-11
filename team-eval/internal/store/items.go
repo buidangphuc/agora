@@ -7,6 +7,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/buidangphuc/team-eval/internal/queue"
 )
 
 type Viewer int
@@ -165,5 +167,68 @@ SELECT (SELECT count(*) FROM eval_items WHERE batch_id = $1 AND kind = 'ordinary
        (SELECT count(*) FROM eval_tasks WHERE batch_id = $1 AND kind = 'ordinary' AND answered_at IS NOT NULL)::int,
        (SELECT count(*) FROM eval_tasks WHERE batch_id = $1 AND kind <> 'ordinary' AND answered_at IS NOT NULL)::int`, batchID).
 		Scan(&r.Size, &r.OrdinaryDone, &r.ControlsDone)
-	return r, err
+	if err != nil {
+		return r, err
+	}
+	return r, s.shortfalls(ctx, batchID, &r)
+}
+
+func (s *Store) shortfalls(ctx context.Context, batchID string, r *BatchReport) error {
+	var goldRatio float64
+	var ordinary int
+	if err := s.pool.QueryRow(ctx, `
+SELECT b.gold_ratio, (SELECT count(*) FROM eval_items WHERE batch_id = b.batch_id AND kind = 'ordinary')::int
+FROM eval_batches b WHERE b.batch_id = $1`, batchID).Scan(&goldRatio, &ordinary); err != nil {
+		return err
+	}
+	rows, err := s.pool.Query(ctx, `SELECT labeler_id, item_id::text, kind FROM eval_tasks WHERE batch_id = $1`, batchID)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	byLabeler := map[string][]queue.Task{}
+	for rows.Next() {
+		var labeler, item, kind string
+		if err := rows.Scan(&labeler, &item, &kind); err != nil {
+			return err
+		}
+		byLabeler[labeler] = append(byLabeler[labeler], queue.Task{ItemID: item, Kind: queue.Kind(kind)})
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if len(byLabeler) == 0 {
+		return nil
+	}
+	var queues [][]queue.Task
+	var built []queue.Result
+	for _, q := range byLabeler {
+		placed := 0
+		for _, t := range q {
+			if t.Kind == queue.KindGold {
+				placed++
+			}
+		}
+		queues = append(queues, q)
+		built = append(built, queue.Result{GoldPlaced: placed})
+	}
+	dr, err := s.pool.Query(ctx, `SELECT item_id::text FROM eval_items WHERE batch_id = $1 AND kind = 'double'`, batchID)
+	if err != nil {
+		return err
+	}
+	defer dr.Close()
+	var doubles []string
+	for dr.Next() {
+		var id string
+		if err := dr.Scan(&id); err != nil {
+			return err
+		}
+		doubles = append(doubles, id)
+	}
+	if err := dr.Err(); err != nil {
+		return err
+	}
+	r.ShortfallDouble = int32(queue.ShortfallDouble(doubles, queues))                            //nolint:gosec
+	r.ShortfallGold = int32(queue.ShortfallGold(queue.ControlCount(goldRatio, ordinary), built)) //nolint:gosec
+	return nil
 }
