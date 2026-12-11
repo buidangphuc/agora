@@ -56,6 +56,8 @@ markers = [
     "destructive: stops a real stack service, turns off a stack-wide switch (checkout-enabled) or needs an idle stack for the scenario (restored in teardown); never run in parallel",
     "freshVisitor: starts with no agora_consent cookie so the consent banner shows (default pre-seeds a grant)",
     "legal_consent: legal versions at Register and the PrivacyService consent ledger (change identity-legal-consent)",
+    "labeler_role: labeler role, CreateLabeler, forced password change and consent lookup (change eval-labeler-role)",
+    "nfr: non-gating non-functional measurement recorded in the scenario log, no pass/fail threshold",
     "account_deletion: account deletion lifecycle, obligations and erasure sweeper (change identity-account-deletion)",
     "data_export: identity data export through the gateway (change identity-data-export)",
     "deletion_default: needs the default 48 h cancel window on team-identity (no account-deletion override)",
@@ -94,6 +96,12 @@ markers = [
     "journeys: end-to-end full user journey scenarios",
     "handoff: one-time hand-off code that opens a session on the other app (change identity-sso-handoff)",
     "assistant_guard: shopping assistant guard, arms, synthetic tag and metrics (change eval-inline-guard); needs compose/assistant-guard.override.yaml on team-ai",
+    "eval: team-eval labelling, review, feedback and operations over gRPC (change eval-labeling-service)",
+    "eval_labeling: batches, blind queue, submit, controls and reliability (change eval-labeling-service)",
+    "eval_judges: judge-human agreement and Langfuse write-back (change eval-labeling-service)",
+    "eval_covert: review items, buyer thumbs, consent sweep and behaviour labels (change eval-labeling-service)",
+    "eval_analytics: needs the Parquet export mount of compose/eval-labeling.override.yaml (change eval-labeling-service)",
+    "eval_ops: run history, metrics, dashboard views, retention and erasure (change eval-labeling-service)",
 ]
 
 [tool.ruff]

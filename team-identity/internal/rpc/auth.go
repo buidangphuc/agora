@@ -96,6 +96,11 @@ func (h *AuthHandler) ChangePassword(ctx context.Context, req *identityv1.Change
 	if err != nil {
 		return nil, err
 	}
+	if id := req.GetUserId(); id != "" && id != p.ID {
+		if me, gerr := h.svc.GetMyAccount(ctx, p.ID); gerr == nil && me.MustChangePassword {
+			return nil, status.Error(codes.PermissionDenied, "cannot change another user's password")
+		}
+	}
 	if err := h.svc.ChangePassword(ctx, p.ID, req.GetOldPassword(), req.GetNewPassword()); err != nil {
 		return nil, statusErr(ctx, h.logger, err)
 	}
@@ -165,5 +170,27 @@ func toResult(r identity.AuthResult) *identityv1.AuthResult {
 			Type:   commonv1.PrincipalType_PRINCIPAL_TYPE_USER,
 			Scopes: r.Scopes,
 		},
+		MustChangePassword: r.MustChangePassword,
 	}
+}
+
+func (h *AuthHandler) denyForcedChange(ctx context.Context, fullMethod string) error {
+	if fullMethod == changePasswordMethod {
+		return nil
+	}
+	p, ok := auth.FromContext(ctx)
+	if !ok || p.Type != auth.TypeUser || len(p.Scopes) != 0 {
+		return nil
+	}
+	me, err := h.svc.GetMyAccount(ctx, p.ID)
+	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			return nil
+		}
+		return statusErr(ctx, h.logger, err)
+	}
+	if me.MustChangePassword {
+		return status.Error(codes.PermissionDenied, "password change required")
+	}
+	return nil
 }

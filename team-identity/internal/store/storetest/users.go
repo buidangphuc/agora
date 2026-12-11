@@ -106,6 +106,7 @@ func (r *InMemoryUserRepository) UpdatePassword(_ context.Context, userID, newPa
 		return store.ErrNotFound
 	}
 	u.PasswordHash = newPasswordHash
+	u.MustChangePassword = false
 	r.byID[userID] = u
 	r.byName[u.Username] = u
 	return nil

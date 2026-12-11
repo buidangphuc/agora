@@ -141,3 +141,4 @@ A/B aggregates use consented analytics events only.
   add-to-cart on that reply's impression wins over the repeat. Clicks/add-to-cart join on Parquet `impression_id` = request_id.
 - Gold lines carry a `criterion`; the runner writes trace metadata `gold_criterion` next to `gold_verdict`; a gold item is only
   placed in batches of that criterion (planner call, applied in build by eval-l1-synthetic and eval-labeling-service).
+- `shortfall_double` is 0 until the first queue of the batch is built (same rule as shortfall_gold; planner call 2026-12-11).

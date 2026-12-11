@@ -84,6 +84,7 @@ Fine-tuning from edited answers (stored only).
 | Labeller internal id (identity user id) | personal | attribution, reliability | contract role | account lifetime; labels on synthetic kept with the id |
 | Labeller pseudonym (HMAC of id with `EVAL_PSEUDONYM_KEY`) | pseudonymous | Langfuse score author, `eval_dash.labeler_reliability` | same | with the label |
 | Critique, edited answer, verdict on a real trace | may hold personal text | labelling output | admin task | with the trace |
+| `eval_judge_scores` (judge verdict and critique per trace; critique is free text derived from real buyer traces when the trace is real) | may hold personal text | judge-human agreement | legitimate interest, same as trace snapshots | expires with the trace (`EVAL_REAL_LABEL_RETENTION_DAYS`, local default 90); deleted on UserErased and retention purge together with the trace |
 | Buyer thumbs (request_id, helpful, HMAC user id, identity user id) | personal | quality signal; identity user id only to re-verify consent | analytics consent, checked per write and by the daily sweep, deleted on withdrawal | `EVAL_REAL_LABEL_RETENTION_DAYS`; erased on UserErased |
 | Behaviour labels (impressionId joined, identity user id) | personal | weak labels; identity user id only to re-verify consent | analytics consent, consented events only, deleted on withdrawal | same |
 | A/B aggregates | aggregate, no ids | metrics | n/a | kept |

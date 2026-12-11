@@ -26,6 +26,37 @@ def _ensure_connection(api: LangfuseApi, settings: Settings) -> None:
     _log("updated" if current else "created", "llm-connection", d.CONNECTION_NAME)
 
 
+def _rejected(exc: StepError) -> bool:
+    return exc.status == 400
+
+
+def _save_evaluator(api: LangfuseApi, step: str, current: dict | None, desired: dict) -> tuple[str, str]:
+    if current is None:
+        return api.request(step, "POST", "/api/public/v2/evaluators", json=desired)["id"], "created"
+    try:
+        api.request(step, "PATCH", f"/api/public/v2/evaluators/{current['id']}", json=desired)
+        return current["id"], "updated"
+    except StepError as exc:
+        if not _rejected(exc):
+            raise
+    return api.request(step, "POST", "/api/public/v2/evaluators", json=desired)["id"], "updated"
+
+
+def _write_evaluator(
+    api: LangfuseApi, step: str, name: str, current: dict | None, candidates: list[dict]
+) -> str:
+    for index, desired in enumerate(candidates):
+        try:
+            evaluator_id, action = _save_evaluator(api, step, current, desired)
+        except StepError as exc:
+            if _rejected(exc) and index < len(candidates) - 1:
+                continue
+            raise
+        _log(action, "evaluator", name)
+        return evaluator_id
+    raise StepError(step, f"no accepted definition for {name}")
+
+
 def _ensure_evaluators(api: LangfuseApi, root: Path) -> dict[str, str]:
     step = "evaluators"
     existing = api.paginate_cursor(step, "/api/public/v2/evaluators")
@@ -34,19 +65,17 @@ def _ensure_evaluators(api: LangfuseApi, root: Path) -> dict[str, str]:
         by_name.setdefault(evaluator.get("name"), evaluator)
     ids: dict[str, str] = {}
     for name in d.EVALUATOR_NAMES:
-        desired = d.evaluator_definition(name, root)
+        candidates = [d.evaluator_definition(name, root, t) for t in ("CATEGORICAL", "BOOLEAN")]
         current = by_name.get(name)
-        if current is None:
-            created = api.request(step, "POST", "/api/public/v2/evaluators", json=desired)
-            ids[name] = created["id"]
-            _log("created", "evaluator", name)
-            continue
-        ids[name] = current["id"]
-        if d.stable_hash(d.evaluator_comparable(current)) == d.stable_hash(d.evaluator_comparable(desired)):
-            _log("unchanged", "evaluator", name)
-            continue
-        api.request(step, "PATCH", f"/api/public/v2/evaluators/{current['id']}", json=desired)
-        _log("updated", "evaluator", name)
+        if current is not None:
+            ids[name] = current["id"]
+            if any(
+                d.stable_hash(d.evaluator_comparable(current)) == d.stable_hash(d.evaluator_comparable(c))
+                for c in candidates
+            ):
+                _log("unchanged", "evaluator", name)
+                continue
+        ids[name] = _write_evaluator(api, step, name, current, candidates)
     return ids
 
 

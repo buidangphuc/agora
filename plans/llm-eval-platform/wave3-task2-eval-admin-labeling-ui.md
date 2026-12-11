@@ -11,6 +11,7 @@ Implement OpenSpec change `eval-admin-labeling-ui` test-first per its tasks.md; 
 - note: CreateLabeler is routed by eval-gateway-routes (W2); vendors `eval.proto` into `team-frontend-admin/proto`.
 
 ## Write-set (EXCLUSIVE)
+- platform-e2e/schemas/features.schema.json (add persona/login value labeler only)
 - team-frontend-admin/src/**
 - team-frontend-admin/proto/platform/eval/**
 - team-frontend-admin/buf.gen.yaml
