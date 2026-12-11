@@ -2,6 +2,9 @@ package consent
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"sync/atomic"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -24,10 +27,19 @@ type Stats struct {
 type Sweeper struct {
 	pool    *pgxpool.Pool
 	consent Checker
+	key     []byte
 	errors  atomic.Uint64
 }
 
-func New(c Config) *Sweeper { return &Sweeper{pool: c.Pool, consent: c.Consent} }
+func New(c Config) *Sweeper {
+	return &Sweeper{pool: c.Pool, consent: c.Consent, key: []byte(c.UserHMACKey)}
+}
+
+func (s *Sweeper) userHMAC(userID string) string {
+	m := hmac.New(sha256.New, s.key)
+	m.Write([]byte(userID))
+	return hex.EncodeToString(m.Sum(nil))
+}
 
 func (s *Sweeper) Stats() Stats { return Stats{Errors: s.errors.Load()} }
 
@@ -63,10 +75,29 @@ func (s *Sweeper) SweepOnce(ctx context.Context) error {
 		if granted {
 			continue
 		}
-		if _, err := s.pool.Exec(ctx, `DELETE FROM eval_labels WHERE labeler_id = $1 AND source IN `+covertSources, u); err != nil {
+		if err := s.withdraw(ctx, u); err != nil {
 			s.errors.Add(1)
 			return nil
 		}
 	}
 	return nil
+}
+
+func (s *Sweeper) withdraw(ctx context.Context, userID string) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `DELETE FROM eval_labels WHERE labeler_id = $1 AND source IN `+covertSources, userID); err != nil {
+		return err
+	}
+	uh := s.userHMAC(userID)
+	if _, err := tx.Exec(ctx, `DELETE FROM eval_buyer_feedback WHERE user_hmac = $1`, uh); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM eval_behaviour WHERE user_hmac = $1`, uh); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
