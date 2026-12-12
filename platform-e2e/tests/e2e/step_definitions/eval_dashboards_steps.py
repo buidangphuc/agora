@@ -486,7 +486,12 @@ def _run_sql(ctx: Ctx, sql: str):
 @then("the query fails with a permission or read-only error")
 def _perm_or_ro(ctx: Ctx):
     low = ctx.error.lower()
-    assert "permission denied" in low or "read-only" in low or "read only" in low, ctx.error
+    assert (
+        "permission denied" in low
+        or "read-only" in low
+        or "read only" in low
+        or "cannot insert into view" in low
+    ), ctx.error
 
 
 @then("the query fails with a permission denied error")

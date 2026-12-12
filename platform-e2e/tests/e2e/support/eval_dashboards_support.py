@@ -34,22 +34,22 @@ VIEW_TYPES = {
         ("ts", "timestamptz"),
         ("feature", "text"),
         ("scenario", "text"),
-        ("passed", "int"),
-        ("total", "int"),
+        ("passed", "bigint"),
+        ("total", "bigint"),
     ),
     "judge_pass_rate": (
         ("ts", "timestamptz"),
         ("judge", "text"),
         ("criterion", "text"),
-        ("passed", "int"),
-        ("total", "int"),
+        ("passed", "bigint"),
+        ("total", "bigint"),
     ),
     "judge_human_agreement": (
         ("ts", "timestamptz"),
         ("judge", "text"),
         ("fail_precision", "double precision"),
         ("fail_recall", "double precision"),
-        ("n_traces", "int"),
+        ("n_traces", "bigint"),
     ),
     "labeler_reliability": (
         ("ts", "timestamptz"),
@@ -61,9 +61,9 @@ VIEW_TYPES = {
         ("weight", "double precision"),
     ),
     "ab_arm_metrics": (
-        ("day", "timestamptz"),
         ("arm", "text"),
-        ("replies", "int"),
+        ("day", "date"),
+        ("replies", "bigint"),
         ("card_click_rate", "double precision"),
         ("add_to_cart_rate", "double precision"),
         ("error_rate", "double precision"),
@@ -476,7 +476,7 @@ def seed_load_rows(rows: int = LOAD_ROWS) -> None:
         "CREATE OR REPLACE VIEW eval_dash.l1_pass_rate AS SELECT "
         "(now() - (g % 43200) * interval '1 minute')::timestamptz AS ts, "
         "('f' || (g % 5))::text AS feature, 'one_match'::text AS scenario, "
-        "(g % 10)::int AS passed, 10::int AS total "
+        "(g % 10)::bigint AS passed, 10::bigint AS total "
         f"FROM generate_series(1, {rows}) AS g"
     )
 

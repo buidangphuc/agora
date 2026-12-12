@@ -157,7 +157,7 @@ Feature: LLM eval dashboards in Grafana
     Then the query fails with a permission or read-only error
 
   Scenario: A base table cannot be read
-    When the SQL "SELECT * FROM public.labels LIMIT 1" is run on eval-db
+    When the SQL "SELECT * FROM public.eval_labels LIMIT 1" is run on eval-db
     Then the query fails with a permission denied error
 
   Scenario: The datasource cannot reveal the internal id
