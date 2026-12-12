@@ -140,6 +140,24 @@ describe("admin loginAction", () => {
     expect(redirect).toHaveBeenCalledWith("/admin/users");
   });
 
+  it("sends a labeler to /label when the login page supplied the default admin home (Labeling UI: Login sends a labeler to the labelling screen)", async () => {
+    await freshJar();
+    stubAuth(
+      vi.fn().mockResolvedValue({
+        result: {
+          token: jwt({ sub: "lab-1", scopes: ["eval.label"], exp: future() }),
+          refreshToken: "R1",
+        },
+      }),
+    );
+    await loginAction(
+      initial,
+      form({ username: "lab", password: "pw", returnUrl: "/admin/cockpit" }),
+    );
+    expect(redirect).toHaveBeenCalledWith("/label");
+    expect(redirect).not.toHaveBeenCalledWith("/admin/cockpit");
+  });
+
   it("uses __Host- cookie names behind HTTPS", async () => {
     const jar = await freshJar();
     vi.mocked(headers).mockImplementation(
