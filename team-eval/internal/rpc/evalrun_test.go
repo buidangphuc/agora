@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/auth"
 
@@ -259,5 +260,23 @@ func TestRejectedRunLeavesMetricsUnchanged_EO25(t *testing.T) {
 	}
 	if n := count(t, pool, `SELECT count(*) FROM eval_l1_runs`); n != 1 {
 		t.Fatalf("rows = %d, want 1", n)
+	}
+}
+
+func TestOnlyServiceTeamAIRecordsRuns_L1Reject(t *testing.T) {
+	admin, pool, _ := runEnv(t)
+	other := auth.WithPrincipal(context.Background(), auth.Principal{
+		ID: "service-team-order", Type: auth.TypeService, Scopes: []string{"eval.run"},
+	})
+	_, err := admin.RecordEvalRun(other, runReq("r-other", fr("price", 18, 20)))
+	if status.Code(err) != codes.PermissionDenied {
+		t.Fatalf("service-team-order with eval.run: %v, want PermissionDenied", err)
+	}
+	var n int
+	if err := pool.QueryRow(context.Background(), `SELECT count(*) FROM eval_l1_runs`).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	if n != 0 {
+		t.Fatalf("stored %d rows, want 0", n)
 	}
 }
