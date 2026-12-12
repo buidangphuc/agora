@@ -64,6 +64,7 @@ from app.modules.business.ai_assistant.shopping import (
 from app.modules.business.completions.handlers.echo import EchoCompletionHandler
 from app.modules.business.completions.schemas import CompletionRequest
 from app.modules.business.completions.service import CompletionService
+from scripts.run_history import record_eval_run
 
 DEFAULT_CASES = "evals/completions_smoke.jsonl"
 FEATURES = ("price", "stock", "returns", "cod", "general")
@@ -358,6 +359,9 @@ async def _run(args: argparse.Namespace, settings=None) -> int:
         summary["features"] = features
         summary["breached"] = breached
     print(json.dumps(summary, sort_keys=True, ensure_ascii=False))
+    if l1_cases:
+        suite = getattr(args, "suite", None) or Path(args.cases).stem
+        await record_eval_run(suite, features)
     return 0 if rate >= args.min_score and not breached else 1
 
 
