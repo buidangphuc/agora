@@ -90,6 +90,25 @@ func (f *AuthForwarder) CreateHandoffCode(
 	return connect.NewResponse(out), nil
 }
 
+func (f *AuthForwarder) ChangePassword(
+	ctx context.Context,
+	req *connect.Request[identityv1.ChangePasswordRequest],
+) (*connect.Response[identityv1.ChangePasswordResponse], error) {
+	if p, ok := principalFrom(ctx); !ok || p.ptype == "anonymous" || p.id == "" {
+		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required"))
+	}
+	var out *identityv1.ChangePasswordResponse
+	err := f.edge.callWrite(f.edge.outgoingWithSID(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ChangePassword(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
 func (f *AuthForwarder) PeekHandoffCode(
 	ctx context.Context,
 	req *connect.Request[identityv1.PeekHandoffCodeRequest],
