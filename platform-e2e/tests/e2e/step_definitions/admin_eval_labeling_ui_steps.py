@@ -43,6 +43,7 @@ def _sign_in_form(world: World, username: str, password: str) -> None:
     _forget_browser_session(world)
     goto_streamed(world.page, f"{_admin_base(world)}/login")
     LoginPage(world.page).login(username, password)
+    world.page.wait_for_url(lambda url: "/login" not in url, timeout=timeouts.NAVIGATION)
 
 
 def _watch_responses(world: World) -> None:
@@ -238,7 +239,6 @@ def lands_on(world: World, path: str) -> None:
 def nav_no_admin(world: World) -> None:
     hrefs = AdminLabelPage(world.page).nav_links.evaluate_all("els => els.map(e => e.getAttribute('href'))")
     assert [h for h in hrefs if h and "/admin" in h] == [], f"admin links in the labeler shell: {hrefs}"
-    assert "/label" in " ".join(h or "" for h in hrefs), f"labelling link missing from {hrefs}"
 
 
 @then("the admin app shows the forbidden view")

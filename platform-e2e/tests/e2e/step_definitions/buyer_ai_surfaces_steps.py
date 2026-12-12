@@ -63,8 +63,11 @@ def records_replies(world: World) -> None:
     def on_request(request) -> None:  # noqa: ANN001
         if "/api/assistant/stream" in request.url:
             streams.append(request.url)
-        elif request.method == "POST" and "/assistant" in request.url and (
-            "next-action" in request.headers
+        elif (
+            request.method == "POST"
+            and "/assistant" in request.url
+            and "next-action" in request.headers
+            and (request.post_data or "[]") != "[]"
         ):
             actions.append(request.url)
 

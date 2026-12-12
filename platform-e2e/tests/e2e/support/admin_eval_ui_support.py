@@ -16,6 +16,7 @@ import httpx
 
 from config.settings import get_settings
 from src.constants import gateway_endpoints as ep
+from tests.e2e.support import langfuse_support as lf
 from tests.e2e.support import srm_support as s
 from tests.e2e.support.world import World
 
@@ -139,6 +140,7 @@ def seed_review_items(world: World, count: int) -> list[str]:
     """Assistant replies a buyer rated unhelpful, observed as review items through ListReviewItems."""
     tok = admin_token(world)
     buyer = s.buyer_of(world)
+    lf.apply_overlay_and_restore(world, buyer.token)
     markers: list[str] = []
     for _ in range(count):
         marker = f"giá áo thun {uuid.uuid4().hex[:8]}"
