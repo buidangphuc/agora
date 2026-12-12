@@ -157,14 +157,17 @@ def test_language_default_is_vi_L1_GEN_4():
 def test_scenario_outcome_rejects_cards_or_known_title_L1_GEN_5(scenario):
     ev = ScenarioOutcomeEvaluator()
     titles = ["Tai nghe Zeta"]
-    ok = _run(ev, "Xin lỗi, mình chưa tìm thấy.", cards=[], shown=[],
-              known_titles=titles)
+    ok = _run(
+        ev, "Xin lỗi, mình chưa tìm thấy.", cards=[], shown=[], known_titles=titles
+    )
     assert ok.passed is True
-    with_cards = _run(ev, "Xin lỗi, mình chưa tìm thấy.", cards=[],
-                      shown=CARDS, known_titles=titles)
+    with_cards = _run(
+        ev, "Xin lỗi, mình chưa tìm thấy.", cards=[], shown=CARDS, known_titles=titles
+    )
     assert with_cards.passed is False
-    leaked = _run(ev, "Có tai nghe ZETA đó bạn", cards=[], shown=[],
-                  known_titles=titles)
+    leaked = _run(
+        ev, "Có tai nghe ZETA đó bạn", cards=[], shown=[], known_titles=titles
+    )
     assert leaked.passed is False
 
 

@@ -216,7 +216,9 @@ def test_chat_mock_path_unchanged(settings):
     fake = FakeLangfuse()
     gateway = FakeGateway()
     sdk = FakeSdk(FakeDataset(fake))
-    summary = legacy.run_experiment(fake.api(settings), sdk, gateway.client(), "chat-run", sleep=lambda s: None)
+    summary = legacy.run_experiment(
+        fake.api(settings), sdk, gateway.client(), "chat-run", sleep=lambda s: None
+    )
     assert any(p.endswith("/Register") for p in gateway.calls)
     assert any(p.endswith("/StreamChat") for p in gateway.calls)
     assert summary["items"] == len(sdk.dataset.items)

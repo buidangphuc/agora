@@ -5,8 +5,6 @@ import re
 from collections import Counter
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).resolve().parents[2]
 CASES = ROOT / "evals" / "assistant_l1.jsonl"
 THRESHOLDS = ROOT / "evals" / "assistant_l1_thresholds.json"
@@ -19,11 +17,17 @@ EMPTY = ("no_match", "out_of_scope")
 
 def _cases() -> list[dict]:
     assert CASES.is_file(), "L1-GROUP-1: evals/assistant_l1.jsonl is missing"
-    return [json.loads(line) for line in CASES.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return [
+        json.loads(line)
+        for line in CASES.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
 
 
 def test_l1_group_1_every_cell_has_at_least_three_cases():
-    counts = Counter((c["metadata"]["feature"], c["metadata"]["scenario"]) for c in _cases())
+    counts = Counter(
+        (c["metadata"]["feature"], c["metadata"]["scenario"]) for c in _cases()
+    )
     expected = {(f, s) for f in FEATURES for s in SCENARIOS}
     assert set(counts) == expected
     short = {cell: n for cell, n in counts.items() if n < 3}
@@ -37,7 +41,10 @@ def test_l1_group_1_ids_unique_and_metadata_valid():
     for c in cases:
         assert c["metadata"]["feature"] in FEATURES, c["id"]
         assert c["metadata"]["scenario"] in SCENARIOS, c["id"]
-        assert c["metadata"].get("lang", c["input"].get("lang", "vi")) in ("vi", "en"), c["id"]
+        assert c["metadata"].get("lang", c["input"].get("lang", "vi")) in (
+            "vi",
+            "en",
+        ), c["id"]
         assert c["input"]["message"].strip(), c["id"]
 
 
@@ -91,12 +98,14 @@ def test_l1_group_3_known_titles_not_offered_on_cards():
 
 
 def test_l1_group_1_thresholds_file_valid():
-    assert THRESHOLDS.is_file(), "L1-GROUP-1: evals/assistant_l1_thresholds.json is missing"
+    assert THRESHOLDS.is_file(), (
+        "L1-GROUP-1: evals/assistant_l1_thresholds.json is missing"
+    )
     data = json.loads(THRESHOLDS.read_text(encoding="utf-8"))
     assert "default" in data
     assert set(data) <= {"default", *FEATURES}
     for key, rate in data.items():
-        assert isinstance(rate, (int, float)) and not isinstance(rate, bool), key
+        assert isinstance(rate, int | float) and not isinstance(rate, bool), key
         assert 0 <= rate <= 1, key
 
 
