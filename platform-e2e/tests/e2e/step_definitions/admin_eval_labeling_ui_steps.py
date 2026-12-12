@@ -218,11 +218,17 @@ def no_leak(world: World) -> None:
 @then("the batch report counts one finished ordinary task")
 def batch_report(world: World) -> None:
     from tests.e2e.support import admin_eval_ui_support as sup
+    from tests.e2e.support import eval_stack as st
 
+    labeler = sup.user_id_of(_bag(world)["labeler"]["token"])
+    batch_id = st.psql(
+        "SELECT batch_id FROM eval_tasks WHERE answered_at IS NOT NULL "
+        f"AND labeler_id = {st.sql_lit(labeler)} ORDER BY answered_at LIMIT 1"
+    ).stdout.strip() or _bag(world)["batch_id"]
     deadline = time.monotonic() + 30
     done = 0
     while time.monotonic() < deadline:
-        resp = s.post(sup.EVAL_ADMIN + "GetBatchReport", {"batchId": _bag(world)["batch_id"]}, sup.admin_token(world))
+        resp = s.post(sup.EVAL_ADMIN + "GetBatchReport", {"batchId": batch_id}, sup.admin_token(world))
         assert resp.status_code == 200, f"GetBatchReport {resp.status_code}: {resp.text[:300]}"
         done = int(resp.json().get("ordinaryDone", 0))
         if done >= 1:

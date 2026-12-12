@@ -81,10 +81,7 @@ def records_replies(world: World) -> None:
             and "/assistant" in req.url
             and (req.post_data or "[]") != "[]"
         ):
-            try:
-                bodies.append(_utf8(response.body().decode("utf-8", errors="replace")))
-            except Exception:  # noqa: BLE001
-                pass
+            bodies.append(response)
 
     world.page.on("request", on_request)
     world.page.on("response", on_response)
@@ -110,7 +107,7 @@ def one_call_no_stream(world: World) -> None:
 @then("the assistant bubble text equals the reply text of that response")
 def bubble_equals_reply(world: World) -> None:
     x = _x(world)
-    body = "\n".join(x["ai_action_bodies"])
+    body = "\n".join(_action_bodies(world))
     lines = [ln.strip() for ln in x["ai_reply_text"].splitlines() if len(ln.strip()) >= 12]
     assert lines, "the assistant bubble has no text"
     first = lines[0]
@@ -162,7 +159,7 @@ def impressions_provenance(world: World) -> None:
     found = _wait_impressions(world)
     ids = {i.get("impressionId") for i in found}
     assert len(ids) == 1 and all(ids), ids
-    body = "\n".join(_x(world)["ai_action_bodies"])
+    body = "\n".join(_action_bodies(world))
     assert next(iter(ids)) in body, (
         f"impressionId {ids} is not in the {len(_x(world)['ai_action_bodies'])} reply bodies: {body[:300]!r}"
     )
@@ -212,7 +209,7 @@ def _thumbs(world: World, which: str):  # noqa: ANN202
 
 
 def _latest_request_id(world: World) -> str:
-    bodies = _x(world)["ai_action_bodies"]
+    bodies = _action_bodies(world)
     assert bodies, "no assistant reply was recorded"
     found = _HEX32.findall(bodies[-1])
     assert found, "the latest assistant reply carries no request id"
@@ -233,10 +230,7 @@ def _record_feedback(world: World) -> dict:
     def on_response(response) -> None:  # noqa: ANN001
         req = response.request
         if req.method == "POST" and "next-action" in req.headers and "/assistant" in req.url:
-            try:
-                fb["responses"].append((response.status, response.body().decode("utf-8", errors="replace")))
-            except Exception:  # noqa: BLE001
-                fb["responses"].append((response.status, ""))
+            fb["responses"].append(response)
 
     fb["asks_before"] = ask_count
     world.page.on("request", on_request)
@@ -246,7 +240,18 @@ def _record_feedback(world: World) -> dict:
 
 def _feedback_calls(world: World) -> list[tuple[str, tuple[int, str]]]:
     fb = _x(world)["fb_calls"]
-    return list(zip(fb["requests"], fb["responses"], strict=False))
+    return list(zip(fb["requests"], [(r.status, _text_of(r)) for r in fb["responses"]], strict=False))
+
+
+def _text_of(response) -> str:  # noqa: ANN001
+    try:
+        return _utf8(response.body().decode("utf-8", errors="replace"))
+    except Exception as exc:  # noqa: BLE001
+        return f"<body unavailable: {exc}>"
+
+
+def _action_bodies(world: World) -> list[str]:
+    return [_text_of(r) for r in _x(world)["ai_action_bodies"]]
 
 
 def _wait_feedback(world: World, n: int = 1) -> None:
