@@ -40,6 +40,8 @@ def build_ai_assistant_services(
     grounding: ListingGrounding | None = None,
     replier: AssistantReplier | None = None,
     tracker: Any = None,
+    guard: Any = None,
+    arms: Any = None,
 ) -> AIAssistantServices:
     redaction = RedactionPolicy(mode="redacted")
     return AIAssistantServices(
@@ -47,6 +49,8 @@ def build_ai_assistant_services(
             grounding or _UngroundedSearch(),  # type: ignore[arg-type]
             replier or MockAssistantReplier(),
             redaction=redaction,
+            guard=guard,
+            arms=arms,
             tracker=tracker,
         ),
         listing=ListingCopywriter(redaction=redaction),
