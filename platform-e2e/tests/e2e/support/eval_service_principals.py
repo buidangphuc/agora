@@ -137,5 +137,20 @@ def upsert_gold_item(
     assert resp.status_code in (200, 201), f"gold upsert {resp.status_code}: {resp.text[:300]}"
 
 
+def delete_gold_items(dataset: str) -> None:
+    import httpx
+
+    for item in dataset_items(dataset):
+        if (item.get("metadata") or {}).get("source") == "gold":
+            resp = httpx.delete(
+                f"{lf.base_url()}/api/public/dataset-items/{item['id']}", auth=lf.auth(), timeout=30
+            )
+            assert resp.status_code in (
+                200,
+                204,
+                404,
+            ), f"gold delete {resp.status_code}: {resp.text[:300]}"
+
+
 def unique(prefix: str) -> str:
     return f"{prefix}-{uuid.uuid4().hex[:10]}"

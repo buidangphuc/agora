@@ -64,9 +64,10 @@ def dataset_filled(name: str) -> None:
         'a hand-written gold item with expected verdict "{verdict}" exists in dataset "{name}"'
     )
 )
-def gold_item(verdict: str, name: str) -> None:
+def gold_item(request: pytest.FixtureRequest, verdict: str, name: str) -> None:
     m = re.fullmatch(r"assistant-(\w+)-(\w+)", name)
     assert m, name
+    request.addfinalizer(lambda: sp.delete_gold_items(name))
     sp.upsert_gold_item(
         name,
         "e2e-gold-price-one-match-1",
@@ -86,9 +87,9 @@ def run_gen(syn: SynthState) -> None:
 
 @then(parsers.parse("the generator exits with code {code:d}"))
 def gen_exit(syn: SynthState, code: int) -> None:
-    assert syn.gen.returncode == code, (
-        f"generate_cases exit {syn.gen.returncode}: {syn.gen.stderr[-600:]}"
-    )
+    assert (
+        syn.gen.returncode == code
+    ), f"generate_cases exit {syn.gen.returncode}: {syn.gen.stderr[-600:]}"
 
 
 def _cells() -> list[str]:
@@ -130,9 +131,9 @@ def run_experiment(syn: SynthState, dataset: str) -> None:
 
 @then(parsers.parse("the experiment exits with code {code:d}"))
 def exp_exit(syn: SynthState, code: int) -> None:
-    assert syn.exp.returncode == code, (
-        f"experiment exit {syn.exp.returncode}: {syn.exp.stderr[-600:]} {syn.exp.stdout[-400:]}"
-    )
+    assert (
+        syn.exp.returncode == code
+    ), f"experiment exit {syn.exp.returncode}: {syn.exp.stderr[-600:]} {syn.exp.stdout[-400:]}"
     syn.summary = lf.summary_json(syn.exp.stdout)
 
 
@@ -162,6 +163,10 @@ def traces_tagged(syn: SynthState, a: str, b: str, c: str, d: str) -> None:
     want = {a, b, c, d}
     size = len(sp.dataset_items(syn.dataset))
     rows = _run_traces(syn, size)
+    deadline = time.monotonic() + 120
+    while time.monotonic() < deadline and any(want - set(r.get("tags") or []) for r in rows):
+        time.sleep(3)
+        rows = _run_traces(syn, size)
     assert len(rows) == size, f"{len(rows)} assistant traces in the window, dataset size {size}"
     for row in rows:
         missing = want - set(row.get("tags") or [])
