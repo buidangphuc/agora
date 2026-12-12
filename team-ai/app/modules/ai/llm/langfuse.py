@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal
@@ -55,18 +56,24 @@ class LangfuseLLMTracker:
         if self.client is None:
             return
         try:
+            from langfuse import propagate_attributes
+
             tags = self._tags(context)
             metadata = self._metadata(context)
-            with self.client.start_as_current_span(
-                name=context.run_name or "shopping_assistant"
-            ) as span:
-                span.update_trace(
-                    name=context.run_name or "shopping_assistant",
-                    user_id=metadata.get("langfuse_user_id"),
+            name = context.run_name or "shopping_assistant"
+            user_id = metadata.get("langfuse_user_id")
+            with self.client.start_as_current_observation(name=name, as_type="span"):
+                with propagate_attributes(
+                    user_id=str(user_id) if user_id else None,
                     session_id=context.session_id,
                     tags=tags,
-                    metadata=metadata,
-                )
+                    metadata={
+                        key: value if isinstance(value, str) else json.dumps(value)
+                        for key, value in metadata.items()
+                    },
+                    trace_name=name,
+                ):
+                    pass
         except Exception as exc:
             logger.warning("langfuse.export_failed error={}", type(exc).__name__)
 
