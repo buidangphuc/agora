@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -326,4 +327,22 @@ func TestRunningAppServesEveryRPCAndRunsWorkers(t *testing.T) {
 	eventually(t, "UserErased consumer to record the erasure", func() bool {
 		return rowCount(t, pool, `SELECT count(*) FROM eval_erasure_events WHERE event_id = 'erase-1'`) == 1
 	})
+
+	resp, err := http.Get("http://127.0.0.1:" + strconv.Itoa(s.Metrics.Port) + "/metrics")
+	if err != nil {
+		t.Fatalf("scrape /metrics: %v", err)
+	}
+	defer resp.Body.Close()
+	raw, _ := io.ReadAll(resp.Body)
+	for _, series := range []string{
+		`eval_behaviour_rows_dropped_total{reason="no_consent"}`,
+		`eval_snapshot_skipped_total{reason="no_request_id"}`,
+		`eval_langfuse_poll_errors_total`,
+		`eval_consent_sweep_errors_total`,
+		`eval_analytics_pull_errors_total`,
+	} {
+		if !strings.Contains(string(raw), series) {
+			t.Errorf("/metrics lacks %s", series)
+		}
+	}
 }
