@@ -16,3 +16,6 @@ services:
       - EVAL_REAL_LABEL_RETENTION_DAYS=${EVAL_REAL_LABEL_RETENTION_DAYS:-1000}
       - EVAL_PSEUDONYM_KEY=agora-local-eval-pseudonym
       - EVAL_USER_HMAC_KEY=agora-local-langfuse-hmac
+  langfuse-worker:
+    environment:
+      - LANGFUSE_CLICKHOUSE_TRACE_DELETION_CONCURRENCY_DURATION_MS=1000
