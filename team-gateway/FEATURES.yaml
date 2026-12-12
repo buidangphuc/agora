@@ -3374,7 +3374,8 @@ features:
       - "Then the gateway answers HTTP 200 with a task envelope"
     tags: [eval-gateway-routes, authz]
     kind: authz
-    status: planned
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::A labeler gets a task through the gateway"
     notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: A labeler gets a task through the gateway"
   - id: gateway.egr-anonymous-refused-task
     title: "An anonymous caller is refused a task"
@@ -3392,7 +3393,8 @@ features:
       - "Then the gateway answers HTTP 401 unauthenticated"
     tags: [eval-gateway-routes, authz]
     kind: authz
-    status: planned
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::An anonymous caller is refused a task"
     notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: An anonymous caller is refused a task"
   - id: gateway.egr-buyer-refused-labelling
     title: "A buyer without eval.label is refused"
@@ -3410,7 +3412,8 @@ features:
       - "Then the gateway answers HTTP 403 permission_denied to both calls"
     tags: [eval-gateway-routes, authz]
     kind: authz
-    status: planned
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::A buyer without eval.label is refused"
     notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: A buyer without eval.label is refused"
   - id: gateway.egr-labelling-ignores-client-principal
     title: "A client-supplied principal header is ignored (labelling)"
@@ -3446,7 +3449,8 @@ features:
       - "Then the gateway answers HTTP 200 and uses only the verified-token principal"
     tags: [eval-gateway-routes, authz]
     kind: authz
-    status: planned
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::A client cannot claim a service principal on an allowed call"
     notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: A client cannot claim a service principal on an allowed call"
   - id: gateway.egr-label-submission-not-retried
     title: "A label submission is not retried"
@@ -3464,7 +3468,8 @@ features:
       - "Then the gateway answers HTTP 503 service unavailable"
     tags: [eval-gateway-routes, authz]
     kind: authz
-    status: planned
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::A label submission is not retried"
     notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: A label submission is not retried"
   - id: gateway.egr-admin-creates-batch
     title: "The seeded admin creates a batch"
@@ -3482,7 +3487,8 @@ features:
       - "Then the gateway answers HTTP 200 with a batch id readable through GetBatchReport"
     tags: [eval-gateway-routes, authz]
     kind: authz
-    status: planned
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::The seeded admin creates a batch"
     notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: The seeded admin creates a batch"
   - id: gateway.egr-labeler-refused-admin-rpc
     title: "A labeler cannot call an admin procedure"
@@ -3500,7 +3506,8 @@ features:
       - "Then the gateway answers HTTP 403 to all three calls"
     tags: [eval-gateway-routes, authz]
     kind: authz
-    status: planned
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::A labeler cannot call an admin procedure"
     notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: A labeler cannot call an admin procedure"
   - id: gateway.egr-anonymous-refused-admin-rpc
     title: "An anonymous caller is refused an admin procedure"
@@ -3518,7 +3525,8 @@ features:
       - "Then the gateway answers HTTP 401"
     tags: [eval-gateway-routes, authz]
     kind: authz
-    status: planned
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::An anonymous caller is refused an admin procedure"
     notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: An anonymous caller is refused an admin procedure"
   - id: gateway.egr-policy-set-pinned
     title: "The policy set is pinned"
@@ -3553,7 +3561,8 @@ features:
       - "Then each call answers HTTP 501 unimplemented"
     tags: [eval-gateway-routes, authz]
     kind: authz
-    status: planned
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::The admin cannot record an eval run through the gateway"
     notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: The admin cannot record an eval run through the gateway"
   - id: gateway.egr-forged-team-ai-cannot-record-run
     title: "A client claiming service-team-ai cannot record an eval run"
@@ -3589,7 +3598,8 @@ features:
       - "Then the gateway answers HTTP 401"
     tags: [eval-gateway-routes, authz]
     kind: authz
-    status: planned
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::A client claiming service-eval-synth cannot record feedback as that principal"
     notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: A client claiming service-eval-synth cannot record feedback as that principal"
   - id: gateway.egr-buyer-records-thumbs
     title: "A buyer records thumbs through the gateway"
@@ -3607,7 +3617,8 @@ features:
       - "Then the gateway answers HTTP 200"
     tags: [eval-gateway-routes, authz]
     kind: authz
-    status: planned
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::A buyer records thumbs through the gateway"
     notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: A buyer records thumbs through the gateway"
   - id: gateway.egr-anonymous-refused-thumbs
     title: "An anonymous caller is refused thumbs"
@@ -3625,7 +3636,8 @@ features:
       - "Then the gateway answers HTTP 401"
     tags: [eval-gateway-routes, authz]
     kind: authz
-    status: planned
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::An anonymous caller is refused thumbs"
     notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: An anonymous caller is refused thumbs"
   - id: gateway.egr-no-ai-use-refused-thumbs
     title: "A token without ai:use is refused"
@@ -3661,7 +3673,8 @@ features:
       - "Then the gateway answers HTTP 403"
     tags: [eval-gateway-routes, authz]
     kind: authz
-    status: planned
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::A labeler token cannot record buyer feedback"
     notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: A labeler token cannot record buyer feedback"
   - id: gateway.egr-eval-down-unavailable
     title: "team-eval is down"
@@ -3679,7 +3692,8 @@ features:
       - "Then the gateway answers HTTP 503 or 504 and the body has no host, port or dial text"
     tags: [eval-gateway-routes, authz]
     kind: authz
-    status: planned
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::team-eval is down"
     notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: team-eval is down"
   - id: gateway.egr-eval-down-other-routes-ok
     title: "Other routes keep working while team-eval is down"
@@ -3697,7 +3711,8 @@ features:
       - "Then the gateway answers HTTP 200"
     tags: [eval-gateway-routes, authz]
     kind: authz
-    status: planned
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::Other routes keep working while team-eval is down"
     notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: Other routes keep working while team-eval is down"
   - id: gateway.egr-admin-creates-labeler
     title: "An admin creates a labeler through the gateway"
@@ -3715,7 +3730,8 @@ features:
       - "Then the gateway answers HTTP 200 with a user id and a one-time password"
     tags: [eval-gateway-routes, authz]
     kind: authz
-    status: planned
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::An admin creates a labeler through the gateway"
     notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: An admin creates a labeler through the gateway"
   - id: gateway.egr-create-labeler-no-password-log
     title: "The gateway never logs the one-time password"
@@ -3733,7 +3749,8 @@ features:
       - "Then the gateway log contains neither the one-time password nor the request body"
     tags: [eval-gateway-routes, authz]
     kind: authz
-    status: planned
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::The gateway never logs the one-time password"
     notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: The gateway never logs the one-time password"
   - id: gateway.egr-create-labeler-non-admin-refused
     title: "Buyer, seller and labeler tokens are refused"
@@ -3805,7 +3822,8 @@ features:
       - "Then the gateway answers HTTP 503 service unavailable with no host, port or dial text"
     tags: [eval-gateway-routes, authz]
     kind: authz
-    status: planned
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::Identity is down"
     notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: Identity is down"
   - id: gateway.egr-create-labeler-policy-pinned
     title: "The policy entry is pinned"
@@ -3870,5 +3888,6 @@ features:
       - "Then UPSTREAM_EVAL_ADDR is team-eval:50067 and an eval route answers"
     tags: [eval-gateway-routes, authz]
     kind: authz
-    status: planned
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::The eval address is set in the compose file"
     notes: "needs rebuild; capability gateway-service-runtime; scenario(s) in security/eval_gateway_routes.feature: The eval address is set in the compose file"

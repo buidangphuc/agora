@@ -14,7 +14,7 @@
 - [x] 2.1 [e2e] FEATURES.yaml acceptance entries in team-gateway (capability: edge-route-policy, gateway-service-runtime) status `planned`, note `needs rebuild`; verify `make -C platform-e2e features-check`
 - [x] 2.2 [e2e] `security/eval_gateway_routes.feature` covering every scenario of the edge-route-policy and gateway-service-runtime deltas, with a labeler token, the seeded admin, a buyer and an anonymous caller, and a team-eval stop/start step; verify ruff, black, pytest collection (edge-route-policy, gateway-service-runtime)
 - [x] 2.2b [e2e] Add CreateLabeler scenarios to `security/eval_gateway_routes.feature`: seeded admin 200 with `user_id` and `one_time_password`, buyer/seller/labeler 403, anonymous 401, identity stop/start 503; verify ruff, black, pytest collection (edge-route-policy: CreateLabeler scenarios)
-- [ ] 2.3 [e2e] After rebuilding team-gateway (and team-eval built by eval-labeling-service): run the feature in a feature env via `agora_env.py` green and flip FEATURES entries to `automated`
+- [x] 2.3 [e2e] After rebuilding team-gateway (and team-eval built by eval-labeling-service): run the feature in a feature env via `agora_env.py` green and flip FEATURES entries to `automated`
 
 ## 3. Verify
 

@@ -12008,7 +12008,8 @@ features:
       - "When 30 seconds have passed after grafana health answers 200"
       - "Then the LLM eval folder lists exactly the six dashboards l1-pass-rate, judge-pass-rate, judge-human-alignment, labeler-reliability, inline-guard and ab-arms"
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A fresh stack loads every dashboard"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A fresh stack loads every dashboard"
 
   - id: eval-dashboards.a-fresh-stack-logs-no-provisioning-error
@@ -12026,7 +12027,8 @@ features:
       - "When 30 seconds have passed after grafana health answers 200"
       - "Then the grafana log has no error line that mentions provisioning"
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A fresh stack logs no provisioning error"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A fresh stack logs no provisioning error"
 
   - id: eval-dashboards.a-dashboard-cannot-be-saved-from-the-ui
@@ -12044,7 +12046,8 @@ features:
       - "When the admin saves it with overwrite"
       - "Then grafana answers 400 with a message that the dashboard is provisioned"
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A dashboard cannot be saved from the UI"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A dashboard cannot be saved from the UI"
 
   - id: eval-dashboards.provisioning-is-idempotent
@@ -12062,7 +12065,8 @@ features:
       - "When grafana restarts on the same storage"
       - "Then the LLM eval folder holds exactly six dashboards with distinct uids and titles"
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::Provisioning is idempotent"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Provisioning is idempotent"
 
   - id: eval-dashboards.l1-pass-rate-per-feature
@@ -12083,7 +12087,8 @@ features:
       - "And the result holds the value 0.9 for series \"price\""
       - "And the result holds the value 1.0 for series \"price\""
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::L1 pass rate per feature"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::L1 pass rate per feature"
 
   - id: eval-dashboards.the-l1-tooltip-shows-passed-and-total
@@ -12101,7 +12106,8 @@ features:
       - "When the panel \"rate\" of dashboard \"l1-pass-rate\" is queried"
       - "Then the result carries the field passed with value 9 and the field total with value 10"
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::The L1 tooltip shows passed and total"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::The L1 tooltip shows passed and total"
 
   - id: eval-dashboards.judge-pass-rate-per-criterion
@@ -12119,7 +12125,8 @@ features:
       - "When the panel \"rate\" of dashboard \"judge-pass-rate\" is queried"
       - "Then the result holds the value 0.75 for series \"grounding\""
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::Judge pass rate per criterion"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Judge pass rate per criterion"
 
   - id: eval-dashboards.an-empty-window-shows-no-data
@@ -12137,7 +12144,8 @@ features:
       - "When every panel of dashboard \"l1-pass-rate\" is queried"
       - "Then every result is empty"
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::An empty window shows no data"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::An empty window shows no data"
 
   - id: eval-dashboards.precision-and-recall-per-judge
@@ -12157,7 +12165,8 @@ features:
       - "Then the precision result holds the value 0.8 for series \"groundedness\""
       - "And the recall result holds the value 0.6 for series \"groundedness\""
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::Precision and recall per judge"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Precision and recall per judge"
 
   - id: eval-dashboards.compared-trace-count-is-shown
@@ -12175,7 +12184,8 @@ features:
       - "When the panel \"table\" of dashboard \"judge-human-alignment\" is queried"
       - "Then the result holds the value 50 in the column \"n_traces\""
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::Compared trace count is shown"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Compared trace count is shown"
 
   - id: eval-dashboards.a-judge-without-human-labels-is-not-drawn-as-zero
@@ -12196,7 +12206,8 @@ features:
       - "Then the precision result has series \"relevance\" and no series named \"groundedness\""
       - "And the recall result has series \"relevance\" and no series named \"groundedness\""
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A judge without human labels is not drawn as zero"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A judge without human labels is not drawn as zero"
 
   - id: eval-dashboards.reliability-table
@@ -12214,7 +12225,8 @@ features:
       - "When the panel \"table\" of dashboard \"labeler-reliability\" is queried"
       - "Then the result has exactly one row for pseudonym \"lbl-7f3a\" with gold_accuracy 0.95, self_consistency 0.9, kappa 0.71 and weight 1"
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::Reliability table"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Reliability table"
 
   - id: eval-dashboards.outcome-rates
@@ -12232,7 +12244,8 @@ features:
       - "When the panel \"fail\" of dashboard \"inline-guard\" is queried"
       - "Then the result holds the value 0.06 for series \"price\""
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::Outcome rates"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Outcome rates"
 
   - id: eval-dashboards.a-flag-feature-appears-in-the-outcome-panels
@@ -12250,7 +12263,8 @@ features:
       - "When the panel \"fail\" of dashboard \"inline-guard\" is queried"
       - "Then the result holds the value 0.1 for series \"general\""
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A flag feature appears in the outcome panels"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A flag feature appears in the outcome panels"
 
   - id: eval-dashboards.a-flag-feature-has-no-safe-answer-series
@@ -12268,7 +12282,8 @@ features:
       - "When the panel \"safe_answer\" of dashboard \"inline-guard\" is queried"
       - "Then the result has no series named \"general\""
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A flag feature has no safe_answer series"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A flag feature has no safe_answer series"
 
   - id: eval-dashboards.no-guarded-replies-in-the-window
@@ -12305,7 +12320,8 @@ features:
       - "When every business and guardrail panel of dashboard \"ab-arms\" is queried"
       - "Then every result shows exactly the series \"control\" and \"candidate\""
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::Two arms side by side"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Two arms side by side"
 
   - id: eval-dashboards.an-arm-missing-from-the-data-is-not-invented
@@ -12324,7 +12340,8 @@ features:
       - "Then no result has a series named \"candidate\""
       - "And every result has the series \"control\""
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::An arm missing from the data is not invented"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::An arm missing from the data is not invented"
 
   - id: eval-dashboards.the-breach-column-is-computed-in-sql
@@ -12343,7 +12360,8 @@ features:
       - "Then the result holds breach 1 for arm \"candidate\""
       - "And the result holds breach 0 for arm \"control\""
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::The breach column is computed in SQL"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::The breach column is computed in SQL"
 
   - id: eval-dashboards.a-business-gain-stays-visible-beside-a-breach
@@ -12363,7 +12381,8 @@ features:
       - "Then the result holds the value 0.3 for series \"candidate\""
       - "And the result holds the value 0.2 for series \"control\""
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A business gain stays visible beside a breach"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A business gain stays visible beside a breach"
 
   - id: eval-dashboards.a-small-latency-gap-is-not-a-breach
@@ -12381,7 +12400,8 @@ features:
       - "When the panel \"P95 latency\" of dashboard \"ab-arms\" is queried"
       - "Then the result holds breach 0 for arm \"candidate\""
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A small latency gap is not a breach"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A small latency gap is not a breach"
 
   - id: eval-dashboards.an-arm-with-0-replies
@@ -12399,7 +12419,8 @@ features:
       - "When the panel \"Card click rate\" of dashboard \"ab-arms\" is queried"
       - "Then the result has the series \"control\" and no series named \"candidate\""
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::An arm with 0 replies"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::An arm with 0 replies"
 
   - id: eval-dashboards.the-datasource-passes-its-health-check
@@ -12416,7 +12437,8 @@ features:
       - "When the eval-db datasource health is requested"
       - "Then grafana answers 200 with status OK"
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::The datasource passes its health check"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::The datasource passes its health check"
 
   - id: eval-dashboards.a-write-through-the-datasource-is-rejected
@@ -12433,7 +12455,8 @@ features:
       - "When the SQL \"INSERT INTO eval_dash.l1_pass_rate DEFAULT VALUES\" is run on eval-db"
       - "Then the query fails with a permission or read-only error"
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A write through the datasource is rejected"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A write through the datasource is rejected"
 
   - id: eval-dashboards.a-base-table-cannot-be-read
@@ -12450,7 +12473,8 @@ features:
       - "When the SQL \"SELECT * FROM public.labels LIMIT 1\" is run on eval-db"
       - "Then the query fails with a permission denied error"
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A base table cannot be read"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A base table cannot be read"
 
   - id: eval-dashboards.the-datasource-cannot-reveal-the-internal-id
@@ -12467,7 +12491,8 @@ features:
       - "When the SQL \"SELECT labeler_id FROM eval_dash.labeler_reliability\" is run on eval-db"
       - "Then the query fails with a column does not exist error"
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::The datasource cannot reveal the internal id"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::The datasource cannot reveal the internal id"
 
   - id: eval-dashboards.the-password-reaches-the-datasource
@@ -12485,7 +12510,8 @@ features:
       - "When the eval-db datasource health is requested"
       - "Then grafana answers 200 with status OK"
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::The password reaches the datasource"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::The password reaches the datasource"
 
   - id: eval-dashboards.a-wrong-password-fails-only-the-datasource
@@ -12502,7 +12528,8 @@ features:
       - "Given grafana is recreated with GRAFANA_EVAL_DB_PASSWORD \"wrong\""
       - "Then grafana health answers 200"
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A wrong password fails only the datasource"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A wrong password fails only the datasource"
 
   - id: eval-dashboards.a-wrong-password-is-reported-by-the-datasource-health-check
@@ -12520,7 +12547,8 @@ features:
       - "When the eval-db datasource health is requested"
       - "Then grafana reports an authentication error for the datasource"
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A wrong password is reported by the datasource health check"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A wrong password is reported by the datasource health check"
 
   - id: eval-dashboards.a-missing-eval-db-affects-only-its-panels
@@ -12538,7 +12566,8 @@ features:
       - "When grafana is recreated with the default environment"
       - "Then grafana health answers 200"
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A missing eval_db affects only its panels"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A missing eval_db affects only its panels"
 
   - id: eval-dashboards.prometheus-dashboards-load-without-eval-db
@@ -12557,7 +12586,8 @@ features:
       - "And the dashboard \"inline-guard\" is requested as admin"
       - "Then grafana answers 200"
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::Prometheus dashboards load without eval_db"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Prometheus dashboards load without eval_db"
 
   - id: eval-dashboards.an-anonymous-request-is-refused
@@ -12574,7 +12604,8 @@ features:
       - "When GET /api/search is called without credentials"
       - "Then grafana answers 401"
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::An anonymous request is refused"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::An anonymous request is refused"
 
   - id: eval-dashboards.sign-up-is-disabled
@@ -12592,7 +12623,8 @@ features:
       - "Then grafana answers 401 or 403"
       - "And no grafana user exists for that email"
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::Sign-up is disabled"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Sign-up is disabled"
 
   - id: eval-dashboards.an-unauthenticated-query-is-refused
@@ -12609,7 +12641,8 @@ features:
       - "When POST /api/ds/query on eval-db for eval_dash.labeler_reliability is called without credentials"
       - "Then grafana answers 401"
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::An unauthenticated query is refused"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::An unauthenticated query is refused"
 
   - id: eval-dashboards.guard-p95-over-budget-turns-red
@@ -12646,7 +12679,8 @@ features:
       - "When an admin opens the dashboard \"inline-guard\" in the browser"
       - "Then the guard budget panel lists the series \"price\" and no series named \"general\""
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A flag feature is not compared with the budget"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A flag feature is not compared with the budget"
 
   - id: eval-dashboards.a-labeller-below-threshold-is-highlighted
@@ -12702,7 +12736,8 @@ features:
       - "When an admin opens the dashboard \"judge-human-alignment\" in the browser"
       - "Then the table row for \"groundedness\" is marked \"low sample\""
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A judge with too few traces is marked"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A judge with too few traces is marked"
 
   - id: eval-dashboards.arm-colours-are-shared
@@ -12738,5 +12773,6 @@ features:
       - "When each dashboard panel query is timed"
       - "Then the panel query times are printed"
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::Panel query time is recorded on the large fixture"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Panel query time is recorded on the large fixture"

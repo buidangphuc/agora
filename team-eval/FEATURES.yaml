@@ -76,7 +76,8 @@ features:
   tags:
   - eval
   - eval-batches
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_batches.feature::EB-02 Same request twice draws different samples (Two identical batches differ)"
   notes: 'covered_by to be set after green: eval/labeling_batches.feature::EB-02 Same request twice draws different
     samples (Two identical batches differ)'
 - id: eval.eb-03-a-stratum-smaller-than-its-quota-is-reported-short
@@ -95,7 +96,8 @@ features:
   tags:
   - eval
   - eval-batches
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_batches.feature::EB-03 A stratum smaller than its quota is reported short (A short stratum is drawn in full)"
   notes: 'covered_by to be set after green: eval/labeling_batches.feature::EB-03 A stratum smaller than its quota
     is reported short (A short stratum is drawn in full)'
 - id: eval.eb-04-invalid-batch-parameters-are-rejected
@@ -115,7 +117,8 @@ features:
   tags:
   - eval
   - eval-batches
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_batches.feature::EB-04 Invalid batch parameters are rejected (Invalid batch parameters are rejected)"
   notes: 'covered_by to be set after green: eval/labeling_batches.feature::EB-04 Invalid batch parameters are rejected
     (Invalid batch parameters are rejected)'
 - id: eval.eb-17-boundary-batch-parameters-are-accepted
@@ -134,7 +137,8 @@ features:
   tags:
   - eval
   - eval-batches
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_batches.feature::EB-17 Boundary batch parameters are accepted (Boundary batch parameters are accepted)"
   notes: 'covered_by to be set after green: eval/labeling_batches.feature::EB-17 Boundary batch parameters are accepted
     (Boundary batch parameters are accepted)'
 - id: eval.eb-05-only-an-admin-can-create-a-batch-or-set-control-ratios
@@ -154,7 +158,8 @@ features:
   tags:
   - eval
   - eval-batches
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_batches.feature::EB-05 Only an admin can create a batch or set control ratios (Only an admin creates batches and sets ratios)"
   notes: 'covered_by to be set after green: eval/labeling_batches.feature::EB-05 Only an admin can create a batch
     or set control ratios (Only an admin creates batches and sets ratios)'
 - id: eval.eb-06-langfuse-unavailable-fails-the-build
@@ -173,7 +178,8 @@ features:
   tags:
   - eval
   - eval-batches
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_batches.feature::EB-06 Langfuse unavailable fails the build (Langfuse outage fails batch creation)"
   notes: 'covered_by to be set after green: eval/labeling_batches.feature::EB-06 Langfuse unavailable fails the
     build (Langfuse outage fails batch creation)'
 - id: eval.eb-23-a-trace-not-yet-snapshotted-is-not-eligible
@@ -229,7 +235,8 @@ features:
   tags:
   - eval
   - eval-batches
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_batches.feature::EB-21 GetBatchReport needs eval.admin and a known batch (Batch report authz and unknown batch)"
   notes: 'covered_by to be set after green: eval/labeling_batches.feature::EB-21 GetBatchReport needs eval.admin
     and a known batch (Batch report authz and unknown batch)'
 - id: eval.eb-07-two-labellers-see-different-orders
@@ -248,7 +255,8 @@ features:
   tags:
   - eval
   - eval-batches
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_batches.feature::EB-07 Two labellers see different orders (Queues are shuffled per labeller)"
   notes: 'covered_by to be set after green: eval/labeling_batches.feature::EB-07 Two labellers see different orders
     (Queues are shuffled per labeller)'
 - id: eval.eb-08-nexttask-returns-the-same-task-until-it-is-answered
@@ -267,7 +275,8 @@ features:
   tags:
   - eval
   - eval-batches
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_batches.feature::EB-08 NextTask returns the same task until it is answered (NextTask is stable until answered)"
   notes: 'covered_by to be set after green: eval/labeling_batches.feature::EB-08 NextTask returns the same task
     until it is answered (NextTask is stable until answered)'
 - id: eval.eb-09-an-exhausted-queue-returns-no-task
@@ -286,7 +295,8 @@ features:
   tags:
   - eval
   - eval-batches
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_batches.feature::EB-09 An exhausted queue returns no task (Exhausted queue returns no task)"
   notes: 'covered_by to be set after green: eval/labeling_batches.feature::EB-09 An exhausted queue returns no task
     (Exhausted queue returns no task)'
 - id: eval.eb-18-remaining-counts-down
@@ -305,7 +315,8 @@ features:
   tags:
   - eval
   - eval-batches
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_batches.feature::EB-18 Remaining counts down (Remaining counts down)"
   notes: 'covered_by to be set after green: eval/labeling_batches.feature::EB-18 Remaining counts down (Remaining
     counts down)'
 - id: eval.eb-10-nexttask-without-scope-is-denied
@@ -324,7 +335,8 @@ features:
   tags:
   - eval
   - eval-batches
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_batches.feature::EB-10 NextTask without scope is denied (NextTask requires eval.label)"
   notes: 'covered_by to be set after green: eval/labeling_batches.feature::EB-10 NextTask without scope is denied
     (NextTask requires eval.label)'
 - id: eval.eb-25-the-oldest-batch-drains-first
@@ -346,7 +358,8 @@ features:
   tags:
   - eval
   - eval-batches
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_batches.feature::EB-25 The oldest batch drains first (Oldest batch drains first)"
   notes: 'covered_by to be set after green: eval/labeling_batches.feature::EB-25 The oldest batch drains first (Oldest
     batch drains first)'
 - id: eval.eb-26-an-empty-user-id-is-not-found
@@ -402,7 +415,8 @@ features:
   tags:
   - eval
   - eval-batches
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_submit.feature::EB-12 Submit counts the label (Submit counts the label)"
   notes: 'covered_by to be set after green: eval/labeling_submit.feature::EB-12 Submit counts the label (Submit
     counts the label)'
 - id: eval.eb-20-the-stored-label-holds-the-submitted-fields
@@ -441,7 +455,8 @@ features:
   tags:
   - eval
   - eval-batches
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_submit.feature::EB-13 Unspecified verdict or oversize text is rejected (Invalid submissions are rejected)"
   notes: 'covered_by to be set after green: eval/labeling_submit.feature::EB-13 Unspecified verdict or oversize
     text is rejected (Invalid submissions are rejected)'
 - id: eval.eb-14-boundary-text-sizes-are-accepted-in-code-points
@@ -461,7 +476,8 @@ features:
   tags:
   - eval
   - eval-batches
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_submit.feature::EB-14 Boundary text sizes are accepted in code points (Boundary text sizes are accepted)"
   notes: 'covered_by to be set after green: eval/labeling_submit.feature::EB-14 Boundary text sizes are accepted
     in code points (Boundary text sizes are accepted)'
 - id: eval.eb-15-a-second-submit-for-the-same-task-is-rejected
@@ -480,7 +496,8 @@ features:
   tags:
   - eval
   - eval-batches
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_submit.feature::EB-15 A second submit for the same task is rejected (Second submit is rejected)"
   notes: 'covered_by to be set after green: eval/labeling_submit.feature::EB-15 A second submit for the same task
     is rejected (Second submit is rejected)'
 - id: eval.eb-16-another-labeller-s-task-is-not-found
@@ -499,7 +516,8 @@ features:
   tags:
   - eval
   - eval-batches
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_submit.feature::EB-16 Another labeller's task is not found (Another labeller's task is not found)"
   notes: 'covered_by to be set after green: eval/labeling_submit.feature::EB-16 Another labeller''s task is not
     found (Another labeller''s task is not found)'
 - id: eval.eb-19-submitlabel-needs-eval-label
@@ -518,7 +536,8 @@ features:
   tags:
   - eval
   - eval-batches
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_submit.feature::EB-19 SubmitLabel needs eval.label (SubmitLabel requires eval.label)"
   notes: 'covered_by to be set after green: eval/labeling_submit.feature::EB-19 SubmitLabel needs eval.label (SubmitLabel
     requires eval.label)'
 - id: eval.eb-22-submitlabel-latency
@@ -558,7 +577,8 @@ features:
   tags:
   - eval
   - eval-blinding
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_blinding.feature::EL-01 The response carries only the blind fields (The task view is blind)"
   notes: 'covered_by to be set after green: eval/labeling_blinding.feature::EL-01 The response carries only the
     blind fields (The task view is blind)'
 - id: eval.el-02-controls-look-like-ordinary-tasks
@@ -577,7 +597,8 @@ features:
   tags:
   - eval
   - eval-blinding
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_blinding.feature::EL-02 Controls look like ordinary tasks (Controls look like ordinary tasks)"
   notes: 'covered_by to be set after green: eval/labeling_blinding.feature::EL-02 Controls look like ordinary tasks
     (Controls look like ordinary tasks)'
 - id: eval.el-09-an-unauthenticated-call-is-denied
@@ -596,7 +617,8 @@ features:
   tags:
   - eval
   - eval-blinding
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_blinding.feature::EL-09 An unauthenticated call is denied (Unauthenticated call is denied)"
   notes: 'covered_by to be set after green: eval/labeling_blinding.feature::EL-09 An unauthenticated call is denied
     (Unauthenticated call is denied)'
 - id: eval.el-03-error-responses-leak-no-source
@@ -615,7 +637,8 @@ features:
   tags:
   - eval
   - eval-blinding
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_blinding.feature::EL-03 Error responses leak no source (Errors leak nothing)"
   notes: 'covered_by to be set after green: eval/labeling_blinding.feature::EL-03 Error responses leak no source
     (Errors leak nothing)'
 - id: eval.el-04-a-labeler-queue-never-holds-a-real-trace
@@ -635,7 +658,8 @@ features:
   tags:
   - eval
   - eval-blinding
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_blinding.feature::EL-04 A labeler queue never holds a real trace (A labeler never gets a real trace)"
   notes: 'covered_by to be set after green: eval/labeling_blinding.feature::EL-04 A labeler queue never holds a
     real trace (A labeler never gets a real trace)'
 - id: eval.el-05-a-real-task-id-is-not-found-for-a-labeler
@@ -654,7 +678,8 @@ features:
   tags:
   - eval
   - eval-blinding
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_blinding.feature::EL-05 A real task id is not found for a labeler (A real task id is not found)"
   notes: 'covered_by to be set after green: eval/labeling_blinding.feature::EL-05 A real task id is not found for
     a labeler (A real task id is not found)'
 - id: eval.el-06-a-real-only-batch-is-empty-for-a-labeler
@@ -673,7 +698,8 @@ features:
   tags:
   - eval
   - eval-blinding
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_blinding.feature::EL-06 A real-only batch is empty for a labeler (Real-only batch is empty for labelers)"
   notes: 'covered_by to be set after green: eval/labeling_blinding.feature::EL-06 A real-only batch is empty for
     a labeler (Real-only batch is empty for labelers)'
 - id: eval.el-07-admins-receive-real-and-synthetic-items
@@ -692,7 +718,8 @@ features:
   tags:
   - eval
   - eval-blinding
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_blinding.feature::EL-07 Admins receive real and synthetic items (Admins get real and synthetic)"
   notes: 'covered_by to be set after green: eval/labeling_blinding.feature::EL-07 Admins receive real and synthetic
     items (Admins get real and synthetic)'
 - id: eval.el-10-an-audience-both-batch-is-synthetic-only-for-a-labeler
@@ -713,7 +740,8 @@ features:
   tags:
   - eval
   - eval-blinding
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_blinding.feature::EL-10 An audience-both batch is synthetic-only for a labeler (Both-audience batch is synthetic-only for labelers)"
   notes: 'covered_by to be set after green: eval/labeling_blinding.feature::EL-10 An audience-both batch is synthetic-only
     for a labeler (Both-audience batch is synthetic-only for labelers)'
 - id: eval.el-08-a-trace-is-synthetic-only-when-tagged-by-team-ai
@@ -752,7 +780,8 @@ features:
   tags:
   - eval
   - eval-controls
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_controls.feature::EC-01 Ratios are honoured (Control ratios are honoured)"
   notes: 'covered_by to be set after green: eval/labeling_controls.feature::EC-01 Ratios are honoured (Control ratios
     are honoured)'
 - id: eval.ec-24-control-counts-are-rounded-half-up
@@ -844,7 +873,8 @@ features:
   tags:
   - eval
   - eval-controls
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_controls.feature::EC-04 A missing gold pool shrinks controls and is reported (Gold shortage is reported)"
   notes: 'covered_by to be set after green: eval/labeling_controls.feature::EC-04 A missing gold pool shrinks controls
     and is reported (Gold shortage is reported)'
 - id: eval.ec-17-a-real-trace-is-never-a-gold-item
@@ -900,7 +930,8 @@ features:
   tags:
   - eval
   - eval-controls
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_controls.feature::EC-05 A double item reaches two different labellers (Double items reach two labellers)"
   notes: 'covered_by to be set after green: eval/labeling_controls.feature::EC-05 A double item reaches two different
     labellers (Double items reach two labellers)'
 - id: eval.ec-25-a-real-only-batch-has-no-doubles
@@ -993,7 +1024,8 @@ features:
   tags:
   - eval
   - eval-controls
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_controls.feature::EC-19 A single labeller reports the double shortfall (Single labeller double shortfall is reported)"
   notes: 'covered_by to be set after green: eval/labeling_controls.feature::EC-19 A single labeller reports the
     double shortfall (Single labeller double shortfall is reported)'
 - id: eval.ec-07-gold-accuracy-is-computed
@@ -1012,7 +1044,8 @@ features:
   tags:
   - eval
   - eval-controls
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_reliability.feature::EC-07 Gold accuracy is computed (Gold accuracy is computed)"
   notes: 'covered_by to be set after green: eval/labeling_reliability.feature::EC-07 Gold accuracy is computed (Gold
     accuracy is computed)'
 - id: eval.ec-08-self-consistency-is-computed
@@ -1031,7 +1064,8 @@ features:
   tags:
   - eval
   - eval-controls
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_reliability.feature::EC-08 Self-consistency is computed (Self-consistency is computed)"
   notes: 'covered_by to be set after green: eval/labeling_reliability.feature::EC-08 Self-consistency is computed
     (Self-consistency is computed)'
 - id: eval.ec-09-cohen-s-kappa-matches-the-formula
@@ -1087,7 +1121,8 @@ features:
   tags:
   - eval
   - eval-controls
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_reliability.feature::EC-11 A labeler cannot read reliability (Labeler cannot read stats)"
   notes: 'covered_by to be set after green: eval/labeling_reliability.feature::EC-11 A labeler cannot read reliability
     (Labeler cannot read stats)'
 - id: eval.ec-23-stats-page-and-expose-only-the-pinned-fields
@@ -1108,7 +1143,8 @@ features:
   tags:
   - eval
   - eval-controls
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_reliability.feature::EC-23 Stats page and expose only the pinned fields (Stats page and hide identity)"
   notes: 'covered_by to be set after green: eval/labeling_reliability.feature::EC-23 Stats page and expose only
     the pinned fields (Stats page and hide identity)'
 - id: eval.ec-12-a-weak-labeller-keeps-receiving-tasks
@@ -1127,7 +1163,8 @@ features:
   tags:
   - eval
   - eval-controls
-  status: planned
+  status: automated
+  covered_by: "eval/labeling_reliability.feature::EC-12 A weak labeller keeps receiving tasks (A weak labeller keeps labelling)"
   notes: 'covered_by to be set after green: eval/labeling_reliability.feature::EC-12 A weak labeller keeps receiving
     tasks (A weak labeller keeps labelling)'
 - id: eval.ec-13-weight-0-labels-do-not-count-in-aggregates
@@ -1219,7 +1256,8 @@ features:
   tags:
   - eval
   - eval-covert
-  status: planned
+  status: automated
+  covered_by: "eval/review_items.feature::ER-01 A guard_fail trace becomes a review item (Guard-failed trace becomes a review item)"
   notes: 'covered_by to be set after green: eval/review_items.feature::ER-01 A guard_fail trace becomes a review
     item (Guard-failed trace becomes a review item)'
 - id: eval.er-02-polling-twice-does-not-duplicate
@@ -1258,7 +1296,8 @@ features:
   tags:
   - eval
   - eval-covert
-  status: planned
+  status: automated
+  covered_by: "eval/review_items.feature::ER-03 Approve and reject map to pass and fail (Approve and reject map to pass and fail)"
   notes: 'covered_by to be set after green: eval/review_items.feature::ER-03 Approve and reject map to pass and
     fail (Approve and reject map to pass and fail)'
 - id: eval.er-23-a-review-item-exposes-no-guard-information
@@ -1280,7 +1319,8 @@ features:
   tags:
   - eval
   - eval-covert
-  status: planned
+  status: automated
+  covered_by: "eval/review_items.feature::ER-23 A review item exposes no guard information (Review items expose no guard information)"
   notes: 'covered_by to be set after green: eval/review_items.feature::ER-23 A review item exposes no guard information
     (Review items expose no guard information)'
 - id: eval.er-24-a-fail-resolution-needs-a-bounded-reason
@@ -1300,7 +1340,8 @@ features:
   tags:
   - eval
   - eval-covert
-  status: planned
+  status: automated
+  covered_by: "eval/review_items.feature::ER-24 A FAIL resolution needs a bounded reason (FAIL resolution needs a bounded reason)"
   notes: 'covered_by to be set after green: eval/review_items.feature::ER-24 A FAIL resolution needs a bounded reason
     (FAIL resolution needs a bounded reason)'
 - id: eval.er-25-review-listing-pages
@@ -1322,7 +1363,8 @@ features:
   tags:
   - eval
   - eval-covert
-  status: planned
+  status: automated
+  covered_by: "eval/review_items.feature::ER-25 Review listing pages (Review listing pages)"
   notes: 'covered_by to be set after green: eval/review_items.feature::ER-25 Review listing pages (Review listing
     pages)'
 - id: eval.er-04-a-resolved-item-cannot-be-resolved-again
@@ -1342,7 +1384,8 @@ features:
   tags:
   - eval
   - eval-covert
-  status: planned
+  status: automated
+  covered_by: "eval/review_items.feature::ER-04 A resolved item cannot be resolved again (Resolved item cannot be resolved again)"
   notes: 'covered_by to be set after green: eval/review_items.feature::ER-04 A resolved item cannot be resolved
     again (Resolved item cannot be resolved again)'
 - id: eval.er-05-unknown-item-is-not-found
@@ -1362,7 +1405,8 @@ features:
   tags:
   - eval
   - eval-covert
-  status: planned
+  status: automated
+  covered_by: "eval/review_items.feature::ER-05 Unknown item is not found (Unknown item is not found)"
   notes: 'covered_by to be set after green: eval/review_items.feature::ER-05 Unknown item is not found (Unknown
     item is not found)'
 - id: eval.er-06-review-items-need-eval-admin
@@ -1382,7 +1426,8 @@ features:
   tags:
   - eval
   - eval-covert
-  status: planned
+  status: automated
+  covered_by: "eval/review_items.feature::ER-06 Review items need eval.admin (Review items need eval.admin)"
   notes: 'covered_by to be set after green: eval/review_items.feature::ER-06 Review items need eval.admin (Review
     items need eval.admin)'
 - id: eval.er-07-the-sample-rate-is-honoured
@@ -1440,7 +1485,8 @@ features:
   tags:
   - eval
   - eval-covert
-  status: planned
+  status: automated
+  covered_by: "eval/buyer_feedback.feature::ER-09 A consenting buyer's thumb is stored (Consenting buyer thumb is stored)"
   notes: 'covered_by to be set after green: eval/buyer_feedback.feature::ER-09 A consenting buyer''s thumb is stored
     (Consenting buyer thumb is stored)'
 - id: eval.er-10-without-consent-nothing-is-stored
@@ -1460,7 +1506,8 @@ features:
   tags:
   - eval
   - eval-covert
-  status: planned
+  status: automated
+  covered_by: "eval/buyer_feedback.feature::ER-10 Without consent nothing is stored (No consent no label)"
   notes: 'covered_by to be set after green: eval/buyer_feedback.feature::ER-10 Without consent nothing is stored
     (No consent no label)'
 - id: eval.er-11-identity-unavailable-fails-closed
@@ -1480,7 +1527,8 @@ features:
   tags:
   - eval
   - eval-covert
-  status: planned
+  status: automated
+  covered_by: "eval/buyer_feedback.feature::ER-11 Identity unavailable fails closed (Consent outage fails closed)"
   notes: 'covered_by to be set after green: eval/buyer_feedback.feature::ER-11 Identity unavailable fails closed
     (Consent outage fails closed)'
 - id: eval.er-12-a-buyer-cannot-rate-another-buyer-s-reply
@@ -1500,7 +1548,8 @@ features:
   tags:
   - eval
   - eval-covert
-  status: planned
+  status: automated
+  covered_by: "eval/buyer_feedback.feature::ER-12 A buyer cannot rate another buyer's reply (Cannot rate another buyer's reply)"
   notes: 'covered_by to be set after green: eval/buyer_feedback.feature::ER-12 A buyer cannot rate another buyer''s
     reply (Cannot rate another buyer''s reply)'
 - id: eval.er-34-a-reply-not-yet-snapshotted-is-not-found
@@ -1521,7 +1570,8 @@ features:
   tags:
   - eval
   - eval-covert
-  status: planned
+  status: automated
+  covered_by: "eval/buyer_feedback.feature::ER-34 A reply not yet snapshotted is not found (Unsnapshotted reply is not found yet)"
   notes: 'covered_by to be set after green: eval/buyer_feedback.feature::ER-34 A reply not yet snapshotted is not
     found (Unsnapshotted reply is not found yet)'
 - id: eval.er-35-ownership-is-checked-before-consent
@@ -1580,7 +1630,8 @@ features:
   tags:
   - eval
   - eval-covert
-  status: planned
+  status: automated
+  covered_by: "eval/buyer_feedback.feature::ER-13 A repeat thumb replaces the earlier one (Repeat thumb replaces the earlier one)"
   notes: 'covered_by to be set after green: eval/buyer_feedback.feature::ER-13 A repeat thumb replaces the earlier
     one (Repeat thumb replaces the earlier one)'
 - id: eval.er-14-unauthenticated-or-unscoped-calls-are-denied
@@ -1600,7 +1651,8 @@ features:
   tags:
   - eval
   - eval-covert
-  status: planned
+  status: automated
+  covered_by: "eval/buyer_feedback.feature::ER-14 Unauthenticated or unscoped calls are denied (Thumb needs ai:use)"
   notes: 'covered_by to be set after green: eval/buyer_feedback.feature::ER-14 Unauthenticated or unscoped calls
     are denied (Thumb needs ai:use)'
 - id: eval.er-15-request-id-length-is-bounded
@@ -1620,7 +1672,8 @@ features:
   tags:
   - eval
   - eval-covert
-  status: planned
+  status: automated
+  covered_by: "eval/buyer_feedback.feature::ER-15 Request id length is bounded (Request id length is bounded)"
   notes: 'covered_by to be set after green: eval/buyer_feedback.feature::ER-15 Request id length is bounded (Request
     id length is bounded)'
 - id: eval.er-27-a-withdrawn-consent-deletes-the-user-s-covert-labels
@@ -1641,7 +1694,8 @@ features:
   tags:
   - eval
   - eval-covert
-  status: planned
+  status: automated
+  covered_by: "eval/consent_sweep.feature::ER-27 A withdrawn consent deletes the user's covert labels (Withdrawn consent deletes covert labels)"
   notes: 'covered_by to be set after green: eval/consent_sweep.feature::ER-27 A withdrawn consent deletes the user''s
     covert labels (Withdrawn consent deletes covert labels)'
 - id: eval.er-28-moderator-labels-survive-the-sweep
@@ -1700,7 +1754,8 @@ features:
   tags:
   - eval
   - eval-covert
-  status: planned
+  status: automated
+  covered_by: "eval/behaviour_labels.feature::ER-16 Behaviour yields weak labels (Behaviour yields weak labels)"
   notes: 'covered_by to be set after green: eval/behaviour_labels.feature::ER-16 Behaviour yields weak labels (Behaviour
     yields weak labels)'
 - id: eval.er-31-the-repeat-window-is-30-minutes
@@ -1781,7 +1836,8 @@ features:
   tags:
   - eval
   - eval-covert
-  status: planned
+  status: automated
+  covered_by: "eval/behaviour_labels.feature::ER-17 Rows without consent are dropped (Unconsented rows are dropped)"
   notes: 'covered_by to be set after green: eval/behaviour_labels.feature::ER-17 Rows without consent are dropped
     (Unconsented rows are dropped)'
 - id: eval.er-18-a-pull-run-twice-stores-the-same-rows
@@ -1822,7 +1878,8 @@ features:
   tags:
   - eval
   - eval-covert
-  status: planned
+  status: automated
+  covered_by: "eval/behaviour_labels.feature::ER-19 Arm aggregates are computed (Arm aggregates are computed)"
   notes: 'covered_by to be set after green: eval/behaviour_labels.feature::ER-19 Arm aggregates are computed (Arm
     aggregates are computed)'
 - id: eval.er-30-aggregates-ignore-unconsented-events
@@ -1959,7 +2016,8 @@ features:
   tags:
   - eval
   - eval-judge-agreement
-  status: planned
+  status: automated
+  covered_by: "eval/judge_agreement.feature::EJ-01 Precision and recall are computed (Precision and recall of fail)"
   notes: 'covered_by to be set after green: eval/judge_agreement.feature::EJ-01 Precision and recall are computed
     (Precision and recall of fail)'
 - id: eval.ej-02-weight-0-humans-do-not-move-the-numbers
@@ -2034,7 +2092,8 @@ features:
   tags:
   - eval
   - eval-judge-agreement
-  status: planned
+  status: automated
+  covered_by: "eval/judge_agreement.feature::EJ-04 Judges are reported separately (Judges are reported separately)"
   notes: 'covered_by to be set after green: eval/judge_agreement.feature::EJ-04 Judges are reported separately (Judges
     are reported separately)'
 - id: eval.ej-05-an-inverted-range-or-unknown-judge-is-rejected
@@ -2053,7 +2112,8 @@ features:
   tags:
   - eval
   - eval-judge-agreement
-  status: planned
+  status: automated
+  covered_by: "eval/judge_agreement.feature::EJ-05 An inverted range or unknown judge is rejected (Invalid agreement request is rejected)"
   notes: 'covered_by to be set after green: eval/judge_agreement.feature::EJ-05 An inverted range or unknown judge
     is rejected (Invalid agreement request is rejected)'
 - id: eval.ej-06-a-labeler-cannot-read-agreement
@@ -2072,7 +2132,8 @@ features:
   tags:
   - eval
   - eval-judge-agreement
-  status: planned
+  status: automated
+  covered_by: "eval/judge_agreement.feature::EJ-06 A labeler cannot read agreement (Labeler cannot read agreement)"
   notes: 'covered_by to be set after green: eval/judge_agreement.feature::EJ-06 A labeler cannot read agreement
     (Labeler cannot read agreement)'
 - id: eval.ej-11-the-day-bucket-is-the-trace-timestamp-in-utc
@@ -2111,7 +2172,8 @@ features:
   tags:
   - eval
   - eval-judge-agreement
-  status: planned
+  status: automated
+  covered_by: "eval/label_writeback.feature::EJ-07 The score appears on the trace (Human score appears on the trace)"
   notes: 'covered_by to be set after green: eval/label_writeback.feature::EJ-07 The score appears on the trace (Human
     score appears on the trace)'
 - id: eval.ej-08-a-langfuse-outage-does-not-fail-the-submit
@@ -2130,7 +2192,8 @@ features:
   tags:
   - eval
   - eval-judge-agreement
-  status: planned
+  status: automated
+  covered_by: "eval/label_writeback.feature::EJ-08 A Langfuse outage does not fail the submit (Outage delays the write-back)"
   notes: 'covered_by to be set after green: eval/label_writeback.feature::EJ-08 A Langfuse outage does not fail
     the submit (Outage delays the write-back)'
 - id: eval.ej-09-a-real-trace-score-carries-no-text
@@ -2149,7 +2212,8 @@ features:
   tags:
   - eval
   - eval-judge-agreement
-  status: planned
+  status: automated
+  covered_by: "eval/label_writeback.feature::EJ-09 A real trace score carries no text (Real trace score carries no text)"
   notes: 'covered_by to be set after green: eval/label_writeback.feature::EJ-09 A real trace score carries no text
     (Real trace score carries no text)'
 - id: eval.ej-10-pseudonyms-are-stable-and-not-reversible-by-clients
@@ -2207,7 +2271,8 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: planned
+  status: automated
+  covered_by: "eval/eval_runs.feature::EO-01 A run summary is stored (A run summary is stored)"
   notes: 'covered_by to be set after green: eval/eval_runs.feature::EO-01 A run summary is stored (A run summary
     is stored)'
 - id: eval.eo-02-a-repeated-run-id-does-not-duplicate
@@ -2226,7 +2291,8 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: planned
+  status: automated
+  covered_by: "eval/eval_runs.feature::EO-02 A repeated run id does not duplicate (Repeated run id does not duplicate)"
   notes: 'covered_by to be set after green: eval/eval_runs.feature::EO-02 A repeated run id does not duplicate (Repeated
     run id does not duplicate)'
 - id: eval.eo-03-impossible-counts-are-rejected
@@ -2246,7 +2312,8 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: planned
+  status: automated
+  covered_by: "eval/eval_runs.feature::EO-03 Impossible counts are rejected (Impossible counts are rejected)"
   notes: 'covered_by to be set after green: eval/eval_runs.feature::EO-03 Impossible counts are rejected (Impossible
     counts are rejected)'
 - id: eval.eo-04-only-service-team-ai-records-runs
@@ -2266,7 +2333,8 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: planned
+  status: automated
+  covered_by: "eval/eval_runs.feature::EO-04 Only service-team-ai records runs (Only service-team-ai records runs)"
   notes: 'covered_by to be set after green: eval/eval_runs.feature::EO-04 Only service-team-ai records runs (Only
     service-team-ai records runs)'
 - id: eval.eo-18-a-run-with-zero-total-is-stored-without-a-rate
@@ -2303,7 +2371,8 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: planned
+  status: automated
+  covered_by: "eval/eval_ops.feature::EO-05 Metrics reflect activity (Metrics reflect activity)"
   notes: 'covered_by to be set after green: eval/eval_ops.feature::EO-05 Metrics reflect activity (Metrics reflect
     activity)'
 - id: eval.eo-06-metrics-hold-no-personal-data
@@ -2322,7 +2391,8 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: planned
+  status: automated
+  covered_by: "eval/eval_ops.feature::EO-06 Metrics hold no personal data (Metrics hold no ids)"
   notes: 'covered_by to be set after green: eval/eval_ops.feature::EO-06 Metrics hold no personal data (Metrics
     hold no ids)'
 - id: eval.eo-25-a-rejected-run-does-not-change-metrics
@@ -2342,7 +2412,8 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: planned
+  status: automated
+  covered_by: "eval/eval_ops.feature::EO-25 A rejected run does not change metrics (Rejected run leaves metrics unchanged)"
   notes: 'covered_by to be set after green: eval/eval_ops.feature::EO-25 A rejected run does not change metrics
     (Rejected run leaves metrics unchanged)'
 - id: eval.eo-07-the-read-only-role-cannot-read-base-tables
@@ -2362,7 +2433,8 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: planned
+  status: automated
+  covered_by: "eval/eval_ops.feature::EO-07 The read-only role cannot read base tables (Read-only role cannot read base tables)"
   notes: 'covered_by to be set after green: eval/eval_ops.feature::EO-07 The read-only role cannot read base tables
     (Read-only role cannot read base tables)'
 - id: eval.eo-19-the-read-only-role-cannot-write
@@ -2382,7 +2454,8 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: planned
+  status: automated
+  covered_by: "eval/eval_ops.feature::EO-19 The read-only role cannot write (Read-only role cannot write)"
   notes: 'covered_by to be set after green: eval/eval_ops.feature::EO-19 The read-only role cannot write (Read-only
     role cannot write)'
 - id: eval.eo-20-the-migrations-create-the-contract
@@ -2402,7 +2475,8 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: planned
+  status: automated
+  covered_by: "eval/eval_ops.feature::EO-20 The migrations create the contract (Migrations create the dashboard read contract)"
   notes: 'covered_by to be set after green: eval/eval_ops.feature::EO-20 The migrations create the contract (Migrations
     create the dashboard read contract)'
 - id: eval.eo-21-the-reliability-view-exposes-the-pseudonym-only
@@ -2426,7 +2500,8 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: planned
+  status: automated
+  covered_by: "eval/eval_ops.feature::EO-21 The reliability view exposes the pseudonym only (Reliability view holds pseudonyms only)"
   notes: 'covered_by to be set after green: eval/eval_ops.feature::EO-21 The reliability view exposes the pseudonym
     only (Reliability view holds pseudonyms only)'
 - id: eval.eo-23-the-read-only-role-logs-in-with-the-configured-password
@@ -2446,7 +2521,8 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: planned
+  status: automated
+  covered_by: "eval/eval_ops.feature::EO-23 The read-only role logs in with the configured password (Read-only role logs in with configured password)"
   notes: 'covered_by to be set after green: eval/eval_ops.feature::EO-23 The read-only role logs in with the configured
     password (Read-only role logs in with configured password)'
 - id: eval.eo-24-the-arm-view-carries-exactly-the-pinned-columns
@@ -2468,7 +2544,8 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: planned
+  status: automated
+  covered_by: "eval/eval_ops.feature::EO-24 The arm view carries exactly the pinned columns (Arm view carries guardrails)"
   notes: 'covered_by to be set after green: eval/eval_ops.feature::EO-24 The arm view carries exactly the pinned
     columns (Arm view carries guardrails)'
 - id: eval.eo-26-the-other-views-carry-exactly-the-pinned-columns
@@ -2489,7 +2566,8 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: planned
+  status: automated
+  covered_by: "eval/eval_ops.feature::EO-26 The other views carry exactly the pinned columns (Other views carry the pinned columns)"
   notes: 'covered_by to be set after green: eval/eval_ops.feature::EO-26 The other views carry exactly the pinned
     columns (Other views carry the pinned columns)'
 - id: eval.eo-22-the-views-reflect-stored-data
@@ -2512,7 +2590,8 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: planned
+  status: automated
+  covered_by: "eval/eval_ops.feature::EO-22 The views reflect stored data (Dashboard views reflect data)"
   notes: 'covered_by to be set after green: eval/eval_ops.feature::EO-22 The views reflect stored data (Dashboard
     views reflect data)'
 - id: eval.eo-08-an-expired-real-label-is-deleted
@@ -2532,7 +2611,8 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: planned
+  status: automated
+  covered_by: "eval/eval_retention.feature::EO-08 An expired real label is deleted (Expired real label is deleted)"
   notes: 'covered_by to be set after green: eval/eval_retention.feature::EO-08 An expired real label is deleted
     (Expired real label is deleted)'
 - id: eval.eo-09-a-trace-at-the-boundary-is-kept
@@ -2608,7 +2688,8 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: planned
+  status: automated
+  covered_by: "eval/eval_erasure.feature::EO-12 A buyer's data is deleted (Buyer data is deleted on erasure)"
   notes: 'covered_by to be set after green: eval/eval_erasure.feature::EO-12 A buyer''s data is deleted (Buyer data
     is deleted on erasure)'
 - id: eval.eo-13-a-replayed-event-changes-nothing
@@ -2665,7 +2746,8 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: planned
+  status: automated
+  covered_by: "eval/eval_erasure.feature::EO-15 An erased labeller loses attribution (Erased labeller loses attribution)"
   notes: 'covered_by to be set after green: eval/eval_erasure.feature::EO-15 An erased labeller loses attribution
     (Erased labeller loses attribution)'
 - id: eval.eo-16-the-service-starts-after-migration
@@ -2684,7 +2766,8 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: planned
+  status: automated
+  covered_by: "eval/eval_ops.feature::EO-16 The service starts after migration (Service starts after migration)"
   notes: 'covered_by to be set after green: eval/eval_ops.feature::EO-16 The service starts after migration (Service
     starts after migration)'
 - id: eval.eo-17-a-missing-database-fails-startup

@@ -14672,7 +14672,8 @@ features:
     acceptance:
       - "A consenting signed-in buyer sees the buttons"
     tags: [ai-surfaces, eval-buyer-feedback]
-    status: planned
+    status: automated
+    covered_by: "frontend/buyer_ai_surfaces.feature::A consenting buyer rates an assistant reply"
     notes: "e2e scenario frontend/buyer_ai_surfaces.feature::A consenting buyer rates an assistant reply (covered_by set once green on the integration branch). eval-buyer-feedback: e2e frontend/buyer_ai_surfaces.feature::A consenting buyer rates an assistant reply written red-first, awaiting the gateway route and team-eval FeedbackService"
 
   - id: eval-buyer-feedback.thumbs-up-sends-the-reply-id-and-helpful-true
@@ -14686,7 +14687,8 @@ features:
     acceptance:
       - "Thumbs up sends the reply id and helpful true"
     tags: [ai-surfaces, eval-buyer-feedback]
-    status: planned
+    status: automated
+    covered_by: "frontend/buyer_ai_surfaces.feature::A consenting buyer rates an assistant reply"
     notes: "e2e scenario frontend/buyer_ai_surfaces.feature::A consenting buyer rates an assistant reply (covered_by set once green on the integration branch). eval-buyer-feedback: e2e frontend/buyer_ai_surfaces.feature::A consenting buyer rates an assistant reply written red-first, awaiting the gateway route and team-eval FeedbackService"
 
   - id: eval-buyer-feedback.the-feedback-id-equals-the-beacon-impression-id
@@ -14700,7 +14702,8 @@ features:
     acceptance:
       - "The feedback id equals the beacon impression id"
     tags: [ai-surfaces, eval-buyer-feedback]
-    status: planned
+    status: automated
+    covered_by: "frontend/buyer_ai_surfaces.feature::The feedback id equals the beacon impression id"
     notes: "e2e scenario frontend/buyer_ai_surfaces.feature::The feedback id equals the beacon impression id (covered_by set once green on the integration branch). eval-buyer-feedback: e2e frontend/buyer_ai_surfaces.feature::The feedback id equals the beacon impression id written red-first, awaiting the gateway route and team-eval FeedbackService"
 
   - id: eval-buyer-feedback.without-analytics-consent-nothing-is-rendered-or-sent
@@ -14714,7 +14717,8 @@ features:
     acceptance:
       - "Without analytics consent nothing is rendered or sent"
     tags: [ai-surfaces, eval-buyer-feedback]
-    status: planned
+    status: automated
+    covered_by: "frontend/buyer_ai_surfaces.feature::A buyer without analytics consent sees no thumbs"
     notes: "e2e scenario frontend/buyer_ai_surfaces.feature::A buyer without analytics consent sees no thumbs (covered_by set once green on the integration branch). eval-buyer-feedback: e2e frontend/buyer_ai_surfaces.feature::A buyer without analytics consent sees no thumbs written red-first, awaiting the gateway route and team-eval FeedbackService"
 
   - id: eval-buyer-feedback.a-failed-vote-is-silent-and-rolls-back
@@ -14728,7 +14732,8 @@ features:
     acceptance:
       - "A failed vote is silent and rolls back"
     tags: [ai-surfaces, eval-buyer-feedback]
-    status: planned
+    status: automated
+    covered_by: "frontend/buyer_ai_surfaces.feature::A failed vote is silent"
     notes: "e2e scenario frontend/buyer_ai_surfaces.feature::A failed vote is silent (covered_by set once green on the integration branch). eval-buyer-feedback: e2e frontend/buyer_ai_surfaces.feature::A failed vote is silent written red-first, awaiting the gateway route and team-eval FeedbackService"
 
   - id: eval-buyer-feedback.the-vote-reaches-team-eval-and-is-stored-as-a-covert-label
@@ -14742,7 +14747,8 @@ features:
     acceptance:
       - "The vote reaches team-eval and is stored as a covert label"
     tags: [ai-surfaces, eval-buyer-feedback]
-    status: planned
+    status: automated
+    covered_by: "frontend/buyer_ai_surfaces.feature::A consenting buyer rates an assistant reply"
     notes: "e2e scenario frontend/buyer_ai_surfaces.feature::A consenting buyer rates an assistant reply (covered_by set once green on the integration branch). eval-buyer-feedback: e2e frontend/buyer_ai_surfaces.feature::A consenting buyer rates an assistant reply written red-first, awaiting the gateway route and team-eval FeedbackService"
 
   - id: eval-buyer-feedback.changing-the-vote-sends-the-opposite-value-once
