@@ -145,7 +145,12 @@ def seed_review_items(world: World, count: int) -> list[str]:
         reply = s.post(ASSISTANT, {"message": marker}, buyer.token)
         assert reply.status_code == 200, f"ShoppingAssistant {reply.status_code}: {reply.text[:300]}"
         request_id = reply.json()["requestId"]
-        fb = s.post(FEEDBACK + "RecordAssistantFeedback", {"requestId": request_id, "helpful": False}, buyer.token)
+        deadline = time.monotonic() + SEED_TIMEOUT_S
+        while True:
+            fb = s.post(FEEDBACK + "RecordAssistantFeedback", {"requestId": request_id, "helpful": False}, buyer.token)
+            if fb.status_code != 404 or time.monotonic() > deadline:
+                break
+            time.sleep(POLL_S)
         assert fb.status_code == 200, f"RecordAssistantFeedback {fb.status_code}: {fb.text[:300]}"
         markers.append(marker)
     deadline = time.monotonic() + SEED_TIMEOUT_S
