@@ -7,6 +7,7 @@ import uuid
 
 import httpx
 
+from tests.e2e.support import eval_grpc
 from tests.e2e.support import oic_order_support as s
 from tests.e2e.support import pear_edge_support as pe
 from tests.e2e.support.edge_tokens import sign_dev_token
@@ -81,7 +82,12 @@ def default_body(method: str) -> dict:
     bodies = {
         "NextTask": {},
         "SubmitLabel": {"taskId": "egw-unknown", "verdict": "VERDICT_PASS", "critique": "egw"},
-        "CreateBatch": {"size": 1, "criterion": "helpfulness", "audience": "AUDIENCE_SYNTHETIC"},
+        "CreateBatch": {
+            "size": 1,
+            "criterion": "relevance",
+            "audience": "AUDIENCE_SYNTHETIC",
+            "features": ["price"],
+        },
         "GetBatchReport": {"batchId": "egw-unknown"},
         "ListLabelerStats": {"pageSize": 1},
         "GetJudgeAgreement": {},
@@ -120,6 +126,10 @@ def restore_containers(w: s.OicWorld) -> None:
     for name in list(w.data.get("egw_stopped", [])):
         pe.docker("start", name, check=False)
         pe.wait_healthy(name)
+        if name == eval_container():
+            deadline = time.monotonic() + 60
+            while eval_grpc.health_status() != "SERVING" and time.monotonic() < deadline:
+                time.sleep(1)
         w.data["egw_stopped"].remove(name)
 
 

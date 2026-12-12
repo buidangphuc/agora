@@ -98,15 +98,19 @@ def _named(world: World, name: str) -> dict:
 def _snapshot(world: World) -> None:
     x = _x(world)
     x["labelers_before"] = lr.labeler_row_count()
-    x["audit_before"] = lr.all_labeler_create_count(world)
+    try:
+        x["audit_before"] = lr.all_labeler_create_count(world)
+    except aud.AuditUnavailable:
+        x["audit_before"] = None
     x["call_epoch"] = time.time() - 1
 
 
 def _call_create(world: World, who: str, username: str) -> None:
     x = _x(world)
+    principal = _principal(world, who)
     _snapshot(world)
     x["username"] = username
-    x["code"], x["data"] = lr.create_labeler(_principal(world, who), username)
+    x["code"], x["data"] = lr.create_labeler(principal, username)
     if x["code"] == "ok":
         x["created"] = {
             "username": username,
@@ -812,7 +816,10 @@ def _consent(world: World, who: str, user_id: str, purpose: str) -> tuple[str, d
 @when(parsers.parse('the "{who}" principal reads the {purpose} consent of "{name}"'))
 def read_consent(world: World, who: str, purpose: str, name: str) -> None:
     x = _x(world)
-    x["ccode"], x["cdata"] = _consent(world, who, _named(world, name)["id"], purpose)
+    user = _named(world, name)
+    if "token" in user:
+        x["sessions_before"] = ue.active_session_count(user["token"])
+    x["ccode"], x["cdata"] = _consent(world, who, user["id"], purpose)
     x.setdefault("calls", []).append((x["ccode"], x["cdata"]))
 
 
@@ -934,7 +941,7 @@ def no_token_issued(world: World, name: str) -> None:
     x = _x(world)
     user = _named(world, name)
     assert "token" not in json.dumps(x["cdata"]).lower()
-    assert ue.active_session_count(user["token"]) == 1
+    assert ue.active_session_count(user["token"]) == x["sessions_before"]
 
 
 # ── non-gating NFR ───────────────────────────────────────────────────────────
