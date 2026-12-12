@@ -19,6 +19,20 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   { href: "/admin/plans", label: "Gói đăng ký", ready: true },
 ];
 
-export function visibleNav(): AdminNavItem[] {
-  return ADMIN_NAV.filter((item) => item.ready);
+export const LABEL_HOME = "/label";
+
+export const LABEL_NAV_ITEM: AdminNavItem = {
+  href: LABEL_HOME,
+  label: "Gán nhãn",
+  ready: true,
+};
+
+export function visibleNav(scopes?: readonly string[]): AdminNavItem[] {
+  const admin = ADMIN_NAV.filter((item) => item.ready);
+  if (scopes === undefined) return admin;
+  const isAdmin = scopes.includes(ADMIN_SCOPE);
+  const labels = scopes.includes("eval.label");
+  const items: AdminNavItem[] = isAdmin ? [...admin] : [];
+  if (isAdmin || labels) items.push(LABEL_NAV_ITEM);
+  return items;
 }

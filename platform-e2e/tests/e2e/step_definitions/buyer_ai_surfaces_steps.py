@@ -7,7 +7,10 @@ traffic, the stream route and the beacons sent to /api/track are what is asserte
 from __future__ import annotations
 
 import json
+import os
 import re
+import subprocess
+import time
 
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
@@ -21,6 +24,7 @@ from tests.e2e.step_definitions.ai_interaction_steps import (
     _x,
     ensure_answerable,
 )
+from tests.e2e.flows import stop_container
 from tests.e2e.support import ai_events_support as ai
 from tests.e2e.support.world import World
 
@@ -184,3 +188,184 @@ def activate_entry(world: World) -> None:
 @then("the visitor lands on the assistant page")
 def lands_assistant(world: World) -> None:
     expect(world.page).to_have_url(re.compile(r".*/assistant"), timeout=timeouts.NAVIGATION)
+
+
+_HEX32 = re.compile(r"[0-9a-f]{32}")
+_CONSENT_COOKIE = "agora_consent"
+
+
+def _thumbs(world: World, which: str):  # noqa: ANN202
+    page = _assistant(world)
+    return page.thumbs_up if which == "up" else page.thumbs_down
+
+
+def _latest_request_id(world: World) -> str:
+    bodies = _x(world)["ai_action_bodies"]
+    assert bodies, "no assistant reply was recorded"
+    found = _HEX32.findall(bodies[-1])
+    assert found, "the latest assistant reply carries no request id"
+    return found[0]
+
+
+def _record_feedback(world: World) -> dict:
+    fb = _x(world).setdefault("fb_calls", {"requests": [], "responses": []})
+    if _x(world).get("fb_listening"):
+        return fb
+    _x(world)["fb_listening"] = True
+    ask_count = len(_x(world)["ai_action_urls"])
+
+    def on_request(request) -> None:  # noqa: ANN001
+        if request.method == "POST" and "next-action" in request.headers and "/assistant" in request.url:
+            fb["requests"].append(request.post_data or "")
+
+    def on_response(response) -> None:  # noqa: ANN001
+        req = response.request
+        if req.method == "POST" and "next-action" in req.headers and "/assistant" in req.url:
+            try:
+                fb["responses"].append((response.status, response.body().decode("utf-8", errors="replace")))
+            except Exception:  # noqa: BLE001
+                fb["responses"].append((response.status, ""))
+
+    fb["asks_before"] = ask_count
+    world.page.on("request", on_request)
+    world.page.on("response", on_response)
+    return fb
+
+
+def _feedback_calls(world: World) -> list[tuple[str, tuple[int, str]]]:
+    fb = _x(world)["fb_calls"]
+    return list(zip(fb["requests"], fb["responses"], strict=False))
+
+
+def _wait_feedback(world: World, n: int = 1) -> None:
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        if len(_x(world)["fb_calls"]["responses"]) >= n:
+            return
+        world.page.wait_for_timeout(250)
+
+
+@given("the buyer has withdrawn analytics consent")
+def withdraw_consent(world: World) -> None:
+    world.context.add_cookies(
+        [
+            {
+                "name": _CONSENT_COOKIE,
+                "value": f"v=1&a=0&m=0&p=0&ts={int(time.time())}",
+                "url": world.settings.base_url,
+            }
+        ]
+    )
+
+
+@given("team-eval is stopped")
+def team_eval_stopped(world: World) -> None:
+    name = os.getenv("EVAL_CONTAINER", "agora-team-eval-svc")
+    world.add_cleanup(stop_container(name))
+
+
+@then(
+    "the latest assistant reply shows exactly 1 thumbs up button and 1 thumbs down button, "
+    "both enabled and none pressed"
+)
+def thumbs_present(world: World) -> None:
+    up, down = _thumbs(world, "up"), _thumbs(world, "down")
+    expect(up).to_have_count(1, timeout=timeouts.DEFAULT)
+    expect(down).to_have_count(1, timeout=timeouts.DEFAULT)
+    expect(up).to_be_enabled()
+    expect(down).to_be_enabled()
+    expect(up).to_have_attribute("aria-pressed", "false")
+    expect(down).to_have_attribute("aria-pressed", "false")
+
+
+@when(parsers.parse("the buyer clicks thumbs {which} under the latest assistant reply"))
+def click_thumbs(world: World, which: str) -> None:
+    _record_feedback(world)
+    _x(world)["text_before_vote"] = _assistant(world).body_text()
+    button = _thumbs(world, which)
+    expect(button).to_have_count(1, timeout=timeouts.DEFAULT)
+    button.click()
+    _wait_feedback(world)
+    world.page.wait_for_timeout(1_000)
+
+
+@then("the thumbs up button is pressed")
+def up_pressed(world: World) -> None:
+    expect(_thumbs(world, "up")).to_have_attribute("aria-pressed", "true", timeout=timeouts.DEFAULT)
+
+
+@then("the thumbs up button is not pressed")
+def up_not_pressed(world: World) -> None:
+    expect(_thumbs(world, "up")).to_have_attribute("aria-pressed", "false", timeout=timeouts.DEFAULT)
+
+
+@then("the feedback call for the latest reply request id was answered with status 200 and stored true")
+def feedback_answered(world: World) -> None:
+    request_id = _latest_request_id(world)
+    calls = _feedback_calls(world)
+    assert len(calls) == 1, calls
+    request, (status, body) = calls[0]
+    assert json.loads(request) == [request_id, True], request
+    assert status == 200, status
+    assert '"ok":true' in body.replace(" ", ""), body
+
+
+def _eval_psql(sql: str) -> str:
+    container = os.getenv("POSTGRES_CONTAINER", "agora-postgres-1")
+    proc = subprocess.run(
+        ["docker", "exec", container, "psql", "-U", "postgres", "-d", "eval_db",
+         "-v", "ON_ERROR_STOP=1", "-At", "-c", sql],
+        capture_output=True, text=True, timeout=90,
+    )  # fmt: skip
+    assert proc.returncode == 0, f"eval_db psql failed: {proc.stderr.strip()[:400]}"
+    return proc.stdout.strip()
+
+
+@then("a covert label exists for the latest reply request id")
+def covert_label_exists(world: World) -> None:
+    request_id = _latest_request_id(world)
+    deadline = time.monotonic() + 15
+    count = 0
+    while time.monotonic() < deadline:
+        count = int(
+            _eval_psql(
+                f"SELECT count(*) FROM labels WHERE mode = 'covert' AND request_id = '{request_id}'"
+            )
+        )
+        if count:
+            break
+        time.sleep(1)
+    assert count >= 1, f"no covert label stored for {request_id}"
+
+
+@then(
+    "the feedback call carries request id equal to the impressionId of the reply beacons and "
+    "helpful false"
+)
+def feedback_matches_impression(world: World) -> None:
+    found = _wait_impressions(world)
+    ids = {i.get("impressionId") for i in found}
+    assert len(ids) == 1 and all(ids), ids
+    impression_id = next(iter(ids))
+    calls = _feedback_calls(world)
+    assert len(calls) == 1, calls
+    assert json.loads(calls[0][0]) == [impression_id, False], calls[0][0]
+
+
+@then(parsers.parse("the latest assistant reply shows {n:d} thumbs buttons"))
+def zero_thumbs(world: World, n: int) -> None:
+    expect(_thumbs(world, "up")).to_have_count(n, timeout=timeouts.DEFAULT)
+    expect(_thumbs(world, "down")).to_have_count(n)
+
+
+@then("no feedback call was made")
+def no_feedback_call(world: World) -> None:
+    world.page.wait_for_timeout(1_000)
+    assert len(_x(world)["ai_action_urls"]) == 1, _x(world)["ai_action_urls"]
+
+
+@then("the assistant page shows no alert and no new text")
+def silent(world: World) -> None:
+    page = _assistant(world)
+    expect(page.alerts).to_have_count(0)
+    assert page.body_text() == _x(world)["text_before_vote"]

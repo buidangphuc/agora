@@ -2,10 +2,20 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { shoppingAssistant } from "@/lib/gateway/ai";
+import { makeClients } from "@/lib/gateway/client";
+import { getToken } from "@/lib/gateway/session";
 
-import { askAssistantAction } from "./actions";
+import { askAssistantAction, recordAssistantFeedbackAction } from "./actions";
 
-vi.mock("@/lib/gateway/ai", () => ({ shoppingAssistant: vi.fn() }));
+vi.mock("@/lib/gateway/ai", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/gateway/ai")>()),
+  shoppingAssistant: vi.fn(),
+}));
+vi.mock("@/lib/gateway/client", () => ({ makeClients: vi.fn() }));
+vi.mock("@/lib/gateway/session", () => ({
+  getToken: vi.fn(),
+  SESSION_COOKIE: "session",
+}));
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -54,5 +64,50 @@ describe("askAssistantAction", () => {
     vi.mocked(shoppingAssistant).mockResolvedValue(reply);
     const res = await askAssistantAction("q");
     expect(res).toEqual({ ok: true, message: "", reply });
+  });
+});
+
+describe("recordAssistantFeedbackAction", () => {
+  function stubFeedback(rpc: ReturnType<typeof vi.fn>) {
+    vi.mocked(makeClients).mockReturnValue({
+      feedback: { recordAssistantFeedback: rpc },
+    } as never);
+    return rpc;
+  }
+
+  it("feedback action rejects without a session", async () => {
+    vi.mocked(getToken).mockReturnValue(undefined as never);
+    const rpc = stubFeedback(vi.fn().mockResolvedValue({ stored: true }));
+    const res = await recordAssistantFeedbackAction("req-1", true);
+    expect(res.ok).toBe(false);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("stored false counts as success", async () => {
+    vi.mocked(getToken).mockReturnValue("tok" as never);
+    const rpc = stubFeedback(vi.fn().mockResolvedValue({ stored: false }));
+    const res = await recordAssistantFeedbackAction("req-1", true);
+    expect(res.ok).toBe(true);
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc.mock.calls[0][0]).toMatchObject({
+      requestId: "req-1",
+      helpful: true,
+    });
+  });
+
+  it("stored true counts as success", async () => {
+    vi.mocked(getToken).mockReturnValue("tok" as never);
+    stubFeedback(vi.fn().mockResolvedValue({ stored: true }));
+    const res = await recordAssistantFeedbackAction("req-2", false);
+    expect(res.ok).toBe(true);
+  });
+
+  it("a gateway error is swallowed into ok false", async () => {
+    vi.mocked(getToken).mockReturnValue("tok" as never);
+    stubFeedback(
+      vi.fn().mockRejectedValue(new ConnectError("boom", Code.Unavailable)),
+    );
+    const res = await recordAssistantFeedbackAction("req-1", true);
+    expect(res.ok).toBe(false);
   });
 });

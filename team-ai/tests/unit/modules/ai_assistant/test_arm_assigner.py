@@ -49,7 +49,9 @@ class Flipt:
         self.requests.append(json.loads(request.content))
         if isinstance(self.respond, Exception):
             raise self.respond
-        return self.respond(self.requests[-1]) if callable(self.respond) else self.respond
+        return (
+            self.respond(self.requests[-1]) if callable(self.respond) else self.respond
+        )
 
 
 def make_assigner(flipt, timeout_s=0.5):
@@ -203,7 +205,9 @@ async def test_boundary_values_in_range_are_accepted():
         {"max_cards": 1, "page_size": 1},
         {"max_cards": 5, "page_size": 10},
     ):
-        result = await make_assigner(Flipt(variant("b", {"retrieval": retrieval}))).assign("b1")
+        result = await make_assigner(
+            Flipt(variant("b", {"retrieval": retrieval}))
+        ).assign("b1")
         assert result.status == "assigned"
         assert result.overrides["retrieval"] == retrieval
 
@@ -375,12 +379,15 @@ async def test_out_of_range_attachment_service_follows_control_and_stays_ok():
     assert trace["metadata"]["arm_status"] == "unassigned"
     assert not trace["metadata"].get("arm_overrides")
     assert replier.kwargs[-1].get("model_target") is None
-    assert "page_size" not in grounding.kwargs[-1] or grounding.kwargs[-1]["page_size"] is None
+    assert (
+        "page_size" not in grounding.kwargs[-1]
+        or grounding.kwargs[-1]["page_size"] is None
+    )
 
 
 async def test_no_attachment_service_uses_control_values_and_empty_overrides():
     """Scenarios: A control arm sends no overrides; A control arm uses control values."""
-    service, replier, grounding = build(Flipt(variant("treatment")))
+    service, replier, _ = build(Flipt(variant("treatment")))
     response, trace = await run(service)
     assert len(response.product_cards) == 5
     assert not trace["metadata"].get("arm_overrides")

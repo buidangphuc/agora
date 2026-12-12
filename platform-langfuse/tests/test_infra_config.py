@@ -55,3 +55,17 @@ def test_minio_init_creates_langfuse_events_bucket():
     assert "mc mb --ignore-existing local/langfuse-events" in entrypoint
     env = _services()["langfuse-web"]["environment"]
     assert env["LANGFUSE_S3_EVENT_UPLOAD_BUCKET"] == "langfuse-events"
+
+
+GITOPS_VALUES = Path(__file__).resolve().parents[2] / "platform-gitops" / "platform" / "langfuse" / "values.yaml"
+
+
+def test_compose_langfuse_writes_legacy_trace_tables_for_team_eval():
+    services = _services()
+    for name in ("langfuse-web", "langfuse-worker"):
+        assert services[name]["environment"]["LANGFUSE_MIGRATION_V4_WRITE_MODE"] == "dual", name
+
+
+def test_gitops_langfuse_writes_legacy_trace_tables_for_team_eval():
+    env = yaml.safe_load(GITOPS_VALUES.read_text())["langfuse"]["additionalEnv"]
+    assert {"name": "LANGFUSE_MIGRATION_V4_WRITE_MODE", "value": "dual"} in env

@@ -27,3 +27,7 @@ export function accessCookieOptions(secure: boolean) {
 export function refreshCookieOptions(secure: boolean) {
   return cookieOptions(adminSession, "refresh", secure);
 }
+
+export function mustChangeCookieName(names: CookieNames): string {
+  return `${names.access}.mcp`;
+}

@@ -40,7 +40,7 @@ def eval_container() -> str:
 
 
 def compose_service() -> str:
-    return os.getenv("EVAL_COMPOSE_SERVICE", "team-eval-svc")
+    return os.getenv("EVAL_COMPOSE_SERVICE", "team-eval")
 
 
 def sql_lit(value: str) -> str:
@@ -117,7 +117,7 @@ def hmac_user_of(user_id: str) -> str:
 
 
 def unique_past_day() -> date:
-    offset = 120 + int(uuid.uuid4().int % 2500)
+    offset = 120 + int(uuid.uuid4().int % 800)
     return (datetime.now(timezone.utc) - timedelta(days=offset)).date()
 
 

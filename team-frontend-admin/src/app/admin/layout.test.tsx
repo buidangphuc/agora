@@ -46,3 +46,22 @@ describe("admin layout gate", () => {
     expect(screen.getByRole("navigation", { name: "Quản trị" })).toBeVisible();
   });
 });
+
+describe("admin layout labeler refusal", () => {
+  it.each(["/admin/listings", "/admin/users", "/admin/eval/batches"])(
+    "refuses a labeler on every admin route (Labeling UI: A labeler opening an admin page is refused) %s",
+    async (path) => {
+      getPrincipal.mockReturnValue({
+        id: "l1",
+        name: "lab",
+        scopes: ["eval.label"],
+      });
+      render((await AdminLayout({ children: `page ${path}` })) as ReactElement);
+      expect(
+        screen.getByRole("heading", { name: "Không có quyền" }),
+      ).toBeVisible();
+      expect(screen.queryByText(`page ${path}`)).toBeNull();
+      expect(redirectGuest).not.toHaveBeenCalled();
+    },
+  );
+});

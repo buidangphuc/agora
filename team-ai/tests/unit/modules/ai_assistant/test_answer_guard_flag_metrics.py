@@ -173,7 +173,9 @@ async def test_flag_timeout_tags_guard_error_and_keeps_reply():
     assert outcome.reply.text == "first reply"
 
 
-@pytest.mark.parametrize("answer", ["not json", '{"verdict":"maybe"}', RuntimeError("x")])
+@pytest.mark.parametrize(
+    "answer", ["not json", '{"verdict":"maybe"}', RuntimeError("x")]
+)
 async def test_flag_malformed_or_erroring_judge_tags_guard_error(answer):
     """Scenario: IF the judge errors THEN the flag trace is tagged guard_error."""
     outcome = await (await flag(guard(FakeJudge(answer))))
@@ -201,7 +203,9 @@ async def test_flag_not_run_for_hold_feature_or_when_disabled():
     assert judge.requests == []
 
 
-async def test_pending_checks_are_bounded_and_extra_reply_gets_no_judge_request(metrics):
+async def test_pending_checks_are_bounded_and_extra_reply_gets_no_judge_request(
+    metrics,
+):
     """Scenarios: Pending checks are bounded; A skipped check is counted."""
     judge = FakeJudge("hang")
     g = guard(judge, timeout_seconds=30, max_pending=2)
@@ -234,7 +238,13 @@ async def test_passing_hold_reply_counts_as_pass(metrics):
     """Scenario: A passing reply counts as pass."""
     await hold(guard(FakeJudge(PASS)), [])
     assert (
-        sample(metrics, "eval_guard_decisions_total", feature="price", mode="hold", outcome="pass")
+        sample(
+            metrics,
+            "eval_guard_decisions_total",
+            feature="price",
+            mode="hold",
+            outcome="pass",
+        )
         == 1
     )
 
@@ -304,9 +314,14 @@ async def test_flag_pass_and_error_are_counted(metrics):
     """Scenarios: flag pass counted as pass; flag judge error counted as guard_error."""
     await (await flag(guard(FakeJudge(PASS))))
     await (await flag(guard(FakeJudge("garbage"))))
-    assert sample(metrics, "eval_guard_decisions_total", mode="flag", outcome="pass") == 1
     assert (
-        sample(metrics, "eval_guard_decisions_total", mode="flag", outcome="guard_error") == 1
+        sample(metrics, "eval_guard_decisions_total", mode="flag", outcome="pass") == 1
+    )
+    assert (
+        sample(
+            metrics, "eval_guard_decisions_total", mode="flag", outcome="guard_error"
+        )
+        == 1
     )
 
 
@@ -320,7 +335,10 @@ async def test_judge_latency_is_observed(metrics):
     """Scenario: Judge latency is observed."""
     await hold(guard(FakeJudge(PASS)), [])
     assert (
-        sample(metrics, "eval_guard_duration_seconds_count", feature="price", mode="hold") == 1
+        sample(
+            metrics, "eval_guard_duration_seconds_count", feature="price", mode="hold"
+        )
+        == 1
     )
 
 
@@ -337,7 +355,10 @@ async def test_regeneration_latency_is_observed(metrics):
         == 1
     )
     assert (
-        sample(metrics, "eval_guard_duration_seconds_count", feature="price", mode="hold") >= 1
+        sample(
+            metrics, "eval_guard_duration_seconds_count", feature="price", mode="hold"
+        )
+        >= 1
     )
 
 
@@ -368,7 +389,13 @@ async def test_service_hold_flow_records_decision(metrics):
         ShoppingAssistantRequest(message="giá bao nhiêu")
     )
     assert (
-        sample(metrics, "eval_guard_decisions_total", feature="price", mode="hold", outcome="pass")
+        sample(
+            metrics,
+            "eval_guard_decisions_total",
+            feature="price",
+            mode="hold",
+            outcome="pass",
+        )
         == 1
     )
 

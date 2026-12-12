@@ -51,6 +51,7 @@ type Upstream struct {
 	VerificationAddr string  `env:"UPSTREAM_VERIFICATION_ADDR" default:"team-verification-svc:50064" keepempty:"true"`
 	SharingAddr      string  `env:"UPSTREAM_SHARING_ADDR" default:"team-sharing-svc:50065" keepempty:"true"`
 	AuditAddr        string  `env:"UPSTREAM_AUDIT_ADDR" default:"team-audit-svc:50066" keepempty:"true"`
+	EvalAddr         string  `env:"UPSTREAM_EVAL_ADDR" keepempty:"true"`
 	DialTimeout      float64 `env:"DIAL_TIMEOUT_SECONDS" default:"2"`
 }
 
@@ -183,6 +184,7 @@ func (u Upstream) Validate() error {
 		"UPSTREAM_NOTIFICATION_ADDR": u.NotificationAddr, "UPSTREAM_ANALYTICS_ADDR": u.AnalyticsAddr,
 		"UPSTREAM_REFERRAL_ADDR": u.ReferralAddr, "UPSTREAM_VERIFICATION_ADDR": u.VerificationAddr,
 		"UPSTREAM_SHARING_ADDR": u.SharingAddr, "UPSTREAM_AUDIT_ADDR": u.AuditAddr,
+		"UPSTREAM_EVAL_ADDR": u.EvalAddr,
 	} {
 		if strings.TrimSpace(addr) == "" {
 			errs = append(errs, fmt.Errorf("%s is required", key))

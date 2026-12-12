@@ -17,6 +17,7 @@ import (
 	auditv1 "github.com/buidangphuc/team-gateway/generated/platform/audit/v1"
 	chatv1 "github.com/buidangphuc/team-gateway/generated/platform/chat/v1"
 	engagementv1 "github.com/buidangphuc/team-gateway/generated/platform/engagement/v1"
+	evalv1 "github.com/buidangphuc/team-gateway/generated/platform/eval/v1"
 	identityv1 "github.com/buidangphuc/team-gateway/generated/platform/identity/v1"
 	listingv1 "github.com/buidangphuc/team-gateway/generated/platform/listing/v1"
 	notificationv1 "github.com/buidangphuc/team-gateway/generated/platform/notification/v1"
@@ -77,6 +78,9 @@ type Clients struct {
 	Verification verificationv1.VerificationServiceClient
 	Sharing      sharingv1.SharingServiceClient
 	Audit        auditv1.AuditServiceClient
+	Labeling     evalv1.LabelingServiceClient
+	EvalAdmin    evalv1.EvalAdminServiceClient
+	Feedback     evalv1.FeedbackServiceClient
 }
 
 // connectParams bounds the reconnect backoff by the dial timeout. grpc-go's
@@ -108,8 +112,8 @@ type Addr struct {
 }
 
 // Dial creates (lazy) gRPC connections to the upstream services. dialTimeout
-// (DIAL_TIMEOUT_SECONDS) bounds the reconnect backoff. Every service name in
-// the routing table must appear in addrs.
+// (DIAL_TIMEOUT_SECONDS) bounds the reconnect backoff. A service name absent from
+// addrs gets a connection that fails calls with Unavailable.
 func Dial(dialTimeout time.Duration, addrs []Addr) (*Clients, error) {
 	// The gateway is the single edge that dials every upstream (Rules 1 & 2), so
 	// one otelgrpc client stats handler here emits per-service gRPC RED metrics
@@ -130,10 +134,20 @@ func Dial(dialTimeout time.Duration, addrs []Addr) (*Clients, error) {
 		byName[a.Name] = conn
 	}
 	conn := func(name string) *grpc.ClientConn {
-		if err == nil && byName[name] == nil {
-			err = fmt.Errorf("no upstream address for %s", name)
+		if err != nil {
+			return nil
 		}
-		return byName[name]
+		if byName[name] != nil {
+			return byName[name]
+		}
+		cc, derr := grpc.NewClient("passthrough:///"+name+".unconfigured", opts...)
+		if derr != nil {
+			err = fmt.Errorf("no upstream address for %s: %w", name, derr)
+			return nil
+		}
+		c.conns = append(c.conns, cc)
+		byName[name] = cc
+		return cc
 	}
 	searchConn := conn("search")
 	listingConn := conn("listing")
@@ -151,6 +165,7 @@ func Dial(dialTimeout time.Duration, addrs []Addr) (*Clients, error) {
 	verificationConn := conn("verification")
 	sharingConn := conn("sharing")
 	auditConn := conn("audit")
+	evalConn := conn("eval")
 	if err != nil {
 		c.Close()
 		return nil, err
@@ -181,6 +196,9 @@ func Dial(dialTimeout time.Duration, addrs []Addr) (*Clients, error) {
 	c.Verification = verificationv1.NewVerificationServiceClient(verificationConn)
 	c.Sharing = sharingv1.NewSharingServiceClient(sharingConn)
 	c.Audit = auditv1.NewAuditServiceClient(auditConn)
+	c.Labeling = evalv1.NewLabelingServiceClient(evalConn)
+	c.EvalAdmin = evalv1.NewEvalAdminServiceClient(evalConn)
+	c.Feedback = evalv1.NewFeedbackServiceClient(evalConn)
 	return c, nil
 }
 

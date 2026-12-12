@@ -178,14 +178,18 @@ async def test_rpc_reply_key_joins_the_exported_trace():
     """Scenarios: The reply key joins the trace; Every reply carries the assistant tag."""
     tracker = _ExportRecorder(fail=False)
     async with _serving_traced(tracker) as stub:
-        reply = await _call(stub, _md("b1", "user", "ai:use"))
+        reply = await _call(
+            stub,
+            _md("buyer-principal-raw", "user", "ai:use"),
+            user_id="buyer-principal-raw",
+        )
 
     assert len(tracker.contexts) == 1
     ctx = tracker.contexts[0]
     assert reply.request_id
     assert ctx.metadata.get("request_id", ctx.request_id) == reply.request_id
     assert "assistant" in ctx.tags
-    assert "b1" not in str(ctx.metadata) + str(ctx.tags)
+    assert "buyer-principal-raw" not in str(ctx.metadata) + str(ctx.tags)
 
 
 async def test_rpc_synthetic_principal_tag_is_exported():

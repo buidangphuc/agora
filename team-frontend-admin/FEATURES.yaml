@@ -4316,3 +4316,78 @@ features:
     status: automated
     covered_by: "admin/insights_panels.feature::Flag with no exposures shows the empty state"
     notes: "admin-insights-panels: e2e admin/insights_panels.feature::Flag with no exposures shows the empty state passed on env docs-ai-data (2026-11-16)"
+
+  - id: frontend.eval-labeling-ui-a-labeler-works-through-the-queue-in-the-browser
+    title: 'Labeling UI: A labeler works through the queue in the browser'
+    persona: labeler
+    priority: P2
+    summary: Change eval-admin-labeling-ui, capability admin-eval-labeling-ui.
+    entry_route: /label
+    services: [team-frontend-admin, team-gateway, team-identity, team-eval-svc]
+    preconditions:
+      login: labeler
+    acceptance:
+      - "When a labeler signs in, opens /label, marks the task pass and submits"
+      - "Then the next task is shown and no screen or request in the session exposes judge verdict, source, arm or model"
+    tags: [admin, eval]
+    status: planned
+
+  - id: frontend.eval-labeling-ui-a-labeler-lands-on-the-labelling-screen-and-cannot-open-admin-pages
+    title: 'Labeling UI: A labeler lands on the labelling screen and cannot open admin pages'
+    persona: labeler
+    priority: P2
+    summary: Change eval-admin-labeling-ui, capability admin-eval-labeling-ui.
+    entry_route: /label
+    services: [team-frontend-admin, team-gateway, team-identity]
+    preconditions:
+      login: labeler
+    acceptance:
+      - "When a labeler signs in with a permanent password and no next parameter, then opens /admin/listings, /admin/users, /admin/eval/batches and requests /api/admin/metrics"
+      - "Then the browser lands on /label, every admin page renders the forbidden view and the api answers 403"
+    tags: [admin, eval]
+    status: planned
+
+  - id: frontend.eval-admin-ui-an-admin-creates-a-labeler-who-can-sign-in
+    title: 'Eval admin UI: An admin creates a labeler who can sign in'
+    persona: admin
+    priority: P2
+    summary: Change eval-admin-labeling-ui, capability admin-eval-labeling-ui.
+    entry_route: /admin/eval/labelers
+    services: [team-frontend-admin, team-gateway, team-identity, team-audit]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an admin creates a labeler in the browser, and that labeler signs in with the shown one-time password and sets a new password"
+      - "Then the labeler lands on /label"
+    tags: [admin, eval]
+    status: planned
+
+  - id: frontend.eval-admin-ui-the-one-time-password-leaves-no-trace-in-the-browser
+    title: 'Eval admin UI: The one-time password leaves no trace in the browser'
+    persona: admin
+    priority: P2
+    summary: Change eval-admin-labeling-ui, capability admin-eval-labeling-ui.
+    entry_route: /admin/eval/labelers
+    services: [team-frontend-admin, team-gateway, team-identity, team-audit]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When in a real browser an admin creates a labeler, reads the one-time password, then reloads the page"
+      - "Then the password string appears in none of the URL, cookies, localStorage, sessionStorage or the reloaded page text"
+    tags: [admin, eval]
+    status: planned
+
+  - id: frontend.moderation-ui-an-assistant-reply-is-moderated-like-a-listing
+    title: 'Moderation UI: An assistant reply is moderated like a listing'
+    persona: admin
+    priority: P2
+    summary: Change eval-admin-labeling-ui, capability admin-moderation-ui.
+    entry_route: /admin/listings
+    services: [team-frontend-admin, team-gateway, team-eval-svc, team-domain]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an admin opens /admin/listings with a pending assistant reply, approves it, and rejects a second one with a reason"
+      - "Then both items disappear from the queue and the page text never contained eval wording"
+    tags: [admin, eval]
+    status: planned
