@@ -30,7 +30,9 @@ the overlays you need to its `-f` list.
 `platform-e2e/fakes/llm_fake/` is a stdlib-only, OpenAI-compatible fake provider that can be
 told per request how to fail (`[[fake primary=429 fb1=ok fb2=ok]]`, modes `ok|429|500|400|hang|break2`),
 records every request body (`GET /_requests?contains=`), and records Langfuse / OTLP ingestion
-(`GET /_ingested?contains=`). The overlay builds and runs it as service `llm-fake`, publishes it
+(`GET /_ingested?contains=`). A prompt with `[[varied-list:N:seed]]` (and no judge tool or structured output)
+gets a JSON list of N distinct, deterministic Vietnamese questions (`fakes/llm_fake/server.py:252`), which
+`team-ai/scripts/generate_cases.py` uses. The overlay builds and runs it as service `llm-fake`, publishes it
 on `127.0.0.1:${LLM_FAKE_HOST_PORT:-18099}` and switches team-ai to:
 
 | Setting | Value |
@@ -77,6 +79,7 @@ The steps read Langfuse at `LANGFUSE_URL` (default `http://localhost:3030`) with
 ### Unit tests for the fake
 
     platform-e2e/.venv/bin/pytest -p no:cacheprovider platform-e2e/unit/test_llm_fake.py -q
+    platform-e2e/.venv/bin/pytest -p no:cacheprovider platform-e2e/fakes/llm_fake/tests -q
 
 ## `modelserve.override.yaml` (changes add-platform-modelserve, add-hybrid-retrieval-platform)
 
