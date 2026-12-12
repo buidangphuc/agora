@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 
 from playwright.sync_api import Locator, Page
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 
 class GrafanaPage:
@@ -17,6 +18,14 @@ class GrafanaPage:
         self.page.get_by_test_id("data-testid Username input field").fill(user)
         self.page.get_by_test_id("data-testid Password input field").fill(password)
         self.page.get_by_test_id("data-testid Login button").click()
+        skip = self.page.get_by_test_id("data-testid Skip change password button").or_(
+            self.page.get_by_role("button", name="Skip")
+        )
+        try:
+            skip.first.wait_for(state="visible", timeout=5_000)
+            skip.first.click()
+        except PlaywrightTimeoutError:
+            pass
         self.page.wait_for_url(lambda url: "/login" not in url, timeout=30_000)
 
     def open_dashboard(self, uid: str) -> None:
