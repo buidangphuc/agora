@@ -123,9 +123,10 @@ def collect_scores(
     since: datetime,
     timeout: float,
     sleep: Callable[[float], None] = time.sleep,
+    clock: Callable[[], float] = time.monotonic,
 ) -> dict[str, dict[str, str]]:
     scores: dict[str, dict[str, str]] = {}
-    deadline = time.monotonic() + timeout
+    deadline = clock() + timeout
     while True:
         rows = api.paginate_cursor(
             "scores",
@@ -140,7 +141,7 @@ def collect_scores(
             if trace_id in trace_ids and name in d.EVALUATOR_NAMES and value in d.VERDICTS:
                 scores.setdefault(trace_id, {})[name] = value
         complete = all(len(scores.get(t, {})) == len(d.EVALUATOR_NAMES) for t in trace_ids)
-        if complete or time.monotonic() >= deadline:
+        if complete or clock() >= deadline:
             return scores
         sleep(POLL_SECONDS)
 
