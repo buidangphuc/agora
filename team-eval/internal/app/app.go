@@ -103,12 +103,12 @@ func build(ctx context.Context, s config.Settings) (b *built, err error) {
 
 	srv := grpcx.NewServer(grpcx.ServerOptions{Config: s.GRPC, Logger: logger, Health: health})
 	evalv1.RegisterLabelingServiceServer(srv, rpc.NewLabelingService(rpc.LabelingDeps{Pool: pool, Langfuse: lf, Metrics: m}))
+	th := reliability.Thresholds{
+		MinGoldAccuracy: s.Eval.MinGoldAccuracy, MinSelfConsistency: s.Eval.MinSelfConsistency,
+		MinKappa: s.Eval.MinKappa, MinControlSamples: s.Eval.MinControlSamples,
+	}
 	evalv1.RegisterEvalAdminServiceServer(srv, rpc.NewAdminService(rpc.AdminDeps{
-		Pool: pool, Langfuse: lf, Metrics: m,
-		Thresholds: reliability.Thresholds{
-			MinGoldAccuracy: s.Eval.MinGoldAccuracy, MinSelfConsistency: s.Eval.MinSelfConsistency,
-			MinKappa: s.Eval.MinKappa, MinControlSamples: s.Eval.MinControlSamples,
-		},
+		Pool: pool, Langfuse: lf, Metrics: m, Thresholds: th,
 	}))
 	evalv1.RegisterFeedbackServiceServer(srv, rpc.NewFeedbackService(rpc.FeedbackDeps{Pool: pool, Consent: consentClient, UserHMACKey: s.Eval.UserHMACKey}))
 
@@ -148,6 +148,9 @@ func build(ctx context.Context, s config.Settings) (b *built, err error) {
 		{s.Eval.RetentionSweepInterval, retainer.SweepOnce},
 		{s.Eval.ConsentSweepInterval, sweeper.SweepOnce},
 		{s.Eval.AnalyticsPullInterval, puller.PullOnce},
+		{s.Eval.LangfusePollInterval, func(ctx context.Context) error {
+			return store.New(pool).RefreshLabelerStats(ctx, s.Eval.PseudonymKey, th)
+		}},
 	}
 	workers := []lifecycle.Component{erasureConsumer}
 	for _, p := range periodic {

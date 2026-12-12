@@ -2,7 +2,11 @@ package store
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"sort"
+	"strings"
 
 	"github.com/buidangphuc/team-eval/internal/reliability"
 )
@@ -118,4 +122,63 @@ func computeReliability(all []answer) []LabelerReliability {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].LabelerID < out[j].LabelerID })
 	return out
+}
+
+func statsPseudonym(key, labeler string) string {
+	if strings.HasPrefix(labeler, "erased-") {
+		return "erased"
+	}
+	m := hmac.New(sha256.New, []byte(key))
+	m.Write([]byte(labeler))
+	return hex.EncodeToString(m.Sum(nil))[:16]
+}
+
+func optional(v float64, ok bool) *float64 {
+	if !ok {
+		return nil
+	}
+	return &v
+}
+
+func (s *Store) RefreshLabelerStats(ctx context.Context, pseudonymKey string, th reliability.Thresholds) error {
+	all, err := s.LabelerReliability(ctx)
+	if err != nil {
+		return err
+	}
+	counts := map[string]int{}
+	rows, err := s.pool.Query(ctx, `SELECT labeler_id, count(*) FROM eval_labels WHERE source = 'batch' GROUP BY 1`)
+	if err != nil {
+		return err
+	}
+	for rows.Next() {
+		var l string
+		var n int
+		if err := rows.Scan(&l, &n); err != nil {
+			rows.Close()
+			return err
+		}
+		counts[l] = n
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `DELETE FROM eval_labeler_stats`); err != nil {
+		return err
+	}
+	for _, l := range all {
+		if _, err := tx.Exec(ctx, `
+INSERT INTO eval_labeler_stats (labeler_pseudonym, gold_accuracy, self_consistency, kappa, n_labels, weight)
+VALUES ($1, $2, $3, $4, $5, $6)`,
+			statsPseudonym(pseudonymKey, l.LabelerID), optional(l.Metrics.GoldAccuracy()), optional(l.Metrics.SelfConsistency()),
+			l.Metrics.Kappa, counts[l.LabelerID], reliability.Weight(l.Metrics, th)); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
 }
