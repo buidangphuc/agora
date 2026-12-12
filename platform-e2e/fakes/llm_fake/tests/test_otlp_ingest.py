@@ -91,3 +91,27 @@ def test_otlp_trace_is_recorded_as_a_langfuse_style_batch(base):
             "metadata": {"request_id": "req-otlp-1", "guard": {"verdict": "pass"}},
         }
     ]
+
+
+def test_a_gid_reply_names_the_offered_product_in_bold(base):
+    body = {
+        "model": "primary",
+        "stream": False,
+        "messages": [
+            {
+                "role": "user",
+                "content": "Câu hỏi: x [[fake gid=g1]]\nSản phẩm:\n- Áo khoác xanh | giá 250000 VND",
+            }
+        ],
+    }
+    req = urllib.request.Request(
+        base + "/v1/chat/completions",
+        data=json.dumps(body).encode(),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        content = json.loads(resp.read().decode())["choices"][0]["message"]["content"]
+    assert content.startswith("[primary] ")
+    assert "**Áo khoác xanh**" in content
+    assert content.endswith("#1")

@@ -267,6 +267,9 @@ def varied_list(text: str) -> list[str] | None:
     ]
 
 
+_OFFERED = re.compile(r"^- (.+?) \| giá ", re.MULTILINE)
+
+
 def reply_words(model: str) -> list[str]:
     return [f"[{model}] ", *(w + " " for w in REPLY_WORDS)]
 
@@ -610,7 +613,8 @@ class Handler(BaseHTTPRequestHandler):
             with self.state.lock:
                 n = self.state.gid_calls.get("chat:" + gid, 0)
                 self.state.gid_calls["chat:" + gid] = n + 1
-            words = [*reply_words(model), f"#{n + 1}"]
+            offered = _OFFERED.findall(last_user_text(messages))
+            words = [*reply_words(model), *(f"**{t.strip()}** " for t in offered), f"#{n + 1}"]
             record["reply"] = "".join(words)
         if tool is not None or structured:
             try:

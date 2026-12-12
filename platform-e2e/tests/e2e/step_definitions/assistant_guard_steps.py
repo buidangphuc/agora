@@ -11,11 +11,13 @@ import time
 
 from pytest_bdd import given, parsers, then, when
 
-from tests.e2e.step_definitions.agr_steps import search_stopped  # noqa: F401
+from tests.e2e.step_definitions.agr_steps import search_stopped
 from tests.e2e.support import apr_support as apr
 from tests.e2e.support import assistant_guard_support as g
 from tests.e2e.support import srm_support as s
 from tests.e2e.support.world import World
+
+given("team-search is stopped")(search_stopped)
 
 Q = r'"(?P<q>[^"]*)"'
 
