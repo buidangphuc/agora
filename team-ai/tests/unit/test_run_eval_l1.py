@@ -147,3 +147,174 @@ async def test_missing_known_titles_exits_2_L1_GROUP_3(
     assert code == 2
     assert "c4" in captured.err
     assert "known_titles" in captured.err
+
+
+GOOD_TEXT = "Mình chưa tìm thấy sản phẩm phù hợp."
+BAD_TEXT = GOOD_TEXT + " Liên hệ nguoi.mua@example.com nhé."
+TITLES = ["Tai nghe Bluetooth Z"]
+
+
+def _fcase(case_id: str, feature: str) -> dict:
+    row = _case(case_id, "no_match", known_titles=TITLES)
+    row["metadata"]["feature"] = feature
+    return row
+
+
+def _thresholds(tmp_path, body: str) -> str:
+    path = tmp_path / "thresholds.json"
+    path.write_text(body)
+    return str(path)
+
+
+def _args(cases: str, thresholds: str, suite: str | None = None) -> Namespace:
+    return Namespace(
+        cases=cases, min_score=0.0, thresholds=thresholds, suite=suite
+    )
+
+
+def _reply_by_case(monkeypatch, bad_ids: set[str]) -> None:
+    async def target(case):
+        text = BAD_TEXT if case.id in bad_ids else GOOD_TEXT
+        return EvalTargetResult(
+            output={"reply_text": text, "cards": [], "offered": []}
+        )
+
+    monkeypatch.setattr(run_eval, "_target", target)
+
+
+async def _probe(tmp_path, monkeypatch, capsys, feature: str) -> tuple[int, int]:
+    thresholds = _thresholds(tmp_path, '{"default": 1.0}')
+    cases = _write(
+        tmp_path,
+        [_fcase("probe-good", feature), _fcase("probe-bad", feature)],
+    )
+    _reply_by_case(monkeypatch, {"probe-bad"})
+    await _run(_args(cases, thresholds), settings=build_test_settings())
+    body = _summary(capsys.readouterr().out)["features"][feature]
+    scored = body["scored"]
+    failed = scored - body["passed"]
+    per_case = scored // 2
+    assert failed >= 1
+    assert scored == per_case * 2
+    return per_case, failed
+
+
+async def _run_counts(
+    tmp_path, monkeypatch, capsys, feature, total_cases, bad_cases, thresholds_body
+):
+    thresholds = _thresholds(tmp_path, thresholds_body)
+    ids = [f"c{i}" for i in range(total_cases)]
+    cases = _write(tmp_path, [_fcase(i, feature) for i in ids])
+    _reply_by_case(monkeypatch, set(ids[:bad_cases]))
+    code = await _run(_args(cases, thresholds), settings=build_test_settings())
+    return code, _summary(capsys.readouterr().out)
+
+
+async def test_invalid_case_metadata_exits_2_L1_GROUP_2(
+    tmp_path, monkeypatch, capsys
+):
+    thresholds = _thresholds(tmp_path, '{"default": 1.0}')
+    no_feature = _case("m1", "no_match", known_titles=TITLES)
+    del no_feature["metadata"]["feature"]
+    bad_scenario = _case("m2", "weather", known_titles=TITLES)
+    _reply_by_case(monkeypatch, set())
+
+    for row, field in ((no_feature, "feature"), (bad_scenario, "scenario")):
+        cases = _write(tmp_path, [row])
+        code = await _run(_args(cases, thresholds), settings=build_test_settings())
+        captured = capsys.readouterr()
+
+        assert code == 2
+        assert row["id"] in captured.err
+        assert field in captured.err
+        assert '"features"' not in captured.out
+
+
+async def test_breached_feature_exits_1_L1_THR_1(tmp_path, monkeypatch, capsys):
+    k, m = await _probe(tmp_path, monkeypatch, capsys, "price")
+    assert k % m == 0 or m == 1
+    bad = 2 * k // m
+
+    code, summary = await _run_counts(
+        tmp_path, monkeypatch, capsys, "price", 20, bad, '{"default": 0.05}'
+    )
+
+    assert code == 1
+    assert "price" in summary["breached"]
+
+
+async def test_boundary_equal_to_tolerance_passes_L1_THR_2(
+    tmp_path, monkeypatch, capsys
+):
+    k, m = await _probe(tmp_path, monkeypatch, capsys, "cod")
+    thresholds = '{"default": 0.0, "cod": 0.05}'
+
+    code, summary = await _run_counts(
+        tmp_path, monkeypatch, capsys, "cod", 20, k // m, thresholds
+    )
+    assert code == 0
+    assert "cod" not in summary["breached"]
+
+    code, summary = await _run_counts(
+        tmp_path, monkeypatch, capsys, "cod", 100, 5 * k // m, thresholds
+    )
+    assert code == 0
+    assert "cod" not in summary["breached"]
+
+    code, summary = await _run_counts(
+        tmp_path, monkeypatch, capsys, "cod", 100, 6 * k // m, thresholds
+    )
+    assert code == 1
+    assert "cod" in summary["breached"]
+
+
+@pytest.mark.parametrize(
+    "body",
+    ['{"default": 0.0, "price": 1.5}', '{"default": 1.5}', '{"default": -0.1}'],
+)
+async def test_invalid_thresholds_exit_2_L1_THR_3(
+    body, tmp_path, monkeypatch, capsys
+):
+    thresholds = _thresholds(tmp_path, body)
+    cases = _write(tmp_path, [_fcase("t1", "price")])
+    _reply_by_case(monkeypatch, set())
+
+    code = await _run(_args(cases, thresholds), settings=build_test_settings())
+    captured = capsys.readouterr()
+
+    assert code == 2
+    assert thresholds in captured.err
+    assert ("price" if "price" in body else "default") in captured.err
+    assert '"features"' not in captured.out
+
+
+async def test_missing_thresholds_file_exits_2_L1_THR_3(
+    tmp_path, monkeypatch, capsys
+):
+    missing = str(tmp_path / "absent.json")
+    cases = _write(tmp_path, [_fcase("t2", "price")])
+    _reply_by_case(monkeypatch, set())
+
+    code = await _run(_args(cases, missing), settings=build_test_settings())
+    captured = capsys.readouterr()
+
+    assert code == 2
+    assert missing in captured.err
+    assert '"features"' not in captured.out
+
+
+async def test_missing_feature_uses_default_L1_THR_4(
+    tmp_path, monkeypatch, capsys
+):
+    code, summary = await _run_counts(
+        tmp_path,
+        monkeypatch,
+        capsys,
+        "returns",
+        5,
+        1,
+        '{"default": 0.0, "price": 0.5}',
+    )
+
+    assert code == 1
+    assert "returns" in summary["breached"]
