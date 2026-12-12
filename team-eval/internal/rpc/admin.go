@@ -341,7 +341,10 @@ func (s *AdminService) ListLabelerStats(ctx context.Context, r *evalv1.ListLabel
 	return resp, nil
 }
 
-const scopeRun = "eval.run"
+const (
+	scopeRun        = "eval.run"
+	runnerPrincipal = "service-team-ai"
+)
 
 func validRun(r *evalv1.RecordEvalRunRequest) bool {
 	if r.GetRunId() == "" || r.GetCommitSha() == "" {
@@ -358,8 +361,12 @@ func validRun(r *evalv1.RecordEvalRunRequest) bool {
 }
 
 func (s *AdminService) RecordEvalRun(ctx context.Context, r *evalv1.RecordEvalRunRequest) (*evalv1.RecordEvalRunResponse, error) {
-	if _, err := auth.RequireScopes(ctx, scopeRun); err != nil {
+	p, err := auth.RequireScopes(ctx, scopeRun)
+	if err != nil {
 		return nil, err
+	}
+	if p.Type != auth.TypeService || p.ID != runnerPrincipal {
+		return nil, status.Error(codes.PermissionDenied, "eval.run is held only by service-team-ai")
 	}
 	if !validRun(r) {
 		return nil, status.Error(codes.InvalidArgument, "invalid eval run")
