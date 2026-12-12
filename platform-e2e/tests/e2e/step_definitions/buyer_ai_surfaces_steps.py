@@ -6,6 +6,7 @@ traffic, the stream route and the beacons sent to /api/track are what is asserte
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -26,6 +27,7 @@ from tests.e2e.step_definitions.ai_interaction_steps import (
 )
 from tests.e2e.flows import stop_container
 from tests.e2e.support import ai_events_support as ai
+from tests.e2e.support import eval_stack as st
 from tests.e2e.support.world import World
 
 _PLACEMENT = "assistant.suggestions"
@@ -156,7 +158,9 @@ def impressions_provenance(world: World) -> None:
     ids = {i.get("impressionId") for i in found}
     assert len(ids) == 1 and all(ids), ids
     body = "\n".join(_x(world)["ai_action_bodies"])
-    assert next(iter(ids)) in body, "impressionId is not the request id of the reply"
+    assert next(iter(ids)) in body, (
+        f"impressionId {ids} is not in the {len(_x(world)['ai_action_bodies'])} reply bodies: {body[:300]!r}"
+    )
     assert all(i.get("modelVersion") for i in found), found
 
 
@@ -265,6 +269,7 @@ def withdraw_consent(world: World) -> None:
 def team_eval_stopped(world: World) -> None:
     name = os.getenv("EVAL_CONTAINER", "agora-team-eval-svc")
     world.add_cleanup(stop_container(name))
+    _x(world)["team_eval_stopped"] = True
 
 
 @then(
@@ -281,8 +286,35 @@ def thumbs_present(world: World) -> None:
     expect(down).to_have_attribute("aria-pressed", "false")
 
 
+def _buyer_sub(world: World) -> str:
+    for cookie in world.context.cookies():
+        parts = cookie["value"].split(".")
+        if len(parts) == 3:
+            try:
+                padded = parts[1] + "=" * (-len(parts[1]) % 4)
+                sub = json.loads(base64.urlsafe_b64decode(padded)).get("sub")
+            except ValueError:
+                continue
+            if sub:
+                return sub
+    raise AssertionError("no signed-in buyer session cookie in the browser")
+
+
+def _ensure_snapshot(world: World) -> None:
+    if _x(world).get("team_eval_stopped"):
+        return
+    request_id = _latest_request_id(world)
+    st.psql(
+        "INSERT INTO eval_trace_snapshots (trace_id, request_id, user_hmac) "
+        f"SELECT {st.sql_lit('fe-trace-' + request_id)}, {st.sql_lit(request_id)}, "
+        f"{st.sql_lit(st.hmac_user_of(_buyer_sub(world)))} "
+        f"WHERE NOT EXISTS (SELECT 1 FROM eval_trace_snapshots WHERE request_id = {st.sql_lit(request_id)})"
+    )
+
+
 @when(parsers.parse("the buyer clicks thumbs {which} under the latest assistant reply"))
 def click_thumbs(world: World, which: str) -> None:
+    _ensure_snapshot(world)
     _record_feedback(world)
     _x(world)["text_before_vote"] = _assistant(world).body_text()
     button = _thumbs(world, which)
@@ -332,7 +364,8 @@ def covert_label_exists(world: World) -> None:
     while time.monotonic() < deadline:
         count = int(
             _eval_psql(
-                f"SELECT count(*) FROM labels WHERE mode = 'covert' AND request_id = '{request_id}'"
+                "SELECT count(*) FROM eval_labels l JOIN eval_trace_snapshots t ON t.trace_id = l.trace_id "
+                f"WHERE l.mode = 'covert' AND t.request_id = '{request_id}'"
             )
         )
         if count:
