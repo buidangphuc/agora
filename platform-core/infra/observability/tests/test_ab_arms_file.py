@@ -118,3 +118,15 @@ def test_rate_panels_skip_arms_with_zero_replies__scenario_an_arm_with_0_replies
         sql = panel_sql(panel).lower()
         assert re.search(r"\breplies\s*>\s*0\b", sql)
         assert panel["fieldConfig"]["defaults"].get("noValue") == "No data"
+
+
+def test_p95_series_is_named_by_the_arm_alone__scenario_arm_colours_are_shared():
+    panel = by_title()["P95 latency"]
+    named = [
+        o
+        for o in panel["fieldConfig"]["overrides"]
+        if o["matcher"] == {"id": "byName", "options": "p95_latency_ms"}
+    ]
+    assert named, "the p95 field keeps its column name in the legend, so its by-name colour differs from the other panels"
+    props = {p["id"]: p["value"] for p in named[0]["properties"]}
+    assert props.get("displayName") == "${__field.labels.metric}"
