@@ -44,16 +44,18 @@ class GrafanaPage:
         ]
 
     def legend_color(self, panel: Locator, series: str) -> str:
-        marker = panel.locator('[class*="legend"]').filter(has_text=series).locator(
-            '[data-testid="series-color-picker-popover-trigger"], [class*="icon"], [class*="color"]'
-        ).first
-        return marker.evaluate("e => getComputedStyle(e).backgroundColor || getComputedStyle(e).color")
+        item = panel.locator('[data-testid^="data-testid VizLegend series"]').filter(has_text=series).first
+        return item.locator('[data-testid="series-icon"]').first.evaluate(
+            "e => { const s = getComputedStyle(e); return s.backgroundImage !== 'none' ? s.backgroundImage : s.backgroundColor; }"
+        )
 
-    def row_background(self, panel: Locator, cell_text: str) -> str:
-        cell = panel.get_by_role("cell", name=cell_text, exact=True).first
+    def row_backgrounds(self, panel: Locator, cell_text: str) -> list[str]:
+        cell = panel.get_by_role("cell", name=cell_text, exact=True).or_(
+            panel.get_by_role("gridcell", name=cell_text, exact=True)
+        ).first
         return cell.evaluate(
-            "e => { let n = e; while (n && getComputedStyle(n).backgroundColor === 'rgba(0, 0, 0, 0)') n = n.parentElement;"
-            " return n ? getComputedStyle(n).backgroundColor : 'rgba(0, 0, 0, 0)'; }"
+            "e => { const row = e.closest('[role=row]') || e.parentElement;"
+            " return [row, ...row.querySelectorAll('*')].map(n => getComputedStyle(n).backgroundColor); }"
         )
 
     def threshold_lines(self, panel: Locator) -> int:

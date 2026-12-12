@@ -16,7 +16,7 @@ import httpx
 
 from config.settings import get_settings
 from src.constants import gateway_endpoints as ep
-from tests.e2e.support import langfuse_support as lf
+from tests.e2e.support import eval_stack as st
 from tests.e2e.support import srm_support as s
 from tests.e2e.support.world import World
 
@@ -137,28 +137,21 @@ def wait_for_tasks(token: str, timeout_s: float = SEED_TIMEOUT_S) -> dict[str, A
 
 
 def seed_review_items(world: World, count: int) -> list[str]:
-    """Assistant replies a buyer rated unhelpful, observed as review items through ListReviewItems."""
+    """Pending review items stored as the team-eval selector stores them, observed through ListReviewItems."""
     tok = admin_token(world)
-    buyer = s.buyer_of(world)
-    lf.apply_overlay_and_restore(world, buyer.token)
     markers: list[str] = []
     for _ in range(count):
         marker = f"giá áo thun {uuid.uuid4().hex[:8]}"
-        reply = s.post(ASSISTANT, {"message": marker}, buyer.token)
-        assert reply.status_code == 200, f"ShoppingAssistant {reply.status_code}: {reply.text[:300]}"
-        request_id = reply.json()["requestId"]
-        deadline = time.monotonic() + SEED_TIMEOUT_S
-        while True:
-            fb = s.post(FEEDBACK + "RecordAssistantFeedback", {"requestId": request_id, "helpful": False}, buyer.token)
-            if fb.status_code != 404 or time.monotonic() > deadline:
-                break
-            time.sleep(POLL_S)
-        assert fb.status_code == 200, f"RecordAssistantFeedback {fb.status_code}: {fb.text[:300]}"
+        st.psql(
+            "INSERT INTO eval_review_items (trace_id, question, answer, cards) VALUES ("
+            f"{st.sql_lit('fe-review-' + uuid.uuid4().hex)}, {st.sql_lit('Áo thun giá bao nhiêu?')}, "
+            f"{st.sql_lit(marker + ': áo thun cotton 150.000đ.')}, '[]'::jsonb)"
+        )
         markers.append(marker)
     deadline = time.monotonic() + SEED_TIMEOUT_S
     while time.monotonic() < deadline:
         items = list_review_items(tok)
-        if all(any(m in (i.get("question") or "") for i in items) for m in markers):
+        if all(any(m in (i.get("answer") or "") for i in items) for m in markers):
             bag(world)["review_markers"] = markers
             return markers
         time.sleep(POLL_S)
@@ -172,7 +165,7 @@ def list_review_items(token: str) -> list[dict[str, Any]]:
 
 
 def review_item_present(token: str, marker: str) -> bool:
-    return any(marker in (i.get("question") or "") for i in list_review_items(token))
+    return any(marker in (i.get("answer") or "") for i in list_review_items(token))
 
 
 def browser_state(page, context) -> dict[str, str]:

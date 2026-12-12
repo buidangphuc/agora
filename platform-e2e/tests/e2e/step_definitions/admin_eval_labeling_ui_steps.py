@@ -7,6 +7,7 @@ is asserted on the rendered admin app and the stored state read back through the
 from __future__ import annotations
 
 import json
+import re
 import time
 
 from playwright.sync_api import expect
@@ -208,8 +209,9 @@ def no_leak(world: World) -> None:
     leaks = []
     for url, body in _bag(world).get("responses", []):
         for key in ui.LEAK_KEYS:
-            if f'"{key}"' in body:
-                leaks.append((url, key))
+            hit = re.search(rf'"{key}"\s*:', body)
+            if hit:
+                leaks.append((url, key, body[max(0, hit.start() - 120) : hit.start() + 80]))
     assert leaks == [], f"responses exposed trace fields: {leaks}"
 
 

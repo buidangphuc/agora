@@ -75,7 +75,12 @@ def records_replies(world: World) -> None:
 
     def on_response(response) -> None:  # noqa: ANN001
         req = response.request
-        if req.method == "POST" and "next-action" in req.headers and "/assistant" in req.url:
+        if (
+            req.method == "POST"
+            and "next-action" in req.headers
+            and "/assistant" in req.url
+            and (req.post_data or "[]") != "[]"
+        ):
             try:
                 bodies.append(_utf8(response.body().decode("utf-8", errors="replace")))
             except Exception:  # noqa: BLE001

@@ -38,7 +38,7 @@ class AssistantPage(BasePage):
 
     @property
     def alerts(self) -> Locator:
-        return self.page.get_by_role("alert")
+        return self.page.locator('[role="alert"]:not(#__next-route-announcer__)')
 
     def body_text(self) -> str:
         return self.page.locator("body").inner_text()

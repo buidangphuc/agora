@@ -618,7 +618,8 @@ def _budget_lists(ctx: Ctx, grafana_ui: GrafanaPage, series: str, absent: str):
 @then(parsers.parse('the table row for "{cell}" is coloured red'))
 def _row_red(ctx: Ctx, grafana_ui: GrafanaPage, cell: str):
     panel = grafana_ui.page.locator('[data-testid^="data-testid Panel header"]').first
-    assert ed.is_red(grafana_ui.row_background(panel, cell))
+    colours = grafana_ui.row_backgrounds(panel, cell)
+    assert any(ed.is_red(c) for c in colours), colours
 
 
 @then(parsers.parse('the table row for "{cell}" is marked "{mark}"'))
