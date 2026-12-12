@@ -1,0 +1,68 @@
+{
+  "uid": "judge-pass-rate",
+  "title": "Judge pass rate",
+  "editable": false,
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "tags": [
+    "llm-eval"
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Judge pass rate per criterion",
+      "datasource": {
+        "type": "postgres",
+        "uid": "eval-db"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc",
+          "fields": [
+            "pass_rate",
+            "passed",
+            "total"
+          ]
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "eval-db"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT $__timeGroupAlias(ts, '1d'), criterion AS metric, sum(passed)::float / sum(total) AS pass_rate, sum(passed) AS passed, sum(total) AS total FROM eval_dash.judge_pass_rate WHERE $__timeFilter(ts) GROUP BY 1, 2 HAVING sum(total) > 0 ORDER BY 1"
+        }
+      ]
+    }
+  ]
+}

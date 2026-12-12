@@ -89,7 +89,7 @@ defaults are fixed in `infra/docker-compose.yaml`:
 | langfuse-web / langfuse-worker (profile `langfuse`, off by default) | `langfuse/langfuse:4.88.0`, `langfuse/langfuse-worker:4.88.0` with dedicated `postgres-langfuse`, `clickhouse`, `redis-langfuse` and MinIO bucket `langfuse-events` (ADR-0019) | 3030 (UI + API); worker and stores have no host port |
 | jaeger | `jaegertracing/all-in-one:1.57` | 16686 |
 | prometheus | `prom/prometheus:v2.55.1` | 9090 |
-| grafana | `grafana/grafana:11.0.0` | 3001 |
+| grafana | `grafana/grafana:11.0.0` | 3001; anonymous access and sign-up off; datasources `prometheus` and `EvalDB` (uid `eval-db`, role `eval_ro` on `eval_db`, password from `GRAFANA_EVAL_DB_PASSWORD`, default `eval_ro_local`); folder "LLM eval" provisioned read-only from `infra/observability/grafana/provisioning/dashboards/llm-eval/` (six dashboards) |
 | otel-collector | `otel/opentelemetry-collector-contrib:0.104.0` | 4317 (OTLP gRPC), 4318 (OTLP HTTP), 8889 (metrics) |
 
 The compose comment ties the Qdrant pin to the `qdrant-client` 1.19 used by consumers;
@@ -124,7 +124,8 @@ Requires `buf` (`brew install bufbuild/buf/buf`) and `docker`; `make tools` chec
 |---|---|
 | `make lint-proto` | `buf lint` in `packages/proto` |
 | `make breaking` | `buf breaking` against `HEAD` of the **monorepo git root**, `subdir=platform-core/packages/proto`. Skipped if there is no git HEAD |
-| `make check` | `lint-proto` + `breaking`. This is the merge gate |
+| `make check` | `lint-proto` + `breaking` + `dashboards-check`. This is the merge gate |
+| `make dashboards-check` | `infra/observability/check_dashboards.py`: Grafana dashboard and datasource rules (known datasource uids, `eval_dash` views only with `$__timeFilter`, no identity columns, ranges, refresh, `eval-db` limits and password reference); `PYTHON=` overrides `python3`. Unit tests: `cd infra/observability && python3 -m pytest tests -q` |
 | `make proto` | lint, breaking, then `buf generate` into `./gen` (gitignored) |
 | `make hooks-install` | sets `core.hooksPath=.githooks`; the `pre-push` hook runs `make check` |
 
