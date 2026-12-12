@@ -235,12 +235,14 @@ def _load_thresholds(path: str) -> dict[str, Fraction]:
     return rates
 
 
-def _thresholds_path(args: argparse.Namespace) -> str | None:
+def _thresholds_path(args: argparse.Namespace) -> str:
     explicit = getattr(args, "thresholds", None)
     if explicit:
         return explicit
     sibling = Path(args.cases).with_name(Path(args.cases).stem + "_thresholds.json")
-    return str(sibling) if sibling.is_file() else None
+    if not sibling.is_file():
+        raise ConfigError(f"thresholds {sibling}: file not found")
+    return str(sibling)
 
 
 def _l1_evaluators(case: EvalCase) -> list[Evaluator]:
@@ -267,7 +269,11 @@ def _cell() -> dict:
 
 
 async def _run(args: argparse.Namespace, settings=None) -> int:
-    cases = load_jsonl_cases(args.cases)
+    try:
+        cases = load_jsonl_cases(args.cases)
+    except (OSError, ValueError) as exc:
+        print(f"cases {args.cases}: cannot read: {exc}", file=sys.stderr)
+        return 2
     l1_cases = [c for c in cases if c.metadata.get("evaluator") == "l1"]
     thresholds: dict[str, Fraction] = {}
     try:
@@ -275,8 +281,12 @@ async def _run(args: argparse.Namespace, settings=None) -> int:
             _validate_l1_case(case)
         if l1_cases:
             path = _thresholds_path(args)
-            if path:
-                thresholds = _load_thresholds(path)
+            thresholds = _load_thresholds(path)
+            for feature in sorted({c.metadata["feature"] for c in l1_cases}):
+                if feature not in thresholds and "default" not in thresholds:
+                    raise ConfigError(
+                        f"thresholds {path}: no entry for feature {feature}"
+                    )
     except ConfigError as exc:
         print(str(exc), file=sys.stderr)
         return 2
@@ -324,9 +334,15 @@ async def _run(args: argparse.Namespace, settings=None) -> int:
         tolerated = thresholds.get(feature, thresholds.get("default"))
         if tolerated is None:
             continue
+        body["tolerated"] = round(float(tolerated), 4)
         failed = body["scored"] - body["passed"]
         if Fraction(failed, body["scored"]) > tolerated:
             breached.append(feature)
+
+    for body in features.values():
+        body["pass_rate"] = round(body["passed"] / body["scored"], 4)
+        for cell in body["scenarios"].values():
+            cell["pass_rate"] = round(cell["passed"] / cell["scored"], 4)
 
     rate = (passed / scored) if scored else 0.0
     summary = {
