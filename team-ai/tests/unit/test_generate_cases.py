@@ -180,7 +180,7 @@ def _env(monkeypatch: pytest.MonkeyPatch, url: str) -> None:
 
 class _ScriptedModel(BaseChatModel):
     responder: Callable[[str, int], list[str]]
-    prompts: list[str]
+    record: Callable[[str], int]
 
     @property
     def _llm_type(self) -> str:
@@ -188,8 +188,7 @@ class _ScriptedModel(BaseChatModel):
 
     def _generate(self, messages, stop=None, run_manager=None, **kwargs) -> ChatResult:
         prompt = "\n".join(str(m.content) for m in messages)
-        self.prompts.append(prompt)
-        texts = self.responder(prompt, len(self.prompts) - 1)
+        texts = self.responder(prompt, self.record(prompt))
         return ChatResult(
             generations=[
                 ChatGeneration(
@@ -203,7 +202,12 @@ def _install(
     monkeypatch: pytest.MonkeyPatch, responder: Callable[[str, int], list[str]]
 ) -> list[str]:
     prompts: list[str] = []
-    model = _ScriptedModel(responder=responder, prompts=prompts)
+
+    def record(prompt: str) -> int:
+        prompts.append(prompt)
+        return len(prompts) - 1
+
+    model = _ScriptedModel(responder=responder, record=record)
     monkeypatch.setattr(ModelRouter, "chat_model", lambda self, role="default": model)
     return prompts
 
