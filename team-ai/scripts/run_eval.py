@@ -18,6 +18,10 @@ import argparse
 import asyncio
 import json
 import re
+import sys
+from decimal import Decimal
+from fractions import Fraction
+from pathlib import Path
 
 from app.core.config import get_settings
 from app.core.redaction import RedactionPolicy
@@ -27,6 +31,12 @@ from app.modules.ai.evals.evaluators import (
     Evaluator,
     ExactMatchEvaluator,
     build_llm_judge,
+)
+from app.modules.ai.evals.l1_assertions import (
+    LanguageEvaluator,
+    NoRawIdsEvaluator,
+    NoUngroundedFactsEvaluator,
+    ScenarioOutcomeEvaluator,
 )
 from app.modules.ai.evals.runner import (
     EvalCase,
@@ -56,6 +66,14 @@ from app.modules.business.completions.schemas import CompletionRequest
 from app.modules.business.completions.service import CompletionService
 
 DEFAULT_CASES = "evals/completions_smoke.jsonl"
+FEATURES = ("price", "stock", "returns", "cod", "general")
+SCENARIOS = ("one_match", "many_matches", "no_match", "out_of_scope")
+NO_RESULT_SCENARIOS = ("no_match", "out_of_scope")
+
+
+class ConfigError(Exception):
+    pass
+
 
 # The eval target — swap the handler for your product's when you fork.
 _completion_service = CompletionService(EchoCompletionHandler())
@@ -158,7 +176,7 @@ def _is_grounded(output: dict, expected: object) -> bool:
 
 
 async def _target(case: EvalCase) -> EvalTargetResult:
-    if case.metadata.get("evaluator") == "grounded":
+    if case.metadata.get("evaluator") in ("grounded", "l1"):
         return await _assistant_target(case)
     if case.metadata.get("evaluator") == "copilot_grounded":
         return await _copilot_target(case)
@@ -182,23 +200,109 @@ def _build_evaluators(settings=None) -> dict[str, Evaluator | None]:
     }
 
 
+def _validate_l1_case(case: EvalCase) -> None:
+    feature = case.metadata.get("feature")
+    scenario = case.metadata.get("scenario")
+    if feature not in FEATURES:
+        raise ConfigError(
+            f"case {case.id}: invalid or missing metadata field feature: {feature!r}"
+        )
+    if scenario not in SCENARIOS:
+        raise ConfigError(
+            f"case {case.id}: invalid or missing metadata field scenario: {scenario!r}"
+        )
+    if scenario in NO_RESULT_SCENARIOS and not case.input.get("known_titles"):
+        raise ConfigError(
+            f"case {case.id}: field known_titles is required for scenario {scenario}"
+        )
+
+
+def _load_thresholds(path: str) -> dict[str, Fraction]:
+    try:
+        raw = json.loads(Path(path).read_text(), parse_float=Decimal)
+    except (OSError, ValueError) as exc:
+        raise ConfigError(f"thresholds {path}: cannot read: {exc}") from exc
+    if not isinstance(raw, dict) or "default" not in raw:
+        raise ConfigError(f"thresholds {path}: key default is required")
+    rates: dict[str, Fraction] = {}
+    for key, value in raw.items():
+        if isinstance(value, bool) or not isinstance(value, int | Decimal):
+            raise ConfigError(f"thresholds {path}: key {key} is not a number")
+        rate = Fraction(value)
+        if not 0 <= rate <= 1:
+            raise ConfigError(f"thresholds {path}: key {key} must be within 0..1")
+        rates[key] = rate
+    return rates
+
+
+def _thresholds_path(args: argparse.Namespace) -> str | None:
+    explicit = getattr(args, "thresholds", None)
+    if explicit:
+        return explicit
+    sibling = Path(args.cases).with_name(Path(args.cases).stem + "_thresholds.json")
+    return str(sibling) if sibling.is_file() else None
+
+
+def _l1_evaluators(case: EvalCase) -> list[Evaluator]:
+    evaluators: list[Evaluator] = [
+        NoRawIdsEvaluator(),
+        NoUngroundedFactsEvaluator(),
+        LanguageEvaluator(),
+    ]
+    if case.metadata["scenario"] in NO_RESULT_SCENARIOS:
+        evaluators.append(ScenarioOutcomeEvaluator())
+    return evaluators
+
+
+def _l1_expected(case: EvalCase) -> dict:
+    return {
+        "stock": case.input.get("stock") or {},
+        "lang": case.input.get("lang") or case.metadata.get("lang") or "vi",
+        "known_titles": case.input.get("known_titles") or [],
+    }
+
+
+def _cell() -> dict:
+    return {"scored": 0, "passed": 0}
+
+
 async def _run(args: argparse.Namespace, settings=None) -> int:
     cases = load_jsonl_cases(args.cases)
+    l1_cases = [c for c in cases if c.metadata.get("evaluator") == "l1"]
+    thresholds: dict[str, Fraction] = {}
+    try:
+        for case in l1_cases:
+            _validate_l1_case(case)
+        if l1_cases:
+            path = _thresholds_path(args)
+            if path:
+                thresholds = _load_thresholds(path)
+    except ConfigError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
     evaluators = _build_evaluators(settings)
 
     scored = passed = skipped = 0
     failures: list[str] = []
+    features: dict[str, dict] = {}
     for case in cases:
         kind = case.metadata.get("evaluator", "exact")
-        evaluator = evaluators.get(kind)
-        if evaluator is None:
-            skipped += 1
-            continue
+        is_l1 = kind == "l1"
+        if is_l1:
+            case_evaluators = _l1_evaluators(case)
+            expected = _l1_expected(case)
+        else:
+            evaluator = evaluators.get(kind)
+            if evaluator is None:
+                skipped += 1
+                continue
+            case_evaluators = [evaluator]
+            expected = case.expected
         target_result = await _target(case)
         scores = await evaluate_one(
             output=target_result.output,
-            expected=case.expected,
-            evaluators=[evaluator],
+            expected=expected,
+            evaluators=case_evaluators,
         )
         for score in scores:
             scored += 1
@@ -206,30 +310,47 @@ async def _run(args: argparse.Namespace, settings=None) -> int:
                 passed += 1
             else:
                 failures.append(f"{case.id} [{score.name}] {score.comment or ''}")
+            if is_l1:
+                body = features.setdefault(
+                    case.metadata["feature"], {**_cell(), "scenarios": {}}
+                )
+                cell = body["scenarios"].setdefault(case.metadata["scenario"], _cell())
+                for counter in (body, cell):
+                    counter["scored"] += 1
+                    counter["passed"] += int(score.passed)
+
+    breached: list[str] = []
+    for feature, body in sorted(features.items()):
+        tolerated = thresholds.get(feature, thresholds.get("default"))
+        if tolerated is None:
+            continue
+        failed = body["scored"] - body["passed"]
+        if Fraction(failed, body["scored"]) > tolerated:
+            breached.append(feature)
 
     rate = (passed / scored) if scored else 0.0
-    print(
-        json.dumps(
-            {
-                "cases": len(cases),
-                "scored": scored,
-                "passed": passed,
-                "skipped_judge": skipped,
-                "pass_rate": round(rate, 4),
-                "min_score": args.min_score,
-                "failures": failures,
-            },
-            sort_keys=True,
-            ensure_ascii=False,
-        )
-    )
-    return 0 if rate >= args.min_score else 1
+    summary = {
+        "cases": len(cases),
+        "scored": scored,
+        "passed": passed,
+        "skipped_judge": skipped,
+        "pass_rate": round(rate, 4),
+        "min_score": args.min_score,
+        "failures": failures,
+    }
+    if l1_cases:
+        summary["features"] = features
+        summary["breached"] = breached
+    print(json.dumps(summary, sort_keys=True, ensure_ascii=False))
+    return 0 if rate >= args.min_score and not breached else 1
 
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--cases", default=DEFAULT_CASES)
     parser.add_argument("--min-score", type=float, default=0.8)
+    parser.add_argument("--thresholds", default=None)
+    parser.add_argument("--suite", default=None)
     args = parser.parse_args(argv)
     raise SystemExit(asyncio.run(_run(args)))
 
