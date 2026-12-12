@@ -147,7 +147,7 @@ def connect_code(resp) -> str:
 def record_consent(token: str, granted: bool, purpose: str = "CONSENT_PURPOSE_ANALYTICS"):
     return ue.call(
         f"{ue.IDENTITY}.PrivacyService/RecordConsent",
-        {"records": [{"purpose": purpose, "granted": granted, "version": "e2e", "source": "e2e"}]},
+        {"records": [{"purpose": purpose, "granted": granted, "version": "e2e", "source": "account"}]},
         token,
     )
 
