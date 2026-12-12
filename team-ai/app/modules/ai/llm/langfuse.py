@@ -27,6 +27,8 @@ class LLMTraceContext:
     request_id: str | None = None
     tags: tuple[str, ...] = ()
     metadata: dict[str, object] = field(default_factory=dict)
+    input: str | None = None
+    output: str | None = None
 
 
 @dataclass
@@ -62,7 +64,9 @@ class LangfuseLLMTracker:
             metadata = self._metadata(context)
             name = context.run_name or "shopping_assistant"
             user_id = metadata.get("langfuse_user_id")
-            with self.client.start_as_current_observation(name=name, as_type="span"):
+            with self.client.start_as_current_observation(
+                name=name, as_type="span", input=context.input, output=context.output
+            ):
                 with propagate_attributes(
                     user_id=str(user_id) if user_id else None,
                     session_id=context.session_id,

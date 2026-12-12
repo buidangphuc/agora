@@ -47,7 +47,7 @@ def test_export_trace_sets_the_root_observation_input_and_output():
     """Scenario: The judge verdict follows the mock directive (the root observation holds input and output)."""
     exporter = InMemorySpanExporter()
     client = Langfuse(
-        public_key="pk-lf-test",
+        public_key="pk-lf-test-io",
         secret_key="sk-lf-test",
         base_url="http://127.0.0.1:1",
         span_exporter=exporter,

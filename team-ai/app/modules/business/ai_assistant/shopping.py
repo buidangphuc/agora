@@ -242,6 +242,8 @@ class ShoppingAssistantService:
         request_id = uuid.uuid4().hex
         self._export_trace(
             trace,
+            question=safe_query,
+            answer=reply.text,
             request_id=request_id,
             principal_id=principal_id,
             feature=feature,
@@ -260,6 +262,8 @@ class ShoppingAssistantService:
         self,
         trace: dict[str, Any] | None,
         *,
+        question: str,
+        answer: str,
         request_id: str,
         principal_id: str,
         feature: str,
@@ -291,6 +295,8 @@ class ShoppingAssistantService:
                     request_id=request_id,
                     tags=tuple(dict.fromkeys(tags)),
                     metadata=metadata,
+                    input=question,
+                    output=answer,
                 )
             )
         except Exception as exc:
