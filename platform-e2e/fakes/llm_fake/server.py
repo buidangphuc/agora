@@ -12,7 +12,8 @@ POST /_mode                       set global per-target modes, e.g. {"primary": 
 GET  /_mode                       the current global modes
 POST /_reset                      clear recorded requests, ingested bodies and global modes
 POST /api/public/ingestion        Langfuse batch ingestion (recorded, answered 207)
-POST /api/public/otel/v1/traces   OTLP/HTTP trace export (recorded, answered 200)
+POST /api/public/otel/v1/traces   OTLP/HTTP protobuf trace export, recorded as a Langfuse-style JSON batch
+                                  (one event per span: id, traceId, name, tags, metadata), answered 200
 GET  /_ingested?contains=<s>      recorded ingestion / OTLP bodies containing ``s``
 GET  /healthz                     liveness
 
@@ -257,7 +258,9 @@ def varied_list(text: str) -> list[str] | None:
     count, seed = int(found.group(1)), int(found.group(2))
     feature = _FEATURE.search(text)
     scenario = _SCENARIO.search(text)
-    label = f"{feature.group(1) if feature else 'chung'} {scenario.group(1) if scenario else 'chung'}"
+    label = (
+        f"{feature.group(1) if feature else 'chung'} {scenario.group(1) if scenario else 'chung'}"
+    )
     return [
         f"{_STEMS[(i + seed) % len(_STEMS)]} về {label} đợt {seed} câu số {i + 1}?"
         for i in range(count)
@@ -293,6 +296,96 @@ def _decode(raw: bytes, encoding: str | None) -> str:
         except OSError:
             pass
     return raw.decode("utf-8", errors="replace")
+
+
+def _pb_fields(buf: bytes):
+    i = 0
+    while i < len(buf):
+        key, i = _pb_varint(buf, i)
+        num, wire = key >> 3, key & 7
+        if wire == 0:
+            val, i = _pb_varint(buf, i)
+        elif wire == 1:
+            val, i = buf[i : i + 8], i + 8
+        elif wire == 2:
+            n, i = _pb_varint(buf, i)
+            val, i = buf[i : i + n], i + n
+        elif wire == 5:
+            val, i = buf[i : i + 4], i + 4
+        else:
+            raise ValueError(f"unsupported wire type {wire}")
+        yield num, wire, val
+
+
+def _pb_varint(buf: bytes, i: int) -> tuple[int, int]:
+    shift = result = 0
+    while True:
+        b = buf[i]
+        i += 1
+        result |= (b & 0x7F) << shift
+        if not b & 0x80:
+            return result, i
+        shift += 7
+
+
+def _otlp_any(buf: bytes):
+    for num, wire, val in _pb_fields(buf):
+        if num == 1 and wire == 2:
+            return val.decode("utf-8", errors="replace")
+        if num in (2, 3) and wire == 0:
+            return bool(val) if num == 2 else val
+        if num == 5 and wire == 2:
+            return [_otlp_any(v) for n, w, v in _pb_fields(val) if n == 1 and w == 2]
+    return None
+
+
+def _otlp_meta_value(value):
+    if isinstance(value, str) and value[:1] in "{[":
+        try:
+            return json.loads(value)
+        except ValueError:
+            return value
+    return value
+
+
+def _otlp_events(raw: bytes) -> list[dict]:
+    events = []
+    for n1, _, rs in _pb_fields(raw):
+        if n1 != 1:
+            continue
+        for n2, _, ss in _pb_fields(rs):
+            if n2 != 2:
+                continue
+            for n3, _, span in _pb_fields(ss):
+                if n3 != 2:
+                    continue
+                ev: dict = {"id": "", "traceId": "", "name": "", "tags": [], "metadata": {}}
+                for num, _, val in _pb_fields(span):
+                    if num == 1:
+                        ev["traceId"] = val.hex()
+                    elif num == 2:
+                        ev["id"] = val.hex()
+                    elif num == 5:
+                        ev["name"] = val.decode("utf-8", errors="replace")
+                    elif num == 9:
+                        key, value = "", None
+                        for k, _, v in _pb_fields(val):
+                            if k == 1:
+                                key = v.decode("utf-8", errors="replace")
+                            elif k == 2:
+                                value = _otlp_any(v)
+                        if key == "langfuse.trace.tags" and isinstance(value, list):
+                            ev["tags"].extend(str(t) for t in value)
+                        elif key.startswith("langfuse.trace.metadata."):
+                            ev["metadata"][key.removeprefix("langfuse.trace.metadata.")] = (
+                                _otlp_meta_value(value)
+                            )
+                        elif key == "langfuse.trace.metadata" and isinstance(value, str):
+                            parsed = _otlp_meta_value(value)
+                            if isinstance(parsed, dict):
+                                ev["metadata"].update(parsed)
+                events.append(ev)
+    return events
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -429,6 +522,19 @@ class Handler(BaseHTTPRequestHandler):
 
     def _record_ingest(self, path: str, raw: bytes) -> None:
         text = _decode(raw, self.headers.get("Content-Encoding"))
+        if path == "/api/public/otel/v1/traces" and "json" not in (
+            self.headers.get("Content-Type") or ""
+        ):
+            if "gzip" in (self.headers.get("Content-Encoding") or "").lower():
+                try:
+                    raw = gzip.decompress(raw)
+                except OSError:
+                    pass
+            try:
+                batch = [{"body": e} for e in _otlp_events(raw)]
+                text = json.dumps({"batch": batch}, ensure_ascii=False)
+            except (ValueError, IndexError):
+                pass
         seq = self.state.next_seq()
         with self.state.lock:
             self.state.ingested.append({"seq": seq, "path": path, "body": text})

@@ -105,7 +105,9 @@ def test_non_numeric_rejected(base):
 
 
 def test_streaming_tool_call(base):
-    status, text = post(base, "/v1/chat/completions", judge_body("[[fake judge_score=0.4]]", stream=True))
+    status, text = post(
+        base, "/v1/chat/completions", judge_body("[[fake judge_score=0.4]]", stream=True)
+    )
     assert status == 200
     events = [line[6:] for line in text.splitlines() if line.startswith("data: ")]
     assert events[-1] == "[DONE]"
