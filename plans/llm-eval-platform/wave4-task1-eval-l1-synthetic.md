@@ -22,6 +22,8 @@ Implement OpenSpec change `eval-l1-synthetic` test-first per its tasks.md (L1-*,
 - team-ai/tests/unit/test_run_eval_l1.py
 - team-ai/tests/unit/test_run_history.py
 - team-ai/tests/unit/test_generate_cases.py
+- team-ai/tests/unit/test_assistant_l1_dataset.py
+- team-ai/tests/unit/test_experiment_assistant.py
 - team-ai/Makefile
 - team-ai/.env.example
 - team-ai/FEATURES.yaml
