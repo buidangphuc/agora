@@ -33,6 +33,7 @@ class EvalCtx:
         self.vars: dict[str, object] = {}
         self.current: dict[str, dict] = {}
         self.day = st.unique_past_day()
+        self.seeded_ids: list[str] = []
 
     def principal(self, name: str) -> g.Principal:
         if name in self.principals:
@@ -135,7 +136,9 @@ class EvalCtx:
         self.seeds += out
         for s in out:
             self.by_question[s.question] = s
-        self.world.add_cleanup(lambda ids=[s.trace_id for s in out]: elf.delete_traces(ids))
+        if out and not self.seeded_ids:
+            self.world.add_cleanup(lambda: elf.delete_traces(self.seeded_ids))
+        self.seeded_ids += [s.trace_id for s in out]
         if wait:
             self.wait_snapshotted(out)
         return out
