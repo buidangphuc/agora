@@ -288,3 +288,16 @@ def test_default_modes_hold_for_claims_and_flag_for_general():
         assert DEFAULT_GUARD_CONFIG[feature].mode == "hold"
     assert DEFAULT_GUARD_CONFIG["general"].mode == "flag"
     assert DEFAULT_GUARD_CONFIG["general"].safe_answer == ""
+
+
+async def test_trace_carries_the_redacted_question_and_the_reply_for_the_judges():
+    """Scenario: The judge verdict follows the mock directive (the judges read the trace input and output)."""
+    tracker = FakeTracker()
+    response = await ask(
+        build(tracker, Judge(PASS)),
+        message="giá bao nhiêu, gọi 0912345678 [[fake judge_verdict=fail]]",
+    )
+    ctx = only(tracker)
+    assert "[[fake judge_verdict=fail]]" in ctx.input
+    assert "0912345678" not in ctx.input
+    assert ctx.output == response.reply_text
