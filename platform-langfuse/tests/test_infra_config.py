@@ -57,7 +57,9 @@ def test_minio_init_creates_langfuse_events_bucket():
     assert env["LANGFUSE_S3_EVENT_UPLOAD_BUCKET"] == "langfuse-events"
 
 
-GITOPS_VALUES = Path(__file__).resolve().parents[2] / "platform-gitops" / "platform" / "langfuse" / "values.yaml"
+GITOPS_VALUES = (
+    Path(__file__).resolve().parents[2] / "platform-gitops" / "platform" / "langfuse" / "values.yaml"
+)
 
 
 def test_compose_langfuse_writes_legacy_trace_tables_for_team_eval():
