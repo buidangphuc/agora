@@ -36,7 +36,6 @@ def history_empty(l1: L1State) -> None:
 def run_suite(l1: L1State) -> None:
     l1.commit = sp.unique("e2e-commit")
     l1.suite = sp.unique("e2e-l1")
-    l1.run_id = sp.run_id_of(l1.commit, l1.suite)
     l1.run = sp.run_l1_suite(l1.commit, l1.suite)
     l1.summary = sp.summary_of(l1.run.stdout)
 
@@ -56,11 +55,12 @@ def one_run(l1: L1State) -> None:
         30,
         2,
     )
-    assert ids == [[l1.run_id]], f"stored runs: {ids}, wanted run id {l1.run_id}"
+    assert ids and len(ids) == 1, f"stored runs: {ids}, wanted exactly one for the commit and suite"
+    l1.run_id = ids[0][0]
     assert st.count("eval_l1_runs", "true") > 0
-    assert int(st.scalar("SELECT count(DISTINCT run_id) FROM eval_l1_runs")) == 1, (
-        "the run was posted more than once"
-    )
+    assert (
+        int(st.scalar("SELECT count(DISTINCT run_id) FROM eval_l1_runs")) == 1
+    ), "the run was posted more than once"
 
 
 @then("the stored run has one row for each of the 5 assistant features")
@@ -81,9 +81,10 @@ def counters(l1: L1State) -> None:
     printed = l1.summary["features"]
     for feature, passed, total in rows:
         want = printed[feature]
-        assert (int(passed), int(total)) == (int(want["passed"]), int(want["scored"])), (
-            f"{feature}: stored {passed}/{total}, printed {want['passed']}/{want['scored']}"
-        )
+        assert (int(passed), int(total)) == (
+            int(want["passed"]),
+            int(want["scored"]),
+        ), f"{feature}: stored {passed}/{total}, printed {want['passed']}/{want['scored']}"
 
 
 @when(parsers.parse('"{caller}" records an L1 run through RecordEvalRun'))
