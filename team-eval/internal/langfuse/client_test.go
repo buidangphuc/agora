@@ -93,6 +93,22 @@ func TestListTracesTimesOut_ES07(t *testing.T) {
 	}
 }
 
+func TestListTracesOrdersByIDSoPagesDoNotOverlap_ES01(t *testing.T) {
+	var got *http.Request
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = r
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"data":[],"meta":{"page":1,"limit":50,"totalItems":0,"totalPages":0}}`)
+	}))
+	defer srv.Close()
+	if _, err := newClient(srv.URL, 5*time.Second).ListTraces(context.Background(), langfuse.TracesQuery{Tag: "assistant", Page: 1, Limit: 50}); err != nil {
+		t.Fatalf("ListTraces: %v", err)
+	}
+	if ob := got.URL.Query().Get("orderBy"); ob != "id.asc" {
+		t.Errorf("orderBy = %q, want id.asc so traces sharing a timestamp are not skipped between pages", ob)
+	}
+}
+
 func TestListTracesServerErrorIsAnError_ES07(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "boom", http.StatusInternalServerError)
