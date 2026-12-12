@@ -237,6 +237,33 @@ def structured_reply(body: dict, score: float, verdict: str | None = None) -> di
     return reply
 
 
+_VARIED = re.compile(r"\[\[varied-list:(\d+):(-?\d+)\]\]")
+_FEATURE = re.compile(r"feature:\s*([\w-]+)")
+_SCENARIO = re.compile(r"scenario:\s*([\w-]+)")
+_STEMS = (
+    "Cho mình hỏi",
+    "Bạn có thể cho biết",
+    "Xin tư vấn giúp mình",
+    "Mình muốn biết",
+    "Shop ơi, cho hỏi",
+)
+
+
+def varied_list(text: str) -> list[str] | None:
+    """``[[varied-list:N:seed]]`` -> N distinct, deterministic Vietnamese questions."""
+    found = _VARIED.search(text or "")
+    if not found:
+        return None
+    count, seed = int(found.group(1)), int(found.group(2))
+    feature = _FEATURE.search(text)
+    scenario = _SCENARIO.search(text)
+    label = f"{feature.group(1) if feature else 'chung'} {scenario.group(1) if scenario else 'chung'}"
+    return [
+        f"{_STEMS[(i + seed) % len(_STEMS)]} về {label} đợt {seed} câu số {i + 1}?"
+        for i in range(count)
+    ]
+
+
 def reply_words(model: str) -> list[str]:
     return [f"[{model}] ", *(w + " " for w in REPLY_WORDS)]
 
@@ -465,6 +492,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._guard_judge(body, record, directive)
         tool = judge_tool_name(body)
         structured = wants_structured_output(body)
+        varied = varied_list(all_text(messages))
+        if varied is not None and tool is None and not structured:
+            words = [json.dumps(varied, ensure_ascii=False)]
+            record["reply"] = words[0]
+            if not body.get("stream"):
+                return self._complete(model, words)
+            return self._stream(model, body, broken=(mode == "break2"), words=words)
         words = None
         if gid and tool is None and not structured:
             with self.state.lock:
