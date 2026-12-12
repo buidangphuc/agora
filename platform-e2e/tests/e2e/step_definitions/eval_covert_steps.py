@@ -100,7 +100,10 @@ def then_item_listed(ev, s, who):
     )
 )
 def when_resolve(ev, who, n, v, r):
-    item = item_for(ev, review_seeds(ev)[int(n) - 1], who)
+    seed = review_seeds(ev)[int(n) - 1]
+    known = ev.vars.setdefault("review_items", {})
+    item = known.get(seed.trace_id) or item_for(ev, seed, who)
+    known[seed.trace_id] = item
     ev.call(
         g.ADMIN,
         "ResolveReviewItem",
