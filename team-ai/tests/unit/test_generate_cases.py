@@ -381,7 +381,7 @@ def test_prompt_contains_only_labels(monkeypatch, langfuse):
         assert "127.0.0.1" not in prompt
         assert "câu hỏi mẫu" not in prompt
     assert first_round[0] != first_round[1]
-    assert len({p for p in prompts}) >= 20
+    assert len(set(prompts)) >= 20
 
 
 @pytest.mark.parametrize(
