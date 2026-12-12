@@ -346,6 +346,14 @@ def numbers_for(frames: list[dict], series: str) -> list[float]:
     return out
 
 
+def points_for(frames: list[dict], series: str) -> int:
+    for frame in frames:
+        for idx, f in enumerate(frame["schema"]["fields"]):
+            if f["type"] == "number" and series in (f.get("labels") or {}).values():
+                return sum(1 for v in frame["data"]["values"][idx] if v is not None)
+    return len(numbers_for(frames, series))
+
+
 def has_value(frames: list[dict], series: str, expected: float, tol: float = 1e-6) -> bool:
     return any(abs(v - expected) <= tol for v in numbers_for(frames, series))
 

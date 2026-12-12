@@ -348,7 +348,7 @@ def _query_every_ab(ctx: Ctx, uid: str):
 
 @then(parsers.parse('the result has {n:d} points for series "{series}"'))
 def _points(ctx: Ctx, n: int, series: str):
-    assert len(ed.numbers_for(ctx.frames, series)) == n, ed.pretty(ctx.frames)
+    assert ed.points_for(ctx.frames, series) == n, ed.pretty(ctx.frames)
 
 
 @then(parsers.parse('the result holds the value {value:f} for series "{series}"'))
@@ -452,6 +452,10 @@ def _breach(ctx: Ctx, arm: str) -> list:
     for row in ed.frame_rows(ctx.frames):
         if row.get("arm") == arm and "breach" in row:
             values.append(row["breach"])
+    for frame in ctx.frames:
+        for idx, f in enumerate(frame["schema"]["fields"]):
+            if f["name"] == "breach" and arm in (f.get("labels") or {}).values():
+                values.extend(v for v in frame["data"]["values"][idx] if v is not None)
     assert values, ed.pretty(ctx.frames)
     return values
 
