@@ -188,6 +188,7 @@ func (c *Client) ListTraces(ctx context.Context, q TracesQuery) (TracePage, erro
 	if q.Tag != "" {
 		v.Set("tags", q.Tag)
 	}
+	v.Set("orderBy", "id.asc")
 	if !q.From.IsZero() {
 		v.Set("fromTimestamp", q.From.UTC().Format(time.RFC3339Nano))
 	}
