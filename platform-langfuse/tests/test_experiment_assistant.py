@@ -348,3 +348,13 @@ def test_judge_timeout_reports_unjudged(settings):
     assert summary["unjudged"] == 3
     assert summary["pass_rates"]["relevance"] == pytest.approx(40 / 47, abs=1e-4)
     assert clock.now <= 600 + 30
+
+
+def test_the_runner_image_installs_grpc_for_the_team_ai_caller():
+    """team_ai_caller imports grpc, so the image requirements must install it."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    reqs = (root / "requirements.txt").read_text().splitlines()
+    assert any(line.strip().startswith("grpcio") for line in reqs), reqs
+    assert "grpcio" in (root / "pyproject.toml").read_text()
