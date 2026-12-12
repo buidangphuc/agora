@@ -98,3 +98,11 @@ def call(service: str, method: str, body: dict, principal: Principal | None) -> 
         err,
         msg.group(1).strip() if msg else err,
     )
+
+
+def health_status() -> str:
+    cmd = ["grpcurl", "-plaintext", "-max-time", "15", grpc_addr(), "grpc.health.v1.Health/Check"]
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=30, check=False)
+    if proc.returncode != 0:
+        return (proc.stderr + proc.stdout).strip()
+    return json.loads(proc.stdout or "{}").get("status", "")

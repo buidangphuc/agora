@@ -108,7 +108,8 @@ def given_export_mixed(ev, name):
 
 def labels_by_request(source: str = "behaviour") -> dict[str, str]:
     rows = st.rows(
-        f"SELECT {st.COLS['label_request']}, upper(verdict::text) FROM eval_labels WHERE source = '{source}'"
+        "SELECT s.request_id, upper(l.verdict::text) FROM eval_labels l "
+        f"JOIN eval_trace_snapshots s ON s.trace_id = l.trace_id WHERE l.source = '{source}'"
     )
     return {r[0]: ("FAIL" if "FAIL" in r[1] else "PASS") for r in rows}
 

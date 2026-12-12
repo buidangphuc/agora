@@ -4,7 +4,6 @@ import hashlib
 import re
 from datetime import datetime, timedelta, timezone
 
-import httpx
 from pytest_bdd import parsers, step, then
 
 from tests.e2e.support import erasure_events_support as eev
@@ -130,8 +129,8 @@ def then_metrics_clean(ev):
 
 @then("the health endpoint reports serving")
 def then_health(ev):
-    resp = httpx.get(st.health_url(), timeout=15)
-    assert resp.status_code == 200, f"{resp.status_code} {resp.text[:200]}"
+    status = g.health_status()
+    assert status == "SERVING", status
 
 
 @then("eval_db holds the migrated tables")
@@ -148,17 +147,21 @@ def view_defs() -> dict[str, str]:
     return out
 
 
+def recreate_and_migrate(env: dict[str, str]) -> None:
+    stack.docker("stop", st.eval_container(), timeout=120)
+    st.psql("DROP DATABASE IF EXISTS eval_db WITH (FORCE)", db="postgres")
+    st.psql("CREATE DATABASE eval_db OWNER eval_svc", db="postgres")
+    done = st.compose_run_migrate(env)
+    assert done.returncode == 0, done.stderr[-400:]
+
+
 @step("the eval database is recreated empty and the migrations are run")
 def given_recreated(ev):
     def restart():
         stack.docker("start", st.eval_container(), timeout=120)
 
     ev.world.add_cleanup(restart)
-    stack.docker("stop", st.eval_container(), timeout=120)
-    st.psql("DROP DATABASE IF EXISTS eval_db WITH (FORCE)", db="postgres")
-    st.psql("CREATE DATABASE eval_db OWNER eval_svc", db="postgres")
-    done = st.compose_run_migrate({})
-    assert done.returncode == 0, done.stderr[-400:]
+    recreate_and_migrate({})
     ev.vars["defs"] = view_defs()
 
 
@@ -309,9 +312,12 @@ def then_login(ev, ok, bad):
 
 @step(parsers.re(r'the migrations are run with EVAL_RO_PASSWORD "(?P<pw>[^"]+)"'))
 def when_migrate_password(ev, pw):
-    ev.world.add_cleanup(lambda: st.compose_run_migrate({}))
-    done = st.compose_run_migrate({"EVAL_RO_PASSWORD": pw})
-    assert done.returncode == 0, done.stderr[-400:]
+    def restore():
+        recreate_and_migrate({})
+        stack.docker("start", st.eval_container(), timeout=120)
+
+    ev.world.add_cleanup(restore)
+    recreate_and_migrate({"EVAL_RO_PASSWORD": pw})
 
 
 @step(
@@ -457,7 +463,9 @@ def given_score_present(ev):
 @step("team-eval is restarted with a real label retention of 90 days")
 def when_restart_retention(ev):
     ev.world.add_cleanup(
-        lambda: st.compose_env_restart(st.compose_service(), {"EVAL_REAL_LABEL_RETENTION_DAYS": "1000"})
+        lambda: st.compose_env_restart(
+            st.compose_service(), {"EVAL_REAL_LABEL_RETENTION_DAYS": "1000"}
+        )
     )
     st.compose_env_restart(st.compose_service(), {"EVAL_REAL_LABEL_RETENTION_DAYS": "90"})
 
@@ -505,6 +513,8 @@ def given_buyer_data(ev, name):
         lambda: st.count("eval_labels", "source = 'behaviour'") == 1, 150, 3
     ), "no behaviour label"
     assert st.wait_until(lambda: st.count("eval_review_items") >= 1, 60, 2), "no review item"
+    res = ev.create_batch("admin-root", size=3, audience="AUDIENCE_REAL", features=["price"])
+    assert res.ok, f"CreateBatch {res.code} {res.message}"
     assert st.count("eval_items") >= 1
     elf.wait_scores(
         t1.trace_id, lambda sc: any(x["name"] == "human_relevance" for x in sc), 90, "seeded score"

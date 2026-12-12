@@ -28,9 +28,8 @@ EVAL_RO_DEFAULT_PASSWORD = "eval_ro_local"
 COLS = {
     "snapshot_trace_id": "trace_id",
     "snapshot_request_id": "request_id",
-    "label_user": "user_id",
-    "label_request": "request_id",
-    "label_labeller": "labeller",
+    "label_user": "labeler_id",
+    "label_labeller": "labeler_id",
     "label_item": "item_id",
 }
 
