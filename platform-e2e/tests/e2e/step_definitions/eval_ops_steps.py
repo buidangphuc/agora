@@ -261,7 +261,9 @@ def then_pseudonym_view(ev, who):
 
 @step(parsers.re(r'UserErased arrives for "(?P<who>[^"]+)"'))
 def when_erased(ev, who):
-    eev.publish_user_erased(ev.principal(who).id if who in ev.principals else users(ev)[who]["id"])
+    uid = ev.principal(who).id if who in ev.principals else users(ev)[who]["id"]
+    roles = ("labeler",) if who.startswith(("labeler", "labeller")) else ("buyer",)
+    eev.publish_user_erased(uid, roles=roles)
 
 
 @then(
