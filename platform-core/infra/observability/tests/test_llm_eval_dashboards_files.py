@@ -183,3 +183,9 @@ def test_gate_without_arguments_checks_real_provisioning_dir__scenario_fresh_sta
     assert expected > 0
     assert result.returncode == 0, result.stdout + result.stderr
     assert f"OK {expected} dashboards" in result.stdout
+
+
+@pytest.mark.parametrize("kind", ["plugins", "alerting"])
+def test_every_provisioning_directory_grafana_reads_exists(kind):
+    """Scenario: A fresh stack logs no provisioning error."""
+    assert (PROV / kind).is_dir(), f"grafana logs level=error when provisioning/{kind} is missing"
