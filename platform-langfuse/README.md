@@ -8,9 +8,10 @@ MLflow tracks training runs and the model registry; Langfuse handles LLM runtime
 
 | Path | Purpose |
 | --- | --- |
-| `langfuse_setup/` | `python -m langfuse_setup bootstrap` and `experiment` |
+| `langfuse_setup/` | `python -m langfuse_setup bootstrap` and `experiment` (`chat-mock` through the gateway, `assistant-*` straight to team-ai) |
 | `evaluators/*.md` | Judge prompts: `relevance`, `groundedness`, `safety_scope`, `language_tone` (binary `pass`/`fail` verdict plus a critique) |
 | `datasets/chat-mock.jsonl` | 12 hand-written Vietnamese shopping questions with expected-answer criteria |
+| `datasets/gold/*.jsonl` | Optional hand-labelled items for the `assistant-*` datasets (none committed yet) |
 | `prompts/chat-system.md` | The chat system prompt `team-ai/chat-system` (label `production`); a unit test keeps it equal to team-ai's static prompt |
 | `tests/` | Unit tests, no network |
 
@@ -34,6 +35,29 @@ uv run python -m langfuse_setup experiment --dataset chat-mock --run-name try-1
 ```
 
 It registers a test buyer, then runs the Langfuse SDK dataset experiment (`dataset.run_experiment`, run name `try-1`). The task streams each item through the gateway with `X-Request-Id: exp-<run>-<item id>`; the experiment item trace carries the tag `chat` (so the evaluation rules judge it) and `request_id` metadata on the task observation. The command waits up to 300 s for the four judge verdicts and prints `{"run_name": "try-1", "items": N, "pass_rates": {"relevance": x, "groundedness": x, "safety_scope": x, "language_tone": x}}`, where each rate is the share of `pass` verdicts in [0, 1] (`null` when a judge returned none). A run name that already exists (`GET /api/public/experiments?name=&fromStartTime=`; Langfuse 4.88 requires `fromStartTime`) is refused before any message is sent.
+
+### Assistant experiment
+
+A dataset named `assistant-<feature>-<scenario>` (features `price`, `stock`, `returns`, `cod`, `general`; scenarios
+`one_match`, `many_matches`, `no_match`, `out_of_scope`) runs against team-ai instead of the gateway. Fill the datasets
+first with `team-ai/scripts/generate_cases.py` (see `team-ai/evals/README.md`).
+
+```bash
+LANGFUSE_BASE_URL=http://localhost:3030 LANGFUSE_PUBLIC_KEY=pk-lf-agora-local LANGFUSE_SECRET_KEY=sk-lf-agora-local \
+TEAM_AI_GRPC_ADDR=localhost:50051 \
+uv run python -m langfuse_setup experiment --dataset assistant-price-one_match --run-name try-1
+```
+
+It registers no buyer. For each item it calls `AIService/ShoppingAssistant` directly over gRPC as the service principal
+`service-eval-synth` (metadata `x-principal-id`/`x-principal-type`, empty `user_id`, no request id), finds the trace by
+the returned `request_id` (`--trace-timeout`, default 60 s), and adds the tag `scenario:<scenario>`; for items with
+`source=gold` and an expected `verdict` it also sets trace metadata `gold_verdict`. Gold items come from
+`datasets/gold/*.jsonl` (rows with `input`, `expected_output` and `metadata.feature`/`scenario`) and are upserted with a
+stable id before the run. It then waits for the four judge verdicts (`--judge-timeout`, default 600 s) and prints
+`{"run_name", "dataset", "items", "pass_rates", "unjudged"}`. It exits non-zero naming the step: `langfuse-config`
+(Langfuse variables missing), `run-name`, `dataset` (unknown cell, unreadable or empty dataset), `gold`, `team-ai`,
+`team-ai-auth` (the principal was rejected), `trace-lookup`, `trace-patch` or `judge-wait` (the summary is printed
+first). `--dataset chat-mock` keeps the gateway path above.
 
 ## Migration from numeric scores
 
@@ -71,6 +95,7 @@ data type (CATEGORICAL for verdicts, NUMERIC for old scores).
 | `LANGFUSE_BASE_URL`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | both | Langfuse project API |
 | `LLM_FAKE_BASE_URL` | bootstrap | base URL of the judge's LLM connection (default `http://llm-fake:8099/v1`) |
 | `GATEWAY_URL` | experiment | gateway base URL |
+| `TEAM_AI_GRPC_ADDR` | assistant experiment | team-ai gRPC address (`host:port`) |
 
 ## Development
 

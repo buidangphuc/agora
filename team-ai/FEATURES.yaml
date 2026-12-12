@@ -4680,3 +4680,63 @@ features:
     tags: [ai, eval-inline-guard]
     status: planned
     notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A control arm uses control values (covered_by set once green on the integration branch)"
+
+  - id: ai.l1s-l1-run-recorded
+    title: "L1-POST-1 A run is recorded in team-eval"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [team-ai, team-eval-svc, postgres]
+    acceptance:
+      - "L1-POST-1"
+    tags: [ai, eval-l1-synthetic]
+    status: planned
+    notes: "covered_by to be set after green: ai/eval_l1.feature::l1_run_recorded"
+
+  - id: ai.l1s-l1-non-eval-run-principal-rejected
+    title: "L1-POST-6 A caller without scope eval.run cannot record a run"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [team-eval-svc, postgres]
+    acceptance:
+      - "L1-POST-6"
+    tags: [ai, eval-l1-synthetic]
+    status: planned
+    notes: "covered_by to be set after green: ai/eval_l1.feature::l1_non_eval_run_principal_rejected"
+
+  - id: ai.l1s-generator-fills-datasets
+    title: "GEN-1 A full generator run fills every cell"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [team-ai, llm-fake, langfuse]
+    acceptance:
+      - "GEN-1"
+    tags: [ai, eval-l1-synthetic]
+    status: planned
+    notes: "covered_by to be set after green: ai/eval_synthetic.feature::generator_fills_datasets"
+
+  - id: ai.l1s-experiment-traces-tagged-synthetic
+    title: "EXP-1 EXP-7 Experiment traces carry the synthetic tag and the gold verdict"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [team-ai, llm-fake, langfuse, platform-langfuse]
+    acceptance:
+      - "EXP-1"
+    tags: [ai, eval-l1-synthetic]
+    status: planned
+    notes: "covered_by to be set after green: ai/eval_synthetic.feature::experiment_traces_tagged_synthetic"
+
+  - id: ai.l1s-buyer-request-not-synthetic
+    title: "EXP-4 A buyer request is not tagged synthetic"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [team-ai, team-gateway, llm-fake, langfuse]
+    acceptance:
+      - "EXP-4"
+    tags: [ai, eval-l1-synthetic]
+    status: planned
+    notes: "covered_by to be set after green: ai/eval_synthetic.feature::buyer_request_not_synthetic"
