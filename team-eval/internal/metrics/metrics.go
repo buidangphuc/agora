@@ -59,3 +59,10 @@ func (m *Metrics) ErasureMalformed() {
 	}
 	m.erasureMalformed.Inc()
 }
+
+func (m *Metrics) CounterFunc(name, help string, labels prometheus.Labels, fn func() float64) {
+	if m == nil {
+		return
+	}
+	m.reg.MustRegister(prometheus.NewCounterFunc(prometheus.CounterOpts{Name: name, Help: help, ConstLabels: labels}, fn))
+}

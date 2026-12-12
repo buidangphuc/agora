@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/twmb/franz-go/pkg/kgo"
 	"google.golang.org/grpc"
 
@@ -125,6 +126,17 @@ func build(ctx context.Context, s config.Settings) (b *built, err error) {
 	retainer := retention.New(retention.Config{Pool: pool, Scores: lf, RetentionDays: s.Eval.RealLabelRetentionDays})
 	sweeper := consent.New(consent.Config{Pool: pool, Consent: consentClient, UserHMACKey: s.Eval.UserHMACKey})
 	puller := analytics.New(analytics.Config{Pool: pool, Consent: consentClient, Dir: s.Eval.AnalyticsExportDir})
+
+	m.CounterFunc("eval_snapshot_skipped_total", "Assistant traces skipped by the snapshot poller.",
+		prometheus.Labels{"reason": "no_request_id"}, func() float64 { return float64(poller.Stats().SkippedNoRequestID) })
+	m.CounterFunc("eval_langfuse_poll_errors_total", "Failed Langfuse poll cycles.", nil,
+		func() float64 { return float64(poller.Stats().PollErrors + reviewer.Stats().PollErrors) })
+	m.CounterFunc("eval_consent_sweep_errors_total", "Failed consent sweep cycles.", nil,
+		func() float64 { return float64(sweeper.Stats().Errors) })
+	m.CounterFunc("eval_analytics_pull_errors_total", "Failed analytics export pulls.", nil,
+		func() float64 { return float64(puller.Stats().Errors) })
+	m.CounterFunc("eval_behaviour_rows_dropped_total", "Analytics rows dropped before labelling.",
+		prometheus.Labels{"reason": "no_consent"}, func() float64 { return float64(puller.Stats().DroppedNoConsent) })
 
 	periodic := []struct {
 		interval time.Duration
