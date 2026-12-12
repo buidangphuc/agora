@@ -125,7 +125,7 @@ def test_p95_series_is_named_by_the_arm_alone__scenario_arm_colours_are_shared()
     named = [
         o
         for o in panel["fieldConfig"]["overrides"]
-        if o["matcher"] == {"id": "byName", "options": "p95_latency_ms"}
+        if o["matcher"] == {"id": "byRegexp", "options": "/^p95_latency_ms/"}
     ]
     assert named, "the p95 field keeps its column name in the legend, so its by-name colour differs from the other panels"
     props = {p["id"]: p["value"] for p in named[0]["properties"]}

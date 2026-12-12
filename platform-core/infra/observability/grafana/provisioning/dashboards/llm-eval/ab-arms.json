@@ -186,6 +186,18 @@
           {
             "matcher": {
               "id": "byRegexp",
+              "options": "/^p95_latency_ms/"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "${__field.labels.metric}"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
               "options": "/breach/"
             },
             "properties": [
