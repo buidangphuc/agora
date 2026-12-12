@@ -28,6 +28,7 @@ from tests.e2e.step_definitions.ai_interaction_steps import (
 from tests.e2e.flows import stop_container
 from tests.e2e.support import ai_events_support as ai
 from tests.e2e.support import eval_stack as st
+from tests.e2e.support import labeler_role_support as lr
 from tests.e2e.support.world import World
 
 _PLACEMENT = "assistant.suggestions"
@@ -73,18 +74,17 @@ def records_replies(world: World) -> None:
         ):
             actions.append(request.url)
 
-    def on_response(response) -> None:  # noqa: ANN001
-        req = response.request
-        if (
-            req.method == "POST"
-            and "next-action" in req.headers
-            and "/assistant" in req.url
-            and (req.post_data or "[]") != "[]"
-        ):
-            bodies.append(response)
+    def on_route(route) -> None:  # noqa: ANN001
+        req = route.request
+        if req.method == "POST" and "next-action" in req.headers and (req.post_data or "[]") != "[]":
+            response = route.fetch()
+            bodies.append(_utf8(response.body().decode("utf-8", errors="replace")))
+            route.fulfill(response=response)
+        else:
+            route.continue_()
 
     world.page.on("request", on_request)
-    world.page.on("response", on_response)
+    world.page.route("**/assistant*", on_route)
 
 
 @when(parsers.parse('the buyer opens the assistant page and asks "{question}"'))
@@ -112,7 +112,7 @@ def bubble_equals_reply(world: World) -> None:
     assert lines, "the assistant bubble has no text"
     first = lines[0]
     encoded = json.dumps(first, ensure_ascii=False)[1:-1]
-    assert first in body or encoded in body, f"bubble line {first!r} is not part of the unary response"
+    assert first in body or encoded in body, f"bubble line {first!r} is not part of the unary response {[b[:200] for b in _action_bodies(world)]}"
 
 
 @when(parsers.parse('a client posts to "{path}"'))
@@ -209,10 +209,10 @@ def _thumbs(world: World, which: str):  # noqa: ANN202
 
 
 def _latest_request_id(world: World) -> str:
-    bodies = _action_bodies(world)
+    bodies = [b for b in _action_bodies(world) if "replyText" in b]
     assert bodies, "no assistant reply was recorded"
     found = _HEX32.findall(bodies[-1])
-    assert found, "the latest assistant reply carries no request id"
+    assert found, f"the latest assistant reply carries no request id: {[b[:300] for b in bodies]}"
     return found[0]
 
 
@@ -251,7 +251,7 @@ def _text_of(response) -> str:  # noqa: ANN001
 
 
 def _action_bodies(world: World) -> list[str]:
-    return [_text_of(r) for r in _x(world)["ai_action_bodies"]]
+    return list(_x(world)["ai_action_bodies"])
 
 
 def _wait_feedback(world: World, n: int = 1) -> None:
@@ -264,6 +264,7 @@ def _wait_feedback(world: World, n: int = 1) -> None:
 
 @given("the buyer has withdrawn analytics consent")
 def withdraw_consent(world: World) -> None:
+    _x(world)["consent_withdrawn"] = True
     world.context.add_cookies(
         [
             {
@@ -296,7 +297,7 @@ def thumbs_present(world: World) -> None:
     expect(down).to_have_attribute("aria-pressed", "false")
 
 
-def _buyer_sub(world: World) -> str:
+def _buyer_session(world: World) -> tuple[str, str]:
     for cookie in world.context.cookies():
         parts = cookie["value"].split(".")
         if len(parts) == 3:
@@ -306,13 +307,20 @@ def _buyer_sub(world: World) -> str:
             except ValueError:
                 continue
             if sub:
-                return sub
+                return sub, cookie["value"]
     raise AssertionError("no signed-in buyer session cookie in the browser")
+
+
+def _buyer_sub(world: World) -> str:
+    return _buyer_session(world)[0]
 
 
 def _ensure_snapshot(world: World) -> None:
     if _x(world).get("team_eval_stopped"):
         return
+    if not _x(world).get("consent_withdrawn"):
+        consent = lr.record_consent(_buyer_session(world)[1], True)
+        assert consent.status_code == 200, f"RecordConsent {consent.status_code}: {consent.text[:300]}"
     request_id = _latest_request_id(world)
     st.psql(
         "INSERT INTO eval_trace_snapshots (trace_id, request_id, user_hmac) "
