@@ -71,24 +71,7 @@ func Run(ctx context.Context, s config.Settings) error {
 
 	clients, err := upstream.Dial(
 		time.Duration(s.Upstream.DialTimeout*float64(time.Second)),
-		[]upstream.Addr{
-			{Name: "search", Address: s.Upstream.SearchAddr},
-			{Name: "listing", Address: s.Upstream.ListingAddr},
-			{Name: "identity", Address: s.Upstream.IdentityAddr},
-			{Name: "engagement", Address: s.Upstream.EngagementAddr},
-			{Name: "order", Address: s.Upstream.OrderAddr},
-			{Name: "payment", Address: s.Upstream.PaymentAddr},
-			{Name: "chat", Address: s.Upstream.ChatAddr},
-			{Name: "ai", Address: s.Upstream.AIAddr},
-			{Name: "recommendation", Address: s.Upstream.RecAddr},
-			{Name: "promotion", Address: s.Upstream.PromotionAddr},
-			{Name: "notification", Address: s.Upstream.NotificationAddr},
-			{Name: "analytics", Address: s.Upstream.AnalyticsAddr},
-			{Name: "referral", Address: s.Upstream.ReferralAddr},
-			{Name: "verification", Address: s.Upstream.VerificationAddr},
-			{Name: "sharing", Address: s.Upstream.SharingAddr},
-			{Name: "audit", Address: s.Upstream.AuditAddr},
-		},
+		upstreamAddrs(s.Upstream),
 	)
 	if err != nil {
 		return fail(fmt.Errorf("dial upstreams: %w", err))
@@ -191,5 +174,27 @@ func primeJWKS(ctx context.Context, v *token.Verifier, logger *slog.Logger) erro
 			return nil
 		case <-t.C:
 		}
+	}
+}
+
+func upstreamAddrs(u config.Upstream) []upstream.Addr {
+	return []upstream.Addr{
+		{Name: "search", Address: u.SearchAddr},
+		{Name: "listing", Address: u.ListingAddr},
+		{Name: "identity", Address: u.IdentityAddr},
+		{Name: "engagement", Address: u.EngagementAddr},
+		{Name: "order", Address: u.OrderAddr},
+		{Name: "payment", Address: u.PaymentAddr},
+		{Name: "chat", Address: u.ChatAddr},
+		{Name: "ai", Address: u.AIAddr},
+		{Name: "recommendation", Address: u.RecAddr},
+		{Name: "promotion", Address: u.PromotionAddr},
+		{Name: "notification", Address: u.NotificationAddr},
+		{Name: "analytics", Address: u.AnalyticsAddr},
+		{Name: "referral", Address: u.ReferralAddr},
+		{Name: "verification", Address: u.VerificationAddr},
+		{Name: "sharing", Address: u.SharingAddr},
+		{Name: "audit", Address: u.AuditAddr},
+		{Name: "eval", Address: u.EvalAddr},
 	}
 }
