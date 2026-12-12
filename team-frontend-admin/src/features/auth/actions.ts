@@ -4,6 +4,8 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { ADMIN_HOME } from "@/components/shell/nav";
+
 import { makeClients } from "@/lib/gateway/client";
 import { clientContextFrom } from "@/lib/gateway/client-context";
 import { refreshSession } from "@/lib/gateway/refresh";
@@ -109,7 +111,7 @@ export async function loginAction(
   await setSession(token, refreshToken, mustChange);
   if (mustChange) redirect("/change-password");
   const returnUrl = safeReturnUrl(String(formData.get("returnUrl") ?? ""));
-  if (returnUrl === "/") {
+  if (returnUrl === "/" || returnUrl === ADMIN_HOME) {
     const scopes = scopesOfToken(token) ?? [];
     if (scopes.includes("eval.label") && !scopes.includes("admin")) {
       redirect("/label");

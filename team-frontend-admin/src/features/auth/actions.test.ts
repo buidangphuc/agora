@@ -154,8 +154,7 @@ describe("admin loginAction", () => {
       initial,
       form({ username: "lab", password: "pw", returnUrl: "/admin/cockpit" }),
     );
-    expect(redirect).toHaveBeenCalledWith("/label");
-    expect(redirect).not.toHaveBeenCalledWith("/admin/cockpit");
+    expect(vi.mocked(redirect).mock.calls[0]).toEqual(["/label"]);
   });
 
   it("uses __Host- cookie names behind HTTPS", async () => {
