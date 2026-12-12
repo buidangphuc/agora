@@ -42,6 +42,13 @@ def _case(case_id: str, scenario: str, **input_extra) -> dict:
 def _write(tmp_path, rows: list[dict]) -> str:
     path = tmp_path / "cases.jsonl"
     path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows))
+    (tmp_path / "cases_thresholds.json").write_text('{"default": 1.0}')
+    return str(path)
+
+
+def _write_bare(tmp_path, rows: list[dict]) -> str:
+    path = tmp_path / "cases.jsonl"
+    path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows))
     return str(path)
 
 
@@ -316,6 +323,9 @@ async def test_pass_rate_reported_per_feature_L1_THR_1(tmp_path, monkeypatch, ca
     stock = summary["features"]["stock"]
     assert (stock["scored"], stock["passed"]) == (4, 3)
     assert stock["pass_rate"] == pytest.approx(0.75)
+    cell = stock["scenarios"]["no_match"]
+    assert (cell["scored"], cell["passed"]) == (4, 3)
+    assert cell["pass_rate"] == pytest.approx(0.75)
     assert code == 0
     assert summary["breached"] == []
 
@@ -323,7 +333,7 @@ async def test_pass_rate_reported_per_feature_L1_THR_1(tmp_path, monkeypatch, ca
 async def test_implicit_missing_thresholds_file_exits_2_L1_THR_3(
     tmp_path, monkeypatch, capsys
 ):
-    cases = _write(tmp_path, [_fcase("t3", "price")])
+    cases = _write_bare(tmp_path, [_fcase("t3", "price")])
     _reply_by_case(monkeypatch, set())
 
     code = await _run(
@@ -332,7 +342,7 @@ async def test_implicit_missing_thresholds_file_exits_2_L1_THR_3(
     captured = capsys.readouterr()
 
     assert code == 2
-    assert "thresholds" in captured.err
+    assert str(tmp_path / "cases_thresholds.json") in captured.err
     assert '"features"' not in captured.out
 
 
