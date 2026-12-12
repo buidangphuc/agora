@@ -17,7 +17,7 @@ interfaces: plans/llm-eval-platform/interfaces.md (shared names pinned across sl
 | eval-l1-synthetic | team-ai | [eval-inline-guard, eval-labeling-service] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 5b921c29b314 | [x] |
 | eval-admin-labeling-ui | team-frontend-admin | [eval-gateway-routes, eval-labeler-role] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 0018dceed063 | [x] |
 | eval-buyer-feedback | team-frontend | [eval-gateway-routes] | 2 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | c86f81fca3be | [x] |
-| eval-dashboards | platform-core | [eval-labeling-service, eval-inline-guard] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | cecf50e0e024 | [x] |
+| eval-dashboards | platform-core | [eval-labeling-service, eval-inline-guard] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | eb68209b0031 | [x] |
 
 decide.py could not run (kev engine down / no units); the spec-quality-reviewer ISO 29148 / EARS checklist is the verdict.
 
@@ -53,3 +53,4 @@ pass (round 1 ownership duplicate between eval-contract and eval-labeler-role fi
   service-eval-synth; repeat-question rule via snapshot `question_hash` + same HMAC user within 30 min (analytics export has no
   question text); gold lines carry a criterion and the runner writes `gold_criterion`; eval-l1-synthetic owns the hand-written
   gold set; default Vietnamese safe answers in interfaces.md.
+- 2026-12-12 eval-dashboards digest cecf50e0e024 -> eb68209b0031: breach shown as red points (human decision 2026-12-12) plus task ticks.
