@@ -153,7 +153,7 @@ def record_consent(token: str, granted: bool, purpose: str = "CONSENT_PURPOSE_AN
 
 
 def users_by_name(admin_token: str, username: str) -> list[dict]:
-    resp = ue.list_users(admin_token, username)
+    resp = ue.list_users(admin_token, username[:64])
     assert resp.status_code == 200, f"ListUsers {resp.status_code}: {resp.text[:300]}"
     return [u for u in ue.body_of(resp).get("users", []) if u.get("username") == username]
 
