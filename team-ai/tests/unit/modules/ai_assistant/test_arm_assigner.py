@@ -424,11 +424,21 @@ async def test_prompt_version_override_is_passed_to_the_llm_call_selects_that_pr
     """Scenario: A prompt version override selects that prompt."""
     from app.modules.business.ai_assistant.shopping import LLMAssistantReplier
 
+    class Prompts:
+        def __init__(self) -> None:
+            self.versions: list[int | None] = []
+
+        async def system_prompt(self, version: int | None = None) -> str:
+            self.versions.append(version)
+            return f"prompt v{version}"
+
     llm = RecordingLLM()
-    replier = LLMAssistantReplier(llm, timeout_seconds=1.0)
+    prompts = Prompts()
+    replier = LLMAssistantReplier(llm, timeout_seconds=1.0, prompts=prompts)
     await replier.compose("giày", CARDS, prompt_version=3)
     assert len(llm.calls) == 1
-    assert "3" in llm_call_text(llm)
+    assert prompts.versions == [3]
+    assert llm.calls[0]["messages"][0] == ("system", "prompt v3")
 
 
 async def test_no_override_sends_no_target_or_version_to_the_llm_control_values():

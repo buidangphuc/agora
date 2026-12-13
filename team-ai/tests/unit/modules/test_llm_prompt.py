@@ -93,3 +93,22 @@ async def test_prompt_fetch_does_not_retry_and_carries_the_fallback():
 
     assert seen[0]["max_retries"] == 0
     assert seen[0]["fallback"] == "Fallback."
+
+
+class _VersionClient(_Client):
+    def __init__(self, prompt: Any = None) -> None:
+        super().__init__(prompt=prompt)
+        self.kwargs: list[dict[str, Any]] = []
+
+    def get_prompt(self, name: str, **kwargs: Any) -> Any:
+        self.kwargs.append(kwargs)
+        return super().get_prompt(name, **kwargs)
+
+
+async def test_system_prompt_fetches_the_requested_version():
+    client = _VersionClient(prompt=_Prompt("Version three."))
+
+    text = await PromptProvider(_tracker(client)).system_prompt(version=3)
+
+    assert client.kwargs[-1]["version"] == 3
+    assert text == "Version three."
