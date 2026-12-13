@@ -65,7 +65,8 @@ class MockAssistantReplier:
         return AssistantReply(_build_assistant_reply(message, cards), MOCK_BACKEND)
 
 
-_SYSTEM_PROMPT: Final = (
+ASSISTANT_SYSTEM_PROMPT_NAME: Final = "team-ai/assistant-system"
+ASSISTANT_SYSTEM_PROMPT: Final = (
     "Bạn là trợ lý mua sắm. Chỉ giới thiệu các sản phẩm trong danh sách, "
     "giữ nguyên tên và giá, in đậm tên sản phẩm bằng **tên**. "
     "Không bịa sản phẩm hay giá."
@@ -88,8 +89,11 @@ def _reply_matches_cards(text: str, cards: list[ProductCard]) -> bool:
 
 
 class LLMAssistantReplier:
-    def __init__(self, llm: Any, *, timeout_seconds: float) -> None:
+    def __init__(
+        self, llm: Any, *, timeout_seconds: float, prompts: Any = None
+    ) -> None:
         self._llm = llm
+        self._prompts = prompts
         self._timeout_seconds = timeout_seconds
         self._fallback = MockAssistantReplier()
 
@@ -106,15 +110,14 @@ class LLMAssistantReplier:
             + (f" | đánh giá {c.rating_text}" if c.rating_text else "")
             for c in cards
         )
+        system = ASSISTANT_SYSTEM_PROMPT
+        if prompt_version is not None and self._prompts is not None:
+            system = await self._prompts.system_prompt(version=prompt_version)
         messages = [
-            ("system", _SYSTEM_PROMPT),
+            ("system", system),
             ("human", f"Câu hỏi: {message}\nSản phẩm:\n{facts}"),
         ]
-        llm_kwargs: dict[str, Any] = {}
-        if model_target:
-            llm_kwargs["model_target"] = model_target
-        if prompt_version is not None:
-            llm_kwargs["prompt_version"] = prompt_version
+        llm_kwargs: dict[str, Any] = {"target": model_target} if model_target else {}
         try:
             result = await asyncio.wait_for(
                 self._llm.ainvoke(messages, **llm_kwargs),

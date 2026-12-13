@@ -28,6 +28,8 @@ from app.modules.business.ai_assistant.factory import (
 from app.modules.business.ai_assistant.grounding import ListingGrounding
 from app.modules.business.ai_assistant.guard import DEFAULT_GUARD_CONFIG, AnswerGuard
 from app.modules.business.ai_assistant.shopping import (
+    ASSISTANT_SYSTEM_PROMPT,
+    ASSISTANT_SYSTEM_PROMPT_NAME,
     AssistantReplier,
     LLMAssistantReplier,
     MockAssistantReplier,
@@ -98,6 +100,7 @@ def build_assistant_dependencies(settings: Settings) -> AssistantDependencies:
     guard: AnswerGuard | None = None
     tracker: Any = None
     if settings.ASSISTANT_BACKEND == "llm_router":
+        from app.modules.ai.llm.prompt import PromptProvider
         from app.modules.ai.llm.runtime import build_llm_instance
 
         llm = build_llm_instance(
@@ -107,7 +110,13 @@ def build_assistant_dependencies(settings: Settings) -> AssistantDependencies:
             tags=("grpc", "assistant"),
         )
         replier = LLMAssistantReplier(
-            llm, timeout_seconds=settings.ASSISTANT_TIMEOUT_SECONDS
+            llm,
+            timeout_seconds=settings.ASSISTANT_TIMEOUT_SECONDS,
+            prompts=PromptProvider(
+                llm.tracker,
+                name=ASSISTANT_SYSTEM_PROMPT_NAME,
+                fallback=ASSISTANT_SYSTEM_PROMPT,
+            ),
         )
         tracker = llm.tracker
         raw = settings.ASSISTANT_GUARD_CONFIG.strip()
