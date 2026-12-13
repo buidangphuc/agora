@@ -231,7 +231,7 @@ Feature: LLM eval dashboards in Grafana
     Given arm "candidate" has a p95 latency of 130 ms against 100 ms for "control" today
     And arm "candidate" has a card_click_rate of 0.30 against 0.20 for "control" today
     When an admin opens the dashboard "ab-arms" in the browser
-    Then the "P95 latency" panel draws the series "candidate" in red
+    Then the "P95 latency" panel shows a red breach point beside the series "candidate"
     And the "Card click rate" panel does not draw the series "candidate" in red
 
   @destructive @eval_dashboards_ui

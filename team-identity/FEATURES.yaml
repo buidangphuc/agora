@@ -6536,10 +6536,10 @@ features:
     status: automated
     covered_by: "identity/labeler_role.feature::The one-time password is not logged"
   - id: identity.labeler-role-non-admin-principals-are-denied-createlabeler
-    title: "Non-admin principals are denied CreateLabeler"
+    title: "A non-admin call is denied and writes no audit entry"
     persona: admin
     priority: P1
-    summary: "Non-admin principals are denied CreateLabeler (change eval-labeler-role)"
+    summary: "A non-admin call is denied and writes no audit entry (change eval-labeler-role)"
     entry_route: /
     services: [team-identity, team-gateway, team-audit, postgres, redpanda]
     preconditions:
@@ -6547,10 +6547,10 @@ features:
     api:
       exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
     acceptance:
-      - "Non-admin principals are denied CreateLabeler"
+      - "A non-admin call is denied and writes no audit entry"
     tags: [auth, labeler_role]
     status: automated
-    covered_by: "identity/labeler_role.feature::Non-admin principals are denied CreateLabeler"
+    covered_by: "identity/labeler_role.feature::A non-admin call is denied and writes no audit entry"
   - id: identity.labeler-role-a-user-principal-is-denied-at-the-gateway-route-as-well
     title: "A user principal is denied at the gateway route as well"
     persona: admin
@@ -6568,10 +6568,10 @@ features:
     status: automated
     covered_by: "identity/labeler_role.feature::A user principal is denied at the gateway route as well"
   - id: identity.labeler-role-anonymous-caller-is-unauthenticated
-    title: "Anonymous caller is unauthenticated"
+    title: "Anonymous CreateLabeler is unauthenticated"
     persona: admin
     priority: P1
-    summary: "Anonymous caller is unauthenticated (change eval-labeler-role)"
+    summary: "Anonymous CreateLabeler is unauthenticated (change eval-labeler-role)"
     entry_route: /
     services: [team-identity, team-gateway, team-audit, postgres, redpanda]
     preconditions:
@@ -6579,10 +6579,10 @@ features:
     api:
       exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
     acceptance:
-      - "Anonymous caller is unauthenticated"
+      - "Anonymous CreateLabeler is unauthenticated"
     tags: [auth, labeler_role]
     status: automated
-    covered_by: "identity/labeler_role.feature::Anonymous caller is unauthenticated"
+    covered_by: "identity/labeler_role.feature::Anonymous CreateLabeler is unauthenticated"
   - id: identity.labeler-role-duplicate-username-is-rejected
     title: "Duplicate username is rejected"
     persona: admin
@@ -7094,3 +7094,27 @@ features:
     tags: [auth, labeler_role, nfr]
     status: automated
     covered_by: "identity/labeler_role.feature::Record CreateLabeler and GetUserConsent p95 on the local stack"
+
+  - id: identity.labeler-role-buyer-is-denied
+    title: "Buyer is denied"
+    persona: admin
+    priority: P1
+    entry_route: "/"
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    acceptance:
+      - "Buyer is denied"
+    tags: [auth, labeler_role]
+    status: planned
+    notes: "eval-labeler-role spec_sync: e2e scenario identity/labeler_role.feature::Buyer is denied (covered_by set once green)"
+
+  - id: identity.labeler-role-labeler-is-denied
+    title: "Labeler is denied"
+    persona: admin
+    priority: P1
+    entry_route: "/"
+    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    acceptance:
+      - "Labeler is denied"
+    tags: [auth, labeler_role]
+    status: planned
+    notes: "eval-labeler-role spec_sync: e2e scenario identity/labeler_role.feature::Labeler is denied (covered_by set once green)"

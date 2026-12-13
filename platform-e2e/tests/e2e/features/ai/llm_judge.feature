@@ -54,7 +54,7 @@ Feature: Langfuse judges the chatbot's answers
     Given the local Langfuse stack is up
     And Langfuse is bootstrapped
     And team-ai runs against the local Langfuse with the dev keys and the fake judge is healthy
-    When a buyer calls a team-ai path whose root observation carries neither the tag chat nor the tag assistant
+    When a trace whose root observation carries neither the tag chat nor the tag assistant is ingested into Langfuse
     And a control assistant call is sent in the same window
     Then the untagged trace has no judge score after 120 seconds while the control assistant trace has all four
 
@@ -66,7 +66,7 @@ Feature: Langfuse judges the chatbot's answers
     And the llm-fake mode for model judge is set to 500 and a buyer streams a second chat message
     Then the buyer receives a complete reply, the control trace gets its scores and the second trace has no judge score after 120 seconds
 
-  Scenario: A failing judge leaves the assistant reply untouched
+  Scenario: A failing judge leaves the reply untouched
     Given the local Langfuse stack is up
     And Langfuse is bootstrapped
     And team-ai runs against the local Langfuse with the dev keys and the fake judge is healthy
@@ -79,7 +79,7 @@ Feature: Langfuse judges the chatbot's answers
     When GET /api/public/v2/observations is called without credentials and with the made-up pair "pk-lf-not-a-key" and "sk-lf-not-a-key"
     Then Langfuse answers 401 to both and returns no trace
 
-  Scenario: An experiment run is recorded and scored
+  Scenario: An experiment run is recorded and judged
     Given the local Langfuse stack is up
     And Langfuse is bootstrapped
     When the dataset experiment chat-mock runs with a fresh run name

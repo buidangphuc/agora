@@ -86,4 +86,4 @@ shows review items only.
 #### Scenario: Moderation UI: A moderator resolves an assistant reply in the browser
 - **WHEN** an admin opens `/admin/listings` with a pending assistant reply, approves it, and rejects a second one with a reason
 - **THEN** both items disappear from the queue and the page text never contained eval wording
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/admin_eval_labeling_ui.feature` `Moderation UI: An assistant reply is moderated like a listing`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/admin_eval_labeling_ui.feature` `Moderation UI: A moderator resolves an assistant reply in the browser`

@@ -61,7 +61,7 @@ Feature: The labeler role, CreateLabeler, the forced first-login password change
     When the "admin" principal calls CreateLabeler with a fresh username
     Then 0 team-identity log lines since the call contain the one-time password
 
-  Scenario Outline: Non-admin principals are denied CreateLabeler
+  Scenario Outline: A non-admin call is denied and writes no audit entry
     When the "<who>" principal calls CreateLabeler with a fresh username
     Then the call fails PERMISSION_DENIED
     And no account exists for that username and no labeler row was added
@@ -73,12 +73,24 @@ Feature: The labeler role, CreateLabeler, the forced first-login password change
       | seller  |
       | labeler |
 
+  Scenario: Buyer is denied
+    When the "buyer" principal calls CreateLabeler with a fresh username
+    Then the call fails PERMISSION_DENIED
+    And no account exists for that username and no labeler row was added
+    And no labeler.create audit entry was added
+
+  Scenario: Labeler is denied
+    When the "labeler" principal calls CreateLabeler with a fresh username
+    Then the call fails PERMISSION_DENIED
+    And no account exists for that username and no labeler row was added
+    And no labeler.create audit entry was added
+
   Scenario: A user principal is denied at the gateway route as well
     When a buyer calls the gateway route CreateLabeler with a fresh username
     Then the gateway call fails permission_denied
     And no account exists for that username and no labeler row was added
 
-  Scenario: Anonymous caller is unauthenticated
+  Scenario: Anonymous CreateLabeler is unauthenticated
     When the "anonymous" principal calls CreateLabeler with a fresh username
     Then the call fails UNAUTHENTICATED
     And no account exists for that username and no labeler row was added
@@ -259,7 +271,7 @@ Feature: The labeler role, CreateLabeler, the forced first-login password change
   Scenario: A client-supplied service principal is ignored at the gateway
     Given a buyer "B" whose latest ANALYTICS consent is granted
     When an external client claims service-team-eval in principal headers on the gateway route GetUserConsent for "B"
-    Then without a token the gateway call fails unauthenticated and with a buyer token it fails permission_denied
+    Then with and without a buyer token the gateway does not route the call
     And neither response carries a granted value
 
   Scenario: The service-only scopes are granted to no role

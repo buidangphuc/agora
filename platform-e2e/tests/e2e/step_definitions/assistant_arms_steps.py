@@ -101,8 +101,23 @@ def many_buyers(world: World, n: int) -> None:
 
 @when("ShoppingAssistant is called by direct gRPC with no forwarded principal")
 def direct_no_principal(world: World) -> None:
-    c = g.ask_direct(world, "LISTING giá bao nhiêu", scopes="")
-    assert c.status == 200, f"direct call without principal failed: {c.code}"
+    g.ask_direct(world, "LISTING giá bao nhiêu", scopes="")
+
+
+@then(parsers.parse('the direct call is refused with "{code}"'))
+def direct_refused(world: World, code: str) -> None:
+    c = g.bag(world).last
+    assert c.status != 200 and c.code == code, (c.status, c.code)
+
+
+@then("no trace is exported for the direct call")
+def direct_no_trace(world: World) -> None:
+    import time
+
+    c = g.bag(world).last
+    time.sleep(g.SETTLE_S)
+    assert not apr.fake_ingested(c.gid), f"a trace was exported for {c.gid}"
+    assert not g.provider_requests(c), f"the model was called for {c.gid}"
 
 
 @then(parsers.parse("all {n:d} traces record the same arm"))

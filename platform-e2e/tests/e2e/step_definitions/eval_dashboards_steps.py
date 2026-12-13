@@ -633,6 +633,14 @@ def _panel_red(ctx: Ctx, grafana_ui: GrafanaPage, title: str, series: str):
     assert ed.is_red(grafana_ui.legend_color(grafana_ui.panel(title), series))
 
 
+@then(parsers.parse('the "{title}" panel shows a red breach point beside the series "{series}"'))
+def _breach_point(ctx: Ctx, grafana_ui: GrafanaPage, title: str, series: str):
+    panel = grafana_ui.panel(title)
+    assert not ed.is_red(grafana_ui.legend_color(panel, series)), "the arm line itself is red"
+    assert "breach" not in " ".join(grafana_ui.legend_items(panel)), grafana_ui.legend_items(panel)
+    assert grafana_ui.red_pixels(panel) > 0, "no red breach point is drawn"
+
+
 @then(parsers.parse('the "{title}" panel does not draw the series "{series}" in red'))
 def _panel_not_red(ctx: Ctx, grafana_ui: GrafanaPage, title: str, series: str):
     assert not ed.is_red(grafana_ui.legend_color(grafana_ui.panel(title), series))

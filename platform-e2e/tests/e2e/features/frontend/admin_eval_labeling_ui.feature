@@ -18,7 +18,7 @@ Feature: Blind labelling, labeler accounts and assistant review items in the adm
     And no response of the session exposed a verdict, source, arm or model field
     And the batch report counts one finished ordinary task
 
-  Scenario: Labeling UI: A labeler lands on the labelling screen and cannot open admin pages
+  Scenario: Labeling UI: Login sends a labeler to the labelling screen
     Given a labeler with a permanent password
     And a synthetic labelling batch with tasks for that labeler
     When the labeler signs in on the admin login page
@@ -51,7 +51,7 @@ Feature: Blind labelling, labeler accounts and assistant review items in the adm
     And the labeler can sign in through the gateway with "Fresh-pass-77" without a forced change
     And the one-time password no longer signs in
 
-  Scenario: Eval admin UI: The one-time password leaves no trace in the browser
+  Scenario: Eval admin UI: The one-time password is absent from browser state in the browser
     Given an admin is logged in
     When the admin creates a labeler through the labelers page
     Then the labelers page shows the username, a one-time password of 22 characters and a copy button
@@ -62,7 +62,7 @@ Feature: Blind labelling, labeler accounts and assistant review items in the adm
     And the admin opens the admin page "/admin/eval/labelers"
     Then the one-time password is absent from the URL, cookies, localStorage, sessionStorage and page text
 
-  Scenario: Moderation UI: An assistant reply is moderated like a listing
+  Scenario: Moderation UI: A moderator resolves an assistant reply in the browser
     Given an admin is logged in
     And two assistant replies waiting for review
     When the admin opens the admin page "/admin/listings"

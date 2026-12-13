@@ -94,17 +94,17 @@ call fails, THEN THE SYSTEM SHALL record no verdict for that evaluator, and the 
 - **VERIFIED BY**: e2e `platform-e2e` feature `llm_judge` scenario `judge_verdict_steered`
 
 #### Scenario: A trace without the judged tags is not judged
-- **WHEN** a buyer calls a team-ai path whose root observation carries neither tag `chat` nor tag `assistant`, with the
-  Langfuse overlay on
+- **WHEN** a trace whose root observation carries neither tag `chat` nor tag `assistant` is ingested into Langfuse
+  through the public ingestion API, with the Langfuse overlay on
 - **THEN** that trace SHALL have no judge score after 120 s while a control `assistant` trace sent in the same window has four
-- **VERIFIED BY**: e2e `platform-e2e` feature `llm_judge` scenario `untagged_trace_not_judged`
+- **VERIFIED BY**: e2e `platform-e2e` feature `llm_judge` scenario `A trace without the judged tags is not judged`
 
 #### Scenario: A failing judge leaves the reply untouched
 - **WHEN** a control chat is judged normally, then the `llm-fake` mode for model `judge` is set to `500` and a buyer
   calls `AIService.ShoppingAssistant`
 - **THEN** the buyer SHALL receive a complete reply, and once the control trace has its verdicts, the second trace SHALL
   have no judge score after 120 s
-- **VERIFIED BY**: e2e `platform-e2e` feature `llm_judge` scenario `judge_failure_isolated`
+- **VERIFIED BY**: e2e `platform-e2e` feature `llm_judge` scenario `A failing judge leaves the reply untouched`
 
 #### Scenario: Traces are not readable without a project key
 - **WHEN** `GET http://localhost:3030/api/public/v2/observations` is called without credentials, or with the made-up pair
@@ -175,7 +175,7 @@ already exists, THEN THE SYSTEM SHALL exit non-zero without sending any message.
 - **WHEN** the experiment command runs with a fresh run name on a bootstrapped local stack
 - **THEN** Langfuse SHALL hold a dataset run of that name with one item trace per dataset item, and the printed summary
   SHALL report that item count and four pass rates, each a number in [0, 1]
-- **VERIFIED BY**: e2e `platform-e2e` feature `llm_judge` scenario `experiment_run_scored`
+- **VERIFIED BY**: e2e `platform-e2e` feature `llm_judge` scenario `An experiment run is recorded and judged`
 
 #### Scenario: Pass rate counts verdicts
 - **WHEN** the summary is computed for 4 items whose `relevance` verdicts are `pass`, `pass`, `pass`, `fail`

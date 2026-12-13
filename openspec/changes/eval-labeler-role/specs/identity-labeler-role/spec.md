@@ -78,7 +78,7 @@ acceptance or consent row and SHALL NOT emit `UserRegistered`.
 - **WHEN** a user principal without scope `admin` (buyer, seller or labeler) calls `CreateLabeler` and a non-admin gateway client calls the same route
 - **THEN** every call fails `PERMISSION_DENIED` and `ListUsers` by the requested username returns 0 users
 
-#### Scenario: Anonymous caller is unauthenticated
+#### Scenario: Anonymous CreateLabeler is unauthenticated
 - **WHEN** a caller without a principal calls `CreateLabeler`
 - **THEN** the call fails `UNAUTHENTICATED` and no account is created
 
@@ -217,13 +217,14 @@ granted to no role. A user principal SHALL get `PERMISSION_DENIED`, a service pr
 - **WHEN** a service principal that lacks `consent.read` (for example `service-team-notification`) calls `GetUserConsent`
 - **THEN** the call fails `PERMISSION_DENIED`
 
-#### Scenario: Anonymous caller is unauthenticated
+#### Scenario: Anonymous GetUserConsent is unauthenticated
 - **WHEN** a caller without a principal calls `GetUserConsent`
 - **THEN** the call fails `UNAUTHENTICATED`
 
 #### Scenario: A client-supplied service principal is ignored at the gateway
 - **WHEN** an external client sends principal metadata claiming `service-team-eval` through the gateway to `GetUserConsent`
-- **THEN** the call without a token fails `UNAUTHENTICATED` and the same call with a buyer token fails `PERMISSION_DENIED`, neither returning a `granted` value
+- **THEN** the gateway does not route the call, without a token and with a buyer token alike, answering HTTP 404 or `UNIMPLEMENTED` because `ConsentLookupService` is internal-only, and neither response carries a `granted` value
+- **VERIFIED BY**: `team-identity/internal/rpc/consent_lookup_test.go::TestGetUserConsentRPC_UserPrincipalsDenied` (a user principal claiming `consent.read` is denied when the call reaches team-identity)
 
 ### Requirement: Service-only scopes consent.read and eval.run are granted to no role
 

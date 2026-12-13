@@ -43,11 +43,12 @@ answer.
 #### Scenario: An invalid mode stops startup
 - **WHEN** team-ai settings load with `ASSISTANT_GUARD_CONFIG={"price":{"mode":"stream","safe_answer":"x"}}`
 - **THEN** loading SHALL fail with an error naming `ASSISTANT_GUARD_CONFIG`
-- **VERIFIED BY**: pending (code track task 1)
+- **VERIFIED BY**: `team-ai/tests/unit/core/test_assistant_settings.py::test_invalid_guard_config_stops_startup`
 
 #### Scenario: A hold feature without a safe answer stops startup
 - **WHEN** team-ai settings load with `ASSISTANT_GUARD_CONFIG={"cod":{"mode":"hold","safe_answer":""}}`
 - **THEN** loading SHALL fail with an error naming `ASSISTANT_GUARD_CONFIG`
+- **VERIFIED BY**: `team-ai/tests/unit/core/test_assistant_settings.py::test_hold_feature_without_safe_answer_stops_startup`
 
 #### Scenario: Default safe answers are the pinned texts
 - **WHEN** team-ai settings load without `ASSISTANT_GUARD_CONFIG`
@@ -68,6 +69,7 @@ answer.
 #### Scenario: A partial override keeps the other defaults
 - **WHEN** team-ai settings load with `ASSISTANT_GUARD_CONFIG={"price":{"mode":"flag","safe_answer":""}}`
 - **THEN** the `cod` feature SHALL remain `hold` with its pinned safe answer
+- **VERIFIED BY**: `team-ai/tests/unit/core/test_assistant_settings.py::test_valid_partial_override_loads`
 
 #### Scenario: Guard disabled bypasses the judge
 - **WHEN** `ASSISTANT_GUARD_ENABLED=false` and a buyer asks a price question
@@ -212,8 +214,8 @@ the `request_id` metadata of the trace.
 - **THEN** the trace SHALL NOT carry tag `synthetic`
 
 #### Scenario: A missing principal is never synthetic
-- **WHEN** `ShoppingAssistant` is called with no forwarded principal id
-- **THEN** the trace SHALL NOT carry tag `synthetic`
+- **WHEN** `ShoppingAssistant` is called directly over gRPC with no forwarded principal
+- **THEN** the RPC SHALL fail with status `UNAUTHENTICATED` and no trace SHALL be exported for that call
 
 #### Scenario: The reply key joins the trace
 - **WHEN** a reply is returned with `request_id` "abc123"

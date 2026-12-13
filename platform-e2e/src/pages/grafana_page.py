@@ -58,5 +58,13 @@ class GrafanaPage:
             " return [row, ...row.querySelectorAll('*')].map(n => getComputedStyle(n).backgroundColor); }"
         )
 
+    def red_pixels(self, panel: Locator) -> int:
+        return panel.evaluate(
+            "e => [...e.querySelectorAll('canvas')].reduce((n, c) => {"
+            " const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let k = 0;"
+            " for (let i = 0; i < d.length; i += 4) { if (d[i + 3] > 200 && d[i] > 200 && d[i + 1] < 110 && d[i + 2] < 110) k++; }"
+            " return n + k; }, 0)"
+        )
+
     def threshold_lines(self, panel: Locator) -> int:
         return panel.locator("canvas").count()

@@ -4,8 +4,8 @@
 #   docker compose -f docker-compose.yaml -f platform-e2e/compose/eval-dashboards.override.yaml up -d prometheus grafana
 #
 # The fixture server listens on EVAL_FIXTURE_PORT (default 18123) on the host; prometheus reaches it as
-# host.docker.internal. The job is appended to a copy of the committed prometheus.yml, so the real scrape
-# jobs stay untouched.
+# host.docker.internal. The job is appended to a copy of the committed prometheus.yml without its team-ai
+# job, so live eval_guard_* series never mix with the fixture series.
 services:
   prometheus:
     extra_hosts:
@@ -14,6 +14,6 @@ services:
       - /bin/sh
       - -c
       - |
-        cp /etc/prometheus/prometheus.yml /tmp/prometheus.yml
+        awk '/^  - job_name: "team-ai"$$/ {skip=1; next} /^  - job_name:/ {skip=0} !skip' /etc/prometheus/prometheus.yml > /tmp/prometheus.yml
         printf '\n  - job_name: "eval-fixture"\n    scrape_interval: 5s\n    static_configs:\n      - targets: ["host.docker.internal:${EVAL_FIXTURE_PORT:-18123}"]\n' >> /tmp/prometheus.yml
         exec /bin/prometheus --config.file=/tmp/prometheus.yml --storage.tsdb.path=/prometheus --web.enable-lifecycle

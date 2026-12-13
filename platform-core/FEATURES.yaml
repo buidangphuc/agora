@@ -12715,7 +12715,7 @@ features:
       - "Given arm \"candidate\" has a p95 latency of 130 ms against 100 ms for \"control\" today"
       - "And arm \"candidate\" has a card_click_rate of 0.30 against 0.20 for \"control\" today"
       - "When an admin opens the dashboard \"ab-arms\" in the browser"
-      - "Then the \"P95 latency\" panel draws the series \"candidate\" in red"
+      - "Then the \"P95 latency\" panel shows a red breach point beside the series \"candidate\""
       - "And the \"Card click rate\" panel does not draw the series \"candidate\" in red"
     tags: [eval_dashboards]
     status: planned
@@ -12776,3 +12776,135 @@ features:
     status: automated
     covered_by: "ops/eval_dashboards.feature::Panel query time is recorded on the large fixture"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Panel query time is recorded on the large fixture"
+
+  - id: eval-dashboards.unit-a-dashboard-referring-to-an-unknown-datasource-fails-the-gate
+    title: "A dashboard referring to an unknown datasource fails the gate"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [grafana]
+    acceptance:
+      - "A dashboard referring to an unknown datasource fails the gate"
+    tags: [observability, eval-dashboards, unit]
+    status: not-testable
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_check_dashboards.py::test_unknown_datasource_fails_gate__scenario_unknown_datasource`"
+
+  - id: eval-dashboards.unit-a-malformed-dashboard-file-fails-the-gate
+    title: "A malformed dashboard file fails the gate"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [grafana]
+    acceptance:
+      - "A malformed dashboard file fails the gate"
+    tags: [observability, eval-dashboards, unit]
+    status: not-testable
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_check_dashboards.py::test_invalid_json_fails_gate_naming_file__scenario_malformed_file`"
+
+  - id: eval-dashboards.unit-a-panel-query-reads-views-only
+    title: "A panel query reads views only"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [grafana]
+    acceptance:
+      - "A panel query reads views only"
+    tags: [observability, eval-dashboards, unit]
+    status: not-testable
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_check_dashboards.py::test_relation_outside_eval_dash_fails_gate__scenario_views_only`"
+
+  - id: eval-dashboards.unit-default-ranges-are-set
+    title: "Default ranges are set"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [grafana]
+    acceptance:
+      - "Default ranges are set"
+    tags: [observability, eval-dashboards, unit]
+    status: not-testable
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_inline_guard_file.py::test_default_range_is_six_hours__scenario_default_ranges_are_set`"
+
+  - id: eval-dashboards.unit-refresh-is-at-least-one-minute
+    title: "Refresh is at least one minute"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [grafana]
+    acceptance:
+      - "Refresh is at least one minute"
+    tags: [observability, eval-dashboards, unit]
+    status: not-testable
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_check_dashboards.py::test_refresh_below_one_minute_fails_gate__scenario_refresh`"
+
+  - id: eval-dashboards.unit-a-wrong-default-range-fails-the-gate
+    title: "A wrong default range fails the gate"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [grafana]
+    acceptance:
+      - "A wrong default range fails the gate"
+    tags: [observability, eval-dashboards, unit]
+    status: not-testable
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_check_dashboards.py::test_inline_guard_wrong_range_fails_gate__scenario_default_ranges`"
+
+  - id: eval-dashboards.unit-identity-columns-are-absent-from-every-query
+    title: "Identity columns are absent from every query"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [grafana]
+    acceptance:
+      - "Identity columns are absent from every query"
+    tags: [observability, eval-dashboards, unit]
+    status: not-testable
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_check_dashboards.py::test_identity_column_in_query_fails_gate__scenario_identity_columns`"
+
+  - id: eval-dashboards.unit-guardrails-per-arm-come-from-the-same-view
+    title: "Guardrails per arm come from the same view"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [grafana]
+    acceptance:
+      - "Guardrails per arm come from the same view"
+    tags: [observability, eval-dashboards, unit]
+    status: not-testable
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_ab_arms_file.py::test_every_panel_reads_its_column_from_the_view__scenario_guardrails_per_arm_come_from_the_same_view`"
+
+  - id: eval-dashboards.unit-datasource-limits-are-set
+    title: "Datasource limits are set"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [grafana]
+    acceptance:
+      - "Datasource limits are set"
+    tags: [observability, eval-dashboards, unit]
+    status: not-testable
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_datasources_file.py::test_evaldb_limits_are_set__scenario_datasource_limits`"
+
+  - id: eval-dashboards.unit-the-password-is-not-in-the-repository
+    title: "The password is not in the repository"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [grafana]
+    acceptance:
+      - "The password is not in the repository"
+    tags: [observability, eval-dashboards, unit]
+    status: not-testable
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_datasources_file.py::test_evaldb_password_comes_from_env_not_repository__scenario_password_not_in_repo`"
+
+  - id: eval-dashboards.unit-the-l1-tooltip-lists-passed-and-total
+    title: "The L1 tooltip lists passed and total"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [grafana]
+    acceptance:
+      - "The L1 tooltip lists passed and total"
+    tags: [observability, eval-dashboards, unit]
+    status: not-testable
+    notes: "eval-dashboards: unit-verified, not producible end to end (the tooltip field list is a property of the provisioned dashboard file; the queried fields are covered by The L1 tooltip shows passed and total). VERIFIED BY `platform-core/infra/observability/tests/test_check_dashboards.py::test_l1_tooltip_without_passed_and_total_fails_gate__scenario_l1_tooltip_lists_fields`"

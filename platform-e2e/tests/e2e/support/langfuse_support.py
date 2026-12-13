@@ -221,16 +221,45 @@ def assistant_ask(token: str, message: str, request_id: str | None = None) -> ht
     )
 
 
-def untagged_path_call(token: str, message: str) -> httpx.Response:
-    return httpx.post(
-        f"{pe.gateway_url()}/platform.ai.v1.AIService/ChatCopilot",
-        json={"buyerMessage": message},
-        headers={
-            "Content-Type": "application/json",
-            "Connect-Protocol-Version": "1",
-            "Authorization": f"bearer {token}",
+def ingest_untagged_trace(request_id: str, message: str) -> httpx.Response:
+    import uuid
+
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    trace_id = uuid.uuid4().hex
+    metadata = {"request_id": request_id}
+    batch = [
+        {
+            "id": uuid.uuid4().hex,
+            "type": "trace-create",
+            "timestamp": now,
+            "body": {
+                "id": trace_id,
+                "name": "e2e-untagged",
+                "input": message,
+                "output": "trả lời không gắn thẻ",
+                "metadata": metadata,
+                "tags": ["e2e-untagged"],
+            },
         },
-        timeout=90,
+        {
+            "id": uuid.uuid4().hex,
+            "type": "generation-create",
+            "timestamp": now,
+            "body": {
+                "id": uuid.uuid4().hex,
+                "traceId": trace_id,
+                "name": "e2e-untagged",
+                "startTime": now,
+                "endTime": now,
+                "model": "primary",
+                "input": [{"role": "user", "content": message}],
+                "output": "trả lời không gắn thẻ",
+                "metadata": metadata,
+            },
+        },
+    ]
+    return httpx.post(
+        f"{base_url()}/api/public/ingestion", json={"batch": batch}, auth=auth(), timeout=30
     )
 
 

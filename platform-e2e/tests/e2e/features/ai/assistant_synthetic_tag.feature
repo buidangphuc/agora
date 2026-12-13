@@ -27,7 +27,8 @@ Feature: The synthetic trace tag derives only from the forwarded principal (chan
 
   Scenario: A missing principal is never synthetic
     When ShoppingAssistant is called by direct gRPC with no forwarded principal
-    Then the trace for the returned request id does not carry tag "synthetic"
+    Then the direct call is refused with "Unauthenticated"
+    And no trace is exported for the direct call
 
   Scenario: The reply key joins the trace
     Given a buyer exists

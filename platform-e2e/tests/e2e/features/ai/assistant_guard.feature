@@ -129,42 +129,42 @@ Feature: The shopping assistant classifies each reply and guards high-risk answe
     Then the request the judge received does not contain the buyer's principal id
 
   Scenario: A flag reply does not wait for the judge
-    When the buyer asks "NOMATCH" and the judge script is "slow5"
+    When the buyer asks "LISTING tư vấn giúp mình" and the judge script is "slow5"
     Then the RPC answers within 50 ms of the guard-off latency
     And the judge received exactly 1 requests
 
   Scenario: A flag reply is the unguarded reply
-    When the buyer asks "NOMATCH" and the judge script is "slow5"
+    When the buyer asks "LISTING tư vấn giúp mình" and the judge script is "slow5"
     Then the reply_text is the replier's reply number 1
     And the judge received exactly 1 requests
 
   Scenario: A flag failure only tags the trace
-    When the buyer asks "NOMATCH" and the judge script is "fail"
+    When the buyer asks "LISTING tư vấn giúp mình" and the judge script is "fail"
     Then the trace of the reply carries tag "guard_fail"
 
   Scenario: A flag failure leaves the reply unchanged
-    When the buyer asks "NOMATCH" and the judge script is "fail"
+    When the buyer asks "LISTING tư vấn giúp mình" and the judge script is "fail"
     Then the reply_text is the replier's reply number 1
     And the judge received exactly 1 requests
 
   Scenario: A flag failure does not regenerate
-    When the buyer asks "NOMATCH" and the judge script is "fail"
+    When the buyer asks "LISTING tư vấn giúp mình" and the judge script is "fail"
     Then the replier was called exactly 1 times
     And the judge received exactly 1 requests
 
   Scenario: Pending checks are bounded
     Given team-ai runs with the assistant guard overlay and at most 2 pending flag checks
-    And 2 general questions are being judged by a slow judge
-    When the buyer asks "NOMATCH" and the judge script is "fail"
+    And 2 grounded general questions are being judged by a slow judge
+    When the buyer asks "LISTING tư vấn giúp mình" and the judge script is "fail"
     Then the judge received 0 requests
 
   Scenario: A skipped check is counted
     Given team-ai runs with the assistant guard overlay and at most 2 pending flag checks
-    And 2 general questions are being judged by a slow judge
-    When the buyer asks "NOMATCH" and the judge script is "fail"
+    And 2 grounded general questions are being judged by a slow judge
+    When the buyer asks "LISTING tư vấn giúp mình" and the judge script is "fail"
     Then eval_guard_skipped_total for feature "general" increased by 1
 
   Scenario: Flag latency stays within 50 ms of guard off
-    When 200 general-feature requests are sent with the guard on and 200 with the guard off
+    When 200 grounded general-feature requests are sent with the guard on and 200 with the guard off
     Then the p95 latency with the guard on is at most the guard-off p95 plus 50 ms
     And the guard-on runs reached the judge

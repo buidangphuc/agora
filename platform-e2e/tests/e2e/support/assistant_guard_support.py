@@ -42,6 +42,7 @@ ARM_FLAG = "assistant-arm"
 FLIPT_NS = "default"
 TRACE_S = 60.0
 SETTLE_S = 4.0
+GENERAL_Q = "LISTING tư vấn giúp mình"
 HOLD_BUDGET_S = 0.8
 
 SAFE = {

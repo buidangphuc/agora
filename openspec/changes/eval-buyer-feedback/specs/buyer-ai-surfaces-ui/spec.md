@@ -11,12 +11,12 @@ reply and MAY change it. A response with `stored` false and status OK SHALL be t
 #### Scenario: A consenting signed-in buyer sees the buttons
 - **WHEN** a signed-in buyer with `agora_consent` `a=1` receives an assistant reply whose `requestId` is "req-1"
 - **THEN** that reply shows exactly 1 thumbs up button and 1 thumbs down button, both enabled and none pressed
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChatView.test.tsx` `shows thumbs to a consenting buyer`; `platform-e2e/tests/e2e/features/frontend/buyer_ai_surfaces.feature` `A consenting buyer rates an assistant reply`
+- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChatView.test.tsx` `shows thumbs to a consenting buyer`; `platform-e2e/tests/e2e/features/frontend/buyer_ai_surfaces.feature` `A consenting signed-in buyer sees the buttons`
 
 #### Scenario: Thumbs up sends the reply id and helpful true
 - **WHEN** a consenting signed-in buyer clicks thumbs up under the reply with `requestId` "req-1"
 - **THEN** exactly 1 `RecordAssistantFeedback` call is made with `request_id` "req-1" and `helpful` true, and the thumbs up button is shown as pressed
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChatView.test.tsx` `sends helpful true for thumbs up`; `platform-e2e/tests/e2e/features/frontend/buyer_ai_surfaces.feature` `A consenting buyer rates an assistant reply`
+- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChatView.test.tsx` `sends helpful true for thumbs up`; `platform-e2e/tests/e2e/features/frontend/buyer_ai_surfaces.feature` `Thumbs up sends the reply id and helpful true`
 
 #### Scenario: The feedback id equals the beacon impression id
 - **WHEN** a consenting buyer clicks thumbs down under a reply whose cards were reported with `impressionId` "req-1"
@@ -41,7 +41,7 @@ reply and MAY change it. A response with `stored` false and status OK SHALL be t
 #### Scenario: Without analytics consent nothing is rendered or sent
 - **WHEN** a signed-in buyer whose `agora_consent` has `a=0` (or has no `agora_consent` cookie) receives an assistant reply with `requestId` "req-1"
 - **THEN** the reply shows 0 thumbs buttons and 0 `RecordAssistantFeedback` calls are made
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChatView.test.tsx` `hides thumbs without consent`; `platform-e2e/tests/e2e/features/frontend/buyer_ai_surfaces.feature` `A buyer without analytics consent sees no thumbs`
+- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChatView.test.tsx` `hides thumbs without consent`; `platform-e2e/tests/e2e/features/frontend/buyer_ai_surfaces.feature` `Without analytics consent nothing is rendered or sent`
 
 #### Scenario: Consent withdrawn after render sends nothing
 - **WHEN** the buttons are shown, then the buyer sets `agora_consent` to `a=0`, then clicks thumbs up
@@ -91,4 +91,4 @@ reply and MAY change it. A response with `stored` false and status OK SHALL be t
 #### Scenario: The vote reaches team-eval and is stored as a covert label
 - **WHEN** a consenting signed-in buyer clicks thumbs up under a real assistant reply on the local stack
 - **THEN** the gateway answers the call with status 200 and `RecordAssistantFeedbackResponse.stored` is true and a label with the reply's `request_id` exists
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/buyer_ai_surfaces.feature` `A consenting buyer rates an assistant reply`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/buyer_ai_surfaces.feature` `The vote reaches team-eval and is stored as a covert label`

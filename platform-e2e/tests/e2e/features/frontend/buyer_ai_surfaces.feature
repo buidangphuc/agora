@@ -49,6 +49,40 @@ Feature: Buyer AI surfaces show the grounded unary assistant answer and report p
     And a covert label exists for the latest reply request id
 
   @needsBuyer
+  Scenario: A consenting signed-in buyer sees the buttons
+    Given a buyer is logged in
+    And the browser records assistant replies
+    When the buyer opens the assistant page and asks "tai nghe dưới 500k"
+    Then the latest assistant reply shows exactly 1 thumbs up button and 1 thumbs down button, both enabled and none pressed
+
+  @needsBuyer
+  Scenario: Thumbs up sends the reply id and helpful true
+    Given a buyer is logged in
+    And the browser records assistant replies
+    When the buyer opens the assistant page and asks "tai nghe dưới 500k"
+    And the buyer clicks thumbs up under the latest assistant reply
+    Then the thumbs up button is pressed
+    And the feedback call for the latest reply request id was answered with status 200 and stored true
+
+  @needsBuyer
+  Scenario: Without analytics consent nothing is rendered or sent
+    Given a buyer is logged in
+    And the buyer has withdrawn analytics consent
+    And the browser records assistant replies
+    When the buyer opens the assistant page and asks "tai nghe dưới 500k"
+    Then the latest assistant reply shows 0 thumbs buttons
+    And no feedback call was made
+
+  @needsBuyer
+  Scenario: The vote reaches team-eval and is stored as a covert label
+    Given a buyer is logged in
+    And the browser records assistant replies
+    When the buyer opens the assistant page and asks "tai nghe dưới 500k"
+    And the buyer clicks thumbs up under the latest assistant reply
+    Then the feedback call for the latest reply request id was answered with status 200 and stored true
+    And a covert label exists for the latest reply request id
+
+  @needsBuyer
   Scenario: The feedback id equals the beacon impression id
     Given a buyer is logged in
     And the browser records AI beacons

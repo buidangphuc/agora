@@ -880,17 +880,14 @@ def gateway_spoof(world: World, name: str) -> None:
     )
 
 
-@then(
-    "without a token the gateway call fails unauthenticated and with a buyer token it fails permission_denied"
-)
+@then("with and without a buyer token the gateway does not route the call")
 def spoof_codes(world: World) -> None:
     x = _x(world)
-    assert (
-        lr.connect_code(x["spoof_anon"]) == "unauthenticated"
-    ), f"{x['spoof_anon'].status_code} {x['spoof_anon'].text[:200]}"
-    assert (
-        lr.connect_code(x["spoof_buyer"]) == "permission_denied"
-    ), f"{x['spoof_buyer'].status_code} {x['spoof_buyer'].text[:200]}"
+    for key in ("spoof_anon", "spoof_buyer"):
+        resp = x[key]
+        assert resp.status_code == 404 or lr.connect_code(resp) == "unimplemented", (
+            f"{key}: {resp.status_code} {resp.text[:200]}"
+        )
 
 
 @then("neither response carries a granted value")

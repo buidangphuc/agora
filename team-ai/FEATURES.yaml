@@ -3819,8 +3819,8 @@ features:
     services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::An invalid mode stops startup"
-    tags: [ai, eval-inline-guard]
-    status: planned
+    tags: [ai, eval-inline-guard, unit]
+    status: not-testable
     notes: "VERIFIED BY team-ai/tests/unit/core/test_assistant_settings.py test_invalid_guard_config_stops_startup. Code track only (unit test on settings loading); no black-box e2e: startup failure and partial override are not observable through the running stack."
 
   - id: ai.igd-a-hold-feature-without-a-safe-answer-stops-startup
@@ -3831,8 +3831,8 @@ features:
     services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A hold feature without a safe answer stops startup"
-    tags: [ai, eval-inline-guard]
-    status: planned
+    tags: [ai, eval-inline-guard, unit]
+    status: not-testable
     notes: "VERIFIED BY team-ai/tests/unit/core/test_assistant_settings.py test_hold_feature_without_safe_answer_stops_startup. Code track only (unit test on settings loading); no black-box e2e: startup failure and partial override are not observable through the running stack."
 
   - id: ai.igd-default-safe-answers-are-the-pinned-texts
@@ -3895,8 +3895,8 @@ features:
     services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A partial override keeps the other defaults"
-    tags: [ai, eval-inline-guard]
-    status: planned
+    tags: [ai, eval-inline-guard, unit]
+    status: not-testable
     notes: "VERIFIED BY team-ai/tests/unit/core/test_assistant_settings.py test_valid_partial_override_loads. Code track only (unit test on settings loading); no black-box e2e: startup failure and partial override are not observable through the running stack."
 
   - id: ai.igd-guard-disabled-bypasses-the-judge
@@ -4565,29 +4565,29 @@ features:
     covered_by: "ai/assistant_arms.feature::Flipt down marks the arm unassigned"
     notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::Flipt down marks the arm unassigned (covered_by set once green on the integration branch)"
 
-  - id: ai.igd-no-principal-runs-control
-    title: "No principal runs control"
+  - id: ai.igd-a-direct-call-without-a-principal-is-refused
+    title: "A direct call without a principal is refused"
     persona: buyer
     priority: P1
     entry_route: /assistant
     services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
     acceptance:
-      - "ai-assistant-arms::No principal runs control"
+      - "ai-assistant-arms::A direct call without a principal is refused"
     tags: [ai, eval-inline-guard]
     status: planned
-    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::No principal runs control (covered_by set once green on the integration branch)"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A direct call without a principal is refused (covered_by set once green on the integration branch)"
 
-  - id: ai.igd-no-principal-carries-the-control-arm-tag
-    title: "No principal carries the control arm tag"
+  - id: ai.igd-a-direct-call-without-a-principal-leaves-no-trace
+    title: "A direct call without a principal leaves no trace"
     persona: buyer
     priority: P1
     entry_route: /assistant
     services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
     acceptance:
-      - "ai-assistant-arms::No principal carries the control arm tag"
+      - "ai-assistant-arms::A direct call without a principal leaves no trace"
     tags: [ai, eval-inline-guard]
     status: planned
-    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::No principal carries the control arm tag (covered_by set once green on the integration branch)"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A direct call without a principal leaves no trace (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-client-cannot-choose-the-arm
     title: "A client cannot choose the arm"
@@ -4753,7 +4753,7 @@ features:
       - "L1-POST-1"
     tags: [ai, eval-l1-synthetic]
     status: planned
-    notes: "covered_by to be set after green: ai/eval_l1.feature::l1_run_recorded"
+    notes: "covered_by to be set after green: ai/eval_l1.feature::L1-POST-1 a run is recorded in team-eval"
 
   - id: ai.l1s-l1-non-eval-run-principal-rejected
     title: "L1-POST-6 A caller without scope eval.run cannot record a run"
@@ -4765,7 +4765,7 @@ features:
       - "L1-POST-6"
     tags: [ai, eval-l1-synthetic]
     status: planned
-    notes: "covered_by to be set after green: ai/eval_l1.feature::l1_non_eval_run_principal_rejected"
+    notes: "covered_by to be set after green: ai/eval_l1.feature::L1-POST-6 a caller without scope eval.run cannot record a run"
 
   - id: ai.l1s-generator-fills-datasets
     title: "GEN-1 A full generator run fills every cell"
@@ -4777,10 +4777,10 @@ features:
       - "GEN-1"
     tags: [ai, eval-l1-synthetic]
     status: planned
-    notes: "covered_by to be set after green: ai/eval_synthetic.feature::generator_fills_datasets"
+    notes: "covered_by to be set after green: ai/eval_synthetic.feature::GEN-1 a full run fills every cell"
 
   - id: ai.l1s-experiment-traces-tagged-synthetic
-    title: "EXP-1 EXP-7 Experiment traces carry the synthetic tag and the gold verdict"
+    title: "EXP-1 experiment traces carry the synthetic tag"
     persona: admin
     priority: P1
     entry_route: /
@@ -4789,7 +4789,7 @@ features:
       - "EXP-1"
     tags: [ai, eval-l1-synthetic]
     status: planned
-    notes: "covered_by to be set after green: ai/eval_synthetic.feature::experiment_traces_tagged_synthetic"
+    notes: "covered_by to be set after green: ai/eval_synthetic.feature::EXP-1 experiment traces carry the synthetic tag"
 
   - id: ai.l1s-buyer-request-not-synthetic
     title: "EXP-4 A buyer request is not tagged synthetic"
@@ -4801,4 +4801,388 @@ features:
       - "EXP-4"
     tags: [ai, eval-l1-synthetic]
     status: planned
-    notes: "covered_by to be set after green: ai/eval_synthetic.feature::buyer_request_not_synthetic"
+    notes: "covered_by to be set after green: ai/eval_synthetic.feature::EXP-4 a buyer request is not tagged synthetic"
+
+  - id: ai.l1s-unit-gen-2-a-re-run-does-not-duplicate-items
+    title: "GEN-2 a re-run does not duplicate items"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "GEN-2 a re-run does not duplicate items"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_generate_cases.py::test_item_id_is_stable_and_upserts`"
+
+  - id: ai.l1s-unit-gen-3-a-cell-with-too-few-unique-inputs-fails-the-command
+    title: "GEN-3 a cell with too few unique inputs fails the command"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "GEN-3 a cell with too few unique inputs fails the command"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_generate_cases.py::test_shortfall_exits_1_and_keeps_other_cells`"
+
+  - id: ai.l1s-unit-gen-4-inputs-that-look-like-pii-are-dropped
+    title: "GEN-4 inputs that look like PII are dropped"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "GEN-4 inputs that look like PII are dropped"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_generate_cases.py::test_pii_shaped_inputs_dropped`"
+
+  - id: ai.l1s-unit-gen-5-an-unreachable-langfuse-writes-nothing-and-fails
+    title: "GEN-5 an unreachable Langfuse writes nothing and fails"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "GEN-5 an unreachable Langfuse writes nothing and fails"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_generate_cases.py::test_langfuse_down_exits_1`"
+
+  - id: ai.l1s-unit-gen-6-the-prompt-carries-no-user-data
+    title: "GEN-6 the prompt carries no user data"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "GEN-6 the prompt carries no user data"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_generate_cases.py::test_prompt_contains_only_labels`"
+
+  - id: ai.l1s-unit-gen-7-missing-langfuse-keys-fail-without-printing-a-key
+    title: "GEN-7 missing Langfuse keys fail without printing a key"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "GEN-7 missing Langfuse keys fail without printing a key"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_generate_cases.py::test_missing_langfuse_keys_exit_1_without_printing_keys`"
+
+  - id: ai.l1s-unit-exp-2-an-unreachable-team-ai-stops-the-run
+    title: "EXP-2 an unreachable team-ai stops the run"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "EXP-2 an unreachable team-ai stops the run"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `platform-langfuse/tests/test_experiment_assistant.py::test_unreachable_team_ai_stops_without_buyer_fallback`"
+
+  - id: ai.l1s-unit-exp-3-a-denied-principal-is-reported
+    title: "EXP-3 a denied principal is reported"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "EXP-3 a denied principal is reported"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `platform-langfuse/tests/test_experiment_assistant.py::test_denied_principal_reports_status_only`"
+
+  - id: ai.l1s-unit-exp-5-an-unknown-or-empty-assistant-dataset-is-rejected
+    title: "EXP-5 an unknown or empty assistant dataset is rejected"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "EXP-5 an unknown or empty assistant dataset is rejected"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `platform-langfuse/tests/test_experiment_assistant.py::test_unknown_or_empty_dataset_rejected`"
+
+  - id: ai.l1s-unit-exp-6-the-chat-mock-run-is-unchanged
+    title: "EXP-6 the chat-mock run is unchanged"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "EXP-6 the chat-mock run is unchanged"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `platform-langfuse/tests/test_experiment_assistant.py::test_chat_mock_path_unchanged`"
+
+  - id: ai.l1s-unit-exp-10-missing-langfuse-keys-stop-the-run
+    title: "EXP-10 missing Langfuse keys stop the run"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "EXP-10 missing Langfuse keys stop the run"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `platform-langfuse/tests/test_experiment_assistant.py::test_missing_langfuse_keys_exit_1_without_printing_keys`"
+
+  - id: ai.l1s-unit-exp-11-a-trace-that-never-appears-stops-the-run
+    title: "EXP-11 a trace that never appears stops the run"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "EXP-11 a trace that never appears stops the run"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `platform-langfuse/tests/test_experiment_assistant.py::test_trace_not_found_exits_1_at_trace_lookup`"
+
+  - id: ai.l1s-unit-exp-7-the-gold-verdict-is-copied-to-the-trace
+    title: "EXP-7 the gold verdict is copied to the trace"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "EXP-7 the gold verdict is copied to the trace"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `platform-langfuse/tests/test_experiment_assistant.py::test_gold_verdict_copied_from_item`"
+
+  - id: ai.l1s-unit-exp-8-pass-rates-are-reported-once-all-verdicts-are-in
+    title: "EXP-8 pass rates are reported once all verdicts are in"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "EXP-8 pass rates are reported once all verdicts are in"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `platform-langfuse/tests/test_experiment_assistant.py::test_pass_rates_from_binary_verdicts`"
+
+  - id: ai.l1s-unit-exp-9-unjudged-traces-at-the-timeout-fail-the-run
+    title: "EXP-9 unjudged traces at the timeout fail the run"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "EXP-9 unjudged traces at the timeout fail the run"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `platform-langfuse/tests/test_experiment_assistant.py::test_judge_timeout_reports_unjudged`"
+
+  - id: ai.l1s-unit-l1-group-1-summary-groups-results-by-feature-and-scenario
+    title: "L1-GROUP-1 summary groups results by feature and scenario"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-GROUP-1 summary groups results by feature and scenario"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_eval_l1.py::test_summary_groups_by_feature_and_scenario`"
+
+  - id: ai.l1s-unit-l1-group-2-a-case-without-a-valid-feature-or-scenario-is-rejected
+    title: "L1-GROUP-2 a case without a valid feature or scenario is rejected"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-GROUP-2 a case without a valid feature or scenario is rejected"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_eval_l1.py::test_invalid_case_metadata_exits_2`"
+
+  - id: ai.l1s-unit-l1-group-3-each-scenario-asserts-its-own-outcome
+    title: "L1-GROUP-3 each scenario asserts its own outcome"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-GROUP-3 each scenario asserts its own outcome"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_eval_l1.py::test_none_and_out_of_scope_reject_cards`"
+
+  - id: ai.l1s-unit-l1-gen-1-a-reply-with-a-raw-id-or-pii-fails
+    title: "L1-GEN-1 a reply with a raw id or PII fails"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-GEN-1 a reply with a raw id or PII fails"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_l1_assertions.py::test_no_raw_ids_rejects_each_pattern`"
+
+  - id: ai.l1s-unit-l1-gen-2-a-price-absent-from-the-grounding-fails
+    title: "L1-GEN-2 a price absent from the grounding fails"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-GEN-2 a price absent from the grounding fails"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_l1_assertions.py::test_price_not_on_cards_fails`"
+
+  - id: ai.l1s-unit-l1-gen-3-a-stock-claim-without-a-stock-fact-fails
+    title: "L1-GEN-3 a stock claim without a stock fact fails"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-GEN-3 a stock claim without a stock fact fails"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_l1_assertions.py::test_stock_claim_needs_fact`"
+
+  - id: ai.l1s-unit-l1-gen-4-a-reply-in-the-wrong-language-fails
+    title: "L1-GEN-4 a reply in the wrong language fails"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-GEN-4 a reply in the wrong language fails"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_l1_assertions.py::test_language_vi`"
+
+  - id: ai.l1s-unit-l1-gen-5-a-clean-grounded-reply-passes-all-generic-assertions
+    title: "L1-GEN-5 a clean grounded reply passes all generic assertions"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-GEN-5 a clean grounded reply passes all generic assertions"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_eval_l1.py::test_clean_reply_passes_generic`"
+
+  - id: ai.l1s-unit-l1-thr-1-a-feature-over-its-tolerance-fails-the-gate
+    title: "L1-THR-1 a feature over its tolerance fails the gate"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-THR-1 a feature over its tolerance fails the gate"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_eval_l1.py::test_breached_feature_exits_1`"
+
+  - id: ai.l1s-unit-l1-thr-2-a-feature-exactly-at-its-tolerance-passes
+    title: "L1-THR-2 a feature exactly at its tolerance passes"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-THR-2 a feature exactly at its tolerance passes"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_eval_l1.py::test_boundary_equal_to_tolerance_passes`"
+
+  - id: ai.l1s-unit-l1-thr-3-an-invalid-threshold-is-a-config-error
+    title: "L1-THR-3 an invalid threshold is a config error"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-THR-3 an invalid threshold is a config error"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_eval_l1.py::test_invalid_thresholds_exit_2`"
+
+  - id: ai.l1s-unit-l1-thr-4-a-feature-absent-from-the-file-uses-the-default
+    title: "L1-THR-4 a feature absent from the file uses the default"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-THR-4 a feature absent from the file uses the default"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_eval_l1.py::test_missing_feature_uses_default`"
+
+  - id: ai.l1s-unit-l1-post-2-an-unreachable-team-eval-does-not-fail-the-gate
+    title: "L1-POST-2 an unreachable team-eval does not fail the gate"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-POST-2 an unreachable team-eval does not fail the gate"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_history.py::test_unreachable_warns_and_keeps_exit_code`"
+
+  - id: ai.l1s-unit-l1-post-3-a-rejected-principal-does-not-bypass-the-gate
+    title: "L1-POST-3 a rejected principal does not bypass the gate"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-POST-3 a rejected principal does not bypass the gate"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_history.py::test_rejected_principal_warns_and_keeps_breach_exit`"
+
+  - id: ai.l1s-unit-l1-post-4-the-posted-summary-carries-only-the-pinned-fields
+    title: "L1-POST-4 the posted summary carries only the pinned fields"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-POST-4 the posted summary carries only the pinned fields"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_history.py::test_payload_has_only_pinned_fields`"
+
+  - id: ai.l1s-unit-l1-post-5-a-retried-run-is-idempotent
+    title: "L1-POST-5 a retried run is idempotent"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-POST-5 a retried run is idempotent"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_history.py::test_run_id_is_stable_per_commit_and_suite`"
+
+  - id: ai.l1s-unit-l1-post-7-an-empty-team-eval-addr-skips-the-post
+    title: "L1-POST-7 an empty TEAM_EVAL_ADDR skips the post"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-POST-7 an empty TEAM_EVAL_ADDR skips the post"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_history.py::test_empty_addr_skips_post_with_warning`"

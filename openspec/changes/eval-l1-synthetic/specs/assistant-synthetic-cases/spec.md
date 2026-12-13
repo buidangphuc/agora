@@ -14,7 +14,7 @@ model target SHALL be `llm-fake`; no other target is used unless `CHAT_MODEL` is
 - **WHEN** the generator runs against Langfuse and `llm-fake` with defaults
 - **THEN** 20 datasets SHALL exist, each with between 45 and 50 items
 - **AND** every item SHALL have `metadata.source` equal to `synthetic` and no `expected_output`
-- **VERIFIED BY**: e2e `platform-e2e` feature `eval_synthetic` scenario `generator_fills_datasets`
+- **VERIFIED BY**: e2e `platform-e2e` feature `eval_synthetic` scenario `GEN-1 a full run fills every cell`
 
 #### Scenario: GEN-2 a re-run does not duplicate items
 - **WHEN** the generator runs twice with the same seed (the default 0 included)
@@ -66,7 +66,7 @@ item's expected verdict. Missing Langfuse keys SHALL exit 1 at step `langfuse-co
 - **WHEN** a run over `assistant-price-one_match` completes
 - **THEN** every resulting Langfuse trace SHALL have the tags `assistant`, `synthetic`, `feature:price` and `scenario:one_match`
 - **AND** the experiment summary SHALL report `items` equal to the dataset size
-- **VERIFIED BY**: e2e `platform-e2e` feature `eval_synthetic` scenario `experiment_traces_tagged_synthetic`
+- **VERIFIED BY**: e2e `platform-e2e` feature `eval_synthetic` scenario `EXP-1 experiment traces carry the synthetic tag`
 
 #### Scenario: EXP-2 an unreachable team-ai stops the run
 - **WHEN** `TEAM_AI_GRPC_ADDR` is unset or the address does not answer, and an `assistant-*` dataset is requested
@@ -83,7 +83,7 @@ item's expected verdict. Missing Langfuse keys SHALL exit 1 at step `langfuse-co
 #### Scenario: EXP-4 a buyer request is not tagged synthetic
 - **WHEN** a buyer principal calls `ShoppingAssistant` with the same question
 - **THEN** the resulting trace SHALL NOT have the tag `synthetic`
-- **VERIFIED BY**: e2e `platform-e2e` feature `eval_synthetic` scenario `buyer_request_not_synthetic`
+- **VERIFIED BY**: e2e `platform-e2e` feature `eval_synthetic` scenario `EXP-4 a buyer request is not tagged synthetic`
 
 #### Scenario: EXP-5 an unknown or empty assistant dataset is rejected
 - **WHEN** the dataset name does not match `assistant-<feature>-<scenario>` for a known cell, or the dataset has zero items

@@ -28,10 +28,12 @@ datasources only by the uids `prometheus` and `eval-db`.
 #### Scenario: A dashboard referring to an unknown datasource fails the gate
 - **WHEN** `check_dashboards.py` runs on a dashboard JSON whose panel uses datasource uid `unknown`
 - **THEN** it SHALL exit 1 and print the dashboard uid and the panel title
+- **VERIFIED BY**: `platform-core/infra/observability/tests/test_check_dashboards.py::test_unknown_datasource_fails_gate__scenario_unknown_datasource`
 
 #### Scenario: A malformed dashboard file fails the gate
 - **WHEN** `check_dashboards.py` runs on a dashboard file with invalid JSON, or with no uid, or with a uid already used by another file
 - **THEN** it SHALL exit 1 naming the file
+- **VERIFIED BY**: `platform-core/infra/observability/tests/test_check_dashboards.py::test_invalid_json_fails_gate_naming_file__scenario_malformed_file`
 
 #### Scenario: Provisioning is idempotent
 - **WHEN** Grafana restarts on the same storage
@@ -52,12 +54,13 @@ query only views of schema `eval_dash`. The role SHALL have no write privilege a
 - **THEN** the query SHALL fail with a permission or read-only error
 
 #### Scenario: A base table cannot be read
-- **WHEN** a SQL query `SELECT * FROM public.labels LIMIT 1` is run through `POST /api/ds/query` on `eval-db`
+- **WHEN** a SQL query `SELECT * FROM public.eval_labels LIMIT 1` is run through `POST /api/ds/query` on `eval-db`
 - **THEN** the query SHALL fail with a permission denied error
 
 #### Scenario: A panel query reads views only
 - **WHEN** `check_dashboards.py` scans every Postgres target
 - **THEN** it SHALL exit 1 for any query that names a relation outside schema `eval_dash`, or that lacks a `$__timeFilter`
+- **VERIFIED BY**: `platform-core/infra/observability/tests/test_check_dashboards.py::test_relation_outside_eval_dash_fails_gate__scenario_views_only`
 
 #### Scenario: A missing eval_db affects only its panels
 - **WHEN** Grafana starts while `eval_db` does not exist
@@ -75,14 +78,17 @@ no faster than once a minute.
 #### Scenario: Default ranges are set
 - **WHEN** `check_dashboards.py` scans the six dashboards
 - **THEN** it SHALL exit 1 unless `time.from` is `now-6h` for `inline-guard` and `now-30d` for the other five
+- **VERIFIED BY**: `platform-core/infra/observability/tests/test_inline_guard_file.py::test_default_range_is_six_hours__scenario_default_ranges_are_set`
 
 #### Scenario: Refresh is at least one minute
 - **WHEN** `check_dashboards.py` scans a dashboard whose `refresh` is `30s`
 - **THEN** it SHALL exit 1 naming the dashboard uid
+- **VERIFIED BY**: `platform-core/infra/observability/tests/test_check_dashboards.py::test_refresh_below_one_minute_fails_gate__scenario_refresh`
 
 #### Scenario: A wrong default range fails the gate
 - **WHEN** `check_dashboards.py` scans `inline-guard` whose `time.from` is `now-30d`
 - **THEN** it SHALL exit 1 naming the dashboard uid
+- **VERIFIED BY**: `platform-core/infra/observability/tests/test_check_dashboards.py::test_inline_guard_wrong_range_fails_gate__scenario_default_ranges`
 
 ### Requirement: L1 and judge quality is shown over time
 
@@ -101,6 +107,7 @@ Time filters use `$__timeFilter(ts)`.
 #### Scenario: The L1 tooltip lists passed and total
 - **WHEN** `check_dashboards.py` scans `l1-pass-rate`
 - **THEN** it SHALL exit 1 unless the panel tooltip configuration lists the fields `passed` and `total`
+- **VERIFIED BY**: `platform-core/infra/observability/tests/test_check_dashboards.py::test_l1_tooltip_without_passed_and_total_fails_gate__scenario_l1_tooltip_lists_fields`
 
 #### Scenario: Judge pass rate per criterion
 - **WHEN** `eval_dash.judge_pass_rate` holds 3 passed of 4 for judge `groundedness` and criterion `grounding`
@@ -150,6 +157,7 @@ account name, an email, a label, a critique or a trace id.
 #### Scenario: Identity columns are absent from every query
 - **WHEN** `check_dashboards.py` scans `labeler-reliability`
 - **THEN** it SHALL exit 1 if a query or a column mapping names `labeler_id`, `user_id`, `email` or `trace_id`
+- **VERIFIED BY**: `platform-core/infra/observability/tests/test_check_dashboards.py::test_identity_column_in_query_fails_gate__scenario_identity_columns`
 
 #### Scenario: An unauthenticated query is refused
 - **WHEN** `POST /api/ds/query` on `eval-db` for `eval_dash.labeler_reliability` is called without credentials
@@ -203,6 +211,7 @@ arm's p95 line; the p95 lines keep their arm colours. The `breach` field is not 
 #### Scenario: Guardrails per arm come from the same view
 - **WHEN** `check_dashboards.py` scans `ab-arms`
 - **THEN** it SHALL exit 1 if any target of that dashboard uses datasource `prometheus`
+- **VERIFIED BY**: `platform-core/infra/observability/tests/test_ab_arms_file.py::test_every_panel_reads_its_column_from_the_view__scenario_guardrails_per_arm_come_from_the_same_view`
 
 #### Scenario: Two arms side by side
 - **WHEN** `eval_dash.ab_arm_metrics` holds arms `control` and `candidate` in the window
@@ -257,10 +266,12 @@ provided by `eval-labeling-service`.
 #### Scenario: Datasource limits are set
 - **WHEN** `check_dashboards.py` scans `datasources.yml`
 - **THEN** it SHALL exit 1 unless the `eval-db` entry has `jsonData.maxOpenConns` 5 and `jsonData.timeout` 10
+- **VERIFIED BY**: `platform-core/infra/observability/tests/test_datasources_file.py::test_evaldb_limits_are_set__scenario_datasource_limits`
 
 #### Scenario: The password is not in the repository
 - **WHEN** `check_dashboards.py` scans `datasources.yml`
 - **THEN** it SHALL exit 1 if the `eval-db` entry holds a literal password instead of `$__env{GRAFANA_EVAL_DB_PASSWORD}`
+- **VERIFIED BY**: `platform-core/infra/observability/tests/test_datasources_file.py::test_evaldb_password_comes_from_env_not_repository__scenario_password_not_in_repo`
 
 ### Requirement: Viewing the folder needs a Grafana login
 

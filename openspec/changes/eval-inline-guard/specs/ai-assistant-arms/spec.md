@@ -8,7 +8,8 @@ Flipt variant flag with the entity id equal to the lowercase hex HMAC-SHA256 of 
 `arm_flag`, `arm` (the variant key, or `control`; also tag `arm:<id>`) and `arm_status` (`assigned`, `none`, `unassigned`) in the trace
 metadata. The raw principal id SHALL NOT be sent to Flipt or written to a trace. IF the flag does not exist, the Flipt
 call fails, times out after `ASSISTANT_ARM_TIMEOUT_MS` (default 50), or the principal has no id, THEN THE SYSTEM SHALL run
-the control arm and set `arm_status` to `none` or `unassigned`.
+the control arm and set `arm_status` to `none` or `unassigned`. A direct call that forwards no principal at all SHALL be
+refused with `UNAUTHENTICATED` before any arm is evaluated, and SHALL export no trace (clarified 2026-12-13).
 
 #### Scenario: The same buyer keeps the same arm
 - **WHEN** one buyer calls `ShoppingAssistant` 20 times against a 50/50 flag
@@ -34,13 +35,13 @@ the control arm and set `arm_status` to `none` or `unassigned`.
 - **WHEN** the Flipt endpoint is unavailable
 - **THEN** `arm_status` SHALL be `unassigned`
 
-#### Scenario: No principal runs control
-- **WHEN** `ShoppingAssistant` is called with no forwarded principal id
-- **THEN** `arm` SHALL be `control`
+#### Scenario: A direct call without a principal is refused
+- **WHEN** `ShoppingAssistant` is called directly over gRPC with no forwarded principal
+- **THEN** the RPC SHALL fail with status `UNAUTHENTICATED`
 
-#### Scenario: No principal carries the control arm tag
-- **WHEN** `ShoppingAssistant` is called with no forwarded principal id
-- **THEN** the trace SHALL carry tag `arm:control`
+#### Scenario: A direct call without a principal leaves no trace
+- **WHEN** `ShoppingAssistant` is called directly over gRPC with no forwarded principal
+- **THEN** no trace SHALL be exported for that call
 
 #### Scenario: A client cannot choose the arm
 - **WHEN** a buyer sends a request header `x-arm: treatment`

@@ -47,15 +47,15 @@ Feature: The assistant arm comes from a Flipt variant flag and can vary the repl
     When the buyer asks "LISTING giá bao nhiêu"
     Then the trace metadata "arm_status" equals "unassigned"
 
-  Scenario: No principal runs control
+  Scenario: A direct call without a principal is refused
     Given the arm flag splits control and treatment 50/50
     When ShoppingAssistant is called by direct gRPC with no forwarded principal
-    Then the trace metadata "arm" equals "control"
+    Then the direct call is refused with "Unauthenticated"
 
-  Scenario: No principal carries the control arm tag
+  Scenario: A direct call without a principal leaves no trace
     Given the arm flag splits control and treatment 50/50
     When ShoppingAssistant is called by direct gRPC with no forwarded principal
-    Then the trace for the returned request id carries tag "arm:control"
+    Then no trace is exported for the direct call
 
   Scenario: A client cannot choose the arm
     Given the arm flag assigns every buyer to control

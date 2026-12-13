@@ -108,7 +108,7 @@ rejected, THE SYSTEM SHALL log a warning naming the cause and SHALL leave the ex
 - **WHEN** the suite runs against a reachable team-eval as `service-team-ai`
 - **THEN** `RecordEvalRun` SHALL be called once
 - **AND** the stored run SHALL carry the per-feature pass rates printed by the run
-- **VERIFIED BY**: e2e `platform-e2e` feature `eval_l1` scenario `l1_run_recorded`
+- **VERIFIED BY**: e2e `platform-e2e` feature `eval_l1` scenario `L1-POST-1 a run is recorded in team-eval`
 
 #### Scenario: L1-POST-2 an unreachable team-eval does not fail the gate
 - **WHEN** `TEAM_EVAL_ADDR` points at a closed port and every threshold holds
@@ -138,7 +138,7 @@ rejected, THE SYSTEM SHALL log a warning naming the cause and SHALL leave the ex
 - **WHEN** a user principal (buyer or admin) calls `RecordEvalRun`, or a service principal other than `service-team-ai` does
 - **THEN** team-eval SHALL answer `PERMISSION_DENIED`
 - **AND** the stored history SHALL stay unchanged
-- **VERIFIED BY**: e2e `platform-e2e` feature `eval_l1` scenario `l1_non_eval_run_principal_rejected`
+- **VERIFIED BY**: e2e `platform-e2e` feature `eval_l1` scenario `L1-POST-6 a caller without scope eval.run cannot record a run`
 
 #### Scenario: L1-POST-7 an empty TEAM_EVAL_ADDR skips the post
 - **WHEN** `TEAM_EVAL_ADDR` is empty or unset and every threshold holds

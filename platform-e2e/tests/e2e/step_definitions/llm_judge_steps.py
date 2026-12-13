@@ -191,16 +191,18 @@ def assistant_all_fail(world: World) -> None:
 
 
 @when(
-    "a buyer calls a team-ai path whose root observation carries neither the tag chat nor the tag assistant"
+    "a trace whose root observation carries neither the tag chat nor the tag assistant is ingested into Langfuse"
 )
 def untagged_call(world: World) -> None:
+    import uuid
+
     x = _x(world)
     x["lf_since"] = lf.window_start()
-    seller = pe.register(world, "seller")
-    resp = lf.untagged_path_call(seller, "câu hỏi không gắn thẻ")
-    assert resp.status_code == 200, f"{resp.status_code} {resp.text[:300]}"
-    x["lf_untagged_id"] = resp.json().get("requestId")
-    assert x["lf_untagged_id"], resp.text[:300]
+    x["lf_untagged_id"] = f"e2e-untagged-{uuid.uuid4().hex[:12]}"
+    resp = lf.ingest_untagged_trace(x["lf_untagged_id"], "câu hỏi không gắn thẻ")
+    assert resp.status_code in (200, 201, 207), f"{resp.status_code} {resp.text[:300]}"
+    errors = resp.json().get("errors") or []
+    assert not errors, errors
 
 
 @when("a control assistant call is sent in the same window")

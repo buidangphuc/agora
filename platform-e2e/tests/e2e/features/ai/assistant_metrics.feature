@@ -30,7 +30,7 @@ Feature: Guard decisions and arm replies are exported as Prometheus metrics and 
 
   Scenario: A flag failure is counted
     Given the metric eval_guard_decisions_total with feature "general" mode "flag" outcome "fail" is recorded
-    When the buyer asks "NOMATCH" and the judge script is "fail"
+    When the buyer asks "LISTING tư vấn giúp mình" and the judge script is "fail"
     Then that metric increased by 1
 
   Scenario: Judge latency is observed

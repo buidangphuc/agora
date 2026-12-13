@@ -72,7 +72,7 @@ Feature: The gateway routes and gates the eval and CreateLabeler procedures
     Then the gateway answers HTTP 501
     And the Connect code is "unimplemented"
 
-  Scenario: A token holder claiming service-team-ai cannot record an eval run
+  Scenario: A client claiming service-team-ai cannot record an eval run with a token
     Given a logged-in buyer "buyer"
     When "buyer" calls RecordEvalRun with the headers "x-principal-id=service-team-ai;x-principal-scopes=eval.run"
     Then the gateway answers HTTP 501

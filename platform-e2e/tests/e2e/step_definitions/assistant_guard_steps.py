@@ -51,7 +51,7 @@ def buyer_exists(world: World) -> None:
     s.buyer_of(world)
 
 
-@given(parsers.re(r"(?P<n>\d+) general questions are being judged by a slow judge"))
+@given(parsers.re(r"(?P<n>\d+) grounded general questions are being judged by a slow judge"))
 def slow_pending(world: World, n: str) -> None:
     b = g.bag(world)
     b.extra["skipped_before"] = g.sample(
@@ -60,7 +60,7 @@ def slow_pending(world: World, n: str) -> None:
     calls: list[g.Call] = []
 
     def one() -> None:
-        calls.append(g.ask_gateway(world, "NOMATCH", script="slow4", record=False))
+        calls.append(g.ask_gateway(world, g.GENERAL_Q, script="slow4", record=False))
 
     threads = [threading.Thread(target=one) for _ in range(int(n))]
     for t in threads:
@@ -99,23 +99,23 @@ def ask_headers(world: World, q: str, headers: str) -> None:
 
 @when(
     parsers.re(
-        r"(?P<n>\d+) general-feature requests are sent with the guard on and \d+ with the guard off"
+        r"(?P<n>\d+) grounded general-feature requests are sent with the guard on and \d+ with the guard off"
     )
 )
 def latency_runs(world: World, n: str) -> None:
     b = g.bag(world)
     tok = s.buyer_of(world).token
-    g.ask_gateway(world, "NOMATCH", token=tok, record=False)
+    g.ask_gateway(world, g.GENERAL_Q, token=tok, record=False)
     b.extra["on"] = [
-        g.ask_gateway(world, "NOMATCH", token=tok, record=False).elapsed_s for _ in range(int(n))
+        g.ask_gateway(world, g.GENERAL_Q, token=tok, record=False).elapsed_s for _ in range(int(n))
     ]
     b.extra["on_judged"] = len(
         [r for r in apr.fake_requests("gid=") if r["model"] == g.GUARD_JUDGE]
     )
     g.apply_env(E2E_GUARD_ENABLED="false")
-    g.ask_gateway(world, "NOMATCH", token=tok, record=False)
+    g.ask_gateway(world, g.GENERAL_Q, token=tok, record=False)
     b.extra["off"] = [
-        g.ask_gateway(world, "NOMATCH", token=tok, record=False).elapsed_s for _ in range(int(n))
+        g.ask_gateway(world, g.GENERAL_Q, token=tok, record=False).elapsed_s for _ in range(int(n))
     ]
 
 
@@ -226,7 +226,7 @@ def near_guard_off(world: World) -> None:
     assert c.status == 200, c.code
     g.apply_env(E2E_GUARD_ENABLED="false")
     tok = s.buyer_of(world).token
-    off = [g.ask_gateway(world, "NOMATCH", token=tok, record=False).elapsed_s for _ in range(7)]
+    off = [g.ask_gateway(world, g.GENERAL_Q, token=tok, record=False).elapsed_s for _ in range(7)]
     assert c.elapsed_s <= statistics.median(off) + 0.05, (c.elapsed_s, statistics.median(off))
 
 

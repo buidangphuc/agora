@@ -3432,7 +3432,7 @@ features:
     tags: [eval-gateway-routes, authz]
     kind: authz
     status: planned
-    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: A client-supplied principal header is ignored on a labelling call"
+    notes: "e2e scenario security/eval_gateway_routes.feature::A client-supplied principal header is ignored on a labelling call (covered_by set once green)"
   - id: gateway.egr-labelling-overwrites-service-principal
     title: "A client cannot claim a service principal on an allowed call"
     persona: admin
@@ -3581,7 +3581,7 @@ features:
     tags: [eval-gateway-routes, authz]
     kind: authz
     status: planned
-    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: An anonymous client claiming service-team-ai cannot record an eval run / A token holder claiming service-team-ai cannot record an eval run"
+    notes: "e2e scenario security/eval_gateway_routes.feature::A client claiming service-team-ai cannot record an eval run with a token (covered_by set once green)"
   - id: gateway.egr-forged-eval-synth-feedback-refused
     title: "A client claiming service-eval-synth cannot record feedback as that principal"
     persona: guest
@@ -3656,7 +3656,7 @@ features:
     tags: [eval-gateway-routes, authz]
     kind: authz
     status: planned
-    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: A token without ai:use is refused thumbs"
+    notes: "e2e scenario security/eval_gateway_routes.feature::A token without ai:use is refused thumbs (covered_by set once green)"
   - id: gateway.egr-labeler-refused-thumbs
     title: "A labeler token cannot record buyer feedback"
     persona: admin
@@ -3769,7 +3769,7 @@ features:
     tags: [eval-gateway-routes, authz]
     kind: authz
     status: planned
-    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: Buyer, seller and labeler tokens are refused CreateLabeler"
+    notes: "e2e scenario security/eval_gateway_routes.feature::Buyer, seller and labeler tokens are refused CreateLabeler (covered_by set once green)"
   - id: gateway.egr-create-labeler-anonymous-refused
     title: "An anonymous caller is refused (CreateLabeler)"
     persona: guest
@@ -3787,7 +3787,7 @@ features:
     tags: [eval-gateway-routes, authz]
     kind: authz
     status: planned
-    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: An anonymous caller is refused CreateLabeler"
+    notes: "e2e scenario security/eval_gateway_routes.feature::An anonymous caller is refused CreateLabeler (covered_by set once green)"
   - id: gateway.egr-create-labeler-ignores-client-principal
     title: "A client-supplied principal header is ignored (CreateLabeler)"
     persona: buyer
@@ -3805,7 +3805,7 @@ features:
     tags: [eval-gateway-routes, authz]
     kind: authz
     status: planned
-    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: A client-supplied principal header is ignored on CreateLabeler"
+    notes: "e2e scenario security/eval_gateway_routes.feature::A client-supplied principal header is ignored on CreateLabeler (covered_by set once green)"
   - id: gateway.egr-create-labeler-identity-down
     title: "Identity is down"
     persona: admin
