@@ -150,6 +150,7 @@ class ShoppingAssistantService:
         self._grounding = grounding
         self._replier = replier
         self._redaction = redaction
+        self._deferred_exports: set[asyncio.Task[None]] = set()
 
     async def answer(
         self,
@@ -203,6 +204,7 @@ class ShoppingAssistantService:
         feature = classify_feature(query, grounded)
         guard_verdict = "none"
         guard_tags: tuple[str, ...] = ()
+        flag_task = None
         if grounded.failed:
             reply = AssistantReply(RAG_UNAVAILABLE_REPLY, MOCK_BACKEND)
         elif not grounded.cards:
@@ -221,7 +223,7 @@ class ShoppingAssistantService:
                         **compose_kwargs,
                     )
 
-                await guard.flag(
+                flag_task = await guard.flag(
                     feature=feature,
                     question=safe_query,
                     reply=reply,
@@ -243,16 +245,23 @@ class ShoppingAssistantService:
         if grounded.search_model_version:
             model_version += f"|{grounded.search_model_version}"
         request_id = uuid.uuid4().hex
-        self._export_trace(
-            trace,
-            question=safe_query,
-            answer=reply.text,
-            request_id=request_id,
-            principal_id=principal_id,
-            feature=feature,
-            guard_verdict=guard_verdict,
-            guard_tags=guard_tags,
-        )
+        export = {
+            "question": safe_query,
+            "answer": reply.text,
+            "request_id": request_id,
+            "principal_id": principal_id,
+            "feature": feature,
+            "guard_verdict": guard_verdict,
+            "guard_tags": guard_tags,
+        }
+        if flag_task is None:
+            self._export_trace(trace, **export)
+        else:
+            deferred = asyncio.ensure_future(
+                self._export_after_flag(flag_task, trace, export)
+            )
+            self._deferred_exports.add(deferred)
+            deferred.add_done_callback(self._deferred_exports.discard)
         return ShoppingAssistantResponse(
             reply_text=reply.text,
             product_cards=grounded.cards,
@@ -260,6 +269,23 @@ class ShoppingAssistantService:
             request_id=request_id,
             model_version=model_version,
         )
+
+    async def _export_after_flag(
+        self,
+        flag_task: "asyncio.Task[Any]",
+        trace: dict[str, Any] | None,
+        export: dict[str, Any],
+    ) -> None:
+        try:
+            outcome = await flag_task
+            export = {
+                **export,
+                "guard_verdict": outcome.verdict,
+                "guard_tags": (*export["guard_tags"], *outcome.tags),
+            }
+        except Exception as exc:
+            logger.warning("assistant_guard.flag_failed error={}", type(exc).__name__)
+        self._export_trace(trace, **export)
 
     def _export_trace(
         self,
