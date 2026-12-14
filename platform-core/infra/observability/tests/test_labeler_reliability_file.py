@@ -73,3 +73,15 @@ def test_weight_zero_row_is_red__scenario_labeller_below_threshold_is_highlighte
             assert colours == ["red"]
             found = True
     assert found
+
+
+def test_weight_zero_row_is_solid_red__scenario_labeller_below_threshold_is_highlighted():
+    found = False
+    for panel in tables():
+        for override in panel.get("fieldConfig", {}).get("overrides", []):
+            if override.get("matcher", {}).get("options") != "weight":
+                continue
+            props = {p["id"]: p["value"] for p in override.get("properties", [])}
+            assert props.get("custom.cellOptions", {}).get("mode") == "basic"
+            found = True
+    assert found

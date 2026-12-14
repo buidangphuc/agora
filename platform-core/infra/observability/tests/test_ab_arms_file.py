@@ -96,9 +96,16 @@ def test_only_latency_has_breach_rule__scenario_breach_column_is_computed_in_sql
             assert "breach" not in json.dumps(panel)
 
 
+def breach_target(panel):
+    found = [t for t in panel["targets"] if " as breach" in re.sub(r"\s+", " ", t.get("rawSql", "").lower())]
+    assert len(found) == 1
+    return found[0]
+
+
 def test_breach_override_colours_red__scenario_guardrail_breach_is_visible_next_to_business_gain():
     panel = by_title()["P95 latency"]
-    overrides = [o for o in panel["fieldConfig"]["overrides"] if "breach" in json.dumps(o["matcher"])]
+    ref = breach_target(panel)["refId"]
+    overrides = [o for o in panel["fieldConfig"]["overrides"] if o["matcher"] == {"id": "byFrameRefID", "options": ref}]
     assert overrides
     props = {p["id"]: p["value"] for p in overrides[0]["properties"]}
     assert props["color"]["mode"] == "thresholds"
@@ -122,11 +129,11 @@ def test_rate_panels_skip_arms_with_zero_replies__scenario_an_arm_with_0_replies
 
 def test_p95_series_is_named_by_the_arm_alone__scenario_arm_colours_are_shared():
     panel = by_title()["P95 latency"]
-    named = [
-        o
-        for o in panel["fieldConfig"]["overrides"]
-        if o["matcher"] == {"id": "byRegexp", "options": "/^p95_latency_ms/"}
-    ]
-    assert named, "the p95 field keeps its column name in the legend, so its by-name colour differs from the other panels"
-    props = {p["id"]: p["value"] for p in named[0]["properties"]}
-    assert props.get("displayName") == "${__field.labels.metric}"
+    breach = breach_target(panel)
+    (latency,) = [t for t in panel["targets"] if t is not breach]
+    sql = re.sub(r"\s+", " ", latency["rawSql"].lower())
+    assert "p95_latency_ms" in sql
+    assert "breach" not in sql
+    assert not any(
+        p["id"] == "displayName" for o in panel["fieldConfig"]["overrides"] for p in o["properties"]
+    ), "a displayName override hashes the same template for every arm, so both arms get one colour"
