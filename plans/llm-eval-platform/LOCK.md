@@ -10,7 +10,7 @@ interfaces: plans/llm-eval-platform/interfaces.md (shared names pinned across sl
 |---|---|---|---|---|---|---|---|---|---|
 | eval-contract | platform-core | [] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | c42d49a7191f | [x] |
 | eval-labeler-role | team-identity | [eval-contract] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 0bbc7bc50f91 | [x] |
-| eval-labeling-service | team-eval (new) | [eval-contract] | 3 + clarify + doc clarify 2026-12-11 (eval_judge_scores row, ES-03 test name; human-approved) | pass | pass (8 PERM warn, internal workers) | pass | ENGINE_DOWN (LLM fallback) | 34a6a11186b9 | [x] |
+| eval-labeling-service | team-eval (new) | [eval-contract] | 3 + clarify + doc clarify 2026-12-11 (eval_judge_scores row, ES-03 test name; human-approved) | pass | pass (8 PERM warn, internal workers) | pass | ENGINE_DOWN (LLM fallback) | 693720d23b74 | [x] |
 | eval-gateway-routes | team-gateway | [eval-contract, eval-labeling-service, eval-labeler-role] | 2 + clarify (2026-12-10, CreateLabeler route, re-approved by human) | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | b966818bde69 | [x] |
 | eval-binary-judges | platform-langfuse | [] | 2 | pass (archive INFO, see below) | pass (9 singular warn) | pass | ENGINE_DOWN (LLM fallback) | ffb1f27e23bd | [x] |
 | eval-inline-guard | team-ai | [eval-binary-judges] | 2 | pass | pass (3 PERM warn, no authz surface) | pass | ENGINE_DOWN (LLM fallback) | 4f71970e1503 | [x] |
@@ -62,3 +62,4 @@ pass (round 1 ownership duplicate between eval-contract and eval-labeler-role fi
 - 2026-12-13 eval-admin-labeling-ui digest 0018dceed063 -> 0daa99683d00: VERIFIED BY e2e scenario names (human decision 2026-12-13)
 - 2026-12-13 eval-buyer-feedback digest c86f81fca3be -> bc9bf5a81c81: VERIFIED BY e2e scenario names (human decision 2026-12-13)
 - 2026-12-13 eval-dashboards digest eb68209b0031 -> 41fa36f70270: public.labels renamed to public.eval_labels, VERIFIED BY for internal scenarios (human decision 2026-12-13)
+- 2026-12-14 eval-labeling-service digest 34a6a11186b9 -> 693720d23b74: tasks.md ticks only (human approved 2026-12-14).
