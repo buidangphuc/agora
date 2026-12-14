@@ -7029,7 +7029,8 @@ features:
     acceptance:
       - "A client-supplied service principal is ignored at the gateway"
     tags: [auth, labeler_role]
-    status: planned
+    status: automated
+    covered_by: "identity/labeler_role.feature::A client-supplied service principal is ignored at the gateway"
   - id: identity.labeler-role-the-service-only-scopes-are-granted-to-no-role
     title: "The service-only scopes are granted to no role"
     persona: admin
@@ -7104,7 +7105,8 @@ features:
     acceptance:
       - "Buyer is denied"
     tags: [auth, labeler_role]
-    status: planned
+    status: automated
+    covered_by: "identity/labeler_role.feature::Buyer is denied"
     notes: "eval-labeler-role spec_sync: e2e scenario identity/labeler_role.feature::Buyer is denied (covered_by set once green)"
 
   - id: identity.labeler-role-labeler-is-denied
@@ -7116,5 +7118,6 @@ features:
     acceptance:
       - "Labeler is denied"
     tags: [auth, labeler_role]
-    status: planned
+    status: automated
+    covered_by: "identity/labeler_role.feature::Labeler is denied"
     notes: "eval-labeler-role spec_sync: e2e scenario identity/labeler_role.feature::Labeler is denied (covered_by set once green)"

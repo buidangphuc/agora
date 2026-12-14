@@ -9,15 +9,15 @@ interfaces: plans/llm-eval-platform/interfaces.md (shared names pinned across sl
 | slice | owner | depends_on | rounds | validate | spec_lint | spec-quality | decide (spec) | digest | approve |
 |---|---|---|---|---|---|---|---|---|---|
 | eval-contract | platform-core | [] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | c42d49a7191f | [x] |
-| eval-labeler-role | team-identity | [eval-contract] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 30c899fe7883 | [x] |
+| eval-labeler-role | team-identity | [eval-contract] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 0bbc7bc50f91 | [x] |
 | eval-labeling-service | team-eval (new) | [eval-contract] | 3 + clarify + doc clarify 2026-12-11 (eval_judge_scores row, ES-03 test name; human-approved) | pass | pass (8 PERM warn, internal workers) | pass | ENGINE_DOWN (LLM fallback) | 34a6a11186b9 | [x] |
-| eval-gateway-routes | team-gateway | [eval-contract, eval-labeling-service, eval-labeler-role] | 2 + clarify (2026-12-10, CreateLabeler route, re-approved by human) | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 11a6b2bdb548 | [x] |
-| eval-binary-judges | platform-langfuse | [] | 2 | pass (archive INFO, see below) | pass (9 singular warn) | pass | ENGINE_DOWN (LLM fallback) | 32175f2bbc10 | [x] |
-| eval-inline-guard | team-ai | [eval-binary-judges] | 2 | pass | pass (3 PERM warn, no authz surface) | pass | ENGINE_DOWN (LLM fallback) | ef411b9e98f0 | [x] |
-| eval-l1-synthetic | team-ai | [eval-inline-guard, eval-labeling-service] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 5b921c29b314 | [x] |
-| eval-admin-labeling-ui | team-frontend-admin | [eval-gateway-routes, eval-labeler-role] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 0018dceed063 | [x] |
-| eval-buyer-feedback | team-frontend | [eval-gateway-routes] | 2 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | c86f81fca3be | [x] |
-| eval-dashboards | platform-core | [eval-labeling-service, eval-inline-guard] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | eb68209b0031 | [x] |
+| eval-gateway-routes | team-gateway | [eval-contract, eval-labeling-service, eval-labeler-role] | 2 + clarify (2026-12-10, CreateLabeler route, re-approved by human) | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | b966818bde69 | [x] |
+| eval-binary-judges | platform-langfuse | [] | 2 | pass (archive INFO, see below) | pass (9 singular warn) | pass | ENGINE_DOWN (LLM fallback) | ffb1f27e23bd | [x] |
+| eval-inline-guard | team-ai | [eval-binary-judges] | 2 | pass | pass (3 PERM warn, no authz surface) | pass | ENGINE_DOWN (LLM fallback) | 4f71970e1503 | [x] |
+| eval-l1-synthetic | team-ai | [eval-inline-guard, eval-labeling-service] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 817d4970fe86 | [x] |
+| eval-admin-labeling-ui | team-frontend-admin | [eval-gateway-routes, eval-labeler-role] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 0daa99683d00 | [x] |
+| eval-buyer-feedback | team-frontend | [eval-gateway-routes] | 2 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | bc9bf5a81c81 | [x] |
+| eval-dashboards | platform-core | [eval-labeling-service, eval-inline-guard] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 41fa36f70270 | [x] |
 
 decide.py could not run (kev engine down / no units); the spec-quality-reviewer ISO 29148 / EARS checklist is the verdict.
 
@@ -54,3 +54,11 @@ pass (round 1 ownership duplicate between eval-contract and eval-labeler-role fi
   question text); gold lines carry a criterion and the runner writes `gold_criterion`; eval-l1-synthetic owns the hand-written
   gold set; default Vietnamese safe answers in interfaces.md.
 - 2026-12-12 eval-dashboards digest cecf50e0e024 -> eb68209b0031: breach shown as red points (human decision 2026-12-12) plus task ticks.
+- 2026-12-13 eval-labeler-role digest 30c899fe7883 -> 0bbc7bc50f91: gateway spoof scenario accepts HTTP 404 or UNIMPLEMENTED, duplicate anonymous scenario renamed, VERIFIED BY link (human decision 2026-12-13)
+- 2026-12-13 eval-gateway-routes digest 11a6b2bdb548 -> b966818bde69: tasks.md 2.2/2.2b/2.3 capability and scenario references (human decision 2026-12-13)
+- 2026-12-13 eval-binary-judges digest 32175f2bbc10 -> ffb1f27e23bd: untagged trace seeded through the Langfuse ingestion API, VERIFIED BY e2e scenario names (human decision 2026-12-13)
+- 2026-12-13 eval-inline-guard digest ef411b9e98f0 -> 4f71970e1503: a direct call without a principal is refused UNAUTHENTICATED with no trace, VERIFIED BY for three config scenarios (human decision 2026-12-13)
+- 2026-12-13 eval-l1-synthetic digest 5b921c29b314 -> 817d4970fe86: VERIFIED BY e2e scenario names (human decision 2026-12-13)
+- 2026-12-13 eval-admin-labeling-ui digest 0018dceed063 -> 0daa99683d00: VERIFIED BY e2e scenario names (human decision 2026-12-13)
+- 2026-12-13 eval-buyer-feedback digest c86f81fca3be -> bc9bf5a81c81: VERIFIED BY e2e scenario names (human decision 2026-12-13)
+- 2026-12-13 eval-dashboards digest eb68209b0031 -> 41fa36f70270: public.labels renamed to public.eval_labels, VERIFIED BY for internal scenarios (human decision 2026-12-13)

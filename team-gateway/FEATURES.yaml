@@ -3431,7 +3431,8 @@ features:
       - "Then the gateway answers HTTP 403"
     tags: [eval-gateway-routes, authz]
     kind: authz
-    status: planned
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::A client-supplied principal header is ignored on a labelling call"
     notes: "e2e scenario security/eval_gateway_routes.feature::A client-supplied principal header is ignored on a labelling call (covered_by set once green)"
   - id: gateway.egr-labelling-overwrites-service-principal
     title: "A client cannot claim a service principal on an allowed call"
@@ -3580,7 +3581,8 @@ features:
       - "Then each call answers HTTP 501 unimplemented"
     tags: [eval-gateway-routes, authz]
     kind: authz
-    status: planned
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::A client claiming service-team-ai cannot record an eval run with a token"
     notes: "e2e scenario security/eval_gateway_routes.feature::A client claiming service-team-ai cannot record an eval run with a token (covered_by set once green)"
   - id: gateway.egr-forged-eval-synth-feedback-refused
     title: "A client claiming service-eval-synth cannot record feedback as that principal"
@@ -3655,7 +3657,8 @@ features:
       - "Then the gateway answers HTTP 403"
     tags: [eval-gateway-routes, authz]
     kind: authz
-    status: planned
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::A token without ai:use is refused thumbs"
     notes: "e2e scenario security/eval_gateway_routes.feature::A token without ai:use is refused thumbs (covered_by set once green)"
   - id: gateway.egr-labeler-refused-thumbs
     title: "A labeler token cannot record buyer feedback"
@@ -3768,7 +3771,8 @@ features:
       - "Then the gateway answers HTTP 403 to all three calls"
     tags: [eval-gateway-routes, authz]
     kind: authz
-    status: planned
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::Buyer, seller and labeler tokens are refused CreateLabeler"
     notes: "e2e scenario security/eval_gateway_routes.feature::Buyer, seller and labeler tokens are refused CreateLabeler (covered_by set once green)"
   - id: gateway.egr-create-labeler-anonymous-refused
     title: "An anonymous caller is refused (CreateLabeler)"
@@ -3786,7 +3790,8 @@ features:
       - "Then the gateway answers HTTP 401"
     tags: [eval-gateway-routes, authz]
     kind: authz
-    status: planned
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::An anonymous caller is refused CreateLabeler"
     notes: "e2e scenario security/eval_gateway_routes.feature::An anonymous caller is refused CreateLabeler (covered_by set once green)"
   - id: gateway.egr-create-labeler-ignores-client-principal
     title: "A client-supplied principal header is ignored (CreateLabeler)"
@@ -3804,7 +3809,8 @@ features:
       - "Then the gateway answers HTTP 403"
     tags: [eval-gateway-routes, authz]
     kind: authz
-    status: planned
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::A client-supplied principal header is ignored on CreateLabeler"
     notes: "e2e scenario security/eval_gateway_routes.feature::A client-supplied principal header is ignored on CreateLabeler (covered_by set once green)"
   - id: gateway.egr-create-labeler-identity-down
     title: "Identity is down"

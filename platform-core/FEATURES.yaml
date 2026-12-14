@@ -12302,7 +12302,8 @@ features:
       - "Then the result is empty"
       - "And the query raised no error"
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::No guarded replies in the window"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::No guarded replies in the window"
 
   - id: eval-dashboards.two-arms-side-by-side
@@ -12660,7 +12661,8 @@ features:
       - "When an admin opens the dashboard \"inline-guard\" in the browser"
       - "Then the guard budget panel draws the series \"price\" in red"
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::Guard p95 over budget turns red"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Guard p95 over budget turns red"
 
   - id: eval-dashboards.a-flag-feature-is-not-compared-with-the-budget
@@ -12698,7 +12700,8 @@ features:
       - "When an admin opens the dashboard \"labeler-reliability\" in the browser"
       - "Then the table row for \"lbl-0000\" is coloured red"
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A labeller below threshold is highlighted"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A labeller below threshold is highlighted"
 
   - id: eval-dashboards.a-guardrail-breach-is-visible-next-to-a-business-gain
@@ -12718,7 +12721,8 @@ features:
       - "Then the \"P95 latency\" panel shows a red breach point beside the series \"candidate\""
       - "And the \"Card click rate\" panel does not draw the series \"candidate\" in red"
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A guardrail breach is visible next to a business gain"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A guardrail breach is visible next to a business gain"
 
   - id: eval-dashboards.a-judge-with-too-few-traces-is-marked
@@ -12755,7 +12759,8 @@ features:
       - "When an admin opens the dashboard \"ab-arms\" in the browser"
       - "Then each arm has the same colour in all five panels"
     tags: [eval_dashboards]
-    status: planned
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::Arm colours are shared"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Arm colours are shared"
 
   - id: eval-dashboards.panel-query-time-is-recorded-on-the-large-fixture

@@ -120,7 +120,8 @@ features:
       - "When a trace whose root observation carries neither tag `chat` nor tag `assistant` is ingested into Langfuse through the public ingestion API, with the Langfuse overlay on"
       - "Then that trace has no judge score after 120 s while a control `assistant` trace sent in the same window has four"
     tags: [ai, langfuse, destructive]
-    status: planned
+    status: automated
+    covered_by: "ai/llm_judge.feature::A trace without the judged tags is not judged"
     notes: "e2e scenario ai/llm_judge.feature::A trace without the judged tags is not judged (covered_by set once green on the integration branch); eval-binary-judges task 2.2: control assistant trace needs eval-inline-guard (wave 2); the untagged trace is seeded through the Langfuse ingestion API (human decision 2026-12-13)"
 
   - id: llm-judge.assistant-judge-failure-isolated

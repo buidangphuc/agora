@@ -4129,7 +4129,8 @@ features:
     acceptance:
       - "ai-assistant-guard::A flag reply does not wait for the judge"
     tags: [ai, eval-inline-guard]
-    status: planned
+    status: automated
+    covered_by: "ai/assistant_guard.feature::A flag reply does not wait for the judge"
     notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A flag reply does not wait for the judge (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-flag-reply-is-the-unguarded-reply
@@ -4141,7 +4142,8 @@ features:
     acceptance:
       - "ai-assistant-guard::A flag reply is the unguarded reply"
     tags: [ai, eval-inline-guard]
-    status: planned
+    status: automated
+    covered_by: "ai/assistant_guard.feature::A flag reply is the unguarded reply"
     notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A flag reply is the unguarded reply (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-flag-failure-only-tags-the-trace
@@ -4153,7 +4155,8 @@ features:
     acceptance:
       - "ai-assistant-guard::A flag failure only tags the trace"
     tags: [ai, eval-inline-guard]
-    status: planned
+    status: automated
+    covered_by: "ai/assistant_guard.feature::A flag failure only tags the trace"
     notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A flag failure only tags the trace (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-flag-failure-leaves-the-reply-unchanged
@@ -4165,7 +4168,8 @@ features:
     acceptance:
       - "ai-assistant-guard::A flag failure leaves the reply unchanged"
     tags: [ai, eval-inline-guard]
-    status: planned
+    status: automated
+    covered_by: "ai/assistant_guard.feature::A flag failure leaves the reply unchanged"
     notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A flag failure leaves the reply unchanged (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-flag-failure-does-not-regenerate
@@ -4177,7 +4181,8 @@ features:
     acceptance:
       - "ai-assistant-guard::A flag failure does not regenerate"
     tags: [ai, eval-inline-guard]
-    status: planned
+    status: automated
+    covered_by: "ai/assistant_guard.feature::A flag failure does not regenerate"
     notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A flag failure does not regenerate (covered_by set once green on the integration branch)"
 
   - id: ai.igd-pending-checks-are-bounded
@@ -4189,7 +4194,8 @@ features:
     acceptance:
       - "ai-assistant-guard::Pending checks are bounded"
     tags: [ai, eval-inline-guard]
-    status: planned
+    status: automated
+    covered_by: "ai/assistant_guard.feature::Pending checks are bounded"
     notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::Pending checks are bounded (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-skipped-check-is-counted
@@ -4201,7 +4207,8 @@ features:
     acceptance:
       - "ai-assistant-guard::A skipped check is counted"
     tags: [ai, eval-inline-guard]
-    status: planned
+    status: automated
+    covered_by: "ai/assistant_guard.feature::A skipped check is counted"
     notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A skipped check is counted (covered_by set once green on the integration branch)"
 
   - id: ai.igd-flag-latency-stays-within-50-ms-of-guard-off
@@ -4213,7 +4220,8 @@ features:
     acceptance:
       - "ai-assistant-guard::Flag latency stays within 50 ms of guard off"
     tags: [ai, eval-inline-guard]
-    status: planned
+    status: automated
+    covered_by: "ai/assistant_guard.feature::Flag latency stays within 50 ms of guard off"
     notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::Flag latency stays within 50 ms of guard off (covered_by set once green on the integration branch)"
 
   - id: ai.igd-the-eval-service-principal-produces-a-synthetic-trace
@@ -4277,7 +4285,8 @@ features:
     acceptance:
       - "ai-assistant-guard::A missing principal is never synthetic"
     tags: [ai, eval-inline-guard]
-    status: planned
+    status: automated
+    covered_by: "ai/assistant_synthetic_tag.feature::A missing principal is never synthetic"
     notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_synthetic_tag.feature::A missing principal is never synthetic (covered_by set once green on the integration branch)"
 
   - id: ai.igd-the-reply-key-joins-the-trace
@@ -4419,7 +4428,8 @@ features:
     acceptance:
       - "ai-assistant-guard::A flag failure is counted"
     tags: [ai, eval-inline-guard]
-    status: planned
+    status: automated
+    covered_by: "ai/assistant_metrics.feature::A flag failure is counted"
     notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::A flag failure is counted (covered_by set once green on the integration branch)"
 
   - id: ai.igd-judge-latency-is-observed
@@ -4574,7 +4584,8 @@ features:
     acceptance:
       - "ai-assistant-arms::A direct call without a principal is refused"
     tags: [ai, eval-inline-guard]
-    status: planned
+    status: automated
+    covered_by: "ai/assistant_arms.feature::A direct call without a principal is refused"
     notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A direct call without a principal is refused (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-direct-call-without-a-principal-leaves-no-trace
@@ -4586,7 +4597,8 @@ features:
     acceptance:
       - "ai-assistant-arms::A direct call without a principal leaves no trace"
     tags: [ai, eval-inline-guard]
-    status: planned
+    status: automated
+    covered_by: "ai/assistant_arms.feature::A direct call without a principal leaves no trace"
     notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A direct call without a principal leaves no trace (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-client-cannot-choose-the-arm
@@ -4611,7 +4623,8 @@ features:
     acceptance:
       - "ai-assistant-arms::A model target override reaches the model"
     tags: [ai, eval-inline-guard]
-    status: planned
+    status: automated
+    covered_by: "ai/assistant_arms.feature::A model target override reaches the model"
     notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A model target override reaches the model (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-model-target-override-is-recorded
@@ -4636,7 +4649,8 @@ features:
     acceptance:
       - "ai-assistant-arms::A prompt version override selects that prompt"
     tags: [ai, eval-inline-guard]
-    status: planned
+    status: automated
+    covered_by: "ai/assistant_arms.feature::A prompt version override selects that prompt"
     notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A prompt version override selects that prompt (covered_by set once green on the integration branch)"
 
   - id: ai.igd-a-prompt-version-override-is-recorded
@@ -4752,7 +4766,8 @@ features:
     acceptance:
       - "L1-POST-1"
     tags: [ai, eval-l1-synthetic]
-    status: planned
+    status: automated
+    covered_by: "ai/eval_l1.feature::L1-POST-1 a run is recorded in team-eval"
     notes: "covered_by to be set after green: ai/eval_l1.feature::L1-POST-1 a run is recorded in team-eval"
 
   - id: ai.l1s-l1-non-eval-run-principal-rejected
@@ -4764,7 +4779,8 @@ features:
     acceptance:
       - "L1-POST-6"
     tags: [ai, eval-l1-synthetic]
-    status: planned
+    status: automated
+    covered_by: "ai/eval_l1.feature::L1-POST-6 a caller without scope eval.run cannot record a run"
     notes: "covered_by to be set after green: ai/eval_l1.feature::L1-POST-6 a caller without scope eval.run cannot record a run"
 
   - id: ai.l1s-generator-fills-datasets
@@ -4776,7 +4792,8 @@ features:
     acceptance:
       - "GEN-1"
     tags: [ai, eval-l1-synthetic]
-    status: planned
+    status: automated
+    covered_by: "ai/eval_synthetic.feature::GEN-1 a full run fills every cell"
     notes: "covered_by to be set after green: ai/eval_synthetic.feature::GEN-1 a full run fills every cell"
 
   - id: ai.l1s-experiment-traces-tagged-synthetic
@@ -4800,7 +4817,8 @@ features:
     acceptance:
       - "EXP-4"
     tags: [ai, eval-l1-synthetic]
-    status: planned
+    status: automated
+    covered_by: "ai/eval_synthetic.feature::EXP-4 a buyer request is not tagged synthetic"
     notes: "covered_by to be set after green: ai/eval_synthetic.feature::EXP-4 a buyer request is not tagged synthetic"
 
   - id: ai.l1s-unit-gen-2-a-re-run-does-not-duplicate-items
