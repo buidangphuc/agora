@@ -185,20 +185,8 @@
         "overrides": [
           {
             "matcher": {
-              "id": "byRegexp",
-              "options": "/^p95_latency_ms/"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "${__field.labels.metric}"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": "/breach/"
+              "id": "byFrameRefID",
+              "options": "B"
             },
             "properties": [
               {
@@ -279,7 +267,18 @@
           "format": "time_series",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT m.day::timestamptz AS time, m.arm AS metric, m.p95_latency_ms, CASE WHEN m.arm <> 'control' AND m.p95_latency_ms > 1.2 * c.p95_latency_ms THEN 1 ELSE 0 END AS breach FROM eval_dash.ab_arm_metrics m LEFT JOIN eval_dash.ab_arm_metrics c ON c.day = m.day AND c.arm = 'control' WHERE $__timeFilter(m.day) ORDER BY 1"
+          "rawSql": "SELECT day::timestamptz AS time, arm AS metric, p95_latency_ms FROM eval_dash.ab_arm_metrics WHERE $__timeFilter(day) ORDER BY 1"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "postgres",
+            "uid": "eval-db"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT m.day::timestamptz AS time, m.arm AS metric, CASE WHEN m.arm <> 'control' AND m.p95_latency_ms > 1.2 * c.p95_latency_ms THEN 1 ELSE 0 END AS breach FROM eval_dash.ab_arm_metrics m LEFT JOIN eval_dash.ab_arm_metrics c ON c.day = m.day AND c.arm = 'control' WHERE $__timeFilter(m.day) ORDER BY 1"
         }
       ]
     },
