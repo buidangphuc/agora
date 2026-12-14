@@ -301,3 +301,34 @@ async def test_trace_carries_the_redacted_question_and_the_reply_for_the_judges(
     assert "[[fake judge_verdict=fail]]" in ctx.input
     assert "0912345678" not in ctx.input
     assert ctx.output == response.reply_text
+
+
+async def _exported(tracker, timeout=1.0):
+    for _ in range(int(timeout / 0.01)):
+        if tracker.contexts:
+            break
+        await asyncio.sleep(0.01)
+    return only(tracker)
+
+
+async def test_flag_failure_tags_the_exported_trace():
+    """Scenarios: A flag failure only tags the trace; A flag failure leaves the reply unchanged."""
+    tracker = FakeTracker()
+    response = await ask(build(tracker, Judge(FAIL)), message="tư vấn giúp mình")
+    ctx = await _exported(tracker)
+    assert response.reply_text == "reply-1"
+    assert ctx.metadata["feature"] == "general"
+    assert "guard_fail" in ctx.tags
+    assert ctx.metadata["guard_verdict"] == "fail"
+
+
+async def test_flag_judge_timeout_tags_the_exported_trace_guard_error():
+    """Scenario: IF the flag judge times out THEN the trace is tagged guard_error."""
+    tracker = FakeTracker()
+    response = await asyncio.wait_for(
+        ask(build(tracker, Judge("hang")), message="tư vấn giúp mình"), timeout=0.04
+    )
+    ctx = await _exported(tracker)
+    assert response.reply_text == "reply-1"
+    assert "guard_error" in ctx.tags
+    assert ctx.metadata["guard_verdict"] == "error"
