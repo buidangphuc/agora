@@ -213,6 +213,7 @@ def _publish_counters(ctx: Ctx, series: list[tuple[str, dict, float]]) -> None:
     for name, labels, value in series:
         fx.set(name, labels, value)
     time.sleep(16)
+    time.sleep(62 - time.time() % 60)
 
 
 @given(
