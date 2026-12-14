@@ -248,6 +248,7 @@ def _guard_counts_err(ctx: Ctx, feature: str, mode: str, total: int, fails: int,
 
 @given("the guard fixture reports no decision")
 def _guard_none(ctx: Ctx):
+    ed.purge_fixture_series()
     _start_fixture(ctx)
 
 

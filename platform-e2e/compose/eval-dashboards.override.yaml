@@ -16,4 +16,4 @@ services:
       - |
         awk '/^  - job_name: "team-ai"$$/ {skip=1; next} /^  - job_name:/ {skip=0} !skip' /etc/prometheus/prometheus.yml > /tmp/prometheus.yml
         printf '\n  - job_name: "eval-fixture"\n    scrape_interval: 5s\n    static_configs:\n      - targets: ["host.docker.internal:${EVAL_FIXTURE_PORT:-18123}"]\n' >> /tmp/prometheus.yml
-        exec /bin/prometheus --config.file=/tmp/prometheus.yml --storage.tsdb.path=/prometheus --web.enable-lifecycle
+        exec /bin/prometheus --config.file=/tmp/prometheus.yml --storage.tsdb.path=/prometheus --web.enable-lifecycle --web.enable-admin-api

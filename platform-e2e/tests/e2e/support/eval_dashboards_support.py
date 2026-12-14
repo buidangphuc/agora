@@ -469,6 +469,16 @@ class MetricsFixture:
             self._server = None
 
 
+def purge_fixture_series() -> None:
+    r = httpx.post(
+        f"{prometheus_url()}/api/v1/admin/tsdb/delete_series",
+        params={"match[]": '{job="eval-fixture"}'},
+        timeout=30,
+    )
+    assert r.status_code == 204, (r.status_code, r.text[:200])
+    httpx.post(f"{prometheus_url()}/api/v1/admin/tsdb/clean_tombstones", timeout=60)
+
+
 def wait_prometheus_sees(metric: str, timeout_s: float = 60.0) -> None:
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
