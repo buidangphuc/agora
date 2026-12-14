@@ -221,7 +221,7 @@ def untagged_not_judged(world: World) -> None:
     x = _x(world)
     control = lf.find_trace(x["lf_control_id"], x["lf_since"], tag="assistant")
     lf.wait_scores(control["id"], x["lf_since"])
-    other = lf.find_trace(x["lf_untagged_id"], x["lf_since"], tag=None)
+    other = lf.find_ingested_trace(x["lf_untagged_id"], x["lf_since"], "e2e-untagged")
     tags = set(other.get("tags") or [])
     assert not tags & {"chat", "assistant"}, f"trace is tagged {sorted(tags)}"
     lf.assert_no_scores(other["id"], x["lf_since"])

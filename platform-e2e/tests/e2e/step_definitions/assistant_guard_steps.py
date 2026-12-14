@@ -11,6 +11,7 @@ import time
 
 from pytest_bdd import given, parsers, then, when
 
+from tests.e2e.flows.oic_inv_flow import make_buyer
 from tests.e2e.step_definitions.agr_steps import search_stopped
 from tests.e2e.support import apr_support as apr
 from tests.e2e.support import assistant_guard_support as g
@@ -58,6 +59,7 @@ def slow_pending(world: World, n: str) -> None:
         g.scrape_text(), "eval_guard_skipped_total", feature="general"
     )
     calls: list[g.Call] = []
+    g.ensure_listing(world)
 
     def one() -> None:
         calls.append(g.ask_gateway(world, g.GENERAL_Q, script="slow4", record=False))
@@ -104,19 +106,24 @@ def ask_headers(world: World, q: str, headers: str) -> None:
 )
 def latency_runs(world: World, n: str) -> None:
     b = g.bag(world)
-    tok = s.buyer_of(world).token
-    g.ask_gateway(world, g.GENERAL_Q, token=tok, record=False)
-    b.extra["on"] = [
-        g.ask_gateway(world, g.GENERAL_Q, token=tok, record=False).elapsed_s for _ in range(int(n))
-    ]
+    tokens = [s.buyer_of(world).token, *(make_buyer(world).token for _ in range(4))]
+
+    def run(count: int) -> list[float]:
+        calls = [
+            g.ask_gateway(world, g.GENERAL_Q, token=tokens[i % len(tokens)], record=False)
+            for i in range(count)
+        ]
+        assert all(c.status == 200 for c in calls), sorted({c.code for c in calls})
+        return [c.elapsed_s for c in calls]
+
+    run(len(tokens))
+    b.extra["on"] = run(int(n))
     b.extra["on_judged"] = len(
         [r for r in apr.fake_requests("gid=") if r["model"] == g.GUARD_JUDGE]
     )
     g.apply_env(E2E_GUARD_ENABLED="false")
-    g.ask_gateway(world, g.GENERAL_Q, token=tok, record=False)
-    b.extra["off"] = [
-        g.ask_gateway(world, g.GENERAL_Q, token=tok, record=False).elapsed_s for _ in range(int(n))
-    ]
+    run(len(tokens))
+    b.extra["off"] = run(int(n))
 
 
 def _last(world: World) -> g.Call:
@@ -173,7 +180,8 @@ def reply_number(world: World, n: int) -> None:
 def judge_count(world: World, n: int) -> None:
     c = _last(world)
     time.sleep(1.5)
-    got = len(g.judge_requests(c))
+    saved = g.bag(world).extra.get("judged_before_reset", {})
+    got = len(saved[c.gid] if c.gid in saved else g.judge_requests(c))
     assert got == n, f"the judge received {got} request(s) for {c.gid}, wanted {n}"
 
 
@@ -224,10 +232,15 @@ def faster_than_budget(world: World) -> None:
 def near_guard_off(world: World) -> None:
     c = _last(world)
     assert c.status == 200, c.code
-    g.apply_env(E2E_GUARD_ENABLED="false")
     tok = s.buyer_of(world).token
+    on = [c.elapsed_s] + [
+        g.ask_gateway(world, g.GENERAL_Q, script="slow5", token=tok, record=False).elapsed_s
+        for _ in range(6)
+    ]
+    g.bag(world).extra.setdefault("judged_before_reset", {})[c.gid] = g.wait_provider(c, 1)
+    g.apply_env(E2E_GUARD_ENABLED="false")
     off = [g.ask_gateway(world, g.GENERAL_Q, token=tok, record=False).elapsed_s for _ in range(7)]
-    assert c.elapsed_s <= statistics.median(off) + 0.05, (c.elapsed_s, statistics.median(off))
+    assert statistics.median(on) <= statistics.median(off) + 0.05, (on, statistics.median(off))
 
 
 @then("the p95 latency with the guard on is at most the guard-off p95 plus 50 ms")

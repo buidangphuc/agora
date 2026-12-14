@@ -189,6 +189,19 @@ def find_trace(
     )
 
 
+def find_ingested_trace(request_id: str, since: str, name: str, budget_s: float = 90) -> dict:
+    deadline = time.monotonic() + budget_s
+    while time.monotonic() < deadline:
+        for row in paged("/api/public/traces", name=name, fromTimestamp=since):
+            meta = row.get("metadata") or {}
+            if isinstance(meta, dict) and meta.get("request_id") == request_id:
+                return {"id": row["id"], "since": since, "tags": row.get("tags") or []}
+        time.sleep(3)
+    raise AssertionError(
+        f"no trace named {name!r} with metadata.request_id={request_id!r} since {since}"
+    )
+
+
 def strings_in(value) -> list[str]:
     if isinstance(value, str):
         return [value]
