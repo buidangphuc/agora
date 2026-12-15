@@ -62,7 +62,7 @@ initiative: llm-eval-platform
 
 | Data element | Class | Purpose | Consent basis | Retention |
 |---|---|---|---|---|
-| Assistant question/answer text in traces judged by Langfuse (already redacted by team-ai before the model) | personal | Quality evaluation of the assistant | Legitimate interest in service quality; no new field is collected, the traces already exist | Same as the trace (local: until the volume is dropped; prod: DPO decision at deploy, open item) |
+| Assistant question/answer text in traces judged by Langfuse (team-ai regex-redacts email, card, phone, secret and national ID numbers before the model and before export; names and addresses are not masked) | personal | Quality evaluation of the assistant | Legitimate interest in service quality; no new field is collected, the traces already exist | Same as the trace (local: until the volume is dropped; prod: DPO decision at deploy, open item) |
 | Judge verdict and critique | internal | Quality metric, later compared with human labels | Derived from redacted text | Same as the trace |
 | HMAC user id on traces | personal (pseudonymous) | Per-user trace grouping | Unchanged from PR #133 | Same as the trace |
 | Evaluator prompts, rules, mock dataset | public | Configuration | n/a | Repo lifetime |
