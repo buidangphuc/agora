@@ -68,6 +68,6 @@ def test_compose_langfuse_writes_legacy_trace_tables_for_team_eval():
         assert services[name]["environment"]["LANGFUSE_MIGRATION_V4_WRITE_MODE"] == "dual", name
 
 
-def test_gitops_langfuse_writes_legacy_trace_tables_for_team_eval():
-    env = yaml.safe_load(GITOPS_VALUES.read_text())["langfuse"]["additionalEnv"]
-    assert {"name": "LANGFUSE_MIGRATION_V4_WRITE_MODE", "value": "dual"} in env
+def test_gitops_langfuse_does_not_set_v4_write_mode():
+    env = yaml.safe_load(GITOPS_VALUES.read_text())["langfuse"].get("additionalEnv") or []
+    assert "LANGFUSE_MIGRATION_V4_WRITE_MODE" not in {item["name"] for item in env}
