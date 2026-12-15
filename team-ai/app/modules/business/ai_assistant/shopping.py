@@ -247,7 +247,7 @@ class ShoppingAssistantService:
         request_id = uuid.uuid4().hex
         export = {
             "question": safe_query,
-            "answer": reply.text,
+            "answer": self._redaction.redact_text(reply.text),
             "request_id": request_id,
             "principal_id": principal_id,
             "feature": feature,

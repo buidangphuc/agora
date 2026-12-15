@@ -43,7 +43,7 @@ def build_ai_assistant_services(
     guard: Any = None,
     arms: Any = None,
 ) -> AIAssistantServices:
-    redaction = RedactionPolicy(mode="redacted")
+    redaction = RedactionPolicy(mode="redacted", mask_national_id=True)
     return AIAssistantServices(
         shopping=ShoppingAssistantService(
             grounding or _UngroundedSearch(),  # type: ignore[arg-type]
