@@ -62,8 +62,3 @@ A placement with an `experiment.flag` in `placements.yaml` (`home_feed`: `recs-h
 - [docs/adr/](docs/adr/): architecture decision records.
 - [../openspec/](../openspec/): specs and change proposals (repo root).
 - [ops/compose/local.yaml](ops/compose/local.yaml): local Docker stack.
-
-## Known gaps
-
-- Answer guard and experiment arms (change eval-inline-guard) are built but not wired: `ShoppingAssistantService` takes `guard` and `arms` (`app/modules/business/ai_assistant/shopping.py:140`), but nothing constructs `AnswerGuard` or `ArmAssigner`, so `ASSISTANT_GUARD_ENABLED`, `ASSISTANT_GUARD_CONFIG`, `ASSISTANT_GUARD_TIMEOUT_MS`, `ASSISTANT_GUARD_MAX_PENDING`, `ASSISTANT_ARM_FLAG` and `ASSISTANT_ARM_TIMEOUT_MS` (`app/core/config/ai.py:105`) are validated at startup but have no effect yet.
-- The `eval_guard_*` and `eval_assistant_replies_total` metrics (`app/modules/business/ai_assistant/metrics.py:75`) are not served: `GET /metrics` renders only `app/core/grpc_metrics.py`.
