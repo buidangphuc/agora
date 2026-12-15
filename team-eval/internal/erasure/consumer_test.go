@@ -433,3 +433,21 @@ func TestBuyerTraceJudgeScoresDeleted_EO12(t *testing.T) {
 		t.Errorf("judge scores of other buyer's trace = %d, want 1", n)
 	}
 }
+
+func TestErasedLabellerWeightLosesAttribution(t *testing.T) {
+	pool := newDB(t)
+	exec(t, pool, `INSERT INTO eval_labeler_weights (labeler_id, weight) VALUES ('lab-1', 0), ('lab-3', 1)`)
+	c := newConsumer(pool, newFakeScores(), metrics.New())
+	if err := c.Handle(context.Background(), userErased(t, "e-w1", "lab-1", "labeler")); err != nil {
+		t.Fatalf("Handle: %v", err)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM eval_labeler_weights WHERE labeler_id = 'lab-1'`); n != 0 {
+		t.Errorf("weight rows still holding the erased id = %d, want 0", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM eval_labeler_weights WHERE labeler_id LIKE 'erased-%' AND weight = 0`); n != 1 {
+		t.Errorf("tombstoned weight rows = %d, want 1 keeping weight 0", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM eval_labeler_weights WHERE labeler_id = 'lab-3'`); n != 1 {
+		t.Errorf("unrelated weight rows = %d, want 1", n)
+	}
+}

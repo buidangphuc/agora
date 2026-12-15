@@ -24,7 +24,7 @@ import (
 var baseTables = []string{
 	"eval_trace_snapshots", "eval_batches", "eval_items", "eval_judge_scores",
 	"eval_tasks", "eval_labels", "eval_writebacks", "eval_review_items",
-	"eval_buyer_feedback", "eval_behaviour", "eval_ab_daily", "eval_l1_runs",
+	"eval_buyer_feedback", "eval_behaviour", "eval_ab_daily", "eval_l1_runs", "eval_labeler_weights",
 }
 
 var dashViews = []string{
