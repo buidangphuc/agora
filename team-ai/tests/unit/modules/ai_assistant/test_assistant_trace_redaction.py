@@ -90,7 +90,7 @@ async def test_pii_echoed_in_reply_is_masked_in_exported_trace_output():
     response = await ask(services.shopping, "tư vấn giúp mình")
     ctx = await exported(tracker)
     assert response.reply_text == ECHO
-    assert_masked(ctx.output)
+    assert_masked(ctx.output["answer"])
 
 
 async def test_pii_echoed_in_reply_is_masked_in_deferred_flag_export():
@@ -110,4 +110,4 @@ async def test_pii_echoed_in_reply_is_masked_in_deferred_flag_export():
     response = await ask(service, "tư vấn giúp mình")
     ctx = await exported(tracker)
     assert response.reply_text == ECHO
-    assert_masked(ctx.output)
+    assert_masked(ctx.output["answer"])

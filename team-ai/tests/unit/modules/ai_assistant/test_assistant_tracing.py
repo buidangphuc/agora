@@ -300,7 +300,7 @@ async def test_trace_carries_the_redacted_question_and_the_reply_for_the_judges(
     ctx = only(tracker)
     assert "[[fake judge_verdict=fail]]" in ctx.input
     assert "0912345678" not in ctx.input
-    assert ctx.output == response.reply_text
+    assert ctx.output["answer"] == response.reply_text
 
 
 async def _exported(tracker, timeout=1.0):

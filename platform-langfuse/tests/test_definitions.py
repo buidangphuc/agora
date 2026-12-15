@@ -65,3 +65,12 @@ def test_language_tone_judges_the_shopper_language():
     assert "concise" in lowered
     assert "pass if the answer is fluent, polite and well-formed vietnamese" not in lowered
     assert "pass if the answer is fluent, polite and well-formed in the shopper's language" in lowered
+
+
+def test_groundedness_reads_the_card_facts_in_the_output():
+    prompt = d.load_prompt("groundedness")
+    lowered = prompt.lower()
+    assert "`cards`" in prompt
+    assert "listing facts" in lowered
+    assert "no context" in lowered
+    assert "invented" in lowered
