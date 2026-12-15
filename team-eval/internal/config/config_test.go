@@ -180,3 +180,23 @@ func TestEnvExampleInSync(t *testing.T) {
 		t.Fatalf("CheckEnvExample: %v", err)
 	}
 }
+
+func TestLangfuseBaseURLTargetsPublishedLangfusePort(t *testing.T) {
+	const want = "http://localhost:3030"
+	localEnv(t)
+	s, err := config.Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if s.Langfuse.BaseURL != want {
+		t.Fatalf("default LANGFUSE_BASE_URL = %q, want %q", s.Langfuse.BaseURL, want)
+	}
+	_, file, _, _ := runtime.Caller(0)
+	raw, err := os.ReadFile(filepath.Join(filepath.Dir(file), "..", "..", ".env.example"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(raw), "\nLANGFUSE_BASE_URL="+want+"\n") {
+		t.Fatalf(".env.example LANGFUSE_BASE_URL is not %s", want)
+	}
+}
