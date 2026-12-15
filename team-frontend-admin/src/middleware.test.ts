@@ -256,3 +256,27 @@ describe("labeler enforcement edge cases", () => {
     expect(sentToForbidden(res)).toBe(false);
   });
 });
+
+describe("labeler denial after a session refresh", () => {
+  it.each([
+    ["/admin/users", 307],
+    ["/api/admin/metrics", 403],
+  ])(
+    "keeps the rotated cookies when refusing a labeler on %s (Labeling UI: A labeler opening an admin page is refused)",
+    async (path, status) => {
+      const access = scopedJwt(["eval.label"]);
+      refreshSession.mockResolvedValue({ token: access, refreshToken: "R2" });
+      const res = await middleware(
+        new NextRequest(`http://localhost${path}`, {
+          headers: {
+            cookie: `admin_session=${jwt(nowSec() - 60)}; admin_refresh=R1`,
+          },
+        }),
+      );
+      expect(refreshSession).toHaveBeenCalledWith("R1", expect.anything());
+      expect(res.status).toBe(status);
+      expect(res.cookies.get("admin_session")?.value).toBe(access);
+      expect(res.cookies.get("admin_refresh")?.value).toBe("R2");
+    },
+  );
+});
