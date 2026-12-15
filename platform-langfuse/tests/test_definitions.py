@@ -53,3 +53,15 @@ def test_experiment_traces_carry_tags_matched_by_rule_filter_bootstrap_creates_j
     rule_tags = next(f["value"] for f in d.rule_filter() if f["column"] == "tags")
     assert seen
     assert all(set(tags) & set(rule_tags) for tags in seen)
+
+
+def test_language_tone_judges_the_shopper_language():
+    prompt = d.load_prompt("language_tone")
+    lowered = prompt.lower()
+    assert "language of the question" in lowered
+    assert "unclear" in lowered
+    assert "fall back to vietnamese" in lowered
+    assert "polite" in lowered
+    assert "concise" in lowered
+    assert "pass if the answer is fluent, polite and well-formed vietnamese" not in lowered
+    assert "pass if the answer is fluent, polite and well-formed in the shopper's language" in lowered
