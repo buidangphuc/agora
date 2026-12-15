@@ -8,9 +8,11 @@ import { visibleNav } from "./nav";
 
 export function AdminShell({
   userName,
+  scopes,
   children,
 }: {
   userName: string;
+  scopes?: readonly string[];
   children: ReactNode;
 }) {
   return (
@@ -47,7 +49,7 @@ export function AdminShell({
         <nav aria-label="Quản trị" className="border-t border-border-subtle">
           <div className="mx-auto w-full max-w-page">
             <ul className="flex gap-1 overflow-x-auto px-4 py-2 md:px-6">
-              {visibleNav().map((item) => (
+              {visibleNav(scopes).map((item) => (
                 <li key={item.href} className="shrink-0 whitespace-nowrap">
                   <Link href={item.href} variant="ghost" size="sm">
                     {item.label}

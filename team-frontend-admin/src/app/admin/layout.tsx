@@ -19,5 +19,9 @@ export default async function AdminLayout({
   if (!principal) return redirectGuestToLoginFromHeader();
   if (mustChangePassword(principal)) return redirect("/change-password");
   if (!principal.scopes.includes(ADMIN_SCOPE)) return <ForbiddenView />;
-  return <AdminShell userName={principal.name}>{children}</AdminShell>;
+  return (
+    <AdminShell userName={principal.name} scopes={principal.scopes}>
+      {children}
+    </AdminShell>
+  );
 }
