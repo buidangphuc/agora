@@ -135,10 +135,7 @@ def test_invalid_run_name_refused_before_any_call(settings):
 
 
 def test_pass_rate_counts_pass_verdicts_summary(settings):
-    scores = {
-        f"t{n}": {name: ("fail" if n == 3 else "pass") for name in d.EVALUATOR_NAMES}
-        for n in range(4)
-    }
+    scores = {f"t{n}": {name: ("fail" if n == 3 else "pass") for name in d.EVALUATOR_NAMES} for n in range(4)}
     summary = summarize(4, scores)
     assert summary["items"] == 4
     assert summary["pass_rates"]["relevance"] == 0.75
