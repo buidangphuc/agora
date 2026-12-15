@@ -4757,6 +4757,78 @@ features:
     covered_by: "ai/assistant_arms.feature::A control arm uses control values"
     notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A control arm uses control values"
 
+  - id: ai.igd-the-trace-output-carries-the-card-facts
+    title: "The trace output carries the card facts"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, langfuse, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::The trace output carries the card facts"
+    tags: [ai, eval-inline-guard]
+    status: planned
+    notes: "Unit-verified by team-ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py test_direct_export_carries_answer_and_card_facts_in_output; e2e pending: a buyer ShoppingAssistant call through the gateway, then the Langfuse trace for the returned request_id has output answer and cards (needs a live Langfuse run)."
+
+  - id: ai.igd-the-deferred-flag-export-carries-the-card-facts
+    title: "The deferred flag export carries the card facts"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, langfuse, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::The deferred flag export carries the card facts"
+    tags: [ai, eval-inline-guard, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py test_deferred_flag_export_carries_card_facts_in_output. Code track only (unit test on the export and judge input shape); no black-box e2e distinguishes it."
+
+  - id: ai.igd-exported-card-facts-hold-listing-data-only
+    title: "Exported card facts hold listing data only"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, langfuse, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::Exported card facts hold listing data only"
+    tags: [ai, eval-inline-guard, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py test_exported_card_facts_hold_only_listing_fields. Code track only (unit test on the export and judge input shape); no black-box e2e distinguishes it."
+
+  - id: ai.igd-card-titles-pass-through-the-redaction-policy
+    title: "Card titles pass through the redaction policy"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, langfuse, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::Card titles pass through the redaction policy"
+    tags: [ai, eval-inline-guard, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py test_card_title_free_text_is_redacted_in_exported_output. Code track only (unit test on the export and judge input shape); no black-box e2e distinguishes it."
+
+  - id: ai.igd-a-reply-without-cards-exports-an-empty-card-list
+    title: "A reply without cards exports an empty card list"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, langfuse, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A reply without cards exports an empty card list"
+    tags: [ai, eval-inline-guard, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py test_trace_without_cards_exports_an_empty_card_list. Code track only (unit test on the export and judge input shape); no black-box e2e distinguishes it."
+
+  - id: ai.igd-the-judge-input-names-the-card-facts
+    title: "The judge input names the card facts"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, langfuse, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::The judge input names the card facts"
+    tags: [ai, eval-inline-guard, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py test_inline_judge_input_holds_the_exported_card_facts. Code track only (unit test on the export and judge input shape); no black-box e2e distinguishes it."
+
   - id: ai.l1s-l1-run-recorded
     title: "L1-POST-1 A run is recorded in team-eval"
     persona: admin

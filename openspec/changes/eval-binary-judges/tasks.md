@@ -21,6 +21,8 @@ Two tracks with disjoint write sets: the code track (platform-langfuse, platform
 - [x] 1.7 Language judge follows the shopper's language with a Vietnamese fallback (Copilot review, human-approved 2026-12-15).
   Verify: `test_definitions.py::test_language_tone_judges_the_shopper_language`; bootstrap PATCHes in place
   (`test_bootstrap.py::test_changed_definition_is_updated_not_duplicated`).
+- [x] 1.8 Groundedness judge reads the card facts in an object output `{answer, cards}` (Copilot review, human-approved
+  2026-12-15). Verify: `test_definitions.py::test_groundedness_reads_the_card_facts_in_the_output`.
 
 ## e2e track
 

@@ -63,8 +63,10 @@ Out of scope: `StreamChat`, offline Langfuse evaluators (slice `eval-binary-judg
 | Question and reply text | personal-adjacent (may hold PII) | Judge input, trace | Service operation | Question is sent redacted (existing `RedactionPolicy`); trace retention as Langfuse |
 | Judge critique | derived | Regeneration prompt, trace | Service operation | As the trace |
 | Arm, feature, guard tags | non-personal | Evaluation | Service operation | As the trace |
+| Card facts (`output.cards`: listing id, title, price, currency, image url) | non-personal (listing data, not personal data) | Grounding evidence for the judges and labellers | Service operation | As the trace; titles pass through `RedactionPolicy` |
 
-The judge receives the already-redacted question, the reply and the grounding facts (card titles and prices); no user id.
+The judge receives the already-redacted question, the reply and the grounding facts (listing ids, card titles and prices); no user id.
+The exported card facts are listing data, not personal data; they carry no principal id, user id or contact data.
 
 ## Threat model
 

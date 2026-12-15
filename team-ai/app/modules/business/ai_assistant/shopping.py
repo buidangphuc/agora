@@ -248,6 +248,7 @@ class ShoppingAssistantService:
         export = {
             "question": safe_query,
             "answer": self._redaction.redact_text(reply.text),
+            "cards": self._card_facts(grounded.cards),
             "request_id": request_id,
             "principal_id": principal_id,
             "feature": feature,
@@ -287,12 +288,25 @@ class ShoppingAssistantService:
             logger.warning("assistant_guard.flag_failed error={}", type(exc).__name__)
         self._export_trace(trace, **export)
 
+    def _card_facts(self, cards: list[ProductCard]) -> list[dict[str, Any]]:
+        return [
+            {
+                "listing_id": card.listing_id,
+                "title": self._redaction.redact_text(card.title),
+                "price": card.price,
+                "currency": card.currency,
+                "image_url": card.image_url,
+            }
+            for card in cards
+        ]
+
     def _export_trace(
         self,
         trace: dict[str, Any] | None,
         *,
         question: str,
         answer: str,
+        cards: list[dict[str, Any]],
         request_id: str,
         principal_id: str,
         feature: str,
@@ -325,7 +339,7 @@ class ShoppingAssistantService:
                     tags=tuple(dict.fromkeys(tags)),
                     metadata=metadata,
                     input=question,
-                    output=answer,
+                    output={"answer": answer, "cards": cards},
                 )
             )
         except Exception as exc:

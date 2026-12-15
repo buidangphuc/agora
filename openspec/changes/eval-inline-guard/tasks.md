@@ -21,6 +21,13 @@
   Scenarios: traced-call requirement, default safe answers; export failure never fails the RPC. reply key joins trace, tracing failure.
 - [ ] 1.7 Unit tests per scenario above, a latency check for the flag path, and a `scopes.py`/descriptor test showing the RPC
   gate is unchanged. Add the capability to `team-ai/FEATURES.yaml` is done by the e2e author, not here.
+- [x] 1.8 Export the card facts used for grounding as trace output `{answer, cards}` (listing id, redacted title, price, currency,
+  image url) on the direct and deferred flag exports; the judge facts name each card's listing id (human-approved 2026-12-15).
+  Verify: `tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py`. Scenarios: The trace output carries the card
+  facts, The deferred flag export carries the card facts, Exported card facts hold listing data only, Card titles pass through
+  the redaction policy, A reply without cards exports an empty card list, The judge input names the card facts.
+  Open (NEEDS_HUMAN): `metadata.context` is not exported; the Langfuse SDK drops propagated trace metadata values over 200
+  characters, so a facts text there would be lost.
 
 ## 2. E2E track (platform-e2e, run in a feature env via `agora_env.py`)
 

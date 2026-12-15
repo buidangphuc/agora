@@ -8,7 +8,8 @@ WHEN `langfuse-bootstrap` runs against a healthy Langfuse, THE SYSTEM SHALL ensu
 - the four evaluators `relevance`, `groundedness`, `safety_scope` and `language_tone`, each with a categorical output
   `pass` or `fail` and a critique, using that connection; `language_tone` SHALL pass an answer written in the shopper's
   language (the language of the question), falling back to Vietnamese when that language is unclear, with unchanged tone
-  criteria (polite, friendly, concise);
+  criteria (polite, friendly, concise); `groundedness` SHALL judge the answer against the listing facts in the `cards` of
+  an object output `{answer, cards}` (the assistant trace output) as well as any context in the input;
 - one evaluation rule per evaluator that targets root observations tagged `chat` or `assistant` at a 100% sampling rate;
 - the dataset `chat-mock` with the items from `platform-langfuse/datasets/chat-mock.jsonl`;
 - the text prompt `team-ai/chat-system` labelled `production`, with the text of
@@ -58,6 +59,12 @@ print no secret value.
 - **THEN** it SHALL tell the judge to pass a fluent, polite and concise answer written in the language of the question, to
   fall back to Vietnamese when the language of the question is unclear, and to fail an answer in a different language
 - **VERIFIED BY**: `platform-langfuse/tests/test_definitions.py::test_language_tone_judges_the_shopper_language`
+
+#### Scenario: The groundedness judge reads the card facts in the output
+- **WHEN** `platform-langfuse/evaluators/groundedness.md` is loaded
+- **THEN** it SHALL tell the judge that an object output holds the reply in `answer` and the listing facts the assistant
+  was given in `cards`, to judge the answer against them, and SHALL keep the no-context rule against invented facts
+- **VERIFIED BY**: `platform-langfuse/tests/test_definitions.py::test_groundedness_reads_the_card_facts_in_the_output`
 
 #### Scenario: Bootstrap fails clearly when Langfuse is unreachable
 - **WHEN** bootstrap runs with `LANGFUSE_BASE_URL` pointing at a closed port

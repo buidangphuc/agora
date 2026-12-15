@@ -47,3 +47,10 @@ slice implements it unchanged.
 - Repeat-question rule: the Parquet export has session_id, principal_id and impression_id but no question text, so the snapshot stores `question_hash` (HMAC of the normalised question) and a reply counts as asked again when the same HMAC user has another snapshotted trace with the same hash within 30 min; a click or add-to-cart wins.
 - Sampling: the size remainder is distributed one item at a time across randomly chosen strata; AUDIENCE_BOTH takes its quota over the union of synthetic and real strata.
 - `shortfall_gold` is 0 until a queue is built; the hand-written `gold_verdict` applies to the batch's criterion (one verdict per gold line).
+
+## Clarifications
+
+- 2026-12-15 (human, Copilot review on team-ai `shopping.py`): team-ai exports the card facts used for grounding as trace
+  output `{answer, cards}`, each card `{listing_id, title, price, currency, image_url}`; the snapshot reads `output.answer`
+  and `output.cards` unchanged. Card facts are listing data, not personal data (data classification row split from the text
+  copy). `metadata.context` is not yet exported by team-ai (open, see eval-inline-guard task 1.8).

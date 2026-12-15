@@ -78,7 +78,8 @@ Fine-tuning from edited answers (stored only).
 | Field | Class | Purpose | Basis | Retention |
 |---|---|---|---|---|
 | Trace snapshot row, real (ids, tags, feature, arm, guard_verdict, latency, token cost, timestamp, HMAC user id, `question_hash`), no text | pseudonymous personal | feedback ownership, behaviour join, A/B guardrails, sampling | legitimate interest | `EVAL_REAL_LABEL_RETENTION_DAYS`; erased on UserErased |
-| Text copy (question, answer, cards, context), real, only for selected traces | personal (redacted text) | labelling | legitimate interest, admin only; team-ai regex-redacts email, card, phone, secret and national ID numbers (names and addresses are not masked) | expires with the trace: `EVAL_REAL_LABEL_RETENTION_DAYS` |
+| Text copy (question, answer, context), real, only for selected traces | personal (redacted text) | labelling | legitimate interest, admin only; team-ai regex-redacts email, card, phone, secret and national ID numbers (names and addresses are not masked) | expires with the trace: `EVAL_REAL_LABEL_RETENTION_DAYS` |
+| Card facts copied with the text (trace `output.cards`: listing id, title, price, currency, image url) | non-personal (listing data, not personal data; titles pass team-ai's `RedactionPolicy`) | grounding evidence for labellers | no personal data | with the text copy |
 | Trace snapshot, synthetic | none | labelling | no personal data | kept |
 | HMAC user id on a real trace | pseudonymous personal | feedback ownership check, erasure | same as above | with the trace |
 | Labeller internal id (identity user id) | personal | attribution, reliability | contract role | account lifetime; labels on synthetic kept with the id |

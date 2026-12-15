@@ -69,3 +69,6 @@ team-ai call as `service-eval-synth`, tags `synthetic`, `scenario:*`) belongs to
 - 2026-12-15 (human, Copilot review on `language_tone.md`): the language judge passes a reply in the shopper's language, the
   language of the question, and falls back to Vietnamese when that language is unclear; tone criteria are unchanged. Bootstrap
   PATCHes the existing `language_tone` evaluator in place (no delete). llm-fake needs no change (verdicts come from directives).
+- 2026-12-15 (human, Copilot review on team-ai `shopping.py`): assistant traces export output `{answer, cards}`; the
+  variable mapping stays `input`/`output`, and the groundedness prompt tells the judge to use the `cards` as grounding
+  evidence. Bootstrap PATCHes the existing `groundedness` evaluator in place.

@@ -183,7 +183,9 @@ class AnswerGuard:
         reply: "AssistantReply",
         cards: list[ProductCard],
     ) -> tuple[bool, str]:
-        facts = "\n".join(f"- {c.title} | giá {c.price} {c.currency}" for c in cards)
+        facts = "\n".join(
+            f"- [{c.listing_id}] {c.title} | giá {c.price} {c.currency}" for c in cards
+        )
         messages = [
             ("system", _JUDGE_PROMPT),
             (

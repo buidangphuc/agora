@@ -495,3 +495,15 @@ features:
     tags: [ai, langfuse, eval-binary-judges, unit]
     status: not-testable
     notes: "eval-binary-judges: unit-verified, not producible end to end (judge prompt text; llm-fake verdicts come from directives, not the reply language). VERIFIED BY `platform-langfuse/tests/test_definitions.py::test_language_tone_judges_the_shopper_language`"
+
+  - id: llm-judge.unit-the-groundedness-judge-reads-the-card-facts-in-the-output
+    title: "The groundedness judge reads the card facts in the output"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [platform-langfuse, llm-fake]
+    acceptance:
+      - "The groundedness judge reads the card facts in the output"
+    tags: [ai, langfuse, eval-binary-judges, unit]
+    status: not-testable
+    notes: "eval-binary-judges: unit-verified, not producible end to end (judge prompt text; llm-fake verdicts come from directives, not the evidence). VERIFIED BY `platform-langfuse/tests/test_definitions.py::test_groundedness_reads_the_card_facts_in_the_output`"

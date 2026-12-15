@@ -28,7 +28,7 @@ class LLMTraceContext:
     tags: tuple[str, ...] = ()
     metadata: dict[str, object] = field(default_factory=dict)
     input: str | None = None
-    output: str | None = None
+    output: str | dict[str, object] | None = None
 
 
 @dataclass
