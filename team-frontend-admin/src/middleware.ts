@@ -49,10 +49,13 @@ export async function middleware(req: NextRequest) {
   if (!isLabelerOnly(principal)) return res;
   const { pathname } = req.nextUrl;
   if (labelerMayOpen(pathname)) return res;
-  if (pathname.startsWith("/api/")) {
-    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  const denied = pathname.startsWith("/api/")
+    ? NextResponse.json({ error: "forbidden" }, { status: 403 })
+    : NextResponse.redirect(new URL("/forbidden", req.url));
+  for (const cookie of res.cookies.getAll()) {
+    denied.cookies.set(cookie);
   }
-  return NextResponse.redirect(new URL("/forbidden", req.url));
+  return denied;
 }
 
 export const config = {
