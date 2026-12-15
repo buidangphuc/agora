@@ -12,7 +12,7 @@
 #### Scenario: The eval address is listed in the env example
 - **WHEN** the declared env keys of Settings and the keys of `.env.example` are compared
 - **THEN** both contain `UPSTREAM_EVAL_ADDR` and the sets are equal
-- **VERIFIED BY**: team-gateway `internal/config` `TestEnvExampleListsDeclaredKeys`
+- **VERIFIED BY**: team-gateway `internal/config` `TestEvalAddrListedInEnvExample_gatewayServiceRuntime_EnvExampleListsIt`
 
 #### Scenario: The eval address is set in the compose file
 - **WHEN** the gateway service block in `docker-compose.services.yaml` is read

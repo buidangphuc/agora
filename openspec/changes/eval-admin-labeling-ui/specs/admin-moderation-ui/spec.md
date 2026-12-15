@@ -51,7 +51,7 @@ shows review items only.
 #### Scenario: Moderation UI: A failing review list does not break the listing queue
 - **WHEN** `ListReviewItems` fails with an unavailable error and `ListModerationQueue` succeeds
 - **THEN** the listing rows render and no assistant rows or error text mentioning the failed source appear
-- **VERIFIED BY**: `team-frontend-admin/src/features/admin/ModerationQueueView.test.tsx` `keeps listings when review items fail`
+- **VERIFIED BY**: `team-frontend-admin/src/app/admin/listings/page.test.tsx` `keeps listings when review items fail`
 
 #### Scenario: Moderation UI: A reply already resolved elsewhere is dropped
 - **WHEN** `ResolveReviewItem` answers `FailedPrecondition` (already resolved) or not found

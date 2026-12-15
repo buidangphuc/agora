@@ -63,7 +63,7 @@ the batch (doubles excluded), `ordinary_done` and `controls_done` count answered
 #### Scenario: EB-23 A trace not yet snapshotted is not eligible
 - **WHEN** Langfuse holds an assistant trace that no poll has snapshotted and an admin creates a batch whose pool would otherwise include it
 - **THEN** the trace is not among the batch items; after the next poll a new batch can include it
-- **VERIFIED BY**: `team-eval/internal/sampling/stratify_test.go` `TestUnsnapshottedTraceIneligible`
+- **VERIFIED BY**: `team-eval/internal/rpc/createbatch_test.go` `TestUnsnapshottedTraceIneligible_EB23`
 
 #### Scenario: EB-24 A 500-item batch builds within the limit
 - **WHEN** an admin creates a batch of size 500 over a pool of 5000 snapshotted traces
@@ -120,7 +120,7 @@ first unanswered task of that queue as `NextTaskResponse { optional BlindTask ta
 #### Scenario: EB-11 NextTask latency
 - **WHEN** 50 labelers call NextTask concurrently against a 1000-item queue
 - **THEN** the measured p95 latency is at most 200 ms
-- **VERIFIED BY**: `team-eval/internal/rpc/nexttask_bench_test.go` `TestNextTaskP95`
+- **VERIFIED BY**: `team-eval/internal/rpc/submitlabel_test.go` `TestNextTaskP95_EB11`
 
 ### Requirement: A label records one verdict per task
 
@@ -137,7 +137,7 @@ tasks and the labeller's weight resolved at read time.
 #### Scenario: EB-20 The stored label holds the submitted fields
 - **WHEN** a labeler submits FAIL with critique "wrong price" and an edited answer for a batch task
 - **THEN** `eval_labels` holds one row with verdict FAIL, that critique, that edited answer, mode `blind` and source `batch`
-- **VERIFIED BY**: `team-eval/internal/store/labels_test.go` `TestSubmitStoresFields`
+- **VERIFIED BY**: `team-eval/internal/rpc/submitlabel_test.go` `TestSubmitStoresFields_EB20`
 
 #### Scenario: EB-13 Unspecified verdict or oversize text is rejected
 - **WHEN** a labeler submits VERDICT_UNSPECIFIED, FAIL with an empty critique, a critique of 2001 code points or an edited answer of 8001 code points
@@ -167,4 +167,4 @@ tasks and the labeller's weight resolved at read time.
 #### Scenario: EB-22 SubmitLabel latency
 - **WHEN** 50 labelers submit concurrently with Langfuse unavailable
 - **THEN** the measured p95 latency is at most 300 ms
-- **VERIFIED BY**: `team-eval/internal/rpc/submitlabel_bench_test.go` `TestSubmitLabelP95`
+- **VERIFIED BY**: `team-eval/internal/rpc/submitlabel_test.go` `TestSubmitLabelP95_EB22`

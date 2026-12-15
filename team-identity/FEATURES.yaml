@@ -7107,7 +7107,7 @@ features:
     tags: [auth, labeler_role]
     status: automated
     covered_by: "identity/labeler_role.feature::Buyer is denied"
-    notes: "eval-labeler-role spec_sync: e2e scenario identity/labeler_role.feature::Buyer is denied (covered_by set once green)"
+    notes: "eval-labeler-role spec_sync: e2e scenario identity/labeler_role.feature::Buyer is denied"
 
   - id: identity.labeler-role-labeler-is-denied
     title: "Labeler is denied"
@@ -7120,4 +7120,4 @@ features:
     tags: [auth, labeler_role]
     status: automated
     covered_by: "identity/labeler_role.feature::Labeler is denied"
-    notes: "eval-labeler-role spec_sync: e2e scenario identity/labeler_role.feature::Labeler is denied (covered_by set once green)"
+    notes: "eval-labeler-role spec_sync: e2e scenario identity/labeler_role.feature::Labeler is denied"

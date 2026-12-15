@@ -113,7 +113,7 @@ When team-eval refuses the connection or is stopped, the gateway SHALL answer an
 #### Scenario: Other routes keep working while team-eval is down
 - **WHEN** team-eval is stopped and an anonymous client calls a public search RPC through the gateway
 - **THEN** the gateway answers HTTP 200
-- **VERIFIED BY**: team-gateway `internal/edge` `TestEvalDownDoesNotAffectOtherRoutes`
+- **VERIFIED BY**: platform-e2e `security/eval_gateway_routes.feature` "Other routes keep working while team-eval is down"
 
 ### Requirement: AccountAdminService.CreateLabeler is routed and gated on admin at the edge
 

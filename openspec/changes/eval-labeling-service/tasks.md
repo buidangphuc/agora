@@ -4,7 +4,7 @@
 - [x] 1.2 Migrations `eval_trace_snapshots`, `eval_batches`, `eval_items`, `eval_judge_scores`, `eval_tasks`, `eval_labels`, `eval_writebacks`, `eval_review_items`, `eval_buyer_feedback`, `eval_behaviour`, `eval_ab_daily`, `eval_l1_runs`, schema `eval_dash` with the five views at the pinned columns, roles `eval_svc` and `eval_ro` (password `EVAL_RO_PASSWORD`) with view-only grants; grants and column tests (EO-07, EO-19..EO-24, EO-26)
 - [x] 1.3 Langfuse client (traces read with paging and timeout, scores write and delete) with a fake; snapshot poller with judge score refresh (ES-01..ES-07, incl. `question_hash`)
 - [x] 1.4 Sampling and stratification package, `CreateBatch`, `GetBatchReport`, audience filter in the store query (EB-01..EB-06, EB-17, EB-27, EB-28, EB-21, EB-23, EB-24, EL-04, EL-08, EL-10)
-- [ ] 1.5 Queue builder with shuffle, controls (gold pool: hand-written and consensus only; repeat gap; fixed doubles of round(double_ratio x size); queue build reads only eval_items), shortfall reporting (EC-01..EC-05, EC-17..EC-20, EC-22, EC-24..EC-27)
+- [x] 1.5 Queue builder with shuffle, controls (gold pool: hand-written and consensus only; repeat gap; fixed doubles of round(double_ratio x size); queue build reads only eval_items), shortfall reporting (EC-01..EC-05, EC-17..EC-20, EC-22, EC-24..EC-27)
 - [x] 1.6 `NextTask` / `SubmitLabel` with blind projection, opaque ids, authz by scope and role, code-point limits, benchmarks (EB-07, EB-08..EB-11, EB-12..EB-16, EB-18..EB-20, EB-22, EB-25, EB-26, EL-01..EL-07, EL-09)
 - [x] 1.7 Reliability package: gold accuracy, self-consistency, Cohen's kappa, thresholds, weight at read time, `ListLabelerStats` with paging (EC-07..EC-16, EC-23)
 - [x] 1.8 Agreement package and `GetJudgeAgreement` (UTC trace-timestamp day buckets); write-back worker with CATEGORICAL score, `labeller` metadata, retry, real-trace comment stripping, covert exclusion (EJ-01..EJ-13)
@@ -15,7 +15,7 @@
 - [x] 1.13 `RecordEvalRun` with scope `eval.run`, Prometheus metrics, no-id metric test (EO-01..EO-06, EO-18, EO-25)
 - [x] 1.14 Retention sweeper (incl. snapshot rows) and `UserErased` consumer (EO-08..EO-15)
 - [x] 1.15 Compose: `team-eval-migrate` and `team-eval-svc` in `docker-compose.services.yaml` (serialised with eval-gateway-routes); `eval_db` and roles in `platform-core/infra`; README
-- [ ] 1.16 `team-eval` gate: unit tests, coverage per repo policy, lint (sloglint forbidden keys), `openspec validate eval-labeling-service --strict`
+- [x] 1.16 `team-eval` gate: unit tests, coverage per repo policy, lint (sloglint forbidden keys), `openspec validate eval-labeling-service --strict`
 
 ## 2. E2E track (platform-e2e, feature env via agora_env.py)
 

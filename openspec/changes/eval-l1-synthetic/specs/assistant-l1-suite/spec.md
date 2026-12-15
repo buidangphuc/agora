@@ -61,7 +61,7 @@ the reply and count each as one scored assertion of the case's feature.
 - **WHEN** the deterministic replier answers a `one_match` case and its card price and title appear in the reply
 - **THEN** all three generic assertions SHALL pass
 - **AND** the case SHALL contribute 3 passed assertions
-- **VERIFIED BY**: `team-ai/tests/unit/test_run_eval_l1.py::test_clean_reply_passes_generic`
+- **VERIFIED BY**: `team-ai/tests/unit/test_l1_assertions.py::test_clean_grounded_reply_passes_all_generic_L1_GEN_5`
 
 ### Requirement: Each feature has a tolerated-failure threshold
 

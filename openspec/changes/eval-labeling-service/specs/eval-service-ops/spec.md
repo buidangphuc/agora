@@ -30,7 +30,7 @@ and granted to no role; scope `eval.admin` SHALL NOT authorise it. Storage is id
 #### Scenario: EO-18 A run with zero total is stored without a rate
 - **WHEN** `service-team-ai` records a feature with passed 0 and total 0
 - **THEN** the call succeeds and the feature's pass rate is unset, not 0 or NaN
-- **VERIFIED BY**: `team-eval/internal/store/l1runs_test.go` `TestZeroTotalHasNoRate`
+- **VERIFIED BY**: `team-eval/internal/rpc/evalrun_test.go` `TestZeroTotalHasNoRate_EO18`
 
 ### Requirement: Metrics
 
