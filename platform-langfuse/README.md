@@ -9,7 +9,7 @@ MLflow tracks training runs and the model registry; Langfuse handles LLM runtime
 | Path | Purpose |
 | --- | --- |
 | `langfuse_setup/` | `python -m langfuse_setup bootstrap` and `experiment` (`chat-mock` through the gateway, `assistant-*` straight to team-ai) |
-| `evaluators/*.md` | Judge prompts: `relevance`, `groundedness`, `safety_scope`, `language_tone` (binary `pass`/`fail` verdict plus a critique) |
+| `evaluators/*.md` | Judge prompts: `relevance`, `groundedness`, `safety_scope`, `language_tone` (binary `pass`/`fail` verdict plus a critique; `language_tone` passes a reply in the language of the question, Vietnamese when that is unclear) |
 | `datasets/chat-mock.jsonl` | 12 hand-written Vietnamese shopping questions with expected-answer criteria |
 | `datasets/gold/*.jsonl` | Optional hand-labelled items for the `assistant-*` datasets (none committed yet) |
 | `prompts/chat-system.md` | The chat system prompt `team-ai/chat-system` (label `production`); a unit test keeps it equal to team-ai's static prompt |

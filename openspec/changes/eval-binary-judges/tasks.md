@@ -18,6 +18,9 @@ Two tracks with disjoint write sets: the code track (platform-langfuse, platform
   `test_verdict_directive_boolean`, `test_invalid_verdict_rejected`, `test_out_of_range_rejected`,
   `test_structured_output_follows_schema_fields`, `test_no_tools_unchanged`).
 - [x] 1.6 Update `platform-langfuse/README.md` (binary verdicts, `pass_rates`, migration note that old numeric scores remain). Verify: `uv run pytest` green.
+- [x] 1.7 Language judge follows the shopper's language with a Vietnamese fallback (Copilot review, human-approved 2026-12-15).
+  Verify: `test_definitions.py::test_language_tone_judges_the_shopper_language`; bootstrap PATCHes in place
+  (`test_bootstrap.py::test_changed_definition_is_updated_not_duplicated`).
 
 ## e2e track
 

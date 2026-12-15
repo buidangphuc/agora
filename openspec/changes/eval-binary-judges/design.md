@@ -63,3 +63,9 @@ Listed in the final report: pinned-version output shape, overlay backend setting
 ### D7. Gateway experiment vs synthetic runner
 The gateway-based `experiment` command is kept, consistent with D5 (binary verdicts, `pass_rates`). The synthetic runner (direct
 team-ai call as `service-eval-synth`, tags `synthetic`, `scenario:*`) belongs to `eval-l1-synthetic`; this slice adds no runner.
+
+## Clarifications
+
+- 2026-12-15 (human, Copilot review on `language_tone.md`): the language judge passes a reply in the shopper's language, the
+  language of the question, and falls back to Vietnamese when that language is unclear; tone criteria are unchanged. Bootstrap
+  PATCHes the existing `language_tone` evaluator in place (no delete). llm-fake needs no change (verdicts come from directives).

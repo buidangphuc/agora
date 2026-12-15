@@ -483,3 +483,15 @@ features:
     tags: [ai, langfuse, eval-binary-judges, unit]
     status: not-testable
     notes: "eval-binary-judges: unit-verified, not producible end to end (bootstrap, prompt and fake-judge internals with no user-visible surface). VERIFIED BY `platform-langfuse/tests/test_experiment.py::test_pass_rate_counts_pass_verdicts`"
+
+  - id: llm-judge.unit-the-language-judge-follows-the-shoppers-language
+    title: "The language judge follows the shopper's language"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [platform-langfuse, llm-fake]
+    acceptance:
+      - "The language judge follows the shopper's language"
+    tags: [ai, langfuse, eval-binary-judges, unit]
+    status: not-testable
+    notes: "eval-binary-judges: unit-verified, not producible end to end (judge prompt text; llm-fake verdicts come from directives, not the reply language). VERIFIED BY `platform-langfuse/tests/test_definitions.py::test_language_tone_judges_the_shopper_language`"
