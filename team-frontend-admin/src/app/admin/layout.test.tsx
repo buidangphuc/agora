@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -44,6 +44,21 @@ describe("admin layout gate", () => {
     expect(redirectGuest).not.toHaveBeenCalled();
     expect(screen.getByText("secret")).toBeVisible();
     expect(screen.getByRole("navigation", { name: "Quản trị" })).toBeVisible();
+  });
+
+  it("links the labelling screen for an admin (Labeling UI: An admin can label too)", async () => {
+    getPrincipal.mockReturnValue({
+      id: "u1",
+      name: "root",
+      scopes: ["admin", "eval.label"],
+    });
+    render((await AdminLayout({ children: "secret" })) as ReactElement);
+    const nav = screen.getByRole("navigation", { name: "Quản trị" });
+    expect(
+      within(nav)
+        .getAllByRole("link")
+        .map((a) => a.getAttribute("href")),
+    ).toContain("/label");
   });
 });
 
