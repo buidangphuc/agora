@@ -170,3 +170,24 @@ func TestGetUserConsentRPC_AnonymousUnauthenticated(t *testing.T) { // scenario:
 		t.Fatal("granted leaked to an anonymous caller")
 	}
 }
+
+func TestGetUserConsentRPC_OtherServiceWithScopeDenied(t *testing.T) { // scenario: A service without the scope is denied
+	for _, id := range []string{"service-team-notification", "service-team-ai", "service-team-order"} {
+		t.Run(id, func(t *testing.T) {
+			fake := &fakeConsentStore{granted: map[string]bool{"u1|ANALYTICS": true}}
+			c := startConsentServer(t, fake)
+			ctx, cancel := principalCtxMD(id, "service", "consent.read")
+			defer cancel()
+			resp, err := c.GetUserConsent(ctx, &identityv1.GetUserConsentRequest{UserId: "u1", Purpose: identityv1.ConsentPurpose_CONSENT_PURPOSE_ANALYTICS})
+			if status.Code(err) != codes.PermissionDenied {
+				t.Fatalf("code = %v (%v), want PermissionDenied", status.Code(err), err)
+			}
+			if resp.GetGranted() {
+				t.Fatal("granted leaked to a service other than service-team-eval")
+			}
+			if len(fake.calls) != 0 {
+				t.Fatal("store read for a denied caller")
+			}
+		})
+	}
+}
