@@ -58,7 +58,7 @@ func (e Eval) ResolveFor(rt sdkconfig.Runtime) error {
 }
 
 type Langfuse struct {
-	BaseURL   string `env:"LANGFUSE_BASE_URL" default:"http://localhost:3000"`
+	BaseURL   string `env:"LANGFUSE_BASE_URL" default:"http://localhost:3030"`
 	PublicKey string `env:"LANGFUSE_PUBLIC_KEY"`
 	SecretKey string `env:"LANGFUSE_SECRET_KEY"`
 }
