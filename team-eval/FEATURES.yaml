@@ -2753,3 +2753,57 @@ features:
   - eval-snapshot
   status: not-testable
   notes: 'Unit-verified, no e2e: `team-eval/internal/snapshot/poll_test.go` `TestSnapshotPollErrorKeepsRows_ES07`'
+- id: eval.eo-27-the-agreement-view-ignores-a-weight-0-label-like-the-api
+  title: EO-27 The agreement view ignores a weight-0 label like the API
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: The agreement view ignores a weight-0 label like the API'
+  entry_route: /
+  services:
+  - team-eval
+  - platform-langfuse
+  acceptance:
+  - EO-27
+  - When a judge marked a trace FAIL, a weight-1 labeller labelled it PASS and a weight-0 labeller labelled it FAIL, and the labeller figures are refreshed
+  - Then `judge_human_agreement` shows fail_precision 0, fail_recall NULL and n_traces 1 for that judge, equal to GetJudgeAgreement
+  tags:
+  - eval
+  - eval-service-ops
+  status: planned
+  notes: 'Unit-verified by `team-eval/internal/store/agreement_view_test.go` `TestAgreementViewUsesWeightedConsensus`; e2e pending (eval_ops through eval_ro after a weight-0 labeller from gold misses).'
+- id: eval.eo-28-the-agreement-view-tallies-one-consensus-per-trace
+  title: EO-28 The agreement view tallies one consensus per trace
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: The agreement view tallies one consensus per trace'
+  entry_route: /
+  services:
+  - team-eval
+  - platform-langfuse
+  acceptance:
+  - EO-28
+  - When three traces each carry three weight-1 labels whose majority differs from some single labels
+  - Then `judge_human_agreement` fail_precision, fail_recall and n_traces equal GetJudgeAgreement for the same day
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `team-eval/internal/store/agreement_view_test.go` `TestAgreementViewMatchesAPIWithoutReliabilityStats`'
+- id: eval.eo-29-an-erased-labeller-s-weight-loses-attribution
+  title: EO-29 An erased labeller''s weight loses attribution
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: An erased labeller''s weight loses attribution'
+  entry_route: /
+  services:
+  - team-eval
+  - platform-langfuse
+  acceptance:
+  - EO-29
+  - When UserErased arrives for a labeller who has a stored weight
+  - Then no weight row holds the labeller''s id and one tombstoned row keeps the weight
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `team-eval/internal/erasure/consumer_test.go` `TestErasedLabellerWeightLosesAttribution`'

@@ -66,7 +66,12 @@ edited answer, question, answer, trace id, request_id or user id. The views SHAL
 `judge_pass_rate(ts, judge, criterion, passed, total)`, `judge_human_agreement(ts, judge, fail_precision, fail_recall, n_traces)`,
 `labeler_reliability(ts, labeler_pseudonym, gold_accuracy, self_consistency, kappa, n_labels, weight)` and
 `ab_arm_metrics(arm, day, replies, card_click_rate, add_to_cart_rate, error_rate, p95_latency_ms, token_cost)`, the last because A/B guardrails
-are read from it rather than from Prometheus. The Grafana datasource
+are read from it rather than from Prometheus. `judge_human_agreement` SHALL use the same eligible, reliability-weighted
+consensus per trace and criterion as `GetJudgeAgreement` (labels of source `batch` or `moderator_review`; each labeller's
+weight as last refreshed with `labeler_reliability`, 1 for a labeller without figures; weight 0 excluded; FAIL when the FAIL
+weight exceeds half the total), then tally per judge and UTC trace day `fail_precision`, `fail_recall` and `n_traces`, the
+number of compared traces (the API's `compared`). The labeller weights it reads sit in a service-schema table that
+`eval_ro` cannot read and that UserErased re-keys to the labeller's tombstone. The Grafana datasource
 and `GRAFANA_EVAL_DB_PASSWORD` (compose default `${EVAL_RO_PASSWORD:-eval_ro_local}`) wiring belong to `eval-dashboards`.
 
 #### Scenario: EO-07 The read-only role cannot read base tables
@@ -103,6 +108,21 @@ and `GRAFANA_EVAL_DB_PASSWORD` (compose default `${EVAL_RO_PASSWORD:-eval_ro_loc
 - **WHEN** eval_ro lists the columns of `l1_pass_rate`, `judge_pass_rate`, `judge_human_agreement` and `labeler_reliability`
 - **THEN** the column lists equal exactly `ts, feature, scenario, passed, total`; `ts, judge, criterion, passed, total`; `ts, judge, fail_precision, fail_recall, n_traces`; and `ts, labeler_pseudonym, gold_accuracy, self_consistency, kappa, n_labels, weight`, with `ts` of type timestamptz
 - **VERIFIED BY**: `team-eval/internal/store/grants_test.go` `TestViewColumnsExact`
+
+#### Scenario: EO-27 The agreement view ignores a weight-0 label like the API
+- **WHEN** a judge marked a trace FAIL, a weight-1 labeller labelled it PASS and a weight-0 labeller labelled it FAIL (source `batch`), and the labeller figures are refreshed
+- **THEN** `judge_human_agreement` shows for that judge fail_precision 0, fail_recall NULL and n_traces 1 at the trace's UTC day, equal to GetJudgeAgreement's precision_fail and compared
+- **VERIFIED BY**: `team-eval/internal/store/agreement_view_test.go` `TestAgreementViewUsesWeightedConsensus`
+
+#### Scenario: EO-28 The agreement view tallies one consensus per trace
+- **WHEN** three traces each carry three weight-1 labels whose majority differs from some single labels
+- **THEN** `judge_human_agreement` fail_precision, fail_recall and n_traces equal GetJudgeAgreement's precision_fail, recall_fail and compared for the same day
+- **VERIFIED BY**: `team-eval/internal/store/agreement_view_test.go` `TestAgreementViewMatchesAPIWithoutReliabilityStats`
+
+#### Scenario: EO-29 An erased labeller's weight loses attribution
+- **WHEN** UserErased arrives for a labeller who has a stored weight
+- **THEN** no weight row holds the labeller's id and one tombstoned row keeps the weight
+- **VERIFIED BY**: `team-eval/internal/erasure/consumer_test.go` `TestErasedLabellerWeightLosesAttribution`
 
 #### Scenario: EO-22 The views reflect stored data
 - **WHEN** run r1 records price 18 of 20, the next snapshot poll has completed, and arm A has 100 impressions with 20 card clicks

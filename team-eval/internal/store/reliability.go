@@ -171,12 +171,19 @@ func (s *Store) RefreshLabelerStats(ctx context.Context, pseudonymKey string, th
 	if _, err := tx.Exec(ctx, `DELETE FROM eval_labeler_stats`); err != nil {
 		return err
 	}
+	if _, err := tx.Exec(ctx, `DELETE FROM eval_labeler_weights`); err != nil {
+		return err
+	}
 	for _, l := range all {
 		if _, err := tx.Exec(ctx, `
 INSERT INTO eval_labeler_stats (labeler_pseudonym, gold_accuracy, self_consistency, kappa, n_labels, weight)
 VALUES ($1, $2, $3, $4, $5, $6)`,
 			statsPseudonym(pseudonymKey, l.LabelerID), optional(l.Metrics.GoldAccuracy()), optional(l.Metrics.SelfConsistency()),
 			l.Metrics.Kappa, counts[l.LabelerID], reliability.Weight(l.Metrics, th)); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO eval_labeler_weights (labeler_id, weight) VALUES ($1, $2)`,
+			l.LabelerID, reliability.Weight(l.Metrics, th)); err != nil {
 			return err
 		}
 	}

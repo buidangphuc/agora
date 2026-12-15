@@ -16,6 +16,9 @@
 - [x] 1.14 Retention sweeper (incl. snapshot rows) and `UserErased` consumer (EO-08..EO-15)
 - [x] 1.15 Compose: `team-eval-migrate` and `team-eval-svc` in `docker-compose.services.yaml` (serialised with eval-gateway-routes); `eval_db` and roles in `platform-core/infra`; README
 - [x] 1.16 `team-eval` gate: unit tests, coverage per repo policy, lint (sloglint forbidden keys), `openspec validate eval-labeling-service --strict`
+- [x] 1.17 Migration `0011_agreement_weighted_view`: `eval_labeler_weights` refreshed with the labeller stats and re-keyed on
+  UserErased; `eval_dash.judge_human_agreement` recreated on the API's weighted consensus (human-approved 2026-12-15)
+  (EO-27..EO-29)
 
 ## 2. E2E track (platform-e2e, feature env via agora_env.py)
 

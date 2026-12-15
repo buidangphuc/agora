@@ -175,6 +175,9 @@ func (c *Consumer) Handle(ctx context.Context, rec consume.Record) error {
 		if _, err := tx.Exec(ctx, `UPDATE eval_tasks SET labeler_id = $2 WHERE labeler_id = $1`, e.user, tomb); err != nil {
 			return err
 		}
+		if _, err := tx.Exec(ctx, `UPDATE eval_labeler_weights SET labeler_id = $2 WHERE labeler_id = $1`, e.user, tomb); err != nil {
+			return err
+		}
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return err

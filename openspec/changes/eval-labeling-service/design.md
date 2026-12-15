@@ -54,3 +54,9 @@ slice implements it unchanged.
   output `{answer, cards}`, each card `{listing_id, title, price, currency, image_url}`; the snapshot reads `output.answer`
   and `output.cards` unchanged. Card facts are listing data, not personal data (data classification row split from the text
   copy). `metadata.context` is not yet exported by team-ai (open, see eval-inline-guard task 1.8).
+- 2026-12-15 (human, Copilot review on `0002_eval_schema.up.sql`): `eval_dash.judge_human_agreement` is recreated by a new
+  migration (`0011`, 0002 untouched) on the same eligible, reliability-weighted consensus per trace and criterion as
+  `GetJudgeAgreement`, bucketed by UTC trace day like the API; column names, types and the `eval_ro` grant are unchanged.
+  The weights come from `eval_labeler_weights` (labeller id, weight), rebuilt with `eval_labeler_stats` on each snapshot
+  poll, so the view lags the API's read-time weights by at most `EVAL_LANGFUSE_POLL_INTERVAL`; UserErased re-keys its rows.
+
