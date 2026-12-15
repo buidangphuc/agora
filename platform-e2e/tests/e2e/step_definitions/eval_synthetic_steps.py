@@ -12,6 +12,7 @@ from tests.e2e.step_definitions.llm_judge_steps import (  # noqa: F401
     langfuse_bootstrapped,
     langfuse_stack_up,
 )
+from tests.e2e.support import agr_support as agr
 from tests.e2e.support import apr_support as apr
 from tests.e2e.support import eval_service_principals as sp
 from tests.e2e.support import langfuse_support as lf
@@ -57,6 +58,16 @@ def team_ai_on_langfuse(world: World, syn: SynthState) -> None:
 def dataset_filled(name: str) -> None:
     _ensure_generated()
     assert sp.dataset_items(name), f"dataset {name} is empty after the generator ran"
+
+
+@given(parsers.parse('a published listing grounds the generator questions of dataset "{name}"'))
+def grounding_listing(world: World, name: str) -> None:
+    m = re.fullmatch(r"assistant-(\w+)-(\w+)", name)
+    assert m, name
+    label = f"l1syn-{m.group(1)}-{m.group(2)}"
+    title = f"{agr.word(world)} {m.group(1)} {m.group(2)} áo khoác"
+    agr.publish(world, label, title, price=250_000, stock=9)
+    agr.wait_searchable(world, label)
 
 
 @given(

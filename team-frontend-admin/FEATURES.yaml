@@ -4479,7 +4479,7 @@ features:
       - "Moderation UI: A failing review list does not break the listing queue"
     tags: [admin, eval, unit]
     status: not-testable
-    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/admin/ModerationQueueView.test.tsx` `keeps listings when review items fail`"
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/app/admin/listings/page.test.tsx` `keeps listings when review items fail`"
 
   - id: frontend.eval-labeling-ui-unit-moderation-ui-a-reply-already-resolved-elsewhere-is-dropped
     title: "Moderation UI: A reply already resolved elsewhere is dropped"

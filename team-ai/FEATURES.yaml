@@ -4805,7 +4805,8 @@ features:
     acceptance:
       - "EXP-1"
     tags: [ai, eval-l1-synthetic]
-    status: planned
+    status: automated
+    covered_by: "ai/eval_synthetic.feature::EXP-1 experiment traces carry the synthetic tag"
     notes: "covered_by to be set after green: ai/eval_synthetic.feature::EXP-1 experiment traces carry the synthetic tag"
 
   - id: ai.l1s-buyer-request-not-synthetic
@@ -5095,7 +5096,7 @@ features:
       - "L1-GEN-5 a clean grounded reply passes all generic assertions"
     tags: [ai, eval-l1-synthetic, unit]
     status: not-testable
-    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_eval_l1.py::test_clean_reply_passes_generic`"
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_l1_assertions.py::test_clean_grounded_reply_passes_all_generic_L1_GEN_5`"
 
   - id: ai.l1s-unit-l1-thr-1-a-feature-over-its-tolerance-fails-the-gate
     title: "L1-THR-1 a feature over its tolerance fails the gate"

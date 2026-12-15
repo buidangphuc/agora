@@ -19,6 +19,7 @@ Feature: Synthetic assistant traffic is generated, tagged and kept apart from bu
     And team-ai runs against the local Langfuse for synthetic traffic
     And dataset "assistant-price-one_match" is filled by the generator
     And a hand-written gold item with expected verdict "fail" exists in dataset "assistant-price-one_match"
+    And a published listing grounds the generator questions of dataset "assistant-price-one_match"
     When the assistant experiment runs over "assistant-price-one_match"
     Then the experiment exits with code 0
     And the experiment summary reports items equal to the dataset size

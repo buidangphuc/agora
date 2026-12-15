@@ -16,6 +16,7 @@ import httpx
 
 from config.settings import get_settings
 from src.constants import gateway_endpoints as ep
+from tests.e2e.support import eval_ctx as ec
 from tests.e2e.support import eval_stack as st
 from tests.e2e.support import srm_support as s
 from tests.e2e.support.world import World
@@ -97,6 +98,14 @@ def permanent_labeler(world: World) -> dict[str, str]:
     account = {"username": username, "password": permanent, "token": final["token"]}
     bag(world)["labeler"] = account
     return account
+
+
+def seed_synthetic_snapshots(world: World, per_feature: int = 3) -> None:
+    st.reset_eval_tables()
+    world.add_cleanup(st.reset_eval_tables)
+    ctx = ec.EvalCtx(world)
+    for feature in ("price", "stock"):
+        ctx.seed(per_feature, feature=feature, label="Hỏi")
 
 
 def create_synthetic_batch(world: World, size: int = 6) -> str:

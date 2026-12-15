@@ -75,6 +75,7 @@ def given_labeler(world: World) -> None:
 
 @given("a synthetic labelling batch with tasks for that labeler")
 def given_batch(world: World) -> None:
+    ui.seed_synthetic_snapshots(world)
     ui.create_synthetic_batch(world)
     first = ui.wait_for_tasks(_bag(world)["labeler"]["token"])
     _bag(world)["first_task_id"] = first["task"]["taskId"]
