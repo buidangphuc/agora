@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
@@ -18,9 +19,13 @@ import (
 
 	evalv1 "github.com/buidangphuc/team-eval/generated/platform/eval/v1"
 	"github.com/buidangphuc/team-eval/internal/rpc"
+	"github.com/buidangphuc/team-eval/internal/store"
 )
 
-const fbKey = "feedback-test-key"
+const (
+	fbKey = "feedback-test-key"
+	fbTTL = time.Hour
+)
 
 type fakeConsent struct {
 	mu      sync.Mutex
@@ -67,7 +72,7 @@ func fbSnapshot(t *testing.T, pool *pgxpool.Pool, traceID, requestID, owner stri
 func fbEnv(t *testing.T, c *fakeConsent) (*rpc.FeedbackService, *pgxpool.Pool) {
 	t.Helper()
 	pool := newDB(t)
-	return rpc.NewFeedbackService(rpc.FeedbackDeps{Pool: pool, Consent: c, UserHMACKey: fbKey}), pool
+	return rpc.NewFeedbackService(rpc.FeedbackDeps{Pool: pool, Consent: c, UserHMACKey: fbKey, PendingTTL: fbTTL}), pool
 }
 
 func asScoped(id string, scopes ...string) context.Context {
@@ -147,34 +152,156 @@ func TestConsentUnavailableFailsClosed_ER11(t *testing.T) {
 	}
 }
 
-func TestForeignAndUnknownRequestIdIdentical_ER12(t *testing.T) {
+func pending(t *testing.T, pool *pgxpool.Pool, requestID string) int {
+	t.Helper()
+	return count(t, pool, `SELECT count(*) FROM eval_pending_feedback WHERE request_id = $1`, requestID)
+}
+
+func resolvePending(t *testing.T, pool *pgxpool.Pool, now time.Time) {
+	t.Helper()
+	if err := store.New(pool).ResolvePendingFeedback(context.Background(), now); err != nil {
+		t.Fatalf("ResolvePendingFeedback: %v", err)
+	}
+}
+
+func TestForeignRequestIdNotFound_ER12(t *testing.T) {
 	c := &fakeConsent{granted: map[string]bool{"buyer-1": true, "buyer-2": true}}
 	svc, pool := fbEnv(t, c)
 	fbSnapshot(t, pool, "t-2", "req-2", "buyer-2")
-	_, e1 := svc.RecordAssistantFeedback(asBuyer(), &evalv1.RecordAssistantFeedbackRequest{RequestId: "req-2", Helpful: true})
-	_, e2 := svc.RecordAssistantFeedback(asBuyer(), &evalv1.RecordAssistantFeedbackRequest{RequestId: "req-unknown", Helpful: true})
-	if code(e1) != codes.NotFound || code(e2) != codes.NotFound {
-		t.Fatalf("codes = %v, %v, want NotFound", code(e1), code(e2))
-	}
-	if status.Convert(e1).Message() != status.Convert(e2).Message() {
-		t.Errorf("messages differ: %q vs %q", status.Convert(e1).Message(), status.Convert(e2).Message())
+	_, err := svc.RecordAssistantFeedback(asBuyer(), &evalv1.RecordAssistantFeedbackRequest{RequestId: "req-2", Helpful: true})
+	if code(err) != codes.NotFound {
+		t.Fatalf("code = %v, want NotFound", code(err))
 	}
 	if n := thumbs(t, pool, "t-2"); n != 0 {
 		t.Errorf("labels = %d, want 0", n)
 	}
+	if n := pending(t, pool, "req-2"); n != 0 {
+		t.Errorf("pending votes = %d, want 0", n)
+	}
 }
 
-func TestUnsnapshottedNotFoundThenStored_ER34(t *testing.T) {
+func TestEarlyVoteStoredPendingThenAttached_ER34(t *testing.T) {
 	c := &fakeConsent{granted: map[string]bool{"buyer-1": true}}
 	svc, pool := fbEnv(t, c)
 	req := &evalv1.RecordAssistantFeedbackRequest{RequestId: "req-late", Helpful: true}
-	if _, err := svc.RecordAssistantFeedback(asBuyer(), req); code(err) != codes.NotFound {
-		t.Fatalf("before snapshot: code = %v, want NotFound", code(err))
-	}
-	fbSnapshot(t, pool, "t-late", "req-late", "buyer-1")
 	resp, err := svc.RecordAssistantFeedback(asBuyer(), req)
 	if err != nil || !resp.GetStored() {
-		t.Fatalf("after snapshot: resp=%v err=%v, want stored", resp, err)
+		t.Fatalf("before snapshot: resp=%v err=%v, want stored", resp, err)
+	}
+	if n := pending(t, pool, "req-late"); n != 1 {
+		t.Fatalf("pending votes = %d, want 1", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM eval_labels WHERE source = 'buyer_thumb'`); n != 0 {
+		t.Fatalf("labels before snapshot = %d, want 0", n)
+	}
+	fbSnapshot(t, pool, "t-late", "req-late", "buyer-1")
+	resolvePending(t, pool, time.Now())
+	var verdict, mode, labeler string
+	if err := pool.QueryRow(context.Background(), `SELECT verdict, mode, labeler_id FROM eval_labels WHERE source = 'buyer_thumb' AND trace_id = 't-late'`).Scan(&verdict, &mode, &labeler); err != nil {
+		t.Fatalf("read label: %v", err)
+	}
+	if verdict != "pass" || mode != "covert" || labeler != "buyer-1" {
+		t.Errorf("verdict=%q mode=%q labeler=%q, want pass covert buyer-1", verdict, mode, labeler)
+	}
+	if n := pending(t, pool, "req-late"); n != 0 {
+		t.Errorf("pending votes after attach = %d, want 0", n)
+	}
+}
+
+func TestEarlyVoteChangedBeforeSnapshotKeepsLatest(t *testing.T) {
+	c := &fakeConsent{granted: map[string]bool{"buyer-1": true}}
+	svc, pool := fbEnv(t, c)
+	for _, helpful := range []bool{true, false} {
+		if _, err := svc.RecordAssistantFeedback(asBuyer(), &evalv1.RecordAssistantFeedbackRequest{RequestId: "req-x", Helpful: helpful}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := pending(t, pool, "req-x"); n != 1 {
+		t.Fatalf("pending votes = %d, want 1", n)
+	}
+	fbSnapshot(t, pool, "t-x", "req-x", "buyer-1")
+	resolvePending(t, pool, time.Now())
+	var verdict string
+	if err := pool.QueryRow(context.Background(), `SELECT verdict FROM eval_labels WHERE source = 'buyer_thumb' AND trace_id = 't-x'`).Scan(&verdict); err != nil {
+		t.Fatal(err)
+	}
+	if verdict != "fail" {
+		t.Errorf("verdict = %q, want fail", verdict)
+	}
+}
+
+func TestEarlyVoteWithoutConsentNotKept(t *testing.T) {
+	c := &fakeConsent{granted: map[string]bool{}}
+	svc, pool := fbEnv(t, c)
+	resp, err := svc.RecordAssistantFeedback(asBuyer(), &evalv1.RecordAssistantFeedbackRequest{RequestId: "req-nc", Helpful: true})
+	if err != nil || resp.GetStored() {
+		t.Fatalf("resp=%v err=%v, want OK with stored false", resp, err)
+	}
+	if n := pending(t, pool, "req-nc"); n != 0 {
+		t.Errorf("pending votes = %d, want 0", n)
+	}
+	if c.callCount() != 1 {
+		t.Errorf("consent calls = %d, want 1", c.callCount())
+	}
+}
+
+func TestEarlyVoteConsentUnavailableFailsClosed(t *testing.T) {
+	c := &fakeConsent{err: errors.New("identity down")}
+	svc, pool := fbEnv(t, c)
+	_, err := svc.RecordAssistantFeedback(asBuyer(), &evalv1.RecordAssistantFeedbackRequest{RequestId: "req-u", Helpful: true})
+	if code(err) != codes.Unavailable {
+		t.Fatalf("code = %v, want Unavailable", code(err))
+	}
+	if n := pending(t, pool, "req-u"); n != 0 {
+		t.Errorf("pending votes = %d, want 0", n)
+	}
+}
+
+func TestEarlyVoteWithMismatchedOwnerDropped(t *testing.T) {
+	c := &fakeConsent{granted: map[string]bool{"buyer-1": true}}
+	svc, pool := fbEnv(t, c)
+	resp, err := svc.RecordAssistantFeedback(asBuyer(), &evalv1.RecordAssistantFeedbackRequest{RequestId: "req-other", Helpful: false})
+	if err != nil || !resp.GetStored() {
+		t.Fatalf("resp=%v err=%v, want stored", resp, err)
+	}
+	fbSnapshot(t, pool, "t-other", "req-other", "buyer-2")
+	resolvePending(t, pool, time.Now())
+	if n := thumbs(t, pool, "t-other"); n != 0 {
+		t.Errorf("labels = %d, want 0 (owner mismatch)", n)
+	}
+	if n := pending(t, pool, "req-other"); n != 0 {
+		t.Errorf("pending votes = %d, want 0 (dropped)", n)
+	}
+}
+
+func TestExpiredPendingVoteSwept(t *testing.T) {
+	c := &fakeConsent{granted: map[string]bool{"buyer-1": true}}
+	svc, pool := fbEnv(t, c)
+	if _, err := svc.RecordAssistantFeedback(asBuyer(), &evalv1.RecordAssistantFeedbackRequest{RequestId: "req-old", Helpful: true}); err != nil {
+		t.Fatal(err)
+	}
+	resolvePending(t, pool, time.Now().Add(fbTTL+time.Minute))
+	if n := pending(t, pool, "req-old"); n != 0 {
+		t.Fatalf("pending votes after expiry = %d, want 0", n)
+	}
+	fbSnapshot(t, pool, "t-old", "req-old", "buyer-1")
+	resolvePending(t, pool, time.Now().Add(fbTTL+time.Minute))
+	if n := thumbs(t, pool, "t-old"); n != 0 {
+		t.Errorf("labels = %d, want 0 (expired vote)", n)
+	}
+}
+
+func TestPendingVoteAttachedWhenSnapshotAlreadyStored(t *testing.T) {
+	c := &fakeConsent{granted: map[string]bool{"buyer-1": true}}
+	svc, pool := fbEnv(t, c)
+	if _, err := svc.RecordAssistantFeedback(asBuyer(), &evalv1.RecordAssistantFeedbackRequest{RequestId: "req-race", Helpful: true}); err != nil {
+		t.Fatal(err)
+	}
+	fbSnapshot(t, pool, "t-race", "req-race", "buyer-1")
+	resolvePending(t, pool, time.Now())
+	resolvePending(t, pool, time.Now())
+	if n := thumbs(t, pool, "t-race"); n != 1 {
+		t.Errorf("labels = %d, want 1", n)
 	}
 }
 

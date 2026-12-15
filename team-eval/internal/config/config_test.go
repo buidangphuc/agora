@@ -25,13 +25,14 @@ var evalDefaults = map[string]string{
 	"EVAL_ANALYTICS_PULL_INTERVAL":   "5m0s",
 	"EVAL_REVIEW_SAMPLE_RATE":        "0.05",
 	"EVAL_RO_PASSWORD":               "eval_ro_local",
+	"EVAL_PENDING_FEEDBACK_TTL":      "24h0m0s",
 }
 
 var evalKeys = []string{
 	"EVAL_REAL_LABEL_RETENTION_DAYS", "EVAL_MIN_GOLD_ACCURACY", "EVAL_MIN_SELF_CONSISTENCY", "EVAL_MIN_KAPPA",
 	"EVAL_MIN_CONTROL_SAMPLES", "EVAL_LANGFUSE_POLL_INTERVAL", "EVAL_CONSENT_SWEEP_INTERVAL",
 	"EVAL_ANALYTICS_PULL_INTERVAL", "EVAL_REVIEW_SAMPLE_RATE", "EVAL_PSEUDONYM_KEY", "EVAL_USER_HMAC_KEY",
-	"EVAL_RO_PASSWORD", "EVAL_RETENTION_SWEEP_INTERVAL", "EVAL_ANALYTICS_EXPORT_DIR",
+	"EVAL_RO_PASSWORD", "EVAL_RETENTION_SWEEP_INTERVAL", "EVAL_ANALYTICS_EXPORT_DIR", "EVAL_PENDING_FEEDBACK_TTL",
 	"LANGFUSE_BASE_URL", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "UPSTREAM_IDENTITY_ADDR",
 	"KAFKA_BROKERS", "KAFKA_IDENTITY_TOPIC",
 }
@@ -133,6 +134,7 @@ func TestLoadReadsEvalOverrides(t *testing.T) {
 	t.Setenv("EVAL_USER_HMAC_KEY", "k-user")
 	t.Setenv("EVAL_PSEUDONYM_KEY", "k-pseudo")
 	t.Setenv("UPSTREAM_IDENTITY_ADDR", "identity:50053")
+	t.Setenv("EVAL_PENDING_FEEDBACK_TTL", "2h")
 	s, err := config.Load()
 	if err != nil {
 		t.Fatalf("Load: %v", err)
@@ -144,6 +146,7 @@ func TestLoadReadsEvalOverrides(t *testing.T) {
 		"EVAL_USER_HMAC_KEY":             "k-user",
 		"EVAL_PSEUDONYM_KEY":             "k-pseudo",
 		"UPSTREAM_IDENTITY_ADDR":         "identity:50053",
+		"EVAL_PENDING_FEEDBACK_TTL":      "2h0m0s",
 	}
 	for k, w := range want {
 		if got := valueOf(t, s, k); got != w {

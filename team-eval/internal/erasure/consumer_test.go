@@ -451,3 +451,20 @@ func TestErasedLabellerWeightLosesAttribution(t *testing.T) {
 		t.Errorf("unrelated weight rows = %d, want 1", n)
 	}
 }
+
+func TestBuyerErasureDeletesPendingVotes(t *testing.T) {
+	pool := newDB(t)
+	exec(t, pool, `INSERT INTO eval_pending_feedback (request_id, principal_id, principal_hmac, verdict, expires_at)
+VALUES ('req-a', 'buyer-x', $1, 'pass', now() + interval '1 hour'), ('req-b', 'buyer-y', $2, 'fail', now() + interval '1 hour')`,
+		userHMAC("buyer-x"), userHMAC("buyer-y"))
+	c := newConsumer(pool, newFakeScores(), metrics.New())
+	if err := c.Handle(context.Background(), userErased(t, "e-p1", "buyer-x", "buyer")); err != nil {
+		t.Fatalf("Handle: %v", err)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM eval_pending_feedback WHERE principal_id = 'buyer-x'`); n != 0 {
+		t.Errorf("pending votes of the erased buyer = %d, want 0", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM eval_pending_feedback WHERE principal_id = 'buyer-y'`); n != 1 {
+		t.Errorf("pending votes of another buyer = %d, want 1", n)
+	}
+}

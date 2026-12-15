@@ -28,19 +28,16 @@ Feature: Buyer thumbs are stored only with consent
     And a buyer "buyer-2" with analytics consent and 1 snapshotted reply
     When "buyer-1" sends helpful=true for reply 1 of "buyer-2"
     Then the call fails with NOT_FOUND
-    When "buyer-1" sends helpful=true for an unknown request id
-    Then the call fails with NOT_FOUND
-    And both NOT_FOUND messages are identical
     And no label exists for reply 1
 
-  Scenario: ER-34 A reply not yet snapshotted is not found (Unsnapshotted reply is not found yet)
+  Scenario: ER-34 An early vote is stored and attached when the reply is snapshotted (Early vote is attached after the snapshot)
     Given a buyer "buyer-1" with analytics consent and an unsnapshotted reply
     When "buyer-1" sends helpful=true for reply 1
-    Then the call fails with NOT_FOUND
-    When the reply of "buyer-1" has been snapshotted
-    And "buyer-1" sends helpful=true for reply 1
     Then the call succeeds
     And the response says stored true
+    And no label exists for reply 1
+    When the reply of "buyer-1" has been snapshotted
+    Then within 120 seconds exactly one PASS label with source buyer_thumb exists for reply 1
 
   Scenario: ER-13 A repeat thumb replaces the earlier one (Repeat thumb replaces the earlier one)
     Given a buyer "buyer-1" with analytics consent and 1 snapshotted reply

@@ -354,6 +354,20 @@ def then_thumb_label(ev, v):
     assert len(got) == 1 and v in got[0][0], got
 
 
+@then(
+    parsers.re(
+        r"within (?P<s>\d+) seconds exactly one (?P<v>FAIL|PASS) label with source buyer_thumb exists for reply 1"
+    )
+)
+def then_thumb_label_within(ev, s, v):
+    def rows():
+        return st.rows(
+            "SELECT upper(verdict::text), source FROM eval_labels WHERE source = 'buyer_thumb'"
+        )
+
+    assert st.wait_until(lambda: len(rows()) == 1 and v in rows()[0][0], float(s), 3), rows()
+
+
 @then("no label exists for reply 1")
 def then_no_thumb(ev):
     assert st.count("eval_labels") == 0

@@ -245,3 +245,23 @@ func TestWithdrawnConsentDeletesFeedbackAndBehaviour_ER27(t *testing.T) {
 		t.Errorf("consenting buyer behaviour rows = %d, want 1", n)
 	}
 }
+
+func TestWithdrawnConsentDeletesPendingVotes(t *testing.T) {
+	pool := newDB(t)
+	c := &fakeConsent{granted: map[string]bool{"buyer-keep": true}}
+	for _, u := range []string{"buyer-gone", "buyer-keep"} {
+		if _, err := pool.Exec(context.Background(), `INSERT INTO eval_pending_feedback (request_id, principal_id, principal_hmac, verdict, expires_at)
+VALUES ($1, $2, $3, 'pass', now() + interval '1 hour')`, "req-"+u, u, userHMAC(u)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := sweeper(pool, c).SweepOnce(context.Background()); err != nil {
+		t.Fatalf("SweepOnce: %v", err)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM eval_pending_feedback WHERE principal_id = 'buyer-gone'`); n != 0 {
+		t.Errorf("withdrawn buyer pending votes = %d, want 0", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM eval_pending_feedback WHERE principal_id = 'buyer-keep'`); n != 1 {
+		t.Errorf("consenting buyer pending votes = %d, want 1", n)
+	}
+}
