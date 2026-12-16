@@ -66,6 +66,57 @@ describe("import detection", () => {
   });
 });
 
+describe("comments around imports", () => {
+  const domain = "team-frontend/src/features/order/domain/total.ts";
+
+  it("still flags an import whose clause holds a block or line comment", () => {
+    const text = [
+      'import { /* session helper */ getToken } from "../../../lib/session";',
+      "import {",
+      "  // loader",
+      "  guarded,",
+      '} from "@/lib/guard";',
+    ].join("\n");
+    expect(scanImports(domain, text).map((h) => [h.line, h.spec])).toEqual([
+      [1, "../../../lib/session"],
+      [5, "@/lib/guard"],
+    ]);
+  });
+
+  it("flags an annotated api-client import in a client component", () => {
+    const text = [
+      '"use client";',
+      'import { /* typed */ createGatewayClients } from "@fe-platform/api-client";',
+    ].join("\n");
+    expect(
+      scanImports("templates/app/app/x.tsx", text).map((h) => h.rule),
+    ).toEqual(["client-imports-server-only"]);
+  });
+
+  it("does not let a stray apostrophe in JSX text hide a later import", () => {
+    const text = [
+      "const a = <p>Don't</p>;",
+      'const load = () => import("../lib/guard");',
+    ].join("\n");
+    expect(scanImports(domain, text).map((h) => h.spec)).toEqual([
+      "../lib/guard",
+    ]);
+  });
+
+  it("ignores imports that only appear inside comments and keeps URLs in strings", () => {
+    const text = [
+      '// import { x } from "@/lib/guard";',
+      "/*",
+      ' import y from "react";',
+      "*/",
+      'const url = "https://example.com/a"; import { z } from "../lib/z";',
+    ].join("\n");
+    expect(scanImports(domain, text).map((h) => [h.line, h.spec])).toEqual([
+      [5, "../lib/z"],
+    ]);
+  });
+});
+
 describe("scanState", () => {
   it("flags boolean in-flight flags by name", () => {
     const text = [
