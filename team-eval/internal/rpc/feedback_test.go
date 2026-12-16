@@ -398,3 +398,26 @@ func TestRequestIDLengthBounded_ER15(t *testing.T) {
 		t.Fatalf("128 chars: resp=%v err=%v, want stored", resp, err)
 	}
 }
+
+func TestDirectVoteSupersedesOlderPendingVote(t *testing.T) {
+	c := &fakeConsent{granted: map[string]bool{"buyer-1": true}}
+	svc, pool := fbEnv(t, c)
+	if _, err := svc.RecordAssistantFeedback(asBuyer(), &evalv1.RecordAssistantFeedbackRequest{RequestId: "req-flip", Helpful: true}); err != nil {
+		t.Fatal(err)
+	}
+	fbSnapshot(t, pool, "t-flip", "req-flip", "buyer-1")
+	if _, err := svc.RecordAssistantFeedback(asBuyer(), &evalv1.RecordAssistantFeedbackRequest{RequestId: "req-flip", Helpful: false}); err != nil {
+		t.Fatal(err)
+	}
+	if n := pending(t, pool, "req-flip"); n != 0 {
+		t.Errorf("pending votes after direct vote = %d, want 0", n)
+	}
+	resolvePending(t, pool, time.Now())
+	var verdict string
+	if err := pool.QueryRow(context.Background(), `SELECT verdict FROM eval_labels WHERE source = 'buyer_thumb' AND trace_id = 't-flip'`).Scan(&verdict); err != nil {
+		t.Fatal(err)
+	}
+	if verdict != "fail" {
+		t.Errorf("verdict = %q, want fail (newer direct vote)", verdict)
+	}
+}

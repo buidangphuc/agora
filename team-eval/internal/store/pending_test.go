@@ -121,3 +121,42 @@ func TestResolveStillDropsMismatchedAndExpired(t *testing.T) {
 		t.Errorf("labels = %d, want 0 (owner mismatch and expired)", n)
 	}
 }
+
+func TestResolveNeverOverwritesNewerVote(t *testing.T) {
+	p := poolDB(t)
+	ctx := context.Background()
+	st := store.New(p)
+	if err := st.AddPendingFeedback(ctx, "req-new", "buyer-1", "hmac-1", "pass", time.Now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, p, `INSERT INTO eval_trace_snapshots (trace_id, request_id, user_hmac, tags, feature, trace_ts) VALUES ('t-new', 'req-new', 'hmac-1', '{assistant}', 'price', now())`)
+	mustExec(t, p, `INSERT INTO eval_labels (labeler_id, trace_id, criterion, verdict, mode, source, created_at)
+		VALUES ('buyer-1', 't-new', 'helpful', 'fail', 'covert', 'buyer_thumb', now() + interval '1 minute')`)
+	if err := st.ResolvePendingFeedback(ctx, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if v := thumbVerdict(t, p, "t-new", "buyer-1"); v != "fail" {
+		t.Fatalf("verdict = %q, want fail (older pending vote must not win)", v)
+	}
+}
+
+func TestResolvedLabelCarriesVoteTime(t *testing.T) {
+	p := poolDB(t)
+	ctx := context.Background()
+	st := store.New(p)
+	if err := st.AddPendingFeedback(ctx, "req-ts", "buyer-1", "hmac-1", "pass", time.Now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, p, `UPDATE eval_pending_feedback SET created_at = now() - interval '10 minutes' WHERE request_id = 'req-ts'`)
+	mustExec(t, p, `INSERT INTO eval_trace_snapshots (trace_id, request_id, user_hmac, tags, feature, trace_ts) VALUES ('t-ts', 'req-ts', 'hmac-1', '{assistant}', 'price', now())`)
+	if err := st.ResolvePendingFeedback(ctx, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	var age time.Duration
+	if err := p.QueryRow(ctx, `SELECT EXTRACT(EPOCH FROM now() - created_at)::bigint * 1000000000 FROM eval_labels WHERE trace_id = 't-ts'`).Scan(&age); err != nil {
+		t.Fatal(err)
+	}
+	if age < 9*time.Minute {
+		t.Errorf("label age = %v, want the pending vote's submit time (~10m)", age)
+	}
+}
