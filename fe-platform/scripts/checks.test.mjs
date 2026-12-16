@@ -213,6 +213,37 @@ describe("scanImports layer rules", () => {
     expect(scanImports("templates/app/domain/orders.ts", text)).toEqual([]);
   });
 
+  it("flags a forbidden directory import without a trailing slash", () => {
+    const text = [
+      'import { getToken } from "../lib";',
+      'import { Page } from "../components";',
+      'import { x } from "../app";',
+    ].join("\n");
+    expect(
+      scanImports("templates/app/domain/orders.ts", text).map((h) => h.spec),
+    ).toEqual(["../lib", "../components", "../app"]);
+  });
+
+  it("classifies type-only imports per declaration, not per line", () => {
+    const sameLine =
+      'import type { A } from "../lib/a"; import { load } from "../lib/guard";';
+    expect(
+      scanImports("templates/app/domain/orders.ts", sameLine).map(
+        (h) => h.spec,
+      ),
+    ).toEqual(["../lib/guard"]);
+    const inline = [
+      'import { type ReactNode } from "react";',
+      'import { type A, type B } from "../lib/types";',
+      'export type { C } from "../lib/c";',
+    ].join("\n");
+    expect(scanImports("templates/app/domain/orders.ts", inline)).toEqual([]);
+    const mixed = 'import { type ReactNode, useMemo } from "react";';
+    expect(
+      scanImports("templates/app/domain/orders.ts", mixed).map((h) => h.spec),
+    ).toEqual(["react"]);
+  });
+
   it("exempts test files from the layer rules", () => {
     const text = 'import { render } from "@testing-library/react";';
     expect(

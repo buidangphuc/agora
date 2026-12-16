@@ -54,6 +54,73 @@ describe("useStepperEngine", () => {
     ).toThrow("steps must not be empty");
   });
 
+  it("rejects an initial step that is not declared", () => {
+    expect(() =>
+      renderHook(() =>
+        useStepperEngine<Id, Values>({
+          steps: [{ id: "details" }, { id: "delivery" }],
+          initial: "payment",
+          getValues: () => ({ phone: "" }),
+        }),
+      ),
+    ).toThrow("initial is not a declared step");
+  });
+
+  it("drops the validated flags of a step and its successors when revalidation fails", async () => {
+    let valid = true;
+    const { result } = setup([
+      {
+        id: "details",
+        validate: (): StepOutcome =>
+          valid
+            ? { ok: true }
+            : { ok: false, kind: "field", fieldErrors: { phone: "required" } },
+      },
+      { id: "delivery" },
+      { id: "payment" },
+    ]);
+    await act(async () => {
+      await result.current.next();
+      await result.current.next();
+    });
+    act(() => {
+      result.current.goTo("details");
+    });
+    valid = false;
+    await act(async () => {
+      expect(await result.current.next()).toBe(false);
+    });
+    expect(result.current.validated.size).toBe(0);
+    expect(result.current.fieldErrors).toEqual({ phone: "required" });
+    act(() => {
+      expect(result.current.goTo("payment")).toBe(false);
+    });
+  });
+
+  it("ignores invalidateFrom for an unknown step without cancelling pending work", async () => {
+    const gate = deferred<StepOutcome>();
+    const { result } = setup([
+      { id: "details", validate: () => gate.promise },
+      { id: "delivery" },
+    ]);
+    let pending!: Promise<boolean>;
+    act(() => {
+      pending = result.current.next();
+    });
+    act(() => {
+      result.current.invalidateFrom("payment");
+    });
+    await act(async () => {
+      gate.resolve({ ok: true });
+      expect(await pending).toBe(true);
+    });
+    expect(result.current).toMatchObject({
+      current: "delivery",
+      status: "idle",
+      isBusy: false,
+    });
+  });
+
   it("validates each step with its own validator when next is awaited twice before a render", async () => {
     const first = vi.fn((): StepOutcome => ({ ok: true }));
     const second = vi.fn(

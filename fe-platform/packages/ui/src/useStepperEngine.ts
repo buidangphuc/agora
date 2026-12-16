@@ -57,6 +57,9 @@ export function useStepperEngine<Id extends string, Values>(
     throw new Error("useStepperEngine: steps must not be empty");
   }
   const first = options.initial ?? firstStep;
+  if (!options.steps.some((step) => step.id === first)) {
+    throw new Error("useStepperEngine: initial is not a declared step");
+  }
   const [state, setState] = useState(() => initialStepperState<Id>(first));
 
   const live = useRef(state);
@@ -115,6 +118,11 @@ export function useStepperEngine<Id extends string, Values>(
         dispatch({ type: "advance", order: order() });
         return true;
       }
+      dispatch({
+        type: "invalidate_from",
+        from: live.current.current,
+        order: order(),
+      });
       if (outcome.kind === "field") {
         dispatch({
           type: "field_errors",
@@ -171,6 +179,7 @@ export function useStepperEngine<Id extends string, Values>(
 
   const invalidateFrom = useCallback(
     (id: Id) => {
+      if (!order().includes(id)) return;
       cancel();
       dispatch({ type: "invalidate_from", from: id, order: order() });
     },
