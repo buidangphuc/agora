@@ -112,7 +112,7 @@ and `GRAFANA_EVAL_DB_PASSWORD` (compose default `${EVAL_RO_PASSWORD:-eval_ro_loc
 #### Scenario: EO-27 The agreement view ignores a weight-0 label like the API
 - **WHEN** a judge marked a trace FAIL, a weight-1 labeller labelled it PASS and a weight-0 labeller labelled it FAIL (source `batch`), and the labeller figures are refreshed
 - **THEN** `judge_human_agreement` shows for that judge fail_precision 0, fail_recall NULL and n_traces 1 at the trace's UTC day, equal to GetJudgeAgreement's precision_fail and compared
-- **VERIFIED BY**: `team-eval/internal/store/agreement_view_test.go` `TestAgreementViewUsesWeightedConsensus`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/judge_agreement.feature` `Agreement view ignores a weight-0 label`; `team-eval/internal/store/agreement_view_test.go` `TestAgreementViewUsesWeightedConsensus`
 
 #### Scenario: EO-28 The agreement view tallies one consensus per trace
 - **WHEN** three traces each carry three weight-1 labels whose majority differs from some single labels

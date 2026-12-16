@@ -96,4 +96,4 @@ reply and MAY change it. A response with `stored` false and status OK SHALL be t
 #### Scenario: An early vote is kept
 - **WHEN** a consenting signed-in buyer clicks thumbs up under a real assistant reply right after it renders, before team-eval has snapshotted the reply's trace
 - **THEN** the gateway answers status 200 with `stored` true, the thumbs up button stays pressed (no rollback), and after the next snapshot poll a `buyer_thumb` PASS label exists for that reply's trace
-- **VERIFIED BY**: `team-eval/internal/rpc/feedback_test.go` `TestEarlyVoteStoredPendingThenAttached_ER34`; e2e pending (`frontend/buyer_ai_surfaces.feature`, needs a live run)
+- **VERIFIED BY**: `team-eval/internal/rpc/feedback_test.go` `TestEarlyVoteStoredPendingThenAttached_ER34`; `platform-e2e/tests/e2e/features/frontend/buyer_ai_surfaces.feature` `An early vote is kept`

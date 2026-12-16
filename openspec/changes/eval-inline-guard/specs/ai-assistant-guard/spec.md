@@ -258,7 +258,7 @@ price and currency of each card.
 - **WHEN** a buyer asks a question grounded by two listings and the reply is exported
 - **THEN** the Langfuse trace for the returned `request_id` SHALL have output `answer` equal to the reply and output
   `cards` listing both listings with exactly `listing_id`, `title`, `price`, `currency` and `image_url`
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py::test_direct_export_carries_answer_and_card_facts_in_output`; e2e pending (needs a live Langfuse run)
+- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py::test_direct_export_carries_answer_and_card_facts_in_output`; `platform-e2e/tests/e2e/features/ai/assistant_guard.feature` `The trace output carries the card facts`
 
 #### Scenario: The deferred flag export carries the card facts
 - **WHEN** a `flag` feature reply is exported after its background check

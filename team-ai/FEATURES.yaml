@@ -4766,8 +4766,8 @@ features:
     acceptance:
       - "ai-assistant-guard::The trace output carries the card facts"
     tags: [ai, eval-inline-guard]
-    status: planned
-    notes: "Unit-verified by team-ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py test_direct_export_carries_answer_and_card_facts_in_output; e2e pending: a buyer ShoppingAssistant call through the gateway, then the Langfuse trace for the returned request_id has output answer and cards (needs a live Langfuse run)."
+    status: automated
+    covered_by: "ai/assistant_guard.feature::The trace output carries the card facts"
 
   - id: ai.igd-the-deferred-flag-export-carries-the-card-facts
     title: "The deferred flag export carries the card facts"

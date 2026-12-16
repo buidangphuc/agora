@@ -10,13 +10,13 @@ interfaces: plans/llm-eval-platform/interfaces.md (shared names pinned across sl
 |---|---|---|---|---|---|---|---|---|---|
 | eval-contract | platform-core | [] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 5f609fc008f1 | [x] |
 | eval-labeler-role | team-identity | [eval-contract] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | ea9e1f50fa0d | [x] |
-| eval-labeling-service | team-eval (new) | [eval-contract] | 3 + clarify + doc clarify 2026-12-11 (eval_judge_scores row, ES-03 test name; human-approved) | pass | pass (8 PERM warn, internal workers) | pass | ENGINE_DOWN (LLM fallback) | cc932b98123c | [x] |
+| eval-labeling-service | team-eval (new) | [eval-contract] | 3 + clarify + doc clarify 2026-12-11 (eval_judge_scores row, ES-03 test name; human-approved) | pass | pass (8 PERM warn, internal workers) | pass | ENGINE_DOWN (LLM fallback) | de88dd501d64 | [x] |
 | eval-gateway-routes | team-gateway | [eval-contract, eval-labeling-service, eval-labeler-role] | 2 + clarify (2026-12-10, CreateLabeler route, re-approved by human) | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 0e73cc8bff74 | [x] |
 | eval-binary-judges | platform-langfuse | [] | 2 | pass (archive INFO, see below) | pass (9 singular warn) | pass | ENGINE_DOWN (LLM fallback) | 2070c9226695 | [x] |
-| eval-inline-guard | team-ai | [eval-binary-judges] | 2 | pass | pass (3 PERM warn, no authz surface) | pass | ENGINE_DOWN (LLM fallback) | 715b5f3a5ddf | [x] |
+| eval-inline-guard | team-ai | [eval-binary-judges] | 2 | pass | pass (3 PERM warn, no authz surface) | pass | ENGINE_DOWN (LLM fallback) | 913d3fcbf8a6 | [x] |
 | eval-l1-synthetic | team-ai | [eval-inline-guard, eval-labeling-service] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | ba71c160cd10 | [x] |
 | eval-admin-labeling-ui | team-frontend-admin | [eval-gateway-routes, eval-labeler-role] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 129ed776ee8a | [x] |
-| eval-buyer-feedback | team-frontend | [eval-gateway-routes] | 2 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | cf0b106bcd47 | [x] |
+| eval-buyer-feedback | team-frontend | [eval-gateway-routes] | 2 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | af85286438b5 | [x] |
 | eval-dashboards | platform-core | [eval-labeling-service, eval-inline-guard] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 41fa36f70270 | [x] |
 
 decide.py could not run (kev engine down / no units); the spec-quality-reviewer ISO 29148 / EARS checklist is the verdict.
@@ -68,3 +68,6 @@ pass (round 1 ownership duplicate between eval-contract and eval-labeler-role fi
 - 2026-12-16 eval-inline-guard digest 4f71970e1503 -> 715b5f3a5ddf: trace output carries redacted card facts (listing data only); metadata.context and stock left open for the human (human decision 2026-12-15)
 - 2026-12-16 eval-labeling-service digest 9c8facdfa068 -> cc932b98123c: agreement view uses the API's weighted consensus (EO-27..EO-29); early buyer vote kept pending until the snapshot arrives, ER-12/ER-34/ER-38 rewritten, ER-39..ER-42 added (human decision 2026-12-15)
 - 2026-12-16 eval-buyer-feedback digest bc9bf5a81c81 -> cf0b106bcd47: an early vote is kept (human decision 2026-12-15)
+- 2026-12-16 eval-inline-guard digest 715b5f3a5ddf -> 913d3fcbf8a6: metadata.context dropped and stock left out of the cards (human decision 2026-12-16); card-facts scenario VERIFIED BY the assistant_guard e2e
+- 2026-12-16 eval-labeling-service digest cc932b98123c -> de88dd501d64: metadata.context dropped, EL-11 (a trace without metadata.context is batched from its cards) added (human decision 2026-12-16); EO-27 VERIFIED BY the judge_agreement e2e
+- 2026-12-16 eval-buyer-feedback digest cf0b106bcd47 -> af85286438b5: early-vote scenario VERIFIED BY the buyer_ai_surfaces e2e (live run 2026-12-16)

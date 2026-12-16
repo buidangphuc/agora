@@ -10,7 +10,7 @@ from tests.e2e.support import eval_stack as st
 
 from .eval_common_steps import *  # noqa: F403
 from .eval_common_steps import verdict_name
-from .eval_controls_steps import when_gold  # noqa: F401
+from .eval_controls_steps import *  # noqa: F403
 from .eval_labeling_steps import *  # noqa: F403
 
 

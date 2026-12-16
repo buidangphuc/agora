@@ -39,7 +39,7 @@ Feature: Judge verdicts are compared with the weighted human consensus
     And traces judged by "relevance" with human verdicts are snapshotted:
       | judge | human | count |
       | fail  | pass  | 1     |
-    And "admin-root" creates batch "b1" with size=10 audience=SYNTHETIC gold=0.5
+    And "admin-root" creates batch "b1" with size=10 audience=SYNTHETIC features=price gold=0.5
     When "labeler-1" answers every gold task correctly except 0 in the queue
     And "labeler-2" answers every gold task wrongly and labels every other task FAIL
     Then within 90 seconds the agreement view shows judge "relevance" with fail_precision 0, fail_recall NULL and n_traces 1 on the seeded day

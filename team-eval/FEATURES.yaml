@@ -1493,8 +1493,8 @@ features:
   tags:
   - eval
   - eval-covert
-  status: planned
-  notes: 'Unit-verified by `team-eval/internal/rpc/feedback_test.go` `TestEarlyVoteStoredPendingThenAttached_ER34`; e2e scenario rewritten in eval/buyer_feedback.feature (Early vote is attached after the snapshot), pending a live run.'
+  status: automated
+  covered_by: "eval/buyer_feedback.feature::ER-34 An early vote is stored and attached when the reply is snapshotted (Early vote is attached after the snapshot)"
 - id: eval.er-35-ownership-is-checked-before-consent
   title: ER-35 Ownership is checked before consent
   persona: buyer
@@ -2790,8 +2790,8 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: planned
-  notes: 'Unit-verified by `team-eval/internal/store/agreement_view_test.go` `TestAgreementViewUsesWeightedConsensus`; e2e pending (eval_ops through eval_ro after a weight-0 labeller from gold misses).'
+  status: automated
+  covered_by: "eval/judge_agreement.feature::EO-27 The agreement view ignores a weight-0 label like the API (Agreement view ignores a weight-0 label)"
 - id: eval.eo-28-the-agreement-view-tallies-one-consensus-per-trace
   title: EO-28 The agreement view tallies one consensus per trace
   persona: admin
