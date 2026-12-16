@@ -32,7 +32,7 @@ The platform checked imports between packages and apps but not inside an app. `t
 
 ## Verification
 
-- `npm run boundaries`, with rule tests in `scripts/checks.test.mjs`.
+- `npm run boundaries`, with rule tests in `scripts/checks.test.mjs`. The checker reads imports with the TypeScript parser, not regular expressions.
 - `packages/ui/src/stepperReducer.test.ts` and `useStepperEngine.test.tsx`.
 
 ## Consequences
