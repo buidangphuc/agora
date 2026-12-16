@@ -87,6 +87,7 @@ Fine-tuning from edited answers (stored only).
 | Critique, edited answer, verdict on a real trace | may hold personal text | labelling output | admin task | with the trace |
 | `eval_judge_scores` (judge verdict and critique per trace; critique is free text derived from real buyer traces when the trace is real) | may hold personal text | judge-human agreement | legitimate interest, same as trace snapshots | expires with the trace (`EVAL_REAL_LABEL_RETENTION_DAYS`, local default 90); deleted on UserErased and retention purge together with the trace |
 | Buyer thumbs (request_id, helpful, HMAC user id, identity user id) | personal | quality signal; identity user id only to re-verify consent | analytics consent, checked per write and by the daily sweep, deleted on withdrawal | `EVAL_REAL_LABEL_RETENTION_DAYS`; erased on UserErased |
+| Pending buyer votes (request_id, identity user id, HMAC user id, verdict, expiry) | personal | hold a vote cast before its snapshot; identity user id for the label and consent re-verification, HMAC for the ownership check on attach | analytics consent, checked at the vote and by the daily sweep | `EVAL_PENDING_FEEDBACK_TTL` (default 24 h), then swept; deleted on attach, owner mismatch, withdrawal and UserErased |
 | Behaviour labels (impressionId joined, identity user id) | personal | weak labels; identity user id only to re-verify consent | analytics consent, consented events only, deleted on withdrawal | same |
 | A/B aggregates | aggregate, no ids | metrics | n/a | kept |
 | L1 run summaries | none | history | n/a | kept |

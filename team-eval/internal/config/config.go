@@ -41,6 +41,7 @@ type Eval struct {
 	PseudonymKey           string        `env:"EVAL_PSEUDONYM_KEY"`
 	UserHMACKey            string        `env:"EVAL_USER_HMAC_KEY"`
 	ROPassword             string        `env:"EVAL_RO_PASSWORD" default:"eval_ro_local"`
+	PendingFeedbackTTL     time.Duration `env:"EVAL_PENDING_FEEDBACK_TTL" default:"24h"`
 }
 
 func (e Eval) ResolveFor(rt sdkconfig.Runtime) error {

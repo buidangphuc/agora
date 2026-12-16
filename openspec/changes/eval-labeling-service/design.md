@@ -59,4 +59,11 @@ slice implements it unchanged.
   `GetJudgeAgreement`, bucketed by UTC trace day like the API; column names, types and the `eval_ro` grant are unchanged.
   The weights come from `eval_labeler_weights` (labeller id, weight), rebuilt with `eval_labeler_stats` on each snapshot
   poll, so the view lags the API's read-time weights by at most `EVAL_LANGFUSE_POLL_INTERVAL`; UserErased re-keys its rows.
+- 2026-12-15 (human, Copilot review on team-frontend `actions.ts`): an early buyer vote (request_id with no snapshot yet) is
+  stored pending, keyed by (request_id, caller) with the caller's user id and HMAC, after the consent check as today, and
+  answered `stored: true` (response shape unchanged). Pending votes are resolved every `EVAL_LANGFUSE_POLL_INTERVAL` and right
+  after a vote is stored: attached as a `buyer_thumb` label when the snapshot's HMAC user id matches, dropped otherwise, deleted
+  after `EVAL_PENDING_FEEDBACK_TTL` (default 24h). A foreign snapshot still answers NOT_FOUND before consent; an unknown
+  request_id is no longer NOT_FOUND. UserErased and the consent sweep delete pending votes (the sweep covers them so a
+  withdrawn buyer's vote cannot turn into a label). Migration `0012_pending_feedback`.
 

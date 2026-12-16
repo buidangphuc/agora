@@ -110,7 +110,7 @@ func build(ctx context.Context, s config.Settings) (b *built, err error) {
 	evalv1.RegisterEvalAdminServiceServer(srv, rpc.NewAdminService(rpc.AdminDeps{
 		Pool: pool, Langfuse: lf, Metrics: m, Thresholds: th,
 	}))
-	evalv1.RegisterFeedbackServiceServer(srv, rpc.NewFeedbackService(rpc.FeedbackDeps{Pool: pool, Consent: consentClient, UserHMACKey: s.Eval.UserHMACKey}))
+	evalv1.RegisterFeedbackServiceServer(srv, rpc.NewFeedbackService(rpc.FeedbackDeps{Pool: pool, Consent: consentClient, UserHMACKey: s.Eval.UserHMACKey, PendingTTL: s.Eval.PendingFeedbackTTL}))
 
 	erasureConsumer, err := newErasureConsumer(s, pool, lf, m, logger, &stack)
 	if err != nil {
@@ -150,6 +150,9 @@ func build(ctx context.Context, s config.Settings) (b *built, err error) {
 		{s.Eval.AnalyticsPullInterval, puller.PullOnce},
 		{s.Eval.LangfusePollInterval, func(ctx context.Context) error {
 			return store.New(pool).RefreshLabelerStats(ctx, s.Eval.PseudonymKey, th)
+		}},
+		{s.Eval.LangfusePollInterval, func(ctx context.Context) error {
+			return store.New(pool).ResolvePendingFeedback(ctx, time.Now())
 		}},
 	}
 	workers := []lifecycle.Component{erasureConsumer}

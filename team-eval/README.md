@@ -19,7 +19,7 @@ Handlers live in `internal/rpc` and are registered on the gRPC server by `intern
 
 Consumes: Langfuse public API (`internal/langfuse`: trace reads, score write and delete), identity `ConsentLookupService.GetUserConsent` as `service-team-eval` with `consent.read` and purpose `CONSENT_PURPOSE_ANALYTICS` (`internal/identity`, `platform/identity/v1` vendored under `proto/`), the `UserErased` event on `KAFKA_IDENTITY_TOPIC` (default `identity.events`, consumer group `KAFKA_ERASURE_GROUP`, default `team-eval-erasure`, dead letters to `identity.events.team-eval.dlq`; `internal/erasure`) and the warehouse Parquet export in `EVAL_ANALYTICS_EXPORT_DIR` (`internal/analytics`).
 
-Workers, started by `internal/app` and stopped after the gRPC server drains: snapshot poller (`internal/snapshot`), review selector (`internal/review`) and score write-back (`internal/writeback`) every `EVAL_LANGFUSE_POLL_INTERVAL`, retention sweep (`internal/retention`) every `EVAL_RETENTION_SWEEP_INTERVAL`, consent-withdrawal sweep (`internal/consent`, deletes the user's covert labels, buyer feedback and behaviour rows) every `EVAL_CONSENT_SWEEP_INTERVAL`, behaviour-label pull (`internal/analytics`) every `EVAL_ANALYTICS_PULL_INTERVAL`, plus the `UserErased` consumer. `CreateBatch` with a gold ratio above 0 copies every gold-pool item not drawn (hand-written synthetic traces with metadata `gold_verdict`/`gold_criterion`, and consensus items) into `eval_items` as kind `gold` with `expected_verdict`.
+Workers, started by `internal/app` and stopped after the gRPC server drains: snapshot poller (`internal/snapshot`), review selector (`internal/review`) and score write-back (`internal/writeback`) and pending buyer-vote resolution (attach to the snapshot, drop on owner mismatch, delete after `EVAL_PENDING_FEEDBACK_TTL`) every `EVAL_LANGFUSE_POLL_INTERVAL`, retention sweep (`internal/retention`) every `EVAL_RETENTION_SWEEP_INTERVAL`, consent-withdrawal sweep (`internal/consent`, deletes the user's covert labels, pending votes, buyer feedback and behaviour rows) every `EVAL_CONSENT_SWEEP_INTERVAL`, behaviour-label pull (`internal/analytics`) every `EVAL_ANALYTICS_PULL_INTERVAL`, plus the `UserErased` consumer. `CreateBatch` with a gold ratio above 0 copies every gold-pool item not drawn (hand-written synthetic traces with metadata `gold_verdict`/`gold_criterion`, and consensus items) into `eval_items` as kind `gold` with `expected_verdict`.
 
 ## Data
 
@@ -42,6 +42,7 @@ Loaded by the go-sdk config (`internal/config/config.go`); every key is listed i
 | `EVAL_REAL_LABEL_RETENTION_DAYS` | `90` |
 | `EVAL_MIN_GOLD_ACCURACY`, `EVAL_MIN_SELF_CONSISTENCY`, `EVAL_MIN_KAPPA`, `EVAL_MIN_CONTROL_SAMPLES` | `0.8`, `0.8`, `0.4`, `5` |
 | `EVAL_LANGFUSE_POLL_INTERVAL`, `EVAL_CONSENT_SWEEP_INTERVAL`, `EVAL_ANALYTICS_PULL_INTERVAL`, `EVAL_RETENTION_SWEEP_INTERVAL` | `60s`, `24h`, `300s`, `1h` |
+| `EVAL_PENDING_FEEDBACK_TTL` | `24h` (a buyer vote sent before its trace is snapshotted is kept pending this long) |
 | `EVAL_REVIEW_SAMPLE_RATE` | `0.05` |
 | `EVAL_ANALYTICS_EXPORT_DIR` | `/exports/analytics` |
 | `EVAL_PSEUDONYM_KEY`, `EVAL_USER_HMAC_KEY` | none; required when `ENV` is staging or prod |

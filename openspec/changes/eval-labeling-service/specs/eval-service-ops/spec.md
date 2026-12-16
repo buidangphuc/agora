@@ -158,7 +158,7 @@ The sweeper is an internal worker: it has no RPC.
 ### Requirement: UserErased deletes the user's eval data
 
 On `identity.events/UserErased` the service SHALL delete the labels, buyer thumbs, behaviour labels, review items, text copies and trace snapshot rows
-tied to traces whose HMAC user id equals the erased user's, and, if the user was a labeller, SHALL replace the
+tied to traces whose HMAC user id equals the erased user's, and the user's pending votes, and, if the user was a labeller, SHALL replace the
 labeller id on their labels with a tombstone while keeping the labels on synthetic traces. The consumer SHALL be idempotent on event id. The consumer is internal: it has no RPC.
 
 #### Scenario: EO-12 A buyer's data is deleted

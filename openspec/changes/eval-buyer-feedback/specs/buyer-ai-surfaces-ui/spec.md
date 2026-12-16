@@ -92,3 +92,8 @@ reply and MAY change it. A response with `stored` false and status OK SHALL be t
 - **WHEN** a consenting signed-in buyer clicks thumbs up under a real assistant reply on the local stack
 - **THEN** the gateway answers the call with status 200 and `RecordAssistantFeedbackResponse.stored` is true and a label with the reply's `request_id` exists
 - **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/buyer_ai_surfaces.feature` `The vote reaches team-eval and is stored as a covert label`
+
+#### Scenario: An early vote is kept
+- **WHEN** a consenting signed-in buyer clicks thumbs up under a real assistant reply right after it renders, before team-eval has snapshotted the reply's trace
+- **THEN** the gateway answers status 200 with `stored` true, the thumbs up button stays pressed (no rollback), and after the next snapshot poll a `buyer_thumb` PASS label exists for that reply's trace
+- **VERIFIED BY**: `team-eval/internal/rpc/feedback_test.go` `TestEarlyVoteStoredPendingThenAttached_ER34`; e2e pending (`frontend/buyer_ai_surfaces.feature`, needs a live run)

@@ -14751,6 +14751,20 @@ features:
     covered_by: "frontend/buyer_ai_surfaces.feature::The vote reaches team-eval and is stored as a covert label"
     notes: "eval-buyer-feedback spec_sync: e2e scenario frontend/buyer_ai_surfaces.feature::The vote reaches team-eval and is stored as a covert label"
 
+  - id: eval-buyer-feedback.an-early-vote-is-kept
+    title: "An early vote is kept"
+    persona: buyer
+    priority: P2
+    entry_route: "/assistant"
+    services: [team-frontend, team-gateway, team-identity, team-ai, team-eval]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "An early vote is kept"
+    tags: [ai-surfaces, eval-buyer-feedback]
+    status: planned
+    notes: "eval-buyer-feedback: team-eval keeps a vote sent before the snapshot pending and answers stored true (unit: team-eval/internal/rpc/feedback_test.go TestEarlyVoteStoredPendingThenAttached_ER34); e2e in frontend/buyer_ai_surfaces.feature pending a live run."
+
   - id: eval-buyer-feedback.changing-the-vote-sends-the-opposite-value-once
     title: "Changing the vote sends the opposite value once"
     persona: buyer

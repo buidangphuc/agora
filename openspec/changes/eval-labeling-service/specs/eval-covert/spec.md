@@ -71,11 +71,18 @@ stored as the critique), mode `covert`, source `moderator_review`. In the admin 
 `FeedbackService.RecordAssistantFeedback(RecordAssistantFeedbackRequest { request_id, helpful })` SHALL, for a caller
 with scope `ai:use`, run these checks in this order: (1) `request_id` is 1..128 characters, else INVALID_ARGUMENT; (2) ownership: look the
 request_id up in the trace snapshot and require that the snapshot HMAC user id equals the HMAC of the caller's user id with `EVAL_USER_HMAC_KEY` (equal to team-ai's
-`LANGFUSE_USER_ID_HMAC_KEY`); an unknown, not yet snapshotted or foreign request_id gives NOT_FOUND with the same message, and no consent lookup is made;
+`LANGFUSE_USER_ID_HMAC_KEY`); a request_id whose snapshot belongs to another user gives NOT_FOUND and no consent lookup is made, while a request_id with no
+snapshot yet goes on to the consent check and is kept as a pending vote (below);
 (3) consent: `ConsentLookupService.GetUserConsent(user_id, purpose = CONSENT_PURPOSE_ANALYTICS)` (called as principal `service-team-eval` holding scope
 `consent.read`; identity failure gives UNAVAILABLE). With consent it SHALL store one label per (request_id, user) with mode
 `covert`, source `buyer_thumb` (helpful true = PASS) and answer `RecordAssistantFeedbackResponse { stored: true }`; without consent it SHALL answer OK with `stored: false` and
 store nothing. The label row keeps the identity user id for consent re-verification. It SHALL NOT write to Langfuse.
+A consenting caller's vote on a request_id with no snapshot yet SHALL be stored as a pending vote in `eval_pending_feedback`, keyed by
+(request_id, caller user id), holding the caller's user id and its HMAC, the verdict and an expiry of now plus `EVAL_PENDING_FEEDBACK_TTL`
+(default 24 h), and SHALL be answered `stored: true`; a repeat vote replaces the pending verdict. Every `EVAL_LANGFUSE_POLL_INTERVAL` (and
+right after a pending vote is stored) the service SHALL delete expired pending votes, attach each pending vote whose request_id now has a snapshot
+with the same HMAC user id as one `covert` `buyer_thumb` label (same upsert as a direct vote), and drop, without any label, a pending vote whose
+request_id has a snapshot of another user. Pending votes are deleted by the consent-withdrawal sweep and by UserErased for that user.
 
 #### Scenario: ER-09 A consenting buyer's thumb is stored
 - **WHEN** a buyer with analytics consent sends helpful=false for its own snapshotted reply
@@ -93,14 +100,34 @@ store nothing. The label row keeps the identity user id for consent re-verificat
 - **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/buyer_feedback.feature` `Consent outage fails closed`
 
 #### Scenario: ER-12 A buyer cannot rate another buyer's reply
-- **WHEN** a buyer sends a thumb for a request_id whose snapshot belongs to another buyer, or for an unknown request_id
-- **THEN** the call fails NOT_FOUND with identical messages and no label row exists
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/buyer_feedback.feature` `Cannot rate another buyer's reply`
+- **WHEN** a buyer sends a thumb for a request_id whose snapshot belongs to another buyer
+- **THEN** the call fails NOT_FOUND and no label row and no pending vote exists
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/buyer_feedback.feature` `Cannot rate another buyer's reply`; `team-eval/internal/rpc/feedback_test.go` `TestForeignRequestIdNotFound_ER12`
 
-#### Scenario: ER-34 A reply not yet snapshotted is not found
-- **WHEN** a buyer sends a thumb for its own reply before any poll has snapshotted the trace, then again after the next poll
-- **THEN** the first call fails NOT_FOUND and the second succeeds with `stored` true
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/buyer_feedback.feature` `Unsnapshotted reply is not found yet`
+#### Scenario: ER-34 An early vote is stored and attached when the reply is snapshotted
+- **WHEN** a consenting buyer sends a thumb for its own reply before any poll has snapshotted the trace, and the next poll then snapshots it
+- **THEN** the call succeeds with `stored` true and no label exists yet, and after the snapshot exactly one `buyer_thumb` label with the buyer's verdict exists for that trace and no pending vote remains
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/buyer_feedback.feature` `Early vote is attached after the snapshot`; `team-eval/internal/rpc/feedback_test.go` `TestEarlyVoteStoredPendingThenAttached_ER34`
+
+#### Scenario: ER-39 An early vote for another buyer's reply is dropped
+- **WHEN** a consenting buyer sends a thumb for a request_id with no snapshot, and the snapshot that arrives for it belongs to another buyer
+- **THEN** the call succeeded with `stored` true, and after the snapshot no label exists for that trace and the pending vote is gone
+- **VERIFIED BY**: `team-eval/internal/rpc/feedback_test.go` `TestEarlyVoteWithMismatchedOwnerDropped`
+
+#### Scenario: ER-40 An expired pending vote is swept
+- **WHEN** a pending vote is older than `EVAL_PENDING_FEEDBACK_TTL` when the pending votes are resolved, and its snapshot arrives afterwards
+- **THEN** the pending vote is deleted and no label is created for that trace
+- **VERIFIED BY**: `team-eval/internal/rpc/feedback_test.go` `TestExpiredPendingVoteSwept`
+
+#### Scenario: ER-41 An early vote needs consent
+- **WHEN** a buyer without analytics consent sends a thumb for a request_id with no snapshot, or identity is unavailable
+- **THEN** the call answers OK with `stored` false, or fails UNAVAILABLE, respectively, and no pending vote exists
+- **VERIFIED BY**: `team-eval/internal/rpc/feedback_test.go` `TestEarlyVoteWithoutConsentNotKept`, `TestEarlyVoteConsentUnavailableFailsClosed`
+
+#### Scenario: ER-42 Erasure and consent withdrawal remove pending votes
+- **WHEN** UserErased arrives for a buyer with a pending vote, or the consent sweep finds a buyer with a pending vote whose consent is withdrawn
+- **THEN** that buyer's pending votes are deleted and other buyers' pending votes are kept
+- **VERIFIED BY**: `team-eval/internal/erasure/consumer_test.go` `TestBuyerErasureDeletesPendingVotes`; `team-eval/internal/consent/sweep_test.go` `TestWithdrawnConsentDeletesPendingVotes`
 
 #### Scenario: ER-35 Ownership is checked before consent
 - **WHEN** a buyer without analytics consent sends a thumb for another buyer's request_id
@@ -109,7 +136,7 @@ store nothing. The label row keeps the identity user id for consent re-verificat
 
 #### Scenario: ER-38 A caller with an empty user id is not found
 - **WHEN** a caller holding `ai:use` with an empty user id calls RecordAssistantFeedback for any request_id
-- **THEN** the call fails NOT_FOUND with the same message as an unknown request_id, no HMAC match is attempted against synthetic traces (whose HMAC user id is empty) and zero `GetUserConsent` calls are recorded
+- **THEN** the call fails NOT_FOUND with the same message as a foreign request_id, no pending vote is stored, no HMAC match is attempted against synthetic traces (whose HMAC user id is empty) and zero `GetUserConsent` calls are recorded
 - **VERIFIED BY**: `team-eval/internal/rpc/feedback_test.go` `TestEmptyUserIDNotFound`
 
 #### Scenario: ER-13 A repeat thumb replaces the earlier one
@@ -129,8 +156,8 @@ store nothing. The label row keeps the identity user id for consent re-verificat
 
 ### Requirement: Consent withdrawal deletes covert labels
 
-Every `EVAL_CONSENT_SWEEP_INTERVAL` (default 24 h) the service SHALL, for each user with a stored buyer thumb or behaviour label, re-read
-`GetUserConsent(user_id, CONSENT_PURPOSE_ANALYTICS)` as `service-team-eval` and delete that user's buyer thumbs and behaviour labels when consent is not granted.
+Every `EVAL_CONSENT_SWEEP_INTERVAL` (default 24 h) the service SHALL, for each user with a stored buyer thumb, behaviour label or pending vote, re-read
+`GetUserConsent(user_id, CONSENT_PURPOSE_ANALYTICS)` as `service-team-eval` and delete that user's buyer thumbs, behaviour labels and pending votes when consent is not granted.
 Moderator review labels and batch labels are not consent-based and are untouched. When identity is unavailable the sweep deletes nothing for the
 affected users, increases `eval_consent_sweep_errors_total` and retries on the next cycle. The sweep is an internal worker: it has no RPC.
 

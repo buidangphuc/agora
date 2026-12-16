@@ -19,6 +19,9 @@
 - [x] 1.17 Migration `0011_agreement_weighted_view`: `eval_labeler_weights` refreshed with the labeller stats and re-keyed on
   UserErased; `eval_dash.judge_human_agreement` recreated on the API's weighted consensus (human-approved 2026-12-15)
   (EO-27..EO-29)
+- [x] 1.18 Early buyer votes: migration `0012_pending_feedback`, pending store/resolve (attach, owner-mismatch drop, TTL sweep),
+  `EVAL_PENDING_FEEDBACK_TTL` (default 24h), consent sweep and UserErased delete pending votes (human-approved 2026-12-15)
+  (ER-12, ER-34, ER-38..ER-42)
 
 ## 2. E2E track (platform-e2e, feature env via agora_env.py)
 

@@ -5,9 +5,8 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
+	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -15,11 +14,13 @@ import (
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/auth"
 
 	evalv1 "github.com/buidangphuc/team-eval/generated/platform/eval/v1"
+	"github.com/buidangphuc/team-eval/internal/store"
 )
 
 const (
 	scopeAIUse        = "ai:use"
 	maxFeedbackReqLen = 128
+	defaultPendingTTL = 24 * time.Hour
 )
 
 type ConsentLookup interface {
@@ -30,17 +31,23 @@ type FeedbackDeps struct {
 	Pool        *pgxpool.Pool
 	Consent     ConsentLookup
 	UserHMACKey string
+	PendingTTL  time.Duration
 }
 
 type FeedbackService struct {
 	evalv1.UnimplementedFeedbackServiceServer
-	pool    *pgxpool.Pool
-	consent ConsentLookup
-	key     []byte
+	pool       *pgxpool.Pool
+	consent    ConsentLookup
+	key        []byte
+	pendingTTL time.Duration
 }
 
 func NewFeedbackService(d FeedbackDeps) *FeedbackService {
-	return &FeedbackService{pool: d.Pool, consent: d.Consent, key: []byte(d.UserHMACKey)}
+	ttl := d.PendingTTL
+	if ttl <= 0 {
+		ttl = defaultPendingTTL
+	}
+	return &FeedbackService{pool: d.Pool, consent: d.Consent, key: []byte(d.UserHMACKey), pendingTTL: ttl}
 }
 
 func (s *FeedbackService) userHMAC(userID string) string {
@@ -62,15 +69,18 @@ func (s *FeedbackService) RecordAssistantFeedback(ctx context.Context, req *eval
 	if p.ID == "" {
 		return nil, notFound
 	}
+	owner := s.userHMAC(p.ID)
 	var traceID string
-	err = s.pool.QueryRow(ctx,
-		`SELECT trace_id FROM eval_trace_snapshots WHERE request_id = $1 AND user_hmac = $2 LIMIT 1`,
-		req.GetRequestId(), s.userHMAC(p.ID)).Scan(&traceID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, notFound
-	}
+	var snapshots int
+	err = s.pool.QueryRow(ctx, `
+SELECT COALESCE((SELECT trace_id FROM eval_trace_snapshots WHERE request_id = $1 AND user_hmac = $2 LIMIT 1), ''),
+       (SELECT count(*) FROM eval_trace_snapshots WHERE request_id = $1)`,
+		req.GetRequestId(), owner).Scan(&traceID, &snapshots)
 	if err != nil {
 		return nil, status.Error(codes.Internal, "read snapshot")
+	}
+	if traceID == "" && snapshots > 0 {
+		return nil, notFound
 	}
 	granted, err := s.consent.GetUserConsent(ctx, p.ID)
 	if err != nil {
@@ -82,6 +92,17 @@ func (s *FeedbackService) RecordAssistantFeedback(ctx context.Context, req *eval
 	verdict := "fail"
 	if req.GetHelpful() {
 		verdict = "pass"
+	}
+	if traceID == "" {
+		st := store.New(s.pool)
+		now := time.Now()
+		if err := st.AddPendingFeedback(ctx, req.GetRequestId(), p.ID, owner, verdict, now.Add(s.pendingTTL)); err != nil {
+			return nil, status.Error(codes.Internal, "store feedback")
+		}
+		if err := st.ResolvePendingFeedback(ctx, now); err != nil {
+			return nil, status.Error(codes.Internal, "store feedback")
+		}
+		return &evalv1.RecordAssistantFeedbackResponse{Stored: true}, nil
 	}
 	if _, err := s.pool.Exec(ctx, `
 INSERT INTO eval_labels (labeler_id, trace_id, criterion, verdict, mode, source)

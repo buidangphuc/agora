@@ -156,6 +156,9 @@ func (c *Consumer) Handle(ctx context.Context, rec consume.Record) error {
 		if _, err := tx.Exec(ctx, `DELETE FROM eval_behaviour WHERE user_hmac = $1`, uh); err != nil {
 			return err
 		}
+		if _, err := tx.Exec(ctx, `DELETE FROM eval_pending_feedback WHERE principal_id = $1`, e.user); err != nil {
+			return err
+		}
 		if err := store.EnqueueScorePurge(ctx, tx, traces); err != nil {
 			return err
 		}

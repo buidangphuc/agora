@@ -46,7 +46,8 @@ func (s *Sweeper) Stats() Stats { return Stats{Errors: s.errors.Load()} }
 const covertSources = `('buyer_thumb', 'behaviour')`
 
 func (s *Sweeper) SweepOnce(ctx context.Context) error {
-	rows, err := s.pool.Query(ctx, `SELECT DISTINCT labeler_id FROM eval_labels WHERE source IN `+covertSources)
+	rows, err := s.pool.Query(ctx, `SELECT labeler_id FROM eval_labels WHERE source IN `+covertSources+`
+UNION SELECT principal_id FROM eval_pending_feedback`)
 	if err != nil {
 		s.errors.Add(1)
 		return nil
@@ -90,6 +91,9 @@ func (s *Sweeper) withdraw(ctx context.Context, userID string) error {
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	if _, err := tx.Exec(ctx, `DELETE FROM eval_labels WHERE labeler_id = $1 AND source IN `+covertSources, userID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM eval_pending_feedback WHERE principal_id = $1`, userID); err != nil {
 		return err
 	}
 	uh := s.userHMAC(userID)

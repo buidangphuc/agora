@@ -1447,18 +1447,18 @@ features:
   - team-identity
   acceptance:
   - ER-12
-  - When a buyer sends a thumb for a request_id whose snapshot belongs to another buyer, or for an unknown request_id
-  - Then the call fails NOT_FOUND with identical messages and no label row exists
+  - When a buyer sends a thumb for a request_id whose snapshot belongs to another buyer
+  - Then the call fails NOT_FOUND and no label row and no pending vote exists
   tags:
   - eval
   - eval-covert
   status: automated
   covered_by: "eval/buyer_feedback.feature::ER-12 A buyer cannot rate another buyer's reply (Cannot rate another buyer's reply)"
-- id: eval.er-34-a-reply-not-yet-snapshotted-is-not-found
-  title: ER-34 A reply not yet snapshotted is not found
+- id: eval.er-34-an-early-vote-is-stored-and-attached-when-the-reply-is-snapshotted
+  title: ER-34 An early vote is stored and attached when the reply is snapshotted
   persona: buyer
   priority: P1
-  summary: 'eval-covert: A reply not yet snapshotted is not found'
+  summary: 'eval-covert: An early vote is stored and attached when the reply is snapshotted'
   entry_route: /
   services:
   - team-eval
@@ -1466,14 +1466,15 @@ features:
   - team-identity
   acceptance:
   - ER-34
-  - When a buyer sends a thumb for its own reply before any poll has snapshotted the trace, then again after the
-    next poll
-  - Then the first call fails NOT_FOUND and the second succeeds with `stored` true
+  - When a consenting buyer sends a thumb for its own reply before any poll has snapshotted the trace, and the next
+    poll then snapshots it
+  - Then the call succeeds with `stored` true and no label exists yet, and after the snapshot exactly one buyer_thumb
+    label with the buyer's verdict exists and no pending vote remains
   tags:
   - eval
   - eval-covert
-  status: automated
-  covered_by: "eval/buyer_feedback.feature::ER-34 A reply not yet snapshotted is not found (Unsnapshotted reply is not found yet)"
+  status: planned
+  notes: 'Unit-verified by `team-eval/internal/rpc/feedback_test.go` `TestEarlyVoteStoredPendingThenAttached_ER34`; e2e scenario rewritten in eval/buyer_feedback.feature (Early vote is attached after the snapshot), pending a live run.'
 - id: eval.er-35-ownership-is-checked-before-consent
   title: ER-35 Ownership is checked before consent
   persona: buyer
@@ -1506,7 +1507,7 @@ features:
   acceptance:
   - ER-38
   - When a caller holding `ai:use` with an empty user id calls RecordAssistantFeedback for any request_id
-  - Then the call fails NOT_FOUND with the same message as an unknown request_id, no HMAC match is attempted against
+  - Then the call fails NOT_FOUND with the same message as a foreign request_id, no pending vote is stored, no HMAC match is attempted against
     synthetic traces (whose HMAC user id is empty) and zero `GetUserConsent` calls are recorded
   tags:
   - eval
@@ -2807,3 +2808,79 @@ features:
   - eval-service-ops
   status: not-testable
   notes: 'Unit-verified, no e2e: `team-eval/internal/erasure/consumer_test.go` `TestErasedLabellerWeightLosesAttribution`'
+- id: eval.er-39-an-early-vote-for-another-buyer-s-reply-is-dropped
+  title: ER-39 An early vote for another buyer's reply is dropped
+  persona: buyer
+  priority: P1
+  summary: 'eval-covert: An early vote for another buyer''s reply is dropped'
+  entry_route: /
+  services:
+  - team-eval
+  - platform-langfuse
+  - team-identity
+  acceptance:
+  - ER-39
+  - When a consenting buyer votes on a request_id with no snapshot and the snapshot that arrives belongs to another buyer
+  - Then the call answered stored true, and no label exists for that trace and the pending vote is gone
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `team-eval/internal/rpc/feedback_test.go` `TestEarlyVoteWithMismatchedOwnerDropped`'
+- id: eval.er-40-an-expired-pending-vote-is-swept
+  title: ER-40 An expired pending vote is swept
+  persona: buyer
+  priority: P1
+  summary: 'eval-covert: An expired pending vote is swept'
+  entry_route: /
+  services:
+  - team-eval
+  - platform-langfuse
+  - team-identity
+  acceptance:
+  - ER-40
+  - When a pending vote is older than EVAL_PENDING_FEEDBACK_TTL when pending votes are resolved, and its snapshot arrives afterwards
+  - Then the pending vote is deleted and no label is created
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `team-eval/internal/rpc/feedback_test.go` `TestExpiredPendingVoteSwept`'
+- id: eval.er-41-an-early-vote-needs-consent
+  title: ER-41 An early vote needs consent
+  persona: buyer
+  priority: P1
+  summary: 'eval-covert: An early vote needs consent'
+  entry_route: /
+  services:
+  - team-eval
+  - platform-langfuse
+  - team-identity
+  acceptance:
+  - ER-41
+  - When a buyer without analytics consent votes on a request_id with no snapshot, or identity is unavailable
+  - Then the call answers OK with stored false, or fails UNAVAILABLE, and no pending vote exists
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `team-eval/internal/rpc/feedback_test.go` `TestEarlyVoteWithoutConsentNotKept`, `TestEarlyVoteConsentUnavailableFailsClosed`'
+- id: eval.er-42-erasure-and-consent-withdrawal-remove-pending-votes
+  title: ER-42 Erasure and consent withdrawal remove pending votes
+  persona: buyer
+  priority: P1
+  summary: 'eval-covert: Erasure and consent withdrawal remove pending votes'
+  entry_route: /
+  services:
+  - team-eval
+  - platform-langfuse
+  - team-identity
+  acceptance:
+  - ER-42
+  - When UserErased arrives for a buyer with a pending vote, or the consent sweep finds that buyer's consent withdrawn
+  - Then that buyer's pending votes are deleted and other buyers' are kept
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `team-eval/internal/erasure/consumer_test.go` `TestBuyerErasureDeletesPendingVotes`; `team-eval/internal/consent/sweep_test.go` `TestWithdrawnConsentDeletesPendingVotes`'
