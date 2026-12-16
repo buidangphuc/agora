@@ -49,7 +49,7 @@
   with metadata `request_id` equal to it exists (`--trace-timeout`, default 60 s), then patches onto that trace the tag
   `scenario:<id>` (existing tags kept) and, only for hand-written gold items, metadata `gold_verdict`. The `synthetic` tag
   itself is added by team-ai from the principal. Gold items: lines of `platform-langfuse/datasets/gold/*.jsonl`
-  (`input`, `expected_output.verdict` `pass|fail`, `metadata.feature`, `metadata.scenario`); at run start the runner
+  (`input`, `expected_output.verdict` `pass|fail`, `expected_output.criterion`, `metadata.feature`, `metadata.scenario`); at run start the runner
   upserts the lines of the requested cell into the dataset with `metadata.source=gold` and a stable id, and
   `gold_verdict` is written only for items with `source=gold`. Generator items (`source=synthetic`) never get it. Missing
   Langfuse keys exit 1 at step `langfuse-config` with no key printed.
@@ -61,3 +61,11 @@
 - **Varied-list directive**: `llm-fake` must return a deterministic, varied JSON list of N distinct questions for the
   generator prompt. If the current fake lacks such a directive, a task adds it (a prompt marker `[[varied-list:N:seed]]`
   that yields N distinct Vietnamese questions derived from feature, scenario and index).
+
+## Clarifications
+
+- 2026-12-16 (Copilot review on PR #134, fix requested by the human): team-eval only draws a hand-written gold trace into
+  batches whose criterion equals the snapshot's `gold_criterion`, so each gold line carries `expected_output.criterion` (one
+  of the four judge criteria, next to the verdict it qualifies) and the runner patches it onto the trace as metadata
+  `gold_criterion` beside `gold_verdict`; a line of the requested cell without a known criterion fails step `gold` (EXP-7,
+  EXP-12). The e2e gold item uses criterion `groundedness` and EXP-1 asserts the copied criterion.

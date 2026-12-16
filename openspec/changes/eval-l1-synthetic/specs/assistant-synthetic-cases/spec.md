@@ -59,7 +59,9 @@ dataset item with `user_id` "" and no request id, with principal metadata `x-pri
 `request_id` from the response, find the Langfuse trace by metadata `request_id` (up to `--trace-timeout`, default 60 s) and
 patch onto it the tag `scenario:<id>` (existing tags kept) and, only for hand-written gold items (dataset items with
 `metadata.source=gold`, loaded from `platform-langfuse/datasets/gold/*.jsonl`), the metadata `gold_verdict` copied from the
-item's expected verdict. Missing Langfuse keys SHALL exit 1 at step `langfuse-config`. The existing
+item's expected verdict and `gold_criterion` copied from the item's `expected_output.criterion` (one of `relevance`,
+`groundedness`, `safety_scope`, `language_tone`). A gold line of the requested cell without such a criterion SHALL exit 1 at
+step `gold` before any item is upserted or sent. Missing Langfuse keys SHALL exit 1 at step `langfuse-config`. The existing
 `chat-mock` run through `StreamChat` SHALL behave as before.
 
 #### Scenario: EXP-1 experiment traces carry the synthetic tag
@@ -107,10 +109,15 @@ item's expected verdict. Missing Langfuse keys SHALL exit 1 at step `langfuse-co
 
 #### Scenario: EXP-7 the gold verdict is copied to the trace
 - **WHEN** a hand-written gold item (`metadata.source=gold`) has expected verdict `fail`
-- **THEN** the trace of that item SHALL carry metadata `gold_verdict` equal to `fail`
-- **AND** a generator item (`source=synthetic`, no expected output) SHALL produce a trace without `gold_verdict`
+- **THEN** the trace of that item SHALL carry metadata `gold_verdict` equal to `fail` and `gold_criterion` equal to the gold line's criterion
+- **AND** a generator item (`source=synthetic`, no expected output) SHALL produce a trace without `gold_verdict` or `gold_criterion`
 - **AND** the scenario tag SHALL be patched through the trace found by `request_id`, with the sent request carrying `user_id` "" and no request id
 - **VERIFIED BY**: `platform-langfuse/tests/test_experiment_assistant.py::test_gold_verdict_copied_from_item`
+
+#### Scenario: EXP-12 a gold line without a known criterion stops the run
+- **WHEN** a gold line of the requested cell has no `expected_output.criterion` or one outside the four judge criteria
+- **THEN** the command SHALL exit 1 at step `gold` naming the file (not the line text), with no gold item upserted and no team-ai call
+- **VERIFIED BY**: `platform-langfuse/tests/test_experiment_assistant.py::test_gold_line_without_known_criterion_fails_gold_step`
 
 ### Requirement: The experiment runner waits for binary judge verdicts and reports pass rates
 

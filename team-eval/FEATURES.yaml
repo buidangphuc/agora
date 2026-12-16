@@ -2904,3 +2904,119 @@ features:
   - eval-covert
   status: not-testable
   notes: 'Unit-verified, no e2e: `team-eval/internal/erasure/consumer_test.go` `TestBuyerErasureDeletesPendingVotes`; `team-eval/internal/consent/sweep_test.go` `TestWithdrawnConsentDeletesPendingVotes`'
+- id: eval.er-43-a-snapshot-arriving-during-resolution-does-not-lose-the-vote
+  title: ER-43 A snapshot arriving during resolution does not lose the vote
+  persona: buyer
+  priority: P1
+  summary: 'eval-covert: A snapshot arriving during resolution does not lose the vote'
+  entry_route: /
+  services:
+  - team-eval
+  acceptance:
+  - ER-43
+  - When a pending vote is being resolved and the reply's snapshot commits mid-resolution
+  - Then the next resolution leaves exactly one buyer_thumb label with that verdict and no pending vote; owner-mismatched
+    and expired pending votes are still dropped without a label
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e (needs a forced interleaving inside one resolver run): `team-eval/internal/store/pending_test.go`
+    `TestResolveKeepsVoteWhenSnapshotLandsMidResolve`, `TestResolveStillDropsMismatchedAndExpired`'
+- id: eval.er-44-an-older-pending-vote-never-overwrites-a-newer-vote
+  title: ER-44 An older pending vote never overwrites a newer vote
+  persona: buyer
+  priority: P1
+  summary: 'eval-covert: An older pending vote never overwrites a newer vote'
+  entry_route: /
+  services:
+  - team-eval
+  acceptance:
+  - ER-44
+  - When a buyer's thumbs-up is stored pending, the snapshot arrives, the buyer then sends thumbs-down and pending votes
+    are resolved
+  - Then the label is FAIL and no pending vote remains; an attached pending vote carries its submit time and never
+    replaces a newer stored thumb
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `team-eval/internal/rpc/feedback_test.go` `TestDirectVoteSupersedesOlderPendingVote`;
+    `team-eval/internal/store/pending_test.go` `TestResolveNeverOverwritesNewerVote`, `TestResolvedLabelCarriesVoteTime`'
+- id: eval.er-45-a-trace-past-retention-is-not-copied-for-review
+  title: ER-45 A trace past retention is not copied for review
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: A trace past retention is not copied for review'
+  entry_route: /
+  services:
+  - team-eval
+  - platform-langfuse
+  acceptance:
+  - ER-45
+  - When retention is 90 days and the review selector sees guard_fail traces 91 and 89 days old
+  - Then only the 89-day trace becomes a review item, stored with its trace time, and Langfuse is listed from the cutoff
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e (Langfuse ingestion cannot backdate a trace past retention): `team-eval/internal/review/poll_test.go`
+    `TestTraceOlderThanRetentionNotCopied`, `TestReviewScanAsksLangfuseFromRetentionCutoff`'
+- id: eval.eo-30-an-orphan-review-item-past-retention-is-deleted
+  title: EO-30 An orphan review item past retention is deleted
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: An orphan review item past retention is deleted'
+  entry_route: /
+  services:
+  - team-eval
+  - platform-langfuse
+  acceptance:
+  - EO-30
+  - When retention is 90 days and review items without a snapshot have trace times 91 and 89 days ago
+  - Then after the next sweep the 91-day item, its label and its human_* score are gone and the 89-day item remains
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `team-eval/internal/retention/sweep_test.go` `TestOrphanReviewRowPastRetentionDeleted`'
+- id: eval.eo-31-an-erased-buyer-s-traces-are-not-ingested-again
+  title: EO-31 An erased buyer's traces are not ingested again
+  persona: buyer
+  priority: P1
+  summary: 'eval-service-ops: An erased buyer''s traces are not ingested again'
+  entry_route: /
+  services:
+  - team-eval
+  - platform-langfuse
+  - team-identity
+  acceptance:
+  - EO-31
+  - When UserErased arrives for a buyer whose traces stay in Langfuse and the snapshot poller and review selector run
+    again
+  - Then a tombstone with the buyer's HMAC user id exists and no snapshot row or review item exists for those traces,
+    while another buyer's traces are still ingested
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `team-eval/internal/erasure/ingest_test.go` `TestErasureWritesHMACTombstone`, `TestErasedBuyerTracesNotReingested`'
+- id: eval.eo-32-an-ingest-in-flight-cannot-recreate-erased-data
+  title: EO-32 An ingest in flight cannot recreate erased data
+  persona: buyer
+  priority: P1
+  summary: 'eval-service-ops: An ingest in flight cannot recreate erased data'
+  entry_route: /
+  services:
+  - team-eval
+  acceptance:
+  - EO-32
+  - When the snapshot poller or the review selector is inserting a trace of a buyer while UserErased for that buyer is
+    handled
+  - Then after both finish no snapshot row or review item exists for that trace
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  notes: 'Unit-verified, no e2e (needs a forced interleaving between two workers): `team-eval/internal/erasure/ingest_test.go`
+    `TestInflightIngestCannotRecreateErasedData`'

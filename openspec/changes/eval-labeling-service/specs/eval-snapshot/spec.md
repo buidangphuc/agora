@@ -10,7 +10,7 @@ tags, feature (from tag `feature:<id>`), arm (from tag `arm:<id>`), `guard_verdi
 review item. Each poll SHALL also refresh the judge scores (`relevance`, `groundedness`, `safety_scope`, `language_tone`)
 of the snapshotted traces into `eval_judge_scores`, so the latest Langfuse score replaces the earlier one. Snapshot rows
 of real traces expire with the trace (see the retention requirement of `eval-service-ops`); rows of synthetic traces are
-kept. The poller is an internal worker: it has no RPC and is reachable by no principal. Feedback ownership checks,
+kept. Traces of a buyer erased by UserErased are not snapshotted again (erasure tombstone, see `eval-service-ops`). The poller is an internal worker: it has no RPC and is reachable by no principal. Feedback ownership checks,
 behaviour joins, batch sampling and A/B guardrails read this snapshot, never Langfuse.
 
 #### Scenario: ES-01 Every assistant trace gets a snapshot row

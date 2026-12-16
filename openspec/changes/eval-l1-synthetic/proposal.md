@@ -81,7 +81,7 @@ initiative: llm-eval-platform
 | Synthetic inputs in Langfuse datasets | public (generated; no real user data; PII-shaped strings are dropped) | feed experiments and blind labelling | n/a | until the dataset is deleted |
 | Synthetic traces (question, answer, cards) | internal | judging and labelling | n/a, no buyer involved | kept (labels on synthetic traces are kept per the initiative) |
 | Principal metadata `service-team-ai` / `service-eval-synth` (id, type, scopes; no secret) | internal | identify the internal caller | n/a | per call, not stored by this slice |
-| Judge verdicts and `gold_verdict` (hand-written gold items only) on synthetic traces | internal | pass-rate reporting | n/a, no buyer involved | kept with the trace |
+| Judge verdicts, `gold_verdict` and `gold_criterion` (hand-written gold items only) on synthetic traces | internal | pass-rate reporting | n/a, no buyer involved | kept with the trace |
 
 No buyer data is read or written by this slice. The generator prompt contains only feature and scenario labels, never
 trace or user text.

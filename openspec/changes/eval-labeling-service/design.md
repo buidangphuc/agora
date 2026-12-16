@@ -69,4 +69,13 @@ slice implements it unchanged.
   after `EVAL_PENDING_FEEDBACK_TTL` (default 24h). A foreign snapshot still answers NOT_FOUND before consent; an unknown
   request_id is no longer NOT_FOUND. UserErased and the consent sweep delete pending votes (the sweep covers them so a
   withdrawn buyer's vote cannot turn into a label). Migration `0012_pending_feedback`.
-
+- 2026-12-16 (Copilot review on PR #134, fixes requested by the human): resolving pending votes is one statement (DELETE ...
+  RETURNING feeding the label insert), so a snapshot committed mid-resolve cannot drop a vote unattached; owner-mismatch drops
+  and the TTL sweep stay. A resolved vote keeps its pending `created_at` as the label time and only replaces an older stored
+  thumb; a direct vote deletes the caller's pending row for that request_id in its own transaction (ER-43, ER-44). UserErased
+  stores an HMAC-only tombstone (`eval_erased_users`, migration `0013`, which also adds `eval_review_items.user_hmac`); the
+  snapshot poller, its judge refresh and the review selector take a shared per-user advisory lock (`hashtextextended` of the
+  HMAC) and check the tombstone in the insert's transaction, the erasure takes it exclusively (EO-31, EO-32). The review
+  selector lists Langfuse from the retention cutoff and skips older traces; review items keep `trace_ts` (migration `0014`,
+  backfilled from the snapshot, else the copy time) and the sweeper expires review items without a snapshot by it (ER-45,
+  EO-30).

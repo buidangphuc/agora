@@ -10,11 +10,11 @@ interfaces: plans/llm-eval-platform/interfaces.md (shared names pinned across sl
 |---|---|---|---|---|---|---|---|---|---|
 | eval-contract | platform-core | [] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 5f609fc008f1 | [x] |
 | eval-labeler-role | team-identity | [eval-contract] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | ea9e1f50fa0d | [x] |
-| eval-labeling-service | team-eval (new) | [eval-contract] | 3 + clarify + doc clarify 2026-12-11 (eval_judge_scores row, ES-03 test name; human-approved) | pass | pass (8 PERM warn, internal workers) | pass | ENGINE_DOWN (LLM fallback) | de88dd501d64 | [x] |
+| eval-labeling-service | team-eval (new) | [eval-contract] | 3 + clarify + doc clarify 2026-12-11 (eval_judge_scores row, ES-03 test name; human-approved) | pass | pass (8 PERM warn, internal workers) | pass | ENGINE_DOWN (LLM fallback) | 2b7841d34b94 | [x] |
 | eval-gateway-routes | team-gateway | [eval-contract, eval-labeling-service, eval-labeler-role] | 2 + clarify (2026-12-10, CreateLabeler route, re-approved by human) | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 0e73cc8bff74 | [x] |
 | eval-binary-judges | platform-langfuse | [] | 2 | pass (archive INFO, see below) | pass (9 singular warn) | pass | ENGINE_DOWN (LLM fallback) | 2070c9226695 | [x] |
 | eval-inline-guard | team-ai | [eval-binary-judges] | 2 | pass | pass (3 PERM warn, no authz surface) | pass | ENGINE_DOWN (LLM fallback) | 913d3fcbf8a6 | [x] |
-| eval-l1-synthetic | team-ai | [eval-inline-guard, eval-labeling-service] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | ba71c160cd10 | [x] |
+| eval-l1-synthetic | team-ai | [eval-inline-guard, eval-labeling-service] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | cc8a54d925c4 | [x] |
 | eval-admin-labeling-ui | team-frontend-admin | [eval-gateway-routes, eval-labeler-role] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 129ed776ee8a | [x] |
 | eval-buyer-feedback | team-frontend | [eval-gateway-routes] | 2 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | af85286438b5 | [x] |
 | eval-dashboards | platform-core | [eval-labeling-service, eval-inline-guard] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 41fa36f70270 | [x] |
@@ -71,3 +71,8 @@ pass (round 1 ownership duplicate between eval-contract and eval-labeler-role fi
 - 2026-12-16 eval-inline-guard digest 715b5f3a5ddf -> 913d3fcbf8a6: metadata.context dropped and stock left out of the cards (human decision 2026-12-16); card-facts scenario VERIFIED BY the assistant_guard e2e
 - 2026-12-16 eval-labeling-service digest cc932b98123c -> de88dd501d64: metadata.context dropped, EL-11 (a trace without metadata.context is batched from its cards) added (human decision 2026-12-16); EO-27 VERIFIED BY the judge_agreement e2e
 - 2026-12-16 eval-buyer-feedback digest cf0b106bcd47 -> af85286438b5: early-vote scenario VERIFIED BY the buyer_ai_surfaces e2e (live run 2026-12-16)
+- 2026-12-16 Copilot review fix round on PR #134 (human-requested): eval-labeling-service digest de88dd501d64 -> 2b7841d34b94
+  (ER-43, ER-44 atomic pending-vote resolve and newest-vote-wins; EO-31, EO-32 erased-buyer HMAC tombstone honoured by the
+  snapshot poller and review selector; ER-45, EO-30 review retention cutoff and orphan review-item expiry; data classification
+  rows for the tombstone and review item trace time/HMAC user id), eval-l1-synthetic digest ba71c160cd10 -> cc8a54d925c4
+  (EXP-7 `gold_criterion`, EXP-12 gold line without a known criterion fails step `gold`).

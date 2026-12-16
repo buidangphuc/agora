@@ -24,6 +24,9 @@
   (ER-12, ER-34, ER-38..ER-42)
 - [x] 1.19 A trace without `metadata.context` is batched with an empty context and its cards (human decision 2026-12-16,
   `metadata.context` dropped) (EL-11)
+- [x] 1.20 Copilot review fixes (2026-12-16): atomic pending-vote resolve and newest-vote-wins (ER-43, ER-44); erased-buyer
+  tombstone (migration `0013`) enforced by the snapshot poller and review selector under a per-user lock (EO-31, EO-32);
+  review selector retention cutoff and orphan review-item expiry (migration `0014`) (ER-45, EO-30)
 
 ## 2. E2E track (platform-e2e, feature env via agora_env.py)
 

@@ -5045,6 +5045,18 @@ features:
     status: not-testable
     notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `platform-langfuse/tests/test_experiment_assistant.py::test_gold_verdict_copied_from_item`"
 
+  - id: ai.l1s-unit-exp-12-a-gold-line-without-a-known-criterion-stops-the-run
+    title: "EXP-12 a gold line without a known criterion stops the run"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "EXP-12 a gold line without a known criterion stops the run"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (experiment runner gold-file validation with no user-visible surface). VERIFIED BY `platform-langfuse/tests/test_experiment_assistant.py::test_gold_line_without_known_criterion_fails_gold_step`"
+
   - id: ai.l1s-unit-exp-8-pass-rates-are-reported-once-all-verdicts-are-in
     title: "EXP-8 pass rates are reported once all verdicts are in"
     persona: admin

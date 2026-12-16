@@ -22,6 +22,9 @@ Runs after eval-inline-guard and eval-labeling-service (hot file: the team-ai as
   EXP-5, EXP-6, EXP-7, EXP-8, EXP-9, EXP-10, EXP-11. Verify: `uv run pytest tests/test_experiment_assistant.py`.
 - [ ] 1.7 Update `team-ai/evals/README.md`, `platform-langfuse/README.md`, `team-ai/FEATURES.yaml` is left to the e2e author.
   Verify: `scripts/check_env_example.py` passes.
+- [x] 1.8 Gold lines carry `expected_output.criterion`; the runner writes trace metadata `gold_criterion` beside
+  `gold_verdict` and fails step `gold` for a line without a known criterion (Copilot review 2026-12-16). Covers EXP-7,
+  EXP-12. Verify: `uv run pytest tests/test_experiment_assistant.py`.
 
 ## e2e track (platform-e2e)
 

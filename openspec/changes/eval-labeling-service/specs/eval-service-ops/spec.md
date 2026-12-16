@@ -133,6 +133,7 @@ and `GRAFANA_EVAL_DB_PASSWORD` (compose default `${EVAL_RO_PASSWORD:-eval_ro_loc
 
 A label, critique, edited answer, buyer thumb, behaviour label, review item, text copy (`eval_items`) or trace snapshot row (`eval_trace_snapshots`) tied to a real trace SHALL be deleted
 when the trace is older than `EVAL_REAL_LABEL_RETENTION_DAYS`, together with its Langfuse `human_*` score. Data tied to synthetic traces SHALL be kept.
+A review item without a trace snapshot SHALL expire by its own stored trace time, with the labels and `human_*` scores of its trace.
 The sweeper is an internal worker: it has no RPC.
 
 #### Scenario: EO-08 An expired real label is deleted
@@ -155,11 +156,20 @@ The sweeper is an internal worker: it has no RPC.
 - **THEN** the local rows are deleted and the score delete stays queued until it succeeds
 - **VERIFIED BY**: `team-eval/internal/retention/sweep_test.go` `TestScoreDeleteRetried`
 
+#### Scenario: EO-30 An orphan review item past retention is deleted
+- **WHEN** retention is 90 days and review items without a snapshot have trace times 91 and 89 days ago, the older one with a moderator label and a Langfuse `human_*` score
+- **THEN** after the next sweep the 91-day review item, its label and its score are gone and the 89-day review item remains
+- **VERIFIED BY**: `team-eval/internal/retention/sweep_test.go` `TestOrphanReviewRowPastRetentionDeleted`
+
 ### Requirement: UserErased deletes the user's eval data
 
 On `identity.events/UserErased` the service SHALL delete the labels, buyer thumbs, behaviour labels, review items, text copies and trace snapshot rows
 tied to traces whose HMAC user id equals the erased user's, and the user's pending votes, and, if the user was a labeller, SHALL replace the
 labeller id on their labels with a tombstone while keeping the labels on synthetic traces. The consumer SHALL be idempotent on event id. The consumer is internal: it has no RPC.
+For an erased buyer it SHALL also store an erasure tombstone holding only the HMAC user id (`eval_erased_users`, never the raw
+id), in the same transaction as the deletion. The snapshot poller (including its judge-score refresh) and the review selector
+SHALL skip traces whose HMAC user id has a tombstone, checking it in the same transaction as their insert under a per-user lock
+shared with the erasure, so an ingest in flight when the erasure commits cannot leave or recreate that user's rows.
 
 #### Scenario: EO-12 A buyer's data is deleted
 - **WHEN** UserErased arrives for a buyer who has a thumb, a behaviour label and a review item on their traces
@@ -180,6 +190,16 @@ labeller id on their labels with a tombstone while keeping the labels on synthet
 - **WHEN** UserErased arrives for a labeller with labels on synthetic traces
 - **THEN** the labels remain, the labeller id is a tombstone unique per erased labeller (two erased labellers stay separate), and no pseudonym can be recomputed from it
 - **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/eval_erasure.feature` `Erased labeller loses attribution`
+
+#### Scenario: EO-31 An erased buyer's traces are not ingested again
+- **WHEN** UserErased arrives for a buyer whose assistant traces stay in Langfuse, and the snapshot poller and review selector run again
+- **THEN** a tombstone with the buyer's HMAC user id (not the raw id) exists, and neither a snapshot row nor a review item exists for those traces, while another buyer's traces are still ingested
+- **VERIFIED BY**: `team-eval/internal/erasure/ingest_test.go` `TestErasureWritesHMACTombstone`, `TestErasedBuyerTracesNotReingested`
+
+#### Scenario: EO-32 An ingest in flight cannot recreate erased data
+- **WHEN** the snapshot poller or the review selector is inserting a trace of a buyer while UserErased for that buyer is handled
+- **THEN** after both finish no snapshot row or review item exists for that trace
+- **VERIFIED BY**: `team-eval/internal/erasure/ingest_test.go` `TestInflightIngestCannotRecreateErasedData`
 
 ### Requirement: The service is deployable and healthy
 

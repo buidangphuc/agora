@@ -10,6 +10,9 @@ once as a review item (its text is copied from Langfuse at that point). The sele
 or source, to scope `eval.admin` only. `ResolveReviewItem(ResolveReviewItemRequest { item_id, verdict, reason }) → {}` with
 `VERDICT_PASS` SHALL store a PASS label and with `VERDICT_FAIL` a FAIL label (reason required, at most 2000 Unicode code points,
 stored as the critique), mode `covert`, source `moderator_review`. In the admin UI "Duyệt" maps to VERDICT_PASS and "Từ chối" to VERDICT_FAIL with a required "Lý do".
+The selector SHALL NOT copy a trace older than `EVAL_REAL_LABEL_RETENTION_DAYS` (it reads Langfuse from that cutoff and skips
+older traces) nor a trace whose HMAC user id has an erasure tombstone (see the UserErased requirement of `eval-service-ops`); a
+review item keeps the trace's timestamp and HMAC user id so retention and erasure find it without a snapshot.
 
 #### Scenario: ER-01 A guard_fail trace becomes a review item
 - **WHEN** a trace tagged assistant and guard_fail appears in Langfuse
@@ -61,6 +64,11 @@ stored as the critique), mode `covert`, source `moderator_review`. In the admin 
 - **THEN** between 30 and 70 review items are created, and a second run with the same seed creates the same count
 - **VERIFIED BY**: `team-eval/internal/review/poll_test.go` `TestSampleRate`
 
+#### Scenario: ER-45 A trace past retention is not copied for review
+- **WHEN** retention is 90 days and the review selector sees a guard_fail trace 91 days old and one 89 days old
+- **THEN** only the 89-day trace becomes a review item, stored with its trace time, and Langfuse is listed from the retention cutoff
+- **VERIFIED BY**: `team-eval/internal/review/poll_test.go` `TestTraceOlderThanRetentionNotCopied`, `TestReviewScanAsksLangfuseFromRetentionCutoff`
+
 #### Scenario: ER-08 A Langfuse poll failure is counted and survived
 - **WHEN** a poll cycle gets an error from Langfuse
 - **THEN** counter `eval_langfuse_poll_errors_total` increases by 1 and the next cycle runs
@@ -83,6 +91,10 @@ A consenting caller's vote on a request_id with no snapshot yet SHALL be stored 
 right after a pending vote is stored) the service SHALL delete expired pending votes, attach each pending vote whose request_id now has a snapshot
 with the same HMAC user id as one `covert` `buyer_thumb` label (same upsert as a direct vote), and drop, without any label, a pending vote whose
 request_id has a snapshot of another user. Pending votes are deleted by the consent-withdrawal sweep and by UserErased for that user.
+Removing a pending vote and attaching it SHALL be one atomic step, so a snapshot committed while votes are resolved never removes
+a vote without attaching it. An attached pending vote SHALL carry its submit time as the label time and SHALL NOT replace a
+stored thumb of the same buyer on that trace that is newer; a direct vote SHALL delete the caller's pending vote for that
+request_id in the same transaction as its upsert.
 
 #### Scenario: ER-09 A consenting buyer's thumb is stored
 - **WHEN** a buyer with analytics consent sends helpful=false for its own snapshotted reply
@@ -128,6 +140,16 @@ request_id has a snapshot of another user. Pending votes are deleted by the cons
 - **WHEN** UserErased arrives for a buyer with a pending vote, or the consent sweep finds a buyer with a pending vote whose consent is withdrawn
 - **THEN** that buyer's pending votes are deleted and other buyers' pending votes are kept
 - **VERIFIED BY**: `team-eval/internal/erasure/consumer_test.go` `TestBuyerErasureDeletesPendingVotes`; `team-eval/internal/consent/sweep_test.go` `TestWithdrawnConsentDeletesPendingVotes`
+
+#### Scenario: ER-43 A snapshot arriving during resolution does not lose the vote
+- **WHEN** a pending vote is being resolved and the reply's snapshot commits after the resolver read the snapshots but before it finished
+- **THEN** the vote is still pending (or attached) afterwards, and the next resolution leaves exactly one `buyer_thumb` label with that verdict and no pending vote; owner-mismatched and expired pending votes are still dropped without a label
+- **VERIFIED BY**: `team-eval/internal/store/pending_test.go` `TestResolveKeepsVoteWhenSnapshotLandsMidResolve`, `TestResolveStillDropsMismatchedAndExpired`
+
+#### Scenario: ER-44 An older pending vote never overwrites a newer vote
+- **WHEN** a buyer's thumbs-up is stored pending, the snapshot arrives, the buyer then sends thumbs-down for the same request_id, and pending votes are resolved
+- **THEN** the label is FAIL and no pending vote remains; a pending vote attached later never replaces a newer stored thumb, and an attached label carries the pending vote's submit time
+- **VERIFIED BY**: `team-eval/internal/rpc/feedback_test.go` `TestDirectVoteSupersedesOlderPendingVote`; `team-eval/internal/store/pending_test.go` `TestResolveNeverOverwritesNewerVote`, `TestResolvedLabelCarriesVoteTime`
 
 #### Scenario: ER-35 Ownership is checked before consent
 - **WHEN** a buyer without analytics consent sends a thumb for another buyer's request_id
