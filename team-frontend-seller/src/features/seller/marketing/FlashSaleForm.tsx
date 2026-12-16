@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
@@ -7,7 +8,6 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { createCampaignAction } from "../actions";
-import { usePending } from "../usePending";
 import { ListingPicker, type PickedListing } from "./ListingPicker";
 
 type Field = "listing" | "price" | "cap" | "start" | "end";
@@ -20,7 +20,7 @@ export function FlashSaleForm() {
   const [f, setF] = useState(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [serverError, setServerError] = useState("");
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
   const inFlight = useRef(false);
   const key = useRef("");
   const set = (k: keyof typeof EMPTY) => (e: { target: { value: string } }) =>
@@ -55,7 +55,7 @@ export function FlashSaleForm() {
     if (!key.current) key.current = crypto.randomUUID();
     inFlight.current = true;
     try {
-      const res = await run(() =>
+      const ran = await run(() =>
         createCampaignAction({
           listingId: listing.id,
           salePrice: Number(f.price),
@@ -65,6 +65,8 @@ export function FlashSaleForm() {
           idempotencyKey: key.current,
         }),
       );
+      if (!ran.ok) return;
+      const res = ran.value;
       if (res.ok) {
         key.current = "";
         setF(EMPTY);

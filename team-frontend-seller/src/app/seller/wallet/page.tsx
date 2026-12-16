@@ -10,13 +10,13 @@ import { PayoutButton } from "@/features/seller/PayoutButton";
 import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { SellerPagination } from "@/features/seller/SellerPagination";
 import { WalletVerificationNotice } from "@/features/seller/WalletVerificationNotice";
-import { ledgerTypeLabel } from "@/features/seller/ledgerLabels";
+import { ledgerTypeLabel } from "@/features/seller/domain/ledgerLabels";
 import {
   type SearchParams,
   buildListHref,
   parseListParams,
   slicePage,
-} from "@/features/seller/listParams";
+} from "@/features/seller/domain/listParams";
 import { VerificationStatus } from "@/generated/platform/verification/v1/verification_pb.js";
 import {
   type ViewWalletEntry,

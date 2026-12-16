@@ -7,7 +7,7 @@ import { Link } from "@/components/ui/Link";
 import { Pagination } from "@/components/ui/Pagination";
 import { SponsoredSlots } from "@/features/ads/SponsoredSlots";
 import { loadSponsored } from "@/features/ads/data";
-import { dedupe } from "@/features/ads/dedupe";
+import { dedupe } from "@/features/ads/domain/dedupe";
 import { ListingGrid } from "@/features/listing/ListingGrid";
 import { EMPTY_FACETS } from "@/lib/gateway/search";
 import { batchGetShopNames, shopLabel } from "@/lib/gateway/shops";
@@ -16,7 +16,7 @@ import { CompactPagination } from "./CompactPagination";
 import { FilterSidebar } from "./FilterSidebar";
 import { SortBar } from "./SortBar";
 import { loadCategories, loadSearch, searchKey } from "./data";
-import { type SearchState, buildSearchHref } from "./url";
+import { type SearchState, buildSearchHref } from "./domain/url";
 
 /** "Tìm thấy N sản phẩm" under the page title. Renders nothing on failure. */
 export async function ResultCount({ state }: { state: SearchState }) {

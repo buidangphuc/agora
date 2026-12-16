@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { FABRICATED_PDP_TEXT } from "@/features/listing/fabricatedText";
+import { FABRICATED_PDP_TEXT } from "@/features/listing/domain/fabricatedText";
 import { listAddresses } from "@/lib/gateway/addresses";
 import { isFavorite } from "@/lib/gateway/engagement";
 import { getCategory, getListing, getStorefront } from "@/lib/gateway/listings";

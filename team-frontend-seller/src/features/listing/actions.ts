@@ -12,7 +12,7 @@ import {
   getImageUploadUrl,
   updateListing,
 } from "@/lib/gateway/listings";
-import { type FieldErrors, validateListingFields } from "./validation";
+import { type FieldErrors, validateListingFields } from "./domain/validation";
 
 export interface SellState {
   ok: boolean;

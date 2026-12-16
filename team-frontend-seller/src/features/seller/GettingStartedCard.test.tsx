@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { GettingStartedCard } from "./GettingStartedCard";
-import type { GettingStartedSources } from "./gettingStarted";
+import type { GettingStartedSources } from "./domain/gettingStarted";
 
 const FULL = { displayName: "Shop An", bannerUrl: "https://cdn/b.png" };
 const ONE = { ok: true as const, items: [{ id: "x" }] };

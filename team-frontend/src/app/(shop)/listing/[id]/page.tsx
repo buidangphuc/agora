@@ -24,13 +24,13 @@ import {
 } from "@/features/listing/ShippingInfo";
 import { SpecsSection } from "@/features/listing/SpecsSection";
 import { VariantSelector } from "@/features/listing/VariantSelector";
-import { parsePdpParams, resolveVariant } from "@/features/listing/pdp";
+import { parsePdpParams, resolveVariant } from "@/features/listing/domain/pdp";
 import { QASection } from "@/features/listing/qa/QASection";
 import { RecommendationsRow } from "@/features/recommendations/RecommendationsRow";
 import { RecommendationsSkeleton } from "@/features/recommendations/RecommendationsSkeleton";
 import { ReviewSection } from "@/features/review/ReviewSection";
 import { ShopHeaderCard } from "@/features/shop/ShopHeaderCard";
-import { TrackView } from "@/features/tracking/TrackView";
+import { TrackViewItem } from "@/features/tracking/TrackViewItem";
 import {
   isFavorite,
   listCollections,
@@ -176,7 +176,7 @@ export default async function ProductDetailPage(props: {
       initialVariantId={resolved.id}
     >
       <div className="space-y-6 md:space-y-8">
-        <TrackView listingId={listing.id} path={`/listing/${listing.id}`} />
+        <TrackViewItem listingId={listing.id} path={`/listing/${listing.id}`} />
 
         <Breadcrumb items={breadcrumb} />
 

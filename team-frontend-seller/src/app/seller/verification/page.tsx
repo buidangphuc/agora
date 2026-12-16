@@ -2,7 +2,7 @@ import { Alert } from "@/components/ui/Alert";
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { LinkButton } from "@/features/seller/LinkButton";
 import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
-import type { SearchParams } from "@/features/seller/listParams";
+import type { SearchParams } from "@/features/seller/domain/listParams";
 import { VerificationPanel } from "@/features/seller/verification/VerificationPanel";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import {

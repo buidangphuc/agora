@@ -17,12 +17,12 @@ import {
 } from "@/lib/gateway/session-cookie";
 import { isUsableToken } from "@/lib/gateway/token-expiry";
 
-import { safeReturnUrl } from "./returnUrl";
 import {
   type CredentialErrors,
   validateLogin,
   validateRegister,
-} from "./validation";
+} from "./domain/validation";
+import { safeReturnUrl } from "./returnUrl";
 
 /**
  * Result of loginAction / registerAction. On success they redirect (the one

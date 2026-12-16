@@ -1,7 +1,7 @@
 import type { ViewBundle } from "@/lib/gateway/listings";
 
 import { AddBundleButton } from "./AddBundleButton";
-import { bundleAvailability } from "./bundleAvailability";
+import { bundleAvailability } from "./domain/bundleAvailability";
 
 export function BundleCard({
   bundle,

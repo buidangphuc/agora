@@ -8,7 +8,7 @@ import {
   type SearchParams,
   buildListHref,
   parseMarketingParams,
-} from "@/features/seller/listParams";
+} from "@/features/seller/domain/listParams";
 import { FlashSaleTab } from "@/features/seller/marketing/FlashSaleTab";
 import { VoucherTab } from "@/features/seller/marketing/VoucherTab";
 import { CampaignStatus } from "@/generated/platform/promotion/v1/promotion_pb.js";

@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -8,7 +9,6 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { readConsent, writeConsent } from "@/lib/consent/consent";
 import type { ConsentEntry } from "@/lib/gateway/privacy";
 import { useRouter } from "next/navigation";
-import { usePendingAction } from "../account/usePendingAction";
 import { saveConsentAction } from "./actions";
 
 const CHANGE_EVENT = "agora:consent:change";
@@ -57,7 +57,7 @@ export function ConsentForm({ records }: { records: ConsentEntry[] }) {
   });
   const [values, setValues] = useState<Values>(saved);
   const [error, setError] = useState("");
-  const { pending, run } = usePendingAction();
+  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
   const router = useRouter();
 

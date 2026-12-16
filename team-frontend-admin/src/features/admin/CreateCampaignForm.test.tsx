@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CreateCampaignForm } from "./CreateCampaignForm";
 import { createCampaignAction } from "./campaignActions";
-import { CAMPAIGN_ERRORS } from "./campaignForm";
+import { CAMPAIGN_ERRORS } from "./domain/campaignForm";
 
 vi.mock("./campaignActions", () => ({ createCampaignAction: vi.fn() }));
 

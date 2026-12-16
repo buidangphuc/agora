@@ -6,7 +6,7 @@ import { PriceTag } from "@/components/ui/PriceTag";
 import { Table, type TableColumn } from "@/components/ui/Table";
 import type { ViewOrder } from "@/lib/gateway/orders";
 import { LinkButton } from "./LinkButton";
-import { OrderStatusTag } from "./status";
+import { OrderStatusTag } from "./StatusTag";
 
 export const RECENT_ORDERS = 5;
 

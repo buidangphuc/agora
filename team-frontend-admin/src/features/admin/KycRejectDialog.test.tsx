@@ -8,8 +8,8 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { KycRejectDialog } from "./KycRejectDialog";
+import { KYC_REASON_CODES, KYC_REASON_LABELS } from "./domain/kycReasons";
 import { reviewKycAction } from "./kycActions";
-import { KYC_REASON_CODES, KYC_REASON_LABELS } from "./kycReasons";
 
 // Contract under test (implementer creates src/features/admin/KycRejectDialog.tsx):
 //   <KycRejectDialog submissionId isOpen onClose />

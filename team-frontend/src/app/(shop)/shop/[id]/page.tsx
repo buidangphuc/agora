@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { Tag } from "@/components/ui/Tag";
-import { parseSort } from "@/features/listing/pdp";
+import { parseSort } from "@/features/listing/domain/pdp";
 import { BundleCard } from "@/features/shop/BundleCard";
 import { ShopStorefrontView } from "@/features/shop/ShopStorefrontView";
 import { isFollowing } from "@/lib/gateway/engagement";

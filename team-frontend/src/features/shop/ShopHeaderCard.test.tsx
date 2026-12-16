@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { ViewStorefront } from "@/lib/gateway/listings";
 import type { ViewShopRatingSummary } from "@/lib/gateway/reviews";
 import { ShopHeaderCard } from "./ShopHeaderCard";
-import { SHOP_THEMES } from "./shopTheme";
+import { SHOP_THEMES } from "./domain/shopTheme";
 
 const rated: ViewShopRatingSummary = {
   sellerId: "seller-abcdef123",

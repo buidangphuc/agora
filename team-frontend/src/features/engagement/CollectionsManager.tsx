@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { type FormEvent, useState } from "react";
 
 import { Badge } from "@/components/ui/Badge";
@@ -8,7 +9,6 @@ import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Link } from "@/components/ui/Link";
 import { useToast } from "@/components/ui/ToastProvider";
-import { usePendingAction } from "@/features/account/usePendingAction";
 import type { ViewCollection } from "@/lib/gateway/engagement";
 import { createCollectionResultAction } from "./actions";
 
@@ -25,7 +25,7 @@ export function CollectionsManager({
   const [collections, setCollections] =
     useState<ViewCollection[]>(initialCollections);
   const [name, setName] = useState("");
-  const { pending, run } = usePendingAction();
+  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
 
   function handleCreate(e: FormEvent<HTMLFormElement>) {

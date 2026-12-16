@@ -14,7 +14,7 @@ import type {
 import { ForecastCard, type ForecastItem } from "./ForecastCard";
 import { KpiRow } from "./KpiRow";
 import { LinkButton } from "./LinkButton";
-import { type Range, daysInRange, ratio } from "./analyticsRange";
+import { type Range, daysInRange, ratio } from "./domain/analyticsRange";
 
 const num = (n: number) => n.toLocaleString("vi-VN");
 

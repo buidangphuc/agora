@@ -9,7 +9,7 @@ import {
   RANGE_LABEL,
   parseRange,
   rangeWindow,
-} from "@/features/seller/analyticsRange";
+} from "@/features/seller/domain/analyticsRange";
 import {
   getDemandForecast,
   getRevenueBreakdown,

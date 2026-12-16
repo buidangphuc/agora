@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useId, useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
@@ -23,7 +24,8 @@ export function ReviewHideButton({
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
-  const [pending, setPending] = useState(false);
+  const action = useAsyncAction();
+  const pending = action.isRunning;
   const [error, setError] = useState("");
 
   function close() {
@@ -35,21 +37,20 @@ export function ReviewHideButton({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (pending || reason.trim() === "") return;
-    setPending(true);
     setError("");
-    try {
-      const res = await hideReviewAction(reviewId, listingId, reason);
-      if (!res.ok) {
-        setError(res.error);
-        return;
+    await action.run(async () => {
+      try {
+        const res = await hideReviewAction(reviewId, listingId, reason);
+        if (!res.ok) {
+          setError(res.error);
+          return;
+        }
+        toast.success("Đã ẩn đánh giá.");
+        close();
+      } catch {
+        setError("Ẩn đánh giá thất bại.");
       }
-      toast.success("Đã ẩn đánh giá.");
-      close();
-    } catch {
-      setError("Ẩn đánh giá thất bại.");
-    } finally {
-      setPending(false);
-    }
+    });
   }
 
   return (

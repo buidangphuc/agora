@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { type FormEvent, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -8,7 +9,6 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { FormItem } from "@/components/ui/FormItem";
 import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/ToastProvider";
-import { usePendingAction } from "@/features/account/usePendingAction";
 import { DigestFrequency } from "@/generated/platform/notification/v1/notification_pb.js";
 import type { ViewNotificationPrefs } from "@/lib/gateway/notification";
 import { updateNotificationPrefsAction } from "./actions";
@@ -42,7 +42,7 @@ export function NotificationPrefsForm({
     return seed;
   });
   const [digest, setDigest] = useState<DigestFrequency>(initial.digestFreq);
-  const { pending, run } = usePendingAction();
+  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
 
   // On failure the toggles keep the unsaved values; nothing is reset here.

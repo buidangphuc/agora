@@ -34,7 +34,7 @@ vi.mock("@/features/engagement/FavoriteButton", () => ({
 }));
 
 import { SearchResultsBlock } from "./SearchBlocks";
-import { parseSearchParams } from "./url";
+import { parseSearchParams } from "./domain/url";
 
 let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {

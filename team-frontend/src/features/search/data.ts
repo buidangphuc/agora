@@ -8,7 +8,7 @@ import {
   SortBy,
   searchListings,
 } from "@/lib/gateway/search";
-import type { SearchState, SortKey } from "./url";
+import type { SearchState, SortKey } from "./domain/url";
 
 export type SearchLoad =
   | { ok: true; result: FacetedSearchResult }

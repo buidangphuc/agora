@@ -7,8 +7,8 @@ import { Card, CardContent } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { AuthSubmitButton } from "./AuthSubmitButton";
 import { type AuthState, loginAction } from "./actions";
+import { validateLogin } from "./domain/validation";
 import { useCredentialForm } from "./useCredentialForm";
-import { validateLogin } from "./validation";
 
 const initial: AuthState = { ok: false };
 

@@ -1,7 +1,7 @@
 import { Alert } from "@/components/ui/Alert";
 import type { ViewModeration } from "@/lib/gateway/listings";
 
-import { reasonLabel } from "./reasonLabels";
+import { reasonLabel } from "./domain/reasonLabels";
 
 const HELD_TEXT =
   "Tin đăng đang tạm ẩn vì tài khoản của bạn bị hạn chế. Tin sẽ hiển thị lại khi tài khoản được khôi phục.";

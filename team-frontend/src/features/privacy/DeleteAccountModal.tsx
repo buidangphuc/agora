@@ -1,11 +1,11 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
-import { usePendingAction } from "../account/usePendingAction";
 import { requestDeletionAction } from "./actions";
 
 export function DeleteAccountModal({
@@ -19,7 +19,7 @@ export function DeleteAccountModal({
 }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const { pending, run } = usePendingAction();
+  const { isRunning: pending, run } = useAsyncAction();
 
   useEffect(() => {
     if (!isOpen) {

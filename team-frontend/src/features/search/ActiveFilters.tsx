@@ -6,14 +6,14 @@ import {
   attributeGroupLabel,
   attributeSlugLabel,
   splitAttrKey,
-} from "./attributeLabels";
+} from "./domain/attributeLabels";
 import {
   type SearchState,
   activeFilterCount,
   buildSearchHref,
   clearFiltersHref,
   toggleAttr,
-} from "./url";
+} from "./domain/url";
 
 function formatVnd(n: number): string {
   return `${n.toLocaleString("vi-VN")}₫`;

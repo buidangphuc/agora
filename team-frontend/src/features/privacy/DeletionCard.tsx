@@ -1,12 +1,12 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/ToastProvider";
 import type { DeletionStatus } from "@/lib/gateway/privacy";
-import { usePendingAction } from "../account/usePendingAction";
 import { DeleteAccountModal } from "./DeleteAccountModal";
 import { cancelDeletionAction } from "./actions";
 
@@ -21,7 +21,7 @@ export function DeletionCard({ status }: { status: DeletionStatus }) {
   const [eraseAfter, setEraseAfter] = useState(status.eraseAfter);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
-  const { pending: busy, run } = usePendingAction();
+  const { isRunning: busy, run } = useAsyncAction();
   const toast = useToast();
   const router = useRouter();
 

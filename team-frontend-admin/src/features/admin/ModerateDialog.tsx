@@ -6,7 +6,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
-import { usePending } from "@/lib/usePending";
+import { useAsyncAction } from "@fe-platform/ui";
 
 import {
   type ModerateListingActionResult,
@@ -46,7 +46,7 @@ export function ModerateDialog({
   const [note, setNote] = useState("");
   const [fieldError, setFieldError] = useState("");
   const [error, setError] = useState("");
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
   const chosen = decision ?? picked;
 
@@ -63,7 +63,7 @@ export function ModerateDialog({
     if (!chosen) return setFieldError("Vui lòng chọn quyết định.");
     if (!reason) return setFieldError("Vui lòng chọn lý do.");
     setFieldError("");
-    const res = await run(() =>
+    const result = await run(() =>
       moderateListingAction(
         listingId,
         chosen as FixedDecision,
@@ -71,6 +71,8 @@ export function ModerateDialog({
         note.trim(),
       ),
     );
+    if (!result.ok) return;
+    const res = result.value;
     onResult?.(res);
     if (res.ok) {
       toast.success(res.message);

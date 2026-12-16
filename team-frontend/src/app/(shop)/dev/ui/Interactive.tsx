@@ -227,16 +227,16 @@ export function ClosableDemo() {
 
 /** Loading toggle: shows each data component switching between loading and loaded. */
 export function LoadingToggleDemo() {
-  const [loading, setLoading] = useState(true);
+  const [showSkeleton, setShowSkeleton] = useState(true);
   return (
     <div className="space-y-3" data-testid="ui-loading-toggle">
       <Button
         size="sm"
         variant="outline"
         data-testid="ui-loading-toggle-button"
-        onClick={() => setLoading((v) => !v)}
+        onClick={() => setShowSkeleton((v) => !v)}
       >
-        {loading ? "Hiện dữ liệu" : "Hiện skeleton"}
+        {showSkeleton ? "Hiện dữ liệu" : "Hiện skeleton"}
       </Button>
       <div className="grid gap-3 sm:grid-cols-3">
         <Statistic
@@ -244,14 +244,14 @@ export function LoadingToggleDemo() {
           value="12.500.000"
           prefix="₫"
           trend={{ value: "8%", isUp: true, label: "so với tuần trước" }}
-          loading={loading}
+          loading={showSkeleton}
         />
-        <Statistic title="Đơn mới" value="42" loading={loading} />
+        <Statistic title="Đơn mới" value="42" loading={showSkeleton} />
         <Statistic
           title="Đánh giá"
           value="4.8"
           suffix="/ 5"
-          loading={loading}
+          loading={showSkeleton}
         />
       </div>
     </div>

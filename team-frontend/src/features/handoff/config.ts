@@ -1,6 +1,6 @@
 import { defineSession } from "@fe-platform/session";
 
-import { sellerAppUrl } from "@/lib/apps";
+import { sellerAppUrl } from "@/domain/apps";
 
 const DEFAULT_BUYER_APP_URL = "http://localhost:3000";
 

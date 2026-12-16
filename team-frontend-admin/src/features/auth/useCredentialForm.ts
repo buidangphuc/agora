@@ -7,7 +7,7 @@ import type {
   CredentialErrors,
   CredentialField,
   CredentialValues,
-} from "./validation";
+} from "./domain/validation";
 
 /**
  * Client-side state shared by LoginForm and RegisterForm: uncontrolled username

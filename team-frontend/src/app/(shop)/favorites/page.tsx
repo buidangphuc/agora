@@ -8,7 +8,7 @@ import { Empty } from "@/components/ui/Empty";
 import { Pagination } from "@/components/ui/Pagination";
 import { Result } from "@/components/ui/Result";
 import { LinkButton } from "@/features/account/LinkButton";
-import { parsePage } from "@/features/account/pagination";
+import { parsePage } from "@/features/account/domain/pagination";
 import { CollectionsManager } from "@/features/engagement/CollectionsManager";
 import { ListingGrid } from "@/features/listing/ListingGrid";
 import {

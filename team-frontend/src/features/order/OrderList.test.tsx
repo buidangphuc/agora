@@ -8,7 +8,7 @@ import { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
 import { setupUser } from "@/test/user";
 
 import { OrderList } from "./OrderList";
-import { makeOrder } from "./orderFixtures";
+import { makeOrder } from "./domain/orderFixtures";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("./actions", () => ({

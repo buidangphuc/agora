@@ -9,7 +9,7 @@ import {
   type CheckoutStep,
   checkoutHref,
   stepIndex,
-} from "./checkoutParams";
+} from "./domain/checkoutParams";
 
 export const STEP_TITLES: Record<CheckoutStep, string> = {
   address: "Địa chỉ",

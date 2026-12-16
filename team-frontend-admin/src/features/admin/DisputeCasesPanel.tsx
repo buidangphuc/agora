@@ -1,8 +1,9 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Link } from "@/components/ui/Link";
@@ -11,10 +12,10 @@ import {
   type DisputeAction,
   allowedDisputeActions,
   needsRuling,
-} from "@/features/dispute/allowedActions";
+} from "@/features/dispute/domain/allowedActions";
 import type { DisputeRulingName, ViewDispute } from "@/lib/gateway/disputes";
 
-import { formatVnSeconds } from "./casesParams";
+import { formatVnSeconds } from "./domain/casesParams";
 
 export type DisputeFilter = "open" | "investigating" | "resolved" | "rejected";
 
@@ -63,38 +64,33 @@ function DisputeCard({
   const [ruling, setRuling] = useState<DisputeRulingName>("");
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
-  const [pending, setPending] = useState(false);
-  const inFlight = useRef(false);
+  const { isRunning: pending, run } = useAsyncAction();
   const actions = allowedDisputeActions(dispute);
   const withRuling = needsRuling(dispute);
   const noteId = `note-${dispute.id}${detail ? "-detail" : ""}`;
   const rulingId = `ruling-${dispute.id}${detail ? "-detail" : ""}`;
 
   async function send(action: DisputeAction) {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    setPending(true);
-    setError("");
-    try {
+    const result = await run(() => {
+      setError("");
       const sendRuling =
         action === "resolve" && withRuling && ruling !== ""
           ? ruling
           : undefined;
-      const res = await resolveDisputeAction({
+      return resolveDisputeAction({
         disputeId: dispute.id,
         status: TARGET[action],
         resolution: note,
         ...(sendRuling ? { ruling: sendRuling } : {}),
       });
-      if (res.ok) {
-        router.push(`/admin/cases?tab=disputes&dispute=${dispute.id}`);
-      } else {
-        setError(res.error);
-        setConfirming(false);
-      }
-    } finally {
-      inFlight.current = false;
-      setPending(false);
+    });
+    if (!result.ok) return;
+    const res = result.value;
+    if (res.ok) {
+      router.push(`/admin/cases?tab=disputes&dispute=${dispute.id}`);
+    } else {
+      setError(res.error);
+      setConfirming(false);
     }
   }
 

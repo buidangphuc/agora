@@ -1,5 +1,5 @@
 import { Link } from "@/components/ui/Link";
-import type { AuditParams } from "./auditFilters";
+import type { AuditParams } from "./domain/auditFilters";
 
 export interface AuditEventRow {
   id: string;

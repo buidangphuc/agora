@@ -9,8 +9,12 @@ import { Tag } from "@/components/ui/Tag";
 import { AccountShell } from "@/features/account/AccountShell";
 import { RetryButton } from "@/features/account/RetryButton";
 import { RevokeSessionButton } from "@/features/account/RevokeSessionButton";
-import { PAGE_SIZE, paginate, parsePage } from "@/features/account/pagination";
-import { settle } from "@/features/account/settle";
+import {
+  PAGE_SIZE,
+  paginate,
+  parsePage,
+} from "@/features/account/domain/pagination";
+import { settle } from "@/features/account/domain/settle";
 import { getPrincipal } from "@/lib/gateway/session";
 import {
   type ViewLoginEvent,

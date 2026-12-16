@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
@@ -9,20 +10,21 @@ import { buyerAppUrl } from "@/lib/apps";
 
 import { SellerAccessDenied } from "./SellerAccessDenied";
 import { SellerLogoutButton } from "./SellerLogoutButton";
+import { SELLER_TERMS_VERSION } from "./domain/onboardingTerms";
 import { acceptSellerTerms } from "./onboarding";
-import { SELLER_TERMS_VERSION } from "./onboardingTerms";
-import { usePending } from "./usePending";
 
 export function SellerOnboarding() {
   const [error, setError] = useState("");
   const [denied, setDenied] = useState(false);
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
 
   if (denied) return <SellerAccessDenied restricted />;
 
   async function accept() {
     setError("");
-    const res = await run(() => acceptSellerTerms(SELLER_TERMS_VERSION));
+    const ran = await run(() => acceptSellerTerms(SELLER_TERMS_VERSION));
+    if (!ran.ok) return;
+    const res = ran.value;
     if (!res) return;
     if (res.error === "denied") setDenied(true);
     else setError(res.error);

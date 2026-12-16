@@ -1,0 +1,73 @@
+"use client";
+
+import { useAsyncAction } from "@fe-platform/ui";
+import { useState } from "react";
+
+import { Button } from "@/components/ui/Button";
+import type { KycSubmissionView } from "@/lib/gateway/kyc";
+
+import { formatVnSeconds } from "./domain/casesParams";
+import { viewKycDocumentAction } from "./kycActions";
+
+export function KycDocuments({ item }: { item: KycSubmissionView }) {
+  const [revealed, setRevealed] = useState<{
+    url: string;
+    expiresAt: string;
+  } | null>(null);
+  const [error, setError] = useState("");
+  const { isRunning: pending, run } = useAsyncAction();
+
+  async function view(index: number) {
+    if (pending) return;
+    setError("");
+    setRevealed(null);
+    const fd = new FormData();
+    fd.set("submissionId", item.id);
+    fd.set("index", String(index));
+    const result = await run(() => viewKycDocumentAction(fd));
+    if (!result.ok) return;
+    const res = result.value;
+    if (res.ok) setRevealed({ url: res.url, expiresAt: res.expiresAt });
+    else setError(res.error);
+  }
+
+  return (
+    <div className="space-y-1">
+      <div className="flex flex-wrap gap-2">
+        {Array.from({ length: item.documentCount }, (_, i) => i + 1).map(
+          (n) => (
+            <Button
+              key={n}
+              size="sm"
+              variant="outline"
+              disabled={pending}
+              onClick={() => view(n - 1)}
+            >
+              {`Xem tài liệu ${n}`}
+            </Button>
+          ),
+        )}
+      </div>
+      {revealed ? (
+        <p className="text-sm">
+          <a
+            href={revealed.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline"
+          >
+            Mở tài liệu
+          </a>{" "}
+          <span className="text-text-secondary">
+            Hết hạn lúc {formatVnSeconds(revealed.expiresAt)}
+          </span>
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}

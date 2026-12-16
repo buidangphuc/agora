@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { SortBar } from "./SortBar";
-import { parseSearchParams } from "./url";
+import { parseSearchParams } from "./domain/url";
 
 describe("SortBar", () => {
   it("Sort options match what the server honours: Bán chạy is offered", () => {

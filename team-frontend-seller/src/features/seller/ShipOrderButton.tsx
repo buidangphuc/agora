@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
@@ -9,7 +10,6 @@ import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { updateOrderStatusAction } from "@/features/order/actions";
 import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
-import { usePending } from "./usePending";
 
 /**
  * "Xác nhận gửi" / "Bàn giao vận chuyển": moves one order to SHIPPED through
@@ -33,18 +33,20 @@ export function ShipOrderButton({
   const [open, setOpen] = useState(false);
   const [tracking, setTracking] = useState("");
   const [error, setError] = useState("");
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
 
   async function ship() {
     setError("");
-    const res = await run(() =>
+    const ran = await run(() =>
       updateOrderStatusAction(
         orderId,
         OrderStatus.SHIPPED,
         tracking.trim() || undefined,
       ),
     );
+    if (!ran.ok) return;
+    const res = ran.value;
     if (res.ok) {
       setOpen(false);
       toast.success("Đã bàn giao vận chuyển");

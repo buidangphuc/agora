@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
@@ -13,7 +14,6 @@ import { useToast } from "@/components/ui/ToastProvider";
 import type { ViewBundle } from "@/lib/gateway/listings";
 import { ListingPicker } from "./ListingPicker";
 import { createBundleAction } from "./actions";
-import { usePending } from "./usePending";
 
 type Field = "title" | "items" | "price";
 
@@ -58,7 +58,7 @@ export function BundleManager({ bundles }: { bundles: ViewBundle[] }) {
   const [selected, setSelected] = useState<string[]>([]);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
 
   const errors = validateBundle(title, selected.length, Number(price));
@@ -78,9 +78,11 @@ export function BundleManager({ bundles }: { bundles: ViewBundle[] }) {
       if (errors.items) toast.error(errors.items);
       return;
     }
-    const res = await run(() =>
+    const ran = await run(() =>
       createBundleAction(title, selected, Number(price)),
     );
+    if (!ran.ok) return;
+    const res = ran.value;
     if (res.ok) {
       setTitle("");
       setPrice("");

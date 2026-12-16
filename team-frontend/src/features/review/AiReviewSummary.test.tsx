@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { trackAiInteraction } from "@/lib/analytics/ai";
 import { summarizeReviews } from "@/lib/gateway/ai";
 import { AiReviewSummary } from "./AiReviewSummary";
-import { makeReviews } from "./reviewFixtures";
+import { makeReviews } from "./domain/reviewFixtures";
 
 vi.mock("@/lib/gateway/ai", () => ({ summarizeReviews: vi.fn() }));
 vi.mock("@/lib/analytics/ai", () => ({ trackAiInteraction: vi.fn() }));

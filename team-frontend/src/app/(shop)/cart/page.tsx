@@ -6,7 +6,7 @@ import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { CartGroups } from "@/features/cart/CartGroups";
 import { CartSelection } from "@/features/cart/CartSelection";
 import { ClearCartButton } from "@/features/cart/ClearCartButton";
-import { groupByShop } from "@/features/cart/groupByShop";
+import { groupByShop } from "@/features/cart/domain/groupByShop";
 import { CartCrossSellRow } from "@/features/recommendations/CartCrossSellRow";
 import { VoucherModal } from "@/features/voucher/VoucherModal";
 import { isCheckoutEnabled } from "@/lib/flags";

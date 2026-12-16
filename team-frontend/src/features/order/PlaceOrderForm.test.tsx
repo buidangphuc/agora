@@ -18,7 +18,7 @@ import {
   ADDRESS_CHANGED_MESSAGE,
   ADDRESS_NOT_FOUND_MESSAGE,
   UNAVAILABLE_RETRY_MESSAGE,
-} from "./shippingCopy";
+} from "./domain/shippingCopy";
 
 const toast = vi.hoisted(() => ({
   success: vi.fn(),

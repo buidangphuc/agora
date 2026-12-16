@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Input } from "@/components/ui/Input";
 import { Select, type SelectOption } from "@/components/ui/Select";
-import { buildListHref } from "./listParams";
+import { buildListHref } from "./domain/listParams";
 
 export const FILTER_DEBOUNCE_MS = 300;
 

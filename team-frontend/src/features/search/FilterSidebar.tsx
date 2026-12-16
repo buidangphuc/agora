@@ -6,14 +6,17 @@ import type { ViewCategory } from "@/lib/gateway/listings";
 import type { ViewAttributeFacet, ViewFacets } from "@/lib/gateway/search";
 import { FilterDrawer } from "./FilterDrawer";
 import { PriceRangeForm } from "./PriceRangeForm";
-import { attributeGroupLabel, attributeSlugLabel } from "./attributeLabels";
+import {
+  attributeGroupLabel,
+  attributeSlugLabel,
+} from "./domain/attributeLabels";
 import {
   type SearchState,
   activeFilterCount,
   buildSearchHref,
   parseSearchParams,
   toggleAttr,
-} from "./url";
+} from "./domain/url";
 
 function formatVnd(n: number): string {
   return `${n.toLocaleString("vi-VN")}₫`;

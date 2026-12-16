@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { makeOrder } from "@/features/order/orderFixtures";
+import { makeOrder } from "@/features/order/domain/orderFixtures";
 import { ReturnStatus } from "@/generated/platform/order/v1/order_pb.js";
 import {
   getOrderResult,

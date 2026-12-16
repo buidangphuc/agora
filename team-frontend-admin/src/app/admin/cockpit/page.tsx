@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 
 import { LinkButton } from "@/components/LinkButton";
 import { Result } from "@/components/ui/Result";
-import { CockpitView } from "@/features/admin/CockpitView";
+import { Cockpit } from "@/features/admin/Cockpit";
 import { InsightsSection } from "@/features/admin/insights/InsightsSection";
 import { fetchCockpit } from "@/lib/gateway/cockpit";
 import { fetchInsights, parseInsightParams } from "@/lib/gateway/insights";
@@ -93,7 +93,7 @@ export default async function CockpitPage(props?: {
   const flagText = (Array.isArray(rawFlag) ? rawFlag[0] : rawFlag) ?? "";
   return (
     <>
-      <CockpitView initial={result.status === "ok" ? result.data : null} />
+      <Cockpit initial={result.status === "ok" ? result.data : null} />
       <InsightsSection
         insights={insights}
         params={params}

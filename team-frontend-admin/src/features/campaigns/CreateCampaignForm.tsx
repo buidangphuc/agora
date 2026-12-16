@@ -18,12 +18,12 @@ import {
   EMPTY_DRAFT,
   formatCampaignTime,
   parseCampaignDraft,
-} from "@/features/admin/campaignForm";
+} from "@/features/admin/domain/campaignForm";
 import type {
   CampaignView,
   CreateCampaignInput,
 } from "@/lib/gateway/campaigns";
-import { usePending } from "@/lib/usePending";
+import { useAsyncAction } from "@fe-platform/ui";
 
 import { createCampaignAction } from "./actions";
 
@@ -113,7 +113,7 @@ export function CreateCampaignForm() {
   const [warning, setWarning] = useState("");
   const [created, setCreated] = useState<CampaignView | null>(null);
   const [key, setKey] = useState(newKey);
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
 
   function onReview(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -137,7 +137,9 @@ export function CreateCampaignForm() {
   async function onConfirm() {
     if (pending || !review) return;
     setError("");
-    const res = await run(() => createCampaignAction(draft, key));
+    const result = await run(() => createCampaignAction(draft, key));
+    if (!result.ok) return;
+    const res = result.value;
     if (res.ok) {
       setCreated(res.campaign);
       setReview(null);

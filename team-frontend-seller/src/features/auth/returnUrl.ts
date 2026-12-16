@@ -1,6 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
-import { loginPath, safeReturnUrl } from "./returnUrlShared";
+import { loginPath, safeReturnUrl } from "./domain/returnUrlShared";
 
 export { loginPath, safeReturnUrl };
 

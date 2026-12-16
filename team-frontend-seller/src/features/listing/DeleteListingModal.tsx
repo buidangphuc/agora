@@ -1,12 +1,12 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useCallback, useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
-import { usePending } from "@/features/seller/usePending";
 import { deleteListingAction } from "./actions";
 
 /**
@@ -21,7 +21,7 @@ export function DeleteListingModal({
 }: { id: string; title: string }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
   const focusCancel = useCallback((el: HTMLButtonElement | null) => {
     el?.focus();
@@ -35,7 +35,9 @@ export function DeleteListingModal({
 
   async function onConfirm() {
     setError("");
-    const res = await run(() => deleteListingAction(id));
+    const ran = await run(() => deleteListingAction(id));
+    if (!ran.ok) return;
+    const res = ran.value;
     if (res.ok) {
       setOpen(false);
       toast.success("Đã xoá sản phẩm");

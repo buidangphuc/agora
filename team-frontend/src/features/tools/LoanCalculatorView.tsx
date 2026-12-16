@@ -1,17 +1,31 @@
 "use client";
 
-import { useState } from "react";
-
 import { Link } from "@/components/ui/Link";
 import { formatPrice } from "@/components/ui/format";
 
-export function LoanCalculatorView() {
-  const [propertyPrice, setPropertyPrice] = useState<number>(3500000000); // 3.5 Tỷ
-  const [loanPercent, setLoanPercent] = useState<number>(70); // 70%
-  const [loanYears, setLoanYears] = useState<number>(20); // 20 năm
-  const [interestRate, setInterestRate] = useState<number>(7.5); // 7.5%/năm
-  const [method, setMethod] = useState<"reducing" | "equal">("reducing");
-
+export function LoanCalculatorView({
+  propertyPrice,
+  onPropertyPriceChange,
+  loanPercent,
+  onLoanPercentChange,
+  loanYears,
+  onLoanYearsChange,
+  interestRate,
+  onInterestRateChange,
+  method,
+  onMethodChange,
+}: {
+  propertyPrice: number;
+  onPropertyPriceChange: (value: number) => void;
+  loanPercent: number;
+  onLoanPercentChange: (value: number) => void;
+  loanYears: number;
+  onLoanYearsChange: (value: number) => void;
+  interestRate: number;
+  onInterestRateChange: (value: number) => void;
+  method: "reducing" | "equal";
+  onMethodChange: (value: "reducing" | "equal") => void;
+}) {
   // Calculations
   const loanAmount = (propertyPrice * loanPercent) / 100;
   const upfrontAmount = propertyPrice - loanAmount;
@@ -75,7 +89,7 @@ export function LoanCalculatorView() {
               type="number"
               step={50000000}
               value={propertyPrice}
-              onChange={(e) => setPropertyPrice(Number(e.target.value))}
+              onChange={(e) => onPropertyPriceChange(Number(e.target.value))}
               className="w-full rounded-lg border border-border-strong p-2.5 text-xs text-text-primary outline-none focus:border-border-danger"
             />
             <div className="flex gap-2 mt-2">
@@ -83,7 +97,7 @@ export function LoanCalculatorView() {
                 <button
                   key={val}
                   type="button"
-                  onClick={() => setPropertyPrice(val)}
+                  onClick={() => onPropertyPriceChange(val)}
                   className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
                     propertyPrice === val
                       ? "bg-surface-danger text-text-danger border border-border-danger-subtle"
@@ -110,7 +124,7 @@ export function LoanCalculatorView() {
               max={85}
               step={5}
               value={loanPercent}
-              onChange={(e) => setLoanPercent(Number(e.target.value))}
+              onChange={(e) => onLoanPercentChange(Number(e.target.value))}
               className="w-full accent-red-600 cursor-pointer"
             />
             <div className="flex justify-between text-xs text-text-disabled mt-1">
@@ -135,7 +149,7 @@ export function LoanCalculatorView() {
               max={35}
               step={5}
               value={loanYears}
-              onChange={(e) => setLoanYears(Number(e.target.value))}
+              onChange={(e) => onLoanYearsChange(Number(e.target.value))}
               className="w-full accent-red-600 cursor-pointer"
             />
             <div className="flex justify-between text-xs text-text-disabled mt-1">
@@ -159,7 +173,7 @@ export function LoanCalculatorView() {
               type="number"
               step={0.1}
               value={interestRate}
-              onChange={(e) => setInterestRate(Number(e.target.value))}
+              onChange={(e) => onInterestRateChange(Number(e.target.value))}
               className="w-full rounded-lg border border-border-strong p-2.5 text-xs text-text-primary outline-none focus:border-border-danger"
             />
           </div>
@@ -172,7 +186,7 @@ export function LoanCalculatorView() {
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => setMethod("reducing")}
+                onClick={() => onMethodChange("reducing")}
                 className={`rounded-xl border p-3 text-left transition ${
                   method === "reducing"
                     ? "border-border-danger bg-surface-danger text-text-danger ring-1 ring-border-danger"
@@ -187,7 +201,7 @@ export function LoanCalculatorView() {
 
               <button
                 type="button"
-                onClick={() => setMethod("equal")}
+                onClick={() => onMethodChange("equal")}
                 className={`rounded-xl border p-3 text-left transition ${
                   method === "equal"
                     ? "border-border-danger bg-surface-danger text-text-danger ring-1 ring-border-danger"

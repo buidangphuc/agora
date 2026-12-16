@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -27,7 +28,7 @@ function currentValue() {
 export function LegalReacceptance() {
   const pathname = usePathname();
   const [needs, setNeeds] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const acceptance = useAsyncAction();
 
   useEffect(() => {
     if (sessionStorage.getItem(KEY) === currentValue()) return;
@@ -47,16 +48,13 @@ export function LegalReacceptance() {
   if (!needs || LEGAL_PATHS.includes(pathname ?? "")) return null;
 
   const accept = async () => {
-    setBusy(true);
-    try {
+    await acceptance.run(async () => {
       const res = await acceptCurrentLegal();
       if (res.ok) {
         sessionStorage.setItem(KEY, currentValue());
         setNeeds(false);
       }
-    } finally {
-      setBusy(false);
-    }
+    });
   };
 
   return (
@@ -96,7 +94,7 @@ export function LegalReacceptance() {
           </button>
           <button
             type="button"
-            disabled={busy}
+            disabled={acceptance.isRunning}
             className="rounded bg-action-primary px-3 py-1.5 text-text-inverse"
             onClick={() => void accept()}
           >

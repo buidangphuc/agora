@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 
 import { formatPrice } from "@/components/ui/format";
 import { ListingGrid } from "@/features/listing/ListingGrid";
@@ -42,22 +41,45 @@ const PRICE_TIERS = [
 
 export function StudentRentalView({
   initialListings,
+  selectedCampus,
+  onSelectedCampusChange,
+  roomType,
+  onRoomTypeChange,
+  calcRoomPrice,
+  onCalcRoomPriceChange,
+  calcElectricity,
+  onCalcElectricityChange,
+  calcElecPrice,
+  calcWater,
+  onCalcWaterChange,
+  calcWaterPrice,
+  calcWifi,
+  onCalcWifiChange,
+  calcParking,
+  onCalcParkingChange,
+  calcRoommates,
+  onCalcRoommatesChange,
 }: {
   initialListings: ViewListing[];
+  selectedCampus: string;
+  onSelectedCampusChange: (value: string) => void;
+  roomType: string;
+  onRoomTypeChange: (value: string) => void;
+  calcRoomPrice: number;
+  onCalcRoomPriceChange: (value: number) => void;
+  calcElectricity: number;
+  onCalcElectricityChange: (value: number) => void;
+  calcElecPrice: number;
+  calcWater: number;
+  onCalcWaterChange: (value: number) => void;
+  calcWaterPrice: number;
+  calcWifi: number;
+  onCalcWifiChange: (value: number) => void;
+  calcParking: number;
+  onCalcParkingChange: (value: number) => void;
+  calcRoommates: number;
+  onCalcRoommatesChange: (value: number) => void;
 }) {
-  const [selectedCampus, setSelectedCampus] = useState<string>("");
-  const [roomType, setRoomType] = useState<string>("all");
-
-  // Living Cost Calculator States
-  const [calcRoomPrice, setCalcRoomPrice] = useState<number>(2800000);
-  const [calcElectricity, setCalcElectricity] = useState<number>(40); // 40 số
-  const [calcElecPrice, setCalcElecPrice] = useState<number>(3800); // 3.8k/số
-  const [calcWater, setCalcWater] = useState<number>(3); // 3 khối
-  const [calcWaterPrice, setCalcWaterPrice] = useState<number>(25000); // 25k/khối
-  const [calcWifi, setCalcWifi] = useState<number>(50000);
-  const [calcParking, setCalcParking] = useState<number>(100000);
-  const [calcRoommates, setCalcRoommates] = useState<number>(2); // 2 người ở
-
   const totalCost =
     calcRoomPrice +
     calcElectricity * calcElecPrice +
@@ -138,7 +160,7 @@ export function StudentRentalView({
           {selectedCampus && (
             <button
               type="button"
-              onClick={() => setSelectedCampus("")}
+              onClick={() => onSelectedCampusChange("")}
               className="text-xs text-text-success font-semibold hover:underline"
             >
               ✕ Xóa lọc trường
@@ -152,7 +174,7 @@ export function StudentRentalView({
               key={u.name}
               type="button"
               onClick={() =>
-                setSelectedCampus(selectedCampus === u.kw ? "" : u.kw)
+                onSelectedCampusChange(selectedCampus === u.kw ? "" : u.kw)
               }
               className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                 selectedCampus === u.kw
@@ -173,7 +195,7 @@ export function StudentRentalView({
         <div className="flex flex-wrap gap-2 text-xs font-bold">
           <button
             type="button"
-            onClick={() => setRoomType("all")}
+            onClick={() => onRoomTypeChange("all")}
             className={`rounded-lg px-4 py-2 transition ${
               roomType === "all"
                 ? "bg-accent-success-dark text-text-inverse shadow-2xs"
@@ -185,7 +207,7 @@ export function StudentRentalView({
 
           <button
             type="button"
-            onClick={() => setRoomType("phong-tro")}
+            onClick={() => onRoomTypeChange("phong-tro")}
             className={`rounded-lg px-4 py-2 transition ${
               roomType === "phong-tro"
                 ? "bg-accent-success-dark text-text-inverse shadow-2xs"
@@ -197,7 +219,7 @@ export function StudentRentalView({
 
           <button
             type="button"
-            onClick={() => setRoomType("ktx")}
+            onClick={() => onRoomTypeChange("ktx")}
             className={`rounded-lg px-4 py-2 transition ${
               roomType === "ktx"
                 ? "bg-accent-success-dark text-text-inverse shadow-2xs"
@@ -209,7 +231,7 @@ export function StudentRentalView({
 
           <button
             type="button"
-            onClick={() => setRoomType("studio")}
+            onClick={() => onRoomTypeChange("studio")}
             className={`rounded-lg px-4 py-2 transition ${
               roomType === "studio"
                 ? "bg-accent-success-dark text-text-inverse shadow-2xs"
@@ -283,7 +305,7 @@ export function StudentRentalView({
                 type="number"
                 step={100000}
                 value={calcRoomPrice}
-                onChange={(e) => setCalcRoomPrice(Number(e.target.value))}
+                onChange={(e) => onCalcRoomPriceChange(Number(e.target.value))}
                 className="w-full rounded-lg border border-border-strong p-2 text-xs font-semibold text-text-primary outline-none focus:border-success"
               />
             </div>
@@ -298,7 +320,7 @@ export function StudentRentalView({
               <select
                 id="calc-roommates"
                 value={calcRoommates}
-                onChange={(e) => setCalcRoommates(Number(e.target.value))}
+                onChange={(e) => onCalcRoommatesChange(Number(e.target.value))}
                 className="w-full rounded-lg border border-border-strong p-2 text-xs font-semibold text-text-primary outline-none focus:border-success"
               >
                 <option value={1}>1 người (Ở 1 mình)</option>
@@ -327,7 +349,9 @@ export function StudentRentalView({
                 min={10}
                 max={150}
                 value={calcElectricity}
-                onChange={(e) => setCalcElectricity(Number(e.target.value))}
+                onChange={(e) =>
+                  onCalcElectricityChange(Number(e.target.value))
+                }
                 className="w-full accent-emerald-600 cursor-pointer"
               />
             </div>
@@ -351,7 +375,7 @@ export function StudentRentalView({
                 min={1}
                 max={10}
                 value={calcWater}
-                onChange={(e) => setCalcWater(Number(e.target.value))}
+                onChange={(e) => onCalcWaterChange(Number(e.target.value))}
                 className="w-full accent-emerald-600 cursor-pointer"
               />
             </div>
@@ -368,7 +392,7 @@ export function StudentRentalView({
                 type="number"
                 step={10000}
                 value={calcWifi}
-                onChange={(e) => setCalcWifi(Number(e.target.value))}
+                onChange={(e) => onCalcWifiChange(Number(e.target.value))}
                 className="w-full rounded-lg border border-border-strong p-2 text-xs text-text-primary outline-none focus:border-success"
               />
             </div>
@@ -385,7 +409,7 @@ export function StudentRentalView({
                 type="number"
                 step={10000}
                 value={calcParking}
-                onChange={(e) => setCalcParking(Number(e.target.value))}
+                onChange={(e) => onCalcParkingChange(Number(e.target.value))}
                 className="w-full rounded-lg border border-border-strong p-2 text-xs text-text-primary outline-none focus:border-success"
               />
             </div>

@@ -1,12 +1,12 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import React, { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { confirmReceiptAction } from "./actions";
-import { usePendingAction } from "./usePendingAction";
 
 /** "Đã nhận được hàng" on a shipped order; confirms in a dialog first. */
 export function ConfirmReceiptButton({
@@ -18,7 +18,7 @@ export function ConfirmReceiptButton({
 }) {
   const toast = useToast();
   const [open, setOpen] = useState(false);
-  const [pending, run] = usePendingAction();
+  const { isRunning: pending, run } = useAsyncAction();
 
   function close() {
     if (!pending) setOpen(false);

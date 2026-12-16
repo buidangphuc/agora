@@ -7,7 +7,7 @@ import { Descriptions } from "@/components/ui/Descriptions";
 import { Empty } from "@/components/ui/Empty";
 import { EscalateDisputeModal } from "@/features/dispute/EscalateDisputeModal";
 import { OrderDisputeList } from "@/features/dispute/OrderDisputeList";
-import { isOpenDispute } from "@/features/dispute/allowedActions";
+import { isOpenDispute } from "@/features/dispute/domain/allowedActions";
 import type { ViewDispute } from "@/lib/gateway/disputes";
 import type { ViewOrderReturn } from "@/lib/gateway/orders";
 import { OrderStatusBadge } from "./OrderStatusBadge";

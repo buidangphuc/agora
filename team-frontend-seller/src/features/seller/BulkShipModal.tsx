@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -9,7 +10,6 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { bulkShipOrdersAction } from "@/features/order/actions";
 import type { ViewOrder } from "@/lib/gateway/orders";
 import { useBulkShipSelection } from "./BulkShipSelection";
-import { usePending } from "./usePending";
 
 interface Row {
   orderId: string;
@@ -30,7 +30,7 @@ export function BulkShipModal({
   const [tracking, setTracking] = useState<Record<string, string>>({});
   const [results, setResults] = useState<Row[] | null>(null);
   const [error, setError] = useState("");
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
 
   const chosen = orders.filter((o) => selected.includes(o.id));
@@ -41,7 +41,9 @@ export function BulkShipModal({
       const t = (tracking[o.id] ?? "").trim();
       return t ? { orderId: o.id, trackingNumber: t } : { orderId: o.id };
     });
-    const res = await run(() => bulkShipOrdersAction(payload));
+    const ran = await run(() => bulkShipOrdersAction(payload));
+    if (!ran.ok) return;
+    const res = ran.value;
     if (!res.ok) {
       setError(res.error);
       toast.error(res.error);

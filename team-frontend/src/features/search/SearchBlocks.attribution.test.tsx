@@ -32,7 +32,7 @@ vi.mock("@/features/engagement/FavoriteButton", () => ({
 }));
 
 import { SearchResultsBlock } from "./SearchBlocks";
-import { parseSearchParams } from "./url";
+import { parseSearchParams } from "./domain/url";
 
 const emptyFacets = {
   categories: [],

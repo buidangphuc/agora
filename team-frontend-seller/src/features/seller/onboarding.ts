@@ -10,7 +10,7 @@ import { createConnectTransport } from "@connectrpc/connect-node";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { loginPath } from "@/features/auth/returnUrlShared";
+import { loginPath } from "@/features/auth/domain/returnUrlShared";
 import {
   AuthService,
   PrivacyService,

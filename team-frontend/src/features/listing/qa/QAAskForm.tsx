@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useId, useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
@@ -17,29 +18,29 @@ export function QAAskForm({ listingId }: { listingId: string }) {
   const toast = useToast();
   const [question, setQuestion] = useState("");
   const [error, setError] = useState("");
-  const [pending, setPending] = useState(false);
+  const action = useAsyncAction();
+  const pending = action.isRunning;
 
   async function ask() {
     const text = question.trim();
     if (!text || pending) return;
     setError("");
-    setPending(true);
-    try {
-      const res = await askQuestionAction(listingId, text);
-      if (res.ok) {
-        setQuestion("");
-        toast.success("Đã gửi câu hỏi tới shop!");
-      } else {
-        setError(res.error);
-        toast.error(res.error);
+    await action.run(async () => {
+      try {
+        const res = await askQuestionAction(listingId, text);
+        if (res.ok) {
+          setQuestion("");
+          toast.success("Đã gửi câu hỏi tới shop!");
+        } else {
+          setError(res.error);
+          toast.error(res.error);
+        }
+      } catch {
+        const message = "Gửi câu hỏi thất bại.";
+        setError(message);
+        toast.error(message);
       }
-    } catch {
-      const message = "Gửi câu hỏi thất bại.";
-      setError(message);
-      toast.error(message);
-    } finally {
-      setPending(false);
-    }
+    });
   }
 
   return (

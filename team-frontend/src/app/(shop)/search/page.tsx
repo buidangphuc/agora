@@ -14,7 +14,10 @@ import {
   ResultsSkeleton,
 } from "@/features/search/SearchSkeletons";
 import { loadCategories, loadSearch, searchKey } from "@/features/search/data";
-import { type RawSearchParams, parseSearchParams } from "@/features/search/url";
+import {
+  type RawSearchParams,
+  parseSearchParams,
+} from "@/features/search/domain/url";
 import { listSavedSearches } from "@/lib/gateway/search";
 import { pageMetadata } from "@/lib/seo";
 

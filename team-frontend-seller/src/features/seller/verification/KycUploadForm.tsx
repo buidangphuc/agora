@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
@@ -7,8 +8,8 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 
+import { validateKycFiles } from "../domain/verificationStatus";
 import { createKycUploadUrlAction, submitKycAction } from "./actions";
-import { validateKycFiles } from "./status";
 
 const UPLOAD_FAILED = "Tải tệp thất bại, vui lòng thử lại";
 
@@ -16,7 +17,7 @@ export function KycUploadForm() {
   const router = useRouter();
   const [files, setFiles] = useState<File[]>([]);
   const [consent, setConsent] = useState(false);
-  const [pending, setPending] = useState(false);
+  const { isRunning: pending, run } = useAsyncAction();
   const [error, setError] = useState("");
   const busy = useRef(false);
   const refs = useRef(new Map<File, { uploadUrl: string; docRef: string }>());
@@ -28,51 +29,51 @@ export function KycUploadForm() {
     e.preventDefault();
     if (!canSubmit || busy.current) return;
     busy.current = true;
-    setPending(true);
     setError("");
-    try {
-      const docRefs: string[] = [];
-      for (const file of files) {
-        let issued = refs.current.get(file);
-        if (!issued) {
-          const res = await createKycUploadUrlAction(file.type, file.size);
-          if (!res.ok || !res.data) {
-            setError(res.ok ? UPLOAD_FAILED : res.error);
+    await run(async () => {
+      try {
+        const docRefs: string[] = [];
+        for (const file of files) {
+          let issued = refs.current.get(file);
+          if (!issued) {
+            const res = await createKycUploadUrlAction(file.type, file.size);
+            if (!res.ok || !res.data) {
+              setError(res.ok ? UPLOAD_FAILED : res.error);
+              return;
+            }
+            issued = res.data;
+            refs.current.set(file, issued);
+          }
+          let put: Response;
+          try {
+            put = await fetch(issued.uploadUrl, {
+              method: "PUT",
+              headers: { "Content-Type": file.type },
+              body: file,
+            });
+          } catch {
+            refs.current.delete(file);
+            setError(UPLOAD_FAILED);
             return;
           }
-          issued = res.data;
-          refs.current.set(file, issued);
+          if (!put.ok) {
+            refs.current.delete(file);
+            setError(UPLOAD_FAILED);
+            return;
+          }
+          const ref = issued.docRef;
+          docRefs.push(ref);
         }
-        let put: Response;
-        try {
-          put = await fetch(issued.uploadUrl, {
-            method: "PUT",
-            headers: { "Content-Type": file.type },
-            body: file,
-          });
-        } catch {
-          refs.current.delete(file);
-          setError(UPLOAD_FAILED);
+        const res = await submitKycAction("national_id", docRefs);
+        if (!res.ok) {
+          setError(res.error);
           return;
         }
-        if (!put.ok) {
-          refs.current.delete(file);
-          setError(UPLOAD_FAILED);
-          return;
-        }
-        const ref = issued.docRef;
-        docRefs.push(ref);
+        router.refresh();
+      } finally {
+        busy.current = false;
       }
-      const res = await submitKycAction("national_id", docRefs);
-      if (!res.ok) {
-        setError(res.error);
-        return;
-      }
-      router.refresh();
-    } finally {
-      busy.current = false;
-      setPending(false);
-    }
+    });
   }
 
   return (
