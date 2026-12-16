@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   type FlowStatus,
   type StepOutcome,
+  type StepperAction,
   canGoTo,
   initialStepperState,
   previousStep,
@@ -51,21 +52,30 @@ export type StepperEngine<Id extends string> = {
 export function useStepperEngine<Id extends string, Values>(
   options: StepperEngineOptions<Id, Values>,
 ): StepperEngine<Id> {
-  const first = options.initial ?? options.steps[0]?.id;
-  if (first === undefined) {
+  const firstStep = options.steps[0]?.id;
+  if (firstStep === undefined) {
     throw new Error("useStepperEngine: steps must not be empty");
   }
-  const [state, dispatch] = useReducer(
-    stepperReducer<Id>,
-    first,
-    initialStepperState<Id>,
-  );
+  const first = options.initial ?? firstStep;
+  const [state, setState] = useState(() => initialStepperState<Id>(first));
 
-  const latest = useRef({ options, state, first });
-  latest.current = { options, state, first };
+  const live = useRef(state);
+  const latest = useRef({ options, first });
+  latest.current = { options, first };
   const locked = useRef(false);
+  const submitting = useRef(false);
   const generation = useRef(0);
   const pending = useRef<AbortController | null>(null);
+
+  const dispatch = useCallback((action: StepperAction<Id>) => {
+    live.current = stepperReducer(live.current, action);
+    setState(live.current);
+  }, []);
+
+  const order = useCallback(
+    () => latest.current.options.steps.map((s) => s.id),
+    [],
+  );
 
   const cancel = useCallback(() => {
     generation.current += 1;
@@ -82,8 +92,9 @@ export function useStepperEngine<Id extends string, Values>(
       task: (signal: AbortSignal) => StepOutcome | Promise<StepOutcome>,
       announce: boolean,
     ): Promise<boolean> => {
-      if (locked.current) return false;
+      if (locked.current || submitting.current) return false;
       locked.current = true;
+      if (status === "submitting") submitting.current = true;
       generation.current += 1;
       const token = generation.current;
       const controller = new AbortController();
@@ -94,15 +105,14 @@ export function useStepperEngine<Id extends string, Values>(
         outcome = await task(controller.signal);
       } catch {
         outcome = { ok: false, kind: "system", message: UNEXPECTED_STEP_ERROR };
+      } finally {
+        if (status === "submitting") submitting.current = false;
       }
       if (token !== generation.current) return false;
       pending.current = null;
       locked.current = false;
       if (outcome.ok) {
-        dispatch({
-          type: "advance",
-          order: latest.current.options.steps.map((s) => s.id),
-        });
+        dispatch({ type: "advance", order: order() });
         return true;
       }
       if (outcome.kind === "field") {
@@ -116,12 +126,14 @@ export function useStepperEngine<Id extends string, Values>(
       dispatch({ type: "system_error", message: outcome.message });
       return false;
     },
-    [],
+    [dispatch, order],
   );
 
   const next = useCallback(() => {
-    const { options: opts, state: now } = latest.current;
-    const validate = opts.steps.find((s) => s.id === now.current)?.validate;
+    const opts = latest.current.options;
+    const validate = opts.steps.find(
+      (s) => s.id === live.current.current,
+    )?.validate;
     return run(
       "validating",
       (signal) =>
@@ -141,50 +153,34 @@ export function useStepperEngine<Id extends string, Values>(
   );
 
   const back = useCallback(() => {
-    const { options: opts, state: now } = latest.current;
-    const target = previousStep(
-      opts.steps.map((s) => s.id),
-      now.current,
-    );
+    const target = previousStep(order(), live.current.current);
     cancel();
-    dispatch({ type: "go", to: target ?? now.current });
+    dispatch({ type: "go", to: target ?? live.current.current });
     return target !== null;
-  }, [cancel]);
+  }, [cancel, dispatch, order]);
 
   const goTo = useCallback(
     (id: Id) => {
-      const { options: opts, state: now } = latest.current;
-      if (
-        !canGoTo(
-          now,
-          opts.steps.map((s) => s.id),
-          id,
-        )
-      )
-        return false;
+      if (!canGoTo(live.current, order(), id)) return false;
       cancel();
       dispatch({ type: "go", to: id });
       return true;
     },
-    [cancel],
+    [cancel, dispatch, order],
   );
 
   const invalidateFrom = useCallback(
     (id: Id) => {
       cancel();
-      dispatch({
-        type: "invalidate_from",
-        from: id,
-        order: latest.current.options.steps.map((s) => s.id),
-      });
+      dispatch({ type: "invalidate_from", from: id, order: order() });
     },
-    [cancel],
+    [cancel, dispatch, order],
   );
 
   const reset = useCallback(() => {
     cancel();
     dispatch({ type: "reset", initial: latest.current.first });
-  }, [cancel]);
+  }, [cancel, dispatch]);
 
   return useMemo(
     () => ({

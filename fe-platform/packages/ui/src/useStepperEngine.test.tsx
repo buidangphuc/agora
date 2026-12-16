@@ -42,6 +42,67 @@ describe("useStepperEngine", () => {
     ).toThrow("steps must not be empty");
   });
 
+  it("rejects an empty step list even when initial is given", () => {
+    expect(() =>
+      renderHook(() =>
+        useStepperEngine<Id, Values>({
+          steps: [],
+          initial: "details",
+          getValues: () => ({ phone: "" }),
+        }),
+      ),
+    ).toThrow("steps must not be empty");
+  });
+
+  it("validates each step with its own validator when next is awaited twice before a render", async () => {
+    const first = vi.fn((): StepOutcome => ({ ok: true }));
+    const second = vi.fn(
+      (): StepOutcome => ({
+        ok: false,
+        kind: "field",
+        fieldErrors: { phone: "required" },
+      }),
+    );
+    const { result } = setup([
+      { id: "details", validate: first },
+      { id: "delivery", validate: second },
+      { id: "payment" },
+    ]);
+    await act(async () => {
+      expect(await result.current.next()).toBe(true);
+      expect(await result.current.next()).toBe(false);
+    });
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(result.current.current).toBe("delivery");
+    expect(result.current.validated.has("delivery")).toBe(false);
+  });
+
+  it("keeps the submit lock until the task settles, even across navigation", async () => {
+    const gate = deferred<undefined>();
+    const task = vi.fn(() => gate.promise);
+    const { result } = setup(plain);
+    let first!: Promise<boolean>;
+    act(() => {
+      first = result.current.submit(task);
+    });
+    act(() => {
+      result.current.goTo("details");
+    });
+    await act(async () => {
+      expect(await result.current.submit(task)).toBe(false);
+    });
+    expect(task).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      gate.resolve(undefined);
+      expect(await first).toBe(false);
+    });
+    expect(result.current.current).toBe("details");
+    await act(async () => {
+      expect(await result.current.submit(async () => undefined)).toBe(true);
+    });
+  });
+
   it("advances in order and marks steps validated", async () => {
     const { result } = setup(plain);
     await act(async () => {
