@@ -16,8 +16,44 @@ function isTypeOnly(clause) {
   return parts.length > 0 && parts.every((x) => /^type\s/.test(x));
 }
 
-export function importsOf(text) {
+export function stripComments(source) {
+  let out = "";
+  let i = 0;
+  let quote = "";
+  while (i < source.length) {
+    const ch = source[i];
+    const next = source[i + 1];
+    if (quote) {
+      out += ch;
+      if (ch === "\\") {
+        out += next ?? "";
+        i += 2;
+        continue;
+      }
+      if (ch === quote || (ch === "\n" && quote !== "`")) quote = "";
+      i += 1;
+    } else if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+      out += ch;
+      i += 1;
+    } else if (ch === "/" && next === "/") {
+      while (i < source.length && source[i] !== "\n") i += 1;
+    } else if (ch === "/" && next === "*") {
+      const end = source.indexOf("*/", i + 2);
+      const stop = end < 0 ? source.length : end + 2;
+      out += source.slice(i, stop).replace(/[^\n]/g, " ");
+      i = stop;
+    } else {
+      out += ch;
+      i += 1;
+    }
+  }
+  return out;
+}
+
+export function importsOf(source) {
   const out = [];
+  const text = stripComments(source);
   for (const m of text.matchAll(DECLARATION)) {
     out.push({
       spec: m[2] ?? m[3],
