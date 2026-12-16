@@ -121,7 +121,7 @@ func build(ctx context.Context, s config.Settings) (b *built, err error) {
 		Pool: pool, Langfuse: lf, HMACKey: s.Eval.UserHMACKey,
 		Lookback: time.Duration(s.Eval.RealLabelRetentionDays) * 24 * time.Hour,
 	})
-	reviewer := review.New(review.Config{Pool: pool, Langfuse: lf, SampleRate: s.Eval.ReviewSampleRate})
+	reviewer := review.New(review.Config{Pool: pool, Langfuse: lf, SampleRate: s.Eval.ReviewSampleRate, RetentionDays: s.Eval.RealLabelRetentionDays})
 	writer := writeback.New(writeback.Config{Pool: pool, Scores: lf, PseudonymKey: s.Eval.PseudonymKey})
 	retainer := retention.New(retention.Config{Pool: pool, Scores: lf, RetentionDays: s.Eval.RealLabelRetentionDays})
 	sweeper := consent.New(consent.Config{Pool: pool, Consent: consentClient, UserHMACKey: s.Eval.UserHMACKey})

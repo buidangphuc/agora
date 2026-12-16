@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"sync/atomic"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -21,11 +22,12 @@ const (
 )
 
 type Config struct {
-	Pool       *pgxpool.Pool
-	Langfuse   langfuse.API
-	SampleRate float64
-	Seed       int64
-	PageSize   int
+	Pool          *pgxpool.Pool
+	Langfuse      langfuse.API
+	SampleRate    float64
+	Seed          int64
+	PageSize      int
+	RetentionDays int
 }
 
 type Stats struct {
@@ -63,13 +65,17 @@ func (w *Worker) sampled(traceID string) bool {
 
 func (w *Worker) poll(ctx context.Context) error {
 	var picked []langfuse.Trace
+	var cutoff time.Time
+	if w.cfg.RetentionDays > 0 {
+		cutoff = time.Now().Add(-time.Duration(w.cfg.RetentionDays) * 24 * time.Hour)
+	}
 	for page := 1; ; page++ {
-		res, err := w.cfg.Langfuse.ListTraces(ctx, langfuse.TracesQuery{Tag: assistantTag, Page: page, Limit: w.cfg.PageSize})
+		res, err := w.cfg.Langfuse.ListTraces(ctx, langfuse.TracesQuery{Tag: assistantTag, From: cutoff, Page: page, Limit: w.cfg.PageSize})
 		if err != nil {
 			return err
 		}
 		for _, tr := range res.Traces {
-			if slices.Contains(tr.Tags, syntheticTag) {
+			if slices.Contains(tr.Tags, syntheticTag) || tr.Timestamp.Before(cutoff) {
 				continue
 			}
 			if slices.Contains(tr.Tags, guardFailTag) || w.sampled(tr.ID) {
@@ -103,9 +109,9 @@ func (w *Worker) copy(ctx context.Context, tr langfuse.Trace) error {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `
-INSERT INTO eval_review_items (trace_id, question, answer, cards, user_hmac)
-VALUES ($1, $2, $3, $4::jsonb, $5)
-ON CONFLICT (trace_id) DO NOTHING`, tr.ID, tr.Question, tr.Answer, string(cards), tr.UserID); err != nil {
+INSERT INTO eval_review_items (trace_id, question, answer, cards, user_hmac, trace_ts)
+VALUES ($1, $2, $3, $4::jsonb, $5, $6)
+ON CONFLICT (trace_id) DO NOTHING`, tr.ID, tr.Question, tr.Answer, string(cards), tr.UserID, tr.Timestamp); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
