@@ -387,6 +387,8 @@ def _otlp_events(raw: bytes) -> list[dict]:
                             parsed = _otlp_meta_value(value)
                             if isinstance(parsed, dict):
                                 ev["metadata"].update(parsed)
+                        elif key in ("langfuse.observation.output", "langfuse.trace.output"):
+                            ev["output"] = _otlp_meta_value(value)
                 events.append(ev)
     return events
 
