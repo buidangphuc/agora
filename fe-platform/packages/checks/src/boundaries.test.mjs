@@ -98,8 +98,21 @@ describe("comments around imports", () => {
       "const a = <p>Don't</p>;",
       'const load = () => import("../lib/guard");',
     ].join("\n");
-    expect(scanImports(domain, text).map((h) => h.spec)).toEqual([
-      "../lib/guard",
+    expect(
+      scanImports(domain.replace(".ts", ".tsx"), text).map((h) => h.spec),
+    ).toEqual(["../lib/guard"]);
+  });
+
+  it("still sees an import that follows a regex literal containing a comment opener", () => {
+    const text = [
+      "const opener = /[/*]/;",
+      'const load = () => import("../lib/guard");',
+      "const tpl = `// not a comment ${'/*'}`;",
+      'import { late } from "@/lib/late";',
+    ].join("\n");
+    expect(scanImports(domain, text).map((h) => [h.line, h.spec])).toEqual([
+      [2, "../lib/guard"],
+      [4, "@/lib/late"],
     ]);
   });
 

@@ -24,7 +24,7 @@ ADR-0007 put the layer rules in `fe-platform/scripts/check-boundaries.mjs`, whic
 
 ## Hard constraints
 
-- `@fe-platform/checks` has no dependency and no build step.
+- `@fe-platform/checks` has no build step and one peer dependency, `typescript`, which every consumer already has. It reads imports with the TypeScript parser, never with regular expressions: a hand-written scanner missed comments, regex literals and same-line imports (PR 135 review).
 - `useAsyncAction` takes its lock before the first await and never stores a backend message; a thrown task yields the fixed code `unexpected`.
 - An app's `npm run check` runs `fe-checks boundaries`.
 

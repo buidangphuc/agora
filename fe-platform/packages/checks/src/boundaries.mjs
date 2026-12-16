@@ -1,66 +1,77 @@
 import { relative } from "node:path";
+import ts from "typescript";
 import { read } from "./walk.mjs";
 
-const DECLARATION =
-  /(?<!["'\w$.])(?:import|export)\b(?!\s*\()([\w\s{},*$]*?)\bfrom\s*["']([^"']+)["']|(?<!["'\w$.])import\s*\(?\s*["']([^"']+)["']/g;
-
-function isTypeOnly(clause) {
-  const c = clause.trim();
-  if (/^type\b(?!\s*(?:,|$))/.test(c)) return true;
-  const named = /^\{([^}]*)\}$/.exec(c);
-  if (!named) return false;
-  const parts = named[1]
-    .split(",")
-    .map((x) => x.trim())
-    .filter(Boolean);
-  return parts.length > 0 && parts.every((x) => /^type\s/.test(x));
+function scriptKind(file) {
+  if (/\.[cm]?jsx$|\.tsx$/.test(file)) return ts.ScriptKind.TSX;
+  if (/\.[cm]?js$/.test(file)) return ts.ScriptKind.JS;
+  return ts.ScriptKind.TS;
 }
 
-export function stripComments(source) {
-  let out = "";
-  let i = 0;
-  let quote = "";
-  while (i < source.length) {
-    const ch = source[i];
-    const next = source[i + 1];
-    if (quote) {
-      out += ch;
-      if (ch === "\\") {
-        out += next ?? "";
-        i += 2;
-        continue;
-      }
-      if (ch === quote || (ch === "\n" && quote !== "`")) quote = "";
-      i += 1;
-    } else if (ch === '"' || ch === "'" || ch === "`") {
-      quote = ch;
-      out += ch;
-      i += 1;
-    } else if (ch === "/" && next === "/") {
-      while (i < source.length && source[i] !== "\n") i += 1;
-    } else if (ch === "/" && next === "*") {
-      const end = source.indexOf("*/", i + 2);
-      const stop = end < 0 ? source.length : end + 2;
-      out += source.slice(i, stop).replace(/[^\n]/g, " ");
-      i = stop;
-    } else {
-      out += ch;
-      i += 1;
-    }
-  }
-  return out;
+function allTypeOnly(elements) {
+  return elements.length > 0 && elements.every((el) => el.isTypeOnly);
 }
 
-export function importsOf(source) {
+export function importsOf(source, file = "module.tsx") {
+  const sf = ts.createSourceFile(
+    file,
+    source,
+    ts.ScriptTarget.Latest,
+    false,
+    scriptKind(file),
+  );
   const out = [];
-  const text = stripComments(source);
-  for (const m of text.matchAll(DECLARATION)) {
+  const add = (node, typeOnly) => {
     out.push({
-      spec: m[2] ?? m[3],
-      line: text.slice(0, m.index + m[0].length).split("\n").length,
-      typeOnly: m[2] !== undefined && isTypeOnly(m[1]),
+      spec: node.text,
+      line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1,
+      typeOnly,
     });
-  }
+  };
+  const visit = (node) => {
+    if (
+      ts.isImportDeclaration(node) &&
+      ts.isStringLiteral(node.moduleSpecifier)
+    ) {
+      const clause = node.importClause;
+      const named = clause?.namedBindings;
+      add(
+        node.moduleSpecifier,
+        Boolean(
+          clause?.isTypeOnly ||
+            (clause &&
+              !clause.name &&
+              named &&
+              ts.isNamedImports(named) &&
+              allTypeOnly(named.elements)),
+        ),
+      );
+    } else if (
+      ts.isExportDeclaration(node) &&
+      node.moduleSpecifier &&
+      ts.isStringLiteral(node.moduleSpecifier)
+    ) {
+      const clause = node.exportClause;
+      add(
+        node.moduleSpecifier,
+        Boolean(
+          node.isTypeOnly ||
+            (clause &&
+              ts.isNamedExports(clause) &&
+              allTypeOnly(clause.elements)),
+        ),
+      );
+    } else if (
+      ts.isCallExpression(node) &&
+      node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+      node.arguments[0] &&
+      ts.isStringLiteralLike(node.arguments[0])
+    ) {
+      add(node.arguments[0], false);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
   return out;
 }
 
@@ -107,7 +118,7 @@ export function scanImports(file, text) {
   const isTest = /\.test\.[cm]?[jt]sx?$/.test(path);
   const isView = !isTest && /View\.tsx$/.test(path);
   const isDomain = !isTest && /(?:^|\/)domain\//.test(path);
-  for (const { spec, line, typeOnly } of importsOf(text)) {
+  for (const { spec, line, typeOnly } of importsOf(text, path)) {
     if (
       inPublic &&
       (spec.includes("(internal)") || /(^|\/)internal(\/|$)/.test(spec))

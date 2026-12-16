@@ -8,6 +8,9 @@
   "bin": {
     "fe-checks": "./bin/fe-checks.mjs"
   },
+  "peerDependencies": {
+    "typescript": ">=5.0.0"
+  },
   "license": "UNLICENSED",
   "files": ["src", "bin", "!src/**/*.test.mjs"],
   "publishConfig": {
