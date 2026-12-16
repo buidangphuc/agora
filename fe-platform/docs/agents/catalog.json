@@ -1295,6 +1295,33 @@
       ]
     },
     {
+      "name": "useStepperEngine",
+      "kind": "hook",
+      "purpose": "Headless state for a multi-step client flow: one status union, per-step validation, ordered navigation, late results dropped and a submit lock. Pair it with Stepper for the visual.",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "steps",
+          "required": true,
+          "type": "readonly FlowStep<Id, Values>[]"
+        },
+        {
+          "name": "getValues",
+          "required": true,
+          "type": "() => Values"
+        },
+        {
+          "name": "initial",
+          "required": false,
+          "type": "Id"
+        }
+      ]
+    },
+    {
       "name": "useToast",
       "kind": "hook",
       "purpose": "Returns `toast(message)` for transient feedback; only valid under ToastProvider.",

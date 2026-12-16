@@ -39,6 +39,22 @@ Short on purpose. v1 changes come from `docs/experiments/p5-five-screens.md`; fi
 - Public routes must not import internal-only code.
 - A component used by one feature stays in that feature until a second use appears.
 
+## Layers
+- `page.tsx` and server actions load and orchestrate. A file named `*View.tsx` renders from props only: no loader, session, api-client, navigation or action import (it receives actions as props). `domain/` holds pure functions (mappers, labels, parsing): no React, Next, ui, `lib/` or `server-only`. `lib/` holds loaders, guards and session. `npm run boundaries` checks both (ADR-0007).
+- Copy `app/(public)/shop/checkout` for a page split into `page.tsx` plus `CheckoutView.tsx`.
+
+## Client flows
+- One status union per flow (`idle`, `validating`, `submitting`, `error`), never several booleans (`isLoading`, `isSubmitting`, `hasError`).
+- A multi-step client flow uses `useStepperEngine` from `@fe-platform/ui`: steps are a declared list with a `validate` each, not a `switch` in JSX. Editing an earlier step calls `invalidateFrom`.
+- A result that arrives after the user moved on is dropped (pass the `AbortSignal` on); a submit cannot run twice. Steps that live in the URL and render on the server stay that way.
+
+## Design before code
+- A change that adds a screen or a flow writes its `design.md` from `docs/design-template.md`. Every invariant names the test that checks it.
+- A screenshot or mock shows visible states and layout only. Do not turn focus moves, scroll resets, validation or unseen states nobody asked for into requirements, tasks or tests; list them as open questions.
+
+## Tests
+- Assert behaviour a user or caller can observe; no snapshot tests. Pure `domain/` code is tested without rendering; a view is tested from a fixture.
+
 ## Never
 - Add a lint or type disable without a stated reason. Fixing beats silencing.
 - Hand-edit generated code.

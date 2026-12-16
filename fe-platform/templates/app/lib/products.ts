@@ -8,6 +8,7 @@ import {
 } from "@fe-platform/api-client";
 import { notFound } from "next/navigation";
 
+import { formatPrice } from "../domain/money";
 import { getToken } from "./session";
 
 export type Clients = ReturnType<typeof createGatewayClients>;
@@ -28,19 +29,6 @@ export type ProductView = {
   stock: number;
   variants: VariantView[];
 };
-
-export function formatPrice(minor: bigint | string | number, currency: string) {
-  const amount = Number(minor);
-  try {
-    return new Intl.NumberFormat("en", {
-      style: "currency",
-      currency: currency || "VND",
-      maximumFractionDigits: 0,
-    }).format(amount);
-  } catch {
-    return `${amount} ${currency}`;
-  }
-}
 
 export function toProductView(l: Listing): ProductView {
   return {

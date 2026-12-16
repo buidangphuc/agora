@@ -11,9 +11,9 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 
+import { formatPrice } from "../domain/money";
 import {
   type Clients,
-  formatPrice,
   loadProduct,
   loadProductPage,
   loadProducts,

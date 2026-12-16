@@ -143,3 +143,86 @@ describe("publishEnv", () => {
     expect(publishEnv({ [key]: "mine" })[key]).toBe("mine");
   });
 });
+
+describe("scanImports layer rules", () => {
+  it("flags a view importing loaders, session, the client or navigation", () => {
+    const text = [
+      'import { Card } from "@fe-platform/ui";',
+      'import { guarded } from "../../lib/guard";',
+      'import { createGatewayClients } from "@fe-platform/api-client";',
+      'import { redirect } from "next/navigation";',
+      'import { placeOrder } from "./actions";',
+    ].join("\n");
+    const hits = scanImports("templates/app/app/shop/CheckoutView.tsx", text);
+    expect(hits.map((h) => [h.rule, h.spec])).toEqual([
+      ["view-imports-data", "../../lib/guard"],
+      ["view-imports-data", "@fe-platform/api-client"],
+      ["view-imports-data", "next/navigation"],
+      ["view-imports-data", "./actions"],
+    ]);
+  });
+
+  it("allows presentation imports and type-only imports in a view", () => {
+    const text = [
+      'import { useState } from "react";',
+      'import NextLink from "next/link";',
+      'import { Card } from "@fe-platform/ui";',
+      'import { components } from "@fe-platform/tokens";',
+      'import { paymentOptions } from "../../domain/payment-methods";',
+      'import { Page } from "../../components/Page";',
+      'import { SummaryView } from "./SummaryView";',
+      'import type { QuoteView } from "../../lib/checkout";',
+      "import type {",
+      "  Address,",
+      '} from "@fe-platform/api-client";',
+    ].join("\n");
+    expect(
+      scanImports("templates/app/app/shop/CheckoutView.tsx", text),
+    ).toEqual([]);
+  });
+
+  it("flags a domain file importing a framework, ui, loaders or server-only", () => {
+    const text = [
+      'import "server-only";',
+      'import { useMemo } from "react";',
+      'import { notFound } from "next/navigation";',
+      'import { Button } from "@fe-platform/ui";',
+      'import { getToken } from "../lib/session";',
+      'import { Page } from "../components/Page";',
+    ].join("\n");
+    const hits = scanImports("templates/app/domain/orders.ts", text);
+    expect(hits.map((h) => h.spec)).toEqual([
+      "server-only",
+      "react",
+      "next/navigation",
+      "@fe-platform/ui",
+      "../lib/session",
+      "../components/Page",
+    ]);
+    expect(new Set(hits.map((h) => h.rule))).toEqual(
+      new Set(["domain-imports-framework"]),
+    );
+  });
+
+  it("allows a domain file to import siblings, api-client values and types", () => {
+    const text = [
+      'import { OrderStatus } from "@fe-platform/api-client";',
+      'import { formatMinor } from "./money";',
+      'import type { ReactNode } from "react";',
+    ].join("\n");
+    expect(scanImports("templates/app/domain/orders.ts", text)).toEqual([]);
+  });
+
+  it("exempts test files from the layer rules", () => {
+    const text = 'import { render } from "@testing-library/react";';
+    expect(
+      scanImports("templates/app/app/shop/CheckoutView.test.tsx", text),
+    ).toEqual([]);
+    expect(
+      scanImports(
+        "templates/app/domain/views.test.ts",
+        'import { vi } from "vitest";\nimport { x } from "../lib/guard";',
+      ),
+    ).toEqual([]);
+  });
+});

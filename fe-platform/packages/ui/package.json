@@ -33,6 +33,7 @@
   "files": [
     "src",
     "!src/**/*.test.tsx",
+    "!src/**/*.test.ts",
     "!src/states.tsx",
     "!src/props.typecheck.tsx"
   ],

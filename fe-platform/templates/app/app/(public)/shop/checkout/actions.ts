@@ -1,8 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { parsePaymentMethod } from "../../../../domain/payment-methods";
 import { attempt } from "../../../../lib/guard";
-import { parsePaymentMethod } from "../../../../lib/payment-methods";
 
 const CHECKOUT = "/shop/checkout";
 
