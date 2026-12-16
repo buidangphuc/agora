@@ -10,13 +10,13 @@ interfaces: plans/llm-eval-platform/interfaces.md (shared names pinned across sl
 |---|---|---|---|---|---|---|---|---|---|
 | eval-contract | platform-core | [] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 5f609fc008f1 | [x] |
 | eval-labeler-role | team-identity | [eval-contract] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | ea9e1f50fa0d | [x] |
-| eval-labeling-service | team-eval (new) | [eval-contract] | 3 + clarify + doc clarify 2026-12-11 (eval_judge_scores row, ES-03 test name; human-approved) | pass | pass (8 PERM warn, internal workers) | pass | ENGINE_DOWN (LLM fallback) | 9c8facdfa068 | [x] |
+| eval-labeling-service | team-eval (new) | [eval-contract] | 3 + clarify + doc clarify 2026-12-11 (eval_judge_scores row, ES-03 test name; human-approved) | pass | pass (8 PERM warn, internal workers) | pass | ENGINE_DOWN (LLM fallback) | cc932b98123c | [x] |
 | eval-gateway-routes | team-gateway | [eval-contract, eval-labeling-service, eval-labeler-role] | 2 + clarify (2026-12-10, CreateLabeler route, re-approved by human) | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 0e73cc8bff74 | [x] |
-| eval-binary-judges | platform-langfuse | [] | 2 | pass (archive INFO, see below) | pass (9 singular warn) | pass | ENGINE_DOWN (LLM fallback) | 39d7efaeed32 | [x] |
-| eval-inline-guard | team-ai | [eval-binary-judges] | 2 | pass | pass (3 PERM warn, no authz surface) | pass | ENGINE_DOWN (LLM fallback) | 4f71970e1503 | [x] |
+| eval-binary-judges | platform-langfuse | [] | 2 | pass (archive INFO, see below) | pass (9 singular warn) | pass | ENGINE_DOWN (LLM fallback) | 2070c9226695 | [x] |
+| eval-inline-guard | team-ai | [eval-binary-judges] | 2 | pass | pass (3 PERM warn, no authz surface) | pass | ENGINE_DOWN (LLM fallback) | 715b5f3a5ddf | [x] |
 | eval-l1-synthetic | team-ai | [eval-inline-guard, eval-labeling-service] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | ba71c160cd10 | [x] |
 | eval-admin-labeling-ui | team-frontend-admin | [eval-gateway-routes, eval-labeler-role] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 129ed776ee8a | [x] |
-| eval-buyer-feedback | team-frontend | [eval-gateway-routes] | 2 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | bc9bf5a81c81 | [x] |
+| eval-buyer-feedback | team-frontend | [eval-gateway-routes] | 2 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | cf0b106bcd47 | [x] |
 | eval-dashboards | platform-core | [eval-labeling-service, eval-inline-guard] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 41fa36f70270 | [x] |
 
 decide.py could not run (kev engine down / no units); the spec-quality-reviewer ISO 29148 / EARS checklist is the verdict.
@@ -64,3 +64,7 @@ pass (round 1 ownership duplicate between eval-contract and eval-labeler-role fi
 - 2026-12-13 eval-dashboards digest eb68209b0031 -> 41fa36f70270: public.labels renamed to public.eval_labels, VERIFIED BY for internal scenarios (human decision 2026-12-13)
 - 2026-12-14 eval-labeling-service digest 34a6a11186b9 -> 693720d23b74: tasks.md ticks only (human approved 2026-12-14).
 - 2026-12-15 spec cleanup (human-approved): stale VERIFIED BY paths fixed (eval-labeling-service EB-11/EB-20/EB-22/EB-23/EO-18, eval-gateway-routes other-routes and env-example, eval-l1-synthetic L1-GEN-5, eval-admin-labeling-ui failing review list); done tasks ticked (eval-contract, eval-labeler-role, eval-binary-judges 1.1-2.2, eval-labeling-service 1.5/1.16); privacy declarations in eval-labeling-service and eval-binary-judges name the regex redaction (email, card, phone, secret, national ID; names and addresses not masked). Digests: eval-admin-labeling-ui 0daa99683d00 -> 129ed776ee8a; eval-binary-judges ffb1f27e23bd -> 39d7efaeed32; eval-contract c42d49a7191f -> 5f609fc008f1; eval-gateway-routes b966818bde69 -> 0e73cc8bff74; eval-l1-synthetic 817d4970fe86 -> ba71c160cd10; eval-labeler-role 0bbc7bc50f91 -> ea9e1f50fa0d; eval-labeling-service 693720d23b74 -> 9c8facdfa068
+- 2026-12-16 eval-binary-judges digest 39d7efaeed32 -> 2070c9226695: language judge follows the shopper's language, groundedness judge reads the card facts in the output (human decision 2026-12-15)
+- 2026-12-16 eval-inline-guard digest 4f71970e1503 -> 715b5f3a5ddf: trace output carries redacted card facts (listing data only); metadata.context and stock left open for the human (human decision 2026-12-15)
+- 2026-12-16 eval-labeling-service digest 9c8facdfa068 -> cc932b98123c: agreement view uses the API's weighted consensus (EO-27..EO-29); early buyer vote kept pending until the snapshot arrives, ER-12/ER-34/ER-38 rewritten, ER-39..ER-42 added (human decision 2026-12-15)
+- 2026-12-16 eval-buyer-feedback digest bc9bf5a81c81 -> cf0b106bcd47: an early vote is kept (human decision 2026-12-15)
