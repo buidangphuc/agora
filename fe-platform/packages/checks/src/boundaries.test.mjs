@@ -56,6 +56,16 @@ describe("view rule on an app layout", () => {
   });
 });
 
+describe("import detection", () => {
+  it("does not read a JSX attribute value as an import", () => {
+    const text = [
+      '<Field label="Từ ngày" name="from" type="date" value={params.from} />',
+      '<Field name="import" kind="x" />',
+    ].join("\n");
+    expect(scanImports(view, text)).toEqual([]);
+  });
+});
+
 describe("scanState", () => {
   it("flags boolean in-flight flags by name", () => {
     const text = [

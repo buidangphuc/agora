@@ -1,7 +1,7 @@
 import { relative } from "node:path";
 import { read } from "./walk.mjs";
 
-const IMPORT = /(?:\bfrom|\bimport)\s*\(?\s*["']([^"']+)["']/g;
+const IMPORT = /(?<!["'])(?:\bfrom|\bimport)\s*\(?\s*["']([^"']+)["']/g;
 const TYPE_IMPORT =
   /\b(?:import|export)\s+type\b[^;]*?\bfrom\s*["'][^"']+["']/g;
 
