@@ -244,6 +244,48 @@ describe("scanImports layer rules", () => {
     ).toEqual(["react"]);
   });
 
+  it("still flags an import whose clause holds a block or line comment", () => {
+    const text = [
+      'import { /* session helper */ getToken } from "../lib/session";',
+      "import {",
+      "  // loader",
+      "  guarded,",
+      '} from "../lib/guard";',
+    ].join("\n");
+    expect(
+      scanImports("templates/app/domain/orders.ts", text).map((h) => [
+        h.line,
+        h.spec,
+      ]),
+    ).toEqual([
+      [1, "../lib/session"],
+      [5, "../lib/guard"],
+    ]);
+    const client = [
+      '"use client";',
+      'import { /* typed */ createGatewayClients } from "@fe-platform/api-client";',
+    ].join("\n");
+    expect(
+      scanImports("templates/app/app/x.tsx", client).map((h) => h.rule),
+    ).toEqual(["client-imports-server-only"]);
+  });
+
+  it("ignores imports that only appear inside comments and keeps URLs in strings", () => {
+    const text = [
+      '// import { x } from "../lib/guard";',
+      "/*",
+      ' import y from "react";',
+      "*/",
+      'const url = "https://example.com/a"; import { z } from "../lib/z";',
+    ].join("\n");
+    expect(
+      scanImports("templates/app/domain/orders.ts", text).map((h) => [
+        h.line,
+        h.spec,
+      ]),
+    ).toEqual([[5, "../lib/z"]]);
+  });
+
   it("exempts test files from the layer rules", () => {
     const text = 'import { render } from "@testing-library/react";';
     expect(
