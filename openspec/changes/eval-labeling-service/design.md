@@ -53,7 +53,10 @@ slice implements it unchanged.
 - 2026-12-15 (human, Copilot review on team-ai `shopping.py`): team-ai exports the card facts used for grounding as trace
   output `{answer, cards}`, each card `{listing_id, title, price, currency, image_url}`; the snapshot reads `output.answer`
   and `output.cards` unchanged. Card facts are listing data, not personal data (data classification row split from the text
-  copy). `metadata.context` is not yet exported by team-ai (open, see eval-inline-guard task 1.8).
+  copy).
+- 2026-12-16 (human): `metadata.context` is dropped: team-ai does not export it, and team-eval and the judges read the grounding
+  facts from `output.cards`. A trace without `metadata.context` is snapshotted and batched with an empty `context` (the
+  `BlindTask.context` field stays in the contract and is empty for assistant traces) (EL-11).
 - 2026-12-15 (human, Copilot review on `0002_eval_schema.up.sql`): `eval_dash.judge_human_agreement` is recreated by a new
   migration (`0011`, 0002 untouched) on the same eligible, reliability-weighted consensus per trace and criterion as
   `GetJudgeAgreement`, bucketed by UTC trace day like the API; column names, types and the `eval_ro` grant are unchanged.

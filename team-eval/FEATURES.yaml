@@ -688,6 +688,26 @@ features:
   - eval-blinding
   status: automated
   covered_by: "eval/labeling_blinding.feature::EL-10 An audience-both batch is synthetic-only for a labeler (Both-audience batch is synthetic-only for labelers)"
+- id: eval.el-11-a-trace-without-metadata-context-is-labelled-from-its-cards
+  title: EL-11 A trace without metadata context is labelled from its cards
+  persona: admin
+  priority: P1
+  summary: 'eval-blinding: A trace without metadata context is labelled from its cards'
+  entry_route: /
+  services:
+  - team-eval
+  - platform-langfuse
+  acceptance:
+  - EL-11
+  - When an admin creates a batch over two synthetic traces whose metadata has no `context` and whose output carries
+    `{answer, cards}`
+  - Then CreateBatch succeeds, both items are copied with an empty context and the trace's cards, and no error is raised
+  tags:
+  - eval
+  - eval-blinding
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `team-eval/internal/rpc/createbatch_test.go` `TestCreateBatchTraceWithoutContextCopiesEmptyContext`,
+    `team-eval/internal/langfuse/client_test.go` `TestListTracesPagesAndMapsFields_ES01`'
 - id: eval.el-08-a-trace-is-synthetic-only-when-tagged-by-team-ai
   title: EL-08 A trace is synthetic only when tagged by team-ai
   persona: admin

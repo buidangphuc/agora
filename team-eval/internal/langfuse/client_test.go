@@ -67,7 +67,7 @@ func TestListTracesPagesAndMapsFields_ES01(t *testing.T) {
 		t.Errorf("cards = %s %v", a.Cards, err)
 	}
 	b := page.Traces[1]
-	if b.UserID != "" || b.LatencyMS != nil || b.TokenCost != nil || b.GuardVerdict != "" {
+	if b.UserID != "" || b.LatencyMS != nil || b.TokenCost != nil || b.GuardVerdict != "" || b.Context != "" {
 		t.Errorf("trace 2 optional fields = %+v", b)
 	}
 }

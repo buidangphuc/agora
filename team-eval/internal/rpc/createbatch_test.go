@@ -489,3 +489,16 @@ func TestSyntheticOnlyFromTagInStore_EL08(t *testing.T) {
 		t.Fatalf("labeler view holds %d untagged items", len(lab))
 	}
 }
+
+func TestCreateBatchTraceWithoutContextCopiesEmptyContext(t *testing.T) {
+	svc, pool, lf := env(t, synth("price", "one_match", 2)...)
+	lf.mu.Lock()
+	for i := range lf.traces {
+		lf.traces[i].Context = ""
+	}
+	lf.mu.Unlock()
+	id := create(t, svc, req(2, evalv1.Audience_AUDIENCE_SYNTHETIC))
+	if n := count(t, pool, `SELECT count(*) FROM eval_items WHERE batch_id = $1 AND kind = 'ordinary' AND context = '' AND cards <> 'null'::jsonb`, id); n != 2 {
+		t.Fatalf("items with empty context and cards = %d, want 2", n)
+	}
+}

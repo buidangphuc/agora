@@ -22,6 +22,8 @@
 - [x] 1.18 Early buyer votes: migration `0012_pending_feedback`, pending store/resolve (attach, owner-mismatch drop, TTL sweep),
   `EVAL_PENDING_FEEDBACK_TTL` (default 24h), consent sweep and UserErased delete pending votes (human-approved 2026-12-15)
   (ER-12, ER-34, ER-38..ER-42)
+- [x] 1.19 A trace without `metadata.context` is batched with an empty context and its cards (human decision 2026-12-16,
+  `metadata.context` dropped) (EL-11)
 
 ## 2. E2E track (platform-e2e, feature env via agora_env.py)
 

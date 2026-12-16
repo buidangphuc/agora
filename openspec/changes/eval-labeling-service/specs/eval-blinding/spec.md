@@ -3,7 +3,8 @@
 ### Requirement: The task view is blind
 
 `NextTask` SHALL return only `remaining` and a `BlindTask` holding `task_id`, `question`, `answer`, `cards` (each `platform.eval.v1.Card
-{ title, price, currency, image_url }`) and `context` (at most 16 KiB; longer context is truncated at snapshot time). The service SHALL NOT include
+{ title, price, currency, image_url }`) and `context` (at most 16 KiB; longer context is truncated at snapshot time; empty when the trace has no `metadata.context`,
+which team-ai does not export: the grounding facts travel in `cards`). The service SHALL NOT include
 the judge verdict or critique, the source of the item (batch, guard tag, sample, gold, repeat, double), the A/B arm,
 the model or prompt version, the trace id, the HMAC user id or the control kind in any response field, error text or
 log line reachable by the labeller.
@@ -59,6 +60,11 @@ query. The tag SHALL be taken as set by team-ai (which sets it only when the for
 - **WHEN** an admin creates a batch of size 100 with AUDIENCE_BOTH over a pool of 50 synthetic traces (one feature, one scenario) and 50 real traces of that feature and a labeler drains it
 - **THEN** exactly the 50 synthetic items are served and the admin-built queue of the same batch still holds the 50 real items
 - **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_blinding.feature` `Both-audience batch is synthetic-only for labelers`
+
+#### Scenario: EL-11 A trace without metadata context is labelled from its cards
+- **WHEN** an admin creates a batch over two synthetic traces whose metadata has no `context` and whose output carries `{answer, cards}`
+- **THEN** CreateBatch succeeds, both items are copied with an empty context and the trace's cards, and no error is raised
+- **VERIFIED BY**: `team-eval/internal/rpc/createbatch_test.go` `TestCreateBatchTraceWithoutContextCopiesEmptyContext`, `team-eval/internal/langfuse/client_test.go` `TestListTracesPagesAndMapsFields_ES01`
 
 #### Scenario: EL-08 A trace is synthetic only when tagged by team-ai
 - **WHEN** Langfuse holds a trace tagged assistant without tag synthetic whose metadata claims synthetic

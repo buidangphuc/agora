@@ -26,8 +26,8 @@
   Verify: `tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py`. Scenarios: The trace output carries the card
   facts, The deferred flag export carries the card facts, Exported card facts hold listing data only, Card titles pass through
   the redaction policy, A reply without cards exports an empty card list, The judge input names the card facts.
-  Open (NEEDS_HUMAN): `metadata.context` is not exported; the Langfuse SDK drops propagated trace metadata values over 200
-  characters, so a facts text there would be lost.
+  Decided 2026-12-16 (human): `metadata.context` is not exported (dropped; facts are read from `output.cards`) and stock is
+  not part of the cards.
 
 ## 2. E2E track (platform-e2e, run in a feature env via `agora_env.py`)
 
