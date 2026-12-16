@@ -6,13 +6,13 @@
     ".": "./src/index.mjs"
   },
   "bin": {
-    "fe-checks": "./bin/fe-checks.mjs"
+    "fe-checks": "./src/cli.mjs"
   },
   "peerDependencies": {
     "typescript": ">=5.0.0"
   },
   "license": "UNLICENSED",
-  "files": ["src", "bin", "!src/**/*.test.mjs"],
+  "files": ["src", "!src/**/*.test.mjs"],
   "publishConfig": {
     "registry": "http://127.0.0.1:4873"
   }

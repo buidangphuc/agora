@@ -1,3 +1,7 @@
+import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { scanFile, scanImports, scanState, viewAllows } from "./index.mjs";
 
@@ -169,5 +173,27 @@ describe("scanState", () => {
       "view-imports-data",
       "async-boolean-state",
     ]);
+  });
+});
+
+describe("fe-checks binary", () => {
+  const pkgDir = join(dirname(fileURLToPath(import.meta.url)), "..");
+  const pkg = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8"));
+  const bin = join(pkgDir, pkg.bin["fe-checks"]);
+
+  it("points at a file that exists and is tracked by git", () => {
+    expect(existsSync(bin)).toBe(true);
+    const ignored = spawnSync("git", ["check-ignore", "-q", bin], {
+      cwd: pkgDir,
+    });
+    expect(ignored.status).toBe(1);
+  });
+
+  it("prints usage and exits 2 for an unknown command", () => {
+    const run = spawnSync(process.execPath, [bin, "nope"], {
+      encoding: "utf8",
+    });
+    expect(run.status).toBe(2);
+    expect(run.stderr).toContain("usage: fe-checks boundaries");
   });
 });
