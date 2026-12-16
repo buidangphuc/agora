@@ -32,3 +32,15 @@ Feature: Judge verdicts are compared with the weighted human consensus
   Scenario: EJ-06 A labeler cannot read agreement (Labeler cannot read agreement)
     When "labeler-1" requests the agreement from "2026-11-01" to "2026-11-30" for judge ""
     Then the call fails with PERMISSION_DENIED
+
+  Scenario: EO-27 The agreement view ignores a weight-0 label like the API (Agreement view ignores a weight-0 label)
+    Given 9 synthetic traces for feature "price" scenario "one_match" are snapshotted
+    And 5 gold traces with expected verdict "fail" for feature "general" scenario "one_match" are snapshotted
+    And traces judged by "relevance" with human verdicts are snapshotted:
+      | judge | human | count |
+      | fail  | pass  | 1     |
+    And "admin-root" creates batch "b1" with size=10 audience=SYNTHETIC gold=0.5
+    When "labeler-1" answers every gold task correctly except 0 in the queue
+    And "labeler-2" answers every gold task wrongly and labels every other task FAIL
+    Then within 90 seconds the agreement view shows judge "relevance" with fail_precision 0, fail_recall NULL and n_traces 1 on the seeded day
+    And GetJudgeAgreement for judge "relevance" on the seeded day shows precision_fail 0 and compared 1

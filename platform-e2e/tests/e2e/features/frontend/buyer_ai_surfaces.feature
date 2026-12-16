@@ -109,3 +109,14 @@ Feature: Buyer AI surfaces show the grounded unary assistant answer and report p
     And the buyer clicks thumbs up under the latest assistant reply
     Then the assistant page shows no alert and no new text
     And the thumbs up button is not pressed
+
+  @needsBuyer
+  Scenario: An early vote is kept
+    Given a buyer is logged in
+    And the browser records assistant replies
+    When the buyer opens the assistant page and asks "tai nghe dưới 500k"
+    And the buyer clicks thumbs up under the latest assistant reply before team-eval has snapshotted it
+    Then the thumbs up button is pressed
+    And the feedback call for the latest reply request id was answered with status 200 and stored true
+    When team-eval snapshots the latest reply
+    Then within 30 seconds a buyer_thumb PASS label exists for the latest reply request id

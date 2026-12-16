@@ -168,3 +168,7 @@ Feature: The shopping assistant classifies each reply and guards high-risk answe
     When 200 grounded general-feature requests are sent with the guard on and 200 with the guard off
     Then the p95 latency with the guard on is at most the guard-off p95 plus 50 ms
     And the guard-on runs reached the judge
+
+  Scenario: The trace output carries the card facts
+    When the buyer asks "LISTING giá bao nhiêu" and the judge script is "pass"
+    Then the trace output carries the reply text and the card facts of every returned card

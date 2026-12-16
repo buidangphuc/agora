@@ -304,6 +304,35 @@ def trace_meta_empty(world: World, key: str) -> None:
     assert t.metadata.get(key) in (None, "", [], {}), t.metadata.get(key)
 
 
+CARD_FACT_KEYS = {"listing_id", "title", "price", "currency", "image_url"}
+
+
+@then("the trace output carries the reply text and the card facts of every returned card")
+def trace_output_card_facts(world: World) -> None:
+    c = _last(world)
+    assert c.status == 200, f"the RPC failed: {c.code}"
+    want = sorted(card["listingId"] for card in c.cards)
+    assert want, "the reply returned no cards"
+
+    def carries(t: g.Trace) -> bool:
+        return any(
+            isinstance(o, dict)
+            and o.get("answer") == c.reply
+            and sorted(card.get("listing_id") for card in o.get("cards") or []) == want
+            for o in t.outputs
+        )
+
+    t = g.wait_trace(c.request_id, carries, what="an output with the reply and its card facts")
+    out = next(o for o in t.outputs if isinstance(o, dict) and o.get("answer") == c.reply)
+    by_id = {card["listingId"]: card for card in c.cards}
+    for fact in out["cards"]:
+        assert set(fact) == CARD_FACT_KEYS, sorted(fact)
+        card = by_id[fact["listing_id"]]
+        assert fact["title"] == card["title"], (fact, card)
+        assert fact["currency"] == card.get("currency", ""), (fact, card)
+        assert float(fact["price"]) == float(card.get("price", 0)), (fact, card)
+
+
 @then('the trace metadata "request_id" equals the response request id')
 def trace_request_id(world: World) -> None:
     c = _last(world)

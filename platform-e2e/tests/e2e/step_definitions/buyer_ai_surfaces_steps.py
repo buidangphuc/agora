@@ -342,6 +342,57 @@ def click_thumbs(world: World, which: str) -> None:
     world.page.wait_for_timeout(1_000)
 
 
+@when(
+    parsers.parse(
+        "the buyer clicks thumbs {which} under the latest assistant reply "
+        "before team-eval has snapshotted it"
+    )
+)
+def click_thumbs_early(world: World, which: str) -> None:
+    consent = lr.record_consent(_buyer_session(world)[1], True)
+    assert consent.status_code == 200, f"RecordConsent {consent.status_code}"
+    request_id = _latest_request_id(world)
+    _record_feedback(world)
+    button = _thumbs(world, which)
+    expect(button).to_have_count(1, timeout=timeouts.DEFAULT)
+    snapshots = int(
+        _eval_psql(
+            "SELECT count(*) FROM eval_trace_snapshots "
+            f"WHERE request_id = {st.sql_lit(request_id)}"
+        )
+    )
+    assert snapshots == 0, "the reply was snapshotted before the buyer could vote early"
+    button.click()
+    _wait_feedback(world)
+    world.page.wait_for_timeout(1_000)
+
+
+@when("team-eval snapshots the latest reply")
+def snapshot_latest(world: World) -> None:
+    _ensure_snapshot(world)
+
+
+@then(
+    parsers.parse(
+        "within {seconds:d} seconds a buyer_thumb PASS label exists for the latest reply request id"
+    )
+)
+def buyer_thumb_pass_within(world: World, seconds: int) -> None:
+    request_id = _latest_request_id(world)
+    deadline = time.monotonic() + seconds
+    got = ""
+    while time.monotonic() < deadline:
+        got = _eval_psql(
+            "SELECT upper(l.verdict::text) FROM eval_labels l "
+            "JOIN eval_trace_snapshots t ON t.trace_id = l.trace_id "
+            f"WHERE l.source = 'buyer_thumb' AND t.request_id = {st.sql_lit(request_id)}"
+        )
+        if got:
+            break
+        time.sleep(1)
+    assert got == "PASS", f"buyer_thumb labels for {request_id}: {got!r}"
+
+
 @then("the thumbs up button is pressed")
 def up_pressed(world: World) -> None:
     expect(_thumbs(world, "up")).to_have_attribute("aria-pressed", "true", timeout=timeouts.DEFAULT)

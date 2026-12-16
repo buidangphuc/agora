@@ -313,6 +313,7 @@ class Trace:
     tags: set[str]
     metadata: dict[str, Any]
     bodies: list[str]
+    outputs: list[Any] = field(default_factory=list)
 
 
 def _events(raw: str) -> list[dict]:
@@ -342,12 +343,15 @@ def trace_view(request_id: str) -> Trace | None:
     everything = [e for row in apr.fake_ingested("") for e in _events(row["body"])]
     tags: set[str] = set()
     metadata: dict[str, Any] = {}
+    outputs: list[Any] = []
     for ev in everything:
         if ev.get("id") in ids or ev.get("traceId") in ids:
             tags.update(ev.get("tags") or [])
             if isinstance(ev.get("metadata"), dict):
                 metadata.update(ev["metadata"])
-    return Trace(ids, tags, metadata, [row["body"] for row in rows])
+            if "output" in ev:
+                outputs.append(ev["output"])
+    return Trace(ids, tags, metadata, [row["body"] for row in rows], outputs)
 
 
 def wait_trace(

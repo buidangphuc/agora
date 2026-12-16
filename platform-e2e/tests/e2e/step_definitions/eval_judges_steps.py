@@ -10,6 +10,7 @@ from tests.e2e.support import eval_stack as st
 
 from .eval_common_steps import *  # noqa: F403
 from .eval_common_steps import verdict_name
+from .eval_controls_steps import when_gold  # noqa: F401
 from .eval_labeling_steps import *  # noqa: F403
 
 
@@ -181,3 +182,61 @@ def then_comment_empty(ev):
 def then_critique_local(ev, c):
     assert st.rows("SELECT critique FROM eval_labels") == [[c]]
     assert c not in str(elf.scores_of(ev.seeds[0].trace_id))
+
+
+@step(
+    parsers.re(
+        r'"(?P<who>[^"]+)" answers every gold task wrongly '
+        r"and labels every other task (?P<v>PASS|FAIL)"
+    )
+)
+def when_gold_wrong_others(ev, who, v):
+    def decide(task, seed):
+        if seed is not None and seed.gold_verdict:
+            verdict = "pass" if seed.gold_verdict == "fail" else "fail"
+        else:
+            verdict = v.lower()
+        return f"VERDICT_{verdict.upper()}", "critique" if verdict == "fail" else "", ""
+
+    ev.drain(who, decide=decide, key=f"gold-wrong-{who}")
+
+
+def agreement_view_row(ev, judge):
+    got = st.eval_ro_rows(
+        "SELECT fail_precision, fail_recall, n_traces FROM eval_dash.judge_human_agreement "
+        f"WHERE judge = {st.sql_lit(judge)} AND ts = {st.sql_lit(day_str(ev) + ' 00:00:00+00')}"
+    )
+    return got[0] if got else None
+
+
+@then(
+    parsers.re(
+        r'within (?P<s>\d+) seconds the agreement view shows judge "(?P<j>[^"]+)" with fail_precision '
+        r"(?P<p>[\d.]+), fail_recall NULL and n_traces (?P<n>\d+) on the seeded day"
+    )
+)
+def then_view_row(ev, s, j, p, n):
+    def matches():
+        row = agreement_view_row(ev, j)
+        return (
+            row is not None
+            and abs(float(row[0]) - float(p)) < 0.001
+            and row[1] == ""
+            and int(row[2]) == int(n)
+        )
+
+    assert st.wait_until(matches, float(s), 3), agreement_view_row(ev, j)
+
+
+@then(
+    parsers.re(
+        r'GetJudgeAgreement for judge "(?P<j>[^"]+)" on the seeded day shows '
+        r"precision_fail (?P<p>[\d.]+) and compared (?P<n>\d+)"
+    )
+)
+def then_api_matches(ev, j, p, n):
+    body = agreement(ev, "admin-root", j).body
+    rows = [r for r in body.get("rows", []) if r["day"] == day_str(ev)]
+    assert len(rows) == 1, rows
+    assert abs(float(rows[0].get("precisionFail", 0)) - float(p)) < 0.001, rows[0]
+    assert int(rows[0].get("compared", 0)) == int(n), rows[0]
