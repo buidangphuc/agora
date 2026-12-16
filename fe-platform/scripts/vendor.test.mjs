@@ -51,6 +51,7 @@ describe("vendored packages", () => {
       "fe-platform-ui.tgz",
       "fe-platform-api-client.tgz",
       "fe-platform-session.tgz",
+      "fe-platform-checks.tgz",
     ]);
   });
 });

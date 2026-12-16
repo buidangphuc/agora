@@ -1,0 +1,16 @@
+{
+  "name": "@fe-platform/checks",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "bin": {
+    "fe-checks": "./bin/fe-checks.mjs"
+  },
+  "license": "UNLICENSED",
+  "files": ["src", "bin", "!src/**/*.test.mjs"],
+  "publishConfig": {
+    "registry": "http://127.0.0.1:4873"
+  }
+}

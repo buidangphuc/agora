@@ -16,6 +16,7 @@ export const PACKAGES = [
   { dir: "packages/ui", file: "fe-platform-ui.tgz" },
   { dir: "packages/api-client", file: "fe-platform-api-client.tgz" },
   { dir: "packages/session", file: "fe-platform-session.tgz" },
+  { dir: "packages/checks", file: "fe-platform-checks.tgz" },
 ];
 
 export function targets(base = root) {
