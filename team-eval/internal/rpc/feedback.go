@@ -104,11 +104,7 @@ SELECT COALESCE((SELECT trace_id FROM eval_trace_snapshots WHERE request_id = $1
 		}
 		return &evalv1.RecordAssistantFeedbackResponse{Stored: true}, nil
 	}
-	if _, err := s.pool.Exec(ctx, `
-INSERT INTO eval_labels (labeler_id, trace_id, criterion, verdict, mode, source)
-VALUES ($1, $2, 'helpful', $3, 'covert', 'buyer_thumb')
-ON CONFLICT (trace_id, labeler_id) WHERE source = 'buyer_thumb'
-DO UPDATE SET verdict = EXCLUDED.verdict, created_at = NOW()`, p.ID, traceID, verdict); err != nil {
+	if err := store.New(s.pool).RecordBuyerThumb(ctx, req.GetRequestId(), p.ID, traceID, verdict); err != nil {
 		return nil, status.Error(codes.Internal, "store feedback")
 	}
 	return &evalv1.RecordAssistantFeedbackResponse{Stored: true}, nil

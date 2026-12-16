@@ -21,15 +21,36 @@ WITH gone AS (
     DELETE FROM eval_pending_feedback p
     WHERE p.expires_at <= $1
        OR EXISTS (SELECT 1 FROM eval_trace_snapshots s WHERE s.request_id = p.request_id)
-    RETURNING p.request_id, p.principal_id, p.principal_hmac, p.verdict, p.expires_at
+    RETURNING p.request_id, p.principal_id, p.principal_hmac, p.verdict, p.expires_at, p.created_at
 )
-INSERT INTO eval_labels (labeler_id, trace_id, criterion, verdict, mode, source)
-SELECT DISTINCT ON (s.trace_id, g.principal_id) g.principal_id, s.trace_id, 'helpful', g.verdict, 'covert', 'buyer_thumb'
+INSERT INTO eval_labels (labeler_id, trace_id, criterion, verdict, mode, source, created_at)
+SELECT DISTINCT ON (s.trace_id, g.principal_id) g.principal_id, s.trace_id, 'helpful', g.verdict, 'covert', 'buyer_thumb', g.created_at
 FROM gone g
 JOIN eval_trace_snapshots s ON s.request_id = g.request_id AND s.user_hmac = g.principal_hmac AND s.user_hmac <> ''
 WHERE g.expires_at > $1
 ORDER BY s.trace_id, g.principal_id
 ON CONFLICT (trace_id, labeler_id) WHERE source = 'buyer_thumb'
-DO UPDATE SET verdict = EXCLUDED.verdict, created_at = NOW()`, now)
+DO UPDATE SET verdict = EXCLUDED.verdict, created_at = EXCLUDED.created_at
+WHERE eval_labels.created_at < EXCLUDED.created_at`, now)
 	return err
+}
+
+func (s *Store) RecordBuyerThumb(ctx context.Context, requestID, principalID, traceID, verdict string) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `DELETE FROM eval_pending_feedback WHERE request_id = $1 AND principal_id = $2`, requestID, principalID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `
+INSERT INTO eval_labels (labeler_id, trace_id, criterion, verdict, mode, source)
+VALUES ($1, $2, 'helpful', $3, 'covert', 'buyer_thumb')
+ON CONFLICT (trace_id, labeler_id) WHERE source = 'buyer_thumb'
+DO UPDATE SET verdict = EXCLUDED.verdict, created_at = EXCLUDED.created_at
+WHERE eval_labels.created_at <= EXCLUDED.created_at`, principalID, traceID, verdict); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
