@@ -305,3 +305,52 @@ func TestPollErrorSurvived(t *testing.T) {
 		t.Fatalf("PollErrors after recovery = %d, want 1", got)
 	}
 }
+
+func TestTraceOlderThanRetentionNotCopied(t *testing.T) {
+	pool := newDB(t)
+	lf := &fakeLangfuse{}
+	old := mkTrace("gf-old", "guard_fail")
+	old.Timestamp = time.Now().Add(-91 * 24 * time.Hour)
+	fresh := mkTrace("gf-new", "guard_fail")
+	fresh.Timestamp = time.Now().Add(-89 * 24 * time.Hour)
+	lf.traces = append(lf.traces, old, fresh)
+	w := review.New(review.Config{Pool: pool, Langfuse: lf, SampleRate: 0, Seed: 1, RetentionDays: 90})
+	if err := w.PollOnce(context.Background()); err != nil {
+		t.Fatalf("PollOnce: %v", err)
+	}
+	if got := reviewTraces(t, pool); len(got) != 1 || got[0] != "gf-new" {
+		t.Fatalf("review items = %v, want [gf-new]", got)
+	}
+	var age int
+	if err := pool.QueryRow(context.Background(), `SELECT EXTRACT(DAY FROM now() - trace_ts)::int FROM eval_review_items WHERE trace_id = 'gf-new'`).Scan(&age); err != nil {
+		t.Fatal(err)
+	}
+	if age != 89 {
+		t.Errorf("review item trace_ts age = %d days, want 89 (the trace's time)", age)
+	}
+}
+
+func TestReviewScanAsksLangfuseFromRetentionCutoff(t *testing.T) {
+	pool := newDB(t)
+	lf := &fakeLangfuse{}
+	lf.traces = append(lf.traces, mkTrace("gf1", "guard_fail"))
+	rec := &recordingLangfuse{fakeLangfuse: lf}
+	before := time.Now()
+	if err := review.New(review.Config{Pool: pool, Langfuse: rec, SampleRate: 0, Seed: 1, RetentionDays: 90}).PollOnce(context.Background()); err != nil {
+		t.Fatalf("PollOnce: %v", err)
+	}
+	want := before.Add(-90 * 24 * time.Hour)
+	if rec.from.IsZero() || rec.from.Sub(want) > time.Minute || want.Sub(rec.from) > time.Minute {
+		t.Errorf("ListTraces From = %v, want about %v", rec.from, want)
+	}
+}
+
+type recordingLangfuse struct {
+	*fakeLangfuse
+	from time.Time
+}
+
+func (r *recordingLangfuse) ListTraces(ctx context.Context, q langfuse.TracesQuery) (langfuse.TracePage, error) {
+	r.from = q.From
+	return r.fakeLangfuse.ListTraces(ctx, q)
+}

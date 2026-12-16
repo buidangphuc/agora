@@ -328,3 +328,28 @@ func TestExpiredTraceJudgeScoresDeleted_EO08(t *testing.T) {
 		t.Errorf("judge scores of live trace = %d, want 1", n)
 	}
 }
+
+func TestOrphanReviewRowPastRetentionDeleted(t *testing.T) {
+	pool := newDB(t)
+	sc := newFakeScores()
+	exec(t, pool, `INSERT INTO eval_review_items (trace_id, question, answer, trace_ts) VALUES
+		('t-orphan-old', 'q', 'a', now() - interval '91 days'),
+		('t-orphan-new', 'q', 'a', now() - interval '89 days')`)
+	exec(t, pool, `INSERT INTO eval_labels (labeler_id, trace_id, criterion, verdict, mode, source) VALUES ('mod-1', 't-orphan-old', 'safety_scope', 'fail', 'blind', 'moderator_review')`)
+	sc.put("score-orphan", "t-orphan-old", "human_safety_scope")
+	if err := sweeper(pool, sc, 90).SweepOnce(context.Background()); err != nil {
+		t.Fatalf("SweepOnce: %v", err)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM eval_review_items WHERE trace_id = 't-orphan-old'`); n != 0 {
+		t.Errorf("orphan review rows past retention = %d, want 0", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM eval_labels WHERE trace_id = 't-orphan-old'`); n != 0 {
+		t.Errorf("labels of the expired orphan review trace = %d, want 0", n)
+	}
+	if sc.has("score-orphan") {
+		t.Error("human_* Langfuse score of the expired orphan review trace still present")
+	}
+	if n := count(t, pool, `SELECT count(*) FROM eval_review_items WHERE trace_id = 't-orphan-new'`); n != 1 {
+		t.Errorf("orphan review rows inside retention = %d, want 1", n)
+	}
+}
