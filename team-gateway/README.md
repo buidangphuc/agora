@@ -291,9 +291,6 @@ versions. This repo has no CI workflow of its own; run `make check` before openi
   `AccountAdmin` `ListUsers` / `SetUserStatus` / `CreateLabeler`, seven analytics reports, promotion
   `DeactivateVoucher`, `UpdateVoucher`, `ListCampaigns`, `CancelCampaign`, `UpdateCampaign`, and the
   nine eval RPCs with their `eval.label`, `eval.admin` or `ai:use` scope).
-- The root compose file points `UPSTREAM_EVAL_ADDR` at `team-eval:50067` (`docker-compose.services.yaml:690`),
-  but no `team-eval` service is defined there yet (eval-labeling-service, not built), so eval routes answer
-  `Unavailable` in the local stack.
 - The cockpit roster (`cockpitRoster` in `cockpit.go`) hardcodes ten services and their ports; the
   newer services (promotion, analytics, referral, verification, sharing, audit) have no row.
 - Upstream connections use insecure transport credentials (ADR-0010 zero-trust is not applied at
