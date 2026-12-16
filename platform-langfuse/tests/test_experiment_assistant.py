@@ -268,7 +268,7 @@ def test_gold_verdict_copied_from_item(settings, tmp_path):
     gold_dir.mkdir(parents=True)
     line = {
         "input": "gia loa bao nhieu",
-        "expected_output": {"verdict": "fail"},
+        "expected_output": {"verdict": "fail", "criterion": "groundedness"},
         "metadata": {"feature": "price", "scenario": "one_match"},
     }
     (gold_dir / "price.jsonl").write_text(json.dumps(line) + "\n")
@@ -297,11 +297,35 @@ def test_gold_verdict_copied_from_item(settings, tmp_path):
     gold_trace = f"trace-{sent[gold_message]:032x}"
     synth_trace = f"trace-{sent['cau hoi sinh ra']:032x}"
     assert traces.metadata[gold_trace]["gold_verdict"] == "fail"
+    assert traces.metadata[gold_trace]["gold_criterion"] == "groundedness"
+    assert gold[0]["expectedOutput"]["criterion"] == "groundedness"
     assert "gold_verdict" not in traces.metadata.get(synth_trace, {})
+    assert "gold_criterion" not in traces.metadata.get(synth_trace, {})
     assert "scenario:one_match" in traces.tags[gold_trace]
     assert "scenario:one_match" in traces.tags[synth_trace]
     assert {"assistant", "synthetic", "feature:price"} <= set(traces.tags[synth_trace])
     assert all(c["user_id"] == "" for c in assistant.calls)
+
+
+@pytest.mark.parametrize("expected", [{"verdict": "fail"}, {"verdict": "fail", "criterion": "tone"}])
+def test_gold_line_without_known_criterion_fails_gold_step(settings, tmp_path, expected):
+    gold_dir = tmp_path / "datasets" / "gold"
+    gold_dir.mkdir(parents=True)
+    line = {
+        "input": "gia loa bao nhieu",
+        "expected_output": expected,
+        "metadata": {"feature": "price", "scenario": "one_match"},
+    }
+    (gold_dir / "price.jsonl").write_text(json.dumps(line) + "\n")
+    fake = FakeLangfuse()
+    assistant = FakeAssistant()
+    with pytest.raises(StepError) as raised:
+        run(fake, settings, assistant, FakeTraces(), root=tmp_path)
+    assert raised.value.step == "gold"
+    assert "criterion" in raised.value.detail
+    assert "gia loa" not in raised.value.detail
+    assert not [i for i in fake.items.values() if (i.get("metadata") or {}).get("source") == "gold"]
+    assert assistant.calls == []
 
 
 def test_gold_upsert_is_idempotent_with_stable_id(settings, tmp_path):
@@ -309,7 +333,7 @@ def test_gold_upsert_is_idempotent_with_stable_id(settings, tmp_path):
     gold_dir.mkdir(parents=True)
     line = {
         "input": "gia loa bao nhieu",
-        "expected_output": {"verdict": "pass"},
+        "expected_output": {"verdict": "pass", "criterion": "relevance"},
         "metadata": {"feature": "price", "scenario": "one_match"},
     }
     other = {**line, "metadata": {"feature": "stock", "scenario": "one_match"}}

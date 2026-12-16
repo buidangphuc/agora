@@ -119,6 +119,9 @@ def dataset_items(name: str) -> list[dict]:
     return lf.paged("/api/public/dataset-items", datasetName=name)
 
 
+GOLD_CRITERION = "groundedness"
+
+
 def upsert_gold_item(
     dataset: str, item_id: str, text: str, verdict: str, feature: str, scenario: str
 ):
@@ -128,7 +131,7 @@ def upsert_gold_item(
         "datasetName": dataset,
         "id": item_id,
         "input": text,
-        "expectedOutput": {"verdict": verdict},
+        "expectedOutput": {"verdict": verdict, "criterion": GOLD_CRITERION},
         "metadata": {"source": "gold", "feature": feature, "scenario": scenario},
     }
     resp = httpx.post(

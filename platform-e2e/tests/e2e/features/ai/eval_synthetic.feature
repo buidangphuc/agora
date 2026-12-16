@@ -25,6 +25,7 @@ Feature: Synthetic assistant traffic is generated, tagged and kept apart from bu
     And the experiment summary reports items equal to the dataset size
     And every trace of the run has the tags "assistant", "synthetic", "feature:price" and "scenario:one_match"
     And exactly the gold item traces carry metadata gold_verdict and it equals the expected verdict
+    And those gold item traces carry metadata gold_criterion equal to the item's criterion
 
   Scenario: EXP-4 a buyer request is not tagged synthetic
     Given the local Langfuse stack is up

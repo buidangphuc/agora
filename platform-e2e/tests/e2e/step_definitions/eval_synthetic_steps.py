@@ -202,6 +202,23 @@ def gold_verdicts(syn: SynthState) -> None:
     assert got == want, f"traces with gold_verdict {got}, gold items expect {want}"
 
 
+@then("those gold item traces carry metadata gold_criterion equal to the item's criterion")
+def gold_criteria(syn: SynthState) -> None:
+    gold = [
+        i
+        for i in sp.dataset_items(syn.dataset)
+        if (i.get("metadata") or {}).get("source") == "gold"
+    ]
+    rows = _run_traces(syn, len(sp.dataset_items(syn.dataset)))
+    got = sorted(
+        str((r.get("metadata") or {}).get("gold_criterion"))
+        for r in rows
+        if (r.get("metadata") or {}).get("gold_verdict") is not None
+    )
+    want = sorted(str((i.get("expectedOutput") or {}).get("criterion")) for i in gold)
+    assert got == want, f"traces with gold_criterion {got}, gold items expect {want}"
+
+
 @when("a buyer asks the assistant a question through the gateway")
 def buyer_asks(syn: SynthState) -> None:
     syn.since = lf.window_start()
