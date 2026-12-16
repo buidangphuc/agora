@@ -90,9 +90,6 @@ const VIEW_DENIED_ROOT = /(?:^@\/|\/)(?:lib|generated)(?:\/|$)/;
 
 const ASYNC_FLAG =
   /^(?:is)?(?:pending|loading|submitting|saving|sending|uploading|busy|searching|applying|removing|adding|fetching)$/i;
-const BOOLEAN_STATE =
-  /const\s*\[\s*(\w+)\s*,[^\]]*\]\s*=\s*useState(?:<boolean>\s*\(\s*(?:true|false)?\s*\)|\(\s*(?:true|false)\s*\))/g;
-
 export function viewAllows(spec) {
   const base = (spec.split("/").pop() ?? "").replace(/\.[cm]?[jt]sx?$/, "");
   if (VIEW_DENIED_BASENAME.test(base) || VIEW_DENIED_ROOT.test(spec))
@@ -157,17 +154,61 @@ export function scanImports(file, text) {
   return out;
 }
 
+function isBooleanState(call) {
+  const callee = call.expression;
+  const name = ts.isIdentifier(callee)
+    ? callee.text
+    : ts.isPropertyAccessExpression(callee)
+      ? callee.name.text
+      : "";
+  if (name !== "useState") return false;
+  const typeArg = call.typeArguments?.[0];
+  if (typeArg) return typeArg.kind === ts.SyntaxKind.BooleanKeyword;
+  const arg = call.arguments[0];
+  return (
+    arg !== undefined &&
+    (arg.kind === ts.SyntaxKind.TrueKeyword ||
+      arg.kind === ts.SyntaxKind.FalseKeyword)
+  );
+}
+
 export function scanState(file, text) {
-  if (/\.test\.[cm]?[jt]sx?$/.test(file)) return [];
+  const path = file.replaceAll("\\", "/");
+  if (/\.test\.[cm]?[jt]sx?$/.test(path)) return [];
+  const sf = ts.createSourceFile(
+    path,
+    text,
+    ts.ScriptTarget.Latest,
+    false,
+    scriptKind(path),
+  );
   const out = [];
-  for (const m of text.matchAll(BOOLEAN_STATE)) {
-    if (!ASYNC_FLAG.test(m[1])) continue;
-    out.push({
-      line: text.slice(0, m.index).split("\n").length,
-      rule: "async-boolean-state",
-      spec: m[1],
-    });
-  }
+  const visit = (node) => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isArrayBindingPattern(node.name) &&
+      node.initializer &&
+      ts.isCallExpression(node.initializer) &&
+      isBooleanState(node.initializer)
+    ) {
+      const first = node.name.elements[0];
+      if (
+        first &&
+        ts.isBindingElement(first) &&
+        ts.isIdentifier(first.name) &&
+        ASYNC_FLAG.test(first.name.text)
+      ) {
+        out.push({
+          line:
+            sf.getLineAndCharacterOfPosition(first.name.getStart(sf)).line + 1,
+          rule: "async-boolean-state",
+          spec: first.name.text,
+        });
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
   return out;
 }
 

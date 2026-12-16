@@ -164,6 +164,28 @@ describe("scanState", () => {
     ).toEqual([]);
   });
 
+  it("ignores useState text inside comments and strings", () => {
+    const text = [
+      "// const [loading, setLoading] = useState(false);",
+      "/* const [pending, setPending] = useState(true); */",
+      'const example = "const [saving, setSaving] = useState(false);";',
+      "const doc = `const [busy, setBusy] = useState<boolean>(false);`;",
+    ].join("\n");
+    expect(scanState("src/features/x/Form.tsx", text)).toEqual([]);
+  });
+
+  it("sees React.useState and a declaration split over lines", () => {
+    const text = [
+      "const [",
+      "  submitting,",
+      "  setSubmitting,",
+      "] = React.useState(false);",
+    ].join("\n");
+    expect(scanState("src/features/x/Form.tsx", text)).toEqual([
+      { line: 2, rule: "async-boolean-state", spec: "submitting" },
+    ]);
+  });
+
   it("is part of scanFile, ordered by line", () => {
     const text = [
       'import { track } from "@/lib/analytics";',
