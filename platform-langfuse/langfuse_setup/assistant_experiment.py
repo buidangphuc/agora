@@ -53,6 +53,12 @@ def load_gold(root: Path, feature: str, scenario: str) -> list[dict]:
             row = json.loads(line)
             meta = row.get("metadata") or {}
             if meta.get("feature") == feature and meta.get("scenario") == scenario:
+                criterion = (row.get("expected_output") or {}).get("criterion")
+                if criterion not in d.EVALUATOR_NAMES:
+                    raise StepError(
+                        "gold",
+                        f"{path.name}: a gold line needs expected_output.criterion, one of {', '.join(d.EVALUATOR_NAMES)}",
+                    )
                 items.append(row)
     return items
 
@@ -137,9 +143,12 @@ def run_assistant_experiment(
         trace_id = wait_for_trace(traces, request_id, item.id, trace_timeout, sleep, clock)
         metadata: dict = {}
         item_meta = getattr(item, "metadata", None) or {}
-        verdict = (getattr(item, "expected_output", None) or {}).get("verdict")
+        expected = getattr(item, "expected_output", None) or {}
+        verdict = expected.get("verdict")
         if item_meta.get("source") == "gold" and verdict:
             metadata["gold_verdict"] = verdict
+            if expected.get("criterion") in d.EVALUATOR_NAMES:
+                metadata["gold_criterion"] = expected["criterion"]
         traces.patch(trace_id, add_tags=[f"scenario:{scenario}"], metadata=metadata)
         trace_ids.add(trace_id)
     scores = collect_scores(api, trace_ids, started, judge_timeout, sleep, clock)

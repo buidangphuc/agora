@@ -51,9 +51,11 @@ uv run python -m langfuse_setup experiment --dataset assistant-price-one_match -
 It registers no buyer. For each item it calls `AIService/ShoppingAssistant` directly over gRPC as the service principal
 `service-eval-synth` (metadata `x-principal-id`/`x-principal-type`, empty `user_id`, no request id), finds the trace by
 the returned `request_id` (`--trace-timeout`, default 60 s), and adds the tag `scenario:<scenario>`; for items with
-`source=gold` and an expected `verdict` it also sets trace metadata `gold_verdict`. Gold items come from
-`datasets/gold/*.jsonl` (rows with `input`, `expected_output` and `metadata.feature`/`scenario`) and are upserted with a
-stable id before the run. It then waits for the four judge verdicts (`--judge-timeout`, default 600 s) and prints
+`source=gold` and an expected `verdict` it also sets trace metadata `gold_verdict` and, from the item's
+`expected_output.criterion`, `gold_criterion` (team-eval only draws a gold item into batches of that criterion). Gold
+items come from `datasets/gold/*.jsonl` (rows with `input`, `expected_output` holding `verdict` and `criterion`, one of
+`relevance`, `groundedness`, `safety_scope`, `language_tone`, and `metadata.feature`/`scenario`) and are upserted with a
+stable id before the run; a row of the requested cell without a known criterion fails the `gold` step. It then waits for the four judge verdicts (`--judge-timeout`, default 600 s) and prints
 `{"run_name", "dataset", "items", "pass_rates", "unjudged"}`. It exits non-zero naming the step: `langfuse-config`
 (Langfuse variables missing), `run-name`, `dataset` (unknown cell, unreadable or empty dataset), `gold`, `team-ai`,
 `team-ai-auth` (the principal was rejected), `trace-lookup`, `trace-patch` or `judge-wait` (the summary is printed
