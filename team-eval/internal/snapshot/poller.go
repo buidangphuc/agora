@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/team-eval/internal/langfuse"
+	"github.com/buidangphuc/team-eval/internal/store"
 )
 
 const (
@@ -80,10 +81,14 @@ func (p *Poller) poll(ctx context.Context) error {
 				p.skipped.Add(1)
 				continue
 			}
-			if err := p.store(ctx, tr); err != nil {
+			kept, err := p.store(ctx, tr)
+			if err != nil {
 				return err
 			}
-			if err := p.refreshJudges(ctx, tr.ID); err != nil {
+			if !kept {
+				continue
+			}
+			if err := p.refreshJudges(ctx, tr); err != nil {
 				return err
 			}
 		}
@@ -102,7 +107,16 @@ func tagValue(tags []string, prefix string) string {
 	return ""
 }
 
-func (p *Poller) store(ctx context.Context, tr langfuse.Trace) error {
+func (p *Poller) store(ctx context.Context, tr langfuse.Trace) (bool, error) {
+	tx, err := p.cfg.Pool.Begin(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	ok, err := store.LockUserForIngest(ctx, tx, tr.UserID)
+	if err != nil || !ok {
+		return false, err
+	}
 	var arm *string
 	if a := tagValue(tr.Tags, "arm:"); a != "" {
 		arm = &a
@@ -111,16 +125,19 @@ func (p *Poller) store(ctx context.Context, tr langfuse.Trace) error {
 	if guard == "" {
 		guard = "none"
 	}
-	_, err := p.cfg.Pool.Exec(ctx, `
+	if _, err := tx.Exec(ctx, `
 INSERT INTO eval_trace_snapshots (trace_id, request_id, user_hmac, tags, feature, arm, guard_verdict, latency_ms, token_cost, question_hash, trace_ts, gold_verdict, gold_criterion)
 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,NULLIF($12, ''),NULLIF($13, ''))
 ON CONFLICT DO NOTHING`,
 		tr.ID, tr.RequestID, tr.UserID, tr.Tags, tagValue(tr.Tags, "feature:"), arm, guard,
-		tr.LatencyMS, tr.TokenCost, p.QuestionHash(tr.Question), tr.Timestamp, tr.GoldVerdict, tr.GoldCriterion)
-	return err
+		tr.LatencyMS, tr.TokenCost, p.QuestionHash(tr.Question), tr.Timestamp, tr.GoldVerdict, tr.GoldCriterion); err != nil {
+		return false, err
+	}
+	return true, tx.Commit(ctx)
 }
 
-func (p *Poller) refreshJudges(ctx context.Context, traceID string) error {
+func (p *Poller) refreshJudges(ctx context.Context, tr langfuse.Trace) error {
+	traceID := tr.ID
 	for page := 1; ; page++ {
 		res, err := p.cfg.Langfuse.ListScores(ctx, langfuse.ScoresQuery{TraceID: traceID, Page: page, Limit: p.cfg.PageSize})
 		if err != nil {
@@ -133,20 +150,14 @@ func (p *Poller) refreshJudges(ctx context.Context, traceID string) error {
 			}
 			batch.Queue(`
 INSERT INTO eval_judge_scores (trace_id, judge, criterion, verdict, critique, scored_at)
-VALUES ($1,$2,$2,$3,$4,$5)
+SELECT $1,$2,$2,$3,$4,$5
+WHERE EXISTS (SELECT 1 FROM eval_trace_snapshots WHERE trace_id = $1)
 ON CONFLICT (trace_id, judge) DO UPDATE
 SET verdict = EXCLUDED.verdict, critique = EXCLUDED.critique, scored_at = EXCLUDED.scored_at`,
 				traceID, s.Name, s.Value, s.Comment, s.Timestamp)
 		}
 		if batch.Len() > 0 {
-			br := p.cfg.Pool.SendBatch(ctx, batch)
-			for i := 0; i < batch.Len(); i++ {
-				if _, err := br.Exec(); err != nil {
-					_ = br.Close()
-					return err
-				}
-			}
-			if err := br.Close(); err != nil {
+			if err := p.sendJudges(ctx, tr.UserID, batch); err != nil {
 				return err
 			}
 		}
@@ -154,4 +165,27 @@ SET verdict = EXCLUDED.verdict, critique = EXCLUDED.critique, scored_at = EXCLUD
 			return nil
 		}
 	}
+}
+
+func (p *Poller) sendJudges(ctx context.Context, userHMAC string, batch *pgx.Batch) error {
+	tx, err := p.cfg.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	ok, err := store.LockUserForIngest(ctx, tx, userHMAC)
+	if err != nil || !ok {
+		return err
+	}
+	br := tx.SendBatch(ctx, batch)
+	for i := 0; i < batch.Len(); i++ {
+		if _, err := br.Exec(); err != nil {
+			_ = br.Close()
+			return err
+		}
+	}
+	if err := br.Close(); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }

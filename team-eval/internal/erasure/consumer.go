@@ -129,7 +129,14 @@ func (c *Consumer) Handle(ctx context.Context, rec consume.Record) error {
 		h := hmac.New(sha256.New, []byte(c.cfg.UserHMACKey))
 		h.Write([]byte(e.user))
 		uh := hex.EncodeToString(h.Sum(nil))
+		if err := store.LockUserForErasure(ctx, tx, uh); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO eval_erased_users (user_hmac) VALUES ($1) ON CONFLICT DO NOTHING`, uh); err != nil {
+			return err
+		}
 		rows, err := tx.Query(ctx, `SELECT trace_id FROM eval_trace_snapshots WHERE user_hmac = $1
+			UNION SELECT trace_id FROM eval_review_items WHERE user_hmac = $1
 			UNION SELECT s.trace_id FROM eval_trace_snapshots s
 			JOIN (SELECT request_id FROM eval_buyer_feedback WHERE user_hmac = $1
 			      UNION SELECT request_id FROM eval_behaviour WHERE user_hmac = $1) r ON r.request_id = s.request_id

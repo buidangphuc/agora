@@ -23,7 +23,7 @@ Workers, started by `internal/app` and stopped after the gRPC server drains: sna
 
 ## Data
 
-Database `eval_db` (role `eval_svc`) on the stack's shared Postgres. Migrations are embedded in `internal/store/migrations` (`0001`..`0010`): trace snapshots (with hand-written `gold_verdict` and `gold_criterion`, `0010`), batches, items, judge scores, tasks, labels, write-backs, review items, buyer feedback, behaviour, A/B daily aggregates and L1 runs.
+Database `eval_db` (role `eval_svc`) on the stack's shared Postgres. Migrations are embedded in `internal/store/migrations` (`0001`..`0013`): trace snapshots (with hand-written `gold_verdict` and `gold_criterion`, `0010`), batches, items, judge scores, tasks, labels, write-backs, review items, buyer feedback, behaviour, A/B daily aggregates, L1 runs, pending buyer votes (`0012`) and erased-buyer tombstones (`eval_erased_users`, HMAC user id only, plus `eval_review_items.user_hmac`, `0013`). A `UserErased` buyer gets a tombstone in the erasure transaction; the snapshot poller and review selector skip traces of a tombstoned HMAC user, checking it under a per-user advisory lock in the same transaction as the insert, so an in-flight poll cannot recreate data after erasure commits.
 
 Dashboard read contract: schema `eval_dash` with views `l1_pass_rate`, `judge_pass_rate`, `judge_human_agreement`, `labeler_reliability` (pseudonym only) and `ab_arm_metrics`. Role `eval_ro` (LOGIN, SELECT on those views only) is created by the migrations with password `EVAL_RO_PASSWORD` (default `eval_ro_local`). Creating it needs `CREATEROLE` on `eval_svc`, which `platform-core/infra/postgres-init/10-create-service-databases.sh` grants together with `eval_db`.
 

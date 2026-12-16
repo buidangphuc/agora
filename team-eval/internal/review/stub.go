@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/team-eval/internal/langfuse"
+	"github.com/buidangphuc/team-eval/internal/store"
 )
 
 const (
@@ -80,16 +81,32 @@ func (w *Worker) poll(ctx context.Context) error {
 		}
 	}
 	for _, tr := range picked {
-		cards := []byte(tr.Cards)
-		if len(cards) == 0 {
-			cards = []byte("[]")
-		}
-		if _, err := w.cfg.Pool.Exec(ctx, `
-INSERT INTO eval_review_items (trace_id, question, answer, cards)
-VALUES ($1, $2, $3, $4::jsonb)
-ON CONFLICT (trace_id) DO NOTHING`, tr.ID, tr.Question, tr.Answer, string(cards)); err != nil {
+		if err := w.copy(ctx, tr); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+func (w *Worker) copy(ctx context.Context, tr langfuse.Trace) error {
+	cards := []byte(tr.Cards)
+	if len(cards) == 0 {
+		cards = []byte("[]")
+	}
+	tx, err := w.cfg.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	ok, err := store.LockUserForIngest(ctx, tx, tr.UserID)
+	if err != nil || !ok {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `
+INSERT INTO eval_review_items (trace_id, question, answer, cards, user_hmac)
+VALUES ($1, $2, $3, $4::jsonb, $5)
+ON CONFLICT (trace_id) DO NOTHING`, tr.ID, tr.Question, tr.Answer, string(cards), tr.UserID); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
