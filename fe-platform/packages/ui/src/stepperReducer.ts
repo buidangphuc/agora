@@ -60,7 +60,6 @@ export function canGoTo<Id extends string>(
 ): boolean {
   const target = order.indexOf(to);
   if (target < 0) return false;
-  if (target <= order.indexOf(state.current)) return true;
   return order.slice(0, target).every((id) => state.validated.has(id));
 }
 
@@ -116,6 +115,10 @@ export function stepperReducer<Id extends string>(
       const stale = new Set(action.order.slice(from));
       return {
         ...state,
+        current:
+          action.order.indexOf(state.current) > from
+            ? action.from
+            : state.current,
         status: "idle",
         validated: new Set([...state.validated].filter((id) => !stale.has(id))),
         fieldErrors: NO_ERRORS,

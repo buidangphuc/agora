@@ -47,7 +47,18 @@ describe("stepperReducer", () => {
       order,
     });
     expect([...state.validated]).toEqual(["details"]);
-    expect(state.current).toBe("payment");
+    expect(state.current).toBe("delivery");
+  });
+
+  it("keeps the current step when it is at or before the invalidated one", () => {
+    const back = stepperReducer(advance(2), { type: "go", to: "details" });
+    const state = stepperReducer(back, {
+      type: "invalidate_from",
+      from: "delivery",
+      order,
+    });
+    expect(state.current).toBe("details");
+    expect([...state.validated]).toEqual(["details"]);
   });
 
   it("ignores an unknown step when invalidating", () => {
@@ -112,6 +123,15 @@ describe("canGoTo", () => {
   it("allows a later step once every predecessor is validated", () => {
     const back = stepperReducer(advance(2), { type: "go", to: "details" });
     expect(canGoTo(back, order, "payment")).toBe(true);
+  });
+
+  it("refuses an earlier step whose own predecessor is not validated", () => {
+    const state = {
+      ...advance(2),
+      validated: new Set<Id>(["delivery"]),
+    };
+    expect(canGoTo(state, order, "delivery")).toBe(false);
+    expect(canGoTo(state, order, "details")).toBe(true);
   });
 
   it("refuses an unknown step", () => {
