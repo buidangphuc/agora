@@ -1,4 +1,5 @@
 export {
+  importsOf,
   scanFile,
   scanImports,
   scanState,
