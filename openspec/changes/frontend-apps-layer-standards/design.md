@@ -10,7 +10,7 @@ Depends on `fe-platform-design-standards` (ADR-0007), stacked on its branch. Fac
 
 ## Decisions
 
-1. **`@fe-platform/checks`** (owner decision: a vendored package, not a copied script). Contents: `scanImports`, `scanState`, `scanTree`, the file walker and a `fe-checks` bin (`fe-checks boundaries [dir...]`, default `src`). Plain `.mjs`, no dependency. `fe-platform/scripts/check-boundaries.mjs` imports from it and keeps the `packages`/`templates` roots. `scripts/vendor.mjs` adds `fe-platform-checks.tgz`; apps add `"@fe-platform/checks": "file:./vendor/fe-platform-checks.tgz"` as a dev dependency and `fe-checks boundaries` to `check`.
+1. **`@fe-platform/checks`** (owner decision: a vendored package, not a copied script). Contents: `scanImports`, `scanState`, `scanTree`, the file walker and a `fe-checks` bin (`fe-checks boundaries [dir...]`, default `src`). Plain `.mjs`, no build step; `typescript` is its one peer dependency, because imports are read with the TypeScript parser (a regex scanner missed comments, regex literals and same-line imports in the PR 135 review). `fe-platform/scripts/check-boundaries.mjs` imports from it and keeps the `packages`/`templates` roots. `scripts/vendor.mjs` adds `fe-platform-checks.tgz`; apps add `"@fe-platform/checks": "file:./vendor/fe-platform-checks.tgz"` as a dev dependency and `fe-checks boundaries` to `check`.
 2. **View allow-list for apps.** Added to the template list: `@/components/`, a relative import inside the same feature, and `@/features/<other>/<Component>`. Denied even when relative: a module whose basename is `actions` or ends in `Actions`, a `use*` hook module other than `@fe-platform/ui` hooks, `@/lib/`, `@/generated/`. `domain/` under a feature is allowed. Type-only imports stay allowed.
 3. **Containers.** A `*View.tsx` that owns state or calls actions is split: `<Name>View.tsx` keeps the markup and takes callbacks and status as props; `<Name>.tsx` (the container, `"use client"` when it needs hooks) owns `useAsyncAction`, analytics and the action call. A file that is only a container is renamed without `View` when a split would leave an empty view. Proto enums in a view become plain view-model fields mapped in `domain/`.
 4. **`domain/` per feature.** Pure helpers move to `features/<name>/domain/<file>.ts` with their tests; `@/lib` helpers a view needs (`apps`, `media`) that are pure move to `src/domain/`. Imports are rewritten; no re-export shims.
@@ -56,6 +56,7 @@ Depends on `fe-platform-design-standards` (ADR-0007), stacked on its branch. Fac
 - INV-4: a boolean in-flight flag fails `async-boolean-state`; `open` passes. Test: `packages/checks` tests.
 - INV-5: no `usePending` or `usePendingAction` module remains in the apps. Test: a source scan in each app's check (the rule in INV-4 plus a grep in the task).
 - INV-6: existing unit assertions and e2e scenarios for buyer, seller and admin pass unchanged. Test: app `vitest run`, `agora_env.py e2e`.
+- INV-8: `vendor:check` fails when an app lockfile holds a stale integrity for a vendored tarball. Test: `scripts/vendor.test.mjs`.
 - INV-7: `fe-platform` `vendor:check` passes with five tarballs. Test: `npm run check` in `fe-platform`.
 
 ## Risks / Trade-offs
@@ -65,3 +66,7 @@ Depends on `fe-platform-design-standards` (ADR-0007), stacked on its branch. Fac
 - [`async-boolean-state` is a name heuristic] → a new in-flight name is added to the pattern with a test; false positives are renamed, not silenced.
 - [Splitting a container from its view can change render timing] → props only, no new effects; e2e covers the flows.
 - [e2e is long on this machine] → one stack at a time, durations stated before each run.
+
+## End-to-end record (2026-12-16)
+
+Feature env `felayers` built from this branch (30 containers; overlays `payment-ledger`, `order-inventory`). 113 test modules for the admin, seller, buyer, shop, journeys and frontend feature folders: 797 passed, 81 failed. The 81 were rerun in the same env with the three frontends built from `origin/main`: 79 fail there too (missing overlays and services for those scenarios, `/dev/ui` needs `next dev`, plan listing quota) and the other 2 (`test_uif_pdp`, AI service 503) pass or fail between runs on the same code. No failure is specific to this change.

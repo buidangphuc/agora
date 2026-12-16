@@ -7,13 +7,13 @@
 
 ## 2. Apps (wave 1, one track per app: team-frontend, team-frontend-seller, team-frontend-admin)
 
-- [ ] 2.1 Add the `@fe-platform/checks` dev dependency and `fe-checks boundaries` to `check`; record the starting violation count
-- [ ] 2.2 Make every `*View.tsx` props-only (split a container or rename); verify zero `view-imports-data`
-- [ ] 2.3 Move pure helpers and their tests to `features/<name>/domain/`; verify zero `domain-imports-framework`
-- [ ] 2.4 Replace pending hooks and in-flight booleans with `useAsyncAction`; delete the five hook files; verify zero `async-boolean-state` (INV-5)
-- [ ] 2.5 Run the app's `npm run check` and `npm run build`; verify both exit 0 with unit assertions unchanged (INV-1, INV-6)
+- [x] 2.1 Add the `@fe-platform/checks` dev dependency and `fe-checks boundaries` to `check`; record the starting violation count
+- [x] 2.2 Make every `*View.tsx` props-only (split a container or rename); verify zero `view-imports-data`
+- [x] 2.3 Move pure helpers and their tests to `features/<name>/domain/`; verify zero `domain-imports-framework`
+- [x] 2.4 Replace pending hooks and in-flight booleans with `useAsyncAction`; delete the five hook files; verify zero `async-boolean-state` (INV-5)
+- [x] 2.5 Run the app's `npm run check` and `npm run build`; verify both exit 0 with unit assertions unchanged (INV-1, INV-6)
 
 ## 3. End to end (wave 2)
 
-- [ ] 3.1 Bring up a feature env from the worktree and run the buyer, seller and admin e2e suites; verify green (INV-6)
-- [ ] 3.2 Update `docs/agents/project.md` (frontend apps check line) and the apps' READMEs where they name moved files
+- [x] 3.1 Bring up a feature env from the worktree and run the buyer, seller and admin e2e suites; verify green (INV-6)
+- [x] 3.2 Update `docs/agents/project.md` (frontend apps check line) and the apps' READMEs where they name moved files
