@@ -33,7 +33,7 @@ remains. Featured listings SHALL NOT be repeated in the "Sản phẩm của shop
 - **WHEN** the stored storefront lists a published listing owned by a different seller
 - **THEN** THE SYSTEM SHALL NOT render that listing in the `featured-listings` block of this shop
 
-- **VERIFIED BY**: `team-frontend/src/features/shop/featured.test.ts` `drops a listing owned by another seller`
+- **VERIFIED BY**: `team-frontend/src/features/shop/domain/featured.test.ts` `drops a listing owned by another seller`
 
 #### Scenario: No featured listings means no block
 
@@ -47,7 +47,7 @@ remains. Featured listings SHALL NOT be repeated in the "Sản phẩm của shop
 - **WHEN** the stored storefront holds 8 valid featured ids
 - **THEN** the `featured-listings` block shows exactly the first 6, and duplicated ids show once
 
-- **VERIFIED BY**: `team-frontend/src/features/shop/featured.test.ts` `caps at 6 and dedupes`
+- **VERIFIED BY**: `team-frontend/src/features/shop/domain/featured.test.ts` `caps at 6 and dedupes`
 
 #### Scenario: A storefront outage does not break the page
 
@@ -75,11 +75,11 @@ nothing else on the page, and the hero card SHALL expose the resolved key as `da
 - **WHEN** the stored theme key is empty or not one of `default`, `dark`, `festive`
 - **THEN** THE SYSTEM SHALL render `data-theme="default"` and never place the raw key in a class or style
 
-- **VERIFIED BY**: `team-frontend/src/features/shop/shopTheme.test.ts` `unknown key resolves to default`
+- **VERIFIED BY**: `team-frontend/src/features/shop/domain/shopTheme.test.ts` `unknown key resolves to default`
 
 #### Scenario: Theme text stays readable
 
 - **WHEN** any of the three themes is rendered
 - **THEN** header text on header background has contrast of at least 4.5:1
 
-- **VERIFIED BY**: `team-frontend/src/features/shop/shopTheme.test.ts` `every theme meets AA contrast`
+- **VERIFIED BY**: `team-frontend/src/features/shop/domain/shopTheme.test.ts` `every theme meets AA contrast`

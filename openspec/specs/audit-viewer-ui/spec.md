@@ -90,32 +90,32 @@ The page SHALL read `target_type`, `target_id`, `actor_id`, `action`, `from` and
 #### Scenario: All filters are forwarded
 - **WHEN** the URL is `?target_type=order&target_id=o-1&actor_id=a-1&action=order.force_fail&from=2026-10-01&to=2026-10-02`
 - **THEN** the request has targetType "order", targetId "o-1", actorId "a-1", action "order.force_fail", createdAfter 2026-09-30T17:00:00Z and createdBefore 2026-10-02T17:00:00Z
-- **VERIFIED BY**: `team-frontend-admin/src/features/admin/auditFilters.test.ts` `maps url params to request filters`
+- **VERIFIED BY**: `team-frontend-admin/src/features/admin/domain/auditFilters.test.ts` `maps url params to request filters`
 
 #### Scenario: Empty and whitespace filters are omitted
 - **WHEN** the URL is `?target_id=%20%20&action=`
 - **THEN** the request carries no targetId, no action and no time bound
-- **VERIFIED BY**: `team-frontend-admin/src/features/admin/auditFilters.test.ts` `omits blank values`
+- **VERIFIED BY**: `team-frontend-admin/src/features/admin/domain/auditFilters.test.ts` `omits blank values`
 
 #### Scenario: Same day range is valid and inclusive
 - **WHEN** `from` and `to` are both `2026-10-05`
 - **THEN** createdAfter is 2026-10-04T17:00:00Z and createdBefore is 2026-10-05T17:00:00Z
-- **VERIFIED BY**: `team-frontend-admin/src/features/admin/auditFilters.test.ts` `same day is inclusive`
+- **VERIFIED BY**: `team-frontend-admin/src/features/admin/domain/auditFilters.test.ts` `same day is inclusive`
 
 #### Scenario: Oversized value is capped
 - **WHEN** `actor_id` is 500 characters long and `cursor` is 600 characters long
 - **THEN** the request actorId is its first 128 characters and the cursor is its first 256 characters
-- **VERIFIED BY**: `team-frontend-admin/src/features/admin/auditFilters.test.ts` `caps long values`
+- **VERIFIED BY**: `team-frontend-admin/src/features/admin/domain/auditFilters.test.ts` `caps long values`
 
 #### Scenario: Only a start date is given
 - **WHEN** the URL is `?from=2026-10-01` with no `to`
 - **THEN** createdAfter is 2026-09-30T17:00:00Z and the request carries no createdBefore
-- **VERIFIED BY**: `team-frontend-admin/src/features/admin/auditFilters.test.ts` `from only sets a lower bound`
+- **VERIFIED BY**: `team-frontend-admin/src/features/admin/domain/auditFilters.test.ts` `from only sets a lower bound`
 
 #### Scenario: Only an end date is given
 - **WHEN** the URL is `?to=2026-10-02` with no `from`
 - **THEN** createdBefore is 2026-10-02T17:00:00Z and the request carries no createdAfter
-- **VERIFIED BY**: `team-frontend-admin/src/features/admin/auditFilters.test.ts` `to only sets an upper bound`
+- **VERIFIED BY**: `team-frontend-admin/src/features/admin/domain/auditFilters.test.ts` `to only sets an upper bound`
 
 #### Scenario: Unparseable date is refused locally
 - **WHEN** `from` is `2026-13-45` or `abc`
@@ -188,7 +188,7 @@ The cockpit page SHALL show a link "Nhật ký kiểm toán" to `/admin/audit` f
 #### Scenario: Cockpit shows the audit link
 - **WHEN** an admin opens `/admin/cockpit`
 - **THEN** the page contains a link named "Nhật ký kiểm toán" whose href is `/admin/audit`
-- **VERIFIED BY**: `team-frontend-admin/src/features/admin/CockpitView.test.tsx` `links to the audit log`
+- **VERIFIED BY**: `team-frontend-admin/src/features/admin/Cockpit.test.tsx` `links to the audit log`
 
 #### Scenario: Following the cockpit link
 - **WHEN** an admin clicks "Nhật ký kiểm toán" on the cockpit

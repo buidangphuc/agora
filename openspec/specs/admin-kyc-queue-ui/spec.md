@@ -58,7 +58,7 @@ text and reason code. A "Trang sau" link carrying the next cursor SHALL appear o
 #### Scenario: KYC queue: Unknown status or oversized cursor falls back
 - **WHEN** an admin opens `/admin/cases?tab=kyc&status=bogus&cursor=` followed by 300 characters
 - **THEN** the page does not error, calls `ListKycSubmissions` with status `PENDING` and a cursor of exactly 256 characters
-- **VERIFIED BY**: team-frontend-admin/src/features/admin/casesParams.test.ts `kyc status falls back to PENDING and cursor is capped at 256 (KYC queue: Unknown status or oversized cursor falls back)`
+- **VERIFIED BY**: team-frontend-admin/src/features/admin/domain/casesParams.test.ts `kyc status falls back to PENDING and cursor is capped at 256 (KYC queue: Unknown status or oversized cursor falls back)`
 
 #### Scenario: KYC queue: Empty queue
 - **WHEN** no submission is `PENDING` and an admin opens the tab

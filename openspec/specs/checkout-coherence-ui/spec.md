@@ -90,7 +90,7 @@ The PDP SHALL show "Nhận hàng dự kiến dd/mm" for a signed-in buyer with a
 #### Scenario: Checkout coherence: the date is formatted in Ho Chi Minh time
 - **WHEN** the timestamp is `2026-10-17T18:30:00Z` (01:30 on the 18th in Asia/Ho_Chi_Minh), and one at `2026-12-31T16:59:59Z`
 - **THEN** the helper returns "18/10" and "31/12" regardless of the process time zone
-- **VERIFIED BY**: `team-frontend/src/features/order/deliveryDate.test.ts` `formats dd/mm in Asia/Ho_Chi_Minh`
+- **VERIFIED BY**: `team-frontend/src/features/order/domain/deliveryDate.test.ts` `formats dd/mm in Asia/Ho_Chi_Minh`
 
 #### Scenario: Checkout coherence: each checkout group shows its own date
 - **WHEN** the preview answers two groups with different `estimated_delivery_at` and `shipping_quoted = true`
@@ -188,7 +188,7 @@ After placing with an online method the frontend SHALL send the buyer to `/check
 #### Scenario: Checkout coherence: items survive every checkout step
 - **WHEN** the URL has `items=i1,i2` and the buyer moves through address, shipping, payment and confirm
 - **THEN** every generated href contains `items=i1%2Ci2` and the place-order action receives `itemIds = [i1, i2]`
-- **VERIFIED BY**: `team-frontend/src/features/order/checkoutParams.test.ts` `items are kept by checkoutHref`
+- **VERIFIED BY**: `team-frontend/src/features/order/domain/checkoutParams.test.ts` `items are kept by checkoutHref`
 
 #### Scenario: Checkout coherence: only the selected lines are quoted and listed
 - **WHEN** the cart has 3 lines and the URL has `items=<one id>`
@@ -212,4 +212,4 @@ The checkout path SHALL NOT call `calculateShippingFee` or `previewVoucher` and 
 #### Scenario: Checkout coherence: a legacy voucher link is ignored
 - **WHEN** the URL has `voucher=OLD` and no `sv`/`pv`
 - **THEN** the preview request has no voucher and the page shows no voucher error
-- **VERIFIED BY**: `team-frontend/src/features/order/checkoutParams.test.ts` `legacy voucher param is ignored`
+- **VERIFIED BY**: `team-frontend/src/features/order/domain/checkoutParams.test.ts` `legacy voucher param is ignored`

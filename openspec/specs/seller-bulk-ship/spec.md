@@ -27,7 +27,7 @@ Defines multi-select on the seller order list, bulk shipping of up to 50 selecte
 #### Scenario: Bulk ship: the fifty-first selection is refused
 - **WHEN** 50 orders are selected and the seller ticks one more
 - **THEN** the message "Chọn tối đa 50 đơn" shows and the selection count stays 50
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/bulkShip.test.ts` `selection stops at 50`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/domain/bulkShip.test.ts` `selection stops at 50`
 
 ### Requirement: Bulk ship moves each selected order to SHIPPED and reports per-order results
 
@@ -51,12 +51,12 @@ Confirming "Gửi hàng loạt" SHALL call `OrderService.UpdateOrderStatus` once
 #### Scenario: Bulk ship: at most four calls are in flight
 - **WHEN** 50 orders are confirmed and each `UpdateOrderStatus` takes 100 ms
 - **THEN** the observed maximum of concurrent calls is 4 and all 50 results come back in input order
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/bulkShip.test.ts` `runner caps concurrency at 4 and keeps order`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/domain/bulkShip.test.ts` `runner caps concurrency at 4 and keeps order`
 
 #### Scenario: Bulk ship: orders not started within 15 seconds are reported as not attempted
 - **WHEN** the batch has run for 15 s with 10 orders not yet started
 - **THEN** those 10 rows show "Chưa xử lý, hãy thử lại", no further call is started, and the 40 earlier rows keep their own results
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/bulkShip.test.ts` `deadline marks unstarted as not attempted`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/domain/bulkShip.test.ts` `deadline marks unstarted as not attempted`
 
 #### Scenario: Bulk ship: failed rows stay selected and shipped rows leave
 - **WHEN** a batch of 3 ends with row 2 failed
@@ -114,7 +114,7 @@ Confirming "Gửi hàng loạt" SHALL call `OrderService.UpdateOrderStatus` once
 #### Scenario: Bulk ship: a malformed or empty ids parameter is rejected
 - **WHEN** `/seller/orders/print` is requested with no `ids` or with an empty one
 - **THEN** the page shows an error and `GetOrder` is never called
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/bulkShip.test.ts` `parseIds rejects empty and malformed`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/domain/bulkShip.test.ts` `parseIds rejects empty and malformed`
 
 #### Scenario: Bulk ship: an anonymous visitor or a non-seller cannot print
 - **WHEN** `/seller/orders/print` is requested by an anonymous visitor, and again by a principal without `listing.write`

@@ -46,12 +46,12 @@ The form SHALL block submit and show an inline error when the tagline is longer 
 #### Scenario: Seller shop UI: a 120-character tagline is accepted and 121 is refused
 - **WHEN** the seller enters a tagline of exactly 120 characters and submits, then enters 121 characters and submits
 - **THEN** the first submit calls the action once; the second shows "Tagline tối đa 120 ký tự." and calls the action zero more times
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/shopBranding.test.ts` `tagline boundary at 120`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/domain/shopBranding.test.ts` `tagline boundary at 120`
 
 #### Scenario: Seller shop UI: a control character in the tagline is refused
 - **WHEN** the tagline contains a newline or a NUL character and the seller submits
 - **THEN** the form shows "Tagline không được chứa ký tự điều khiển." and the action is not called
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/shopBranding.test.ts` `tagline control characters`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/domain/shopBranding.test.ts` `tagline control characters`
 
 #### Scenario: Seller shop UI: an empty tagline clears the tagline only
 - **WHEN** the seller empties the tagline of a storefront with a banner and featured ids and saves
