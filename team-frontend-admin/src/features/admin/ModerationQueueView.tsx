@@ -1,19 +1,13 @@
 "use client";
 
-import { useState } from "react";
-
-import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Empty } from "@/components/ui/Empty";
 import { Link } from "@/components/ui/Link";
 import { Table, type TableColumn } from "@/components/ui/Table";
-import { useToast } from "@/components/ui/ToastProvider";
 import { formatPrice } from "@/components/ui/format";
-import { usePending } from "@/lib/usePending";
 
-import { ModerateDialog } from "./ModerateDialog";
-import { formatVnSeconds } from "./casesParams";
-import { moderateListingAction } from "./moderationActions";
+import { ModerationRowControls } from "./ModerationRowControls";
+import { formatVnSeconds } from "./domain/casesParams";
 
 export interface QueueItem {
   id: string;
@@ -29,43 +23,6 @@ function nextHref(basePath: string, tab: string | undefined, cursor: string) {
   if (tab) q.set("tab", tab);
   q.set("cursor", cursor);
   return `${basePath}?${q.toString()}`;
-}
-
-function QueueActions({ item }: { item: QueueItem }) {
-  const [dialog, setDialog] = useState<"reject" | "ban" | null>(null);
-  const { pending, run } = usePending();
-  const toast = useToast();
-
-  async function approve() {
-    if (pending) return;
-    const res = await run(() =>
-      moderateListingAction(item.id, "approve", "", ""),
-    );
-    if (res.ok) toast.success(res.message);
-    else toast.error(res.error);
-  }
-
-  return (
-    <>
-      <div className="flex gap-2">
-        <Button size="sm" onClick={approve} disabled={pending}>
-          Duyệt
-        </Button>
-        <Button size="sm" variant="outline" onClick={() => setDialog("reject")}>
-          Từ chối
-        </Button>
-        <Button size="sm" variant="danger" onClick={() => setDialog("ban")}>
-          Khóa
-        </Button>
-      </div>
-      <ModerateDialog
-        listingId={item.id}
-        decision={dialog ?? undefined}
-        isOpen={dialog !== null}
-        onClose={() => setDialog(null)}
-      />
-    </>
-  );
 }
 
 const COLUMNS: TableColumn<QueueItem>[] = [
@@ -118,7 +75,7 @@ const COLUMNS: TableColumn<QueueItem>[] = [
   {
     key: "actions",
     title: "Thao tác",
-    render: (it) => <QueueActions item={it} />,
+    render: (it) => <ModerationRowControls item={it} />,
   },
 ];
 

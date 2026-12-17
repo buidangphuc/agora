@@ -10,10 +10,11 @@ import {
 import { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
 import { setupUser } from "@/test/user";
 
-import { OrderDetailView, orderSteps } from "./OrderDetailView";
+import { OrderDetailView } from "./OrderDetailView";
 import { ReturnStateProvider } from "./ReturnState";
 import { cancelOrderAction } from "./actions";
-import { makeOrder } from "./orderFixtures";
+import { orderSteps } from "./domain/orderDetail";
+import { makeOrder } from "./domain/orderFixtures";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("./actions", () => ({

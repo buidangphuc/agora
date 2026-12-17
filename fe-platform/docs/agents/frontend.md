@@ -40,12 +40,13 @@ Short on purpose. v1 changes come from `docs/experiments/p5-five-screens.md`; fi
 - A component used by one feature stays in that feature until a second use appears.
 
 ## Layers
-- `page.tsx` and server actions load and orchestrate. A file named `*View.tsx` renders from props only: no loader, session, api-client, navigation or action import (it receives actions as props). `domain/` holds pure functions (mappers, labels, parsing): no React, Next, ui, `lib/` or `server-only`. `lib/` holds loaders, guards and session. `npm run boundaries` checks both (ADR-0007).
+- `page.tsx` and server actions load and orchestrate. A file named `*View.tsx` renders from props only: no loader, session, api-client, navigation or action import (it receives actions as props; a container beside it owns state, analytics and the action call). `domain/` holds pure functions (mappers, labels, parsing): no React, Next, ui, `lib/` or `server-only`. `lib/` holds loaders, guards and session. `npm run boundaries` checks both (ADR-0007).
 - Copy `app/(public)/shop/checkout` for a page split into `page.tsx` plus `CheckoutView.tsx`.
 
 ## Client flows
 - One status union per flow (`idle`, `validating`, `submitting`, `error`), never several booleans (`isLoading`, `isSubmitting`, `hasError`).
 - A multi-step client flow uses `useStepperEngine` from `@fe-platform/ui`: steps are a declared list with a `validate` each, not a `switch` in JSX. Editing an earlier step calls `invalidateFrom`.
+- A single async action (a server action call, an upload) uses `useAsyncAction` from `@fe-platform/ui`; do not write `usePending` hooks or boolean flags named `pending`, `loading`, `saving` and the like (`npm run boundaries` flags them). `open` and other visibility toggles stay booleans.
 - A result that arrives after the user moved on is dropped (pass the `AbortSignal` on); a submit cannot run twice. Steps that live in the URL and render on the server stay that way.
 
 ## Design before code

@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 
-import { toggleSelection } from "./bulkShip";
+import { toggleSelection } from "./domain/bulkShip";
 
 interface SelectionValue {
   selected: string[];

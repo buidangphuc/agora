@@ -1,12 +1,7 @@
-"use client";
-
-import { useState } from "react";
-
 import { Link } from "@/components/ui/Link";
 import type { AdminUserView, UserStatusName } from "@/lib/gateway/users";
 
-import { setUserStatusAction } from "./userActions";
-import type { UserFilters } from "./userFilters";
+import type { UserFilters } from "./domain/userFilters";
 
 const STATUS_LABEL: Record<UserStatusName, string> = {
   active: "Hoạt động",
@@ -65,24 +60,17 @@ const HEADERS = [
 
 function RowForm({
   userId,
-  onResult,
+  onSetStatus,
 }: {
   userId: string;
-  onResult: (r: { ok: boolean; text: string }) => void;
+  onSetStatus: (fd: FormData) => Promise<void>;
 }) {
   const id = (n: string) => `users-${userId}-${n}`;
   return (
     <form
       data-testid="users-status-form"
       className="flex flex-col gap-2"
-      action={async (fd) => {
-        const res = await setUserStatusAction(fd);
-        onResult(
-          res.ok
-            ? { ok: true, text: res.message }
-            : { ok: false, text: res.error },
-        );
-      }}
+      action={onSetStatus}
     >
       <input type="hidden" name="userId" value={userId} />
       <label htmlFor={id("status")} className="text-xs text-text-secondary">
@@ -134,22 +122,30 @@ function RowForm({
   );
 }
 
+export interface UserFlash {
+  ok: boolean;
+  text: string;
+}
+
+export interface UsersViewProps {
+  users: AdminUserView[];
+  nextCursor: string;
+  filters: UserFilters;
+  selfId: string;
+  error?: "unavailable";
+  flash: UserFlash | null;
+  onSetStatus: (fd: FormData) => Promise<void>;
+}
+
 export function UsersView({
   users,
   nextCursor,
   filters,
   selfId,
   error,
-}: {
-  users: AdminUserView[];
-  nextCursor: string;
-  filters: UserFilters;
-  selfId: string;
-  error?: "unavailable";
-}) {
-  const [flash, setFlash] = useState<{ ok: boolean; text: string } | null>(
-    null,
-  );
+  flash,
+  onSetStatus,
+}: UsersViewProps) {
   return (
     <div className="mx-auto max-w-6xl p-6">
       <h1 className="text-2xl font-bold text-text-primary">
@@ -252,7 +248,7 @@ export function UsersView({
                 <td className="p-2">{formatVn(u.statusUntil)}</td>
                 <td className="p-2">
                   {u.id === selfId || u.roles.includes("admin") ? null : (
-                    <RowForm userId={u.id} onResult={setFlash} />
+                    <RowForm userId={u.id} onSetStatus={onSetStatus} />
                   )}
                 </td>
               </tr>

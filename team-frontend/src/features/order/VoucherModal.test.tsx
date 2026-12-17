@@ -8,7 +8,7 @@ import type { ViewVoucher } from "@/lib/gateway/promotion";
 import { setupUser } from "@/test/user";
 
 import { VoucherModal } from "./VoucherModal";
-import { type CheckoutState } from "./checkoutParams";
+import { type CheckoutState } from "./domain/checkoutParams";
 
 const nav = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
 const toast = vi.hoisted(() => ({

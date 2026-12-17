@@ -2,7 +2,7 @@
 
 import { startHandoff } from "@fe-platform/session";
 
-import { sellerEntryUrl } from "@/lib/apps";
+import { sellerEntryUrl } from "@/domain/apps";
 
 import { buyerHandoffSession, buyerOrigin, sellerOrigin } from "./config";
 import { mintHandoffCode } from "./mint";

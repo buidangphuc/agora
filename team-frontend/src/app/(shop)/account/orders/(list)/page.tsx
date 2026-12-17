@@ -9,7 +9,7 @@ import { OrderStatusTabs, ordersHref } from "@/features/order/OrderStatusTabs";
 import {
   ORDERS_PAGE_SIZE,
   paginateOrders,
-} from "@/features/order/paginateOrders";
+} from "@/features/order/domain/paginateOrders";
 import { listBuyerOrdersResult } from "@/lib/gateway/orders";
 import { getPrincipal } from "@/lib/gateway/session";
 import { batchGetShopNames } from "@/lib/gateway/shops";

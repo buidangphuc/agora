@@ -4,7 +4,7 @@ import { OrderDetailView } from "@/features/seller/OrderDetailView";
 import { PrintButton } from "@/features/seller/PrintButton";
 import { PrintStyles } from "@/features/seller/PrintStyles";
 import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
-import { parseIds, runPool } from "@/features/seller/bulkShip";
+import { parseIds, runPool } from "@/features/seller/domain/bulkShip";
 import { type ViewOrder, getOrder } from "@/lib/gateway/orders";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 

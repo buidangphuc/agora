@@ -1,9 +1,9 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 
-import { loginPath } from "@/features/auth/returnUrlShared";
+import { loginPath } from "@/features/auth/domain/returnUrlShared";
 
 import { getOrCreateThreadAction } from "./actions";
 
@@ -17,24 +17,22 @@ export function ChatWithSellerButton({
   loggedIn: boolean;
 }) {
   const router = useRouter();
-  const [loading, setLoading] = useState(false);
+  const connect = useAsyncAction();
+  const loading = connect.isRunning;
 
   async function handleChat() {
     if (!loggedIn) {
       router.push(loginPath(`/listing/${listingId}`));
       return;
     }
-    setLoading(true);
-    try {
+    await connect.run(async () => {
       const res = await getOrCreateThreadAction(sellerId, listingId);
       if (res.ok && res.threadId) {
         router.push(`/chat?thread=${res.threadId}`);
       } else {
         alert(res.message || "Không thể kết nối với người bán.");
       }
-    } finally {
-      setLoading(false);
-    }
+    });
   }
 
   return (

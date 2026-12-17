@@ -1,6 +1,6 @@
 import { Link } from "@/components/ui/Link";
 import { SortSelect } from "./SortSelect";
-import { type SearchState, type SortKey, buildSearchHref } from "./url";
+import { type SearchState, type SortKey, buildSearchHref } from "./domain/url";
 
 const TAB_SORTS: { id: SortKey; label: string }[] = [
   { id: "relevance", label: "Liên quan" },

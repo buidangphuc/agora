@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -22,30 +23,30 @@ export function ReviewHelpfulButton({
 }) {
   const [helpful, setHelpful] = useState(initialCount);
   const [voted, setVoted] = useState(false);
-  const [pending, setPending] = useState(false);
+  const action = useAsyncAction();
+  const pending = action.isRunning;
   const toast = useToast();
 
   async function vote() {
     if (voted || pending) return;
     setVoted(true);
-    setPending(true);
     setHelpful((c) => c + 1);
-    try {
-      const res = await markReviewHelpfulAction(reviewId, listingId);
-      if (res.ok) {
-        if (res.data) setHelpful(res.data.helpfulCount);
-      } else {
+    await action.run(async () => {
+      try {
+        const res = await markReviewHelpfulAction(reviewId, listingId);
+        if (res.ok) {
+          if (res.data) setHelpful(res.data.helpfulCount);
+        } else {
+          setVoted(false);
+          setHelpful(initialCount);
+          toast.error(res.error);
+        }
+      } catch {
         setVoted(false);
         setHelpful(initialCount);
-        toast.error(res.error);
+        toast.error("Không ghi nhận được lượt hữu ích.");
       }
-    } catch {
-      setVoted(false);
-      setHelpful(initialCount);
-      toast.error("Không ghi nhận được lượt hữu ích.");
-    } finally {
-      setPending(false);
-    }
+    });
   }
 
   return (

@@ -56,7 +56,7 @@ The page SHALL call `AccountAdminService.ListUsers` once per render with `query`
 #### Scenario: Users UI: Rows show the user columns
 - **WHEN** the gateway returns one user "an01" with roles seller and buyer, status SUSPENDED, reason `fraud`, until 2026-10-20T10:00:00Z
 - **THEN** the page renders one row with "an01", the id, "seller, buyer", "Tạm khóa", "fraud" and "2026-10-20 17:00"
-- **VERIFIED BY**: `team-frontend-admin/src/features/admin/UsersView.test.tsx` `renders one row with status and local until`
+- **VERIFIED BY**: `team-frontend-admin/src/features/admin/Users.test.tsx` `renders one row with status and local until`
 
 #### Scenario: Users UI: Search is forwarded as typed fields
 - **WHEN** an admin opens `/admin/users?query=an01&status=suspended&cursor=c2`
@@ -66,27 +66,27 @@ The page SHALL call `AccountAdminService.ListUsers` once per render with `query`
 #### Scenario: Users UI: Oversized or unknown filter values are bounded
 - **WHEN** the URL carries, in turn, a 300-character ASCII `query`, a `query` of 40 "ư" (2 bytes each in UTF-8), an array-valued `query`, and `status=banana`
 - **THEN** the ASCII query is cut to 64 characters, the "ư" query is cut to 32 characters (64 bytes, no split character), the first array value is used, and the status filter is not sent
-- **VERIFIED BY**: `team-frontend-admin/src/features/admin/userFilters.test.ts` `caps query at 64 UTF-8 bytes, takes first array value, drops unknown status`
+- **VERIFIED BY**: `team-frontend-admin/src/features/admin/domain/userFilters.test.ts` `caps query at 64 UTF-8 bytes, takes first array value, drops unknown status`
 
 #### Scenario: Users UI: Next page link carries cursor and filters
 - **WHEN** the response has `next_cursor` "c3" and the URL has `query=an`
 - **THEN** the "Trang sau" link href contains `cursor=c3` and `query=an`
-- **VERIFIED BY**: `team-frontend-admin/src/features/admin/UsersView.test.tsx` `next link keeps filters`
+- **VERIFIED BY**: `team-frontend-admin/src/features/admin/Users.test.tsx` `next link keeps filters`
 
 #### Scenario: Users UI: Last page has no next link
 - **WHEN** the response `next_cursor` is empty
 - **THEN** the page renders no "Trang sau" link
-- **VERIFIED BY**: `team-frontend-admin/src/features/admin/UsersView.test.tsx` `no next link on the last page`
+- **VERIFIED BY**: `team-frontend-admin/src/features/admin/Users.test.tsx` `no next link on the last page`
 
 #### Scenario: Users UI: Markup in a username is shown as text
 - **WHEN** a returned username is `<img src=x onerror=alert(1)>`
 - **THEN** the cell contains that literal text and the rendered tree contains zero `img` elements
-- **VERIFIED BY**: `team-frontend-admin/src/features/admin/UsersView.test.tsx` `renders markup as text`
+- **VERIFIED BY**: `team-frontend-admin/src/features/admin/Users.test.tsx` `renders markup as text`
 
 #### Scenario: Users UI: No matching user
 - **WHEN** `ListUsers` returns zero users
 - **THEN** the page shows "Không tìm thấy người dùng nào" and no table rows
-- **VERIFIED BY**: `team-frontend-admin/src/features/admin/UsersView.test.tsx` `shows the empty state`
+- **VERIFIED BY**: `team-frontend-admin/src/features/admin/Users.test.tsx` `shows the empty state`
 
 #### Scenario: Users UI: Search by a principal that lost the admin scope is denied
 - **WHEN** the cookie still carries the `admin` scope but the gateway answers `PermissionDenied` to a `ListUsers` search
@@ -155,7 +155,7 @@ The row action form SHALL send `AccountAdminService.SetUserStatus` with `user_id
 #### Scenario: Users UI: Own row and admin rows have no action form
 - **WHEN** the list contains the signed-in admin and another user with the `admin` role
 - **THEN** neither row renders a status form, and other rows do
-- **VERIFIED BY**: `team-frontend-admin/src/features/admin/UsersView.test.tsx` `hides actions for self and admins`
+- **VERIFIED BY**: `team-frontend-admin/src/features/admin/Users.test.tsx` `hides actions for self and admins`
 
 #### Scenario: Users UI: Server refuses a self or admin target
 - **WHEN** `SetUserStatus` answers `FAILED_PRECONDITION`
@@ -199,7 +199,7 @@ The cockpit page SHALL show the link "Quản lý người dùng" to `/admin/user
 #### Scenario: Users UI: Cockpit shows the users link
 - **WHEN** an admin opens `/admin/cockpit`
 - **THEN** the page contains one link "Quản lý người dùng" with href `/admin/users`
-- **VERIFIED BY**: `team-frontend-admin/src/features/admin/CockpitView.test.tsx` `shows the users link`
+- **VERIFIED BY**: `team-frontend-admin/src/features/admin/Cockpit.test.tsx` `shows the users link`
 
 #### Scenario: Users UI: Non-admin cockpit visitor sees no users link
 - **WHEN** a signed-in buyer opens `/admin/cockpit`

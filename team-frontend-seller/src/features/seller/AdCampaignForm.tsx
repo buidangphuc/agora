@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
@@ -10,7 +11,6 @@ import { Input } from "@/components/ui/Input";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ListingPicker } from "./ListingPicker";
 import { createAdCampaignAction } from "./actions";
-import { usePending } from "./usePending";
 
 type Field = "listing" | "budget" | "bid";
 
@@ -41,7 +41,7 @@ export function AdCampaignForm() {
   const [bid, setBid] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
 
   const errors = validateAdCampaign(listingId, Number(budget), Number(bid));
@@ -51,9 +51,11 @@ export function AdCampaignForm() {
     setSubmitted(true);
     setError("");
     if (Object.keys(errors).length > 0) return;
-    const res = await run(() =>
+    const ran = await run(() =>
       createAdCampaignAction(listingId, Number(budget), Number(bid)),
     );
+    if (!ran.ok) return;
+    const res = ran.value;
     if (res.ok) {
       setBudget("");
       setBid("");

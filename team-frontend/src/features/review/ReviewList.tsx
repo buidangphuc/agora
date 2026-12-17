@@ -5,7 +5,7 @@ import { Link } from "@/components/ui/Link";
 import { Pagination } from "@/components/ui/Pagination";
 import { Rate } from "@/components/ui/Rate";
 import { Tag } from "@/components/ui/Tag";
-import { REVIEWS_PAGE_SIZE, pdpHref } from "@/features/listing/pdp";
+import { REVIEWS_PAGE_SIZE, pdpHref } from "@/features/listing/domain/pdp";
 import type { ViewReview, ViewReviewsPage } from "@/lib/gateway/reviews";
 import { ReviewHelpfulButton } from "./ReviewHelpfulButton";
 import { ReviewHideButton } from "./ReviewHideButton";

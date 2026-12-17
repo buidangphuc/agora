@@ -12,12 +12,12 @@ The seller listing views SHALL map `PENDING_REVIEW`, `BANNED` and `HELD` to the 
 #### Scenario: Moderation UI: New status tags
 - **WHEN** the seller list renders listings with statuses pending_review, banned and held
 - **THEN** the tags read "Chờ duyệt", "Bị khóa" and "Tạm ẩn"
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/status.test.tsx` `maps the new listing statuses`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/StatusTag.test.tsx` `maps the new listing statuses`
 
 #### Scenario: Moderation UI: Unknown status stays neutral
 - **WHEN** a listing has a status label the UI does not know
 - **THEN** the tag reads "Chưa xác định" and nothing throws
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/status.test.tsx` `falls back for an unknown status`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/StatusTag.test.tsx` `falls back for an unknown status`
 
 #### Scenario: Moderation UI: Rejected listing shows reason and note
 - **WHEN** a seller opens the edit page of a `REJECTED` listing with reason `counterfeit` and note "Ảnh là hàng nhái"

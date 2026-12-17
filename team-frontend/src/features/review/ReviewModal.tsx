@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useId, useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
@@ -46,7 +47,8 @@ export function ReviewModal({
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [mediaInput, setMediaInput] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const submission = useAsyncAction();
+  const submitting = submission.isRunning;
   const [error, setError] = useState("");
 
   // Photo URLs, one per line: the same stored media URLs the listing gallery
@@ -63,28 +65,27 @@ export function ReviewModal({
       setError("Vui lòng nhập nội dung đánh giá.");
       return;
     }
-    setSubmitting(true);
     setError("");
-    try {
-      const res = await createReviewAction(
-        listingId,
-        rating,
-        comment.trim(),
-        orderId,
-        mediaUrls,
-      );
-      if (!res.ok) {
-        setError(res.error);
-        return;
+    await submission.run(async () => {
+      try {
+        const res = await createReviewAction(
+          listingId,
+          rating,
+          comment.trim(),
+          orderId,
+          mediaUrls,
+        );
+        if (!res.ok) {
+          setError(res.error);
+          return;
+        }
+        toast.success("Đánh giá sản phẩm thành công!");
+        onSuccess?.();
+        onClose();
+      } catch {
+        setError("Có lỗi xảy ra khi gửi đánh giá.");
       }
-      toast.success("Đánh giá sản phẩm thành công!");
-      onSuccess?.();
-      onClose();
-    } catch {
-      setError("Có lỗi xảy ra khi gửi đánh giá.");
-    } finally {
-      setSubmitting(false);
-    }
+    });
   }
 
   return (

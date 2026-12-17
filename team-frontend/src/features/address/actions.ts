@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { errorMessage } from "@/features/account/action-error";
+import { errorMessage } from "@/features/account/domain/action-error";
 import { type ActionResult, fail, ok } from "@/lib/action-result";
 import {
   type AddressInput,

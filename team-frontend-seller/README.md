@@ -39,12 +39,12 @@ No database, no migrations.
 | `GATEWAY_URL` | `http://127.0.0.1:8080` | `src/lib/gateway/config.ts` |
 | `NEXT_PUBLIC_GATEWAY_URL` | `http://localhost:8080` (build-time) | `next.config.mjs` (CSP) |
 | `NEXT_PUBLIC_BUYER_APP_URL` | `http://localhost:3000` (build-time, Dockerfile `ARG`); every link to the buyer app goes through `buyerAppUrl()` | `src/lib/apps.ts` |
-| `NEXT_PUBLIC_MEDIA_BASE_URL` | `http://localhost:9000/listing-images` (build-time) | `src/lib/media.ts` |
+| `NEXT_PUBLIC_MEDIA_BASE_URL` | `http://localhost:9000/listing-images` (build-time) | `src/domain/media.ts` |
 | `OTEL_SERVICE_NAME` | `team-frontend` | `src/lib/gateway/config.ts` |
 | `TRUSTED_PROXY_HOPS` | `1` | `src/lib/gateway/client-context.ts` |
 | `COOKIE_SECURE` | unset (`true` forces `Secure` and the `__Host-` prefix; TLS environments only) | `@fe-platform/session` via `src/lib/gateway/session-cookie.ts` |
 | `NEXT_PUBLIC_SELLER_APP_URL` | `http://localhost:3001` (build-time); this app's own origin, checked against the `Origin` of a hand-off `POST` | `src/features/handoff/config.ts` |
-| `NEXT_PUBLIC_SELLER_TERMS_VERSION` | `2026-11-02` (build-time); the terms version sent to `BecomeSeller`, must equal the first identity `SELLER_TERMS_VERSIONS` entry | `src/features/seller/onboardingTerms.ts` |
+| `NEXT_PUBLIC_SELLER_TERMS_VERSION` | `2026-11-02` (build-time); the terms version sent to `BecomeSeller`, must equal the first identity `SELLER_TERMS_VERSIONS` entry | `src/features/seller/domain/onboardingTerms.ts` |
 
 `NEXT_PUBLIC_*` values are baked in at `next build`; the Dockerfile takes them as build args.
 
@@ -86,7 +86,7 @@ CI: `.github/workflows/team-frontend-seller-ci.yml` (check, build, `docker build
 
 ## 9. Known gaps
 
-- Duplicated from `team-frontend` on purpose (to be shared or trimmed later): `src/lib/gateway/*` (gateway clients, refresh, revoke, token expiry), `src/components/ui/*` facades, `src/features/auth/*` (login form, actions, return URL), `src/features/order/OrderStatusBadge.tsx`, `src/features/account/skeletons.tsx`, `src/lib/analytics/*` (only for `trackAiInteraction`), `src/lib/action-result.ts`, `src/lib/requestCache.ts`, `src/lib/media.ts`, `src/lib/useRouteRetry.ts`, `scripts/check-tokens.mjs`, `scripts/patch-react-dom-ping.mjs`, `tailwind.config.ts`, `src/app/globals.css` and the vendored `proto/`.
+- Duplicated from `team-frontend` on purpose (to be shared or trimmed later): `src/lib/gateway/*` (gateway clients, refresh, revoke, token expiry), `src/components/ui/*` facades, `src/features/auth/*` (login form, actions, return URL), `src/features/order/OrderStatusBadge.tsx`, `src/features/account/skeletons.tsx`, `src/lib/analytics/*` (only for `trackAiInteraction`), `src/lib/action-result.ts`, `src/lib/requestCache.ts`, `src/domain/media.ts`, `src/lib/useRouteRetry.ts`, `scripts/check-tokens.mjs`, `scripts/patch-react-dom-ping.mjs`, `tailwind.config.ts`, `src/app/globals.css` and the vendored `proto/`.
 - SSO with the buyer app is a one-time hand-off code (buyer "Kênh Người Bán" and the seller layout's "Về trang mua sắm"); other links to the buyer app, such as "Chăm sóc khách hàng", still open it with whatever buyer session it has. Logout ("Đăng xuất" in the sidebar, the mobile drawer and the in-place 403) revokes the server session and clears only `seller_session`/`seller_refresh`.
 - `NEXT_PUBLIC_SELLER_APP_URL` and `NEXT_PUBLIC_SELLER_TERMS_VERSION` are not in `.env.example` and not Dockerfile build args, so the image bakes `http://localhost:3001` as its own origin (a hand-off `POST` from any other host is refused) and `2026-11-02` as the terms version.
 - Locally the gateway trusts this app: compose sets `TRUSTED_PROXIES=team-frontend-svc,team-frontend-seller-svc,team-frontend-admin-svc` (`docker-compose.services.yaml:580`). The gitops gateway config still trusts only `team-frontend` (`platform-gitops/envs/services/team-gateway.yaml:52`, `platform-gitops/argocd/apps/team-gateway.yaml:71`), so in a deployed environment the gateway ignores the `X-Forwarded-For` this app sends on login and refresh and records the pod IP instead of the browser IP.

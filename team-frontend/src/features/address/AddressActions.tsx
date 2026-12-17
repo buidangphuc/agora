@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
 import {
@@ -9,7 +10,6 @@ import {
 } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
-import { usePendingAction } from "@/features/account/usePendingAction";
 import type { ViewAddress } from "@/lib/gateway/addresses";
 import { AddressModal } from "./AddressModal";
 import { deleteAddressAction, setDefaultAddressAction } from "./actions";
@@ -48,8 +48,8 @@ export function AddAddressButton({
 export function AddressActions({ address }: { address: ViewAddress }) {
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const { pending: deleting, run: runDelete } = usePendingAction();
-  const { pending: settingDefault, run: runDefault } = usePendingAction();
+  const { isRunning: deleting, run: runDelete } = useAsyncAction();
+  const { isRunning: settingDefault, run: runDefault } = useAsyncAction();
   const toast = useToast();
 
   function remove() {

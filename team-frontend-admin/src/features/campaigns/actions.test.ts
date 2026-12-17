@@ -15,7 +15,7 @@ import {
   createCampaignAction,
   updateCampaignAction,
 } from "./actions";
-import { campaignErrorMessage } from "./campaignMessages";
+import { campaignErrorMessage } from "./domain/campaignMessages";
 
 vi.mock("@/lib/gateway/campaigns", () => ({
   createCampaign: vi.fn(),

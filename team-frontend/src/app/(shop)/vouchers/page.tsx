@@ -1,6 +1,6 @@
 import { MyVouchersSection } from "@/features/voucher/MyVouchersSection";
 import { VouchersView } from "@/features/voucher/VouchersView";
-import { parseVoucherTab } from "@/features/voucher/tabs";
+import { parseVoucherTab } from "@/features/voucher/domain/tabs";
 import { listMyVouchers, listVouchers } from "@/lib/gateway/promotion";
 
 export const dynamic = "force-dynamic";

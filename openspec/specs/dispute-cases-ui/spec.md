@@ -188,7 +188,7 @@ The panel SHALL offer only the transitions the server allows: for OPEN "Bắt đ
 #### Scenario: Actions offered per status
 - **WHEN** the panel renders one dispute each in OPEN, INVESTIGATING, RESOLVED and REJECTED
 - **THEN** OPEN shows "Bắt đầu điều tra" and "Từ chối" but no "Giải quyết"; INVESTIGATING shows "Cập nhật ghi chú", "Giải quyết" and "Từ chối"; RESOLVED and REJECTED show no action
-- **VERIFIED BY**: `team-frontend-admin/src/features/dispute/allowedActions.test.ts` `offers the server state machine only`
+- **VERIFIED BY**: `team-frontend-admin/src/features/dispute/domain/allowedActions.test.ts` `offers the server state machine only`
 
 #### Scenario: Start investigating
 - **WHEN** an admin clicks "Bắt đầu điều tra" on an OPEN dispute

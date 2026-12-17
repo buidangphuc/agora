@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useEffect, useRef, useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
@@ -20,11 +21,10 @@ import { Result } from "@/components/ui/Result";
 import { Select } from "@/components/ui/Select";
 import { Tag } from "@/components/ui/Tag";
 import { useToast } from "@/components/ui/ToastProvider";
+import { getImageUrl } from "@/domain/media";
 import { LinkButton } from "@/features/seller/LinkButton";
-import { usePending } from "@/features/seller/usePending";
 import { trackAiInteraction } from "@/lib/analytics/ai";
 import { buyerAppUrl } from "@/lib/apps";
-import { getImageUrl } from "@/lib/media";
 import { MagicListingAssist } from "./MagicListingAssist";
 import {
   type SellState,
@@ -35,7 +35,7 @@ import {
   type FieldErrors,
   type SellField,
   validateListingFields,
-} from "./validation";
+} from "./domain/validation";
 
 const initialSellState: SellState = { ok: false, message: "" };
 
@@ -164,9 +164,9 @@ export function ListingForm({
   );
   const [edited, setEdited] = useState<Partial<Record<SellField, boolean>>>({});
   const [state, setState] = useState<SellState>(initialSellState);
-  const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
+  const { isRunning: uploading, run: runUpload } = useAsyncAction();
   const toast = useToast();
 
   const id = listingId ?? defaults.id ?? "";
@@ -212,7 +212,9 @@ export function ListingForm({
       return;
     }
     const formData = new FormData(e.currentTarget);
-    const next = await run(() => saveListingAction(state, formData));
+    const ran = await run(() => saveListingAction(state, formData));
+    if (!ran.ok) return;
+    const next = ran.value;
     setState(next);
     setEdited({});
     if (next.ok) toast.success("Đã lưu");
@@ -223,40 +225,40 @@ export function ListingForm({
     const input = e.target;
     const files = input.files;
     if (!files || files.length === 0) return;
-    setUploading(true);
     setUploadError("");
-    try {
-      const newKeys = [...imageKeys];
-      for (const file of Array.from(files)) {
-        if (!file.type.startsWith("image/")) {
-          throw new Error("Chỉ chấp nhận file hình ảnh.");
+    await runUpload(async () => {
+      try {
+        const newKeys = [...imageKeys];
+        for (const file of Array.from(files)) {
+          if (!file.type.startsWith("image/")) {
+            throw new Error("Chỉ chấp nhận file hình ảnh.");
+          }
+          if (file.size > 10 * 1024 * 1024) {
+            throw new Error("Kích thước file không vượt quá 10MB.");
+          }
+          const res = await getUploadUrlAction(file.type, file.name);
+          if (!res.ok || !res.uploadUrl || !res.imageKey) {
+            throw new Error(res.message || "Không xin được URL upload.");
+          }
+          const uploadRes = await fetch(res.uploadUrl, {
+            method: "PUT",
+            headers: { "Content-Type": file.type },
+            body: file,
+          });
+          if (!uploadRes.ok) {
+            throw new Error(`Upload thất bại: HTTP ${uploadRes.status}`);
+          }
+          newKeys.push(res.imageKey);
         }
-        if (file.size > 10 * 1024 * 1024) {
-          throw new Error("Kích thước file không vượt quá 10MB.");
-        }
-        const res = await getUploadUrlAction(file.type, file.name);
-        if (!res.ok || !res.uploadUrl || !res.imageKey) {
-          throw new Error(res.message || "Không xin được URL upload.");
-        }
-        const uploadRes = await fetch(res.uploadUrl, {
-          method: "PUT",
-          headers: { "Content-Type": file.type },
-          body: file,
-        });
-        if (!uploadRes.ok) {
-          throw new Error(`Upload thất bại: HTTP ${uploadRes.status}`);
-        }
-        newKeys.push(res.imageKey);
+        setImageKeys(newKeys);
+      } catch (err: unknown) {
+        setUploadError(
+          err instanceof Error ? err.message : "Có lỗi xảy ra khi tải ảnh.",
+        );
+      } finally {
+        input.value = "";
       }
-      setImageKeys(newKeys);
-    } catch (err: unknown) {
-      setUploadError(
-        err instanceof Error ? err.message : "Có lỗi xảy ra khi tải ảnh.",
-      );
-    } finally {
-      setUploading(false);
-      input.value = "";
-    }
+    });
   }
 
   function patchVariant(key: string, patch: Partial<FormVariant>) {

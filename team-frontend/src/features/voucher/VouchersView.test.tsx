@@ -11,7 +11,12 @@ import type { ViewVoucher } from "@/lib/gateway/promotion";
 
 import { VoucherCard } from "./VoucherCard";
 import { VouchersView } from "./VouchersView";
-import { inTab, parseVoucherTab, tabCounts, voucherTabHref } from "./tabs";
+import {
+  inTab,
+  parseVoucherTab,
+  tabCounts,
+  voucherTabHref,
+} from "./domain/tabs";
 
 function voucher(over: Partial<ViewVoucher> = {}): ViewVoucher {
   return {

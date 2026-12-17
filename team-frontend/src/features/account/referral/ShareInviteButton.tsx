@@ -2,14 +2,14 @@
 
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/ToastProvider";
-import { usePendingAction } from "@/features/account/usePendingAction";
+import { useAsyncAction } from "@fe-platform/ui";
 import { createReferralInviteLinkAction } from "./actions";
 
 const LINK_ERROR = "Không tạo được link mời. Vui lòng thử lại.";
 
 export function ShareInviteButton({ code }: { code: string }) {
   const toast = useToast();
-  const { pending, run } = usePendingAction();
+  const { isRunning: pending, run } = useAsyncAction();
 
   function share() {
     void run(async () => {

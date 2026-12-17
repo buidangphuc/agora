@@ -7,41 +7,20 @@ import { Empty } from "@/components/ui/Empty";
 import { Image } from "@/components/ui/Image";
 import { PriceTag } from "@/components/ui/PriceTag";
 import { Statistic } from "@/components/ui/Statistic";
-import { type StepItem, Stepper } from "@/components/ui/Stepper";
+import { Stepper } from "@/components/ui/Stepper";
 import { Table, type TableColumn } from "@/components/ui/Table";
 import { Tabs } from "@/components/ui/Tabs";
 import { Timeline } from "@/components/ui/Timeline";
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
+import { getImageUrl } from "@/domain/media";
 import type {
   ViewOrder,
   ViewOrderItem,
   ViewShipment,
 } from "@/lib/gateway/orders";
-import { getImageUrl } from "@/lib/media";
-import { ShipByLabel } from "./shipBy";
-import { OrderStatusTag } from "./status";
-
-const FLOW: { status: OrderStatus; title: string }[] = [
-  { status: OrderStatus.PENDING, title: "Chờ xử lý" },
-  { status: OrderStatus.PAID, title: "Đã thanh toán" },
-  { status: OrderStatus.SHIPPED, title: "Đang giao" },
-  { status: OrderStatus.COMPLETED, title: "Hoàn thành" },
-];
-
-/** Fulfilment steps for the Stepper; `aria-current="step"` marks the current one. */
-export function fulfilmentSteps(status: OrderStatus): StepItem[] {
-  const at = FLOW.findIndex((s) => s.status === status);
-  return FLOW.map((s, i) => ({
-    id: s.status,
-    title: s.title,
-    status:
-      status === OrderStatus.COMPLETED || i < at
-        ? "complete"
-        : i === at
-          ? "current"
-          : "upcoming",
-  }));
-}
+import { ShipByLabel } from "./ShipByLabel";
+import { OrderStatusTag } from "./StatusTag";
+import { fulfilmentSteps } from "./domain/fulfilment";
+import { isCancelled } from "./domain/orderStatus";
 
 const itemColumns: TableColumn<ViewOrderItem>[] = [
   {
@@ -173,7 +152,7 @@ export function OrderDetailView({
   /** The returns tab body (server-composed: returns and payment are fetched by the page). */
   returnsPanel?: React.ReactNode;
 }) {
-  const cancelled = order.status === OrderStatus.CANCELLED;
+  const cancelled = isCancelled(order.status);
   return (
     <section
       data-testid="packing-slip"

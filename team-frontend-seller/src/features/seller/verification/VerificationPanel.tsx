@@ -2,8 +2,11 @@ import { Alert } from "@/components/ui/Alert";
 import { Card, CardContent } from "@/components/ui/Card";
 import { VerificationStatus } from "@/generated/platform/verification/v1/verification_pb.js";
 
+import {
+  rejectReasonText,
+  verificationStatusLabel,
+} from "../domain/verificationStatus";
 import { KycUploadForm } from "./KycUploadForm";
-import { rejectReasonText, verificationStatusLabel } from "./status";
 
 export function VerificationPanel({
   status,

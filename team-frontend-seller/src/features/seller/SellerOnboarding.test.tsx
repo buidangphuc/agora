@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SellerAccessDenied } from "./SellerAccessDenied";
 import { SellerOnboarding } from "./SellerOnboarding";
+import { SELLER_TERMS_VERSION } from "./domain/onboardingTerms";
 import { acceptSellerTerms } from "./onboarding";
-import { SELLER_TERMS_VERSION } from "./onboardingTerms";
 
 vi.mock("./onboarding", () => ({ acceptSellerTerms: vi.fn() }));
 vi.mock("@/features/auth/actions", () => ({ logoutAction: vi.fn() }));

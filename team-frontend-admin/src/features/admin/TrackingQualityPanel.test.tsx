@@ -1,7 +1,8 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { type CockpitData, CockpitView } from "./CockpitView";
+import { Cockpit } from "./Cockpit";
+import type { CockpitData } from "./CockpitView";
 import {
   type TrackingQuality,
   TrackingQualityPanel,
@@ -107,7 +108,7 @@ describe("TrackingQualityPanel", () => {
       recent_traces: [],
       tracking_quality: DEGRADED,
     };
-    render(<CockpitView initial={data} />);
+    render(<Cockpit initial={data} />);
     expect(screen.getByTestId("tracking-quality-row-view")).toBeTruthy();
     vi.unstubAllGlobals();
   });

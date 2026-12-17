@@ -12,7 +12,7 @@ import {
   type CampaignDraft,
   type CampaignFieldErrors,
   parseCampaignDraft,
-} from "./campaignForm";
+} from "./domain/campaignForm";
 
 export type CreateCampaignActionResult =
   | { ok: true; campaign: CampaignView }

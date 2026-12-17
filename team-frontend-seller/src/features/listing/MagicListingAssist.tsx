@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
@@ -9,7 +10,6 @@ import { Spin } from "@/components/ui/Spin";
 import { Tag } from "@/components/ui/Tag";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatPrice } from "@/components/ui/format";
-import { usePending } from "@/features/seller/usePending";
 import { trackAiInteraction } from "@/lib/analytics/ai";
 import type { ViewMagicListing } from "@/lib/gateway/ai";
 import { magicListingAction } from "./actions";
@@ -42,12 +42,14 @@ export function MagicListingAssist({
 }) {
   const [suggestion, setSuggestion] = useState<ViewMagicListing | null>(null);
   const [error, setError] = useState("");
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
 
   async function generate() {
     setError("");
-    const res = await run(() => magicListingAction(title, categoryId));
+    const ran = await run(() => magicListingAction(title, categoryId));
+    if (!ran.ok) return;
+    const res = ran.value;
     if (res.ok && res.data) {
       setSuggestion(res.data);
       onDraft?.();

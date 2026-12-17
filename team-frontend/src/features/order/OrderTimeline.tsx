@@ -5,7 +5,7 @@ import { Empty } from "@/components/ui/Empty";
 import { Timeline, type TimelineItem } from "@/components/ui/Timeline";
 import type { Tone } from "@/components/ui/tones";
 import type { ViewSagaStep, ViewShipment } from "@/lib/gateway/orders";
-import { ReorderButton } from "./OrderActions";
+import { ReorderButton } from "./OrderActionButtons";
 
 function sagaTone(status: string): Tone {
   switch (status.toUpperCase()) {

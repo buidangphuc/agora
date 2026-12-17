@@ -632,13 +632,13 @@ the UI does not know SHALL be shown as its raw string, and an empty type as "—
 
 - **WHEN** the label function receives each of the seven known type strings
 - **THEN** it returns the Vietnamese label listed above for each, and none returns the raw string
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/ledgerLabels.test.ts` `labels every known type`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/domain/ledgerLabels.test.ts` `labels every known type`
 
 #### Scenario: Unknown or empty type falls back
 
 - **WHEN** a ledger entry has type "FUTURE_TYPE" or an empty type
 - **THEN** the cell shows "FUTURE_TYPE" or "—" respectively and the page does not error
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/ledgerLabels.test.ts` `falls back for unknown and empty types`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/domain/ledgerLabels.test.ts` `falls back for unknown and empty types`
 
 #### Scenario: Ledger load failure keeps the existing error state
 

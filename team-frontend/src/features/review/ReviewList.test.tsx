@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { ReviewList } from "./ReviewList";
-import { makeReview, makeReviews } from "./reviewFixtures";
+import { makeReview, makeReviews } from "./domain/reviewFixtures";
 
 vi.mock("./actions", () => ({
   markReviewHelpfulAction: vi.fn(),

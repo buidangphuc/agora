@@ -33,7 +33,7 @@ with a text label for each of `NOT_SUBMITTED`, `PENDING`, `VERIFIED` and `REJECT
 #### Scenario: An unknown reject reason code falls back to a generic text
 - **WHEN** the status response carries a `reject_reason_code` the UI has no text for
 - **THEN** the page shows the generic text "Hồ sơ chưa đạt yêu cầu, vui lòng gửi lại" and never renders the raw code
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/verification/status.test.ts` `falls back to the generic text for an unknown reject reason code`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/domain/verificationStatus.test.ts` `falls back to the generic text for an unknown reject reason code`
 
 #### Scenario: Status read failure is shown as an error, not as not-submitted
 - **WHEN** `GetVerificationStatus` fails with `UNAVAILABLE`

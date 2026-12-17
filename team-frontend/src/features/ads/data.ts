@@ -3,7 +3,7 @@ import "server-only";
 import { type ViewListing, getListing } from "@/lib/gateway/listings";
 import { listSponsoredSlotSet } from "@/lib/gateway/promotion";
 
-import { MAX_SPONSORED_SLOTS, SPONSORED_TIMEOUT_MS } from "./constants";
+import { MAX_SPONSORED_SLOTS, SPONSORED_TIMEOUT_MS } from "./domain/constants";
 
 export interface SponsoredItem {
   listing: ViewListing;

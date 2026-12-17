@@ -34,7 +34,7 @@
   - platform-finetune (py3.11): `uv pip install --system -e '.[dev,cpu]' 'mlflow>=3.14,<3.15' && python -m pytest tests -q` — test
   - platform-forecast (py3.12): `uv pip install --system -e '.[dev]' && python -m pytest tests -q` — test
   - Path filter also covers `platform-finetune/**`, `platform-forecast/**` and `platform-core/packages/py-modelregistry/**`.
-- Frontend apps (path-filtered, one workflow each: `.github/workflows/team-frontend-ci.yml`, `team-frontend-seller-ci.yml`, `team-frontend-admin-ci.yml`): `npm ci --ignore-scripts && npm run proto && npm run check && npm run build` in the app (`check` = biome + tsc + `scripts/check-tokens.mjs` + vitest), plus `docker build <app>` from the app directory — lint/test/build
+- Frontend apps (path-filtered, one workflow each: `.github/workflows/team-frontend-ci.yml`, `team-frontend-seller-ci.yml`, `team-frontend-admin-ci.yml`): `npm ci --ignore-scripts && npm run proto && npm run check && npm run build` in the app (`check` = biome + tsc + `scripts/check-tokens.mjs` + `fe-checks boundaries` from the vendored `@fe-platform/checks` + vitest), plus `docker build <app>` from the app directory — lint/test/build
 - fe-platform (`.github/workflows/fe-platform-ci.yml`): `npm ci && npm run check && npm run build -w templates/app` in `fe-platform/` (`check` includes `vendor:check` against every app's `vendor/`), and `npm run release:status` with `BASE=<base>` on PRs — lint/test
 - platform-gitops (no CI job): `python3 -m unittest discover -s platform-gitops/tests` (needs `yq` and PyYAML) — test
 - Local-only (no CI job; run for touched repos): Go `go vet ./... && go test ./...`.

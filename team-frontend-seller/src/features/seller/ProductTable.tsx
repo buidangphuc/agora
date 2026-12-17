@@ -5,7 +5,7 @@ import { Table, type TableColumn } from "@/components/ui/Table";
 import { DeleteListingModal } from "@/features/listing/DeleteListingModal";
 import { buyerAppUrl } from "@/lib/apps";
 import type { ViewListing } from "@/lib/gateway/listings";
-import { ListingStatusTag } from "./status";
+import { ListingStatusTag } from "./StatusTag";
 
 /** Thumbnails inside the first screen load eagerly; the rest are lazy. */
 export const EAGER_ROWS = 5;

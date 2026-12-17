@@ -11,12 +11,12 @@ import { QuickActions } from "@/features/seller/QuickActions";
 import { RECENT_ORDERS, RecentOrders } from "@/features/seller/RecentOrders";
 import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { GettingStartedSkeleton } from "@/features/seller/SellerSkeletons";
-import { deriveWorkplaceKpis } from "@/features/seller/kpi";
+import { deriveWorkplaceKpis } from "@/features/seller/domain/kpi";
 import {
   type SearchParams,
   buildListHref,
   parseListParams,
-} from "@/features/seller/listParams";
+} from "@/features/seller/domain/listParams";
 import { LISTINGS_PAGE_SIZE } from "@/features/seller/listingsPage";
 import { ListingStatus } from "@/generated/platform/listing/v1/listing_pb.js";
 import { getStorefront, listMyListings } from "@/lib/gateway/listings";

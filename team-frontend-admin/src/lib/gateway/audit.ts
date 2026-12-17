@@ -8,7 +8,7 @@ import "server-only";
 import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 
-import type { AuditFilters } from "@/features/admin/auditFilters";
+import type { AuditFilters } from "@/features/admin/domain/auditFilters";
 
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";

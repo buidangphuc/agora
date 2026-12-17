@@ -6,12 +6,12 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import type { VoucherView } from "@/lib/gateway/vouchers";
-import { usePending } from "@/lib/usePending";
+import { useAsyncAction } from "@fe-platform/ui";
 
 import { deactivateVoucherAction } from "./actions";
 
 export function VoucherRowStop({ voucher }: { voucher: VoucherView }) {
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
 
@@ -26,7 +26,9 @@ export function VoucherRowStop({ voucher }: { voucher: VoucherView }) {
   async function onStop() {
     if (pending) return;
     setError("");
-    const res = await run(() => deactivateVoucherAction(voucher.id));
+    const result = await run(() => deactivateVoucherAction(voucher.id));
+    if (!result.ok) return;
+    const res = result.value;
     if (res.ok) {
       setOpen(false);
       return;

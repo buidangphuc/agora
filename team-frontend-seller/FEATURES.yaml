@@ -1479,7 +1479,7 @@ features:
     - moderation
     - unit
     status: not-testable
-    notes: VERIFIED BY `team-frontend-seller/src/features/seller/status.test.tsx` `maps the new listing statuses`. Unit level; not producible end to end.
+    notes: VERIFIED BY `team-frontend-seller/src/features/seller/StatusTag.test.tsx` `maps the new listing statuses`. Unit level; not producible end to end.
 
   - id: frontend.listing-moderation-unknown-status-stays-neutral
     title: 'Moderation UI: Unknown status stays neutral'
@@ -1496,7 +1496,7 @@ features:
     - moderation
     - unit
     status: not-testable
-    notes: VERIFIED BY `team-frontend-seller/src/features/seller/status.test.tsx` `falls back for an unknown status`. Unit level; not producible end to end.
+    notes: VERIFIED BY `team-frontend-seller/src/features/seller/StatusTag.test.tsx` `falls back for an unknown status`. Unit level; not producible end to end.
 
   - id: frontend.listing-moderation-rejected-listing-shows-reason-and-note
     title: 'Moderation UI: Rejected listing shows reason and note'
@@ -1658,7 +1658,7 @@ features:
       - "Order lifecycle: the to-ship count is paid plus COD pending"
     tags: [buyer, order, unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/kpi.test.ts` `to-ship counts paid and cod pending`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/domain/kpi.test.ts` `to-ship counts paid and cod pending`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.olc-overdue-shipments-are-highlighted
     title: "Order lifecycle: overdue shipments are highlighted"
@@ -1671,7 +1671,7 @@ features:
       - "Order lifecycle: overdue shipments are highlighted"
     tags: [buyer, order, unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/kpi.test.ts` `overdue is strictly past ship-by`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/domain/kpi.test.ts` `overdue is strictly past ship-by`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.olc-the-to-ship-kpi-is-omitted-when-orders-fail-to-load
     title: "Order lifecycle: the to-ship KPI is omitted when orders fail to load"
@@ -1697,7 +1697,7 @@ features:
       - "Order lifecycle: seller orders show the ship-by deadline"
     tags: [buyer, order, unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/shipBy.test.tsx` `ship-by shown with overdue tag`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/ShipByLabel.test.tsx` `ship-by shown with overdue tag`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.olc-a-session-without-seller-scope-sees-no-seller-orders
     title: "Order lifecycle: a session without seller scope sees no seller orders"
@@ -2262,7 +2262,7 @@ features:
       - "Then it returns the Vietnamese label listed above for each, and none returns the raw string"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/ledgerLabels.test.ts` `labels every known type`. Not producible end to end through the gateway (component, mapper or injected-failure level)."
+    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/domain/ledgerLabels.test.ts` `labels every known type`. Not producible end to end through the gateway (component, mapper or injected-failure level)."
 
   - id: seller-fee-breakdown-ui.unknown-or-empty-type-falls-back
     title: "Unknown or empty type falls back"
@@ -2276,7 +2276,7 @@ features:
       - "Then the cell shows \"FUTURE_TYPE\" or \"—\" respectively and the page does not error"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/ledgerLabels.test.ts` `falls back for unknown and empty types`. Not producible end to end through the gateway (component, mapper or injected-failure level)."
+    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/domain/ledgerLabels.test.ts` `falls back for unknown and empty types`. Not producible end to end through the gateway (component, mapper or injected-failure level)."
 
   - id: seller-fee-breakdown-ui.ledger-load-failure-keeps-the-existing-error-state
     title: "Ledger load failure keeps the existing error state"
@@ -3027,7 +3027,7 @@ features:
       - "Then the first submit calls the action once; the second shows \"Tagline tối đa 120 ký tự.\" and calls the action zero more times"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/shopBranding.test.ts` `tagline boundary at 120`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
+    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/domain/shopBranding.test.ts` `tagline boundary at 120`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
 
   - id: seller-shop-customisation-ui.a-control-character-in-the-tagline-is-refused
     title: "Seller shop UI: a control character in the tagline is refused"
@@ -3041,7 +3041,7 @@ features:
       - "Then the form shows \"Tagline không được chứa ký tự điều khiển.\" and the action is not called"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/shopBranding.test.ts` `tagline control characters`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
+    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/domain/shopBranding.test.ts` `tagline control characters`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
 
   - id: seller-shop-customisation-ui.an-empty-tagline-clears-the-tagline-only
     title: "Seller shop UI: an empty tagline clears the tagline only"
@@ -3857,7 +3857,7 @@ features:
       - "Then the card \"Bắt đầu bán hàng\" shows exactly four steps, all not done, with links `/seller/shop`, `/seller/shop`, `/seller/new`, `/seller/marketing`, and no step mentions KYC"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/gettingStarted.test.ts` `all steps not done for an empty shop`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
+    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/domain/gettingStarted.test.ts` `all steps not done for an empty shop`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
 
   - id: seller-getting-started.done-steps-are-marked-from-the-shop-data
     title: "Getting started: done steps are marked from the shop data"
@@ -3871,7 +3871,7 @@ features:
       - "Then steps 1, 3 and 4 are done, step 2 is not done, and the card is still shown"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/gettingStarted.test.ts` `marks steps from storefront, listing and promotion data`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
+    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/domain/gettingStarted.test.ts` `marks steps from storefront, listing and promotion data`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
 
   - id: seller-getting-started.a-voucher-alone-completes-the-marketing-step
     title: "Getting started: a voucher alone completes the marketing step"
@@ -3885,7 +3885,7 @@ features:
       - "Then step 4 is done"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/gettingStarted.test.ts` `a voucher of any state completes step 4`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
+    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/domain/gettingStarted.test.ts` `a voucher of any state completes step 4`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
 
   - id: seller-getting-started.a-seller-without-a-storefront-row-sees-steps-1-and-2-not-done
     title: "Getting started: a seller without a storefront row sees steps 1 and 2 not done"
@@ -3899,7 +3899,7 @@ features:
       - "Then steps 1 and 2 are not done (not \"chưa rõ\") and steps 3 and 4 are evaluated from their own sources"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/gettingStarted.test.ts` `missing storefront is not done not unknown`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
+    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/domain/gettingStarted.test.ts` `missing storefront is not done not unknown`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
 
   - id: seller-getting-started.the-seller-id-comes-from-the-session-not-the-request
     title: "Getting started: the seller id comes from the session, not the request"
@@ -3969,7 +3969,7 @@ features:
       - "Then step 4 shows \"chưa rõ\""
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/gettingStarted.test.ts` `step 4 unknown when one source fails and the other is empty`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
+    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/domain/gettingStarted.test.ts` `step 4 unknown when one source fails and the other is empty`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
 
   - id: seller-getting-started.one-promotion-source-down-and-the-other-has-a-row-is-done
     title: "Getting started: one promotion source down and the other has a row is done"
@@ -3983,7 +3983,7 @@ features:
       - "Then step 4 is done"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/gettingStarted.test.ts` `step 4 done when one source has a row though the other fails`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
+    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/domain/gettingStarted.test.ts` `step 4 done when one source has a row though the other fails`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
 
   - id: seller-getting-started.a-source-slower-than-3-s-times-out
     title: "Getting started: a source slower than 3 s times out"
@@ -3997,7 +3997,7 @@ features:
       - "Then steps 1 and 2 show \"chưa rõ\" at 3 s and the page response is not delayed beyond the other sections"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/gettingStarted.test.ts` `a source slower than 3s becomes unknown`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
+    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/domain/gettingStarted.test.ts` `a source slower than 3s becomes unknown`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
 
   - id: seller-getting-started.exactly-one-step-missing-keeps-the-card
     title: "Getting started: exactly one step missing keeps the card"
@@ -4525,7 +4525,7 @@ features:
       - "Then the message \"Chọn tối đa 50 đơn\" shows and the selection count stays 50"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/bulkShip.test.ts` `selection stops at 50`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
+    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/domain/bulkShip.test.ts` `selection stops at 50`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
 
   - id: seller-bulk-ship.three-paid-orders-ship-with-tracking-numbers
     title: "Bulk ship: three paid orders ship with tracking numbers"
@@ -4581,7 +4581,7 @@ features:
       - "Then the observed maximum of concurrent calls is 4 and all 50 results come back in input order"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/bulkShip.test.ts` `runner caps concurrency at 4 and keeps order`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
+    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/domain/bulkShip.test.ts` `runner caps concurrency at 4 and keeps order`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
 
   - id: seller-bulk-ship.orders-not-started-within-15-seconds-are-reported-as-not-attempted
     title: "Bulk ship: orders not started within 15 seconds are reported as not attempted"
@@ -4595,7 +4595,7 @@ features:
       - "Then those 10 rows show \"Chưa xử lý, hãy thử lại\", no further call is started, and the 40 earlier rows keep their own results"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/bulkShip.test.ts` `deadline marks unstarted as not attempted`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
+    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/domain/bulkShip.test.ts` `deadline marks unstarted as not attempted`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
 
   - id: seller-bulk-ship.failed-rows-stay-selected-and-shipped-rows-leave
     title: "Bulk ship: failed rows stay selected and shipped rows leave"
@@ -4735,7 +4735,7 @@ features:
       - "Then the page shows an error and `GetOrder` is never called"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/bulkShip.test.ts` `parseIds rejects empty and malformed`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
+    notes: "VERIFIED BY `team-frontend-seller/src/features/seller/domain/bulkShip.test.ts` `parseIds rejects empty and malformed`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
 
   - id: seller-bulk-ship.an-anonymous-visitor-or-a-non-seller-cannot-print
     title: "Bulk ship: an anonymous visitor or a non-seller cannot print"
@@ -4959,7 +4959,7 @@ features:
       - "Then the page shows the generic text \"Hồ sơ chưa đạt yêu cầu, vui lòng gửi lại\" and never renders the raw code"
     tags: [seller-kyc-ui, unit]
     status: not-testable
-    notes: "seller-kyc-ui: unit-verified, not producible end to end (the real server only emits known reason codes, so the UI fallback cannot be produced end to end). VERIFIED BY `team-frontend-seller/src/features/seller/verification/status.test.ts` `falls back to the generic text for an unknown reject reason code`."
+    notes: "seller-kyc-ui: unit-verified, not producible end to end (the real server only emits known reason codes, so the UI fallback cannot be produced end to end). VERIFIED BY `team-frontend-seller/src/features/seller/domain/verificationStatus.test.ts` `falls back to the generic text for an unknown reject reason code`."
 
   - id: seller-kyc-ui.status-read-failure-is-shown-as-an-error-not-as-not-submitted
     title: "Status read failure is shown as an error, not as not-submitted"

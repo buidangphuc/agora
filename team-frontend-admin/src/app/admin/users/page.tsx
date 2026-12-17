@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 
 import { LinkButton } from "@/components/LinkButton";
 import { Result } from "@/components/ui/Result";
-import { UsersView } from "@/features/admin/UsersView";
-import { parseUserFilters } from "@/features/admin/userFilters";
+import { Users } from "@/features/admin/Users";
+import { parseUserFilters } from "@/features/admin/domain/userFilters";
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 import { listUsers } from "@/lib/gateway/users";
@@ -63,7 +63,7 @@ export default async function UsersPage({
   }
   if (result.status === "ok") {
     return (
-      <UsersView
+      <Users
         users={result.users}
         nextCursor={result.nextCursor}
         filters={filters}
@@ -72,7 +72,7 @@ export default async function UsersPage({
     );
   }
   return (
-    <UsersView
+    <Users
       users={[]}
       nextCursor=""
       filters={filters}

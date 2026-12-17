@@ -2,7 +2,7 @@ import { Descriptions } from "@/components/ui/Descriptions";
 import { formatPrice } from "@/components/ui/format";
 import type { CampaignView } from "@/lib/gateway/campaigns";
 
-import { formatCampaignTime } from "./campaignForm";
+import { formatCampaignTime } from "./domain/campaignForm";
 
 export function CampaignDetails({
   campaign,

@@ -5,7 +5,7 @@ import { CheckoutVoucherScope } from "@/generated/platform/order/v1/order_pb.js"
 import type { ViewCheckoutGroup, ViewVoucherQuote } from "@/lib/gateway/orders";
 
 import { PaymentStep } from "./CheckoutSteps";
-import type { CheckoutState } from "./checkoutParams";
+import type { CheckoutState } from "./domain/checkoutParams";
 
 vi.mock("@/components/ui/ToastProvider", () => ({
   useToast: () => ({

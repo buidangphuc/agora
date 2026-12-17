@@ -12,7 +12,7 @@ import { CheckoutVoucherScope } from "@/generated/platform/order/v1/order_pb.js"
 import { trackEcommerce } from "@/lib/analytics";
 import type { ViewCheckoutGroup, ViewVoucherQuote } from "@/lib/gateway/orders";
 import type { ViewVoucher } from "@/lib/gateway/promotion";
-import { type CheckoutState, checkoutHref } from "./checkoutParams";
+import { type CheckoutState, checkoutHref } from "./domain/checkoutParams";
 
 function amount(n: number): string {
   return n > 0 ? formatPrice(n) : "-";

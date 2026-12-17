@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Link } from "@/components/ui/Link";
 import { OrderSummary } from "@/features/order/OrderSummary";
-import { resolveSelection, selectionHref } from "./selection";
+import { resolveSelection, selectionHref } from "./domain/selection";
 
 export interface SelectionLine {
   id: string;

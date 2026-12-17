@@ -9,12 +9,12 @@ import { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
 import type { ViewOrder } from "@/lib/gateway/orders";
 import { shopLabel } from "@/lib/gateway/shops";
 import { ConfirmReceiptButton } from "./ConfirmReceiptButton";
-import { OrderActions, ReviewButton } from "./OrderActions";
+import { OrderActions, ReviewButton } from "./OrderActionButtons";
 import { OrderItemThumb } from "./OrderItemThumb";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { ordersHref } from "./OrderStatusTabs";
-import { canPayAgain } from "./lifecycle";
-import type { OrderStatusKey } from "./paginateOrders";
+import { canPayAgain } from "./domain/lifecycle";
+import type { OrderStatusKey } from "./domain/paginateOrders";
 
 function formatInstant(iso: string): string {
   return new Date(iso).toLocaleString("vi-VN", {

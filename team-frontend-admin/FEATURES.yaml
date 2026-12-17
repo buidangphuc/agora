@@ -570,7 +570,7 @@ features:
       - "All filters are forwarded"
     tags: [audit, unit]
     status: not-testable
-    notes: "frontend-audit-viewer: unit-verified, not producible end to end (mocked gateway codes / pure parsing / component props). Verified by: `team-frontend-admin/src/features/admin/auditFilters.test.ts` `maps url params to request filters`"
+    notes: "frontend-audit-viewer: unit-verified, not producible end to end (mocked gateway codes / pure parsing / component props). Verified by: `team-frontend-admin/src/features/admin/domain/auditFilters.test.ts` `maps url params to request filters`"
 
   - id: frontend-audit-viewer.empty-and-whitespace-filters-are-omitted
     title: "Empty and whitespace filters are omitted"
@@ -582,7 +582,7 @@ features:
       - "Empty and whitespace filters are omitted"
     tags: [audit, unit]
     status: not-testable
-    notes: "frontend-audit-viewer: unit-verified, not producible end to end (mocked gateway codes / pure parsing / component props). Verified by: `team-frontend-admin/src/features/admin/auditFilters.test.ts` `omits blank values`"
+    notes: "frontend-audit-viewer: unit-verified, not producible end to end (mocked gateway codes / pure parsing / component props). Verified by: `team-frontend-admin/src/features/admin/domain/auditFilters.test.ts` `omits blank values`"
 
   - id: frontend-audit-viewer.same-day-range-is-valid-and-inclusive
     title: "Same day range is valid and inclusive"
@@ -594,7 +594,7 @@ features:
       - "Same day range is valid and inclusive"
     tags: [audit, unit]
     status: not-testable
-    notes: "frontend-audit-viewer: unit-verified, not producible end to end (mocked gateway codes / pure parsing / component props). Verified by: `team-frontend-admin/src/features/admin/auditFilters.test.ts` `same day is inclusive`"
+    notes: "frontend-audit-viewer: unit-verified, not producible end to end (mocked gateway codes / pure parsing / component props). Verified by: `team-frontend-admin/src/features/admin/domain/auditFilters.test.ts` `same day is inclusive`"
 
   - id: frontend-audit-viewer.oversized-value-is-capped
     title: "Oversized value is capped"
@@ -606,7 +606,7 @@ features:
       - "Oversized value is capped"
     tags: [audit, unit]
     status: not-testable
-    notes: "frontend-audit-viewer: unit-verified, not producible end to end (mocked gateway codes / pure parsing / component props). Verified by: `team-frontend-admin/src/features/admin/auditFilters.test.ts` `caps long values`"
+    notes: "frontend-audit-viewer: unit-verified, not producible end to end (mocked gateway codes / pure parsing / component props). Verified by: `team-frontend-admin/src/features/admin/domain/auditFilters.test.ts` `caps long values`"
 
   - id: frontend-audit-viewer.only-a-start-date-is-given
     title: "Only a start date is given"
@@ -618,7 +618,7 @@ features:
       - "Only a start date is given"
     tags: [audit, unit]
     status: not-testable
-    notes: "frontend-audit-viewer: unit-verified, not producible end to end (mocked gateway codes / pure parsing / component props). Verified by: `team-frontend-admin/src/features/admin/auditFilters.test.ts` `from only sets a lower bound`"
+    notes: "frontend-audit-viewer: unit-verified, not producible end to end (mocked gateway codes / pure parsing / component props). Verified by: `team-frontend-admin/src/features/admin/domain/auditFilters.test.ts` `from only sets a lower bound`"
 
   - id: frontend-audit-viewer.only-an-end-date-is-given
     title: "Only an end date is given"
@@ -630,7 +630,7 @@ features:
       - "Only an end date is given"
     tags: [audit, unit]
     status: not-testable
-    notes: "frontend-audit-viewer: unit-verified, not producible end to end (mocked gateway codes / pure parsing / component props). Verified by: `team-frontend-admin/src/features/admin/auditFilters.test.ts` `to only sets an upper bound`"
+    notes: "frontend-audit-viewer: unit-verified, not producible end to end (mocked gateway codes / pure parsing / component props). Verified by: `team-frontend-admin/src/features/admin/domain/auditFilters.test.ts` `to only sets an upper bound`"
 
   - id: frontend-audit-viewer.unparseable-date-is-refused-locally
     title: "Unparseable date is refused locally"
@@ -799,7 +799,7 @@ features:
       - "Cockpit shows the audit link"
     tags: [audit, unit]
     status: not-testable
-    notes: "frontend-audit-viewer: unit-verified, not producible end to end (mocked gateway codes / pure parsing / component props). Verified by: `team-frontend-admin/src/features/admin/CockpitView.test.tsx` `links to the audit log`"
+    notes: "frontend-audit-viewer: unit-verified, not producible end to end (mocked gateway codes / pure parsing / component props). Verified by: `team-frontend-admin/src/features/admin/Cockpit.test.tsx` `links to the audit log`"
 
   - id: frontend-audit-viewer.following-the-cockpit-link
     title: "Following the cockpit link"
@@ -955,7 +955,7 @@ features:
       - "Then the page renders one row with \"an01\", the id, \"seller, buyer\", \"Tạm khóa\", \"fraud\" and \"2026-10-20 17:00\""
     tags: [admin, enforcement]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-admin/src/features/admin/UsersView.test.tsx` `renders one row with status and local until`. Unit level; not producible end to end."
+    notes: "VERIFIED BY `team-frontend-admin/src/features/admin/Users.test.tsx` `renders one row with status and local until`. Unit level; not producible end to end."
 
   - id: frontend.user-enforcement-search-is-forwarded-as-typed-fields
     title: "Users UI: Search is forwarded as typed fields"
@@ -983,7 +983,7 @@ features:
       - "Then the ASCII query is cut to 64 characters, the \"ư\" query is cut to 32 characters (64 bytes, no split character), the first array value is used, and the status filter is not sent"
     tags: [admin, enforcement]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-admin/src/features/admin/userFilters.test.ts` `caps query at 64 UTF-8 bytes, takes first array value, drops unknown status`. Unit level; not producible end to end."
+    notes: "VERIFIED BY `team-frontend-admin/src/features/admin/domain/userFilters.test.ts` `caps query at 64 UTF-8 bytes, takes first array value, drops unknown status`. Unit level; not producible end to end."
 
   - id: frontend.user-enforcement-next-page-link-carries-cursor-and-filters
     title: "Users UI: Next page link carries cursor and filters"
@@ -997,7 +997,7 @@ features:
       - "Then the \"Trang sau\" link href contains `cursor=c3` and `query=an`"
     tags: [admin, enforcement]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-admin/src/features/admin/UsersView.test.tsx` `next link keeps filters`. Unit level; not producible end to end."
+    notes: "VERIFIED BY `team-frontend-admin/src/features/admin/Users.test.tsx` `next link keeps filters`. Unit level; not producible end to end."
 
   - id: frontend.user-enforcement-last-page-has-no-next-link
     title: "Users UI: Last page has no next link"
@@ -1011,7 +1011,7 @@ features:
       - "Then the page renders no \"Trang sau\" link"
     tags: [admin, enforcement]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-admin/src/features/admin/UsersView.test.tsx` `no next link on the last page`. Unit level; not producible end to end."
+    notes: "VERIFIED BY `team-frontend-admin/src/features/admin/Users.test.tsx` `no next link on the last page`. Unit level; not producible end to end."
 
   - id: frontend.user-enforcement-markup-in-a-username-is-shown-as-text
     title: "Users UI: Markup in a username is shown as text"
@@ -1025,7 +1025,7 @@ features:
       - "Then the cell contains that literal text and the rendered tree contains zero `img` elements"
     tags: [admin, enforcement]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-admin/src/features/admin/UsersView.test.tsx` `renders markup as text`. Unit level; not producible end to end."
+    notes: "VERIFIED BY `team-frontend-admin/src/features/admin/Users.test.tsx` `renders markup as text`. Unit level; not producible end to end."
 
   - id: frontend.user-enforcement-no-matching-user
     title: "Users UI: No matching user"
@@ -1039,7 +1039,7 @@ features:
       - "Then the page shows \"Không tìm thấy người dùng nào\" and no table rows"
     tags: [admin, enforcement]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-admin/src/features/admin/UsersView.test.tsx` `shows the empty state`. Unit level; not producible end to end."
+    notes: "VERIFIED BY `team-frontend-admin/src/features/admin/Users.test.tsx` `shows the empty state`. Unit level; not producible end to end."
 
   - id: frontend.user-enforcement-search-by-a-principal-that-lost-the-admin-scope-is-denied
     title: "Users UI: Search by a principal that lost the admin scope is denied"
@@ -1221,7 +1221,7 @@ features:
       - "Then neither row renders a status form, and other rows do"
     tags: [admin, enforcement]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-admin/src/features/admin/UsersView.test.tsx` `hides actions for self and admins`. Unit level; not producible end to end."
+    notes: "VERIFIED BY `team-frontend-admin/src/features/admin/Users.test.tsx` `hides actions for self and admins`. Unit level; not producible end to end."
 
   - id: frontend.user-enforcement-server-refuses-a-self-or-admin-target
     title: "Users UI: Server refuses a self or admin target"
@@ -1333,7 +1333,7 @@ features:
       - "Then the page contains one link \"Quản lý người dùng\" with href `/admin/users`"
     tags: [admin, enforcement]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-admin/src/features/admin/CockpitView.test.tsx` `shows the users link`. Unit level; not producible end to end."
+    notes: "VERIFIED BY `team-frontend-admin/src/features/admin/Cockpit.test.tsx` `shows the users link`. Unit level; not producible end to end."
 
   - id: frontend.user-enforcement-non-admin-cockpit-visitor-sees-no-users-link
     title: "Users UI: Non-admin cockpit visitor sees no users link"
@@ -2159,7 +2159,7 @@ features:
     - moderation
     - unit
     status: not-testable
-    notes: VERIFIED BY `team-frontend-admin/src/features/admin/CockpitView.test.tsx` `shows the moderation links`. Unit level; not producible end to end.
+    notes: VERIFIED BY `team-frontend-admin/src/features/admin/Cockpit.test.tsx` `shows the moderation links`. Unit level; not producible end to end.
 
   - id: frontend.listing-moderation-a-non-admin-following-an-admin-link-is-refused
     title: 'Moderation UI: A non-admin following an admin link is refused'
@@ -3120,7 +3120,7 @@ features:
       - "Actions offered per status"
     tags: [unit-verified]
     status: not-testable
-    notes: "Verified by Vitest: team-frontend-admin/src/features/dispute/allowedActions.test.ts > offers the server state machine only"
+    notes: "Verified by Vitest: team-frontend-admin/src/features/dispute/domain/allowedActions.test.ts > offers the server state machine only"
 
   - id: frontend.dce-unit-start-investigating
     title: "Start investigating"
@@ -3462,7 +3462,7 @@ features:
       - "Then the page does not error, calls `ListKycSubmissions` with status `PENDING` and a cursor of exactly 256 characters"
     tags: [admin, kyc_queue, unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend-admin/src/features/admin/casesParams.test.ts` `kyc status falls back to PENDING and cursor is capped at 256 (KYC queue: Unknown status or oversized cursor falls back)`. Needs a gateway refusal, a forged server-action call or an unavailable upstream that the real stack cannot be driven into from the browser."
+    notes: "VERIFIED BY `team-frontend-admin/src/features/admin/domain/casesParams.test.ts` `kyc status falls back to PENDING and cursor is capped at 256 (KYC queue: Unknown status or oversized cursor falls back)`. Needs a gateway refusal, a forged server-action call or an unavailable upstream that the real stack cannot be driven into from the browser."
 
   - id: admin.kyc-queue-empty-queue
     title: "KYC queue: Empty queue"

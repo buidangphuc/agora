@@ -12,7 +12,7 @@ import {
   NOT_ATTEMPTED_REASON,
   reasonForError,
   runPool,
-} from "../seller/bulkShip";
+} from "../seller/domain/bulkShip";
 
 /**
  * Seller moves an order along (ship, ...). Shared mutation contract: returns

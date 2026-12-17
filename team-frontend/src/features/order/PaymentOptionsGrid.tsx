@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { Radio } from "@/components/ui/Radio";
 import type { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
-import { PAYMENT_OPTIONS } from "./paymentOptions";
+import { PAYMENT_OPTIONS } from "./domain/paymentOptions";
 
 /**
  * One Radio card per payment method. Native radios share one name, so arrow

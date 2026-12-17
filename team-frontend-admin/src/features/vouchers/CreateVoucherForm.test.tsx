@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CreateVoucherForm } from "./CreateVoucherForm";
 import { createPlatformVoucherAction } from "./actions";
-import { VOUCHER_MESSAGES } from "./voucherMessages";
+import { VOUCHER_MESSAGES } from "./domain/voucherMessages";
 
 vi.mock("./actions", () => ({ createPlatformVoucherAction: vi.fn() }));
 

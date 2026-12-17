@@ -11,7 +11,10 @@ import {
 import { KycQueueView } from "@/features/admin/KycQueueView";
 import { ModerationQueueView } from "@/features/admin/ModerationQueueView";
 import { ReportsView } from "@/features/admin/ReportsView";
-import { parseCasesParams, parseKycStatus } from "@/features/admin/casesParams";
+import {
+  parseCasesParams,
+  parseKycStatus,
+} from "@/features/admin/domain/casesParams";
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { getDispute, listDisputes } from "@/lib/gateway/disputes";
 import { listKycSubmissions } from "@/lib/gateway/kyc";

@@ -9,7 +9,7 @@ import { formatPrice } from "@/components/ui/format";
 import { CancelSubscriptionButton } from "@/features/seller/CancelSubscriptionButton";
 import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { SubscribeButton } from "@/features/seller/SubscribeButton";
-import { formatPeriodEnd } from "@/features/seller/periodEnd";
+import { formatPeriodEnd } from "@/features/seller/domain/periodEnd";
 import {
   getEntitlements,
   getMySubscription,

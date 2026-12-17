@@ -1,4 +1,4 @@
-import { AssistantChatView } from "@/features/assistant/AssistantChatView";
+import { AssistantChat } from "@/features/assistant/AssistantChat";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function AssistantPage() {
-  return <AssistantChatView />;
+  return <AssistantChat />;
 }

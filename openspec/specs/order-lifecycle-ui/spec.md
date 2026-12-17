@@ -32,7 +32,7 @@ The buyer order detail SHALL offer "Hủy đơn" only for PENDING and PAID order
 #### Scenario: Order lifecycle: a refused cancel keeps the dialog open with the server error
 - **WHEN** the buyer confirms a cancel and the server answers `FAILED_PRECONDITION` with a message
 - **THEN** an error toast shows that message, the dialog stays open and "Xác nhận hủy đơn" is enabled again
-- **VERIFIED BY**: `team-frontend/src/features/order/OrderActions.test.tsx` `a refused cancel keeps the dialog open`
+- **VERIFIED BY**: `team-frontend/src/features/order/OrderActionButtons.test.tsx` `a refused cancel keeps the dialog open`
 
 #### Scenario: Order lifecycle: cancelling an order that is not the buyer's is refused
 - **WHEN** a buyer submits `cancelOrderAction` for another buyer's order and the server answers `PERMISSION_DENIED`
@@ -61,12 +61,12 @@ An online-pay PENDING order with `payment_due_at` SHALL show "Hạn thanh toán:
 #### Scenario: Order lifecycle: the pay action disappears at the deadline instant
 - **WHEN** the order list is rendered for a PENDING online order at 1 ms before `payment_due_at` and again at exactly `payment_due_at`
 - **THEN** the first shows "Thanh toán lại" and the second shows "Đã hết hạn thanh toán" and no "Thanh toán lại"
-- **VERIFIED BY**: `team-frontend/src/features/order/lifecycle.test.ts` `canPayAgain flips at the deadline instant`; `team-frontend/src/features/order/OrderList.test.tsx` `pay link becomes expiry text at the deadline instant`
+- **VERIFIED BY**: `team-frontend/src/features/order/domain/lifecycle.test.ts` `canPayAgain flips at the deadline instant`; `team-frontend/src/features/order/OrderList.test.tsx` `pay link becomes expiry text at the deadline instant`
 
 #### Scenario: Order lifecycle: an order with no deadline keeps its pay action
 - **WHEN** a PENDING online order has no `payment_due_at` (placed before the lifecycle release)
 - **THEN** `canPayAgain` is true and no "Hạn thanh toán" text is shown
-- **VERIFIED BY**: `team-frontend/src/features/order/lifecycle.test.ts` `legacy order without deadline can still be paid`; `team-frontend/src/features/order/OrderList.test.tsx` `legacy order without deadline shows no deadline text`; `team-frontend/src/features/order/OrderDetailView.test.tsx` `legacy order without deadline shows no deadline text`
+- **VERIFIED BY**: `team-frontend/src/features/order/domain/lifecycle.test.ts` `legacy order without deadline can still be paid`; `team-frontend/src/features/order/OrderList.test.tsx` `legacy order without deadline shows no deadline text`; `team-frontend/src/features/order/OrderDetailView.test.tsx` `legacy order without deadline shows no deadline text`
 
 #### Scenario: Order lifecycle: the pay page opens a transaction when none exists
 - **WHEN** the buyer opens `/checkout/pay/{id}` of a PENDING MOCK_MOMO order before its deadline and `GetPayment` finds no transaction
@@ -189,22 +189,22 @@ The buyer SHALL be offered "Yêu cầu trả hàng" for a SHIPPED order and for 
 #### Scenario: Order lifecycle: a return is offered for shipped orders and inside the window
 - **WHEN** `canReturn` is evaluated for a SHIPPED order and for a COMPLETED order whose `return_window_ends_at` is one day after now
 - **THEN** it is true for both and the detail shows "Yêu cầu trả hàng" and, for the completed one, "Có thể trả hàng đến"
-- **VERIFIED BY**: `team-frontend/src/features/order/lifecycle.test.ts` `return offered when shipped or inside the window`; `team-frontend/src/features/order/OrderDetailView.test.tsx` `return action and window text inside the window`
+- **VERIFIED BY**: `team-frontend/src/features/order/domain/lifecycle.test.ts` `return offered when shipped or inside the window`; `team-frontend/src/features/order/OrderDetailView.test.tsx` `return action and window text inside the window`
 
 #### Scenario: Order lifecycle: a return is not offered on a paid order
 - **WHEN** `canReturn` is evaluated for PAID, PENDING and CANCELLED orders
 - **THEN** it is false for all three
-- **VERIFIED BY**: `team-frontend/src/features/order/lifecycle.test.ts` `no return before shipping`
+- **VERIFIED BY**: `team-frontend/src/features/order/domain/lifecycle.test.ts` `no return before shipping`
 
 #### Scenario: Order lifecycle: the return window closes at its end instant
 - **WHEN** `canReturn` is evaluated for a COMPLETED order at 1 ms before `return_window_ends_at` and at exactly `return_window_ends_at`
 - **THEN** it is true then false, and the detail at the second instant shows "Đã hết thời hạn trả hàng" and no "Yêu cầu trả hàng"
-- **VERIFIED BY**: `team-frontend/src/features/order/lifecycle.test.ts` `return window closes at its end instant`; `team-frontend/src/features/order/OrderDetailView.test.tsx` `window closed text replaces the return action`
+- **VERIFIED BY**: `team-frontend/src/features/order/domain/lifecycle.test.ts` `return window closes at its end instant`; `team-frontend/src/features/order/OrderDetailView.test.tsx` `window closed text replaces the return action`
 
 #### Scenario: Order lifecycle: a completed order without a window leaves the decision to the server
 - **WHEN** `canReturn` is evaluated for a COMPLETED order with no `return_window_ends_at`
 - **THEN** it is true and no "Có thể trả hàng đến" text is shown
-- **VERIFIED BY**: `team-frontend/src/features/order/lifecycle.test.ts` `completed order without window is offered`; `team-frontend/src/features/order/OrderDetailView.test.tsx` `completed order without window shows no return deadline`
+- **VERIFIED BY**: `team-frontend/src/features/order/domain/lifecycle.test.ts` `completed order without window is offered`; `team-frontend/src/features/order/OrderDetailView.test.tsx` `completed order without window shows no return deadline`
 
 #### Scenario: Order lifecycle: a window-closed refusal is explained
 - **WHEN** `createReturnRequestAction` gets `FAILED_PRECONDITION` with message "return window closed"
@@ -233,12 +233,12 @@ The seller dashboard SHALL show a "Cần gửi" KPI counting orders PAID plus or
 #### Scenario: Order lifecycle: the to-ship count is paid plus COD pending
 - **WHEN** the dashboard KPIs are derived from orders: 2 PAID, 1 PENDING COD, 1 PENDING MOCK_BANK, 1 SHIPPED and 1 CANCELLED
 - **THEN** "Cần gửi" is 3 and "Đơn chờ xử lý" is no longer shown
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/kpi.test.ts` `to-ship counts paid and cod pending`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/domain/kpi.test.ts` `to-ship counts paid and cod pending`
 
 #### Scenario: Order lifecycle: overdue shipments are highlighted
 - **WHEN** 3 to-ship orders have `ship_by` of 1 hour ago, exactly now and 1 hour ahead
 - **THEN** the cell shows "Quá hạn: 1" (the order at exactly now is not overdue) and carries the danger highlight, and with no overdue order it shows no "Quá hạn" text
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/kpi.test.ts` `overdue is strictly past ship-by`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/domain/kpi.test.ts` `overdue is strictly past ship-by`
 
 #### Scenario: Order lifecycle: the to-ship KPI is omitted when orders fail to load
 - **WHEN** `ListSellerOrders` fails
@@ -248,7 +248,7 @@ The seller dashboard SHALL show a "Cần gửi" KPI counting orders PAID plus or
 #### Scenario: Order lifecycle: seller orders show the ship-by deadline
 - **WHEN** the seller order list and detail are rendered for a PAID order with `ship_by` in the past, one with `ship_by` in the future, and a PENDING online order with no `ship_by`
 - **THEN** the first shows "Hạn gửi:" with its date and a "Quá hạn" tag, the second shows the date and no tag, the third shows "-" and no tag
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/shipBy.test.tsx` `ship-by shown with overdue tag`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/ShipByLabel.test.tsx` `ship-by shown with overdue tag`
 
 #### Scenario: Order lifecycle: a session without seller scope sees no seller orders
 - **WHEN** a signed-in session without scope `listing.write` opens `/seller`

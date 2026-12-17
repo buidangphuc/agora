@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/ToastProvider";
-import { usePendingAction } from "@/features/account/usePendingAction";
+import { useAsyncAction } from "@fe-platform/ui";
 import { ensureReferralCodeAction } from "./actions";
 
 /**
@@ -11,7 +11,7 @@ import { ensureReferralCodeAction } from "./actions";
  * the code.
  */
 export function GenerateReferralCodeButton() {
-  const { pending, run } = usePendingAction();
+  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
 
   function generate() {

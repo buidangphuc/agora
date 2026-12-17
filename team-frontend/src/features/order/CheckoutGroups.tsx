@@ -4,7 +4,7 @@ import { formatPrice } from "@/components/ui/format";
 import type { ViewCartItem } from "@/lib/gateway/cart";
 import type { ViewCheckoutGroup } from "@/lib/gateway/orders";
 import { shopLabel } from "@/lib/gateway/shops";
-import { formatDeliveryDate } from "./deliveryDate";
+import { formatDeliveryDate } from "./domain/deliveryDate";
 
 function Row({
   label,

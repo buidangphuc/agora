@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
 import type { ViewListing } from "@/lib/gateway/listings";
@@ -19,12 +20,12 @@ export function ListingFeed({
 }) {
   const [items, setItems] = useState(initial);
   const [cursor, setCursor] = useState(initialCursor);
-  const [loading, setLoading] = useState(false);
+  const more = useAsyncAction();
+  const loading = more.isRunning;
 
   async function loadMore() {
     if (!cursor || loading) return;
-    setLoading(true);
-    try {
+    await more.run(async () => {
       const sep = endpoint.includes("?") ? "&" : "?";
       const res = await fetch(
         `${endpoint}${sep}cursor=${encodeURIComponent(cursor)}`,
@@ -37,9 +38,7 @@ export function ListingFeed({
         setItems((prev) => [...prev, ...page.items]);
         setCursor(page.nextCursor ?? "");
       }
-    } finally {
-      setLoading(false);
-    }
+    });
   }
 
   return (

@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import React, { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -10,7 +11,6 @@ import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/ToastProvider";
 import type { ViewOrderReturn } from "@/lib/gateway/orders";
 import { createReturnRequestAction } from "./actions";
-import { usePendingAction } from "./usePendingAction";
 
 export const RETURN_REASONS = [
   { value: "changed_mind", label: "Tôi đổi ý, không muốn nhận hàng nữa" },
@@ -66,7 +66,7 @@ export function ReturnRequestModal({
   const [detail, setDetail] = useState("");
   const [amount, setAmount] = useState(String(orderTotal));
   const [errors, setErrors] = useState<Errors>({});
-  const [pending, run] = usePendingAction();
+  const { isRunning: pending, run } = useAsyncAction();
 
   function close() {
     if (!pending) onClose();

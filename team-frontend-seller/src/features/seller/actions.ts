@@ -35,8 +35,12 @@ import {
   subscribe,
 } from "@/lib/gateway/promotion";
 import { getPrincipal } from "@/lib/gateway/session";
-import { FEATURED_MAX, validateTagline, validateTheme } from "./shopBranding";
-import { validateShopName } from "./shopName";
+import {
+  FEATURED_MAX,
+  validateTagline,
+  validateTheme,
+} from "./domain/shopBranding";
+import { validateShopName } from "./domain/shopName";
 
 function messageOf(err: unknown, fallback: string): string {
   return err instanceof Error && err.message ? err.message : fallback;

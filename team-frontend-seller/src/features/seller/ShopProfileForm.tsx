@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
@@ -11,9 +12,8 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { FeaturedListingsPicker } from "./FeaturedListingsPicker";
 import { ShopBannerField } from "./ShopBannerField";
 import { upsertStorefrontAction } from "./actions";
-import { THEMES, validateTagline } from "./shopBranding";
-import { SHOP_NAME_MAX, validateShopName } from "./shopName";
-import { usePending } from "./usePending";
+import { THEMES, validateTagline } from "./domain/shopBranding";
+import { SHOP_NAME_MAX, validateShopName } from "./domain/shopName";
 
 export interface ShopProfileInitial {
   displayName: string;
@@ -49,7 +49,7 @@ export function ShopProfileForm({
   const [theme, setTheme] = useState(initial.theme || "default");
   const [touched, setTouched] = useState(false);
   const [serverError, setServerError] = useState("");
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
 
   const invalid = validateShopName(name);
@@ -62,7 +62,7 @@ export function ShopProfileForm({
     setTouched(true);
     setServerError("");
     if (invalid || taglineInvalid) return;
-    const res = await run(() =>
+    const ran = await run(() =>
       upsertStorefrontAction({
         displayName: name,
         bannerUrl,
@@ -71,6 +71,8 @@ export function ShopProfileForm({
         theme,
       }),
     );
+    if (!ran.ok) return;
+    const res = ran.value;
     if (res.ok) {
       if (res.data) setName(res.data.displayName);
       toast.success("Đã lưu thông tin gian hàng");

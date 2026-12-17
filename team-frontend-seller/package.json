@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "biome check . && tsc --noEmit && node scripts/check-tokens.mjs && vitest run"
+    "check": "biome check . && tsc --noEmit && node scripts/check-tokens.mjs && fe-checks boundaries && vitest run"
   },
   "dependencies": {
     "@bufbuild/protobuf": "^1.10.0",
@@ -35,6 +35,7 @@
     "@bufbuild/buf": "^1.47.2",
     "@bufbuild/protoc-gen-es": "^1.10.0",
     "@connectrpc/protoc-gen-connect-es": "^1.6.1",
+    "@fe-platform/checks": "file:./vendor/fe-platform-checks.tgz",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.7",

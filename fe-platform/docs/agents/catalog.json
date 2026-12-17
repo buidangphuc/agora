@@ -1295,6 +1295,17 @@
       ]
     },
     {
+      "name": "useAsyncAction",
+      "kind": "hook",
+      "purpose": "Tracks one async action (a server action call) as a single status: idle, running or error. A second run while one is in flight is ignored, so a double click cannot submit twice.",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": []
+    },
+    {
       "name": "useStepperEngine",
       "kind": "hook",
       "purpose": "Headless state for a multi-step client flow: one status union, per-step validation, ordered navigation, late results dropped and a submit lock. Pair it with Stepper for the visual.",

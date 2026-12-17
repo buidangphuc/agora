@@ -1,5 +1,5 @@
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
-import { ChatView } from "@/features/chat/ChatView";
+import { Chat } from "@/features/chat/Chat";
 import {
   type ViewChatMessage,
   type ViewChatThread,
@@ -37,7 +37,7 @@ export default async function ChatPage(props: {
 
   return (
     <section className="py-4">
-      <ChatView
+      <Chat
         threads={threads}
         activeThread={activeThread}
         initialMessages={initialMessages}

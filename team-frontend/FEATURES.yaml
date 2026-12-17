@@ -8468,7 +8468,7 @@ features:
       - "A reply without cards reports nothing"
     tags: [tracking, ai-interaction, unit]
     status: not-testable
-    notes: "frontend-ai-interaction-events: unit-verified, not producible end to end (cannot be produced with mock team-ai or without a browser, AGENTS.md 9b). Verified by: `team-frontend/src/features/assistant/AssistantChatView.test.tsx` `reports nothing without cards`"
+    notes: "frontend-ai-interaction-events: unit-verified, not producible end to end (cannot be produced with mock team-ai or without a browser, AGENTS.md 9b). Verified by: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `reports nothing without cards`"
 
   - id: frontend-ai-interaction-events.clicking-a-product-card-reports-accepted-with-the-listing
     title: "Clicking a product card reports accepted with the listing"
@@ -8570,7 +8570,7 @@ features:
       - "No suggestions or a failed load reports nothing"
     tags: [tracking, ai-interaction, unit]
     status: not-testable
-    notes: "frontend-ai-interaction-events: unit-verified, not producible end to end (cannot be produced with mock team-ai or without a browser, AGENTS.md 9b). Verified by: `team-frontend/src/features/chat/ChatView.test.tsx` `reports nothing for empty or failed copilot`"
+    notes: "frontend-ai-interaction-events: unit-verified, not producible end to end (cannot be produced with mock team-ai or without a browser, AGENTS.md 9b). Verified by: `team-frontend/src/features/chat/Chat.test.tsx` `reports nothing for empty or failed copilot`"
 
   - id: frontend-ai-interaction-events.not-the-owner-of-the-thread-no-copilot-and-no-copilot-events
     title: "Not the owner of the thread, no copilot and no copilot events"
@@ -9133,7 +9133,7 @@ features:
       - "Order lifecycle: a refused cancel keeps the dialog open with the server error"
     tags: [buyer, order, unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend/src/features/order/OrderActions.test.tsx` `a refused cancel keeps the dialog open`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY `team-frontend/src/features/order/OrderActionButtons.test.tsx` `a refused cancel keeps the dialog open`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.olc-cancelling-an-order-that-is-not-the-buyer-s-is-refused
     title: "Order lifecycle: cancelling an order that is not the buyer's is refused"
@@ -9201,7 +9201,7 @@ features:
       - "Order lifecycle: the pay action disappears at the deadline instant"
     tags: [buyer, order, unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend/src/features/order/lifecycle.test.ts` `canPayAgain flips at the deadline instant`; `team-frontend/src/features/order/OrderList.test.tsx` `pay link becomes expiry text at the deadline instant`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY `team-frontend/src/features/order/domain/lifecycle.test.ts` `canPayAgain flips at the deadline instant`; `team-frontend/src/features/order/OrderList.test.tsx` `pay link becomes expiry text at the deadline instant`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.olc-an-order-with-no-deadline-keeps-its-pay-action
     title: "Order lifecycle: an order with no deadline keeps its pay action"
@@ -9214,7 +9214,7 @@ features:
       - "Order lifecycle: an order with no deadline keeps its pay action"
     tags: [buyer, order, unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend/src/features/order/lifecycle.test.ts` `legacy order without deadline can still be paid`; `team-frontend/src/features/order/OrderList.test.tsx` `legacy order without deadline shows no deadline text`; `team-frontend/src/features/order/OrderDetailView.test.tsx` `legacy order without deadline shows no deadline text`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY `team-frontend/src/features/order/domain/lifecycle.test.ts` `legacy order without deadline can still be paid`; `team-frontend/src/features/order/OrderList.test.tsx` `legacy order without deadline shows no deadline text`; `team-frontend/src/features/order/OrderDetailView.test.tsx` `legacy order without deadline shows no deadline text`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.olc-the-pay-page-opens-a-transaction-when-none-exists
     title: "Order lifecycle: the pay page opens a transaction when none exists"
@@ -9515,7 +9515,7 @@ features:
       - "Order lifecycle: a return is offered for shipped orders and inside the window"
     tags: [buyer, order, unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend/src/features/order/lifecycle.test.ts` `return offered when shipped or inside the window`; `team-frontend/src/features/order/OrderDetailView.test.tsx` `return action and window text inside the window`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY `team-frontend/src/features/order/domain/lifecycle.test.ts` `return offered when shipped or inside the window`; `team-frontend/src/features/order/OrderDetailView.test.tsx` `return action and window text inside the window`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.olc-a-return-is-not-offered-on-a-paid-order
     title: "Order lifecycle: a return is not offered on a paid order"
@@ -9528,7 +9528,7 @@ features:
       - "Order lifecycle: a return is not offered on a paid order"
     tags: [buyer, order, unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend/src/features/order/lifecycle.test.ts` `no return before shipping`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY `team-frontend/src/features/order/domain/lifecycle.test.ts` `no return before shipping`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.olc-the-return-window-closes-at-its-end-instant
     title: "Order lifecycle: the return window closes at its end instant"
@@ -9541,7 +9541,7 @@ features:
       - "Order lifecycle: the return window closes at its end instant"
     tags: [buyer, order, unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend/src/features/order/lifecycle.test.ts` `return window closes at its end instant`; `team-frontend/src/features/order/OrderDetailView.test.tsx` `window closed text replaces the return action`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY `team-frontend/src/features/order/domain/lifecycle.test.ts` `return window closes at its end instant`; `team-frontend/src/features/order/OrderDetailView.test.tsx` `window closed text replaces the return action`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.olc-a-completed-order-without-a-window-leaves-the-decision-to-the-server
     title: "Order lifecycle: a completed order without a window leaves the decision to the server"
@@ -9554,7 +9554,7 @@ features:
       - "Order lifecycle: a completed order without a window leaves the decision to the server"
     tags: [buyer, order, unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend/src/features/order/lifecycle.test.ts` `completed order without window is offered`; `team-frontend/src/features/order/OrderDetailView.test.tsx` `completed order without window shows no return deadline`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY `team-frontend/src/features/order/domain/lifecycle.test.ts` `completed order without window is offered`; `team-frontend/src/features/order/OrderDetailView.test.tsx` `completed order without window shows no return deadline`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.olc-a-window-closed-refusal-is-explained
     title: "Order lifecycle: a window-closed refusal is explained"
@@ -10323,7 +10323,7 @@ features:
       - "Checkout coherence: the date is formatted in Ho Chi Minh time"
     tags: [buyer, checkout, unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend/src/features/order/deliveryDate.test.ts` `formats dd/mm in Asia/Ho_Chi_Minh`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY `team-frontend/src/features/order/domain/deliveryDate.test.ts` `formats dd/mm in Asia/Ho_Chi_Minh`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.cc-each-checkout-group-shows-its-own-date
     title: "Checkout coherence: each checkout group shows its own date"
@@ -10544,7 +10544,7 @@ features:
       - "Checkout coherence: items survive every checkout step"
     tags: [buyer, checkout, unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend/src/features/order/checkoutParams.test.ts` `items are kept by checkoutHref`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY `team-frontend/src/features/order/domain/checkoutParams.test.ts` `items are kept by checkoutHref`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.cc-only-the-selected-lines-are-quoted-and-listed
     title: "Checkout coherence: only the selected lines are quoted and listed"
@@ -10596,7 +10596,7 @@ features:
       - "Checkout coherence: a legacy voucher link is ignored"
     tags: [buyer, checkout, unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend/src/features/order/checkoutParams.test.ts` `legacy voucher param is ignored`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY `team-frontend/src/features/order/domain/checkoutParams.test.ts` `legacy voucher param is ignored`. Not producible end to end through the browser (unit level)."
 
   # ---- frontend-cart-selection (initiative q11-checkout-coherence).
 
@@ -10702,7 +10702,7 @@ features:
       - "Cart selection: an items parameter with no current line ticks everything"
     tags: [buyer, checkout, cart-selection, unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend/src/features/cart/selection.test.ts` `no valid id falls back to all lines for the cart page`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY `team-frontend/src/features/cart/domain/selection.test.ts` `no valid id falls back to all lines for the cart page`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.cs-an-anonymous-visitor-cannot-reach-the-selectable-cart
     title: "Cart selection: an anonymous visitor cannot reach the selectable cart"
@@ -10741,7 +10741,7 @@ features:
       - "Cart selection: parsing trims, drops empties and de-duplicates"
     tags: [buyer, checkout, cart-selection, unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend/src/features/cart/selection.test.ts` `parse trims drops empties and dedupes`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY `team-frontend/src/features/cart/domain/selection.test.ts` `parse trims drops empties and dedupes`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.cs-ids-absent-from-the-cart-are-ignored
     title: "Cart selection: ids absent from the cart are ignored"
@@ -10754,7 +10754,7 @@ features:
       - "Cart selection: ids absent from the cart are ignored"
     tags: [buyer, checkout, cart-selection, unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend/src/features/cart/selection.test.ts` `unknown ids are ignored and order follows the cart`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY `team-frontend/src/features/cart/domain/selection.test.ts` `unknown ids are ignored and order follows the cart`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.cs-an-empty-or-unmatched-list-resolves-to-no-line
     title: "Cart selection: an empty or unmatched list resolves to no line"
@@ -10767,7 +10767,7 @@ features:
       - "Cart selection: an empty or unmatched list resolves to no line"
     tags: [buyer, checkout, cart-selection, unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend/src/features/cart/selection.test.ts` `empty or unmatched resolves to nothing`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY `team-frontend/src/features/cart/domain/selection.test.ts` `empty or unmatched resolves to nothing`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.cs-a-50-line-selection-fits-one-link
     title: "Cart selection: a 50 line selection fits one link"
@@ -10780,7 +10780,7 @@ features:
       - "Cart selection: a 50 line selection fits one link"
     tags: [buyer, checkout, cart-selection, unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend/src/features/cart/selection.test.ts` `fifty ids round trip`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY `team-frontend/src/features/cart/domain/selection.test.ts` `fifty ids round trip`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.cs-a-line-id-that-is-not-the-buyer-s-own-resolves-to-nothing
     title: "Cart selection: a line id that is not the buyer's own resolves to nothing"
@@ -10793,7 +10793,7 @@ features:
       - "Cart selection: a line id that is not the buyer's own resolves to nothing"
     tags: [buyer, checkout, cart-selection, unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend/src/features/cart/selection.test.ts` `foreign line id resolves to nothing`. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY `team-frontend/src/features/cart/domain/selection.test.ts` `foreign line id resolves to nothing`. Not producible end to end through the browser (unit level)."
 
   - id: frontend.cs-checkout-uses-only-the-selected-ids
     title: "Cart selection: checkout uses only the selected ids"
@@ -13008,7 +13008,7 @@ features:
       - "Then that listing is not rendered in the `featured-listings` block"
     tags: [buyer, shop, unit]
     status: not-testable
-    notes: "shop-page-featured-theme: VERIFIED BY team-frontend/src/features/shop/featured.test.ts `drops a listing owned by another seller`. Not producible end to end: the gateway rejects featuring a foreign listing at save time, so the stored state cannot be built."
+    notes: "shop-page-featured-theme: VERIFIED BY team-frontend/src/features/shop/domain/featured.test.ts `drops a listing owned by another seller`. Not producible end to end: the gateway rejects featuring a foreign listing at save time, so the stored state cannot be built."
 
   - id: shop-page-featured-theme.at-most-6-featured-listings-are-shown
     title: "At most 6 featured listings are shown"
@@ -13024,7 +13024,7 @@ features:
       - "Then the `featured-listings` block shows exactly the first 6, and duplicated ids show once"
     tags: [buyer, shop, unit]
     status: not-testable
-    notes: "shop-page-featured-theme: VERIFIED BY team-frontend/src/features/shop/featured.test.ts `caps at 6 and dedupes`. Pure resolution rule on a stored list; asserted at unit level."
+    notes: "shop-page-featured-theme: VERIFIED BY team-frontend/src/features/shop/domain/featured.test.ts `caps at 6 and dedupes`. Pure resolution rule on a stored list; asserted at unit level."
 
   - id: shop-page-featured-theme.a-storefront-outage-does-not-break-the-page
     title: "A storefront outage does not break the page"
@@ -13056,7 +13056,7 @@ features:
       - "Then `data-theme='default'` is rendered and the raw key is never placed in a class or style"
     tags: [buyer, shop, unit]
     status: not-testable
-    notes: "shop-page-featured-theme: VERIFIED BY team-frontend/src/features/shop/shopTheme.test.ts `unknown key resolves to default`. Pure fallback rule on a stored key; asserted at unit level."
+    notes: "shop-page-featured-theme: VERIFIED BY team-frontend/src/features/shop/domain/shopTheme.test.ts `unknown key resolves to default`. Pure fallback rule on a stored key; asserted at unit level."
 
   - id: shop-page-featured-theme.theme-text-stays-readable
     title: "Theme text stays readable"
@@ -13072,7 +13072,7 @@ features:
       - "Then header text on header background has contrast of at least 4.5:1"
     tags: [buyer, shop, unit]
     status: not-testable
-    notes: "shop-page-featured-theme: VERIFIED BY team-frontend/src/features/shop/shopTheme.test.ts `every theme meets AA contrast`. Token arithmetic, not a browser-observable behaviour."
+    notes: "shop-page-featured-theme: VERIFIED BY team-frontend/src/features/shop/domain/shopTheme.test.ts `every theme meets AA contrast`. Token arithmetic, not a browser-observable behaviour."
 
   - id: seller-marketing-hub.seller-visiting-the-buyer-voucher-page-sees-no-create-form
     title: "Seller visiting the buyer voucher page sees no create form"
@@ -13305,7 +13305,7 @@ features:
       - "See the spec scenario C11 A combo line with a missing discount does not break the cart in openspec/changes/archive/2026-11-17-shop-bundle-purchase-ui"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY `team-frontend/src/features/cart/groupByShop.test.ts` `treats lines without bundle id as regular`. The gateway never returns a bundle line without id or discount."
+    notes: "VERIFIED BY `team-frontend/src/features/cart/domain/groupByShop.test.ts` `treats lines without bundle id as regular`. The gateway never returns a bundle line without id or discount."
 
   - id: shop-bundle-purchase-ui.c13
     title: "C13 An invalid combo at checkout shows regular prices"
@@ -14316,7 +14316,7 @@ features:
       - "A card without a rating shows no rating line"
     tags: [ai-surfaces, buyer-ai-surfaces-ui, unit]
     status: not-testable
-    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `hides the rating line when empty` in `team-frontend/src/features/assistant/AssistantChatView.test.tsx`"
+    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `hides the rating line when empty` in `team-frontend/src/features/assistant/AssistantChat.test.tsx`"
 
   - id: buyer-ai-surfaces-ui.a-rated-card-shows-exactly-the-returned-rating-text
     title: "A rated card shows exactly the returned rating text"
@@ -14328,7 +14328,7 @@ features:
       - "A rated card shows exactly the returned rating text"
     tags: [ai-surfaces, buyer-ai-surfaces-ui, unit]
     status: not-testable
-    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `shows the returned rating text` in `team-frontend/src/features/assistant/AssistantChatView.test.tsx`"
+    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `shows the returned rating text` in `team-frontend/src/features/assistant/AssistantChat.test.tsx`"
 
   - id: buyer-ai-surfaces-ui.a-failed-call-shows-the-apology-and-no-cards
     title: "A failed call shows the apology and no cards"
@@ -14340,7 +14340,7 @@ features:
       - "A failed call shows the apology and no cards"
     tags: [ai-surfaces, buyer-ai-surfaces-ui, unit]
     status: not-testable
-    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `shows the apology on failure` in `team-frontend/src/features/assistant/AssistantChatView.test.tsx`"
+    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `shows the apology on failure` in `team-frontend/src/features/assistant/AssistantChat.test.tsx`"
 
   - id: buyer-ai-surfaces-ui.a-reply-without-cards-is-shown-as-text-only
     title: "A reply without cards is shown as text only"
@@ -14352,7 +14352,7 @@ features:
       - "A reply without cards is shown as text only"
     tags: [ai-surfaces, buyer-ai-surfaces-ui, unit]
     status: not-testable
-    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `renders a text-only reply` in `team-frontend/src/features/assistant/AssistantChatView.test.tsx`"
+    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `renders a text-only reply` in `team-frontend/src/features/assistant/AssistantChat.test.tsx`"
 
   - id: buyer-ai-surfaces-ui.card-impressions-carry-the-placement-and-the-request-id
     title: "Card impressions carry the placement and the request id"
@@ -14379,7 +14379,7 @@ features:
       - "A reply without a request id sends no impression id"
     tags: [ai-surfaces, buyer-ai-surfaces-ui, unit]
     status: not-testable
-    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `omits empty provenance` in `team-frontend/src/features/assistant/AssistantChatView.test.tsx`"
+    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `omits empty provenance` in `team-frontend/src/features/assistant/AssistantChat.test.tsx`"
 
   - id: buyer-ai-surfaces-ui.a-reply-without-cards-queues-no-impression
     title: "A reply without cards queues no impression"
@@ -14391,7 +14391,7 @@ features:
       - "A reply without cards queues no impression"
     tags: [ai-surfaces, buyer-ai-surfaces-ui, unit]
     status: not-testable
-    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `reports nothing without cards` in `team-frontend/src/features/assistant/AssistantChatView.test.tsx`"
+    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `reports nothing without cards` in `team-frontend/src/features/assistant/AssistantChat.test.tsx`"
 
   - id: buyer-ai-surfaces-ui.the-helper-puts-provenance-in-wire-fields-only
     title: "The helper puts provenance in wire fields only"
@@ -14442,7 +14442,7 @@ features:
       - "Copilot events carry the copilot response provenance"
     tags: [ai-surfaces, buyer-ai-surfaces-ui, unit]
     status: not-testable
-    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `copilot events carry provenance` in `team-frontend/src/features/chat/ChatView.test.tsx`"
+    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `copilot events carry provenance` in `team-frontend/src/features/chat/Chat.test.tsx`"
 
   - id: buyer-ai-surfaces-ui.the-review-summary-shown-event-carries-the-summary-provenance
     title: "The review summary shown event carries the summary provenance"
@@ -14497,7 +14497,7 @@ features:
       - "A viewer without the seller role emits no copilot provenance"
     tags: [ai-surfaces, buyer-ai-surfaces-ui, unit]
     status: not-testable
-    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `buyer quick replies emit nothing` in `team-frontend/src/features/chat/ChatView.test.tsx`"
+    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `buyer quick replies emit nothing` in `team-frontend/src/features/chat/Chat.test.tsx`"
 
   - id: buyer-ai-surfaces-ui.a-tracker-failure-still-leaves-the-ai-action-working
     title: "A tracker failure still leaves the AI action working"
@@ -14570,7 +14570,7 @@ features:
       - "A failed copilot call shows no suggestions"
     tags: [ai-surfaces, buyer-ai-surfaces-ui, unit]
     status: not-testable
-    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `reports nothing for empty or failed copilot` in `team-frontend/src/features/chat/ChatView.test.tsx`"
+    notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `reports nothing for empty or failed copilot` in `team-frontend/src/features/chat/Chat.test.tsx`"
 
   - id: buyer-ai-surfaces-ui.a-buyer-has-no-copilot
     title: "A buyer has no copilot"

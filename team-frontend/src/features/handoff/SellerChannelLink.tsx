@@ -2,7 +2,7 @@
 
 import type { MouseEvent, ReactNode } from "react";
 
-import { sellerEntryUrl } from "@/lib/apps";
+import { sellerEntryUrl } from "@/domain/apps";
 
 import { startSellerHandoff } from "./actions";
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -9,7 +10,6 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { DiscountType } from "@/generated/platform/promotion/v1/promotion_pb.js";
 import { createShopVoucherAction } from "../actions";
-import { usePending } from "../usePending";
 
 type Field = "code" | "value" | "quota" | "start" | "end";
 
@@ -29,7 +29,7 @@ export function ShopVoucherForm() {
   const [f, setF] = useState(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [serverError, setServerError] = useState("");
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
   const set = (k: keyof typeof EMPTY) => (e: { target: { value: string } }) =>
     setF((p) => ({ ...p, [k]: e.target.value }));
 
@@ -62,7 +62,7 @@ export function ShopVoucherForm() {
     setErrors(errs);
     setServerError("");
     if (Object.keys(errs).length > 0) return;
-    const res = await run(() =>
+    const ran = await run(() =>
       createShopVoucherAction({
         code: f.code.trim(),
         discountType: Number(f.type) as DiscountType,
@@ -74,6 +74,8 @@ export function ShopVoucherForm() {
         endsAt: new Date(f.end),
       }),
     );
+    if (!ran.ok) return;
+    const res = ran.value;
     if (res.ok) {
       setF(EMPTY);
       router.refresh();

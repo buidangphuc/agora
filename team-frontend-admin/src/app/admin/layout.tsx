@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { AdminShell } from "@/components/shell/AdminShell";
-import { ForbiddenView } from "@/components/shell/ForbiddenView";
+import { Forbidden } from "@/components/shell/Forbidden";
 import { ADMIN_SCOPE } from "@/components/shell/nav";
 import { redirectGuestToLoginFromHeader } from "@/features/auth/guardPath";
 import { getPrincipal } from "@/lib/gateway/session";
@@ -15,6 +15,6 @@ export default async function AdminLayout({
 }) {
   const principal = getPrincipal();
   if (!principal) return redirectGuestToLoginFromHeader();
-  if (!principal.scopes.includes(ADMIN_SCOPE)) return <ForbiddenView />;
+  if (!principal.scopes.includes(ADMIN_SCOPE)) return <Forbidden />;
   return <AdminShell userName={principal.name}>{children}</AdminShell>;
 }

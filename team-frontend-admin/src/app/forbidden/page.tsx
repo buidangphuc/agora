@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { ForbiddenView } from "@/components/shell/ForbiddenView";
+import { Forbidden } from "@/components/shell/Forbidden";
 
 export const metadata: Metadata = {
   title: "Không có quyền",
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function ForbiddenPage() {
-  return <ForbiddenView />;
+  return <Forbidden />;
 }

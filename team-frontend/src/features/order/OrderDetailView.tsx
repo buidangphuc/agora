@@ -6,24 +6,19 @@ import { Card } from "@/components/ui/Card";
 import { Descriptions } from "@/components/ui/Descriptions";
 import { Link } from "@/components/ui/Link";
 import { PriceTag } from "@/components/ui/PriceTag";
-import { type StepItem, Stepper } from "@/components/ui/Stepper";
+import { Stepper } from "@/components/ui/Stepper";
 import { Table, type TableColumn } from "@/components/ui/Table";
 import { formatPrice } from "@/components/ui/format";
-import {
-  CancelReason,
-  OrderStatus,
-} from "@/generated/platform/order/v1/order_pb.js";
-import { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
 import type { ViewDispute } from "@/lib/gateway/disputes";
 import type { ViewOrder, ViewOrderItem } from "@/lib/gateway/orders";
 import { ConfirmReceiptButton } from "./ConfirmReceiptButton";
-import { OrderActions, ReviewButton } from "./OrderActions";
+import { OrderActions, ReviewButton } from "./OrderActionButtons";
 import { OrderDetailTabs } from "./OrderDetailTabs";
 import { OrderItemThumb } from "./OrderItemThumb";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { ReturnRequestSection } from "./ReturnRequestSection";
-import type { OrderDetailTab } from "./detailTab";
-import { canPayAgain, canReturn } from "./lifecycle";
+import type { OrderDetailTab } from "./domain/detailTab";
+import { orderDetailState } from "./domain/orderDetail";
 
 function formatInstant(iso: string): string {
   return new Date(iso).toLocaleString("vi-VN", {
@@ -31,48 +26,10 @@ function formatInstant(iso: string): string {
   });
 }
 
-/** Cancel on the detail is offered while the order is pending or paid. */
-export function canCancelFromDetail(status: OrderStatus): boolean {
-  return status === OrderStatus.PENDING || status === OrderStatus.PAID;
-}
-
-const STEP_TITLES = [
-  "Đã đặt hàng",
-  "Đã thanh toán",
-  "Đóng gói",
-  "Đang vận chuyển",
-  "Đã nhận hàng",
-];
-
-/** The step the order is on (1-based); a completed order has finished all five. */
-function currentStep(status: OrderStatus): number {
-  switch (status) {
-    case OrderStatus.COMPLETED:
-      return 6;
-    case OrderStatus.SHIPPED:
-      return 4;
-    case OrderStatus.PAID:
-      return 3;
-    case OrderStatus.PENDING:
-      return 2;
-    default:
-      return 1;
-  }
-}
-
-export function orderSteps(status: OrderStatus): StepItem[] {
-  const current = currentStep(status);
-  return STEP_TITLES.map((title, i) => {
-    const n = i + 1;
-    return {
-      id: n,
-      title,
-      status: n < current ? "complete" : n === current ? "current" : "upcoming",
-    };
-  });
-}
-
-function itemColumns(order: ViewOrder): TableColumn<ViewOrderItem>[] {
+function itemColumns(
+  order: ViewOrder,
+  completed: boolean,
+): TableColumn<ViewOrderItem>[] {
   return [
     {
       key: "product",
@@ -98,7 +55,7 @@ function itemColumns(order: ViewOrder): TableColumn<ViewOrderItem>[] {
             <div className="flex items-center gap-1 text-sm text-text-secondary md:hidden">
               {it.quantity} × <PriceTag price={it.unitPrice} size="sm" />
             </div>
-            {order.status === OrderStatus.COMPLETED && (
+            {completed && (
               <div className="pt-1">
                 <ReviewButton
                   listingId={it.listingId}
@@ -153,17 +110,17 @@ export function OrderDetailView({
   disputes?: ViewDispute[];
   disputesFailed?: boolean;
 }) {
-  const cancelled = order.status === OrderStatus.CANCELLED;
-  const steps = orderSteps(order.status);
-  const now = new Date();
-  const returnable = canReturn(order, now);
-  const isOnlinePending =
-    order.status === OrderStatus.PENDING &&
-    order.paymentMethod !== PaymentMethod.COD &&
-    order.paymentMethod !== PaymentMethod.UNSPECIFIED;
-  const payable = isOnlinePending && canPayAgain(order, now);
-  const expiredCancel =
-    cancelled && order.cancelReason === CancelReason.PAYMENT_EXPIRED;
+  const {
+    cancelled,
+    shipped,
+    completed,
+    cancellable,
+    returnable,
+    isOnlinePending,
+    payable,
+    expiredCancel,
+    steps,
+  } = orderDetailState(order, new Date());
 
   const recipient = [
     { key: "recipient", label: "Người nhận", children: order.recipientName },
@@ -256,13 +213,12 @@ export function OrderDetailView({
                   Đã hết hạn thanh toán
                 </p>
               )}
-              {order.status === OrderStatus.SHIPPED &&
-                order.autoCompleteAt !== "" && (
-                  <p className="text-sm text-text-secondary">
-                    Tự động hoàn thành vào {formatInstant(order.autoCompleteAt)}
-                  </p>
-                )}
-              {order.status === OrderStatus.COMPLETED &&
+              {shipped && order.autoCompleteAt !== "" && (
+                <p className="text-sm text-text-secondary">
+                  Tự động hoàn thành vào {formatInstant(order.autoCompleteAt)}
+                </p>
+              )}
+              {completed &&
                 order.returnWindowEndsAt !== "" &&
                 (returnable ? (
                   <p className="text-sm text-text-secondary">
@@ -289,14 +245,12 @@ export function OrderDetailView({
                   Thanh toán lại
                 </Link>
               )}
-              {order.status === OrderStatus.SHIPPED && (
-                <ConfirmReceiptButton orderId={order.id} size="md" />
-              )}
+              {shipped && <ConfirmReceiptButton orderId={order.id} size="md" />}
               <OrderActions
                 orderId={order.id}
                 orderTotal={order.totalAmount}
                 primaryReorder
-                canCancel={canCancelFromDetail(order.status)}
+                canCancel={cancellable}
                 canReturn={returnable}
               />
             </div>
@@ -336,7 +290,7 @@ export function OrderDetailView({
             Sản phẩm ({order.items.length})
           </h2>
           <Table
-            columns={itemColumns(order)}
+            columns={itemColumns(order, completed)}
             dataSource={order.items}
             rowKey="id"
             caption="Danh sách sản phẩm của đơn hàng"

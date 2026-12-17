@@ -11,8 +11,11 @@ import {
 } from "react";
 
 import { useToast } from "@/components/ui/ToastProvider";
-import { loginPath } from "@/features/auth/returnUrlShared";
-import { type ResolvedVariant, resolveVariant } from "@/features/listing/pdp";
+import { loginPath } from "@/features/auth/domain/returnUrlShared";
+import {
+  type ResolvedVariant,
+  resolveVariant,
+} from "@/features/listing/domain/pdp";
 import { trackEcommerce } from "@/lib/analytics";
 import type { ViewVariant } from "@/lib/gateway/listings";
 import { addToCartAction } from "./actions";

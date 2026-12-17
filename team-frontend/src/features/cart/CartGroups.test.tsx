@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { ViewCartItem } from "@/lib/gateway/cart";
 
 import { CartGroups } from "./CartGroups";
-import { groupByShop } from "./groupByShop";
+import { groupByShop } from "./domain/groupByShop";
 
 vi.mock("./actions", () => ({
   updateCartItemAction: vi.fn(),

@@ -17,7 +17,7 @@ import {
   refundReturnAction,
   rejectReturnAction,
 } from "./actions";
-import { COD_RETURN_MESSAGE } from "./returnRefund";
+import { COD_RETURN_MESSAGE } from "./domain/returnRefund";
 
 vi.mock("./actions", () => ({
   approveReturnAction: vi.fn(),

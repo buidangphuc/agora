@@ -1,6 +1,6 @@
 import "server-only";
 
-import { REVIEWS_PAGE_SIZE } from "@/features/listing/pdp";
+import { REVIEWS_PAGE_SIZE } from "@/features/listing/domain/pdp";
 import type { Review } from "@/generated/platform/engagement/v1/engagement_pb.js";
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";

@@ -6,7 +6,7 @@ import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { getKycDocumentUrl, reviewKyc } from "@/lib/gateway/kyc";
 import { getPrincipal } from "@/lib/gateway/session";
 
-import { isKycReasonCode } from "./kycReasons";
+import { isKycReasonCode } from "./domain/kycReasons";
 
 export type ViewKycDocumentResult =
   | { ok: true; url: string; expiresAt: string }

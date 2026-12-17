@@ -13,7 +13,7 @@ import { Tag } from "@/components/ui/Tag";
 import { useToast } from "@/components/ui/ToastProvider";
 import type { ViewAddress } from "@/lib/gateway/addresses";
 import { AddressModal } from "./AddressModal";
-import { formatAddress } from "./formatAddress";
+import { formatAddress } from "./domain/formatAddress";
 
 function addrHref(
   pathname: string,
@@ -43,7 +43,7 @@ export function AddressSelectorModal({
   const searchParams = useSearchParams();
   const toast = useToast();
   const [open, setOpen] = useState(false);
-  const [adding, setAdding] = useState(false);
+  const [addFormOpen, setAddFormOpen] = useState(false);
   const [draftId, setDraftId] = useState<string | undefined>(selectedId);
   // Ids known when the add form was opened: a new id afterwards is the new address.
   const knownIds = useRef<Set<string> | null>(null);
@@ -61,7 +61,7 @@ export function AddressSelectorModal({
 
   function startAdd() {
     knownIds.current = new Set(addresses.map((a) => a.id));
-    setAdding(true);
+    setAddFormOpen(true);
   }
 
   const selected = addresses.find((a) => a.id === selectedId);
@@ -119,7 +119,7 @@ export function AddressSelectorModal({
       </Card>
 
       <Modal
-        isOpen={open && !adding}
+        isOpen={open && !addFormOpen}
         onClose={() => setOpen(false)}
         title="Chọn địa chỉ nhận hàng"
         footer={
@@ -173,10 +173,10 @@ export function AddressSelectorModal({
         </fieldset>
       </Modal>
 
-      {adding && (
+      {addFormOpen && (
         <AddressModal
           onClose={() => {
-            setAdding(false);
+            setAddFormOpen(false);
             // After a successful add the list refreshes and the effect above selects it.
             setOpen(false);
           }}

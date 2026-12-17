@@ -6,10 +6,10 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
-import { usePending } from "@/lib/usePending";
+import { useAsyncAction } from "@fe-platform/ui";
 
+import { KYC_REASON_CODES, KYC_REASON_LABELS } from "./domain/kycReasons";
 import { reviewKycAction } from "./kycActions";
-import { KYC_REASON_CODES, KYC_REASON_LABELS } from "./kycReasons";
 
 const fieldClass =
   "w-full rounded-md border border-border-strong bg-surface-card px-3 py-1.5 text-sm text-text-primary";
@@ -26,7 +26,7 @@ export function KycRejectDialog({
   const [reason, setReason] = useState("");
   const [fieldError, setFieldError] = useState("");
   const [error, setError] = useState("");
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
 
   function close() {
@@ -45,7 +45,9 @@ export function KycRejectDialog({
     fd.set("submissionId", submissionId);
     fd.set("decision", "reject");
     fd.set("reason", reason);
-    const res = await run(() => reviewKycAction(fd));
+    const result = await run(() => reviewKycAction(fd));
+    if (!result.ok) return;
+    const res = result.value;
     if (res.ok) {
       toast.success(res.message);
       onClose();

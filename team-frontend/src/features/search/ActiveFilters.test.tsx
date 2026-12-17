@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { ActiveFilters } from "./ActiveFilters";
-import { parseSearchParams } from "./url";
+import { parseSearchParams } from "./domain/url";
 
 describe("ActiveFilters dynamic facets", () => {
   it("shows one removable chip per selected tag value and a clear-all link", () => {

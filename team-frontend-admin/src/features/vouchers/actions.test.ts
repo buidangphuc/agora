@@ -14,7 +14,7 @@ import {
   deactivateVoucherAction,
   updateVoucherAction,
 } from "./actions";
-import { VOUCHER_MESSAGES } from "./voucherMessages";
+import { VOUCHER_MESSAGES } from "./domain/voucherMessages";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({

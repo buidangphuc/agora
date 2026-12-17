@@ -1,14 +1,14 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { usePendingAction } from "../account/usePendingAction";
 import { exportDataAction } from "./actions";
 
 export function ExportButton() {
   const [error, setError] = useState("");
-  const { pending, run } = usePendingAction();
+  const { isRunning: pending, run } = useAsyncAction();
 
   function download() {
     void run(async () => {

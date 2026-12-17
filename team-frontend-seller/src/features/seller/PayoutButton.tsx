@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
@@ -10,7 +11,6 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { formatPrice } from "@/components/ui/format";
 import { LinkButton } from "./LinkButton";
 import { requestWalletPayoutAction } from "./actions";
-import { usePending } from "./usePending";
 
 const VERIFY_REQUIRED = "Cần xác minh danh tính để rút tiền";
 
@@ -40,7 +40,7 @@ export function PayoutButton({
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(String(balance));
   const [error, setError] = useState("");
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
   const empty = balance <= 0;
   const fieldError = validatePayoutAmount(amount, balance);
@@ -59,9 +59,11 @@ export function PayoutButton({
   async function confirmPayout() {
     if (fieldError) return;
     setError("");
-    const res = await run(() =>
+    const ran = await run(() =>
       requestWalletPayoutAction(sellerId, Number(amount)),
     );
+    if (!ran.ok) return;
+    const res = ran.value;
     if (res.ok) {
       setOpen(false);
       toast.success("Đã tạo lệnh rút tiền");

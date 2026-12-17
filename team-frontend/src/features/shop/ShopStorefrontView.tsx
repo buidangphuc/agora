@@ -3,11 +3,11 @@ import { Tabs } from "@/components/ui/Tabs";
 import { ChatWithSellerButton } from "@/features/chat/ChatWithSellerButton";
 import { FollowSellerButton } from "@/features/engagement/FollowSellerButton";
 import { ListingGrid } from "@/features/listing/ListingGrid";
-import type { StorefrontSort } from "@/features/listing/pdp";
+import type { StorefrontSort } from "@/features/listing/domain/pdp";
 import type { ViewListing, ViewStorefront } from "@/lib/gateway/listings";
 import type { ViewShopRatingSummary } from "@/lib/gateway/reviews";
 import { ShopHeaderCard } from "./ShopHeaderCard";
-import { resolveFeatured } from "./featured";
+import { resolveFeatured } from "./domain/featured";
 
 /** Listings in the order of the `?sort=` param (default: as returned). */
 export function sortListings(

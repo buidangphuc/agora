@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { type FormEvent, useId, useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
@@ -8,14 +9,13 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
-import { usePendingAction } from "@/features/account/usePendingAction";
 import type { ViewAddress } from "@/lib/gateway/addresses";
 import { createAddressAction, updateAddressAction } from "./actions";
 import {
   type AddressErrors,
   firstInvalid,
   validateAddress,
-} from "./validation";
+} from "./domain/validation";
 
 /**
  * Create / edit an address in a Modal. The parent renders it only while open,
@@ -33,7 +33,7 @@ export function AddressModal({
   const formId = useId();
   const [errors, setErrors] = useState<AddressErrors>({});
   const [formError, setFormError] = useState("");
-  const { pending, run } = usePendingAction();
+  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
 
   function submit(event: FormEvent<HTMLFormElement>) {

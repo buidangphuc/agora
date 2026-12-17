@@ -1,17 +1,16 @@
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import { Descriptions } from "@/components/ui/Descriptions";
+import { formatPrice } from "@/components/ui/format";
 import type { VoucherView } from "@/lib/gateway/vouchers";
 
 import {
   SCOPE_LABEL,
   STATE_LABEL,
   type VoucherState,
-  describeDiscount,
-  describeMinSpend,
   describeUsage,
   formatVnDateTime,
   voucherState,
-} from "./voucherFormat";
+} from "./domain/voucherFormat";
 
 const STATE_VARIANT: Record<VoucherState, BadgeVariant> = {
   upcoming: "neutral",
@@ -20,6 +19,26 @@ const STATE_VARIANT: Record<VoucherState, BadgeVariant> = {
   exhausted: "warning",
   stopped: "neutral",
 };
+
+export function describeDiscount(
+  v: Pick<VoucherView, "discountType" | "discountValue" | "maxDiscount">,
+): string {
+  if (v.discountType === "percent") {
+    const cap =
+      v.maxDiscount > 0
+        ? `, tối đa ${formatPrice(v.maxDiscount)}`
+        : ", không giới hạn mức giảm";
+    return `Giảm ${v.discountValue}%${cap}`;
+  }
+  if (v.discountType === "fixed") {
+    return `Giảm ${formatPrice(v.discountValue)}`;
+  }
+  return "Không xác định";
+}
+
+export function describeMinSpend(minSpend: number): string {
+  return minSpend > 0 ? formatPrice(minSpend) : "Không yêu cầu";
+}
 
 export function VoucherStateBadge({
   voucher,

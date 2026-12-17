@@ -10,8 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { VoucherActions } from "./VoucherActions";
 import { deactivateVoucherAction, updateVoucherAction } from "./actions";
-import { validateEditForm } from "./voucherForm";
-import { VOUCHER_MESSAGES } from "./voucherMessages";
+import { validateEditForm } from "./domain/voucherForm";
+import { VOUCHER_MESSAGES } from "./domain/voucherMessages";
 
 const refresh = vi.fn();
 

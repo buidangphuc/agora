@@ -8,9 +8,9 @@ import { Input } from "@/components/ui/Input";
 import { Link } from "@/components/ui/Link";
 import { AuthSubmitButton } from "./AuthSubmitButton";
 import { type AuthState, loginAction } from "./actions";
-import { registerPath } from "./returnUrlShared";
+import { registerPath } from "./domain/returnUrlShared";
+import { validateLogin } from "./domain/validation";
 import { useCredentialForm } from "./useCredentialForm";
-import { validateLogin } from "./validation";
 
 const initial: AuthState = { ok: false };
 

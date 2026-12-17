@@ -7,7 +7,7 @@ import { AuditLogView } from "@/features/admin/AuditLogView";
 import {
   type SearchParams,
   parseAuditFilters,
-} from "@/features/admin/auditFilters";
+} from "@/features/admin/domain/auditFilters";
 import { queryAuditLog } from "@/lib/gateway/audit";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 

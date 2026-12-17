@@ -11,7 +11,7 @@ import { LinkButton } from "./LinkButton";
 import { ProductTable } from "./ProductTable";
 import { SellerFilterBar } from "./SellerFilterBar";
 import { SellerPagination } from "./SellerPagination";
-import { type ListParams, buildListHref } from "./listParams";
+import { type ListParams, buildListHref } from "./domain/listParams";
 
 export const LISTING_STATUSES = ["published", "draft", "rejected"] as const;
 

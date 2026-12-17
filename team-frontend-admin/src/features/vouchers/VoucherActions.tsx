@@ -8,19 +8,19 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import type { VoucherView } from "@/lib/gateway/vouchers";
-import { usePending } from "@/lib/usePending";
+import { useAsyncAction } from "@fe-platform/ui";
 
 import { deactivateVoucherAction, updateVoucherAction } from "./actions";
 import {
   type VoucherEditErrors,
   type VoucherEditValues,
   validateEditForm,
-} from "./voucherForm";
-import { toVnDateTimeLocal } from "./voucherFormat";
+} from "./domain/voucherForm";
+import { toVnDateTimeLocal } from "./domain/voucherFormat";
 
 export function VoucherActions({ voucher }: { voucher: VoucherView }) {
   const router = useRouter();
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
   const [stopOpen, setStopOpen] = useState(false);
   const [stopError, setStopError] = useState("");
   const [editing, setEditing] = useState(false);
@@ -42,7 +42,9 @@ export function VoucherActions({ voucher }: { voucher: VoucherView }) {
   async function onStop() {
     if (pending) return;
     setStopError("");
-    const res = await run(() => deactivateVoucherAction(voucher.id));
+    const result = await run(() => deactivateVoucherAction(voucher.id));
+    if (!result.ok) return;
+    const res = result.value;
     if (res.ok) {
       setStopOpen(false);
       router.refresh();
@@ -60,7 +62,9 @@ export function VoucherActions({ voucher }: { voucher: VoucherView }) {
       return;
     }
     setErrors({});
-    const res = await run(() => updateVoucherAction(voucher, values));
+    const result = await run(() => updateVoucherAction(voucher, values));
+    if (!result.ok) return;
+    const res = result.value;
     if (res.ok) {
       setEditing(false);
       router.refresh();
