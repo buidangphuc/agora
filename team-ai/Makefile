@@ -1,6 +1,6 @@
 .PHONY: help dev proto test eval lint format typecheck check ci hooks-install \
         smoke-langfuse smoke-langfuse-prompt \
-        docker-build docker-run docker-run-langfuse
+        docker-build docker-run
 
 UV_CACHE_DIR ?= .uv-cache
 UV := PYTHONDONTWRITEBYTECODE=1 UV_CACHE_DIR=$(UV_CACHE_DIR) uv
@@ -58,7 +58,3 @@ docker-build: ## Build docker image
 
 docker-run: ## Run local docker compose stack
 	docker compose --project-directory . -f ops/compose/local.yaml up
-
-docker-run-langfuse: ## Run local stack with Langfuse (loads .env.langfuse if present)
-	docker compose --project-directory . --env-file .env $(if $(wildcard .env.langfuse),--env-file .env.langfuse) \
-	  -f ops/compose/local.yaml -f ops/compose/langfuse.yaml up

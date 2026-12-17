@@ -32,7 +32,7 @@ proto/                  Vendored platform-core proto contract
 docs/                   usage.md, adr/, agents/
 evals/                  Eval cases for the eval gate
 ops/
-  compose/              Docker Compose stacks: local.yaml, langfuse.yaml, langfuse.env.example
+  compose/              Docker Compose stacks: local.yaml
   mlops/                MLflow local env example
   observability/        OpenTelemetry collector debug config
 scripts/                gen_proto, check_env_example, run_eval, hash_api_key, seed_flipt_flags, smoke runners
@@ -61,4 +61,4 @@ A placement with an `experiment.flag` in `placements.yaml` (`home_feed`: `recs-h
 - [docs/agents/project.md](docs/agents/project.md): feedback loops, checks, and an index of the architecture and AI-engineering docs.
 - [docs/adr/](docs/adr/): architecture decision records.
 - [../openspec/](../openspec/): specs and change proposals (repo root).
-- [ops/compose/local.yaml](ops/compose/local.yaml) and [ops/compose/langfuse.yaml](ops/compose/langfuse.yaml): local Docker stacks.
+- [ops/compose/local.yaml](ops/compose/local.yaml): local Docker stack.

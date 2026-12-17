@@ -61,7 +61,7 @@ Four settings switch behaviour: `CHAT_BACKEND`, `RAG_ENABLED`, `AI_USE_SCOPE_REQ
 | Taxonomy persistence | always on | Curated tags survive restarts, in Redis database `TAXONOMY_REDIS_DATABASE` (must differ from `REDIS_DATABASE`). |
 | Quota | always on | Chat reply quota (`QUOTA_CHAT_*`), counted in Redis under `QUOTA_REDIS_PREFIX` so every pod shares it. |
 | Rate limiting | always on | Per-principal limit on HTTP and gRPC, counted in Redis (`RATE_LIMIT_*`). There is no per-IP limit: edge limiting is the gateway's job. |
-| Tracing | keys / endpoint | Langfuse starts when `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are set; OpenTelemetry starts when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (needs the `otel` extra, see [ops/observability](../ops/observability/README.md)). |
+| Tracing | keys / endpoint | Langfuse starts when `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are set (and then requires `LANGFUSE_USER_ID_HMAC_KEY`); OpenTelemetry starts when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (needs the `otel` extra, see [ops/observability](../ops/observability/README.md)). |
 
 ### Completions
 
@@ -90,17 +90,7 @@ make docker-run
 
 The Docker path is a local golden path only. It builds the API image and runs the API and Redis with `ops/compose/local.yaml`. The image exposes `8000` (HTTP) and `50060` (gRPC); set `GRPC_PORT=50060` to match. Optional extras are chosen at build time, e.g. `--build-arg UV_EXTRAS="ai kafka"` (the production set).
 
-To run the API with a local self-hosted Langfuse stack for AI tracing, prompt management, and eval scores:
-
-```bash
-cp .env.example .env
-cp ops/compose/langfuse.env.example .env.langfuse   # optional Langfuse overrides
-make docker-run-langfuse
-```
-
-The Langfuse overlay is `ops/compose/langfuse.yaml`; `make docker-run-langfuse` layers it on `ops/compose/local.yaml` and loads `.env.langfuse` when present.
-
-Langfuse is available at `http://localhost:3000`. The local project and API keys are bootstrapped from `.env` through Langfuse headless initialization. The API container uses `LANGFUSE_DOCKER_BASE_URL=http://langfuse-web:3000`; host Python processes can use `LANGFUSE_BASE_URL=http://localhost:3000`.
+Langfuse runs in the platform compose stack (profile `langfuse`, UI at `http://localhost:3030`); set `LANGFUSE_BASE_URL=http://localhost:3030` for host Python processes.
 
 ### Graceful shutdown and Kubernetes
 
@@ -138,8 +128,8 @@ The values below are what `.env.example` ships for the local golden path; they a
 - `CORS_ALLOW_ORIGINS=*`
 - `TRUSTED_HOSTS=*`
 - `MAX_REQUEST_BODY_BYTES=10485760`
-- `LANGFUSE_PUBLIC_KEY=` and `LANGFUSE_SECRET_KEY=` (blank: Langfuse off; `make docker-run-langfuse` passes the local stack's keys)
-- `LANGFUSE_BASE_URL=http://localhost:3000`  *(example only; code default `https://cloud.langfuse.com`)*
+- `LANGFUSE_PUBLIC_KEY=`, `LANGFUSE_SECRET_KEY=` (blank: Langfuse off) and `LANGFUSE_USER_ID_HMAC_KEY=` (required when both keys are set; user ids reach Langfuse only as its HMAC-SHA256 hex)
+- `LANGFUSE_BASE_URL=http://localhost:3030`  *(example only; code default `https://cloud.langfuse.com`)*
 
 To use a real model, install the `ai` extra, set the provider's standard environment variables in your runtime, then set `CHAT_MODEL` to a native LangChain target such as `openai:gpt-4.1-mini` or `anthropic:claude-sonnet-4-5`.
 

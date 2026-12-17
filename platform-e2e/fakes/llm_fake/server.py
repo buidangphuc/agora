@@ -29,6 +29,20 @@ content chunks and then drops the connection mid-body (no terminating chunk, no 
 Replies are ``"[<model>] "`` followed by words, so a test can tell which target answered.
 Usage is 11 prompt / 7 completion tokens, in the final chunk when the request set
 ``stream_options.include_usage`` and always in a non-streaming reply.
+
+Judge replies
+-------------
+A chat request that asks for structured output (``response_format`` ``json_schema`` or
+``json_object``, which Langfuse 4.x LLM-as-a-judge sends) is a judge call: the reply content
+is a JSON object with one field per property of the request's schema: numbers get ``<s>``,
+booleans ``<s> >= 0.5``, strings ``"llm-fake fixed judgement"`` (without a schema:
+``{"score": <s>, "reasoning": ...}``). A request with a
+non-empty ``tools`` list is answered with exactly one tool call to the first offered tool
+(``finish_reason`` ``tool_calls``), streaming or not, with those arguments.
+``<s>`` is the value of ``judge_score=<x>`` in a ``[[fake ...]]`` directive found anywhere in
+the request (any message, any role), default 0.8; a value that is not a number in [0, 1]
+answers 400. Modes (``POST /_mode {"judge": "500"}``, ``[[fake judge=429]]``) apply to judge
+requests like to any other. Other requests behave as described above.
 """
 
 from __future__ import annotations
@@ -47,6 +61,8 @@ from urllib.parse import parse_qs, urlparse
 MODES = ("ok", "429", "500", "400", "hang", "break2")
 PROMPT_TOKENS = 11
 COMPLETION_TOKENS = 7
+JUDGE_DEFAULT_SCORE = 0.8
+JUDGE_REASONING = "llm-fake fixed judgement"
 REPLY_WORDS = ("xin", "chào", "đây", "là", "câu", "trả", "lời", "thử", "nghiệm")
 # Text the fake puts in its error bodies; tests assert it never reaches a client.
 PROVIDER_ERROR_TEXT = "fake-provider-secret-detail"
@@ -106,6 +122,67 @@ def resolve_mode(model: str, messages: list, global_modes: dict[str, str]) -> st
     directive = parse_directive(last_user_text(messages))
     mode = directive.get(model) or global_modes.get(model) or "ok"
     return mode if mode in MODES else "ok"
+
+
+def _strings(node: object) -> list[str]:
+    if isinstance(node, str):
+        return [node]
+    if isinstance(node, dict):
+        return [t for v in node.values() for t in _strings(v)]
+    if isinstance(node, list):
+        return [t for v in node for t in _strings(v)]
+    return []
+
+
+def judge_score(body: dict) -> float:
+    """Value of ``judge_score`` in any directive of the request; ValueError when invalid."""
+    raw = None
+    for text in _strings(body):
+        found = parse_directive(text).get("judge_score")
+        if found is not None:
+            raw = found
+    if raw is None:
+        return JUDGE_DEFAULT_SCORE
+    try:
+        score = float(raw)
+    except ValueError:
+        raise ValueError(f"judge_score must be a number in [0, 1], got {raw!r}") from None
+    if not 0.0 <= score <= 1.0:
+        raise ValueError(f"judge_score must be a number in [0, 1], got {raw!r}")
+    return score
+
+
+def judge_tool_name(body: dict) -> str | None:
+    tools = body.get("tools")
+    if not isinstance(tools, list) or not tools:
+        return None
+    first = tools[0]
+    function = first.get("function") if isinstance(first, dict) else None
+    name = function.get("name") if isinstance(function, dict) else None
+    return str(name) if name else "judge"
+
+
+def wants_structured_output(body: dict) -> bool:
+    fmt = body.get("response_format")
+    return isinstance(fmt, dict) and fmt.get("type") in ("json_schema", "json_object")
+
+
+def structured_reply(body: dict, score: float) -> dict:
+    fmt = body.get("response_format") or {}
+    schema = (fmt.get("json_schema") or {}).get("schema") or {}
+    props = schema.get("properties")
+    if not isinstance(props, dict) or not props:
+        return {"score": score, "reasoning": JUDGE_REASONING}
+    reply: dict = {}
+    for name, spec in props.items():
+        kind = spec.get("type") if isinstance(spec, dict) else None
+        if kind in ("number", "integer"):
+            reply[name] = score
+        elif kind == "boolean":
+            reply[name] = score >= 0.5
+        else:
+            reply[name] = JUDGE_REASONING
+    return reply
 
 
 def reply_words(model: str) -> list[str]:
@@ -310,9 +387,25 @@ class Handler(BaseHTTPRequestHandler):
             )
         if mode == "hang":
             return self._hang(record)
+        tool = judge_tool_name(body)
+        structured = wants_structured_output(body)
+        words = None
+        if tool is not None or structured:
+            try:
+                score = judge_score(body)
+            except ValueError as err:
+                return self._json(
+                    400, {"error": {"message": str(err), "type": "invalid_request_error"}}
+                )
+            arguments = json.dumps({"score": score, "reasoning": JUDGE_REASONING})
+            if tool is not None:
+                if not body.get("stream"):
+                    return self._complete_tool(model, tool, arguments)
+                return self._stream_tool(model, body, tool, arguments)
+            words = [json.dumps(structured_reply(body, score))]
         if not body.get("stream"):
-            return self._complete(model)
-        self._stream(model, body, broken=(mode == "break2"))
+            return self._complete(model, words)
+        self._stream(model, body, broken=(mode == "break2"), words=words)
 
     def _hang(self, record: dict) -> None:
         deadline = time.monotonic() + HANG_LIMIT_S
@@ -323,7 +416,7 @@ class Handler(BaseHTTPRequestHandler):
             time.sleep(0.05)
         self.close_connection = True
 
-    def _complete(self, model: str) -> None:
+    def _complete(self, model: str, words: list[str] | None = None) -> None:
         self._json(
             200,
             {
@@ -334,7 +427,7 @@ class Handler(BaseHTTPRequestHandler):
                 "choices": [
                     {
                         "index": 0,
-                        "message": {"role": "assistant", "content": "".join(reply_words(model))},
+                        "message": {"role": "assistant", "content": "".join(words or reply_words(model))},
                         "finish_reason": "stop",
                     }
                 ],
@@ -342,7 +435,72 @@ class Handler(BaseHTTPRequestHandler):
             },
         )
 
-    def _stream(self, model: str, body: dict, broken: bool) -> None:
+    def _complete_tool(self, model: str, tool: str, arguments: str) -> None:
+        self._json(
+            200,
+            {
+                "id": f"chatcmpl-{int(time.time() * 1000)}",
+                "object": "chat.completion",
+                "created": int(time.time()),
+                "model": model,
+                "choices": [
+                    {
+                        "index": 0,
+                        "message": {
+                            "role": "assistant",
+                            "content": None,
+                            "tool_calls": [
+                                {
+                                    "id": "call_fake_judge",
+                                    "type": "function",
+                                    "function": {"name": tool, "arguments": arguments},
+                                }
+                            ],
+                        },
+                        "finish_reason": "tool_calls",
+                    }
+                ],
+                "usage": usage(),
+            },
+        )
+
+    def _stream_tool(self, model: str, body: dict, tool: str, arguments: str) -> None:
+        include_usage = bool((body.get("stream_options") or {}).get("include_usage"))
+        cid = f"chatcmpl-{int(time.time() * 1000)}"
+        created = int(time.time())
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Transfer-Encoding", "chunked")
+        self.end_headers()
+        call = {
+            "index": 0,
+            "id": "call_fake_judge",
+            "type": "function",
+            "function": {"name": tool, "arguments": ""},
+        }
+        try:
+            self._sse(_chunk(cid, model, created, {"role": "assistant", "content": None}, None))
+            self._sse(_chunk(cid, model, created, {"tool_calls": [call]}, None))
+            half = len(arguments) // 2
+            for part in (arguments[:half], arguments[half:]):
+                delta = {"tool_calls": [{"index": 0, "function": {"arguments": part}}]}
+                self._sse(_chunk(cid, model, created, delta, None))
+            self._sse(_chunk(cid, model, created, {}, "tool_calls"))
+            if include_usage:
+                final = _chunk(cid, model, created, {}, None)
+                final["choices"] = []
+                final["usage"] = usage()
+                self._sse(final)
+            self._sse("[DONE]")
+            self.wfile.write(b"0\r\n\r\n")
+            self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            self.close_connection = True
+
+    def _stream(
+        self, model: str, body: dict, broken: bool, words: list[str] | None = None
+    ) -> None:
         include_usage = bool((body.get("stream_options") or {}).get("include_usage"))
         cid = f"chatcmpl-{int(time.time() * 1000)}"
         created = int(time.time())
@@ -353,7 +511,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         try:
             self._sse(_chunk(cid, model, created, {"role": "assistant", "content": ""}, None))
-            for index, word in enumerate(reply_words(model)):
+            for index, word in enumerate(words or reply_words(model)):
                 self._sse(_chunk(cid, model, created, {"content": word}, None))
                 time.sleep(0.01)
                 if broken and index == 1:

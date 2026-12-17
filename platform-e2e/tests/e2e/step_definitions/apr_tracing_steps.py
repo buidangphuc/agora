@@ -15,6 +15,7 @@ import httpx
 from pytest_bdd import given, then, when
 
 from tests.e2e.support import apr_support as apr
+from tests.e2e.support import langfuse_support as lf
 from tests.e2e.support import pear_edge_support as pe
 from tests.e2e.support.world import World
 
@@ -73,20 +74,29 @@ def stream_with_trace_id(world: World) -> None:
     assert x["apr_reply"].ok, x["apr_reply"].describe()
 
 
-@then("the fake ingestion endpoint receives a trace containing that request id and the buyer's id")
+@then(
+    "the fake ingestion endpoint receives a trace containing that request id and "
+    "the HMAC of the buyer's id and not the buyer's raw id"
+)
 def trace_received(world: World) -> None:
     x = _x(world)
     rid, buyer = x["apr_request_id"], apr.jwt_subject(x["apr_token"])
+    pseudonym = lf.pseudonym(buyer)
+    assert pseudonym != buyer
     deadline = time.monotonic() + EXPORT_WAIT_S
     bodies: list[dict] = []
     while time.monotonic() < deadline:
         bodies = apr.fake_ingested(rid)
-        if any(buyer in b["body"] for b in bodies):
+        if any(pseudonym in b["body"] for b in bodies):
+            leaked = [b["path"] for b in apr.fake_ingested("") if buyer in b["body"]]
+            assert (
+                not leaked
+            ), f"the raw buyer id {buyer!r} reached the ingestion endpoint: {leaked}"
             return
         time.sleep(1)
     seen = apr.fake_ingested("")
     raise AssertionError(
-        f"no ingested body contains both {rid!r} and the buyer id {buyer!r}; "
+        f"no ingested body contains both {rid!r} and the buyer's HMAC {pseudonym!r}; "
         f"{len(bodies)} contain the request id, {len(seen)} bodies in total "
         f"({[b['path'] for b in seen][:5]})"
     )

@@ -1,3 +1,6 @@
+import hashlib
+import hmac
+
 import pytest
 from langchain_core.callbacks import BaseCallbackHandler
 
@@ -20,6 +23,7 @@ def smoke_settings(test_settings: Settings) -> Settings:
             "LANGFUSE_PUBLIC_KEY": "lf_pk_smoke",
             "LANGFUSE_SECRET_KEY": "lf_sk_smoke",  # pragma: allowlist secret
             "LANGFUSE_BASE_URL": "http://localhost:3000",
+            "LANGFUSE_USER_ID_HMAC_KEY": "hk",  # pragma: allowlist secret
         }
     )
 
@@ -70,7 +74,10 @@ async def test_run_smoke_flushes_tracker_and_returns_observable_metadata(
     assert result["response"] == "fake response"
     assert "langfuse-smoke" in result["tags"]
     assert result["metadata"]["langfuse_session_id"] == "sess-1"
-    assert result["metadata"]["langfuse_user_id"] == "user-1"
+    assert (
+        result["metadata"]["langfuse_user_id"]
+        == hmac.new(b"hk", b"user-1", hashlib.sha256).hexdigest()
+    )
     assert result["metadata"]["smoke_run"] is True
     assert callback_invocations[0] == "constructed"
     assert "on_chat_model_start" in callback_invocations

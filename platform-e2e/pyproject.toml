@@ -70,6 +70,7 @@ markers = [
     "retention_override: needs compose/session-retention.override.yaml on team-identity (5 s retention, 2 s sweep)",
     "retention_default: control that needs the default stack (no session-retention override)",
     "handoff_ttl_override: needs compose/handoff-ttl.override.yaml on team-identity (ENV=test, HANDOFF_TTL_OVERRIDE=5s)",
+    "langfuse: needs the langfuse compose profile and compose/langfuse-local.override.yaml (change add-langfuse-llm-observability); never in the standing run, select with -m langfuse",
     "slow: waits on a real timer (a prune cycle, an expiry) and takes over a minute",
     "seller_kyc_ui: seller verification page, payout notice and public verified badge (change seller-kyc-ui)",
     "kyc_queue: admin KYC verification tab at /admin/cases?tab=kyc (change admin-kyc-queue)",

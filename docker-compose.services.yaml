@@ -941,6 +941,24 @@ services:
     depends_on:
       - redis
 
+  langfuse-bootstrap:
+    build:
+      context: ./platform-langfuse
+      dockerfile: Dockerfile
+      target: job
+    image: platform-langfuse:local
+    profiles: ["langfuse"]
+    restart: "no"
+    environment:
+      - LANGFUSE_BASE_URL=http://langfuse-web:3000
+      - LANGFUSE_PUBLIC_KEY=pk-lf-agora-local
+      - LANGFUSE_SECRET_KEY=sk-lf-agora-local
+      - LLM_FAKE_BASE_URL=http://llm-fake:8099/v1
+    command: ["bootstrap"]
+    depends_on:
+      langfuse-web:
+        condition: service_healthy
+
   # Nightly demand forecast (forecast-nightly-job) — a batch, not a server:
   #   docker compose --profile forecast run --rm forecast-job
   # Reads order_facts.parquet from the analytics export volume (read-only) and writes the

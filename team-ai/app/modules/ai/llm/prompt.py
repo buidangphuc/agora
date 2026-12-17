@@ -47,7 +47,12 @@ class PromptProvider:
         try:
             # Langfuse client is sync (cached by the tracker's TTL): keep any network
             # fetch off the event loop.
-            prompt = await asyncio.to_thread(tracker.get_prompt, self._name)
+            prompt = await asyncio.to_thread(
+                tracker.get_prompt,
+                self._name,
+                fallback=self._fallback,
+                max_retries=0,
+            )
             text = _compile(prompt)
         except Exception as exc:
             logger.warning(

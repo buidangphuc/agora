@@ -1,10 +1,21 @@
+import hashlib
+import hmac
+import json
 from typing import Any, cast
+
+import pytest
+from pydantic import ValidationError
 
 from app.modules.ai.llm.langfuse import (
     LangfuseLLMTracker,
     LLMTraceContext,
     build_langfuse_tracker,
 )
+from tests.factories import build_test_settings
+
+
+def _pseudonym(key: str, value: str) -> str:
+    return hmac.new(key.encode(), value.encode(), hashlib.sha256).hexdigest()
 
 
 def _fake(client: object) -> Any:
@@ -42,6 +53,7 @@ def test_langfuse_tracker_builds_isolated_callback_config_per_llm_instance():
         service_name="support",
         client=_fake(FakeLangfuseClient()),
         callback_handler_factory=callback_factory,
+        user_id_hmac_key="hmac-key",  # pragma: allowlist secret
     )
     finance_tracker = LangfuseLLMTracker(
         instance_id="finance-audit",
@@ -72,7 +84,9 @@ def test_langfuse_tracker_builds_isolated_callback_config_per_llm_instance():
     assert support_config["metadata"]["service_name"] == "support"
     assert support_config["metadata"]["request_id"] == "request-1"
     assert support_config["metadata"]["langfuse_session_id"] == "session-1"
-    assert support_config["metadata"]["langfuse_user_id"] == "user-1"
+    assert support_config["metadata"]["langfuse_user_id"] == _pseudonym(
+        "hmac-key", "user-1"
+    )
     assert support_config["metadata"]["tenant"] == "tenant-a"
     assert "llm_instance:support-answer" in support_config["tags"]
     assert "service:support" in support_config["tags"]
@@ -167,6 +181,7 @@ def test_build_langfuse_tracker_uses_local_env_credentials(
             "LANGFUSE_PUBLIC_KEY": "lf_pk_local_ai_platform",
             "LANGFUSE_SECRET_KEY": "lf_sk_local_ai_platform",  # pragma: allowlist secret
             "LANGFUSE_BASE_URL": "http://localhost:3000",
+            "LANGFUSE_USER_ID_HMAC_KEY": "hmac-key",  # pragma: allowlist secret
         }
     )
 
@@ -205,3 +220,54 @@ def test_tracker_flush_delegates_to_client():
     tracker.flush()
 
     assert client.flushed is True
+
+
+def test_trace_config_sends_hmac_pseudonym_and_no_raw_principal_id():
+    tracker = LangfuseLLMTracker(
+        instance_id="chat",
+        service_name="team-ai",
+        client=_fake(FakeLangfuseClient()),
+        callback_handler_factory=object,
+        user_id_hmac_key="hmac-key",  # pragma: allowlist secret
+    )
+    principal = "principal-raw-7f3a"
+
+    config = tracker.trace_config(
+        LLMTraceContext(
+            run_name="chat.stream",
+            session_id="s-1",
+            user_id=principal,
+            tags=("grpc", "chat"),
+        )
+    )
+
+    expected = _pseudonym("hmac-key", principal)
+    assert config["metadata"]["langfuse_user_id"] == expected
+    assert expected == expected.lower() and len(expected) == 64
+    exposed = json.dumps(
+        {k: v for k, v in config.items() if k != "callbacks"}, default=str
+    )
+    assert principal not in exposed.replace(expected, "")
+
+
+def test_enabled_without_hmac_key_fails():
+    with pytest.raises(ValidationError, match="LANGFUSE_USER_ID_HMAC_KEY"):
+        build_test_settings(
+            LANGFUSE_PUBLIC_KEY="pk",
+            LANGFUSE_SECRET_KEY="sk",  # pragma: allowlist secret
+        )
+
+
+def test_trace_tags_also_travel_as_langfuse_tags_metadata():
+    tracker = LangfuseLLMTracker(
+        instance_id="grpc-chat",
+        service_name="team-ai.chat",
+        client=_fake(FakeLangfuseClient()),
+        callback_handler_factory=object,
+        default_tags=("grpc",),
+    )
+
+    config = tracker.trace_config(LLMTraceContext(tags=("chat",)))
+
+    assert config["metadata"]["langfuse_tags"] == config["tags"]
+    assert "chat" in config["metadata"]["langfuse_tags"]
