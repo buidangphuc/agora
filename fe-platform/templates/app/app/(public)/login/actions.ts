@@ -2,7 +2,7 @@
 
 import { createGatewayClients, toApiError } from "@fe-platform/api-client";
 import { redirect } from "next/navigation";
-import { authErrorCode } from "../../../lib/auth-errors";
+import { authErrorCode } from "../../../domain/auth-errors";
 import { clearSession, safeNext, setSession } from "../../../lib/session";
 
 function back(page: string, error: string, next: string): never {

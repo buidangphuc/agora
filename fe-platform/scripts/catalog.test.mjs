@@ -48,6 +48,7 @@ describe("catalog", () => {
       "ToastProvider",
       "formatPrice",
       "initials",
+      "useStepperEngine",
       "useToast",
     ]);
   });

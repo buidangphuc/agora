@@ -1,6 +1,6 @@
 import { Button, Card, Input, Link } from "@fe-platform/ui";
 import { Page } from "../../../../components/Page";
-import { toCartView } from "../../../../lib/cart";
+import { toCartView } from "../../../../domain/cart";
 import { errorMessage, guarded } from "../../../../lib/guard";
 import { removeItem, updateQuantity } from "./actions";
 

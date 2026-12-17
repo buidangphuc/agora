@@ -1,12 +1,5 @@
 import { OrderStatus, PaymentMethod } from "@fe-platform/api-client";
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("next/navigation", () => ({
-  notFound: () => undefined,
-  redirect: () => undefined,
-}));
-vi.mock("next/headers", () => ({ cookies: vi.fn() }));
-
+import { describe, expect, it } from "vitest";
 import { toCartView } from "./cart";
 import { toAddressView, toQuoteView } from "./checkout";
 import { orderStatusLabel } from "./order-status";

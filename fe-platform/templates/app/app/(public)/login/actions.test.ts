@@ -20,7 +20,7 @@ vi.mock("../../../lib/session", () => ({
   clearSession: () => session.clearSession(),
 }));
 
-import { authErrorCode } from "../../../lib/auth-errors";
+import { authErrorCode } from "../../../domain/auth-errors";
 import { register } from "../register/actions";
 import { login, logout } from "./actions";
 

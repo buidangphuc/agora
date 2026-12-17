@@ -1,7 +1,7 @@
 import { Card, Link } from "@fe-platform/ui";
 import { Page } from "../../../../components/Page";
+import { toOrderView } from "../../../../domain/orders";
 import { guarded } from "../../../../lib/guard";
-import { toOrderView } from "../../../../lib/orders";
 
 export const dynamic = "force-dynamic";
 

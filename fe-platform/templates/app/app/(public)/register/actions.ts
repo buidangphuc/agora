@@ -2,7 +2,7 @@
 
 import { createGatewayClients, toApiError } from "@fe-platform/api-client";
 import { redirect } from "next/navigation";
-import { authErrorCode } from "../../../lib/auth-errors";
+import { authErrorCode } from "../../../domain/auth-errors";
 import { safeNext, setSession } from "../../../lib/session";
 
 export async function register(formData: FormData): Promise<void> {

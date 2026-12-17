@@ -143,3 +143,177 @@ describe("publishEnv", () => {
     expect(publishEnv({ [key]: "mine" })[key]).toBe("mine");
   });
 });
+
+describe("scanImports layer rules", () => {
+  it("flags a view importing loaders, session, the client or navigation", () => {
+    const text = [
+      'import { Card } from "@fe-platform/ui";',
+      'import { guarded } from "../../lib/guard";',
+      'import { createGatewayClients } from "@fe-platform/api-client";',
+      'import { redirect } from "next/navigation";',
+      'import { placeOrder } from "./actions";',
+    ].join("\n");
+    const hits = scanImports("templates/app/app/shop/CheckoutView.tsx", text);
+    expect(hits.map((h) => [h.rule, h.spec])).toEqual([
+      ["view-imports-data", "../../lib/guard"],
+      ["view-imports-data", "@fe-platform/api-client"],
+      ["view-imports-data", "next/navigation"],
+      ["view-imports-data", "./actions"],
+    ]);
+  });
+
+  it("allows presentation imports and type-only imports in a view", () => {
+    const text = [
+      'import { useState } from "react";',
+      'import NextLink from "next/link";',
+      'import { Card } from "@fe-platform/ui";',
+      'import { components } from "@fe-platform/tokens";',
+      'import { paymentOptions } from "../../domain/payment-methods";',
+      'import { Page } from "../../components/Page";',
+      'import { SummaryView } from "./SummaryView";',
+      'import type { QuoteView } from "../../lib/checkout";',
+      "import type {",
+      "  Address,",
+      '} from "@fe-platform/api-client";',
+    ].join("\n");
+    expect(
+      scanImports("templates/app/app/shop/CheckoutView.tsx", text),
+    ).toEqual([]);
+  });
+
+  it("flags a domain file importing a framework, ui, loaders or server-only", () => {
+    const text = [
+      'import "server-only";',
+      'import { useMemo } from "react";',
+      'import { notFound } from "next/navigation";',
+      'import { Button } from "@fe-platform/ui";',
+      'import { getToken } from "../lib/session";',
+      'import { Page } from "../components/Page";',
+    ].join("\n");
+    const hits = scanImports("templates/app/domain/orders.ts", text);
+    expect(hits.map((h) => h.spec)).toEqual([
+      "server-only",
+      "react",
+      "next/navigation",
+      "@fe-platform/ui",
+      "../lib/session",
+      "../components/Page",
+    ]);
+    expect(new Set(hits.map((h) => h.rule))).toEqual(
+      new Set(["domain-imports-framework"]),
+    );
+  });
+
+  it("allows a domain file to import siblings, api-client values and types", () => {
+    const text = [
+      'import { OrderStatus } from "@fe-platform/api-client";',
+      'import { formatMinor } from "./money";',
+      'import type { ReactNode } from "react";',
+    ].join("\n");
+    expect(scanImports("templates/app/domain/orders.ts", text)).toEqual([]);
+  });
+
+  it("flags a forbidden directory import without a trailing slash", () => {
+    const text = [
+      'import { getToken } from "../lib";',
+      'import { Page } from "../components";',
+      'import { x } from "../app";',
+    ].join("\n");
+    expect(
+      scanImports("templates/app/domain/orders.ts", text).map((h) => h.spec),
+    ).toEqual(["../lib", "../components", "../app"]);
+  });
+
+  it("classifies type-only imports per declaration, not per line", () => {
+    const sameLine =
+      'import type { A } from "../lib/a"; import { load } from "../lib/guard";';
+    expect(
+      scanImports("templates/app/domain/orders.ts", sameLine).map(
+        (h) => h.spec,
+      ),
+    ).toEqual(["../lib/guard"]);
+    const inline = [
+      'import { type ReactNode } from "react";',
+      'import { type A, type B } from "../lib/types";',
+      'export type { C } from "../lib/c";',
+    ].join("\n");
+    expect(scanImports("templates/app/domain/orders.ts", inline)).toEqual([]);
+    const mixed = 'import { type ReactNode, useMemo } from "react";';
+    expect(
+      scanImports("templates/app/domain/orders.ts", mixed).map((h) => h.spec),
+    ).toEqual(["react"]);
+  });
+
+  it("still flags an import whose clause holds a block or line comment", () => {
+    const text = [
+      'import { /* session helper */ getToken } from "../lib/session";',
+      "import {",
+      "  // loader",
+      "  guarded,",
+      '} from "../lib/guard";',
+    ].join("\n");
+    expect(
+      scanImports("templates/app/domain/orders.ts", text).map((h) => [
+        h.line,
+        h.spec,
+      ]),
+    ).toEqual([
+      [1, "../lib/session"],
+      [5, "../lib/guard"],
+    ]);
+    const client = [
+      '"use client";',
+      'import { /* typed */ createGatewayClients } from "@fe-platform/api-client";',
+    ].join("\n");
+    expect(
+      scanImports("templates/app/app/x.tsx", client).map((h) => h.rule),
+    ).toEqual(["client-imports-server-only"]);
+  });
+
+  it("still sees an import that follows a regex literal containing a comment opener", () => {
+    const text = [
+      "const opener = /[/*]/;",
+      'const load = () => import("../lib/guard");',
+      "const tpl = `// not a comment ${'/*'}`;",
+      'import { late } from "../lib/late";',
+    ].join("\n");
+    expect(
+      scanImports("templates/app/domain/orders.ts", text).map((h) => [
+        h.line,
+        h.spec,
+      ]),
+    ).toEqual([
+      [2, "../lib/guard"],
+      [4, "../lib/late"],
+    ]);
+  });
+
+  it("ignores imports that only appear inside comments and keeps URLs in strings", () => {
+    const text = [
+      '// import { x } from "../lib/guard";',
+      "/*",
+      ' import y from "react";',
+      "*/",
+      'const url = "https://example.com/a"; import { z } from "../lib/z";',
+    ].join("\n");
+    expect(
+      scanImports("templates/app/domain/orders.ts", text).map((h) => [
+        h.line,
+        h.spec,
+      ]),
+    ).toEqual([[5, "../lib/z"]]);
+  });
+
+  it("exempts test files from the layer rules", () => {
+    const text = 'import { render } from "@testing-library/react";';
+    expect(
+      scanImports("templates/app/app/shop/CheckoutView.test.tsx", text),
+    ).toEqual([]);
+    expect(
+      scanImports(
+        "templates/app/domain/views.test.ts",
+        'import { vi } from "vitest";\nimport { x } from "../lib/guard";',
+      ),
+    ).toEqual([]);
+  });
+});
