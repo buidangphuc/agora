@@ -1,10 +1,10 @@
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
-import { parsePage } from "@/features/account/pagination";
+import { parsePage } from "@/features/account/domain/pagination";
 import type { AlertSubscriptionRow } from "@/features/notification/AlertSubscriptions";
 import { NotificationsView } from "@/features/notification/NotificationsView";
-import { parseTab } from "@/features/notification/categories";
+import { parseTab } from "@/features/notification/domain/categories";
 import { getListing } from "@/lib/gateway/listings";
 import {
   getNotificationPrefs,

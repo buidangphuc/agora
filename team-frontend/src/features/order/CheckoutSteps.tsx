@@ -15,9 +15,9 @@ import { CheckoutGroups } from "./CheckoutGroups";
 import { PaymentOptionsGrid } from "./PaymentOptionsGrid";
 import { PlaceOrderForm } from "./PlaceOrderForm";
 import { VoucherModal } from "./VoucherModal";
-import { type CheckoutState, checkoutHref } from "./checkoutParams";
-import { paymentOptionFor } from "./paymentOptions";
-import type { ShippingFee } from "./shippingCopy";
+import { type CheckoutState, checkoutHref } from "./domain/checkoutParams";
+import { paymentOptionFor } from "./domain/paymentOptions";
+import type { ShippingFee } from "./domain/shippingCopy";
 
 function StepActions({
   backHref,

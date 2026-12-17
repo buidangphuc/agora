@@ -4,19 +4,15 @@ import { useState } from "react";
 
 import type { ReviewItemView } from "@/lib/gateway/eval";
 
-import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Empty } from "@/components/ui/Empty";
 import { Link } from "@/components/ui/Link";
 import { Table, type TableColumn } from "@/components/ui/Table";
-import { useToast } from "@/components/ui/ToastProvider";
 import { formatPrice } from "@/components/ui/format";
-import { usePending } from "@/lib/usePending";
 
-import { ModerateDialog } from "./ModerateDialog";
-import { formatVnSeconds } from "./casesParams";
-import { moderateListingAction } from "./moderationActions";
-import { resolveReviewItemAction } from "./reviewItemActions";
+import { ModerationRowControls } from "./ModerationRowControls";
+import { ReviewItemControls } from "./ReviewItemControls";
+import { formatVnSeconds } from "./domain/casesParams";
 
 export interface QueueItem {
   id: string;
@@ -42,125 +38,6 @@ function nextHref(
   if (cursor) q.set("cursor", cursor);
   if (reviewToken) q.set("rt", reviewToken);
   return `${basePath}?${q.toString()}`;
-}
-
-function QueueActions({ item }: { item: QueueItem }) {
-  const [dialog, setDialog] = useState<"reject" | "ban" | null>(null);
-  const { pending, run } = usePending();
-  const toast = useToast();
-
-  async function approve() {
-    if (pending) return;
-    const res = await run(() =>
-      moderateListingAction(item.id, "approve", "", ""),
-    );
-    if (res.ok) toast.success(res.message);
-    else toast.error(res.error);
-  }
-
-  return (
-    <>
-      <div className="flex gap-2">
-        <Button size="sm" onClick={approve} disabled={pending}>
-          Duyệt
-        </Button>
-        <Button size="sm" variant="outline" onClick={() => setDialog("reject")}>
-          Từ chối
-        </Button>
-        <Button size="sm" variant="danger" onClick={() => setDialog("ban")}>
-          Khóa
-        </Button>
-      </div>
-      <ModerateDialog
-        listingId={item.id}
-        decision={dialog ?? undefined}
-        isOpen={dialog !== null}
-        onClose={() => setDialog(null)}
-      />
-    </>
-  );
-}
-
-function ReviewActions({
-  item,
-  onResolved,
-}: {
-  item: ReviewItemView;
-  onResolved: (id: string) => void;
-}) {
-  const [rejecting, setRejecting] = useState(false);
-  const [reason, setReason] = useState("");
-  const [error, setError] = useState("");
-  const { pending, run } = usePending();
-  const toast = useToast();
-
-  async function resolve(verdict: "pass" | "fail") {
-    if (pending) return;
-    if (verdict === "fail" && !reason.trim()) {
-      setError("Cần nhập lý do");
-      return;
-    }
-    setError("");
-    const res = await run(() =>
-      resolveReviewItemAction(
-        item.itemId,
-        verdict,
-        verdict === "fail" ? reason : "",
-      ),
-    );
-    if (res.ok) {
-      toast.success(res.message);
-      onResolved(item.itemId);
-    } else if (verdict === "fail") {
-      setError(res.error);
-    } else {
-      toast.error(res.error);
-    }
-  }
-
-  return (
-    <div className="space-y-2">
-      <div className="flex gap-2">
-        <Button size="sm" onClick={() => resolve("pass")} disabled={pending}>
-          Duyệt
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => setRejecting(true)}
-          disabled={pending}
-        >
-          Từ chối
-        </Button>
-      </div>
-      {rejecting ? (
-        <div className="space-y-2">
-          <label className="block text-sm" htmlFor={`reason-${item.itemId}`}>
-            Lý do
-          </label>
-          <textarea
-            id={`reason-${item.itemId}`}
-            className="w-full rounded-md border border-border-strong bg-surface-card px-3 py-1.5 text-sm text-text-primary"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          />
-          {error ? (
-            <p role="alert" className="text-sm text-text-secondary">
-              {error}
-            </p>
-          ) : null}
-          <Button
-            size="sm"
-            variant="danger"
-            onClick={() => resolve("fail")}
-            disabled={pending}
-          >
-            Xác nhận
-          </Button>
-        </div>
-      ) : null}
-    </div>
-  );
 }
 
 function ReviewTitle({ item }: { item: ReviewItemView }) {
@@ -271,9 +148,9 @@ export function ModerationQueueView({
       title: "Thao tác",
       render: (r) =>
         r.kind === "listing" ? (
-          <QueueActions item={r.item} />
+          <ModerationRowControls item={r.item} />
         ) : (
-          <ReviewActions
+          <ReviewItemControls
             item={r.item}
             onResolved={(id) => setResolved((prev) => [...prev, id])}
           />

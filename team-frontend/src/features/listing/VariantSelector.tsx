@@ -5,7 +5,7 @@ import { useId } from "react";
 
 import { Tag } from "@/components/ui/Tag";
 import { usePurchase } from "@/features/cart/PurchaseContext";
-import { shouldWriteVariantToUrl } from "./pdp";
+import { shouldWriteVariantToUrl } from "./domain/pdp";
 
 /**
  * Variant picker: one native radio per variant, styled as a button chip (the

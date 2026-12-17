@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -12,7 +13,6 @@ import { formatPrice } from "@/components/ui/format";
 import { CampaignStatus } from "@/generated/platform/promotion/v1/promotion_pb.js";
 import type { MyCampaignRow } from "@/lib/gateway/promotion";
 import { cancelCampaignAction } from "../actions";
-import { usePending } from "../usePending";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { FlashSaleForm } from "./FlashSaleForm";
 
@@ -28,11 +28,13 @@ export function FlashSaleTab({
   const router = useRouter();
   const [target, setTarget] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
 
   async function confirm() {
     if (!target) return;
-    const res = await run(() => cancelCampaignAction(target));
+    const ran = await run(() => cancelCampaignAction(target));
+    if (!ran.ok) return;
+    const res = ran.value;
     setTarget(null);
     if (res.ok) {
       setError("");

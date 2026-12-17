@@ -4,15 +4,17 @@ import { Link } from "@/components/ui/Link";
 import { Table } from "@/components/ui/Table";
 import type { VoucherView } from "@/lib/gateway/vouchers";
 
-import { VoucherStateBadge } from "./VoucherDetails";
-import { VoucherRowStop } from "./VoucherRowStop";
 import {
+  VoucherStateBadge,
   describeDiscount,
   describeMinSpend,
+} from "./VoucherDetails";
+import { VoucherRowStop } from "./VoucherRowStop";
+import {
   describeUsage,
   formatVnDateTime,
   voucherHref,
-} from "./voucherFormat";
+} from "./domain/voucherFormat";
 
 export function VoucherListView({
   vouchers,

@@ -1,12 +1,12 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { type FormEvent, useId, useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import type { AudienceName } from "@/lib/gateway/eval";
-import { usePending } from "@/lib/usePending";
 
 import { createBatchAction } from "./batchActions";
 
@@ -58,7 +58,7 @@ export function CreateBatchForm() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [batchId, setBatchId] = useState("");
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
 
   function toggleFeature(value: string, checked: boolean) {
     setFeatures((prev) =>
@@ -74,7 +74,7 @@ export function CreateBatchForm() {
     setError("");
     setFieldErrors({});
     setBatchId("");
-    const res = await run(() =>
+    const ran = await run(() =>
       createBatchAction({
         size: toNumber(size),
         criterion,
@@ -85,6 +85,8 @@ export function CreateBatchForm() {
         doubleRatio: toNumber(ratios.doubleRatio),
       }),
     );
+    if (!ran.ok) return;
+    const res = ran.value;
     if (res.ok) {
       setBatchId(res.data.batchId);
       return;

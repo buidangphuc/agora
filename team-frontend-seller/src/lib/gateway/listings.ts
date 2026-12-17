@@ -13,7 +13,7 @@ import {
   ListingStatus,
 } from "@/generated/platform/listing/v1/listing_pb.js";
 
-import { getImageUrl } from "../media.js";
+import { getImageUrl } from "@/domain/media";
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
 

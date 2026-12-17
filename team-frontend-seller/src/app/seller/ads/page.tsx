@@ -12,7 +12,7 @@ import {
   buildListHref,
   parseListParams,
   slicePage,
-} from "@/features/seller/listParams";
+} from "@/features/seller/domain/listParams";
 import { getListing } from "@/lib/gateway/listings";
 import { listMyAdCampaigns } from "@/lib/gateway/promotion";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";

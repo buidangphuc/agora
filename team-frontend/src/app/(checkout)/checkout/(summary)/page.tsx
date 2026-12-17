@@ -18,8 +18,8 @@ import {
   type RawSearchParams,
   checkoutHref,
   resolveCheckout,
-} from "@/features/order/checkoutParams";
-import type { ShippingFee } from "@/features/order/shippingCopy";
+} from "@/features/order/domain/checkoutParams";
+import type { ShippingFee } from "@/features/order/domain/shippingCopy";
 import { isCheckoutEnabled } from "@/lib/flags";
 import { listAddresses } from "@/lib/gateway/addresses";
 import { getCart } from "@/lib/gateway/cart";

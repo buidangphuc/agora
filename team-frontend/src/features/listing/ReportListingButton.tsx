@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useId, useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
@@ -8,8 +9,7 @@ import { Link } from "@/components/ui/Link";
 import { Modal } from "@/components/ui/Modal";
 import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/ToastProvider";
-import { loginPath } from "@/features/auth/returnUrlShared";
-import { usePending } from "@/lib/usePending";
+import { loginPath } from "@/features/auth/domain/returnUrlShared";
 
 import { reportListingAction } from "./reportActions";
 
@@ -36,7 +36,7 @@ export function ReportListingButton({
   const [reason, setReason] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
   const id = useId();
 
@@ -63,7 +63,11 @@ export function ReportListingButton({
       return;
     }
     setError("");
-    const res = await run(() => reportListingAction(listingId, reason, note));
+    const result = await run(() =>
+      reportListingAction(listingId, reason, note),
+    );
+    if (!result.ok) return;
+    const res = result.value;
     if (res.ok) {
       setOpen(false);
       setReason("");

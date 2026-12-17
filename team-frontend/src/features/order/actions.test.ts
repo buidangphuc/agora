@@ -21,7 +21,7 @@ import {
   ADDRESS_NOT_FOUND_MESSAGE,
   PRICE_CHANGED_MESSAGE,
   UNAVAILABLE_RETRY_MESSAGE,
-} from "./shippingCopy";
+} from "./domain/shippingCopy";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/gateway/cart", () => ({ reorder: vi.fn() }));

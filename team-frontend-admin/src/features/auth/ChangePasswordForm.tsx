@@ -1,12 +1,12 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { type FormEvent, useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
-import { usePending } from "@/lib/usePending";
 
 import { changePasswordAction } from "./changePasswordActions";
 
@@ -16,20 +16,17 @@ export function ChangePasswordForm() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
     setFieldErrors({});
-    let res: Awaited<ReturnType<typeof changePasswordAction>> | undefined;
-    try {
-      res = await run(() =>
-        changePasswordAction({ oldPassword, newPassword, confirmPassword }),
-      );
-    } catch {
-      return;
-    }
+    const ran = await run(() =>
+      changePasswordAction({ oldPassword, newPassword, confirmPassword }),
+    );
+    if (!ran.ok) return;
+    const res = ran.value;
     if (!res || res.ok) return;
     setOldPassword("");
     setNewPassword("");

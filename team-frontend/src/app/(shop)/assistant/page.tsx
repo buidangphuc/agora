@@ -1,4 +1,4 @@
-import { AssistantChatView } from "@/features/assistant/AssistantChatView";
+import { AssistantChat } from "@/features/assistant/AssistantChat";
 import { getPrincipal } from "@/lib/gateway/session";
 import type { Metadata } from "next";
 
@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function AssistantPage() {
-  return <AssistantChatView signedIn={getPrincipal() !== null} />;
+  return <AssistantChat signedIn={getPrincipal() !== null} />;
 }

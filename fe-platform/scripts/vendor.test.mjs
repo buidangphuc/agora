@@ -1,9 +1,11 @@
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   PACKAGES,
+  diffLockIntegrity,
   diffVendored,
   presentTargets,
   targets,
@@ -44,6 +46,58 @@ describe("diffVendored", () => {
   });
 });
 
+describe("diffLockIntegrity", () => {
+  const sha = (bytes) =>
+    `sha512-${createHash("sha512").update(bytes).digest("base64")}`;
+  const lock = (integrity) =>
+    JSON.stringify({
+      packages: {
+        "node_modules/@fe-platform/a": {
+          resolved: "file:vendor/a.tgz",
+          integrity,
+        },
+        "node_modules/react": { resolved: "https://r/react.tgz" },
+      },
+    });
+
+  it("accepts a lockfile whose integrity matches the tarball", () => {
+    const app = scratch();
+    try {
+      writeFileSync(
+        join(app, "package-lock.json"),
+        lock(sha(Buffer.from("one"))),
+      );
+      expect(diffLockIntegrity(packed, app)).toEqual([]);
+    } finally {
+      rmSync(app, { recursive: true, force: true });
+    }
+  });
+
+  it("reports a lockfile that still holds the previous integrity", () => {
+    const app = scratch();
+    try {
+      writeFileSync(
+        join(app, "package-lock.json"),
+        lock(sha(Buffer.from("old"))),
+      );
+      const problems = diffLockIntegrity(packed, app);
+      expect(problems).toHaveLength(1);
+      expect(problems[0]).toContain("a.tgz: lockfile integrity is stale");
+    } finally {
+      rmSync(app, { recursive: true, force: true });
+    }
+  });
+
+  it("skips an app without a lockfile", () => {
+    const app = scratch();
+    try {
+      expect(diffLockIntegrity(packed, app)).toEqual([]);
+    } finally {
+      rmSync(app, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("vendored packages", () => {
   it("lists the shared packages under stable names", () => {
     expect(PACKAGES.map((p) => p.file)).toEqual([
@@ -51,6 +105,7 @@ describe("vendored packages", () => {
       "fe-platform-ui.tgz",
       "fe-platform-api-client.tgz",
       "fe-platform-session.tgz",
+      "fe-platform-checks.tgz",
     ]);
   });
 });

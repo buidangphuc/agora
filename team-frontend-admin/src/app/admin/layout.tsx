@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { AdminShell } from "@/components/shell/AdminShell";
-import { ForbiddenView } from "@/components/shell/ForbiddenView";
+import { Forbidden } from "@/components/shell/Forbidden";
 import { ADMIN_SCOPE } from "@/components/shell/nav";
 import { redirectGuestToLoginFromHeader } from "@/features/auth/guardPath";
 import { mustChangePassword } from "@/lib/gateway/scopes";
@@ -18,7 +18,7 @@ export default async function AdminLayout({
   const principal = getPrincipal();
   if (!principal) return redirectGuestToLoginFromHeader();
   if (mustChangePassword(principal)) return redirect("/change-password");
-  if (!principal.scopes.includes(ADMIN_SCOPE)) return <ForbiddenView />;
+  if (!principal.scopes.includes(ADMIN_SCOPE)) return <Forbidden />;
   return (
     <AdminShell userName={principal.name} scopes={principal.scopes}>
       {children}

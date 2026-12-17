@@ -6,7 +6,7 @@ import { PriceTag } from "@/components/ui/PriceTag";
 import { Tag } from "@/components/ui/Tag";
 import { formatPrice } from "@/components/ui/format";
 import { MobileSummaryBar } from "./MobileSummaryBar";
-import type { ShippingFee } from "./shippingCopy";
+import type { ShippingFee } from "./domain/shippingCopy";
 
 export interface OrderSummaryProps {
   itemCount: number;

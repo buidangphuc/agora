@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
@@ -23,7 +24,8 @@ export function QAAnswerForm({
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
-  const [pending, setPending] = useState(false);
+  const action = useAsyncAction();
+  const pending = action.isRunning;
 
   if (!open) {
     return (
@@ -42,24 +44,23 @@ export function QAAnswerForm({
     const answer = text.trim();
     if (!answer || pending) return;
     setError("");
-    setPending(true);
-    try {
-      const res = await answerQuestionAction(listingId, questionId, answer);
-      if (res.ok) {
-        setText("");
-        setOpen(false);
-        toast.success("Đã gửi câu trả lời!");
-      } else {
-        setError(res.error);
-        toast.error(res.error);
+    await action.run(async () => {
+      try {
+        const res = await answerQuestionAction(listingId, questionId, answer);
+        if (res.ok) {
+          setText("");
+          setOpen(false);
+          toast.success("Đã gửi câu trả lời!");
+        } else {
+          setError(res.error);
+          toast.error(res.error);
+        }
+      } catch {
+        const message = "Gửi câu trả lời thất bại.";
+        setError(message);
+        toast.error(message);
       }
-    } catch {
-      const message = "Gửi câu trả lời thất bại.";
-      setError(message);
-      toast.error(message);
-    } finally {
-      setPending(false);
-    }
+    });
   }
 
   return (

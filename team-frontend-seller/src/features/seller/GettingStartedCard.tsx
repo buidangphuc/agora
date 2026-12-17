@@ -9,7 +9,7 @@ import { Link } from "@/components/ui/Link";
 import {
   type GettingStartedSources,
   deriveGettingStarted,
-} from "./gettingStarted";
+} from "./domain/gettingStarted";
 
 export async function GettingStartedCard({
   sources,

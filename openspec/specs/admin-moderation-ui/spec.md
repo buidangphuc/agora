@@ -260,7 +260,7 @@ opens an admin link on the admin app SHALL see the admin layout's "Không có qu
 #### Scenario: Moderation UI: Cockpit shows both links
 - **WHEN** an admin renders the cockpit view
 - **THEN** it contains links to `/admin/listings` and `/admin/cases`
-- **VERIFIED BY**: `team-frontend-admin/src/features/admin/CockpitView.test.tsx` `shows the moderation links`
+- **VERIFIED BY**: `team-frontend-admin/src/features/admin/Cockpit.test.tsx` `shows the moderation links`
 
 #### Scenario: Moderation UI: A non-admin following an admin link is refused
 - **WHEN** a signed-in buyer opens the admin link `/admin/cases` on the admin app

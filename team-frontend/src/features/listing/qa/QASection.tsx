@@ -1,5 +1,5 @@
 import { Link } from "@/components/ui/Link";
-import { loginPath } from "@/features/auth/returnUrlShared";
+import { loginPath } from "@/features/auth/domain/returnUrlShared";
 import { Suspense } from "react";
 
 import { Card } from "@/components/ui/Card";

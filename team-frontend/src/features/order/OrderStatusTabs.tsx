@@ -1,7 +1,10 @@
 import React from "react";
 
 import { Tabs } from "@/components/ui/Tabs";
-import { ORDER_STATUS_TABS, type OrderStatusKey } from "./paginateOrders";
+import {
+  ORDER_STATUS_TABS,
+  type OrderStatusKey,
+} from "./domain/paginateOrders";
 
 /** URL of the list for a tab; the page always restarts at 1. */
 export function ordersHref(status: OrderStatusKey, page = 1): string {

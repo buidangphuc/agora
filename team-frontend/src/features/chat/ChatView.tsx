@@ -1,281 +1,61 @@
 "use client";
 
 import NextLink from "next/link";
-import { useEffect, useRef, useState } from "react";
+import type { FormEvent, RefObject } from "react";
 
 import { Link } from "@/components/ui/Link";
-import { MessageType } from "@/generated/platform/chat/v1/chat_pb.js";
-import { trackAiInteraction } from "@/lib/analytics/ai";
 import type { ViewChatMessage, ViewChatThread } from "@/lib/gateway/chat";
-import {
-  chatCopilotAction,
-  fetchThreadMessagesAction,
-  listQuickRepliesAction,
-  markThreadReadAction,
-  searchMessagesAction,
-  sendMessageAction,
-} from "./actions";
-
-// Default fallback suggestions before the seller asks the AI copilot.
-const DEFAULT_COPILOT_REPLIES = [
-  "Dạ shop còn sẵn hàng giao ngay trong 2h ạ! 🚀",
-  "Đơn hàng của bạn đang được đóng gói và giao sớm nhé! 📦",
-  "Sản phẩm được bảo hành chính hãng 12 tháng ạ! ⭐",
-];
+import { isListingCardMessage } from "./domain/messages";
 
 export function ChatView({
-  threads: initialThreads,
-  activeThread: propActiveThread,
-  initialMessages,
+  threads,
+  activeThread,
+  messages,
   currentUserId,
+  isSeller,
+  text,
+  sending,
+  searchFilter,
+  searchResults,
+  searching,
+  copilotReplies,
+  copilotLoading,
+  quickReplies,
+  messagesContainerRef,
+  onSearchFilterChange,
+  onSelectSearchResult,
+  onSelectThread,
+  onCloseThread,
+  onLoadCopilot,
+  onInsertSuggestion,
+  onQuickReply,
+  onComposerChange,
+  onSend,
 }: {
   threads: ViewChatThread[];
   activeThread?: ViewChatThread;
-  initialMessages: ViewChatMessage[];
+  messages: ViewChatMessage[];
   currentUserId: string;
+  isSeller: boolean;
+  text: string;
+  sending: boolean;
+  searchFilter: string;
+  searchResults: ViewChatMessage[];
+  searching: boolean;
+  copilotReplies: string[];
+  copilotLoading: boolean;
+  quickReplies: string[];
+  messagesContainerRef: RefObject<HTMLDivElement | null>;
+  onSearchFilterChange: (value: string) => void;
+  onSelectSearchResult: (message: ViewChatMessage) => void;
+  onSelectThread: (thread: ViewChatThread) => void;
+  onCloseThread: () => void;
+  onLoadCopilot: () => void;
+  onInsertSuggestion: (suggestion: string) => void;
+  onQuickReply: (reply: string) => void;
+  onComposerChange: (value: string) => void;
+  onSend: (e: FormEvent) => void;
 }) {
-  const [threads, setThreads] = useState<ViewChatThread[]>(initialThreads);
-  const [activeThread, setActiveThread] = useState<ViewChatThread | undefined>(
-    propActiveThread ||
-      (initialThreads.length > 0 ? initialThreads[0] : undefined),
-  );
-  const [messages, setMessages] = useState<ViewChatMessage[]>(initialMessages);
-  const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
-  const [searchFilter, setSearchFilter] = useState("");
-  const [searchResults, setSearchResults] = useState<ViewChatMessage[]>([]);
-  const [searching, setSearching] = useState(false);
-  const [copilotReplies, setCopilotReplies] = useState<string[]>(
-    DEFAULT_COPILOT_REPLIES,
-  );
-  const [copilotLoading, setCopilotLoading] = useState(false);
-  const [quickReplies, setQuickReplies] = useState<string[]>([]);
-  const messagesContainerRef = useRef<HTMLDivElement>(null);
-
-  // The inserted copilot suggestion still waiting for its first edit.
-  const [copilotProv, setCopilotProv] = useState<
-    { requestId: string; modelVersion: string } | undefined
-  >(undefined);
-  const insertedSuggestion = useRef<string | null>(null);
-
-  function insertSuggestion(sug: string) {
-    setText(sug);
-    insertedSuggestion.current = sug;
-    trackAiInteraction(
-      "chat_copilot",
-      "accepted",
-      activeThread?.listingId,
-      copilotProv,
-    );
-  }
-
-  function handleComposerChange(value: string) {
-    setText(value);
-    if (
-      insertedSuggestion.current !== null &&
-      value !== insertedSuggestion.current
-    ) {
-      insertedSuggestion.current = null;
-      trackAiInteraction(
-        "chat_copilot",
-        "edited",
-        activeThread?.listingId,
-        copilotProv,
-      );
-    }
-  }
-
-  const isSeller = !!activeThread && activeThread.sellerId === currentUserId;
-
-  // Ask team-ai (through the gateway) for reply suggestions based on the last
-  // buyer message in the active thread.
-  async function loadCopilot() {
-    if (!activeThread) return;
-    const lastBuyerMsg = [...messages]
-      .reverse()
-      .find((m) => m.senderId !== currentUserId);
-    setCopilotLoading(true);
-    const res = await chatCopilotAction(
-      activeThread.sellerId,
-      lastBuyerMsg?.content ?? activeThread.lastMessageText ?? "",
-      activeThread.listingId,
-    );
-    setCopilotLoading(false);
-    if (res.ok && res.replies.length > 0) {
-      setCopilotReplies(res.replies);
-      const prov = {
-        requestId: res.requestId ?? "",
-        modelVersion: res.modelVersion ?? "",
-      };
-      setCopilotProv(prov);
-      trackAiInteraction("chat_copilot", "shown", activeThread.listingId, prov);
-    }
-  }
-
-  const activeThreadId = activeThread?.id;
-
-  // A thread switch disarms the pending copilot "edited" event.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reset only when the thread changes
-  useEffect(() => {
-    insertedSuggestion.current = null;
-  }, [activeThreadId]);
-
-  // Mark read once when active thread ID changes
-  useEffect(() => {
-    if (activeThreadId) {
-      markThreadReadAction(activeThreadId);
-    }
-  }, [activeThreadId]);
-
-  // Buyer-facing quick-reply chips configured by the seller (team-chat via the
-  // gateway). Loaded per active thread; empty when none / seller side.
-  const activeSellerId = activeThread?.sellerId;
-  useEffect(() => {
-    if (!activeSellerId || isSeller) {
-      setQuickReplies([]);
-      return;
-    }
-    let cancelled = false;
-    listQuickRepliesAction(activeSellerId).then((chips) => {
-      if (!cancelled) setQuickReplies(chips);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [activeSellerId, isSeller]);
-
-  // Sync initial messages when props change
-  useEffect(() => {
-    if (initialMessages.length > 0) {
-      setMessages(initialMessages);
-    }
-  }, [initialMessages]);
-
-  // Smooth scroll to bottom when messages update
-  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll when message list updates
-  useEffect(() => {
-    if (messagesContainerRef.current) {
-      messagesContainerRef.current.scrollTop =
-        messagesContainerRef.current.scrollHeight;
-    }
-  }, [messages.length]);
-
-  // Periodic refresh messages for current active thread
-  useEffect(() => {
-    if (!activeThreadId) return;
-    const interval = setInterval(async () => {
-      try {
-        const msgs = await fetchThreadMessagesAction(activeThreadId);
-        if (msgs.length > 0) {
-          setMessages((prev) => {
-            if (msgs.length !== prev.length) return msgs;
-            const lastNew = msgs[msgs.length - 1];
-            const lastOld = prev[prev.length - 1];
-            if (
-              lastNew?.id !== lastOld?.id ||
-              lastNew?.content !== lastOld?.content
-            ) {
-              return msgs;
-            }
-            return prev;
-          });
-        }
-      } catch {
-        // ignore polling error
-      }
-    }, 4000);
-    return () => clearInterval(interval);
-  }, [activeThreadId]);
-
-  // Real message search through the gateway (team-chat SearchMessages),
-  // debounced. Empty query clears results and restores the thread list.
-  useEffect(() => {
-    const q = searchFilter.trim();
-    if (!q) {
-      setSearchResults([]);
-      setSearching(false);
-      return;
-    }
-    setSearching(true);
-    const handle = setTimeout(async () => {
-      try {
-        const msgs = await searchMessagesAction(q);
-        setSearchResults(msgs);
-      } catch {
-        setSearchResults([]);
-      } finally {
-        setSearching(false);
-      }
-    }, 300);
-    return () => clearTimeout(handle);
-  }, [searchFilter]);
-
-  // Jump to the thread a matched message belongs to (when it's in the list).
-  function handleSelectSearchResult(m: ViewChatMessage) {
-    const thread = threads.find((t) => t.id === m.threadId);
-    if (thread) {
-      handleSelectThread(thread);
-    }
-    setSearchFilter("");
-  }
-
-  async function handleSelectThread(t: ViewChatThread) {
-    setActiveThread(t);
-    // Keep URL clean as /chat
-    if (typeof window !== "undefined") {
-      window.history.replaceState(null, "", "/chat");
-    }
-    try {
-      const msgs = await fetchThreadMessagesAction(t.id);
-      setMessages(msgs);
-    } catch {
-      setMessages([]);
-    }
-  }
-
-  async function handleSend(e: React.FormEvent) {
-    e.preventDefault();
-    if (!activeThread || !text.trim()) return;
-    const content = text.trim();
-    insertedSuggestion.current = null;
-    setText("");
-    setSending(true);
-
-    const tempMsg: ViewChatMessage = {
-      id: `temp-${Date.now()}`,
-      threadId: activeThread.id,
-      senderId: currentUserId,
-      senderName: "Tôi",
-      content,
-      createdAt: new Date().toLocaleTimeString("vi-VN", {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-      messageType: MessageType.TEXT,
-      listingId: "",
-      payload: "",
-    };
-    setMessages((prev) => [...prev, tempMsg]);
-
-    try {
-      const res = await sendMessageAction(
-        activeThread.id,
-        content,
-        activeThread.sellerId,
-      );
-      if (res.ok && res.newThreadId && res.newThreadId !== activeThread.id) {
-        const updatedThread = { ...activeThread, id: res.newThreadId };
-        setActiveThread(updatedThread);
-        setThreads((prev) => [
-          updatedThread,
-          ...prev.filter((item) => item.id !== activeThread.id),
-        ]);
-      }
-    } finally {
-      setSending(false);
-    }
-  }
-
   const isSearching = searchFilter.trim().length > 0;
 
   return (
@@ -299,7 +79,7 @@ export function ChatView({
             <input
               type="text"
               value={searchFilter}
-              onChange={(e) => setSearchFilter(e.target.value)}
+              onChange={(e) => onSearchFilterChange(e.target.value)}
               placeholder="Tìm kiếm cuộc trò chuyện..."
               className="w-full rounded-xl border border-border-subtle bg-neutral-50/80 px-3.5 py-1.5 text-xs text-text-primary placeholder-text-disabled focus:bg-surface-card focus:border-action-primary focus:outline-hidden transition"
             />
@@ -323,7 +103,7 @@ export function ChatView({
                 <button
                   type="button"
                   key={m.id}
-                  onClick={() => handleSelectSearchResult(m)}
+                  onClick={() => onSelectSearchResult(m)}
                   className="w-full text-left flex items-start gap-3 p-3.5 transition cursor-pointer hover:bg-surface-card/80"
                 >
                   <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary-600/20 to-primary-100 text-sm font-bold text-action-primary shadow-2xs">
@@ -366,7 +146,7 @@ export function ChatView({
                 <button
                   type="button"
                   key={t.id}
-                  onClick={() => handleSelectThread(t)}
+                  onClick={() => onSelectThread(t)}
                   className={`w-full text-left flex items-start gap-3 p-3.5 transition cursor-pointer ${
                     isSelected
                       ? "bg-primary-50/80 border-l-4 border-action-primary font-medium shadow-2xs"
@@ -424,7 +204,7 @@ export function ChatView({
               <div className="flex items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => setActiveThread(undefined)}
+                  onClick={onCloseThread}
                   className="sm:hidden flex items-center justify-center h-8 w-8 rounded-lg bg-surface-page border border-border-subtle text-text-secondary hover:text-action-primary transition cursor-pointer"
                   aria-label="Quay lại danh sách trò chuyện"
                 >
@@ -505,8 +285,7 @@ export function ChatView({
               ) : (
                 messages.map((m) => {
                   const isMe = m.senderId === currentUserId;
-                  const isListingCard =
-                    m.messageType === MessageType.LISTING_CARD;
+                  const isListingCard = isListingCardMessage(m);
                   return (
                     <div
                       key={m.id}
@@ -562,7 +341,7 @@ export function ChatView({
               <div className="px-4 py-2 bg-gradient-to-r from-primary-50/90 to-blue-50/60 border-t border-primary-100 flex items-center gap-2 overflow-x-auto text-xs [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
                 <button
                   type="button"
-                  onClick={loadCopilot}
+                  onClick={onLoadCopilot}
                   disabled={copilotLoading}
                   className="text-primary-900 font-bold shrink-0 flex items-center gap-1 hover:text-primary-700 disabled:opacity-50 cursor-pointer"
                   title="Gợi ý trả lời bằng AI"
@@ -576,7 +355,7 @@ export function ChatView({
                   <button
                     key={sug}
                     type="button"
-                    onClick={() => insertSuggestion(sug)}
+                    onClick={() => onInsertSuggestion(sug)}
                     className="px-3 py-1 bg-surface-card hover:bg-primary-100/80 text-primary-700 border border-primary-200/90 rounded-full shrink-0 font-medium transition shadow-2xs hover:border-primary-300 cursor-pointer"
                   >
                     {sug}
@@ -595,7 +374,7 @@ export function ChatView({
                   <button
                     key={qr}
                     type="button"
-                    onClick={() => setText(qr)}
+                    onClick={() => onQuickReply(qr)}
                     className="px-3 py-1 bg-surface-card hover:bg-primary-50 text-text-secondary border border-border-subtle rounded-full shrink-0 font-medium transition hover:border-action-primary cursor-pointer"
                   >
                     {qr}
@@ -606,14 +385,14 @@ export function ChatView({
 
             {/* Input Bar */}
             <form
-              onSubmit={handleSend}
+              onSubmit={onSend}
               className="flex items-center gap-2 border-t border-border-subtle p-3 sm:p-4 bg-surface-card"
             >
               <div className="flex-1 relative flex items-center">
                 <input
                   type="text"
                   value={text}
-                  onChange={(e) => handleComposerChange(e.target.value)}
+                  onChange={(e) => onComposerChange(e.target.value)}
                   placeholder="Nhập nội dung tin nhắn trao đổi..."
                   className="w-full rounded-xl border border-border-strong bg-neutral-50/50 px-4 py-2.5 text-xs text-text-primary placeholder-text-disabled focus:bg-surface-card focus:border-action-primary focus:ring-1 focus:ring-action-primary focus:outline-hidden transition"
                 />

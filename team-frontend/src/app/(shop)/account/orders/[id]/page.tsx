@@ -11,7 +11,7 @@ import {
   OrderTimelineSkeleton,
 } from "@/features/order/OrderTimelineSection";
 import { ReturnStateProvider } from "@/features/order/ReturnState";
-import { parseDetailTab } from "@/features/order/detailTab";
+import { parseDetailTab } from "@/features/order/domain/detailTab";
 import { listOrderDisputes } from "@/lib/gateway/disputes";
 import { listOrderReturns } from "@/lib/gateway/orders";
 import { getPrincipal } from "@/lib/gateway/session";

@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
@@ -9,8 +10,7 @@ import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatPrice } from "@/components/ui/format";
 import { subscribeAction } from "./actions";
-import { formatPeriodEnd } from "./periodEnd";
-import { usePending } from "./usePending";
+import { formatPeriodEnd } from "./domain/periodEnd";
 
 export type PlanDirection = "upgrade" | "downgrade" | "current";
 
@@ -31,7 +31,7 @@ export function SubscribeButton({
 }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
 
   if (direction === "current") {
@@ -53,7 +53,9 @@ export function SubscribeButton({
 
   async function confirm() {
     setError("");
-    const res = await run(() => subscribeAction(planId));
+    const ran = await run(() => subscribeAction(planId));
+    if (!ran.ok) return;
+    const res = ran.value;
     if (res.ok) {
       setOpen(false);
       toast.success("Đã đăng ký gói");

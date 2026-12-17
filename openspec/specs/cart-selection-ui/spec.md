@@ -47,7 +47,7 @@ The cart page SHALL render a checkbox per cart line and a select-all checkbox pe
 #### Scenario: Cart selection: an items parameter with no current line ticks everything
 - **WHEN** the buyer opens `/cart?items=<ghost id>` and no id is a cart line
 - **THEN** every line is ticked
-- **VERIFIED BY**: `team-frontend/src/features/cart/selection.test.ts` `no valid id falls back to all lines for the cart page`
+- **VERIFIED BY**: `team-frontend/src/features/cart/domain/selection.test.ts` `no valid id falls back to all lines for the cart page`
 
 #### Scenario: Cart selection: an anonymous visitor cannot reach the selectable cart
 - **WHEN** an anonymous visitor opens `/cart?items=l1`
@@ -66,27 +66,27 @@ The cart page SHALL render a checkbox per cart line and a select-all checkbox pe
 #### Scenario: Cart selection: parsing trims, drops empties and de-duplicates
 - **WHEN** `parseItemsParam` receives `" a, b,,a ,c "`
 - **THEN** it returns `["a","b","c"]`
-- **VERIFIED BY**: `team-frontend/src/features/cart/selection.test.ts` `parse trims drops empties and dedupes`
+- **VERIFIED BY**: `team-frontend/src/features/cart/domain/selection.test.ts` `parse trims drops empties and dedupes`
 
 #### Scenario: Cart selection: ids absent from the cart are ignored
 - **WHEN** `resolveSelection` gets cart ids `[l1,l2,l3]` and the list `"l3,zzz,l1"`
 - **THEN** it returns `["l1","l3"]` in cart order
-- **VERIFIED BY**: `team-frontend/src/features/cart/selection.test.ts` `unknown ids are ignored and order follows the cart`
+- **VERIFIED BY**: `team-frontend/src/features/cart/domain/selection.test.ts` `unknown ids are ignored and order follows the cart`
 
 #### Scenario: Cart selection: an empty or unmatched list resolves to no line
 - **WHEN** `resolveSelection` gets the list `""` or a list whose ids match no cart line
 - **THEN** it returns an empty array
-- **VERIFIED BY**: `team-frontend/src/features/cart/selection.test.ts` `empty or unmatched resolves to nothing`
+- **VERIFIED BY**: `team-frontend/src/features/cart/domain/selection.test.ts` `empty or unmatched resolves to nothing`
 
 #### Scenario: Cart selection: a 50 line selection fits one link
 - **WHEN** `selectionHref` receives 50 UUID line ids
 - **THEN** it returns a path of at most 2200 characters that `parseItemsParam` parses back to the same 50 ids
-- **VERIFIED BY**: `team-frontend/src/features/cart/selection.test.ts` `fifty ids round trip`
+- **VERIFIED BY**: `team-frontend/src/features/cart/domain/selection.test.ts` `fifty ids round trip`
 
 #### Scenario: Cart selection: a line id that is not the buyer's own resolves to nothing
 - **WHEN** `resolveSelection` gets buyer X's cart ids `[l1,l2]` and the list `"y9"` where `y9` is a line of buyer Y (not the owner)
 - **THEN** it returns an empty array, so no foreign line can be selected
-- **VERIFIED BY**: `team-frontend/src/features/cart/selection.test.ts` `foreign line id resolves to nothing`
+- **VERIFIED BY**: `team-frontend/src/features/cart/domain/selection.test.ts` `foreign line id resolves to nothing`
 
 ### Requirement: Checkout quotes and places only the selected lines
 

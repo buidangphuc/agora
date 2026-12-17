@@ -1,6 +1,6 @@
 import { Skeleton } from "@/components/ui/Skeleton";
 import { range } from "@/components/ui/range";
-import { LISTING_GRID_CLASS } from "./gridClass";
+import { LISTING_GRID_CLASS } from "./domain/gridClass";
 
 /**
  * Placeholder with the same footprint as ListingCard: same border, padding,

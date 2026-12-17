@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { revokeSession } from "@/lib/gateway/sessions";
-import { errorMessage } from "./action-error";
+import { errorMessage } from "./domain/action-error";
 
 export async function revokeSessionAction(
   sessionId: string,

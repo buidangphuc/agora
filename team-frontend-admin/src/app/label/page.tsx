@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Result } from "@/components/ui/Result";
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { LabelRetry } from "@/features/eval/LabelRetry";
-import { LabelTaskView } from "@/features/eval/LabelTaskView";
+import { LabelTask } from "@/features/eval/LabelTask";
 import { nextTask } from "@/lib/gateway/eval";
 import { canLabel, mustChangePassword } from "@/lib/gateway/scopes";
 import { getPrincipal } from "@/lib/gateway/session";
@@ -27,7 +27,7 @@ export default async function LabelPage() {
   const res = await nextTask();
   switch (res.status) {
     case "ok":
-      return <LabelTaskView task={res.task} remaining={res.remaining} />;
+      return <LabelTask task={res.task} remaining={res.remaining} />;
     case "unauthenticated":
       return redirectGuestToLogin("/label");
     case "forbidden":

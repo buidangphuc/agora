@@ -20,8 +20,8 @@ import {
 } from "@/lib/gateway/session-cookie";
 import { isUsableToken } from "@/lib/gateway/token-expiry";
 
+import { type CredentialErrors, validateLogin } from "./domain/validation";
 import { safeReturnUrl } from "./returnUrl";
-import { type CredentialErrors, validateLogin } from "./validation";
 
 export interface AuthState {
   ok: boolean;

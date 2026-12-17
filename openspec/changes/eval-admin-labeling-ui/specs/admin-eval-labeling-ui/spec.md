@@ -16,22 +16,22 @@ class names, script or style content, nor the task text fixture itself, which us
 #### Scenario: Labeling UI: A task shows the blind content only
 - **WHEN** a labeler opens `/label` and `NextTask` returns a task with a task id, question, answer, two cards (title, price, currency, image) and a context
 - **THEN** the page renders question, answer, the two cards and context as text, the task id string appears nowhere in the visible text or in any `href`, and no card renders a link
-- **VERIFIED BY**: `team-frontend-admin/src/features/eval/LabelTaskView.test.tsx` `renders only the blind fields`
+- **VERIFIED BY**: `team-frontend-admin/src/features/eval/LabelTask.test.tsx` `renders only the blind fields`
 
 #### Scenario: Labeling UI: Forbidden words are absent from the labelling screen
 - **WHEN** the labelling screen is rendered with a task, with an empty queue and with a retry state
 - **THEN** a whole-word, case-insensitive search of the visible text for eval, judge, guard, synthetic, arm, model, gold and control finds 0 matches in each state, while the word "armchair" in a card title is not a match
-- **VERIFIED BY**: `team-frontend-admin/src/features/eval/LabelTaskView.test.tsx` `has no forbidden words in visible text`
+- **VERIFIED BY**: `team-frontend-admin/src/features/eval/LabelTask.test.tsx` `has no forbidden words in visible text`
 
 #### Scenario: Labeling UI: Task text is never interpreted as HTML
 - **WHEN** `NextTask` returns an answer containing `<img src=x onerror=alert(1)>`
 - **THEN** the page shows the literal text and contains zero `img` elements from the answer
-- **VERIFIED BY**: `team-frontend-admin/src/features/eval/LabelTaskView.test.tsx` `renders task text as plain text`
+- **VERIFIED BY**: `team-frontend-admin/src/features/eval/LabelTask.test.tsx` `renders task text as plain text`
 
 #### Scenario: Labeling UI: An empty queue shows the done state
 - **WHEN** `NextTask` returns no task
 - **THEN** the page shows "Hết việc cần gán nhãn" and no form
-- **VERIFIED BY**: `team-frontend-admin/src/features/eval/LabelTaskView.test.tsx` `shows the done state for an empty queue`
+- **VERIFIED BY**: `team-frontend-admin/src/features/eval/LabelTask.test.tsx` `shows the done state for an empty queue`
 
 #### Scenario: Labeling UI: A gateway failure shows a retry state
 - **WHEN** `NextTask` fails with an unavailable error
@@ -88,12 +88,12 @@ call `SubmitLabel` once with the task id of the displayed task and then show the
 #### Scenario: Labeling UI: No verdict means no submit
 - **WHEN** no verdict is chosen
 - **THEN** the submit button is disabled and `SubmitLabel` is called zero times
-- **VERIFIED BY**: `team-frontend-admin/src/features/eval/LabelTaskView.test.tsx` `disables submit without a verdict`
+- **VERIFIED BY**: `team-frontend-admin/src/features/eval/LabelTask.test.tsx` `disables submit without a verdict`
 
 #### Scenario: Labeling UI: Double click submits once
 - **WHEN** the labeler double-clicks submit on a valid label
 - **THEN** `SubmitLabel` is called exactly once
-- **VERIFIED BY**: `team-frontend-admin/src/features/eval/LabelTaskView.test.tsx` `submits once on double click`
+- **VERIFIED BY**: `team-frontend-admin/src/features/eval/LabelTask.test.tsx` `submits once on double click`
 
 #### Scenario: Labeling UI: A task that is no longer available is replaced
 - **WHEN** `SubmitLabel` answers not found for the displayed task

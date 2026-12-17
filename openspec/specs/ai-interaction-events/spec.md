@@ -33,32 +33,32 @@ Every `ai_interaction` beacon SHALL be sent through `trackEcommerce("ai_interact
 #### Scenario: Suggestions render and are reported once
 - **WHEN** the seller clicks "Gợi ý AI" and the mock AI returns 3 suggestions
 - **THEN** exactly one `chat_copilot` `shown` is queued, even after the seller types or the thread list re-renders
-- **VERIFIED BY**: `team-frontend/src/features/chat/ChatView.test.tsx` `reports shown once per copilot load`; `platform-e2e/tests/e2e/features/tracking/ai_interaction_events.feature` `Suggestions render and are reported once`
+- **VERIFIED BY**: `team-frontend/src/features/chat/Chat.test.tsx` `reports shown once per copilot load`; `platform-e2e/tests/e2e/features/tracking/ai_interaction_events.feature` `Suggestions render and are reported once`
 
 #### Scenario: Inserting a suggestion reports accepted
 - **WHEN** the seller clicks a suggestion chip
 - **THEN** the composer holds that suggestion and exactly one `chat_copilot` `accepted` is queued
-- **VERIFIED BY**: `team-frontend/src/features/chat/ChatView.test.tsx` `reports accepted on insert`; `platform-e2e/tests/e2e/features/tracking/ai_interaction_events.feature` `Inserting a suggestion reports accepted`
+- **VERIFIED BY**: `team-frontend/src/features/chat/Chat.test.tsx` `reports accepted on insert`; `platform-e2e/tests/e2e/features/tracking/ai_interaction_events.feature` `Inserting a suggestion reports accepted`
 
 #### Scenario: Inserting a second suggestion reports a second accepted and re-arms edited
 - **WHEN** after inserting suggestion A and editing it (one `edited`), the seller clicks suggestion B and edits again
 - **THEN** a second `chat_copilot` `accepted` is queued and exactly one more `edited` follows the second edit (two `accepted`, two `edited` in total)
-- **VERIFIED BY**: `team-frontend/src/features/chat/ChatView.test.tsx` `second insert re-arms edited`; `platform-e2e/tests/e2e/features/tracking/ai_interaction_events.feature` `Inserting a second suggestion reports a second accepted and re-arms edited`
+- **VERIFIED BY**: `team-frontend/src/features/chat/Chat.test.tsx` `second insert re-arms edited`; `platform-e2e/tests/e2e/features/tracking/ai_interaction_events.feature` `Inserting a second suggestion reports a second accepted and re-arms edited`
 
 #### Scenario: Changing the inserted suggestion reports edited once
 - **WHEN** after inserting a suggestion the seller types 3 more characters
 - **THEN** exactly one `chat_copilot` `edited` is queued (not one per keystroke); sending the message as-is without any change queues no `edited`
-- **VERIFIED BY**: `team-frontend/src/features/chat/ChatView.test.tsx` `reports edited once and only when changed`; `platform-e2e/tests/e2e/features/tracking/ai_interaction_events.feature` `Changing the inserted suggestion reports edited once`
+- **VERIFIED BY**: `team-frontend/src/features/chat/Chat.test.tsx` `reports edited once and only when changed`; `platform-e2e/tests/e2e/features/tracking/ai_interaction_events.feature` `Changing the inserted suggestion reports edited once`
 
 #### Scenario: No suggestions or a failed load reports nothing
 - **WHEN** the copilot call returns an empty list or fails
 - **THEN** zero `ai_interaction` events are queued
-- **VERIFIED BY**: `team-frontend/src/features/chat/ChatView.test.tsx` `reports nothing for empty or failed copilot` (unit-only: cannot be produced with mock team-ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
+- **VERIFIED BY**: `team-frontend/src/features/chat/Chat.test.tsx` `reports nothing for empty or failed copilot` (unit-only: cannot be produced with mock team-ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
 
 #### Scenario: Not the owner of the thread, no copilot and no copilot events
 - **WHEN** a buyer opens a thread (and, in the unit test, clicks a seller-configured quick-reply chip)
 - **THEN** the "Gợi ý AI" button is absent and zero `ai_interaction` events are queued
-- **VERIFIED BY**: `team-frontend/src/features/chat/ChatView.test.tsx` `buyer quick replies emit nothing`; `platform-e2e/tests/e2e/features/tracking/ai_interaction_events.feature` `Not the owner of the thread, no copilot and no copilot events`
+- **VERIFIED BY**: `team-frontend/src/features/chat/Chat.test.tsx` `buyer quick replies emit nothing`; `platform-e2e/tests/e2e/features/tracking/ai_interaction_events.feature` `Not the owner of the thread, no copilot and no copilot events`
 
 ### Requirement: Magic Listing reports shown, accepted and edited
 
@@ -115,19 +115,19 @@ The summary card SHALL contain a client leaf that emits `{surface=review_summary
 #### Scenario: A reply with product cards reports shown once
 - **WHEN** the assistant reply renders with 2 product cards and the component then re-renders (the visitor types in the input box)
 - **THEN** exactly one `ai_interaction` with `surface=assistant`, `action=shown` is queued for that reply, and none for the greeting
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChatView.test.tsx` `reports shown once per reply with cards`; `platform-e2e/tests/e2e/features/tracking/ai_interaction_events.feature` `A reply with product cards reports shown once`
+- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `reports shown once per reply with cards`; `platform-e2e/tests/e2e/features/tracking/ai_interaction_events.feature` `A reply with product cards reports shown once`
 
 #### Scenario: A reply without cards reports nothing
 - **WHEN** the assistant answers with text only (zero product cards) or the unary call fails
 - **THEN** zero `ai_interaction` events are queued
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChatView.test.tsx` `reports nothing without cards` (unit-only: cannot be produced with mock team-ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
+- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `reports nothing without cards` (unit-only: cannot be produced with mock team-ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
 
 #### Scenario: Clicking a product card reports accepted with the listing
 - **WHEN** the visitor clicks "Xem Ngay" or "Mua Ngay" on the card for listing `lst_9` (one click each, separately)
 - **THEN** each click queues exactly one `ai_interaction` with `surface=assistant`, `action=accepted`, `listingId=lst_9`, and the navigation (`/listing/lst_9` or `/checkout`) proceeds
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChatView.test.tsx` `reports accepted with the card listing`; `platform-e2e/tests/e2e/features/tracking/ai_interaction_events.feature` `Clicking a product card reports accepted with the listing`
+- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `reports accepted with the card listing`; `platform-e2e/tests/e2e/features/tracking/ai_interaction_events.feature` `Clicking a product card reports accepted with the listing`
 
 #### Scenario: Two replies report two shown events
 - **WHEN** the visitor gets a second reply that also has cards
 - **THEN** exactly two `shown` events exist for the conversation, one per reply, and the first reply is not re-reported
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChatView.test.tsx` `reports shown once per reply with cards`; `platform-e2e/tests/e2e/features/tracking/ai_interaction_events.feature` `Two replies report two shown events`
+- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `reports shown once per reply with cards`; `platform-e2e/tests/e2e/features/tracking/ai_interaction_events.feature` `Two replies report two shown events`

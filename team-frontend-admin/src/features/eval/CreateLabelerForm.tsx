@@ -1,11 +1,11 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { type FormEvent, useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { usePending } from "@/lib/usePending";
 
 import { createLabelerAction } from "./labelerActions";
 
@@ -20,7 +20,7 @@ export function CreateLabelerForm() {
   const [error, setError] = useState("");
   const [created, setCreated] = useState<Created | null>(null);
   const [copied, setCopied] = useState(false);
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -28,7 +28,9 @@ export function CreateLabelerForm() {
     setFieldError("");
     setCreated(null);
     setCopied(false);
-    const res = await run(() => createLabelerAction({ username }));
+    const ran = await run(() => createLabelerAction({ username }));
+    if (!ran.ok) return;
+    const res = ran.value;
     if (res.ok) {
       setCreated(res.data);
       setUsername("");

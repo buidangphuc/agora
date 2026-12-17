@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import React, { useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
@@ -25,8 +26,7 @@ import {
   refundState,
   refundStateText,
   returnActions,
-} from "./returnRefund";
-import { usePending } from "./usePending";
+} from "./domain/returnRefund";
 
 /**
  * The seller's returns tab: each return with its status, the actions its status
@@ -48,7 +48,7 @@ export function SellerReturns({
   payment: ViewPaymentTransaction | null;
 }) {
   const toast = useToast();
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
   const [busyId, setBusyId] = useState("");
   const [confirmId, setConfirmId] = useState("");
 
@@ -63,7 +63,9 @@ export function SellerReturns({
       reject: rejectReturnAction,
       refund: refundReturnAction,
     };
-    const res = await run(() => call[action](ret.id, orderId));
+    const ran = await run(() => call[action](ret.id, orderId));
+    if (!ran.ok) return;
+    const res = ran.value;
     setBusyId("");
     setConfirmId("");
     if (res.ok) {

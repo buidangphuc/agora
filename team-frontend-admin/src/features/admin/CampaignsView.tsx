@@ -10,7 +10,7 @@ import { formatPrice } from "@/components/ui/format";
 import type { CampaignView } from "@/lib/gateway/campaigns";
 
 import { CampaignDetails } from "./CampaignDetails";
-import { formatCampaignTime } from "./campaignForm";
+import { formatCampaignTime } from "./domain/campaignForm";
 
 export type CampaignLookup =
   | { listingId: string; status: "active"; campaign: CampaignView }

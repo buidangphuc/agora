@@ -3,8 +3,12 @@ import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Pagination } from "@/components/ui/Pagination";
 import { AccountShell } from "@/features/account/AccountShell";
 import { RetryButton } from "@/features/account/RetryButton";
-import { PAGE_SIZE, paginate, parsePage } from "@/features/account/pagination";
-import { settle } from "@/features/account/settle";
+import {
+  PAGE_SIZE,
+  paginate,
+  parsePage,
+} from "@/features/account/domain/pagination";
+import { settle } from "@/features/account/domain/settle";
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { ConsentForm } from "@/features/privacy/ConsentForm";
 import { ConsentHistory } from "@/features/privacy/ConsentHistory";

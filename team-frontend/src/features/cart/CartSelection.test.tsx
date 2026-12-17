@@ -6,7 +6,7 @@ import type { ViewCartItem } from "@/lib/gateway/cart";
 
 import { CartGroups } from "./CartGroups";
 import { CartSelection } from "./CartSelection";
-import { groupByShop } from "./groupByShop";
+import { groupByShop } from "./domain/groupByShop";
 
 vi.mock("./actions", () => ({
   updateCartItemAction: vi.fn(),

@@ -11,7 +11,7 @@ import {
   parseVoucherTab,
   tabCounts,
   voucherTabHref,
-} from "./tabs";
+} from "./domain/tabs";
 
 /**
  * The voucher hub body: banner, URL-driven tabs with counts and a grid of the

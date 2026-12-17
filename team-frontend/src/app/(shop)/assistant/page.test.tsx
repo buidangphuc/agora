@@ -8,8 +8,8 @@ import AssistantPage from "./page";
 
 const view = vi.hoisted(() => vi.fn((_props: { signedIn?: boolean }) => null));
 
-vi.mock("@/features/assistant/AssistantChatView", () => ({
-  AssistantChatView: (props: { signedIn?: boolean }) => view(props),
+vi.mock("@/features/assistant/AssistantChat", () => ({
+  AssistantChat: (props: { signedIn?: boolean }) => view(props),
 }));
 vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn() }));
 

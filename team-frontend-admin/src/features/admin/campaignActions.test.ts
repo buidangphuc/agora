@@ -6,7 +6,7 @@ import { createCampaign } from "@/lib/gateway/campaigns";
 import { getPrincipal } from "@/lib/gateway/session";
 
 import { createCampaignAction } from "./campaignActions";
-import { CAMPAIGN_ERRORS } from "./campaignForm";
+import { CAMPAIGN_ERRORS } from "./domain/campaignForm";
 
 vi.mock("@/lib/gateway/campaigns", () => ({ createCampaign: vi.fn() }));
 vi.mock("@/lib/gateway/session", () => ({

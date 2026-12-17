@@ -11,7 +11,7 @@ vi.mock("@/lib/gateway/chat", () => ({
   getThreadMessages: vi.fn(),
 }));
 vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn() }));
-vi.mock("@/features/chat/ChatView", () => ({ ChatView: () => null }));
+vi.mock("@/features/chat/Chat", () => ({ Chat: () => null }));
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);

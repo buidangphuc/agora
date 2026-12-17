@@ -94,7 +94,7 @@ cart SHALL show "Combo đã bị huỷ, các sản phẩm tính giá thường".
 - **WHEN** the gateway returns a bundle line with an empty `bundle_id` or a `bundle_discount` of 0
 - **THEN** THE SYSTEM SHALL render that line as a regular line, without a "Combo" label
 
-- **VERIFIED BY**: `team-frontend/src/features/cart/groupByShop.test.ts` `treats lines without bundle id as regular`
+- **VERIFIED BY**: `team-frontend/src/features/cart/domain/groupByShop.test.ts` `treats lines without bundle id as regular`
 
 ### Requirement: Checkout shows the combo discount
 

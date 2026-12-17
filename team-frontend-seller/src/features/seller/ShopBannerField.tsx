@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
 import { getUploadUrlAction } from "@/features/listing/actions";
@@ -15,7 +16,7 @@ export function ShopBannerField({
   onChange: (url: string) => void;
 }) {
   const [error, setError] = useState("");
-  const [uploading, setUploading] = useState(false);
+  const { isRunning: uploading, run } = useAsyncAction();
 
   async function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const input = e.target;
@@ -30,27 +31,27 @@ export function ShopBannerField({
       setError("Kích thước file không vượt quá 10MB.");
       return;
     }
-    setUploading(true);
-    try {
-      const res = await getUploadUrlAction(file.type, file.name);
-      if (!res.ok || !res.uploadUrl || !res.publicUrl) {
-        throw new Error(res.message || "Không xin được URL upload.");
+    await run(async () => {
+      try {
+        const res = await getUploadUrlAction(file.type, file.name);
+        if (!res.ok || !res.uploadUrl || !res.publicUrl) {
+          throw new Error(res.message || "Không xin được URL upload.");
+        }
+        const up = await fetch(res.uploadUrl, {
+          method: "PUT",
+          headers: { "Content-Type": file.type },
+          body: file,
+        });
+        if (!up.ok) throw new Error(`Upload thất bại: HTTP ${up.status}`);
+        onChange(res.publicUrl);
+      } catch (err: unknown) {
+        setError(
+          err instanceof Error ? err.message : "Upload thất bại. Thử lại sau.",
+        );
+      } finally {
+        input.value = "";
       }
-      const up = await fetch(res.uploadUrl, {
-        method: "PUT",
-        headers: { "Content-Type": file.type },
-        body: file,
-      });
-      if (!up.ok) throw new Error(`Upload thất bại: HTTP ${up.status}`);
-      onChange(res.publicUrl);
-    } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : "Upload thất bại. Thử lại sau.",
-      );
-    } finally {
-      setUploading(false);
-      input.value = "";
-    }
+    });
   }
 
   return (

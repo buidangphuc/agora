@@ -8,7 +8,7 @@ import { shopLabel } from "@/lib/gateway/shops";
 import { getImageUrl } from "@/lib/media";
 import { CartQuantityControl } from "./CartQuantityControl";
 import { LineCheckbox, ShopCheckbox } from "./CartSelection";
-import { type ShopGroup, isComboLine } from "./groupByShop";
+import { type ShopGroup, isComboLine } from "./domain/groupByShop";
 
 /**
  * One Card per shop: header (real shop display name, "Shop #<6 chars>" only

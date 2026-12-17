@@ -6,7 +6,7 @@ import {
   type CampaignDraft,
   type CampaignFieldErrors,
   parseCampaignDraft,
-} from "@/features/admin/campaignForm";
+} from "@/features/admin/domain/campaignForm";
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import {
   type CampaignView,
@@ -21,8 +21,8 @@ import {
   type CampaignEditErrors,
   type CampaignEditValues,
   parseCampaignEdit,
-} from "./campaignForm";
-import { campaignErrorMessage } from "./campaignMessages";
+} from "./domain/campaignForm";
+import { campaignErrorMessage } from "./domain/campaignMessages";
 
 export type CampaignActionResult =
   | { ok: true; campaign: CampaignView }

@@ -16,7 +16,7 @@ vi.mock("@/lib/gateway/search", () => ({
 }));
 
 import { loadSearch, searchKey } from "./data";
-import { parseSearchParams } from "./url";
+import { parseSearchParams } from "./domain/url";
 
 const RESULT = {
   items: [],

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 
 import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import { Card, CardFooter, CardHeader } from "@/components/ui/Card";
@@ -11,16 +11,6 @@ import {
   type TrackingQuality,
   TrackingQualityPanel,
 } from "./TrackingQualityPanel";
-
-// Every figure on this page comes from the gateway's GET /api/admin/metrics
-// (Prometheus telemetry, team-analytics order facts, Jaeger traces). The first
-// payload is fetched server-side with the session token and passed in as
-// `initial`; refreshes go through the same-origin route handler, which forwards
-// the token (the browser never holds it). When a source has no data the widget
-// says so — it never falls back to a placeholder number.
-
-const METRICS_URL = "/api/admin/metrics";
-const POLL_MS = 3000;
 
 const JAEGER_URL = "http://localhost:16686";
 const KAFKA_UI_URL = "http://localhost:8088";
@@ -97,59 +87,31 @@ function clock(ts: string | undefined): string {
     : NO_DATA;
 }
 
-export function CockpitView({ initial }: { initial: CockpitData | null }) {
-  const [data, setData] = useState<CockpitData | null>(initial);
-  const [loaded, setLoaded] = useState(initial !== null);
-  const [fetchFailed, setFetchFailed] = useState(false);
-  const [denied, setDenied] = useState(false);
+export type CockpitStatus = "loading" | "ready" | "failed" | "denied";
 
-  useEffect(() => {
-    let cancelled = false;
-    const fetchMetrics = async () => {
-      try {
-        const res = await fetch(METRICS_URL, { cache: "no-store" });
-        if (res.status === 401 || res.status === 403) {
-          if (cancelled) return;
-          setData(null);
-          setDenied(true);
-          return;
-        }
-        if (!res.ok) throw new Error(`status ${res.status}`);
-        const json = (await res.json()) as CockpitData;
-        if (cancelled) return;
-        setData(json);
-        setDenied(false);
-        setFetchFailed(false);
-      } catch {
-        if (cancelled) return;
-        setData(null);
-        setFetchFailed(true);
-      } finally {
-        if (!cancelled) setLoaded(true);
-      }
-    };
-
-    // The server already rendered `initial`; the first poll waits one interval.
-    if (initial === null) fetchMetrics();
-    const interval = setInterval(fetchMetrics, POLL_MS);
-    return () => {
-      cancelled = true;
-      clearInterval(interval);
-    };
-  }, [initial]);
-
+export function CockpitView({
+  data,
+  status,
+  pollMs,
+}: {
+  data: CockpitData | null;
+  status: CockpitStatus;
+  pollMs: number;
+}) {
+  const loaded = status !== "loading";
   const promUp = data?.prometheus_available !== false && data !== null;
   const services = data?.services ?? [];
   const traces = data?.recent_traces ?? [];
   const orders = data?.recent_orders ?? [];
 
-  const banner = denied
-    ? "Phiên đăng nhập hết hạn hoặc tài khoản không có quyền admin."
-    : fetchFailed
-      ? "Không kết nối được gateway — chưa có số liệu."
-      : loaded && data && data.prometheus_available === false
-        ? "Prometheus không khả dụng — chưa có số liệu telemetry."
-        : null;
+  const banner =
+    status === "denied"
+      ? "Phiên đăng nhập hết hạn hoặc tài khoản không có quyền admin."
+      : status === "failed"
+        ? "Không kết nối được gateway — chưa có số liệu."
+        : loaded && data && data.prometheus_available === false
+          ? "Prometheus không khả dụng — chưa có số liệu telemetry."
+          : null;
 
   return (
     <div className="space-y-6 md:space-y-8">
@@ -442,7 +404,7 @@ export function CockpitView({ initial }: { initial: CockpitData | null }) {
                 <code className="font-mono text-text-primary">
                   order.events
                 </code>{" "}
-                → team-analytics (làm mới mỗi {POLL_MS / 1000}s)
+                → team-analytics (làm mới mỗi {pollMs / 1000}s)
               </span>
             </CardFooter>
           </Card>

@@ -22,9 +22,15 @@ const CheckoutPendingContext = createContext<CheckoutPendingValue>({
 
 /** Shares the place-order pending flag with the Stepper and Back links. */
 export function CheckoutPendingProvider({ children }: { children: ReactNode }) {
-  const [pending, setPendingState] = useState(false);
-  const setPending = useCallback((next: boolean) => setPendingState(next), []);
-  const value = useMemo(() => ({ pending, setPending }), [pending, setPending]);
+  const [status, setStatus] = useState<"idle" | "placing">("idle");
+  const setPending = useCallback(
+    (next: boolean) => setStatus(next ? "placing" : "idle"),
+    [],
+  );
+  const value = useMemo(
+    () => ({ pending: status === "placing", setPending }),
+    [status, setPending],
+  );
   return (
     <CheckoutPendingContext.Provider value={value}>
       {children}

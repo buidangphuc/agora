@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/Card";
 import { Progress } from "@/components/ui/Progress";
 import { Rate } from "@/components/ui/Rate";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { starCount } from "@/features/listing/pdp";
+import { starCount } from "@/features/listing/domain/pdp";
 import type {
   ViewRatingSummary,
   ViewReview,

@@ -9,9 +9,13 @@ import { Select } from "@/components/ui/Select";
 import { AuthSwitch } from "./AuthPanel";
 import { AuthSubmitButton } from "./AuthSubmitButton";
 import { type AuthState, registerAction } from "./actions";
-import { loginPath } from "./returnUrlShared";
+import { loginPath } from "./domain/returnUrlShared";
+import {
+  MIN_PASSWORD,
+  MIN_USERNAME,
+  validateRegister,
+} from "./domain/validation";
 import { useCredentialForm } from "./useCredentialForm";
-import { MIN_PASSWORD, MIN_USERNAME, validateRegister } from "./validation";
 
 const initial: AuthState = { ok: false };
 

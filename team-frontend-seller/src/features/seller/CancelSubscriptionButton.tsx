@@ -1,13 +1,13 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { cancelSubscriptionAction } from "./actions";
-import { formatPeriodEnd } from "./periodEnd";
-import { usePending } from "./usePending";
+import { formatPeriodEnd } from "./domain/periodEnd";
 
 export function CancelSubscriptionButton({
   paid,
@@ -19,7 +19,7 @@ export function CancelSubscriptionButton({
   periodEnd?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
 
   if (!paid) return null;
@@ -38,7 +38,9 @@ export function CancelSubscriptionButton({
   }
 
   async function confirm() {
-    const res = await run(() => cancelSubscriptionAction());
+    const ran = await run(() => cancelSubscriptionAction());
+    if (!ran.ok) return;
+    const res = ran.value;
     setOpen(false);
     if (res.ok) toast.success("Đã hủy gia hạn");
     else toast.error(res.error);

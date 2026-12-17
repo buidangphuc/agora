@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
@@ -16,6 +17,7 @@ export const PACKAGES = [
   { dir: "packages/ui", file: "fe-platform-ui.tgz" },
   { dir: "packages/api-client", file: "fe-platform-api-client.tgz" },
   { dir: "packages/session", file: "fe-platform-session.tgz" },
+  { dir: "packages/checks", file: "fe-platform-checks.tgz" },
 ];
 
 export function targets(base = root) {
@@ -66,6 +68,24 @@ export function diffVendored(packed, dir) {
   return problems;
 }
 
+export function diffLockIntegrity(packed, appDir) {
+  const lockPath = join(appDir, "package-lock.json");
+  if (!existsSync(lockPath)) return [];
+  const lock = JSON.parse(readFileSync(lockPath, "utf8"));
+  const problems = [];
+  for (const entry of Object.values(lock.packages ?? {})) {
+    const file = /^file:(?:\.\/)?vendor\/(.+)$/.exec(entry.resolved ?? "")?.[1];
+    const bytes = file ? packed.get(file) : undefined;
+    if (!bytes || !entry.integrity) continue;
+    const want = `sha512-${createHash("sha512").update(bytes).digest("base64")}`;
+    if (entry.integrity !== want)
+      problems.push(
+        `${lockPath} ${file}: lockfile integrity is stale (run npm install <name>@file:./vendor/${file} in the app)`,
+      );
+  }
+  return problems;
+}
+
 export function write(packed, dir) {
   mkdirSync(dir, { recursive: true });
   for (const [file, bytes] of packed) writeFileSync(join(dir, file), bytes);
@@ -83,7 +103,10 @@ if (isMain(import.meta.url)) {
     if (!dirs.includes(d)) console.log(`vendor: skipped ${d} (app missing)`);
   const packed = pack();
   if (check) {
-    const problems = dirs.flatMap((d) => diffVendored(packed, d));
+    const problems = dirs.flatMap((d) => [
+      ...diffVendored(packed, d),
+      ...diffLockIntegrity(packed, dirname(d)),
+    ]);
     for (const p of problems) console.error(`vendor: ${p}`);
     console.log(`vendor check: ${problems.length} problem(s)`);
     process.exit(problems.length === 0 ? 0 : 1);

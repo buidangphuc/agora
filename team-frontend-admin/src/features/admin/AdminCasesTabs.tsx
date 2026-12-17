@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import type { CasesTab } from "./casesParams";
+import type { CasesTab } from "./domain/casesParams";
 
 export const CASES_TABS: { key: CasesTab; label: string; href: string }[] = [
   { key: "reports", label: "Báo cáo", href: "/admin/cases?tab=reports" },

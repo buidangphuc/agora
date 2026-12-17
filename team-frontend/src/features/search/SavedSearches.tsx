@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import NextLink from "next/link";
 import { useState } from "react";
 
@@ -26,50 +27,47 @@ export function SavedSearches({
   initialSaved: ViewSavedSearch[];
 }) {
   const [saved, setSaved] = useState(initialSaved);
-  // Explicit flags: React 18's useTransition does not track async callbacks.
-  const [saving, setSaving] = useState(false);
-  const [removing, setRemoving] = useState(false);
+  const saving = useAsyncAction();
+  const removal = useAsyncAction();
   const toast = useToast();
 
   async function save() {
-    setSaving(true);
-    try {
-      const res = await saveSearchAction(currentQuery, currentFiltersJson);
-      if (res.ok && res.data) {
-        const created = res.data;
-        setSaved((prev) => [
-          created,
-          ...prev.filter((s) => s.id !== created.id),
-        ]);
-        toast.success("Đã lưu tìm kiếm.");
-      } else if (!res.ok) {
-        toast.error(res.error || "Có lỗi xảy ra.");
+    await saving.run(async () => {
+      try {
+        const res = await saveSearchAction(currentQuery, currentFiltersJson);
+        if (res.ok && res.data) {
+          const created = res.data;
+          setSaved((prev) => [
+            created,
+            ...prev.filter((s) => s.id !== created.id),
+          ]);
+          toast.success("Đã lưu tìm kiếm.");
+        } else if (!res.ok) {
+          toast.error(res.error || "Có lỗi xảy ra.");
+        }
+      } catch {
+        toast.error("Có lỗi xảy ra.");
       }
-    } catch {
-      toast.error("Có lỗi xảy ra.");
-    } finally {
-      setSaving(false);
-    }
+    });
   }
 
   async function remove(id: string) {
-    const before = saved;
-    setSaved((prev) => prev.filter((s) => s.id !== id));
-    setRemoving(true);
-    try {
-      const res = await deleteSavedSearchAction(id);
-      if (res.ok) {
-        toast.success("Đã xóa tìm kiếm.");
-      } else {
+    await removal.run(async () => {
+      const before = saved;
+      setSaved((prev) => prev.filter((s) => s.id !== id));
+      try {
+        const res = await deleteSavedSearchAction(id);
+        if (res.ok) {
+          toast.success("Đã xóa tìm kiếm.");
+        } else {
+          setSaved(before);
+          toast.error(res.error || "Có lỗi xảy ra.");
+        }
+      } catch {
         setSaved(before);
-        toast.error(res.error || "Có lỗi xảy ra.");
+        toast.error("Có lỗi xảy ra.");
       }
-    } catch {
-      setSaved(before);
-      toast.error("Có lỗi xảy ra.");
-    } finally {
-      setRemoving(false);
-    }
+    });
   }
 
   return (
@@ -83,7 +81,7 @@ export function SavedSearches({
             size="sm"
             variant="outline"
             onClick={save}
-            isLoading={saving}
+            isLoading={saving.isRunning}
             disabled={!currentQuery.trim()}
           >
             Lưu tìm kiếm này
@@ -107,7 +105,7 @@ export function SavedSearches({
                   size="xs"
                   variant="ghost"
                   onClick={() => remove(s.id)}
-                  disabled={removing}
+                  disabled={removal.isRunning}
                   aria-label={`Xóa tìm kiếm ${s.query}`}
                 >
                   Xóa

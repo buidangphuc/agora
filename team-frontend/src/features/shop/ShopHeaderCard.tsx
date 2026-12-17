@@ -9,7 +9,7 @@ import { ShopRatingSummary } from "@/features/review/ShopRatingSummary";
 import type { ViewStorefront } from "@/lib/gateway/listings";
 import type { ViewShopRatingSummary } from "@/lib/gateway/reviews";
 import { shopLabel } from "@/lib/gateway/shops";
-import { resolveShopTheme } from "./shopTheme";
+import { resolveShopTheme } from "./domain/shopTheme";
 
 /**
  * One shop header for the product page (`compact`) and the storefront

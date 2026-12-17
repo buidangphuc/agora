@@ -12,22 +12,22 @@ Defines the "Bắt đầu bán hàng" checklist card on the seller dashboard tha
 #### Scenario: Getting started: a new seller sees all four steps not done
 - **WHEN** a seller with no display name, no banner, no listing, no voucher and no campaign opens `/seller`
 - **THEN** the card "Bắt đầu bán hàng" shows exactly four steps, all not done, with links `/seller/shop`, `/seller/shop`, `/seller/new`, `/seller/marketing`, and no step mentions KYC
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/gettingStarted.test.ts` `all steps not done for an empty shop`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/domain/gettingStarted.test.ts` `all steps not done for an empty shop`
 
 #### Scenario: Getting started: done steps are marked from the shop data
 - **WHEN** the seller has display name "Shop An", an empty banner URL, one DRAFT listing, no voucher and one SCHEDULED campaign
 - **THEN** steps 1, 3 and 4 are done, step 2 is not done, and the card is still shown
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/gettingStarted.test.ts` `marks steps from storefront, listing and promotion data`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/domain/gettingStarted.test.ts` `marks steps from storefront, listing and promotion data`
 
 #### Scenario: Getting started: a voucher alone completes the marketing step
 - **WHEN** the seller has one deactivated shop voucher and no campaign
 - **THEN** step 4 is done
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/gettingStarted.test.ts` `a voucher of any state completes step 4`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/domain/gettingStarted.test.ts` `a voucher of any state completes step 4`
 
 #### Scenario: Getting started: a seller without a storefront row sees steps 1 and 2 not done
 - **WHEN** `GetStorefront` answers NOT_FOUND for the seller
 - **THEN** steps 1 and 2 are not done (not "chưa rõ") and steps 3 and 4 are evaluated from their own sources
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/gettingStarted.test.ts` `missing storefront is not done not unknown`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/domain/gettingStarted.test.ts` `missing storefront is not done not unknown`
 
 #### Scenario: Getting started: the seller id comes from the session, not the request
 - **WHEN** `/seller` is requested with the query string `?sellerId=s-other`
@@ -56,17 +56,17 @@ The card SHALL not render when all four steps are done. A step whose data source
 #### Scenario: Getting started: one promotion source down and the other empty is unknown
 - **WHEN** `ListMyShopVouchers` answers UNAVAILABLE and `ListMyCampaigns` returns no rows
 - **THEN** step 4 shows "chưa rõ"
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/gettingStarted.test.ts` `step 4 unknown when one source fails and the other is empty`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/domain/gettingStarted.test.ts` `step 4 unknown when one source fails and the other is empty`
 
 #### Scenario: Getting started: one promotion source down and the other has a row is done
 - **WHEN** `ListMyShopVouchers` answers UNAVAILABLE and `ListMyCampaigns` returns one campaign
 - **THEN** step 4 is done
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/gettingStarted.test.ts` `step 4 done when one source has a row though the other fails`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/domain/gettingStarted.test.ts` `step 4 done when one source has a row though the other fails`
 
 #### Scenario: Getting started: a source slower than 3 s times out
 - **WHEN** `GetStorefront` does not answer within 3 s
 - **THEN** steps 1 and 2 show "chưa rõ" at 3 s and the page response is not delayed beyond the other sections
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/gettingStarted.test.ts` `a source slower than 3s becomes unknown`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/domain/gettingStarted.test.ts` `a source slower than 3s becomes unknown`
 
 #### Scenario: Getting started: exactly one step missing keeps the card
 - **WHEN** three steps are done and only the banner is missing

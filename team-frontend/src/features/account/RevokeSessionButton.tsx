@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -7,7 +8,6 @@ import { Modal } from "@/components/ui/Modal";
 import { Tag } from "@/components/ui/Tag";
 import { useToast } from "@/components/ui/ToastProvider";
 import { revokeSessionAction } from "./actions";
-import { usePendingAction } from "./usePendingAction";
 
 /**
  * Revoke one active session. Asks for confirmation in a Modal, shows a pending
@@ -23,7 +23,7 @@ export function RevokeSessionButton({
 }) {
   const [open, setOpen] = useState(false);
   const [revoked, setRevoked] = useState(false);
-  const { pending, run } = usePendingAction();
+  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
 
   function revoke() {

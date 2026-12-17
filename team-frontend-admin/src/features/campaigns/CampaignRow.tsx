@@ -8,16 +8,16 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { formatPrice } from "@/components/ui/format";
-import { formatCampaignTime } from "@/features/admin/campaignForm";
+import { formatCampaignTime } from "@/features/admin/domain/campaignForm";
 import type { CampaignStatusName, CampaignView } from "@/lib/gateway/campaigns";
-import { usePending } from "@/lib/usePending";
+import { useAsyncAction } from "@fe-platform/ui";
 
 import { cancelCampaignAction, updateCampaignAction } from "./actions";
 import {
   type CampaignEditErrors,
   type CampaignEditValues,
   toLocalInput,
-} from "./campaignForm";
+} from "./domain/campaignForm";
 
 const STATUS_LABEL: Record<CampaignStatusName, string> = {
   scheduled: "Sắp chạy",
@@ -62,7 +62,7 @@ export function CampaignRow({ campaign: initial }: { campaign: CampaignView }) {
   const [values, setValues] = useState<CampaignEditValues>(editValues(initial));
   const [fieldErrors, setFieldErrors] = useState<CampaignEditErrors>({});
   const [error, setError] = useState("");
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
 
   const cancellable =
     campaign.status === "scheduled" || campaign.status === "active";
@@ -84,7 +84,9 @@ export function CampaignRow({ campaign: initial }: { campaign: CampaignView }) {
   async function onCancel() {
     if (pending) return;
     setError("");
-    const res = await run(() => cancelCampaignAction(campaign.id));
+    const result = await run(() => cancelCampaignAction(campaign.id));
+    if (!result.ok) return;
+    const res = result.value;
     if (res.ok) {
       setCampaign(res.campaign);
       setCancelOpen(false);
@@ -98,7 +100,9 @@ export function CampaignRow({ campaign: initial }: { campaign: CampaignView }) {
     if (pending) return;
     setError("");
     setFieldErrors({});
-    const res = await run(() => updateCampaignAction(campaign.id, values));
+    const result = await run(() => updateCampaignAction(campaign.id, values));
+    if (!result.ok) return;
+    const res = result.value;
     if (res.ok) {
       setCampaign(res.campaign);
       setValues(editValues(res.campaign));

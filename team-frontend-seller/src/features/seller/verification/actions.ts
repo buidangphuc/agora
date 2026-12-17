@@ -7,7 +7,10 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { createKycUploadUrl, submitKyc } from "@/lib/gateway/verification";
 
-import { KYC_ACCEPTED_TYPES, MAX_KYC_FILE_BYTES } from "./status";
+import {
+  KYC_ACCEPTED_TYPES,
+  MAX_KYC_FILE_BYTES,
+} from "../domain/verificationStatus";
 
 const UPLOAD_FAILED = "Tải tệp thất bại, vui lòng thử lại";
 

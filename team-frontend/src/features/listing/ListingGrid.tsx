@@ -6,7 +6,7 @@ import { randomId } from "@/lib/analytics/dispatcher";
 import type { ViewListing } from "@/lib/gateway/listings";
 import { useState } from "react";
 import { ListingCard } from "./ListingCard";
-import { LISTING_GRID_CLASS } from "./gridClass";
+import { LISTING_GRID_CLASS } from "./domain/gridClass";
 
 export function ListingGrid({
   listings,

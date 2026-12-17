@@ -1,9 +1,9 @@
 import { formatPrice } from "@/components/ui/format";
-import { formatDeliveryDate } from "@/features/order/deliveryDate";
+import { formatDeliveryDate } from "@/features/order/domain/deliveryDate";
 import {
   FREE_SHIPPING_THRESHOLD,
   SHIPPING_FEE_RANGE,
-} from "@/features/order/shippingCopy";
+} from "@/features/order/domain/shippingCopy";
 import { listAddresses } from "@/lib/gateway/addresses";
 import { calculateShippingFee } from "@/lib/gateway/orders";
 

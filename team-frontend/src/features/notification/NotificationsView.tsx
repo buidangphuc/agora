@@ -6,9 +6,8 @@ import { Pagination } from "@/components/ui/Pagination";
 import { Tabs } from "@/components/ui/Tabs";
 import { Tag } from "@/components/ui/Tag";
 import { focusRing } from "@/components/ui/focus";
-import { PAGE_SIZE, paginate } from "@/features/account/pagination";
-import { NotificationType } from "@/generated/platform/notification/v1/notification_pb.js";
-import { sellerAppUrl } from "@/lib/apps";
+import { sellerAppUrl } from "@/domain/apps";
+import { PAGE_SIZE, paginate } from "@/features/account/domain/pagination";
 import type {
   ViewNotification,
   ViewNotificationPrefs,
@@ -23,7 +22,8 @@ import {
   type NotificationTab,
   groupLabel,
   groupOf,
-} from "./categories";
+  typeSlug,
+} from "./domain/categories";
 
 function hrefFor(tab: NotificationTab, page: number): string {
   const params = new URLSearchParams();
@@ -94,9 +94,7 @@ export function NotificationsView({
                 <Link
                   href={notificationHref(n.linkUrl)}
                   data-testid="notification-item"
-                  data-type={
-                    NotificationType[n.type]?.toLowerCase?.() ?? "system"
-                  }
+                  data-type={typeSlug(n.type)}
                   className={`flex items-start gap-3 p-4 transition duration-150 hover:bg-surface-muted ${focusRing} ${
                     n.isRead ? "" : "bg-primary-50"
                   }`}

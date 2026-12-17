@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { Tabs } from "@/components/ui/Tabs";
 import { useReturnState } from "./ReturnState";
-import { type OrderDetailTab, parseDetailTab } from "./detailTab";
+import { type OrderDetailTab, parseDetailTab } from "./domain/detailTab";
 
 /**
  * Hành trình / Trả hàng tabs of the order detail. Both panels stay mounted so

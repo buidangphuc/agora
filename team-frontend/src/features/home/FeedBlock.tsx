@@ -2,7 +2,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Link } from "@/components/ui/Link";
 import { SponsoredSlots } from "@/features/ads/SponsoredSlots";
 import { loadSponsored } from "@/features/ads/data";
-import { dedupe } from "@/features/ads/dedupe";
+import { dedupe } from "@/features/ads/domain/dedupe";
 import { ListingGrid } from "@/features/listing/ListingGrid";
 import { SectionHeading } from "./SectionHeading";
 import { loadFeed } from "./data";

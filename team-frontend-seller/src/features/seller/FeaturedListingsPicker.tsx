@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { searchMyListingsAction } from "./actions";
-import { FEATURED_MAX, addFeatured, moveFeatured } from "./shopBranding";
+import { FEATURED_MAX, addFeatured, moveFeatured } from "./domain/shopBranding";
 
 type Item = { id: string; title: string };
 

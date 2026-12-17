@@ -7,7 +7,7 @@ import { setupUser } from "@/test/user";
 
 import { OrderDetailTabs } from "./OrderDetailTabs";
 import { ReturnStateProvider, useReturnState } from "./ReturnState";
-import { parseDetailTab } from "./detailTab";
+import { parseDetailTab } from "./domain/detailTab";
 
 afterEach(() => vi.restoreAllMocks());
 

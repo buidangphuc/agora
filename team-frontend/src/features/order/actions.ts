@@ -16,13 +16,13 @@ import {
   createReturnRequest,
 } from "@/lib/gateway/orders";
 import { createPayment, processMockPayment } from "@/lib/gateway/payment";
-import { findCancelReason } from "./cancelReasons";
+import { findCancelReason } from "./domain/cancelReasons";
 import {
   ADDRESS_CHANGED_MESSAGE,
   ADDRESS_NOT_FOUND_MESSAGE,
   PRICE_CHANGED_MESSAGE,
   UNAVAILABLE_RETRY_MESSAGE,
-} from "./shippingCopy";
+} from "./domain/shippingCopy";
 
 export interface OrderActionResult {
   ok: boolean;

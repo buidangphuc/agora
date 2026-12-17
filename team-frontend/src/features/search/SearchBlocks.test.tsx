@@ -47,7 +47,7 @@ vi.mock("@/features/engagement/FavoriteButton", () => ({
 }));
 
 import { FilterPanel, ResultCount, SearchResultsBlock } from "./SearchBlocks";
-import { type SearchState, parseSearchParams } from "./url";
+import { type SearchState, parseSearchParams } from "./domain/url";
 
 function listing(id: string): ViewListing {
   return {

@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-import { starCount } from "@/features/listing/pdp";
+import { starCount } from "@/features/listing/domain/pdp";
 import type { ViewRatingBreakdown } from "@/lib/gateway/reviews";
 
 const STARS = [5, 4, 3, 2, 1];

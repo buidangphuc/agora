@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/Button";
 import type { ViewOrder } from "@/lib/gateway/orders";
 import { BulkShipModal } from "./BulkShipModal";
 import { useBulkShipSelection } from "./BulkShipSelection";
-import { BULK_SHIP_MAX } from "./bulkShip";
-import { isToShip } from "./status";
+import { BULK_SHIP_MAX } from "./domain/bulkShip";
+import { isToShip } from "./domain/orderStatus";
 
 export function BulkShipBar({ orders }: { orders: ViewOrder[] }) {
   const { selected, setSelected, error } = useBulkShipSelection();

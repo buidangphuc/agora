@@ -8,7 +8,7 @@ import { TrackImpression } from "@/features/tracking/TrackImpression";
 import { TrackLink } from "@/features/tracking/TrackLink";
 import type { ViewListing } from "@/lib/gateway/listings";
 import { getImageUrl } from "@/lib/media";
-import { EAGER_IMAGE_COUNT } from "./gridClass";
+import { EAGER_IMAGE_COUNT } from "./domain/gridClass";
 
 /** Real review aggregate of a listing, when the gateway provides one. */
 export interface ListingReviewSummary {

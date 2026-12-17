@@ -1,12 +1,12 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import React, { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { FormItem } from "@/components/ui/FormItem";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
-import { usePendingAction } from "@/features/order/usePendingAction";
 import type { ViewDispute } from "@/lib/gateway/disputes";
 import { createDisputeAction } from "./actions";
 
@@ -33,7 +33,7 @@ export function EscalateDisputeModal({
   const toast = useToast();
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | undefined>();
-  const [pending, run] = usePendingAction();
+  const { isRunning: pending, run } = useAsyncAction();
 
   function close() {
     if (!pending) onClose();

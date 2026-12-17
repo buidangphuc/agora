@@ -3,9 +3,10 @@ import { PriceTag } from "@/components/ui/PriceTag";
 import { Table, type TableColumn } from "@/components/ui/Table";
 import type { ViewOrder } from "@/lib/gateway/orders";
 import { OrderSelectCheckbox } from "./BulkShipSelection";
+import { ShipByLabel } from "./ShipByLabel";
 import { ShipOrderButton } from "./ShipOrderButton";
-import { ShipByLabel } from "./shipBy";
-import { OrderStatusTag, isShippable, isToShip } from "./status";
+import { OrderStatusTag } from "./StatusTag";
+import { isShippable, isToShip } from "./domain/orderStatus";
 
 function itemsSummary(o: ViewOrder): string {
   const first = o.items[0]?.title ?? "";

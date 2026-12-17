@@ -19,8 +19,8 @@ import {
   type VoucherFormValues,
   validateEditForm,
   validateVoucherForm,
-} from "./voucherForm";
-import { VOUCHER_MESSAGES } from "./voucherMessages";
+} from "./domain/voucherForm";
+import { VOUCHER_MESSAGES } from "./domain/voucherMessages";
 
 export type CreateVoucherActionResult =
   | { ok: true; voucher: VoucherView }

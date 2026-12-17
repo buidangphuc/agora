@@ -15,13 +15,13 @@ import {
   type SearchParams,
   buildListHref,
   parseListParams,
-} from "@/features/seller/listParams";
+} from "@/features/seller/domain/listParams";
 import {
   ORDERS_PAGE_SIZE,
   ORDER_TABS,
   tabCountsFromStatusCounts,
   tabStatuses,
-} from "@/features/seller/ordersList";
+} from "@/features/seller/domain/ordersList";
 import {
   type SellerOrdersPage as OrdersPageData,
   listSellerOrdersPage,

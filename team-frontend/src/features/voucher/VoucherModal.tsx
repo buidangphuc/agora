@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
@@ -55,7 +56,8 @@ export function VoucherModal({
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
-  const [applying, setApplying] = useState(false);
+  const apply = useAsyncAction();
+  const applying = apply.isRunning;
 
   function setVoucherParam(next: string | null) {
     const params = new URLSearchParams(searchParams.toString());
@@ -68,37 +70,36 @@ export function VoucherModal({
   async function handleApply() {
     const trimmed = code.trim();
     if (!trimmed) return;
-    setApplying(true);
     setError("");
-    try {
-      const res = await previewVoucherAction(trimmed, subtotal, sellerId);
-      trackEcommerce("apply_promotion", {
-        coupon: trimmed,
-        value: res.discountAmount || 0,
-        properties: { valid: String(res.valid) },
-      });
-      if (!res.valid) {
-        const msg =
-          res.reason === "inactive"
-            ? "Mã giảm giá đã ngừng áp dụng."
-            : res.reason || "Mã giảm giá không hợp lệ.";
+    await apply.run(async () => {
+      try {
+        const res = await previewVoucherAction(trimmed, subtotal, sellerId);
+        trackEcommerce("apply_promotion", {
+          coupon: trimmed,
+          value: res.discountAmount || 0,
+          properties: { valid: String(res.valid) },
+        });
+        if (!res.valid) {
+          const msg =
+            res.reason === "inactive"
+              ? "Mã giảm giá đã ngừng áp dụng."
+              : res.reason || "Mã giảm giá không hợp lệ.";
+          setError(msg);
+          toast.error(msg);
+          return;
+        }
+        toast.success(
+          `Đã áp dụng mã ${trimmed}: -${formatPrice(res.discountAmount)}`,
+        );
+        setOpen(false);
+        setCode("");
+        setVoucherParam(trimmed);
+      } catch {
+        const msg = "Không kiểm tra được mã giảm giá. Vui lòng thử lại.";
         setError(msg);
         toast.error(msg);
-        return;
       }
-      toast.success(
-        `Đã áp dụng mã ${trimmed}: -${formatPrice(res.discountAmount)}`,
-      );
-      setOpen(false);
-      setCode("");
-      setVoucherParam(trimmed);
-    } catch {
-      const msg = "Không kiểm tra được mã giảm giá. Vui lòng thử lại.";
-      setError(msg);
-      toast.error(msg);
-    } finally {
-      setApplying(false);
-    }
+    });
   }
 
   function handleRemove() {

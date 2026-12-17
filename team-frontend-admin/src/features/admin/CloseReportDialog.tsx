@@ -6,7 +6,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
-import { usePending } from "@/lib/usePending";
+import { useAsyncAction } from "@fe-platform/ui";
 
 import { closeReportAction } from "./reportActions";
 
@@ -27,7 +27,7 @@ export function CloseReportDialog({
   const [note, setNote] = useState("");
   const [fieldError, setFieldError] = useState("");
   const [error, setError] = useState("");
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
 
   function close() {
@@ -42,9 +42,11 @@ export function CloseReportDialog({
     setError("");
     if (!note.trim()) return setFieldError("Vui lòng nhập ghi chú xử lý.");
     setFieldError("");
-    const res = await run(() =>
+    const result = await run(() =>
       closeReportAction(reportId, outcome, note.trim()),
     );
+    if (!result.ok) return;
+    const res = result.value;
     if (res.ok) {
       toast.success(res.message);
       onClose();

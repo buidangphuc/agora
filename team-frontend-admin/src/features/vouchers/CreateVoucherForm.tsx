@@ -12,9 +12,13 @@ import type {
   CreatePlatformVoucherInput,
   VoucherView,
 } from "@/lib/gateway/vouchers";
-import { usePending } from "@/lib/usePending";
+import { useAsyncAction } from "@fe-platform/ui";
 
-import { VoucherDetails } from "./VoucherDetails";
+import {
+  VoucherDetails,
+  describeDiscount,
+  describeMinSpend,
+} from "./VoucherDetails";
 import { createPlatformVoucherAction } from "./actions";
 import {
   EMPTY_VOUCHER_FORM,
@@ -22,14 +26,12 @@ import {
   type VoucherFieldErrors,
   type VoucherFormValues,
   validateVoucherForm,
-} from "./voucherForm";
+} from "./domain/voucherForm";
 import {
-  describeDiscount,
-  describeMinSpend,
   describeUsage,
   formatVnDateTime,
   voucherHref,
-} from "./voucherFormat";
+} from "./domain/voucherFormat";
 
 const selectClass =
   "min-h-touch w-full rounded-xl border border-border-strong bg-surface-card px-4 py-3 text-base text-text-primary";
@@ -67,7 +69,7 @@ export function CreateVoucherForm() {
   const [error, setError] = useState("");
   const [created, setCreated] = useState<VoucherView | null>(null);
   const [createdAt, setCreatedAt] = useState<Date>(() => new Date());
-  const { pending, run } = usePending();
+  const { isRunning: pending, run } = useAsyncAction();
 
   const set = (field: VoucherField) => (value: string) =>
     setValues((v) => ({ ...v, [field]: value }));
@@ -94,7 +96,9 @@ export function CreateVoucherForm() {
   async function onConfirm() {
     if (pending || !acknowledged) return;
     setError("");
-    const res = await run(() => createPlatformVoucherAction(values));
+    const result = await run(() => createPlatformVoucherAction(values));
+    if (!result.ok) return;
+    const res = result.value;
     if (res.ok) {
       setReview(null);
       setCreatedAt(new Date());

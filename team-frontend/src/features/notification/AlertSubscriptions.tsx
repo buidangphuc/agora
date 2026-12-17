@@ -1,5 +1,6 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -8,7 +9,6 @@ import { Empty } from "@/components/ui/Empty";
 import { Link } from "@/components/ui/Link";
 import { Tag } from "@/components/ui/Tag";
 import { useToast } from "@/components/ui/ToastProvider";
-import { usePendingAction } from "@/features/account/usePendingAction";
 import { AlertType } from "@/generated/platform/notification/v1/notification_pb.js";
 import { removeAlertSubscriptionAction } from "./actions";
 
@@ -52,7 +52,7 @@ export function AlertSubscriptions({
 }) {
   const [rows, setRows] = useState<AlertSubscriptionRow[]>(initial);
   const [removing, setRemoving] = useState<string | null>(null);
-  const { pending, run } = usePendingAction();
+  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
 
   function remove(id: string, listingId: string) {

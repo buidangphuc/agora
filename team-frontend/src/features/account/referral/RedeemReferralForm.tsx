@@ -1,11 +1,11 @@
 "use client";
 
+import { useAsyncAction } from "@fe-platform/ui";
 import { type FormEvent, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { useToast } from "@/components/ui/ToastProvider";
-import { usePendingAction } from "@/features/account/usePendingAction";
 import { trackEcommerce } from "@/lib/analytics";
 import { redeemReferralAction } from "./actions";
 
@@ -19,7 +19,7 @@ const RULE_TEXT =
 export function RedeemReferralForm() {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
-  const { pending, run } = usePendingAction();
+  const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
 
   function submit(event: FormEvent<HTMLFormElement>) {
