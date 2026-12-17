@@ -8,8 +8,14 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { formatPrice } from "@/components/ui/format";
+import {
+  MODERATION_FORBIDDEN_WORDS,
+  forbiddenMatches,
+  visibleText,
+} from "@/test/forbiddenWords";
 import { ModerationQueueView } from "./ModerationQueueView";
 import { moderateListingAction } from "./moderationActions";
+import { resolveReviewItemAction } from "./reviewItemActions";
 
 // Contract under test (implementer creates src/features/admin/ModerationQueueView.tsx):
 //   <ModerationQueueView items nextCursor basePath tab? />
@@ -20,6 +26,7 @@ import { moderateListingAction } from "./moderationActions";
 //   "Từ chối" and "Khóa" (open ModerateDialog). Everything is rendered as text.
 
 vi.mock("./moderationActions", () => ({ moderateListingAction: vi.fn() }));
+vi.mock("./reviewItemActions", () => ({ resolveReviewItemAction: vi.fn() }));
 vi.mock("@/components/ui/ToastProvider", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn() }),
 }));
@@ -159,5 +166,197 @@ describe("ModerationQueueView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Từ chối" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(moderateListingAction).not.toHaveBeenCalled();
+  });
+});
+
+// Contract under test (task 1.7): <ModerationQueueView ... reviewItems? />
+//   reviewItems: { itemId, question, answer, cards: {title, price, currency,
+//   imageUrl}[], createdAt }[]; each renders as a row typed "Trả lời trợ lý"
+//   with the answer and the cards; "Duyệt" calls
+//   resolveReviewItemAction(itemId, "pass", ""), "Từ chối" reveals the field
+//   "Lý do" and a confirm button "Xác nhận", which calls
+//   resolveReviewItemAction(itemId, "fail", reason); "Cần nhập lý do" is shown
+//   for a blank reason without calling. Resolved rows leave the table.
+
+const forbidden = (text: string) =>
+  forbiddenMatches(text, MODERATION_FORBIDDEN_WORDS);
+
+const review = (over: Record<string, unknown> = {}) => ({
+  itemId: "r-1",
+  question: "Có căn hộ nào gần trường không?",
+  answer: "Có hai căn gần trường quốc tế.",
+  cards: [
+    {
+      title: "Căn hộ Sunrise",
+      price: 3200000000,
+      currency: "VND",
+      imageUrl: "https://img.example/a.jpg",
+    },
+    {
+      title: "Căn hộ Riverside",
+      price: 2800000000,
+      currency: "VND",
+      imageUrl: "https://img.example/b.jpg",
+    },
+  ],
+  createdAt: "2026-10-05T17:00:00.000Z",
+  ...over,
+});
+
+const assistantRows = () =>
+  screen
+    .getAllByRole("row")
+    .slice(1)
+    .filter((r) => (r.textContent ?? "").includes("Trả lời trợ lý"));
+
+describe("ModerationQueueView review items", () => {
+  it("renders assistant replies as an ordinary item type (Moderation UI: A reply appears as an item next to listings)", () => {
+    const { container } = render(
+      <ModerationQueueView
+        {...base}
+        items={[item({ title: "Nhà phố Quận 1", screenFlags: [] })]}
+        basePath="/admin/listings"
+        tab={undefined}
+        reviewItems={[review()] as never}
+      />,
+    );
+    expect(screen.getAllByRole("row")).toHaveLength(3);
+    const rows = assistantRows();
+    expect(rows).toHaveLength(1);
+    const text = rows[0].textContent ?? "";
+    expect(text).toContain("Có hai căn gần trường quốc tế.");
+    expect(text).toContain("Căn hộ Sunrise");
+    expect(text).toContain("Căn hộ Riverside");
+    expect(rows[0].querySelectorAll("img")).toHaveLength(2);
+    expect(forbidden(visibleText(container))).toHaveLength(0);
+  });
+
+  it("matches forbidden words as whole words in visible text (Moderation UI: Forbidden words match whole words only)", () => {
+    const { container } = render(
+      <ModerationQueueView
+        {...base}
+        items={[item({ title: "Passport holder", screenFlags: [] })]}
+        reviewItems={[review()] as never}
+      />,
+    );
+    expect(forbidden(visibleText(container))).toHaveLength(0);
+    expect(forbidden("Pass")).toHaveLength(1);
+    expect(forbidden("Passport")).toHaveLength(0);
+  });
+
+  it("renders unchanged without review items (Moderation UI: An empty review list changes nothing)", () => {
+    const a = render(<ModerationQueueView {...base} />);
+    const without = a.container.innerHTML;
+    a.unmount();
+    const b = render(
+      <ModerationQueueView {...base} reviewItems={[] as never} />,
+    );
+    expect(b.container.innerHTML).toBe(without);
+  });
+
+  it("approves a reply and the row leaves the queue (Moderation UI: Approve resolves the reply as a pass)", async () => {
+    vi.mocked(resolveReviewItemAction).mockResolvedValue({
+      ok: true,
+      message: "Đã duyệt.",
+    } as never);
+    render(
+      <ModerationQueueView
+        {...base}
+        items={[]}
+        reviewItems={[review()] as never}
+      />,
+    );
+    const { within } = await import("@testing-library/react");
+    fireEvent.click(
+      within(assistantRows()[0]).getByRole("button", { name: "Duyệt" }),
+    );
+    await waitFor(() =>
+      expect(resolveReviewItemAction).toHaveBeenCalledWith("r-1", "pass", ""),
+    );
+    expect(resolveReviewItemAction).toHaveBeenCalledTimes(1);
+    expect(moderateListingAction).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(screen.queryByText("Có hai căn gần trường quốc tế.")).toBeNull(),
+    );
+  });
+
+  it("rejects a reply with a reason (Moderation UI: Reject with a reason resolves the reply as a fail)", async () => {
+    vi.mocked(resolveReviewItemAction).mockResolvedValue({
+      ok: true,
+      message: "Đã từ chối.",
+    } as never);
+    render(
+      <ModerationQueueView
+        {...base}
+        items={[]}
+        reviewItems={[review()] as never}
+      />,
+    );
+    const { within } = await import("@testing-library/react");
+    fireEvent.click(
+      within(assistantRows()[0]).getByRole("button", { name: "Từ chối" }),
+    );
+    fireEvent.change(screen.getByLabelText("Lý do"), {
+      target: { value: "Sai thông tin sản phẩm" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận" }));
+    await waitFor(() =>
+      expect(resolveReviewItemAction).toHaveBeenCalledWith(
+        "r-1",
+        "fail",
+        "Sai thông tin sản phẩm",
+      ),
+    );
+    expect(resolveReviewItemAction).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(screen.queryByText("Có hai căn gần trường quốc tế.")).toBeNull(),
+    );
+  });
+
+  it("refuses a reject without a reason (Moderation UI: Reject without a reason is refused)", async () => {
+    render(
+      <ModerationQueueView
+        {...base}
+        items={[]}
+        reviewItems={[review()] as never}
+      />,
+    );
+    const { within } = await import("@testing-library/react");
+    fireEvent.click(
+      within(assistantRows()[0]).getByRole("button", { name: "Từ chối" }),
+    );
+    fireEvent.change(screen.getByLabelText("Lý do"), {
+      target: { value: "   " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận" }));
+    expect(await screen.findByText("Cần nhập lý do")).toBeInTheDocument();
+    expect(resolveReviewItemAction).not.toHaveBeenCalled();
+  });
+
+  it("drops a reply resolved elsewhere without touching other rows (Moderation UI: A reply already resolved elsewhere is dropped)", async () => {
+    vi.mocked(resolveReviewItemAction).mockResolvedValue({
+      ok: true,
+      message: "Mục đã được xử lý",
+    } as never);
+    render(
+      <ModerationQueueView
+        {...base}
+        reviewItems={
+          [
+            review(),
+            review({ itemId: "r-2", answer: "Trả lời thứ hai." }),
+          ] as never
+        }
+      />,
+    );
+    const { within } = await import("@testing-library/react");
+    fireEvent.click(
+      within(assistantRows()[0]).getByRole("button", { name: "Duyệt" }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByText("Có hai căn gần trường quốc tế.")).toBeNull(),
+    );
+    expect(screen.getByText("Trả lời thứ hai.")).toBeInTheDocument();
+    expect(screen.getByText("Thuốc lá lậu")).toBeInTheDocument();
   });
 });

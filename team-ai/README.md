@@ -35,7 +35,7 @@ ops/
   compose/              Docker Compose stacks: local.yaml
   mlops/                MLflow local env example
   observability/        OpenTelemetry collector debug config
-scripts/                gen_proto, check_env_example, run_eval, hash_api_key, seed_flipt_flags, smoke runners
+scripts/                gen_proto, check_env_example, run_eval, run_history, generate_cases, hash_api_key, seed_flipt_flags, smoke runners
 tests/                  Unit and integration tests
 ```
 

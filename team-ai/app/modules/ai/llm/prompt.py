@@ -39,11 +39,12 @@ class PromptProvider:
         self._name = name
         self._fallback = fallback
 
-    async def system_prompt(self) -> str:
+    async def system_prompt(self, version: int | None = None) -> str:
         """The Langfuse prompt when available, else the fallback. Never raises."""
         tracker = self._tracker
         if tracker is None or tracker.client is None:
             return self._fallback
+        pinned = {} if version is None else {"version": version}
         try:
             # Langfuse client is sync (cached by the tracker's TTL): keep any network
             # fetch off the event loop.
@@ -52,6 +53,7 @@ class PromptProvider:
                 self._name,
                 fallback=self._fallback,
                 max_retries=0,
+                **pinned,
             )
             text = _compile(prompt)
         except Exception as exc:

@@ -5,9 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { trackEcommerce } from "@/lib/analytics";
 import { trackAiInteraction } from "@/lib/analytics/ai";
 import { AssistantChatView } from "./AssistantChatView";
-import { askAssistantAction } from "./actions";
+import { askAssistantAction, recordAssistantFeedbackAction } from "./actions";
 
-vi.mock("./actions", () => ({ askAssistantAction: vi.fn() }));
+vi.mock("./actions", () => ({
+  askAssistantAction: vi.fn(),
+  recordAssistantFeedbackAction: vi.fn(),
+}));
 vi.mock("@/lib/analytics/ai", () => ({ trackAiInteraction: vi.fn() }));
 vi.mock("@/lib/analytics", () => ({ trackEcommerce: vi.fn() }));
 vi.mock("next/link", () => ({
@@ -338,5 +341,279 @@ describe("AssistantChatView ai_interaction", () => {
         provenance: prov,
       },
     ]);
+  });
+});
+
+function setConsent(a: 0 | 1 | null) {
+  document.cookie =
+    a === null
+      ? "agora_consent=; Path=/; Max-Age=0"
+      : `agora_consent=v=1&a=${a}&m=0&p=0&ts=1; Path=/`;
+}
+
+const UP = /^Hữu ích$/;
+const DOWN = /^Không hữu ích$/;
+
+function ups() {
+  return screen.queryAllByRole("button", { name: UP });
+}
+function downs() {
+  return screen.queryAllByRole("button", { name: DOWN });
+}
+function feedbackCalls() {
+  return vi.mocked(recordAssistantFeedbackAction).mock.calls;
+}
+
+async function askAndWait(text: string, shown: string) {
+  await ask(text);
+  await screen.findByText(shown);
+}
+
+function deferred<T>() {
+  let resolve!: (v: T) => void;
+  const promise = new Promise<T>((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+}
+
+describe("AssistantChatView buyer feedback", () => {
+  beforeEach(() => {
+    setConsent(1);
+    vi.mocked(recordAssistantFeedbackAction).mockReset();
+    vi.mocked(recordAssistantFeedbackAction).mockResolvedValue({ ok: true });
+    vi.mocked(askAssistantAction).mockReset();
+    vi.mocked(askAssistantAction).mockResolvedValue(
+      reply([], "Trả lời 1", { requestId: "req-1" }),
+    );
+  });
+  afterEach(() => {
+    setConsent(null);
+  });
+
+  // Scenario: A consenting signed-in buyer sees the buttons
+  it("shows thumbs to a consenting buyer", async () => {
+    render(<AssistantChatView signedIn />);
+    await askAndWait("q", "Trả lời 1");
+    expect(ups()).toHaveLength(1);
+    expect(downs()).toHaveLength(1);
+    expect(ups()[0]).toBeEnabled();
+    expect(downs()[0]).toBeEnabled();
+    expect(ups()[0]).toHaveAttribute("aria-pressed", "false");
+    expect(downs()[0]).toHaveAttribute("aria-pressed", "false");
+  });
+
+  // Scenario: Thumbs up sends the reply id and helpful true
+  it("sends helpful true for thumbs up", async () => {
+    render(<AssistantChatView signedIn />);
+    await askAndWait("q", "Trả lời 1");
+    fireEvent.click(ups()[0]);
+    await waitFor(() => expect(feedbackCalls()).toEqual([["req-1", true]]));
+    await waitFor(() =>
+      expect(ups()[0]).toHaveAttribute("aria-pressed", "true"),
+    );
+  });
+
+  // Scenario: Changing the vote sends the opposite value once
+  it("changes the vote", async () => {
+    render(<AssistantChatView signedIn />);
+    await askAndWait("q", "Trả lời 1");
+    fireEvent.click(ups()[0]);
+    await waitFor(() => expect(feedbackCalls()).toHaveLength(1));
+    await waitFor(() =>
+      expect(ups()[0]).toHaveAttribute("aria-pressed", "true"),
+    );
+    fireEvent.click(downs()[0]);
+    await waitFor(() => expect(feedbackCalls()).toHaveLength(2));
+    expect(feedbackCalls()[1]).toEqual(["req-1", false]);
+    await waitFor(() =>
+      expect(downs()[0]).toHaveAttribute("aria-pressed", "true"),
+    );
+    expect(ups()[0]).toHaveAttribute("aria-pressed", "false");
+  });
+
+  // Scenario: Clicking the selected button again sends nothing
+  it("ignores a repeated click", async () => {
+    render(<AssistantChatView signedIn />);
+    await askAndWait("q", "Trả lời 1");
+    fireEvent.click(ups()[0]);
+    await waitFor(() =>
+      expect(ups()[0]).toHaveAttribute("aria-pressed", "true"),
+    );
+    fireEvent.click(ups()[0]);
+    expect(feedbackCalls()).toHaveLength(1);
+    expect(ups()[0]).toHaveAttribute("aria-pressed", "true");
+  });
+
+  // Scenario: Two replies are voted independently
+  it("votes replies independently", async () => {
+    vi.mocked(askAssistantAction)
+      .mockResolvedValueOnce(reply([], "Trả lời 1", { requestId: "req-1" }))
+      .mockResolvedValueOnce(reply([], "Trả lời 2", { requestId: "req-2" }));
+    render(<AssistantChatView signedIn />);
+    await askAndWait("a", "Trả lời 1");
+    await askAndWait("b", "Trả lời 2");
+    expect(ups()).toHaveLength(2);
+    fireEvent.click(ups()[0]);
+    fireEvent.click(downs()[1]);
+    await waitFor(() => expect(feedbackCalls()).toHaveLength(2));
+    expect(feedbackCalls()).toEqual(
+      expect.arrayContaining([
+        ["req-1", true],
+        ["req-2", false],
+      ]),
+    );
+    await waitFor(() => {
+      expect(ups()[0]).toHaveAttribute("aria-pressed", "true");
+      expect(downs()[0]).toHaveAttribute("aria-pressed", "false");
+      expect(ups()[1]).toHaveAttribute("aria-pressed", "false");
+      expect(downs()[1]).toHaveAttribute("aria-pressed", "true");
+    });
+  });
+
+  // Scenario: Without analytics consent nothing is rendered or sent
+  it("hides thumbs without consent", async () => {
+    for (const c of [0, null] as const) {
+      setConsent(c);
+      const { unmount } = render(<AssistantChatView signedIn />);
+      await askAndWait("q", "Trả lời 1");
+      expect(ups()).toHaveLength(0);
+      expect(downs()).toHaveLength(0);
+      expect(feedbackCalls()).toHaveLength(0);
+      unmount();
+    }
+  });
+
+  // Scenario: Consent withdrawn after render sends nothing
+  it("rechecks consent at click", async () => {
+    render(<AssistantChatView signedIn />);
+    await askAndWait("q", "Trả lời 1");
+    expect(ups()).toHaveLength(1);
+    setConsent(0);
+    fireEvent.click(ups()[0]);
+    expect(feedbackCalls()).toHaveLength(0);
+    await waitFor(() => expect(ups()).toHaveLength(0));
+    expect(downs()).toHaveLength(0);
+  });
+
+  // Scenario: A guest sees no buttons
+  it("hides thumbs from a guest", async () => {
+    render(<AssistantChatView signedIn={false} />);
+    await askAndWait("q", "Trả lời 1");
+    expect(ups()).toHaveLength(0);
+    expect(downs()).toHaveLength(0);
+    expect(feedbackCalls()).toHaveLength(0);
+  });
+
+  // Scenario: A reply without a request id has no buttons
+  it("no thumbs without a request id", async () => {
+    vi.mocked(askAssistantAction)
+      .mockResolvedValueOnce(reply([], "Không có id", { requestId: "" }))
+      .mockResolvedValueOnce({ ok: false, message: "" } as never);
+    render(<AssistantChatView signedIn />);
+    expect(ups()).toHaveLength(0);
+    await askAndWait("a", "Không có id");
+    await ask("b");
+    await screen.findByText(APOLOGY);
+    expect(ups()).toHaveLength(0);
+    expect(downs()).toHaveLength(0);
+  });
+
+  // Scenario: A response with stored false is treated as success
+  it("stored false keeps the vote", async () => {
+    vi.mocked(recordAssistantFeedbackAction).mockResolvedValue({ ok: true });
+    render(<AssistantChatView signedIn />);
+    await askAndWait("q", "Trả lời 1");
+    const before = document.body.textContent;
+    fireEvent.click(ups()[0]);
+    await waitFor(() => expect(feedbackCalls()).toHaveLength(1));
+    await waitFor(() =>
+      expect(ups()[0]).toHaveAttribute("aria-pressed", "true"),
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(document.body.textContent).toBe(before);
+  });
+
+  // Scenario: A failed vote is silent and rolls back
+  it("fails silently and rolls back", async () => {
+    vi.mocked(recordAssistantFeedbackAction).mockResolvedValue({ ok: false });
+    render(<AssistantChatView signedIn />);
+    await askAndWait("q", "Trả lời 1");
+    const before = document.body.textContent;
+    fireEvent.click(ups()[0]);
+    await waitFor(() => expect(feedbackCalls()).toHaveLength(1));
+    await waitFor(() =>
+      expect(ups()[0]).toHaveAttribute("aria-pressed", "false"),
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(document.body.textContent).toBe(before);
+  });
+
+  // Scenario: A failed vote is silent and rolls back (thrown error)
+  it("fails silently and rolls back when the action throws", async () => {
+    vi.mocked(recordAssistantFeedbackAction).mockRejectedValue(
+      new Error("boom"),
+    );
+    render(<AssistantChatView signedIn />);
+    await askAndWait("q", "Trả lời 1");
+    const before = document.body.textContent;
+    fireEvent.click(ups()[0]);
+    await waitFor(() => expect(feedbackCalls()).toHaveLength(1));
+    await waitFor(() =>
+      expect(ups()[0]).toHaveAttribute("aria-pressed", "false"),
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(document.body.textContent).toBe(before);
+  });
+
+  // Scenario: A failed change keeps the earlier vote
+  it("a failed change keeps the earlier vote", async () => {
+    vi.mocked(recordAssistantFeedbackAction)
+      .mockResolvedValueOnce({ ok: true })
+      .mockResolvedValueOnce({ ok: false });
+    render(<AssistantChatView signedIn />);
+    await askAndWait("q", "Trả lời 1");
+    fireEvent.click(ups()[0]);
+    await waitFor(() =>
+      expect(ups()[0]).toHaveAttribute("aria-pressed", "true"),
+    );
+    fireEvent.click(downs()[0]);
+    await waitFor(() => expect(feedbackCalls()).toHaveLength(2));
+    await waitFor(() =>
+      expect(downs()[0]).toHaveAttribute("aria-pressed", "false"),
+    );
+    expect(ups()[0]).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  // Scenario: A second click while a vote is in flight is ignored
+  it("ignores clicks while in flight", async () => {
+    const d = deferred<{ ok: boolean }>();
+    vi.mocked(recordAssistantFeedbackAction).mockReturnValue(d.promise);
+    render(<AssistantChatView signedIn />);
+    await askAndWait("q", "Trả lời 1");
+    fireEvent.click(ups()[0]);
+    fireEvent.click(downs()[0]);
+    expect(feedbackCalls()).toEqual([["req-1", true]]);
+    d.resolve({ ok: true });
+    await waitFor(() =>
+      expect(ups()[0]).toHaveAttribute("aria-pressed", "true"),
+    );
+    expect(feedbackCalls()).toHaveLength(1);
+  });
+
+  // Scenario: Voting never blocks the chat
+  it("vote does not block chat", async () => {
+    const d = deferred<{ ok: boolean }>();
+    vi.mocked(recordAssistantFeedbackAction).mockReturnValue(d.promise);
+    render(<AssistantChatView signedIn />);
+    await askAndWait("q", "Trả lời 1");
+    fireEvent.click(ups()[0]);
+    expect(screen.getByPlaceholderText(/Nhập câu hỏi/)).toBeEnabled();
+    vi.mocked(askAssistantAction).mockClear();
+    await ask("câu hai");
+    await waitFor(() => expect(askAssistantAction).toHaveBeenCalledTimes(1));
+    expect(screen.getByPlaceholderText(/Nhập câu hỏi/)).toBeEnabled();
+    d.resolve({ ok: true });
   });
 });

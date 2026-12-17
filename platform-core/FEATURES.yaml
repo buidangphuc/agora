@@ -11437,3 +11437,1479 @@ features:
     tags: [docs-ai-data-contract, unit]
     status: not-testable
     notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/aidata_consumer_copies_test.sh` 'lint-and-build' (tasks 2.1)"
+
+  - id: eval-contract.unit-the-package-builds-and-is-backward-compatible
+    title: "The package builds and is backward compatible"
+    persona: guest
+    priority: P2
+    summary: "The package builds and is backward compatible"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "The package builds and is backward compatible (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestEvalContractShape in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-a-breaking-edit-is-rejected
+    title: "A breaking edit is rejected"
+    persona: guest
+    priority: P2
+    summary: "A breaking edit is rejected"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A breaking edit is rejected (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestBreakingGateRejectsRenumber in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-blindtask-has-only-the-allowed-fields
+    title: "BlindTask has only the allowed fields"
+    persona: guest
+    priority: P2
+    summary: "BlindTask has only the allowed fields"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "BlindTask has only the allowed fields (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestBlindTaskFields in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-card-has-only-the-display-fields
+    title: "Card has only the display fields"
+    persona: guest
+    priority: P2
+    summary: "Card has only the display fields"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Card has only the display fields (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestCardShape in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-blindtask-and-reviewitem-use-the-same-card
+    title: "BlindTask and ReviewItem use the same Card"
+    persona: guest
+    priority: P2
+    summary: "BlindTask and ReviewItem use the same Card"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "BlindTask and ReviewItem use the same Card (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestCardUsedByBlindTaskAndReviewItem in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-nexttaskresponse-shape
+    title: "NextTaskResponse shape"
+    persona: guest
+    priority: P2
+    summary: "NextTaskResponse shape"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "NextTaskResponse shape (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestNextTaskResponseShape in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-no-forbidden-field-name-reaches-a-labeller-facing-message
+    title: "No forbidden field name reaches a labeller-facing message"
+    persona: guest
+    priority: P2
+    summary: "No forbidden field name reaches a labeller-facing message"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "No forbidden field name reaches a labeller-facing message (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestLabelerFacingMessagesAreBlind in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-verdict-enum-values
+    title: "Verdict enum values"
+    persona: guest
+    priority: P2
+    summary: "Verdict enum values"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Verdict enum values (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestVerdictEnum in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-submitlabelrequest-shape-and-limits
+    title: "SubmitLabelRequest shape and limits"
+    persona: guest
+    priority: P2
+    summary: "SubmitLabelRequest shape and limits"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "SubmitLabelRequest shape and limits (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestSubmitLabelRequestShape in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-verdict-has-no-value-beyond-pass-and-fail
+    title: "Verdict has no value beyond pass and fail"
+    persona: guest
+    priority: P2
+    summary: "Verdict has no value beyond pass and fail"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Verdict has no value beyond pass and fail (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestVerdictEnumHasNoExtraValues in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-createbatchrequest-shape
+    title: "CreateBatchRequest shape"
+    persona: guest
+    priority: P2
+    summary: "CreateBatchRequest shape"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "CreateBatchRequest shape (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestCreateBatchRequestShape in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-batch-limits-are-documented
+    title: "Batch limits are documented"
+    persona: guest
+    priority: P2
+    summary: "Batch limits are documented"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Batch limits are documented (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestCreateBatchLimitsDocumented in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-createbatchresponse-and-getbatchreport-shapes
+    title: "CreateBatchResponse and GetBatchReport shapes"
+    persona: guest
+    priority: P2
+    summary: "CreateBatchResponse and GetBatchReport shapes"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "CreateBatchResponse and GetBatchReport shapes (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestBatchReportShapes in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-listlabelerstats-shape-exposes-a-pseudonym-only
+    title: "ListLabelerStats shape exposes a pseudonym only"
+    persona: guest
+    priority: P2
+    summary: "ListLabelerStats shape exposes a pseudonym only"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "ListLabelerStats shape exposes a pseudonym only (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestLabelerStatsShapeIsPseudonymous in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-getjudgeagreement-shape
+    title: "GetJudgeAgreement shape"
+    persona: guest
+    priority: P2
+    summary: "GetJudgeAgreement shape"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "GetJudgeAgreement shape (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestJudgeAgreementShape in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-a-list-or-report-request-with-a-page-size-over-100-is-documented-as-invalid
+    title: "A list or report request with a page size over 100 is documented as invalid"
+    persona: guest
+    priority: P2
+    summary: "A list or report request with a page size over 100 is documented as invalid"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A list or report request with a page size over 100 is documented as invalid (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestPageSizeBoundDocumented in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-report-rpcs-document-the-admin-scope
+    title: "Report RPCs document the admin scope"
+    persona: guest
+    priority: P2
+    summary: "Report RPCs document the admin scope"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Report RPCs document the admin scope (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestReportRpcsDocumentAdminScope in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-recordevalrunrequest-shape
+    title: "RecordEvalRunRequest shape"
+    persona: guest
+    priority: P2
+    summary: "RecordEvalRunRequest shape"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "RecordEvalRunRequest shape (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestRecordEvalRunShape in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-feedback-message-shapes
+    title: "Feedback message shapes"
+    persona: guest
+    priority: P2
+    summary: "Feedback message shapes"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Feedback message shapes (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestFeedbackShapes in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-limits-documented
+    title: "Limits documented"
+    persona: guest
+    priority: P2
+    summary: "Limits documented"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Limits documented (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestPagingAndSizeLimitsDocumented in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-a-feedback-request-carries-no-user-identity
+    title: "A feedback request carries no user identity"
+    persona: guest
+    priority: P2
+    summary: "A feedback request carries no user identity"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A feedback request carries no user identity (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestFeedbackRequestHasNoUserId in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-review-item-shapes
+    title: "Review item shapes"
+    persona: guest
+    priority: P2
+    summary: "Review item shapes"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Review item shapes (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestReviewItemShapes in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-reviewitem-hides-guard-information
+    title: "ReviewItem hides guard information"
+    persona: guest
+    priority: P2
+    summary: "ReviewItem hides guard information"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "ReviewItem hides guard information (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestReviewItemIsBlind in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-resolve-rules-are-documented
+    title: "Resolve rules are documented"
+    persona: guest
+    priority: P2
+    summary: "Resolve rules are documented"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Resolve rules are documented (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestResolveRulesDocumented in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-scopes-appear-in-the-descriptors
+    title: "Scopes appear in the descriptors"
+    persona: guest
+    priority: P2
+    summary: "Scopes appear in the descriptors"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Scopes appear in the descriptors (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestScopesDocumented in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-a-scope-is-not-granted-to-a-role-where-documented-otherwise
+    title: "A scope is not granted to a role where documented otherwise"
+    persona: guest
+    priority: P2
+    summary: "A scope is not granted to a role where documented otherwise"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A scope is not granted to a role where documented otherwise (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestEvalRunScopeNotRoleGranted in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-createlabeler-shape
+    title: "CreateLabeler shape"
+    persona: guest
+    priority: P2
+    summary: "CreateLabeler shape"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "CreateLabeler shape (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestCreateLabelerShape in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-createlabeler-documentation
+    title: "CreateLabeler documentation"
+    persona: guest
+    priority: P2
+    summary: "CreateLabeler documentation"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "CreateLabeler documentation (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestCreateLabelerDocumented in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-audit-catalogue-gains-labeler-create
+    title: "Audit catalogue gains labeler.create"
+    persona: guest
+    priority: P2
+    summary: "Audit catalogue gains labeler.create"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Audit catalogue gains labeler.create (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestAuditCatalogueHasLabelerCreate in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-createlabelerrequest-has-no-password-field
+    title: "CreateLabelerRequest has no password field"
+    persona: guest
+    priority: P2
+    summary: "CreateLabelerRequest has no password field"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "CreateLabelerRequest has no password field (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestCreateLabelerRequestHasNoPassword in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-authresult-carries-must-change-password
+    title: "AuthResult carries must_change_password"
+    persona: guest
+    priority: P2
+    summary: "AuthResult carries must_change_password"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "AuthResult carries must_change_password (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestAuthResultMustChangePassword in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-createlabeler-documents-admin-only-scope
+    title: "CreateLabeler documents admin-only scope"
+    persona: guest
+    priority: P2
+    summary: "CreateLabeler documents admin-only scope"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "CreateLabeler documents admin-only scope (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestCreateLabelerScopeDocumented in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-getuserconsent-shape
+    title: "GetUserConsent shape"
+    persona: guest
+    priority: P2
+    summary: "GetUserConsent shape"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "GetUserConsent shape (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestConsentLookupShape in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-unspecified-purpose-is-documented-as-invalid
+    title: "Unspecified purpose is documented as invalid"
+    persona: guest
+    priority: P2
+    summary: "Unspecified purpose is documented as invalid"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Unspecified purpose is documented as invalid (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestConsentLookupUnspecifiedDocumented in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-consent-scope-documented
+    title: "Consent scope documented"
+    persona: guest
+    priority: P2
+    summary: "Consent scope documented"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Consent scope documented (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestConsentLookupScopeDocumented in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-identity-and-audit-protos-pass-the-gates
+    title: "Identity and audit protos pass the gates"
+    persona: guest
+    priority: P2
+    summary: "Identity and audit protos pass the gates"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Identity and audit protos pass the gates (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestIdentityAdditionsAreAdditive in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+
+  - id: eval-contract.unit-a-breaking-identity-edit-is-rejected
+    title: "A breaking identity edit is rejected"
+    persona: guest
+    priority: P2
+    summary: "A breaking identity edit is rejected"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A breaking identity edit is rejected (unit-verified)"
+    tags: [eval-contract, unit]
+    status: not-testable
+    notes: "eval-contract: unit-verified: TestIdentityBreakingEditRejected in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+
+  - id: eval-dashboards.a-fresh-stack-loads-every-dashboard
+    title: "A fresh stack loads every dashboard"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "A fresh stack loads every dashboard"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given grafana runs on empty storage"
+      - "When 30 seconds have passed after grafana health answers 200"
+      - "Then the LLM eval folder lists exactly the six dashboards l1-pass-rate, judge-pass-rate, judge-human-alignment, labeler-reliability, inline-guard and ab-arms"
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A fresh stack loads every dashboard"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A fresh stack loads every dashboard"
+
+  - id: eval-dashboards.a-fresh-stack-logs-no-provisioning-error
+    title: "A fresh stack logs no provisioning error"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "A fresh stack logs no provisioning error"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given grafana runs on empty storage"
+      - "When 30 seconds have passed after grafana health answers 200"
+      - "Then the grafana log has no error line that mentions provisioning"
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A fresh stack logs no provisioning error"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A fresh stack logs no provisioning error"
+
+  - id: eval-dashboards.a-dashboard-cannot-be-saved-from-the-ui
+    title: "A dashboard cannot be saved from the UI"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "A dashboard cannot be saved from the UI"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given an admin reads the dashboard \"inline-guard\""
+      - "When the admin saves it with overwrite"
+      - "Then grafana answers 400 with a message that the dashboard is provisioned"
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A dashboard cannot be saved from the UI"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A dashboard cannot be saved from the UI"
+
+  - id: eval-dashboards.provisioning-is-idempotent
+    title: "Provisioning is idempotent"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "Provisioning is idempotent"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given the LLM eval folder lists six dashboards"
+      - "When grafana restarts on the same storage"
+      - "Then the LLM eval folder holds exactly six dashboards with distinct uids and titles"
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::Provisioning is idempotent"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Provisioning is idempotent"
+
+  - id: eval-dashboards.l1-pass-rate-per-feature
+    title: "L1 pass rate per feature"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "L1 pass rate per feature"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given eval_dash.l1_pass_rate holds a run for feature \"price\" with 9 of 10 passed 2 days ago"
+      - "And eval_dash.l1_pass_rate holds a run for feature \"price\" with 10 of 10 passed 1 days ago"
+      - "When the panel \"rate\" of dashboard \"l1-pass-rate\" is queried"
+      - "Then the result has 2 points for series \"price\""
+      - "And the result holds the value 0.9 for series \"price\""
+      - "And the result holds the value 1.0 for series \"price\""
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::L1 pass rate per feature"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::L1 pass rate per feature"
+
+  - id: eval-dashboards.the-l1-tooltip-shows-passed-and-total
+    title: "The L1 tooltip shows passed and total"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "The L1 tooltip shows passed and total"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given eval_dash.l1_pass_rate holds a run for feature \"price\" with 9 of 10 passed 2 days ago"
+      - "When the panel \"rate\" of dashboard \"l1-pass-rate\" is queried"
+      - "Then the result carries the field passed with value 9 and the field total with value 10"
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::The L1 tooltip shows passed and total"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::The L1 tooltip shows passed and total"
+
+  - id: eval-dashboards.judge-pass-rate-per-criterion
+    title: "Judge pass rate per criterion"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "Judge pass rate per criterion"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given eval_dash.judge_pass_rate holds 3 passed of 4 for judge \"groundedness\" and criterion \"grounding\" 2 days ago"
+      - "When the panel \"rate\" of dashboard \"judge-pass-rate\" is queried"
+      - "Then the result holds the value 0.75 for series \"grounding\""
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::Judge pass rate per criterion"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Judge pass rate per criterion"
+
+  - id: eval-dashboards.an-empty-window-shows-no-data
+    title: "An empty window shows no data"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "An empty window shows no data"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given eval_dash.l1_pass_rate holds no run in the window"
+      - "When every panel of dashboard \"l1-pass-rate\" is queried"
+      - "Then every result is empty"
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::An empty window shows no data"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::An empty window shows no data"
+
+  - id: eval-dashboards.precision-and-recall-per-judge
+    title: "Precision and recall per judge"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "Precision and recall per judge"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given eval_dash.judge_human_agreement holds fail_precision 0.8, fail_recall 0.6 and n_traces 50 for judge \"groundedness\""
+      - "When the panel \"precision\" of dashboard \"judge-human-alignment\" is queried"
+      - "And the panel \"recall\" of dashboard \"judge-human-alignment\" is also queried"
+      - "Then the precision result holds the value 0.8 for series \"groundedness\""
+      - "And the recall result holds the value 0.6 for series \"groundedness\""
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::Precision and recall per judge"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Precision and recall per judge"
+
+  - id: eval-dashboards.compared-trace-count-is-shown
+    title: "Compared trace count is shown"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "Compared trace count is shown"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given eval_dash.judge_human_agreement holds fail_precision 0.8, fail_recall 0.6 and n_traces 50 for judge \"groundedness\""
+      - "When the panel \"table\" of dashboard \"judge-human-alignment\" is queried"
+      - "Then the result holds the value 50 in the column \"n_traces\""
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::Compared trace count is shown"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Compared trace count is shown"
+
+  - id: eval-dashboards.a-judge-without-human-labels-is-not-drawn-as-zero
+    title: "A judge without human labels is not drawn as zero"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "A judge without human labels is not drawn as zero"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given eval_dash.judge_human_agreement holds fail_precision 0.8, fail_recall 0.6 and n_traces 50 for judge \"relevance\""
+      - "And eval_dash.judge_human_agreement holds no row for judge \"groundedness\""
+      - "When the panel \"precision\" of dashboard \"judge-human-alignment\" is queried"
+      - "And the panel \"recall\" of dashboard \"judge-human-alignment\" is also queried"
+      - "Then the precision result has series \"relevance\" and no series named \"groundedness\""
+      - "And the recall result has series \"relevance\" and no series named \"groundedness\""
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A judge without human labels is not drawn as zero"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A judge without human labels is not drawn as zero"
+
+  - id: eval-dashboards.reliability-table
+    title: "Reliability table"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "Reliability table"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given eval_dash.labeler_reliability holds pseudonym \"lbl-7f3a\" with gold_accuracy 0.95, self_consistency 0.9, kappa 0.71 and weight 1"
+      - "When the panel \"table\" of dashboard \"labeler-reliability\" is queried"
+      - "Then the result has exactly one row for pseudonym \"lbl-7f3a\" with gold_accuracy 0.95, self_consistency 0.9, kappa 0.71 and weight 1"
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::Reliability table"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Reliability table"
+
+  - id: eval-dashboards.outcome-rates
+    title: "Outcome rates"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "Outcome rates"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given the guard fixture reports for feature \"price\" in mode \"hold\" 100 decisions of which 6 with outcome \"fail\""
+      - "When the panel \"fail\" of dashboard \"inline-guard\" is queried"
+      - "Then the result holds the value 0.06 for series \"price\""
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::Outcome rates"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Outcome rates"
+
+  - id: eval-dashboards.a-flag-feature-appears-in-the-outcome-panels
+    title: "A flag feature appears in the outcome panels"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "A flag feature appears in the outcome panels"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given the guard fixture reports for feature \"general\" in mode \"flag\" 50 decisions of which 5 with outcome \"fail\" and 1 with outcome \"guard_error\""
+      - "When the panel \"fail\" of dashboard \"inline-guard\" is queried"
+      - "Then the result holds the value 0.1 for series \"general\""
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A flag feature appears in the outcome panels"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A flag feature appears in the outcome panels"
+
+  - id: eval-dashboards.a-flag-feature-has-no-safe-answer-series
+    title: "A flag feature has no safe_answer series"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "A flag feature has no safe_answer series"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given the guard fixture reports for feature \"general\" in mode \"flag\" 50 decisions of which 5 with outcome \"fail\" and 1 with outcome \"guard_error\""
+      - "When the panel \"safe_answer\" of dashboard \"inline-guard\" is queried"
+      - "Then the result has no series named \"general\""
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A flag feature has no safe_answer series"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A flag feature has no safe_answer series"
+
+  - id: eval-dashboards.no-guarded-replies-in-the-window
+    title: "No guarded replies in the window"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "No guarded replies in the window"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given the guard fixture reports no decision"
+      - "When the panel \"fail\" of dashboard \"inline-guard\" is queried over the last 6 hours"
+      - "Then the result is empty"
+      - "And the query raised no error"
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::No guarded replies in the window"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::No guarded replies in the window"
+
+  - id: eval-dashboards.two-arms-side-by-side
+    title: "Two arms side by side"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "Two arms side by side"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given eval_dash.ab_arm_metrics holds arms \"control\" and \"candidate\" with 100 replies each today"
+      - "When every business and guardrail panel of dashboard \"ab-arms\" is queried"
+      - "Then every result shows exactly the series \"control\" and \"candidate\""
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::Two arms side by side"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Two arms side by side"
+
+  - id: eval-dashboards.an-arm-missing-from-the-data-is-not-invented
+    title: "An arm missing from the data is not invented"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "An arm missing from the data is not invented"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given eval_dash.ab_arm_metrics holds only arm \"control\" with 100 replies today"
+      - "When every business and guardrail panel of dashboard \"ab-arms\" is queried"
+      - "Then no result has a series named \"candidate\""
+      - "And every result has the series \"control\""
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::An arm missing from the data is not invented"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::An arm missing from the data is not invented"
+
+  - id: eval-dashboards.the-breach-column-is-computed-in-sql
+    title: "The breach column is computed in SQL"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "The breach column is computed in SQL"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given arm \"candidate\" has a p95 latency of 130 ms against 100 ms for \"control\" today"
+      - "When the panel \"P95 latency\" of dashboard \"ab-arms\" is queried"
+      - "Then the result holds breach 1 for arm \"candidate\""
+      - "And the result holds breach 0 for arm \"control\""
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::The breach column is computed in SQL"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::The breach column is computed in SQL"
+
+  - id: eval-dashboards.a-business-gain-stays-visible-beside-a-breach
+    title: "A business gain stays visible beside a breach"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "A business gain stays visible beside a breach"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given arm \"candidate\" has a p95 latency of 130 ms against 100 ms for \"control\" today"
+      - "And arm \"candidate\" has a card_click_rate of 0.30 against 0.20 for \"control\" today"
+      - "When the panel \"Card click rate\" of dashboard \"ab-arms\" is queried"
+      - "Then the result holds the value 0.3 for series \"candidate\""
+      - "And the result holds the value 0.2 for series \"control\""
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A business gain stays visible beside a breach"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A business gain stays visible beside a breach"
+
+  - id: eval-dashboards.a-small-latency-gap-is-not-a-breach
+    title: "A small latency gap is not a breach"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "A small latency gap is not a breach"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given arm \"candidate\" has a p95 latency of 115 ms against 100 ms for \"control\" today"
+      - "When the panel \"P95 latency\" of dashboard \"ab-arms\" is queried"
+      - "Then the result holds breach 0 for arm \"candidate\""
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A small latency gap is not a breach"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A small latency gap is not a breach"
+
+  - id: eval-dashboards.an-arm-with-0-replies
+    title: "An arm with 0 replies"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "An arm with 0 replies"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given eval_dash.ab_arm_metrics holds arm \"candidate\" with 0 replies today and arm \"control\" with 100 replies today"
+      - "When the panel \"Card click rate\" of dashboard \"ab-arms\" is queried"
+      - "Then the result has the series \"control\" and no series named \"candidate\""
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::An arm with 0 replies"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::An arm with 0 replies"
+
+  - id: eval-dashboards.the-datasource-passes-its-health-check
+    title: "The datasource passes its health check"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "The datasource passes its health check"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the eval-db datasource health is requested"
+      - "Then grafana answers 200 with status OK"
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::The datasource passes its health check"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::The datasource passes its health check"
+
+  - id: eval-dashboards.a-write-through-the-datasource-is-rejected
+    title: "A write through the datasource is rejected"
+    persona: admin
+    priority: P2
+    kind: authz
+    summary: "A write through the datasource is rejected"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the SQL \"INSERT INTO eval_dash.l1_pass_rate DEFAULT VALUES\" is run on eval-db"
+      - "Then the query fails with a permission or read-only error"
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A write through the datasource is rejected"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A write through the datasource is rejected"
+
+  - id: eval-dashboards.a-base-table-cannot-be-read
+    title: "A base table cannot be read"
+    persona: admin
+    priority: P2
+    kind: authz
+    summary: "A base table cannot be read"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the SQL \"SELECT * FROM public.labels LIMIT 1\" is run on eval-db"
+      - "Then the query fails with a permission denied error"
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A base table cannot be read"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A base table cannot be read"
+
+  - id: eval-dashboards.the-datasource-cannot-reveal-the-internal-id
+    title: "The datasource cannot reveal the internal id"
+    persona: admin
+    priority: P2
+    kind: authz
+    summary: "The datasource cannot reveal the internal id"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the SQL \"SELECT labeler_id FROM eval_dash.labeler_reliability\" is run on eval-db"
+      - "Then the query fails with a column does not exist error"
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::The datasource cannot reveal the internal id"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::The datasource cannot reveal the internal id"
+
+  - id: eval-dashboards.the-password-reaches-the-datasource
+    title: "The password reaches the datasource"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "The password reaches the datasource"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given grafana is recreated with GRAFANA_EVAL_DB_PASSWORD unset"
+      - "When the eval-db datasource health is requested"
+      - "Then grafana answers 200 with status OK"
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::The password reaches the datasource"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::The password reaches the datasource"
+
+  - id: eval-dashboards.a-wrong-password-fails-only-the-datasource
+    title: "A wrong password fails only the datasource"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "A wrong password fails only the datasource"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given grafana is recreated with GRAFANA_EVAL_DB_PASSWORD \"wrong\""
+      - "Then grafana health answers 200"
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A wrong password fails only the datasource"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A wrong password fails only the datasource"
+
+  - id: eval-dashboards.a-wrong-password-is-reported-by-the-datasource-health-check
+    title: "A wrong password is reported by the datasource health check"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "A wrong password is reported by the datasource health check"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given grafana is recreated with GRAFANA_EVAL_DB_PASSWORD \"wrong\""
+      - "When the eval-db datasource health is requested"
+      - "Then grafana reports an authentication error for the datasource"
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A wrong password is reported by the datasource health check"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A wrong password is reported by the datasource health check"
+
+  - id: eval-dashboards.a-missing-eval-db-affects-only-its-panels
+    title: "A missing eval_db affects only its panels"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "A missing eval_db affects only its panels"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given the database eval_db is renamed away"
+      - "When grafana is recreated with the default environment"
+      - "Then grafana health answers 200"
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A missing eval_db affects only its panels"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A missing eval_db affects only its panels"
+
+  - id: eval-dashboards.prometheus-dashboards-load-without-eval-db
+    title: "Prometheus dashboards load without eval_db"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "Prometheus dashboards load without eval_db"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given the database eval_db is renamed away"
+      - "When grafana is recreated with the default environment"
+      - "And the dashboard \"inline-guard\" is requested as admin"
+      - "Then grafana answers 200"
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::Prometheus dashboards load without eval_db"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Prometheus dashboards load without eval_db"
+
+  - id: eval-dashboards.an-anonymous-request-is-refused
+    title: "An anonymous request is refused"
+    persona: admin
+    priority: P2
+    kind: authz
+    summary: "An anonymous request is refused"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When GET /api/search is called without credentials"
+      - "Then grafana answers 401"
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::An anonymous request is refused"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::An anonymous request is refused"
+
+  - id: eval-dashboards.sign-up-is-disabled
+    title: "Sign-up is disabled"
+    persona: admin
+    priority: P2
+    kind: authz
+    summary: "Sign-up is disabled"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When POST /api/user/signup is called with a new email"
+      - "Then grafana answers 401 or 403"
+      - "And no grafana user exists for that email"
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::Sign-up is disabled"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Sign-up is disabled"
+
+  - id: eval-dashboards.an-unauthenticated-query-is-refused
+    title: "An unauthenticated query is refused"
+    persona: admin
+    priority: P2
+    kind: authz
+    summary: "An unauthenticated query is refused"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When POST /api/ds/query on eval-db for eval_dash.labeler_reliability is called without credentials"
+      - "Then grafana answers 401"
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::An unauthenticated query is refused"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::An unauthenticated query is refused"
+
+  - id: eval-dashboards.guard-p95-over-budget-turns-red
+    title: "Guard p95 over budget turns red"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "Guard p95 over budget turns red"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given the guard fixture reports a guard p95 of 0.9 seconds for hold feature \"price\""
+      - "When an admin opens the dashboard \"inline-guard\" in the browser"
+      - "Then the guard budget panel draws the series \"price\" in red"
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::Guard p95 over budget turns red"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Guard p95 over budget turns red"
+
+  - id: eval-dashboards.a-flag-feature-is-not-compared-with-the-budget
+    title: "A flag feature is not compared with the budget"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "A flag feature is not compared with the budget"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given the guard fixture reports a guard p95 of 0.3 seconds for hold feature \"price\""
+      - "And the guard fixture reports a guard p95 of 0.3 seconds for flag feature \"general\""
+      - "When an admin opens the dashboard \"inline-guard\" in the browser"
+      - "Then the guard budget panel lists the series \"price\" and no series named \"general\""
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A flag feature is not compared with the budget"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A flag feature is not compared with the budget"
+
+  - id: eval-dashboards.a-labeller-below-threshold-is-highlighted
+    title: "A labeller below threshold is highlighted"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "A labeller below threshold is highlighted"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given eval_dash.labeler_reliability holds pseudonym \"lbl-0000\" with gold_accuracy 0.4, self_consistency 0.5, kappa 0.1 and weight 0"
+      - "When an admin opens the dashboard \"labeler-reliability\" in the browser"
+      - "Then the table row for \"lbl-0000\" is coloured red"
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A labeller below threshold is highlighted"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A labeller below threshold is highlighted"
+
+  - id: eval-dashboards.a-guardrail-breach-is-visible-next-to-a-business-gain
+    title: "A guardrail breach is visible next to a business gain"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "A guardrail breach is visible next to a business gain"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given arm \"candidate\" has a p95 latency of 130 ms against 100 ms for \"control\" today"
+      - "And arm \"candidate\" has a card_click_rate of 0.30 against 0.20 for \"control\" today"
+      - "When an admin opens the dashboard \"ab-arms\" in the browser"
+      - "Then the \"P95 latency\" panel shows a red breach point beside the series \"candidate\""
+      - "And the \"Card click rate\" panel does not draw the series \"candidate\" in red"
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A guardrail breach is visible next to a business gain"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A guardrail breach is visible next to a business gain"
+
+  - id: eval-dashboards.a-judge-with-too-few-traces-is-marked
+    title: "A judge with too few traces is marked"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "A judge with too few traces is marked"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given eval_dash.judge_human_agreement holds fail_precision 0.8, fail_recall 0.6 and n_traces 5 for judge \"groundedness\""
+      - "When an admin opens the dashboard \"judge-human-alignment\" in the browser"
+      - "Then the table row for \"groundedness\" is marked \"low sample\""
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::A judge with too few traces is marked"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A judge with too few traces is marked"
+
+  - id: eval-dashboards.arm-colours-are-shared
+    title: "Arm colours are shared"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "Arm colours are shared"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given eval_dash.ab_arm_metrics holds arms \"control\" and \"candidate\" with 100 replies each today"
+      - "When an admin opens the dashboard \"ab-arms\" in the browser"
+      - "Then each arm has the same colour in all five panels"
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::Arm colours are shared"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Arm colours are shared"
+
+  - id: eval-dashboards.panel-query-time-is-recorded-on-the-large-fixture
+    title: "Panel query time is recorded on the large fixture"
+    persona: admin
+    priority: P2
+    kind: user_behaviour
+    summary: "Panel query time is recorded on the large fixture"
+    entry_route: /
+    services: [grafana, prometheus, postgres, team-eval, team-ai]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given eval_dash.l1_pass_rate holds 100000 generated rows"
+      - "When each dashboard panel query is timed"
+      - "Then the panel query times are printed"
+    tags: [eval_dashboards]
+    status: automated
+    covered_by: "ops/eval_dashboards.feature::Panel query time is recorded on the large fixture"
+    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Panel query time is recorded on the large fixture"
+
+  - id: eval-dashboards.unit-a-dashboard-referring-to-an-unknown-datasource-fails-the-gate
+    title: "A dashboard referring to an unknown datasource fails the gate"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [grafana]
+    acceptance:
+      - "A dashboard referring to an unknown datasource fails the gate"
+    tags: [observability, eval-dashboards, unit]
+    status: not-testable
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_check_dashboards.py::test_unknown_datasource_fails_gate__scenario_unknown_datasource`"
+
+  - id: eval-dashboards.unit-a-malformed-dashboard-file-fails-the-gate
+    title: "A malformed dashboard file fails the gate"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [grafana]
+    acceptance:
+      - "A malformed dashboard file fails the gate"
+    tags: [observability, eval-dashboards, unit]
+    status: not-testable
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_check_dashboards.py::test_invalid_json_fails_gate_naming_file__scenario_malformed_file`"
+
+  - id: eval-dashboards.unit-a-panel-query-reads-views-only
+    title: "A panel query reads views only"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [grafana]
+    acceptance:
+      - "A panel query reads views only"
+    tags: [observability, eval-dashboards, unit]
+    status: not-testable
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_check_dashboards.py::test_relation_outside_eval_dash_fails_gate__scenario_views_only`"
+
+  - id: eval-dashboards.unit-default-ranges-are-set
+    title: "Default ranges are set"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [grafana]
+    acceptance:
+      - "Default ranges are set"
+    tags: [observability, eval-dashboards, unit]
+    status: not-testable
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_inline_guard_file.py::test_default_range_is_six_hours__scenario_default_ranges_are_set`"
+
+  - id: eval-dashboards.unit-refresh-is-at-least-one-minute
+    title: "Refresh is at least one minute"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [grafana]
+    acceptance:
+      - "Refresh is at least one minute"
+    tags: [observability, eval-dashboards, unit]
+    status: not-testable
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_check_dashboards.py::test_refresh_below_one_minute_fails_gate__scenario_refresh`"
+
+  - id: eval-dashboards.unit-a-wrong-default-range-fails-the-gate
+    title: "A wrong default range fails the gate"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [grafana]
+    acceptance:
+      - "A wrong default range fails the gate"
+    tags: [observability, eval-dashboards, unit]
+    status: not-testable
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_check_dashboards.py::test_inline_guard_wrong_range_fails_gate__scenario_default_ranges`"
+
+  - id: eval-dashboards.unit-identity-columns-are-absent-from-every-query
+    title: "Identity columns are absent from every query"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [grafana]
+    acceptance:
+      - "Identity columns are absent from every query"
+    tags: [observability, eval-dashboards, unit]
+    status: not-testable
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_check_dashboards.py::test_identity_column_in_query_fails_gate__scenario_identity_columns`"
+
+  - id: eval-dashboards.unit-guardrails-per-arm-come-from-the-same-view
+    title: "Guardrails per arm come from the same view"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [grafana]
+    acceptance:
+      - "Guardrails per arm come from the same view"
+    tags: [observability, eval-dashboards, unit]
+    status: not-testable
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_ab_arms_file.py::test_every_panel_reads_its_column_from_the_view__scenario_guardrails_per_arm_come_from_the_same_view`"
+
+  - id: eval-dashboards.unit-datasource-limits-are-set
+    title: "Datasource limits are set"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [grafana]
+    acceptance:
+      - "Datasource limits are set"
+    tags: [observability, eval-dashboards, unit]
+    status: not-testable
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_datasources_file.py::test_evaldb_limits_are_set__scenario_datasource_limits`"
+
+  - id: eval-dashboards.unit-the-password-is-not-in-the-repository
+    title: "The password is not in the repository"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [grafana]
+    acceptance:
+      - "The password is not in the repository"
+    tags: [observability, eval-dashboards, unit]
+    status: not-testable
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_datasources_file.py::test_evaldb_password_comes_from_env_not_repository__scenario_password_not_in_repo`"
+
+  - id: eval-dashboards.unit-the-l1-tooltip-lists-passed-and-total
+    title: "The L1 tooltip lists passed and total"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [grafana]
+    acceptance:
+      - "The L1 tooltip lists passed and total"
+    tags: [observability, eval-dashboards, unit]
+    status: not-testable
+    notes: "eval-dashboards: unit-verified, not producible end to end (the tooltip field list is a property of the provisioned dashboard file; the queried fields are covered by The L1 tooltip shows passed and total). VERIFIED BY `platform-core/infra/observability/tests/test_check_dashboards.py::test_l1_tooltip_without_passed_and_total_fails_gate__scenario_l1_tooltip_lists_fields`"

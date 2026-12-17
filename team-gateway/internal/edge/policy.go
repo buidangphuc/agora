@@ -9,6 +9,7 @@ import (
 	"github.com/buidangphuc/team-gateway/generated/platform/analytics/v1/analyticsv1connect"
 	"github.com/buidangphuc/team-gateway/generated/platform/audit/v1/auditv1connect"
 	"github.com/buidangphuc/team-gateway/generated/platform/engagement/v1/engagementv1connect"
+	"github.com/buidangphuc/team-gateway/generated/platform/eval/v1/evalv1connect"
 	"github.com/buidangphuc/team-gateway/generated/platform/identity/v1/identityv1connect"
 	"github.com/buidangphuc/team-gateway/generated/platform/listing/v1/listingv1connect"
 	"github.com/buidangphuc/team-gateway/generated/platform/order/v1/orderv1connect"
@@ -37,6 +38,7 @@ var adminProcedures = map[string]string{
 	orderv1connect.OrderServiceForceFailSagaProcedure:                             adminScope,
 	identityv1connect.AccountAdminServiceListUsersProcedure:                       adminScope,
 	identityv1connect.AccountAdminServiceSetUserStatusProcedure:                   adminScope,
+	identityv1connect.AccountAdminServiceCreateLabelerProcedure:                   adminScope,
 	analyticsv1connect.AnalyticsQueryServiceGetTrackingQualityReportProcedure:     adminScope,
 	analyticsv1connect.AnalyticsQueryServiceGetRecommendationPerformanceProcedure: adminScope,
 	analyticsv1connect.AnalyticsQueryServiceGetSearchPerformanceProcedure:         adminScope,
@@ -49,6 +51,15 @@ var adminProcedures = map[string]string{
 	promotionv1connect.FlashSaleServiceListCampaignsProcedure:                     promotionAdminScope,
 	promotionv1connect.FlashSaleServiceCancelCampaignProcedure:                    promotionAdminScope,
 	promotionv1connect.FlashSaleServiceUpdateCampaignProcedure:                    promotionAdminScope,
+	evalv1connect.LabelingServiceNextTaskProcedure:                                evalLabelScope,
+	evalv1connect.LabelingServiceSubmitLabelProcedure:                             evalLabelScope,
+	evalv1connect.EvalAdminServiceCreateBatchProcedure:                            evalAdminScope,
+	evalv1connect.EvalAdminServiceGetBatchReportProcedure:                         evalAdminScope,
+	evalv1connect.EvalAdminServiceListLabelerStatsProcedure:                       evalAdminScope,
+	evalv1connect.EvalAdminServiceGetJudgeAgreementProcedure:                      evalAdminScope,
+	evalv1connect.EvalAdminServiceListReviewItemsProcedure:                        evalAdminScope,
+	evalv1connect.EvalAdminServiceResolveReviewItemProcedure:                      evalAdminScope,
+	evalv1connect.FeedbackServiceRecordAssistantFeedbackProcedure:                 aiUseScope,
 }
 
 // requireProcedureScope enforces adminProcedures for a resolved principal:

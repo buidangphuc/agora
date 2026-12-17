@@ -1,0 +1,40 @@
+initiative: llm-eval-platform
+slices:
+  - id: eval-contract
+    owner: platform-core
+    depends_on: []
+    provides: [LabelingService.NextTask, LabelingService.SubmitLabel, EvalAdminService.CreateBatch, EvalAdminService.GetBatchReport, EvalAdminService.ListLabelerStats, EvalAdminService.GetJudgeAgreement, EvalAdminService.ListReviewItems, EvalAdminService.ResolveReviewItem, EvalAdminService.RecordEvalRun, FeedbackService.RecordAssistantFeedback, AccountAdminService.CreateLabeler]
+  - id: eval-labeler-role
+    owner: team-identity
+    depends_on: [eval-contract]
+    uses: [AccountAdminService.CreateLabeler]
+  - id: eval-labeling-service
+    owner: team-eval
+    depends_on: [eval-contract]
+    uses: [LabelingService.NextTask, LabelingService.SubmitLabel, EvalAdminService.CreateBatch, EvalAdminService.GetBatchReport, EvalAdminService.ListLabelerStats, EvalAdminService.GetJudgeAgreement, EvalAdminService.ListReviewItems, EvalAdminService.ResolveReviewItem, EvalAdminService.RecordEvalRun, FeedbackService.RecordAssistantFeedback, identity.events/UserErased]
+  - id: eval-gateway-routes
+    owner: team-gateway
+    depends_on: [eval-contract, eval-labeling-service, eval-labeler-role]
+    uses: [LabelingService.NextTask, LabelingService.SubmitLabel, EvalAdminService.CreateBatch, EvalAdminService.ListReviewItems, FeedbackService.RecordAssistantFeedback, AccountAdminService.CreateLabeler]
+  - id: eval-binary-judges
+    owner: platform-langfuse
+    depends_on: []
+  - id: eval-inline-guard
+    owner: team-ai
+    depends_on: [eval-binary-judges]
+    uses: [AIService.ShoppingAssistant]
+  - id: eval-l1-synthetic
+    owner: team-ai
+    depends_on: [eval-inline-guard, eval-labeling-service]
+    uses: [EvalAdminService.RecordEvalRun, AIService.ShoppingAssistant]
+  - id: eval-admin-labeling-ui
+    owner: team-frontend-admin
+    depends_on: [eval-gateway-routes, eval-labeler-role]
+    uses: [LabelingService.NextTask, LabelingService.SubmitLabel, EvalAdminService.CreateBatch, EvalAdminService.ListReviewItems, EvalAdminService.ResolveReviewItem, AccountAdminService.CreateLabeler]
+  - id: eval-buyer-feedback
+    owner: team-frontend
+    depends_on: [eval-gateway-routes]
+    uses: [FeedbackService.RecordAssistantFeedback, AIService.ShoppingAssistant]
+  - id: eval-dashboards
+    owner: platform-core
+    depends_on: [eval-labeling-service, eval-inline-guard]

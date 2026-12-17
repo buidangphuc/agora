@@ -13,15 +13,16 @@ gRPC on `GRPC_PORT` (default `50053`). Authorization is enforced in handlers onl
 `interceptor.RequirePrincipal`, which reads the gateway-forwarded `x-principal-id` /
 `x-principal-type` / `x-principal-scopes` metadata and rejects missing or anonymous principals
 with `UNAUTHENTICATED`. Scope gating for the public RPCs is the gateway's job; this service does
-not check scopes except in `GetPublicProfiles` (`identity.read`) and `AccountAdminService` (`admin`).
+not check scopes except in `GetPublicProfiles` (`identity.read`), `AccountAdminService` (`admin`) and
+`ConsentLookupService` (`consent.read`).
 
 | Service / RPC | Rule in this service |
 |---|---|
-| `AuthService.Register` | No principal check. Role `seller` or `buyer`; anything else (including `admin`) becomes `buyer`. Username non-empty, password >= 4 chars. Creates a session and returns a token with `sid`. |
-| `AuthService.Login` | No principal check. Creates a session, returns token. Wrong credentials: `UNAUTHENTICATED`. |
+| `AuthService.Register` | No principal check. Role `seller` or `buyer`; anything else (including `admin` and `labeler`) becomes `buyer`. Username non-empty, password >= 4 chars. Creates a session and returns a token with `sid`. |
+| `AuthService.Login` | No principal check. Creates a session, returns token. Wrong credentials: `UNAUTHENTICATED`. For an account with `users.must_change_password` the result has `must_change_password=true` and the token carries no scopes; `RefreshSession` keeps both until the password is changed (`internal/identity/auth.go:267`, `internal/identity/refresh.go:112`). |
 | `AuthService.Register` | Public. Optional `referral_code`: trimmed, kept (case preserved) only when it matches `^[A-Za-z0-9_-]{1,32}$`, otherwise dropped, never rejected; the response is identical for valid, unknown and malformed codes. The user row and a `UserRegistered` outbox row commit in one transaction; a duplicate username writes no event (`internal/identity/auth.go`). |
 | `AuthService.GetMyAccount` | `RequireUser` (`UNAUTHENTICATED` anonymous, `PERMISSION_DENIED` service principal). No request fields; returns `{user_id, created_at}` of the verified principal only; `NOT_FOUND` when the row is missing. |
-| `AuthService.ChangePassword` | `RequirePrincipal` and a `PRINCIPAL_TYPE_USER` principal (`PERMISSION_DENIED` for service principals). Always targets the principal's id; `user_id` in the request body is ignored. Verifies the old password. |
+| `AuthService.ChangePassword` | `RequirePrincipal` and a `PRINCIPAL_TYPE_USER` principal (`PERMISSION_DENIED` for service principals). Always targets the principal's id; `user_id` in the request body is ignored, except that a caller with a forced change naming another user is `PERMISSION_DENIED` (`internal/rpc/auth.go:99`). Verifies the old password; during a forced change the new password must differ from the old one (`INVALID_ARGUMENT`, `internal/identity/auth.go:307`). |
 | `AuthService.RequestPasswordReset` | No principal check. Returns `expires_at` (15 min TTL, SHA-256 hash stored); the raw reset token is returned in the response only when `PASSWORD_RESET_EXPOSE_TOKEN=true` (dev/e2e; startup refuses it when `ENV=prod`). |
 | `AuthService.ResetPassword` | No principal check. Token must exist, be unused and unexpired. |
 | `AuthService.RefreshSession` | No principal check; the refresh token is the credential. Rotates the refresh token (10 s grace replay, reuse revokes the session). `PERMISSION_DENIED` for a `SUSPENDED` or `BANNED` account. |
@@ -43,6 +44,9 @@ not check scopes except in `GetPublicProfiles` (`identity.read`) and `AccountAdm
 | `PublicProfileService.GetPublicProfiles` | Service principal (`PRINCIPAL_TYPE_SERVICE`) with scope `identity.read` only; otherwise `PERMISSION_DENIED`. Max 100 ids (`InvalidArgument` above). Returns `{user_id, display_name}` where display name is the username. |
 | `AccountAdminService.ListUsers` | Scope `admin` (`PERMISSION_DENIED` otherwise); username prefix or exact id, optional status filter. |
 | `AccountAdminService.SetUserStatus` | Scope `admin`. Writes a `user.set_status` audit entry to team-audit first (fails `UNAVAILABLE` with no change if it is down). Refuses the caller's own id or another admin (`FAILED_PRECONDITION`). Moving to `RESTRICTED`, `SUSPENDED` or `BANNED` revokes all of the user's sessions. |
+| `AccountAdminService.CreateLabeler` | Scope `admin` (`PERMISSION_DENIED` otherwise). Username must match `^[a-z0-9._-]{3,64}$` (`INVALID_ARGUMENT`); a taken username is `ALREADY_EXISTS`. Generates a one-time password (16 random bytes, base64url, 22 chars) returned once in the response and stored only as a bcrypt hash; creates the user with role `labeler` only and `must_change_password=true`, no consent rows and no `UserRegistered` event. Writes a `labeler.create` audit entry (metadata `role=labeler`) first and fails `UNAVAILABLE` with no user created if team-audit is down (`internal/identity/create_labeler.go:20`, `internal/rpc/accountadmin.go:144`). |
+| `ConsentLookupService.GetUserConsent` | Service principal with scope `consent.read` (`PERMISSION_DENIED` for user principals or a service without it). Unspecified purpose or empty `user_id` is `INVALID_ARGUMENT`. Returns `granted` of the newest `consents` row for that user and purpose (ties by highest row id); no row, an unknown or a deleted user is `false` (`internal/rpc/consent_lookup.go:35`, `internal/store/consents.go:123`). |
+| Forced password change | Every unary RPC on the registered identity services except `AuthService.ChangePassword` is `PERMISSION_DENIED` ("password change required") for a user principal with no scopes whose account has `must_change_password` set (`internal/rpc/register.go:48`, `internal/rpc/auth.go:177`). |
 | `grpc.health.v1.Health` | Open. |
 | `ServerReflection` | Registered when `GRPC_REFLECTION_ENABLED=true`. |
 
@@ -55,11 +59,14 @@ Role to scopes (`internal/authz/scopes.go`):
 |---|---|
 | `buyer` | `listing.read`, `search:read`, `search:write`, `engagement:read`, `engagement:write`, `recommendations:read`, `ai:use` |
 | `seller` | buyer scopes plus `listing.write` |
-| `admin` | seller scopes plus `admin`, `order.admin` |
+| `admin` | seller scopes plus `admin`, `order.admin`, `promotion.admin`, `eval.label`, `eval.admin` |
+| `labeler` | `eval.label` only |
 
 Token claims (`internal/token/jwt.go`): RS256, header `kid`; `sub`, `name`, `typ` (`user`), `scopes`,
 `sid` (session id, omitted if no session), `status` (`restricted` only, omitted otherwise; the seller app reads it), `iat`, `exp` (`JWT_TTL_SECONDS`). `identity.read` is not in
-any role, so no user token can carry it, and nothing in this service mints service tokens.
+any role, so no user token can carry it, and nothing in this service mints service tokens. The service-only
+scopes per service principal are pinned in `internal/authz/service_principals.go:5`: `service-team-notification` `identity.read`,
+`service-team-eval` `consent.read`, `service-team-ai` `features.read`, `eval.run`.
 
 Upstream: team-audit `AuditService.WriteAuditEvent` (`UPSTREAM_AUDIT_ADDR`), used by `SetUserStatus`, `CreateHandoffCode`, `RedeemHandoffCode`, the first `BecomeSeller` grant and admin account-deletion requests. team-order `GetUserObligations` (`UPSTREAM_ORDER_ADDR`) and team-payment `GetPayoutObligations` (`UPSTREAM_PAYMENT_ADDR`) gate `RequestAccountDeletion` (`internal/upstream/obligations.go`). Vendored contracts only: `platform.common.v1.Principal`,
 `platform.events.v1.EventEnvelope`, `platform.identity.v1.*`.
@@ -101,6 +108,7 @@ Database `identity_db`. Migrations in `internal/store/migrations/` (golang-migra
 | `0021_seller_terms` | adds `users.seller_terms_version`, `seller_terms_accepted_at` |
 | `0022_consents` | `consents` (user id, purpose, granted, version, source, `recorded_at`), append-only |
 | `0023_account_deletion` | adds `users.deletion_requested_at`, `erase_after`; status `deleted` allowed |
+| `0024_must_change_password` | adds `users.must_change_password` (default `false`; set only by `CreateLabeler`) |
 
 Retention: `sessions` and `login_history` rows are purged by a background sweeper once older than
 `SESSION_RETENTION` (default 30d) and `LOGIN_HISTORY_RETENTION` (default 180d), in batches every
@@ -226,7 +234,7 @@ Postgres-backed tests start a throwaway container through the SDK `testkit` and 
 
 ## Spec and verification
 
-`FEATURES.yaml` (301 features: 134 `automated`, 167 `not-testable`; login, register, password reset, addresses, logout, the RS256/JWKS
+`FEATURES.yaml` (456 features: 220 `automated`, 45 `planned`, 191 `not-testable`; login, register, password reset, addresses, logout, the RS256/JWKS
 set including key rotation, session revocation/device+IP, SSO hand-off and seller onboarding) maps each feature to its platform-e2e
 scenario in `covered_by`. Verify with `make -C platform-e2e features-check`, and for an OpenSpec
 change `make -C platform-e2e spec-check CHANGE=<id>`. Changes go through OpenSpec

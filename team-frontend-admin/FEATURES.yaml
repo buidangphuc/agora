@@ -4316,3 +4316,719 @@ features:
     status: automated
     covered_by: "admin/insights_panels.feature::Flag with no exposures shows the empty state"
     notes: "admin-insights-panels: e2e admin/insights_panels.feature::Flag with no exposures shows the empty state passed on env docs-ai-data (2026-11-16)"
+
+  - id: frontend.eval-labeling-ui-a-labeler-works-through-the-queue-in-the-browser
+    title: 'Labeling UI: A labeler works through the queue in the browser'
+    persona: labeler
+    priority: P2
+    summary: Change eval-admin-labeling-ui, capability admin-eval-labeling-ui.
+    entry_route: /label
+    services: [team-frontend-admin, team-gateway, team-identity, team-eval-svc]
+    preconditions:
+      login: labeler
+    acceptance:
+      - "When a labeler signs in, opens /label, marks the task pass and submits"
+      - "Then the next task is shown and no screen or request in the session exposes judge verdict, source, arm or model"
+    tags: [admin, eval]
+    status: automated
+    covered_by: "frontend/admin_eval_labeling_ui.feature::Labeling UI: A labeler works through the queue in the browser"
+
+  - id: frontend.eval-labeling-ui-a-labeler-lands-on-the-labelling-screen-and-cannot-open-admin-pages
+    title: 'Labeling UI: Login sends a labeler to the labelling screen'
+    persona: labeler
+    priority: P2
+    summary: Change eval-admin-labeling-ui, capability admin-eval-labeling-ui.
+    entry_route: /label
+    services: [team-frontend-admin, team-gateway, team-identity]
+    preconditions:
+      login: labeler
+    acceptance:
+      - "When a labeler signs in with a permanent password and no next parameter, then opens /admin/listings, /admin/users, /admin/eval/batches and requests /api/admin/metrics"
+      - "Then the browser lands on /label, every admin page renders the forbidden view and the api answers 403"
+    tags: [admin, eval]
+    status: automated
+    covered_by: "frontend/admin_eval_labeling_ui.feature::Labeling UI: Login sends a labeler to the labelling screen"
+
+  - id: frontend.eval-admin-ui-an-admin-creates-a-labeler-who-can-sign-in
+    title: 'Eval admin UI: An admin creates a labeler who can sign in'
+    persona: admin
+    priority: P2
+    summary: Change eval-admin-labeling-ui, capability admin-eval-labeling-ui.
+    entry_route: /admin/eval/labelers
+    services: [team-frontend-admin, team-gateway, team-identity, team-audit]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an admin creates a labeler in the browser, and that labeler signs in with the shown one-time password and sets a new password"
+      - "Then the labeler lands on /label"
+    tags: [admin, eval]
+    status: automated
+    covered_by: "frontend/admin_eval_labeling_ui.feature::Eval admin UI: An admin creates a labeler who can sign in"
+
+  - id: frontend.eval-admin-ui-the-one-time-password-leaves-no-trace-in-the-browser
+    title: 'Eval admin UI: The one-time password is absent from browser state in the browser'
+    persona: admin
+    priority: P2
+    summary: Change eval-admin-labeling-ui, capability admin-eval-labeling-ui.
+    entry_route: /admin/eval/labelers
+    services: [team-frontend-admin, team-gateway, team-identity, team-audit]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When in a real browser an admin creates a labeler, reads the one-time password, then reloads the page"
+      - "Then the password string appears in none of the URL, cookies, localStorage, sessionStorage or the reloaded page text"
+    tags: [admin, eval]
+    status: automated
+    covered_by: "frontend/admin_eval_labeling_ui.feature::Eval admin UI: The one-time password is absent from browser state in the browser"
+
+  - id: frontend.moderation-ui-an-assistant-reply-is-moderated-like-a-listing
+    title: 'Moderation UI: A moderator resolves an assistant reply in the browser'
+    persona: admin
+    priority: P2
+    summary: Change eval-admin-labeling-ui, capability admin-moderation-ui.
+    entry_route: /admin/listings
+    services: [team-frontend-admin, team-gateway, team-eval-svc, team-domain]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an admin opens /admin/listings with a pending assistant reply, approves it, and rejects a second one with a reason"
+      - "Then both items disappear from the queue and the page text never contained eval wording"
+    tags: [admin, eval]
+    status: automated
+    covered_by: "frontend/admin_eval_labeling_ui.feature::Moderation UI: A moderator resolves an assistant reply in the browser"
+
+  - id: frontend.eval-labeling-ui-unit-moderation-ui-a-reply-appears-as-an-item-next-to-listings
+    title: "Moderation UI: A reply appears as an item next to listings"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/listings"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Moderation UI: A reply appears as an item next to listings"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/admin/ModerationQueueView.test.tsx` `renders assistant replies as an ordinary item type`"
+
+  - id: frontend.eval-labeling-ui-unit-moderation-ui-forbidden-words-match-whole-words-only
+    title: "Moderation UI: Forbidden words match whole words only"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/listings"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Moderation UI: Forbidden words match whole words only"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/admin/ModerationQueueView.test.tsx` `matches forbidden words as whole words in visible text`"
+
+  - id: frontend.eval-labeling-ui-unit-moderation-ui-approve-resolves-the-reply-as-a-pass
+    title: "Moderation UI: Approve resolves the reply as a pass"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/listings"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Moderation UI: Approve resolves the reply as a pass"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/admin/reviewItemActions.test.ts` `approves a reply as a pass`"
+
+  - id: frontend.eval-labeling-ui-unit-moderation-ui-reject-with-a-reason-resolves-the-reply-as-a-fail
+    title: "Moderation UI: Reject with a reason resolves the reply as a fail"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/listings"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Moderation UI: Reject with a reason resolves the reply as a fail"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/admin/reviewItemActions.test.ts` `rejects a reply with a reason`"
+
+  - id: frontend.eval-labeling-ui-unit-moderation-ui-reject-without-a-reason-is-refused
+    title: "Moderation UI: Reject without a reason is refused"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/listings"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Moderation UI: Reject without a reason is refused"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/admin/reviewItemActions.test.ts` `refuses a reject without a reason`"
+
+  - id: frontend.eval-labeling-ui-unit-moderation-ui-the-reason-is-capped-at-2000-code-points
+    title: "Moderation UI: The reason is capped at 2000 code points"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/listings"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Moderation UI: The reason is capped at 2000 code points"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/admin/reviewItemActions.test.ts` `caps the reason at 2000 code points`"
+
+  - id: frontend.eval-labeling-ui-unit-moderation-ui-a-failing-review-list-does-not-break-the-listing-queue
+    title: "Moderation UI: A failing review list does not break the listing queue"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/listings"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Moderation UI: A failing review list does not break the listing queue"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/app/admin/listings/page.test.tsx` `keeps listings when review items fail`"
+
+  - id: frontend.eval-labeling-ui-unit-moderation-ui-a-reply-already-resolved-elsewhere-is-dropped
+    title: "Moderation UI: A reply already resolved elsewhere is dropped"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/listings"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Moderation UI: A reply already resolved elsewhere is dropped"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/admin/reviewItemActions.test.ts` `drops an already resolved reply`"
+
+  - id: frontend.eval-labeling-ui-unit-moderation-ui-an-empty-review-list-changes-nothing
+    title: "Moderation UI: An empty review list changes nothing"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/listings"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Moderation UI: An empty review list changes nothing"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/admin/ModerationQueueView.test.tsx` `renders unchanged without review items`"
+
+  - id: frontend.eval-labeling-ui-unit-moderation-ui-review-items-are-requested-20-at-a-time
+    title: "Moderation UI: Review items are requested 20 at a time"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/listings"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Moderation UI: Review items are requested 20 at a time"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/app/admin/listings/page.test.tsx` `requests review items with page size 20`"
+
+  - id: frontend.eval-labeling-ui-unit-moderation-ui-only-the-current-page-s-review-items-are-merged
+    title: "Moderation UI: Only the current page's review items are merged"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/listings"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Moderation UI: Only the current page's review items are merged"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/app/admin/listings/page.test.tsx` `merges only the current page of review items`"
+
+  - id: frontend.eval-labeling-ui-unit-moderation-ui-review-pages-outlast-the-listing-pages
+    title: "Moderation UI: Review pages outlast the listing pages"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/listings"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Moderation UI: Review pages outlast the listing pages"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/app/admin/listings/page.test.tsx` `offers next when only reviews continue`"
+
+  - id: frontend.eval-labeling-ui-unit-moderation-ui-a-labeler-or-non-admin-never-sees-review-items
+    title: "Moderation UI: A labeler or non-admin never sees review items"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/listings"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Moderation UI: A labeler or non-admin never sees review items"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/app/admin/listings/page.test.tsx` `does not call review items for a non-admin`"
+
+  - id: frontend.eval-labeling-ui-unit-labeling-ui-a-task-shows-the-blind-content-only
+    title: "Labeling UI: A task shows the blind content only"
+    persona: labeler
+    priority: P2
+    entry_route: "/label"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Labeling UI: A task shows the blind content only"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/eval/LabelTaskView.test.tsx` `renders only the blind fields`"
+
+  - id: frontend.eval-labeling-ui-unit-labeling-ui-forbidden-words-are-absent-from-the-labelling-screen
+    title: "Labeling UI: Forbidden words are absent from the labelling screen"
+    persona: labeler
+    priority: P2
+    entry_route: "/label"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Labeling UI: Forbidden words are absent from the labelling screen"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/eval/LabelTaskView.test.tsx` `has no forbidden words in visible text`"
+
+  - id: frontend.eval-labeling-ui-unit-labeling-ui-task-text-is-never-interpreted-as-html
+    title: "Labeling UI: Task text is never interpreted as HTML"
+    persona: labeler
+    priority: P2
+    entry_route: "/label"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Labeling UI: Task text is never interpreted as HTML"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/eval/LabelTaskView.test.tsx` `renders task text as plain text`"
+
+  - id: frontend.eval-labeling-ui-unit-labeling-ui-an-empty-queue-shows-the-done-state
+    title: "Labeling UI: An empty queue shows the done state"
+    persona: labeler
+    priority: P2
+    entry_route: "/label"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Labeling UI: An empty queue shows the done state"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/eval/LabelTaskView.test.tsx` `shows the done state for an empty queue`"
+
+  - id: frontend.eval-labeling-ui-unit-labeling-ui-a-gateway-failure-shows-a-retry-state
+    title: "Labeling UI: A gateway failure shows a retry state"
+    persona: labeler
+    priority: P2
+    entry_route: "/label"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Labeling UI: A gateway failure shows a retry state"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/app/label/page.test.tsx` `shows retry on gateway failure`"
+
+  - id: frontend.eval-labeling-ui-unit-labeling-ui-an-unavailable-task-is-shown-as-not-found
+    title: "Labeling UI: An unavailable task is shown as not found"
+    persona: labeler
+    priority: P2
+    entry_route: "/label"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Labeling UI: An unavailable task is shown as not found"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/app/label/page.test.tsx` `shows a generic state on not found`"
+
+  - id: frontend.eval-labeling-ui-unit-labeling-ui-a-gateway-denial-on-the-task-shows-the-forbidden-view
+    title: "Labeling UI: A gateway denial on the task shows the forbidden view"
+    persona: labeler
+    priority: P2
+    entry_route: "/label"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Labeling UI: A gateway denial on the task shows the forbidden view"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/app/label/page.test.tsx` `shows forbidden on permission denied`"
+
+  - id: frontend.eval-labeling-ui-unit-labeling-ui-pass-submits-without-a-critique
+    title: "Labeling UI: Pass submits without a critique"
+    persona: labeler
+    priority: P2
+    entry_route: "/label"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Labeling UI: Pass submits without a critique"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/eval/labelActions.test.ts` `submits a pass without critique`"
+
+  - id: frontend.eval-labeling-ui-unit-labeling-ui-fail-without-a-critique-is-rejected
+    title: "Labeling UI: Fail without a critique is rejected"
+    persona: labeler
+    priority: P2
+    entry_route: "/label"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Labeling UI: Fail without a critique is rejected"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/eval/labelActions.test.ts` `rejects fail without critique`"
+
+  - id: frontend.eval-labeling-ui-unit-labeling-ui-fail-with-critique-and-edited-answer
+    title: "Labeling UI: Fail with critique and edited answer"
+    persona: labeler
+    priority: P2
+    entry_route: "/label"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Labeling UI: Fail with critique and edited answer"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/eval/labelActions.test.ts` `submits fail with critique and edit`"
+
+  - id: frontend.eval-labeling-ui-unit-labeling-ui-text-over-the-limit-is-refused
+    title: "Labeling UI: Text over the limit is refused"
+    persona: labeler
+    priority: P2
+    entry_route: "/label"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Labeling UI: Text over the limit is refused"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/eval/labelActions.test.ts` `rejects critique over 2000 and edit over 8000 code points`"
+
+  - id: frontend.eval-labeling-ui-unit-labeling-ui-text-at-the-limit-is-accepted
+    title: "Labeling UI: Text at the limit is accepted"
+    persona: labeler
+    priority: P2
+    entry_route: "/label"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Labeling UI: Text at the limit is accepted"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/eval/labelActions.test.ts` `accepts text at the limits counted in code points`"
+
+  - id: frontend.eval-labeling-ui-unit-labeling-ui-no-verdict-means-no-submit
+    title: "Labeling UI: No verdict means no submit"
+    persona: labeler
+    priority: P2
+    entry_route: "/label"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Labeling UI: No verdict means no submit"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/eval/LabelTaskView.test.tsx` `disables submit without a verdict`"
+
+  - id: frontend.eval-labeling-ui-unit-labeling-ui-double-click-submits-once
+    title: "Labeling UI: Double click submits once"
+    persona: labeler
+    priority: P2
+    entry_route: "/label"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Labeling UI: Double click submits once"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/eval/LabelTaskView.test.tsx` `submits once on double click`"
+
+  - id: frontend.eval-labeling-ui-unit-labeling-ui-a-task-that-is-no-longer-available-is-replaced
+    title: "Labeling UI: A task that is no longer available is replaced"
+    persona: labeler
+    priority: P2
+    entry_route: "/label"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Labeling UI: A task that is no longer available is replaced"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/eval/labelActions.test.ts` `moves on when the task is gone`"
+
+  - id: frontend.eval-labeling-ui-unit-labeling-ui-a-labeler-opening-an-admin-page-is-refused
+    title: "Labeling UI: A labeler opening an admin page is refused"
+    persona: labeler
+    priority: P2
+    entry_route: "/label"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Labeling UI: A labeler opening an admin page is refused"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/app/admin/layout.test.tsx` `refuses a labeler on every admin route`"
+
+  - id: frontend.eval-labeling-ui-unit-labeling-ui-a-labeler-calling-an-admin-api-route-is-denied
+    title: "Labeling UI: A labeler calling an admin API route is denied"
+    persona: labeler
+    priority: P2
+    entry_route: "/label"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Labeling UI: A labeler calling an admin API route is denied"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/app/api/admin/scopeGuard.test.ts` `denies a labeler on admin api routes`"
+
+  - id: frontend.eval-labeling-ui-unit-labeling-ui-exempt-routes-stay-reachable-for-a-labeler
+    title: "Labeling UI: Exempt routes stay reachable for a labeler"
+    persona: labeler
+    priority: P2
+    entry_route: "/label"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Labeling UI: Exempt routes stay reachable for a labeler"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/app/labelerGuard.test.ts` `leaves exempt routes reachable for a labeler`"
+
+  - id: frontend.eval-labeling-ui-unit-labeling-ui-a-labeler-s-shell-shows-only-the-labelling-screen
+    title: "Labeling UI: A labeler's shell shows only the labelling screen"
+    persona: labeler
+    priority: P2
+    entry_route: "/label"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Labeling UI: A labeler's shell shows only the labelling screen"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/components/shell/nav.test.ts` `labeler nav has no admin links`"
+
+  - id: frontend.eval-labeling-ui-unit-labeling-ui-a-buyer-account-is-refused-on-the-labelling-screen
+    title: "Labeling UI: A buyer account is refused on the labelling screen"
+    persona: labeler
+    priority: P2
+    entry_route: "/label"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Labeling UI: A buyer account is refused on the labelling screen"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/app/label/page.test.tsx` `refuses an account without eval.label`"
+
+  - id: frontend.eval-labeling-ui-unit-labeling-ui-an-admin-can-label-too
+    title: "Labeling UI: An admin can label too"
+    persona: labeler
+    priority: P2
+    entry_route: "/label"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Labeling UI: An admin can label too"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/app/label/page.test.tsx` `renders for an admin`"
+
+  - id: frontend.eval-labeling-ui-unit-eval-admin-ui-a-valid-batch-is-created
+    title: "Eval admin UI: A valid batch is created"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/eval/batches"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Eval admin UI: A valid batch is created"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/eval/batchActions.test.ts` `creates a batch`"
+
+  - id: frontend.eval-labeling-ui-unit-eval-admin-ui-out-of-range-values-are-refused
+    title: "Eval admin UI: Out-of-range values are refused"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/eval/batches"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Eval admin UI: Out-of-range values are refused"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/eval/batchActions.test.ts` `refuses out-of-range values`"
+
+  - id: frontend.eval-labeling-ui-unit-eval-admin-ui-boundary-values-are-accepted
+    title: "Eval admin UI: Boundary values are accepted"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/eval/batches"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Eval admin UI: Boundary values are accepted"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/eval/batchActions.test.ts` `accepts boundary values`"
+
+  - id: frontend.eval-labeling-ui-unit-eval-admin-ui-unknown-enum-values-are-refused
+    title: "Eval admin UI: Unknown enum values are refused"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/eval/batches"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Eval admin UI: Unknown enum values are refused"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/eval/batchActions.test.ts` `refuses unknown enum values`"
+
+  - id: frontend.eval-labeling-ui-unit-eval-admin-ui-a-labeler-cannot-reach-batch-creation
+    title: "Eval admin UI: A labeler cannot reach batch creation"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/eval/batches"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Eval admin UI: A labeler cannot reach batch creation"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/eval/batchActions.test.ts` `denies a labeler`"
+
+  - id: frontend.eval-labeling-ui-unit-eval-admin-ui-the-gateway-reports-a-field-error
+    title: "Eval admin UI: The gateway reports a field error"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/eval/batches"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Eval admin UI: The gateway reports a field error"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/eval/batchActions.test.ts` `maps a field-level invalid argument to the field`"
+
+  - id: frontend.eval-labeling-ui-unit-eval-admin-ui-no-eligible-traces-shows-the-general-message
+    title: "Eval admin UI: No eligible traces shows the general message"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/eval/batches"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Eval admin UI: No eligible traces shows the general message"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/eval/batchActions.test.ts` `shows the general message when no field is named`"
+
+  - id: frontend.eval-labeling-ui-unit-eval-admin-ui-a-labeler-account-is-created
+    title: "Eval admin UI: A labeler account is created"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/eval/batches"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Eval admin UI: A labeler account is created"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/eval/labelerActions.test.ts` `creates a labeler`"
+
+  - id: frontend.eval-labeling-ui-unit-eval-admin-ui-the-one-time-password-is-shown-once
+    title: "Eval admin UI: The one-time password is shown once"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/eval/batches"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Eval admin UI: The one-time password is shown once"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/eval/labelerActions.test.ts` `does not persist the one-time password`"
+
+  - id: frontend.eval-labeling-ui-unit-eval-admin-ui-an-invalid-username-is-refused
+    title: "Eval admin UI: An invalid username is refused"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/eval/batches"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Eval admin UI: An invalid username is refused"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/eval/labelerActions.test.ts` `refuses an invalid username`"
+
+  - id: frontend.eval-labeling-ui-unit-eval-admin-ui-username-length-boundaries-are-accepted
+    title: "Eval admin UI: Username length boundaries are accepted"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/eval/batches"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Eval admin UI: Username length boundaries are accepted"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/eval/labelerActions.test.ts` `accepts usernames of 3 and 64`"
+
+  - id: frontend.eval-labeling-ui-unit-eval-admin-ui-a-gateway-field-error-or-outage-is-shown-without-a-password
+    title: "Eval admin UI: A gateway field error or outage is shown without a password"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/eval/batches"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Eval admin UI: A gateway field error or outage is shown without a password"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/eval/labelerActions.test.ts` `maps invalid argument and unavailable`"
+
+  - id: frontend.eval-labeling-ui-unit-eval-admin-ui-a-labeler-cannot-create-labelers
+    title: "Eval admin UI: A labeler cannot create labelers"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/eval/batches"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Eval admin UI: A labeler cannot create labelers"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/app/admin/eval/labelers/page.test.tsx` `refuses non-admin accounts`"
+
+  - id: frontend.eval-labeling-ui-unit-eval-admin-ui-a-first-login-requires-a-new-password
+    title: "Eval admin UI: A first login requires a new password"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/eval/batches"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Eval admin UI: A first login requires a new password"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/auth/firstLoginPassword.test.tsx` `requires a new password before the labelling screen`"
+
+  - id: frontend.eval-labeling-ui-unit-eval-admin-ui-a-mismatched-or-reused-password-is-refused-before-calling
+    title: "Eval admin UI: A mismatched or reused password is refused before calling"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/eval/batches"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Eval admin UI: A mismatched or reused password is refused before calling"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/auth/firstLoginPassword.test.tsx` `refuses mismatched or reused password`"
+
+  - id: frontend.eval-labeling-ui-unit-eval-admin-ui-identity-errors-show-as-field-errors
+    title: "Eval admin UI: Identity errors show as field errors"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/eval/batches"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Eval admin UI: Identity errors show as field errors"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/auth/firstLoginPassword.test.tsx` `shows identity errors as field errors`"
+
+  - id: frontend.eval-labeling-ui-unit-eval-admin-ui-the-labelling-screen-is-unreachable-before-the-change
+    title: "Eval admin UI: The labelling screen is unreachable before the change"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/eval/batches"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Eval admin UI: The labelling screen is unreachable before the change"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/auth/firstLoginPassword.test.tsx` `redirects /label back to the change-password step`"
+
+  - id: frontend.eval-labeling-ui-unit-eval-admin-ui-a-password-of-the-minimum-length-is-accepted
+    title: "Eval admin UI: A password of the minimum length is accepted"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/eval/batches"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Eval admin UI: A password of the minimum length is accepted"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/auth/firstLoginPassword.test.tsx` `accepts a password of minimum length`"
+
+  - id: frontend.eval-labeling-ui-unit-eval-admin-ui-a-restricted-session-cannot-change-another-user-s-password
+    title: "Eval admin UI: A restricted session cannot change another user's password"
+    persona: admin
+    priority: P2
+    entry_route: "/admin/eval/batches"
+    services: [team-frontend-admin]
+    acceptance:
+      - "Eval admin UI: A restricted session cannot change another user's password"
+    tags: [admin, eval, unit]
+    status: not-testable
+    notes: "eval-admin-labeling-ui: unit-verified, not producible end to end (component, Server Action or route-guard behaviour asserted with mocked gateway responses; the browser path is covered by the admin_eval_labeling_ui.feature scenarios). VERIFIED BY `team-frontend-admin/src/features/auth/firstLoginPassword.test.tsx` `never changes another user's password`"

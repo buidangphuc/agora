@@ -161,7 +161,12 @@ def window_start() -> str:
     return moment.strftime("%Y-%m-%dT%H:%M:%S.000Z")
 
 
-def find_trace(request_id: str, since: str, budget_s: float = 90) -> dict:
+def find_trace(
+    request_id: str,
+    since: str,
+    budget_s: float = 90,
+    tag: str | None = "chat",
+) -> dict:
     deadline = time.monotonic() + budget_s
     seen = 0
     while time.monotonic() < deadline:
@@ -171,16 +176,103 @@ def find_trace(request_id: str, since: str, budget_s: float = 90) -> dict:
             fields="core,basic,metadata,trace_context",
             limit=1000,
         )
-        chat = [r for r in rows if "chat" in (r.get("tags") or [])]
-        seen = len(chat)
-        for row in chat:
+        window = [r for r in rows if tag is None or tag in (r.get("tags") or [])]
+        seen = len(window)
+        for row in window:
             meta = row.get("metadata") or {}
             if isinstance(meta, dict) and meta.get("request_id") == request_id:
-                return {"id": row["traceId"], "since": since}
+                return {"id": row["traceId"], "since": since, "tags": row.get("tags") or []}
         time.sleep(3)
     raise AssertionError(
-        f"no observation tagged chat with metadata.request_id={request_id!r} since {since} "
-        f"({seen} chat observations in the window)"
+        f"no observation tagged {tag!r} with metadata.request_id={request_id!r} since {since} "
+        f"({seen} observations in the window)"
+    )
+
+
+def find_ingested_trace(request_id: str, since: str, name: str, budget_s: float = 90) -> dict:
+    deadline = time.monotonic() + budget_s
+    while time.monotonic() < deadline:
+        for row in paged("/api/public/traces", name=name, fromTimestamp=since):
+            meta = row.get("metadata") or {}
+            if isinstance(meta, dict) and meta.get("request_id") == request_id:
+                return {"id": row["id"], "since": since, "tags": row.get("tags") or []}
+        time.sleep(3)
+    raise AssertionError(
+        f"no trace named {name!r} with metadata.request_id={request_id!r} since {since}"
+    )
+
+
+def strings_in(value) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        return [t for v in value.values() for t in strings_in(v)]
+    if isinstance(value, (list, tuple)):
+        return [t for v in value for t in strings_in(v)]
+    return []
+
+
+def is_categorical_pass_fail(evaluator: dict) -> bool:
+    texts = {t.lower() for t in strings_in(evaluator)}
+    return "categorical" in texts and {"pass", "fail"} <= texts
+
+
+def rule_filter_tags(rule: dict) -> set[str]:
+    return {t.lower() for t in strings_in(rule.get("filter", rule))}
+
+
+def assistant_ask(token: str, message: str, request_id: str | None = None) -> httpx.Response:
+    headers = {"Content-Type": "application/json", "Connect-Protocol-Version": "1"}
+    headers["Authorization"] = f"bearer {token}"
+    if request_id:
+        headers["X-Request-Id"] = request_id
+    return httpx.post(
+        f"{pe.gateway_url()}{apr.ASSISTANT}",
+        json={"message": message},
+        headers=headers,
+        timeout=90,
+    )
+
+
+def ingest_untagged_trace(request_id: str, message: str) -> httpx.Response:
+    import uuid
+
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    trace_id = uuid.uuid4().hex
+    metadata = {"request_id": request_id}
+    batch = [
+        {
+            "id": uuid.uuid4().hex,
+            "type": "trace-create",
+            "timestamp": now,
+            "body": {
+                "id": trace_id,
+                "name": "e2e-untagged",
+                "input": message,
+                "output": "trả lời không gắn thẻ",
+                "metadata": metadata,
+                "tags": ["e2e-untagged"],
+            },
+        },
+        {
+            "id": uuid.uuid4().hex,
+            "type": "generation-create",
+            "timestamp": now,
+            "body": {
+                "id": uuid.uuid4().hex,
+                "traceId": trace_id,
+                "name": "e2e-untagged",
+                "startTime": now,
+                "endTime": now,
+                "model": "primary",
+                "input": [{"role": "user", "content": message}],
+                "output": "trả lời không gắn thẻ",
+                "metadata": metadata,
+            },
+        },
+    ]
+    return httpx.post(
+        f"{base_url()}/api/public/ingestion", json={"batch": batch}, auth=auth(), timeout=30
     )
 
 
@@ -198,6 +290,13 @@ def judge_scores(trace_id: str, since: str) -> dict[str, dict]:
     return {
         r["name"]: r for r in rows if r.get("name") in EVALUATORS and score_trace_id(r) == trace_id
     }
+
+
+def verdict(score: dict) -> str:
+    raw = score.get("stringValue")
+    if raw is None:
+        raw = score.get("value")
+    return str(raw)
 
 
 def wait_scores(trace_id: str, since: str, budget_s: float = JUDGE_BUDGET_S) -> dict[str, dict]:

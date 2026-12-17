@@ -25,11 +25,11 @@ func NewPostgresUserRepository(pool *pgxpool.Pool) *PostgresUserRepository {
 	return &PostgresUserRepository{pool: pool, ob: ob}
 }
 
-const userColumns = `id, username, password_hash, roles, status, COALESCE(status_reason, ''), status_until, status_changed_at, created_at`
+const userColumns = `id, username, password_hash, roles, status, COALESCE(status_reason, ''), status_until, status_changed_at, created_at, must_change_password`
 
 func scanUser(row pgx.Row, u *User) error {
 	var until, changed *time.Time
-	if err := row.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.Roles, &u.Status, &u.StatusReason, &until, &changed, &u.CreatedAt); err != nil {
+	if err := row.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.Roles, &u.Status, &u.StatusReason, &until, &changed, &u.CreatedAt, &u.MustChangePassword); err != nil {
 		return err
 	}
 	u.StatusUntil, u.StatusChangedAt = time.Time{}, time.Time{}
@@ -44,11 +44,11 @@ func scanUser(row pgx.Row, u *User) error {
 
 // Create inserts a user, mapping a unique-violation to ErrConflict.
 func (r *PostgresUserRepository) Create(ctx context.Context, u User) (User, error) {
-	const q = `INSERT INTO users (id, username, password_hash, roles)
-		VALUES ($1, $2, $3, $4)
+	const q = `INSERT INTO users (id, username, password_hash, roles, must_change_password)
+		VALUES ($1, $2, $3, $4, $5)
 		RETURNING ` + userColumns
 	var out User
-	err := scanUser(r.pool.QueryRow(ctx, q, u.ID, u.Username, u.PasswordHash, u.Roles), &out)
+	err := scanUser(r.pool.QueryRow(ctx, q, u.ID, u.Username, u.PasswordHash, u.Roles, u.MustChangePassword), &out)
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" { // unique_violation
@@ -154,7 +154,7 @@ func (r *PostgresUserRepository) GetByIDs(ctx context.Context, ids []string) ([]
 
 // UpdatePassword updates user password hash.
 func (r *PostgresUserRepository) UpdatePassword(ctx context.Context, userID, newPasswordHash string) error {
-	const q = `UPDATE users SET password_hash = $2 WHERE id = $1`
+	const q = `UPDATE users SET password_hash = $2, must_change_password = false WHERE id = $1`
 	res, err := r.pool.Exec(ctx, q, userID, newPasswordHash)
 	if err != nil {
 		return fmt.Errorf("update password for %q: %w", userID, err)

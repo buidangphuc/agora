@@ -22,6 +22,7 @@ x-langfuse-env: &langfuse-env
   SALT: agora-langfuse-local-salt
   ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
   TELEMETRY_ENABLED: "false"
+  LANGFUSE_MIGRATION_V4_WRITE_MODE: dual
   LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse-events
   LANGFUSE_S3_EVENT_UPLOAD_REGION: us-east-1
   LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://minio:9000
@@ -358,6 +359,8 @@ services:
       - GF_SECURITY_ADMIN_USER=admin
       - GF_SECURITY_ADMIN_PASSWORD=admin
       - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_AUTH_ANONYMOUS_ENABLED=false
+      - GRAFANA_EVAL_DB_PASSWORD=${GRAFANA_EVAL_DB_PASSWORD:-eval_ro_local}
     volumes:
       - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
       - grafana_data:/var/lib/grafana

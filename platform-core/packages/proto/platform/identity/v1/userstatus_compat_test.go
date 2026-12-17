@@ -30,6 +30,7 @@ func TestTrustContract_AccountAdminServiceExists(t *testing.T) {
 	tcRPCs(t, fd, "AccountAdminService", map[string][2]string{
 		"ListUsers":     {"ListUsersRequest", "ListUsersResponse"},
 		"SetUserStatus": {"SetUserStatusRequest", "SetUserStatusResponse"},
+		"CreateLabeler": {"CreateLabelerRequest", "CreateLabelerResponse"},
 	})
 	for _, sr := range [][2]string{{"AuthService", "Login"}, {"AuthService", "RefreshSession"},
 		{"AddressService", "ListAddresses"}, {"SessionService", "RevokeSession"}, {"PublicProfileService", "GetPublicProfiles"}} {

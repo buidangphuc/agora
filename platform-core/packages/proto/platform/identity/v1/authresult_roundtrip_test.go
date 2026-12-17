@@ -64,11 +64,12 @@ func TestAuthResult_FieldsExistWithAgreedNumbers_Scenario_FieldsExist(t *testing
 		full protoreflect.FullName
 	}
 	cases := map[protoreflect.Name]want{
-		"token":              {1, protoreflect.StringKind, ""},
-		"principal":          {2, protoreflect.MessageKind, "platform.common.v1.Principal"},
-		"username":           {3, protoreflect.StringKind, ""},
-		"refresh_token":      {4, protoreflect.StringKind, ""},
-		"refresh_expires_at": {5, protoreflect.MessageKind, "google.protobuf.Timestamp"},
+		"token":                {1, protoreflect.StringKind, ""},
+		"principal":            {2, protoreflect.MessageKind, "platform.common.v1.Principal"},
+		"username":             {3, protoreflect.StringKind, ""},
+		"refresh_token":        {4, protoreflect.StringKind, ""},
+		"refresh_expires_at":   {5, protoreflect.MessageKind, "google.protobuf.Timestamp"},
+		"must_change_password": {6, protoreflect.BoolKind, ""},
 	}
 	for name, w := range cases {
 		f := md.Fields().ByName(name)

@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal
+
+from loguru import logger
 
 from app.core.config import Settings
 
@@ -24,6 +27,8 @@ class LLMTraceContext:
     request_id: str | None = None
     tags: tuple[str, ...] = ()
     metadata: dict[str, object] = field(default_factory=dict)
+    input: str | None = None
+    output: str | dict[str, object] | None = None
 
 
 @dataclass
@@ -48,6 +53,33 @@ class LangfuseLLMTracker:
         if self.client is not None:
             config["callbacks"] = [self._new_callback_handler()]
         return config
+
+    def export_trace(self, context: LLMTraceContext) -> None:
+        if self.client is None:
+            return
+        try:
+            from langfuse import propagate_attributes
+
+            tags = self._tags(context)
+            metadata = self._metadata(context)
+            name = context.run_name or "shopping_assistant"
+            user_id = metadata.get("langfuse_user_id")
+            with self.client.start_as_current_observation(
+                name=name, as_type="span", input=context.input, output=context.output
+            ):
+                with propagate_attributes(
+                    user_id=str(user_id) if user_id else None,
+                    session_id=context.session_id,
+                    tags=tags,
+                    metadata={
+                        key: value if isinstance(value, str) else json.dumps(value)
+                        for key, value in metadata.items()
+                    },
+                    trace_name=name,
+                ):
+                    pass
+        except Exception as exc:
+            logger.warning("langfuse.export_failed error={}", type(exc).__name__)
 
     def get_prompt(
         self,

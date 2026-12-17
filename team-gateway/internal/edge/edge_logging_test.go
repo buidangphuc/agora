@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"encoding/json"
+	"io"
 	"log/slog"
 	"math/big"
 	"net/http"
@@ -15,6 +16,8 @@ import (
 
 	"connectrpc.com/connect"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/auth"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/reqctx"
@@ -194,5 +197,54 @@ func TestReflectionNotServedByDefault(t *testing.T) {
 func TestReflectionServedWhenEnabledLocally(t *testing.T) {
 	if got := reflectionStatus(t, edge.NewEdge(nil, nil, time.Second, 0, 1000, 1000).WithReflection(true)); got == http.StatusNotFound {
 		t.Fatalf("status = 404, want reflection to be served")
+	}
+}
+
+// Scenario: edge-route-policy: principal-log test still passes for eval RPCs (no body or raw id logged)
+func TestEvalRPCsLogNoBodyAndNoRawID(t *testing.T) {
+	cases := []struct {
+		name   string
+		path   string
+		body   string
+		scopes []string
+		secret string
+		err    error
+	}{
+		{"NextTask", evalNextTaskPath, `{"batch_id":"BODYSENTINEL-next"}`, []string{"eval.label"}, "BODYSENTINEL-next", nil},
+		{"SubmitLabel", evalSubmitLabelPath, `{"task_id":"t-1","verdict":"VERDICT_PASS","note":"BODYSENTINEL-submit"}`, []string{"eval.label"}, "BODYSENTINEL-submit", nil},
+		{"CreateBatch", evalCreateBatchPath, `{"size":10,"criterion":"BODYSENTINEL-batch"}`, []string{"eval.admin"}, "BODYSENTINEL-batch", nil},
+		{"RecordAssistantFeedback", evalFeedbackPath, `{"request_id":"r-1","helpful":true,"comment":"BODYSENTINEL-fb"}`, []string{"ai:use"}, "BODYSENTINEL-fb", nil},
+		{"SubmitLabelUpstreamDown", evalSubmitLabelPath, `{"task_id":"t-1","note":"BODYSENTINEL-down"}`, []string{"eval.label"}, "BODYSENTINEL-down", status.Error(codes.Unavailable, evalDownErrorMessage)},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			logs := &syncBuf{}
+			up := &evalFake{err: tc.err}
+			f := newCockpitFixture(t)
+			clients := &upstream.Clients{Labeling: up, EvalAdmin: up, Feedback: up}
+			srv := httptest.NewServer(edge.NewMux(clients, f.edge, nil, edge.CockpitConfig{}, slog.New(slog.NewJSONHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))))
+			defer srv.Close()
+			req, _ := http.NewRequest(http.MethodPost, srv.URL+tc.path, strings.NewReader(tc.body))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Authorization", "Bearer "+f.token(t, tc.scopes...))
+			res, err := srv.Client().Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, _ = io.Copy(io.Discard, res.Body)
+			res.Body.Close()
+			out := logs.String()
+			if !strings.Contains(out, `"msg":"edge.request"`) {
+				t.Fatalf("no edge.request line for %s:\n%s", tc.path, out)
+			}
+			if !strings.Contains(out, "principal_kind") {
+				t.Fatalf("edge.request lacks principal_kind:\n%s", out)
+			}
+			for _, frag := range []string{tc.secret, "user-1", "batch-42", "t-1", "r-1"} {
+				if strings.Contains(out, frag) {
+					t.Fatalf("log leaks %q for %s:\n%s", frag, tc.path, out)
+				}
+			}
+		})
 	}
 }

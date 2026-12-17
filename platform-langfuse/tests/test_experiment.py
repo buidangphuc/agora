@@ -6,7 +6,7 @@ import pytest
 
 from langfuse_setup import definitions as d
 from langfuse_setup.errors import StepError
-from langfuse_setup.experiment import request_id, run_experiment
+from langfuse_setup.experiment import request_id, run_experiment, summarize
 from tests.conftest import FakeLangfuse
 
 
@@ -29,8 +29,9 @@ class FakeGateway:
 
 
 class FakeDataset:
-    def __init__(self, fake: FakeLangfuse, fail_items: int = 0):
+    def __init__(self, fake: FakeLangfuse, fail_items: int = 0, verdicts=None):
         self.fake = fake
+        self.verdicts = verdicts or {}
         self.fail_items = fail_items
         self.items = [SimpleNamespace(id=i["id"], input=i["input"]) for i in d.load_dataset_items()]
         self.run_kwargs = None
@@ -47,7 +48,8 @@ class FakeDataset:
                 self.fake.scores.append(
                     {
                         "name": score_name,
-                        "value": 0.8,
+                        "value": self.verdicts.get(score_name, lambda n: "pass")(n),
+                        "dataType": "CATEGORICAL",
                         "subject": {"kind": "observation", "id": f"o{n}", "traceId": trace_id},
                     }
                 )
@@ -90,7 +92,7 @@ def test_full_run_summarises_scores(settings):
     assert summary == {
         "run_name": "r1",
         "items": count,
-        "means": {name: 0.8 for name in d.EVALUATOR_NAMES},
+        "pass_rates": {name: 1.0 for name in d.EVALUATOR_NAMES},
     }
     assert sdk.dataset.run_kwargs == {"name": "r1", "run_name": "r1"}
     assert sdk.flushed
@@ -130,3 +132,40 @@ def test_invalid_run_name_refused_before_any_call(settings):
     with pytest.raises(StepError):
         run_experiment(fake.api(settings), FakeSdk(FakeDataset(fake)), gateway.client(), "bad name!")
     assert gateway.calls == []
+
+
+def test_pass_rate_counts_pass_verdicts_summary(settings):
+    scores = {f"t{n}": {name: ("fail" if n == 3 else "pass") for name in d.EVALUATOR_NAMES} for n in range(4)}
+    summary = summarize(4, scores)
+    assert summary["items"] == 4
+    assert summary["pass_rates"]["relevance"] == 0.75
+    assert "means" not in summary
+
+
+def test_pass_rate_counts_pass_verdicts(settings):
+    fake = FakeLangfuse()
+    count = len(d.load_dataset_items())
+    sdk = FakeSdk(
+        FakeDataset(
+            fake,
+            verdicts={"relevance": lambda n: "fail" if n % 4 == 3 else "pass"},
+        )
+    )
+    summary = run_experiment(fake.api(settings), sdk, FakeGateway().client(), "r4", sleep=lambda s: None)
+    expected = round(sum(1 for n in range(count) if n % 4 != 3) / count, 4)
+    assert summary["pass_rates"]["relevance"] == expected
+    for name in d.EVALUATOR_NAMES:
+        if name != "relevance":
+            assert summary["pass_rates"][name] == 1.0
+        assert 0 <= summary["pass_rates"][name] <= 1
+    assert "means" not in summary
+
+
+def test_pass_rate_ignores_numeric_legacy_scores(settings):
+    fake = FakeLangfuse()
+    sdk = FakeSdk(FakeDataset(fake, verdicts={"relevance": lambda n: 0.8}))
+    with pytest.raises(StepError) as raised:
+        run_experiment(
+            fake.api(settings), sdk, FakeGateway().client(), "r5", sleep=lambda s: None, score_wait=0
+        )
+    assert raised.value.step == "scores"

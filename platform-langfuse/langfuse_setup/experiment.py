@@ -123,9 +123,10 @@ def collect_scores(
     since: datetime,
     timeout: float,
     sleep: Callable[[float], None] = time.sleep,
-) -> dict[str, dict[str, float]]:
-    scores: dict[str, dict[str, float]] = {}
-    deadline = time.monotonic() + timeout
+    clock: Callable[[], float] = time.monotonic,
+) -> dict[str, dict[str, str]]:
+    scores: dict[str, dict[str, str]] = {}
+    deadline = clock() + timeout
     while True:
         rows = api.paginate_cursor(
             "scores",
@@ -137,20 +138,20 @@ def collect_scores(
             trace_id = _score_trace_id(row)
             name = row.get("name")
             value = row.get("value")
-            if trace_id in trace_ids and name in d.EVALUATOR_NAMES and isinstance(value, int | float):
-                scores.setdefault(trace_id, {})[name] = float(value)
+            if trace_id in trace_ids and name in d.EVALUATOR_NAMES and value in d.VERDICTS:
+                scores.setdefault(trace_id, {})[name] = value
         complete = all(len(scores.get(t, {})) == len(d.EVALUATOR_NAMES) for t in trace_ids)
-        if complete or time.monotonic() >= deadline:
+        if complete or clock() >= deadline:
             return scores
         sleep(POLL_SECONDS)
 
 
-def summarize(items: int, scores: dict[str, dict[str, float]]) -> dict:
-    means = {}
+def summarize(items: int, scores: dict[str, dict[str, str]]) -> dict:
+    pass_rates = {}
     for name in d.EVALUATOR_NAMES:
         values = [s[name] for s in scores.values() if name in s]
-        means[name] = round(sum(values) / len(values), 4) if values else None
-    return {"items": items, "means": means}
+        pass_rates[name] = round(values.count("pass") / len(values), 4) if values else None
+    return {"items": items, "pass_rates": pass_rates}
 
 
 def run_experiment(
@@ -180,7 +181,7 @@ def run_experiment(
             return stream_chat(gateway, token, item.input, rid, session)
 
     try:
-        with propagate_attributes(tags=[d.RULE_TAG]):
+        with propagate_attributes(tags=[d.RULE_TAGS[0]]):
             result = dataset.run_experiment(name=run_name, run_name=run_name, task=task, max_concurrency=1)
         client.flush()
     except StepError:

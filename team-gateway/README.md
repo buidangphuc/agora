@@ -14,7 +14,7 @@ domain logic** (AGENTS.md rules 1-3). Status: deployed service, part of the root
 
 ### Connect services (forwarded, one handler per service)
 
-The gateway serves 24 services; each RPC is a thin forward to the upstream below. Registered in
+The gateway serves 27 services; each RPC is a thin forward to the upstream below. Registered in
 `internal/edge/server.go`, dialed in `internal/upstream/clients.go`. Server reflection (v1 and
 v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; refused in staging/production).
 
@@ -33,12 +33,17 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; refuse
 | notification `NotificationService` | team-notification (`UPSTREAM_NOTIFICATION_ADDR`) |
 | analytics `AnalyticsQueryService` | team-analytics (`UPSTREAM_ANALYTICS_ADDR`) |
 | referral / verification / sharing / audit | team-referral / team-verification / team-sharing / team-audit (`UPSTREAM_*_ADDR`) |
+| eval `LabelingService`, `EvalAdminService`, `FeedbackService` | team-eval (`UPSTREAM_EVAL_ADDR`) |
 
 `PaymentService.GetOrderSettlement` (`internal/edge/payment.go:187`) and `SponsoredService.ListMyAdCampaigns`, `PauseAdCampaign` and `ResumeAdCampaign` reject an anonymous caller with `Unauthenticated` at the edge before forwarding (`internal/edge/promotion.go:451`); upstream codes pass through. `SponsoredService.RecordAdClick` is forwarded without a session check (`internal/edge/promotion.go:435`).
 
 `SubscriptionService.GetMySubscription` (read) and `CancelSubscription` (write) are forwarded to team-promotion (`internal/edge/promotion.go:345`, `:364`); the edge rejects an anonymous or missing principal with `Unauthenticated` before calling upstream (`requireAuthenticated`, `internal/edge/promotion.go:383`).
 
 `PaymentService.ChargeSellerFee` is not forwarded: it is service-to-service only (built in team-payment by payment-seller-fee-charge), the mux mounts `http.NotFoundHandler` on its procedure path (`internal/edge/server.go`), so the edge answers HTTP 404 as not routed and never calls team-payment.
+
+Eval at the edge (`internal/edge/eval.go`): each forwarded RPC needs an authenticated principal with its scope before any upstream call (`requireScope`, `internal/edge/eval.go:19`; anonymous gets `UNAUTHENTICATED`, a missing scope `PERMISSION_DENIED`): `LabelingService` `NextTask` / `SubmitLabel` need `eval.label`, `EvalAdminService` `CreateBatch`, `GetBatchReport`, `ListLabelerStats`, `GetJudgeAgreement`, `ListReviewItems` and `ResolveReviewItem` need `eval.admin`, `FeedbackService.RecordAssistantFeedback` needs `ai:use`. `NextTask`, `SubmitLabel`, `CreateBatch`, `ResolveReviewItem` and `RecordAssistantFeedback` are writes (never retried); the other admin RPCs are reads. `EvalAdminService.RecordEvalRun` is not forwarded: `EvalAdminForwarder` does not implement it, so the edge returns `Unimplemented` (service-to-service only). The principal headers are rebuilt from the verified token, so a client cannot claim a `service-*` principal. When `UPSTREAM_EVAL_ADDR` names no reachable team-eval, eval calls fail `Unavailable` and other routes keep working.
+
+`AccountAdminService.CreateLabeler` needs the `admin` scope at the edge and is forwarded to team-identity as a write, never retried (`internal/edge/accountadmin.go:62`).
 
 `SearchService.GetListingStock` is not forwarded: `SearchForwarder` does not implement it, so the edge returns `Unimplemented` (service-to-service only, team-ai calls team-search directly).
 
@@ -79,7 +84,7 @@ gateway forwards `x-principal-id`, `x-principal-type`, `x-principal-scopes`, `x-
 token's `sid`, when present, and only to `AuthService` `BecomeSeller`, `CreateHandoffCode`, `PeekHandoffCode` and `RedeemHandoffCode`, and to `PrivacyService` `RequestAccountDeletion`, via `outgoingWithSID`, `internal/edge/forward.go:205`) and `x-request-id`, built fresh from the verified token so a client cannot spoof them. It also forwards audit-only
 `x-client-ip` / `x-client-user-agent` (see `TRUSTED_PROXIES`). Inbound `x-client-*` headers are
 never copied through. The edge-level RPC gates are the `adminProcedures` map (`policy.go`): each
-listed procedure needs an authenticated principal with the `admin` scope (anonymous gets
+listed procedure needs an authenticated principal with its mapped scope (`admin`, `promotion.admin`, `eval.label`, `eval.admin` or `ai:use`; anonymous gets
 `UNAUTHENTICATED`, otherwise `PERMISSION_DENIED`). The owning services enforce the rule again.
 
 Logging: each `edge.request` line carries `principal_kind` (`user`, `service` or `anonymous`) and, for a
@@ -181,6 +186,7 @@ is not covered by that gate.
 | `UPSTREAM_VERIFICATION_ADDR` | `team-verification-svc:50064` | |
 | `UPSTREAM_SHARING_ADDR` | `team-sharing-svc:50065` | |
 | `UPSTREAM_AUDIT_ADDR` | `team-audit-svc:50066` | |
+| `UPSTREAM_EVAL_ADDR` | none, **required** | team-eval; empty fails startup (`.env.example` uses `team-eval-svc:50067`, the root compose file `team-eval:50067`) |
 | `DIAL_TIMEOUT_SECONDS` | `2` | Cap of the upstream reconnect backoff and min connect timeout |
 | `TRACK_RATE_LIMIT_RPS` / `TRACK_RATE_LIMIT_BURST` | `5` / `20` | `/api/track` bucket per user or IP |
 | `AI_CALL_TIMEOUT_SECONDS` | `30` | Single-attempt deadline of the four AI generation RPCs |
@@ -243,7 +249,7 @@ versions. This repo has no CI workflow of its own; run `make check` before openi
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (206 features: 74 `automated`, 132 `not-testable`). Session
+- Feature manifest: `FEATURES.yaml` (246 features: 77 `automated`, 25 `planned`, 144 `not-testable`). Session
   revocation and client-IP behaviour are covered by `platform-e2e` (`auth/session_revocation.feature`).
 - E2E coverage is verified in `platform-e2e`: `make -C platform-e2e features-check` and
   `make -C platform-e2e spec-check CHANGE=<id>`.
@@ -280,10 +286,11 @@ versions. This repo has no CI workflow of its own; run `make check` before openi
 - The `session` cookie is honored by `/api/track` and `/api/events/live` but not by Connect RPCs
   or `/api/admin/metrics`, which read only the `Authorization` header.
 - Revocation is fail-open and per replica. Edge-side admin gating is the `adminProcedures` map
-  in `policy.go` (26 procedures: `ReviewKyc`, `ListKycSubmissions`, `GetKycDocumentUrl`, `ResolveDispute`, `HideReview`, `ListDisputes`, `ListReports`,
+  in `policy.go` (36 procedures: `ReviewKyc`, `ListKycSubmissions`, `GetKycDocumentUrl`, `ResolveDispute`, `HideReview`, `ListDisputes`, `ListReports`,
   `ResolveReport`, `QueryAuditLog`, `ModerateListing`, `ListModerationQueue`, `ForceFailSaga`,
-  `AccountAdmin` `ListUsers` / `SetUserStatus`, seven analytics reports, and promotion
-  `DeactivateVoucher`, `UpdateVoucher`, `ListCampaigns`, `CancelCampaign`, `UpdateCampaign`).
+  `AccountAdmin` `ListUsers` / `SetUserStatus` / `CreateLabeler`, seven analytics reports, promotion
+  `DeactivateVoucher`, `UpdateVoucher`, `ListCampaigns`, `CancelCampaign`, `UpdateCampaign`, and the
+  nine eval RPCs with their `eval.label`, `eval.admin` or `ai:use` scope).
 - The cockpit roster (`cockpitRoster` in `cockpit.go`) hardcodes ten services and their ports; the
   newer services (promotion, analytics, referral, verification, sharing, audit) have no row.
 - Upstream connections use insecure transport credentials (ADR-0010 zero-trust is not applied at

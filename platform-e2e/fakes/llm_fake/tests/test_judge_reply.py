@@ -105,7 +105,9 @@ def test_non_numeric_rejected(base):
 
 
 def test_streaming_tool_call(base):
-    status, text = post(base, "/v1/chat/completions", judge_body("[[fake judge_score=0.4]]", stream=True))
+    status, text = post(
+        base, "/v1/chat/completions", judge_body("[[fake judge_score=0.4]]", stream=True)
+    )
     assert status == 200
     events = [line[6:] for line in text.splitlines() if line.startswith("data: ")]
     assert events[-1] == "[DONE]"
@@ -190,3 +192,44 @@ def test_structured_output_follows_schema_fields(base):
     assert status == 200
     content = json.loads(json.loads(raw)["choices"][0]["message"]["content"])
     assert content == {"scoreExplanation": "llm-fake fixed judgement", "score": 0.8}
+
+
+def enum_body(text="grade this", score_schema=None):
+    body = structured_body(text)
+    body["response_format"]["json_schema"]["schema"]["properties"] = {
+        "reasoning": {"type": "string"},
+        "score": score_schema or {"type": "string", "enum": ["pass", "fail"]},
+    }
+    return body
+
+
+def reply_content(raw):
+    return json.loads(json.loads(raw)["choices"][0]["message"]["content"])
+
+
+def test_enum_verdict_default_pass(base):
+    status, raw = post(base, "/v1/chat/completions", enum_body())
+    assert status == 200
+    assert reply_content(raw) == {"reasoning": "llm-fake fixed judgement", "score": "pass"}
+
+
+def test_verdict_directive_fail(base):
+    status, raw = post(base, "/v1/chat/completions", enum_body("x [[fake judge_verdict=fail]]"))
+    assert status == 200
+    assert reply_content(raw) == {"reasoning": "llm-fake fixed judgement", "score": "fail"}
+
+
+def test_verdict_directive_boolean(base):
+    body = enum_body("x [[fake judge_verdict=fail]]", {"type": "boolean"})
+    status, raw = post(base, "/v1/chat/completions", body)
+    assert status == 200
+    assert reply_content(raw)["score"] is False
+    status, raw = post(base, "/v1/chat/completions", enum_body("x", {"type": "boolean"}))
+    assert status == 200
+    assert reply_content(raw)["score"] is True
+
+
+def test_invalid_verdict_rejected(base):
+    status, text = post(base, "/v1/chat/completions", enum_body("[[fake judge_verdict=maybe]]"))
+    assert status == 400
+    assert "error" in json.loads(text)

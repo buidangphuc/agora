@@ -1,13 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fetchCockpit } from "@/lib/gateway/cockpit";
-import { getToken } from "@/lib/gateway/session";
+import { getPrincipal, getToken } from "@/lib/gateway/session";
 import { GET } from "./route";
 
-vi.mock("@/lib/gateway/session", () => ({ getToken: vi.fn() }));
+vi.mock("@/lib/gateway/session", () => ({
+  getToken: vi.fn(),
+  getPrincipal: vi.fn(),
+}));
 vi.mock("@/lib/gateway/cockpit", () => ({ fetchCockpit: vi.fn() }));
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(getPrincipal).mockReturnValue({
+    id: "u1",
+    name: "root",
+    scopes: ["admin"],
+  } as never);
+});
 
 describe("GET /api/admin/metrics (client refresh)", () => {
   it("is 401 without a session and never calls the gateway", async () => {

@@ -7,7 +7,11 @@ import {
   headers,
 } from "next/headers";
 
-import { SESSION_COOKIE, sessionCookieNames } from "./session-cookie.js";
+import {
+  SESSION_COOKIE,
+  mustChangeCookieName,
+  sessionCookieNames,
+} from "./session-cookie.js";
 import { isUsableToken } from "./token-expiry.js";
 
 export { SESSION_COOKIE };
@@ -24,6 +28,7 @@ export interface SessionPrincipal {
   id: string;
   name: string;
   scopes: string[];
+  mustChangePassword?: boolean;
 }
 
 export function getPrincipal(): SessionPrincipal | null {
@@ -43,10 +48,17 @@ export function getPrincipal(): SessionPrincipal | null {
       exp?: number;
     };
     if (payload.exp && Date.now() / 1000 > payload.exp) return null;
+    const names = sessionCookieNames(
+      headers() as unknown as UnsafeUnwrappedHeaders,
+    );
+    const flag = (cookies() as unknown as UnsafeUnwrappedCookies).get(
+      mustChangeCookieName(names),
+    )?.value;
     return {
       id: payload.sub ?? "",
       name: payload.name ?? "",
       scopes: payload.scopes ?? [],
+      mustChangePassword: flag === "1",
     };
   } catch {
     return null;

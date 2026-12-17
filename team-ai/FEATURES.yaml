@@ -3730,3 +3730,1557 @@ features:
     tags: [ai, grounding]
     status: not-testable
     notes: "VERIFIED BY test_copilot_groundedness_set_fails_on_contradiction in team-ai/tests/unit/test_run_eval_copilot.py. Needs a stubbed team-domain, fault injection or unit-level access the gateway does not expose."
+
+  # eval-inline-guard (llm-eval-platform): one entry per spec scenario; acceptance = the scenario id.
+
+  - id: ai.igd-a-price-question-is-classified-as-price
+    title: "A price question is classified as price"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A price question is classified as price"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::A price question is classified as price"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A price question is classified as price"
+
+  - id: ai.igd-a-cash-on-delivery-keyword-wins-over-price
+    title: "A cash on delivery keyword wins over price"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A cash on delivery keyword wins over price"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::A cash on delivery keyword wins over price"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A cash on delivery keyword wins over price"
+
+  - id: ai.igd-a-cash-on-delivery-reply-carries-a-single-feature-tag
+    title: "A cash on delivery reply carries a single feature tag"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A cash on delivery reply carries a single feature tag"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::A cash on delivery reply carries a single feature tag"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A cash on delivery reply carries a single feature tag"
+
+  - id: ai.igd-no-grounding-match-is-general
+    title: "No grounding match is general"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::No grounding match is general"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::No grounding match is general"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::No grounding match is general"
+
+  - id: ai.igd-grounding-failure-never-fails-the-reply
+    title: "Grounding failure never fails the reply"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::Grounding failure never fails the reply"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::Grounding failure never fails the reply"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::Grounding failure never fails the reply"
+
+  - id: ai.igd-grounding-failure-is-classified-general
+    title: "Grounding failure is classified general"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::Grounding failure is classified general"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::Grounding failure is classified general"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::Grounding failure is classified general"
+
+  - id: ai.igd-an-invalid-mode-stops-startup
+    title: "An invalid mode stops startup"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::An invalid mode stops startup"
+    tags: [ai, eval-inline-guard, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-ai/tests/unit/core/test_assistant_settings.py test_invalid_guard_config_stops_startup. Code track only (unit test on settings loading); no black-box e2e: startup failure and partial override are not observable through the running stack."
+
+  - id: ai.igd-a-hold-feature-without-a-safe-answer-stops-startup
+    title: "A hold feature without a safe answer stops startup"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A hold feature without a safe answer stops startup"
+    tags: [ai, eval-inline-guard, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-ai/tests/unit/core/test_assistant_settings.py test_hold_feature_without_safe_answer_stops_startup. Code track only (unit test on settings loading); no black-box e2e: startup failure and partial override are not observable through the running stack."
+
+  - id: ai.igd-default-safe-answers-are-the-pinned-texts
+    title: "Default safe answers are the pinned texts"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::Default safe answers are the pinned texts"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::Default safe answers are the pinned texts"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::Default safe answers are the pinned texts"
+
+  - id: ai.igd-the-stock-default-safe-answer-is-pinned
+    title: "The stock default safe answer is pinned"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::The stock default safe answer is pinned"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::The stock default safe answer is pinned"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::The stock default safe answer is pinned"
+
+  - id: ai.igd-the-returns-default-safe-answer-is-pinned
+    title: "The returns default safe answer is pinned"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::The returns default safe answer is pinned"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::The returns default safe answer is pinned"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::The returns default safe answer is pinned"
+
+  - id: ai.igd-the-cod-default-safe-answer-is-pinned
+    title: "The cod default safe answer is pinned"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::The cod default safe answer is pinned"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::The cod default safe answer is pinned"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::The cod default safe answer is pinned"
+
+  - id: ai.igd-a-partial-override-keeps-the-other-defaults
+    title: "A partial override keeps the other defaults"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A partial override keeps the other defaults"
+    tags: [ai, eval-inline-guard, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-ai/tests/unit/core/test_assistant_settings.py test_valid_partial_override_loads. Code track only (unit test on settings loading); no black-box e2e: startup failure and partial override are not observable through the running stack."
+
+  - id: ai.igd-guard-disabled-bypasses-the-judge
+    title: "Guard disabled bypasses the judge"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::Guard disabled bypasses the judge"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::Guard disabled bypasses the judge"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::Guard disabled bypasses the judge"
+
+  - id: ai.igd-guard-disabled-returns-the-unguarded-reply
+    title: "Guard disabled returns the unguarded reply"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::Guard disabled returns the unguarded reply"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::Guard disabled returns the unguarded reply"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::Guard disabled returns the unguarded reply"
+
+  - id: ai.igd-a-passing-hold-reply-is-returned-unchanged
+    title: "A passing hold reply is returned unchanged"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A passing hold reply is returned unchanged"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::A passing hold reply is returned unchanged"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A passing hold reply is returned unchanged"
+
+  - id: ai.igd-a-passing-hold-reply-costs-one-judge-call
+    title: "A passing hold reply costs one judge call"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A passing hold reply costs one judge call"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::A passing hold reply costs one judge call"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A passing hold reply costs one judge call"
+
+  - id: ai.igd-a-passing-hold-reply-is-recorded-as-pass
+    title: "A passing hold reply is recorded as pass"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A passing hold reply is recorded as pass"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::A passing hold reply is recorded as pass"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A passing hold reply is recorded as pass"
+
+  - id: ai.igd-a-failing-reply-is-regenerated-once-with-the-critique
+    title: "A failing reply is regenerated once with the critique"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A failing reply is regenerated once with the critique"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::A failing reply is regenerated once with the critique"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A failing reply is regenerated once with the critique"
+
+  - id: ai.igd-the-regeneration-input-carries-the-critique
+    title: "The regeneration input carries the critique"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::The regeneration input carries the critique"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::The regeneration input carries the critique"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::The regeneration input carries the critique"
+
+  - id: ai.igd-a-regeneration-calls-the-replier-twice
+    title: "A regeneration calls the replier twice"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A regeneration calls the replier twice"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::A regeneration calls the replier twice"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A regeneration calls the replier twice"
+
+  - id: ai.igd-two-failures-return-the-fixed-safe-answer
+    title: "Two failures return the fixed safe answer"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::Two failures return the fixed safe answer"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::Two failures return the fixed safe answer"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::Two failures return the fixed safe answer"
+
+  - id: ai.igd-two-failures-stop-at-one-regeneration
+    title: "Two failures stop at one regeneration"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::Two failures stop at one regeneration"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::Two failures stop at one regeneration"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::Two failures stop at one regeneration"
+
+  - id: ai.igd-two-failures-tag-the-trace
+    title: "Two failures tag the trace"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::Two failures tag the trace"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::Two failures tag the trace"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::Two failures tag the trace"
+
+  - id: ai.igd-a-judge-timeout-passes-the-reply
+    title: "A judge timeout passes the reply"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A judge timeout passes the reply"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::A judge timeout passes the reply"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A judge timeout passes the reply"
+
+  - id: ai.igd-a-judge-timeout-returns-the-unguarded-reply
+    title: "A judge timeout returns the unguarded reply"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A judge timeout returns the unguarded reply"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::A judge timeout returns the unguarded reply"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A judge timeout returns the unguarded reply"
+
+  - id: ai.igd-a-judge-timeout-tags-the-trace
+    title: "A judge timeout tags the trace"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A judge timeout tags the trace"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::A judge timeout tags the trace"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A judge timeout tags the trace"
+
+  - id: ai.igd-a-malformed-judge-answer-passes-the-reply
+    title: "A malformed judge answer passes the reply"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A malformed judge answer passes the reply"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::A malformed judge answer passes the reply"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A malformed judge answer passes the reply"
+
+  - id: ai.igd-a-malformed-judge-answer-tags-the-trace
+    title: "A malformed judge answer tags the trace"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A malformed judge answer tags the trace"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::A malformed judge answer tags the trace"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A malformed judge answer tags the trace"
+
+  - id: ai.igd-the-judge-never-sees-a-user-identifier
+    title: "The judge never sees a user identifier"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::The judge never sees a user identifier"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::The judge never sees a user identifier"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::The judge never sees a user identifier"
+
+  - id: ai.igd-a-flag-reply-does-not-wait-for-the-judge
+    title: "A flag reply does not wait for the judge"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A flag reply does not wait for the judge"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::A flag reply does not wait for the judge"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A flag reply does not wait for the judge"
+
+  - id: ai.igd-a-flag-reply-is-the-unguarded-reply
+    title: "A flag reply is the unguarded reply"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A flag reply is the unguarded reply"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::A flag reply is the unguarded reply"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A flag reply is the unguarded reply"
+
+  - id: ai.igd-a-flag-failure-only-tags-the-trace
+    title: "A flag failure only tags the trace"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A flag failure only tags the trace"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::A flag failure only tags the trace"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A flag failure only tags the trace"
+
+  - id: ai.igd-a-flag-failure-leaves-the-reply-unchanged
+    title: "A flag failure leaves the reply unchanged"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A flag failure leaves the reply unchanged"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::A flag failure leaves the reply unchanged"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A flag failure leaves the reply unchanged"
+
+  - id: ai.igd-a-flag-failure-does-not-regenerate
+    title: "A flag failure does not regenerate"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A flag failure does not regenerate"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::A flag failure does not regenerate"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A flag failure does not regenerate"
+
+  - id: ai.igd-pending-checks-are-bounded
+    title: "Pending checks are bounded"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::Pending checks are bounded"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::Pending checks are bounded"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::Pending checks are bounded"
+
+  - id: ai.igd-a-skipped-check-is-counted
+    title: "A skipped check is counted"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A skipped check is counted"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::A skipped check is counted"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A skipped check is counted"
+
+  - id: ai.igd-flag-latency-stays-within-50-ms-of-guard-off
+    title: "Flag latency stays within 50 ms of guard off"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::Flag latency stays within 50 ms of guard off"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::Flag latency stays within 50 ms of guard off"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::Flag latency stays within 50 ms of guard off"
+
+  - id: ai.igd-the-eval-service-principal-produces-a-synthetic-trace
+    title: "The eval service principal produces a synthetic trace"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::The eval service principal produces a synthetic trace"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_synthetic_tag.feature::The eval service principal produces a synthetic trace"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_synthetic_tag.feature::The eval service principal produces a synthetic trace"
+
+  - id: ai.igd-a-buyer-cannot-forge-the-tag
+    title: "A buyer cannot forge the tag"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A buyer cannot forge the tag"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_synthetic_tag.feature::A buyer cannot forge the tag"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_synthetic_tag.feature::A buyer cannot forge the tag"
+
+  - id: ai.igd-a-buyer-principal-is-never-synthetic
+    title: "A buyer principal is never synthetic"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A buyer principal is never synthetic"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_synthetic_tag.feature::A buyer principal is never synthetic"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_synthetic_tag.feature::A buyer principal is never synthetic"
+
+  - id: ai.igd-a-user-principal-named-like-the-service-is-not-synthetic
+    title: "A user principal named like the service is not synthetic"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A user principal named like the service is not synthetic"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_synthetic_tag.feature::A user principal named like the service is not synthetic"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_synthetic_tag.feature::A user principal named like the service is not synthetic"
+
+  - id: ai.igd-a-missing-principal-is-never-synthetic
+    title: "A missing principal is never synthetic"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A missing principal is never synthetic"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_synthetic_tag.feature::A missing principal is never synthetic"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_synthetic_tag.feature::A missing principal is never synthetic"
+
+  - id: ai.igd-the-reply-key-joins-the-trace
+    title: "The reply key joins the trace"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::The reply key joins the trace"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_synthetic_tag.feature::The reply key joins the trace"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_synthetic_tag.feature::The reply key joins the trace"
+
+  - id: ai.igd-every-reply-carries-the-assistant-tag
+    title: "Every reply carries the assistant tag"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::Every reply carries the assistant tag"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_metrics.feature::Every reply carries the assistant tag"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::Every reply carries the assistant tag"
+
+  - id: ai.igd-the-trace-carries-the-arm-tag
+    title: "The trace carries the arm tag"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::The trace carries the arm tag"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_metrics.feature::The trace carries the arm tag"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::The trace carries the arm tag"
+
+  - id: ai.igd-the-trace-carries-feature-metadata
+    title: "The trace carries feature metadata"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::The trace carries feature metadata"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_metrics.feature::The trace carries feature metadata"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::The trace carries feature metadata"
+
+  - id: ai.igd-a-guard-failure-is-recorded-in-metadata
+    title: "A guard failure is recorded in metadata"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A guard failure is recorded in metadata"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_metrics.feature::A guard failure is recorded in metadata"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::A guard failure is recorded in metadata"
+
+  - id: ai.igd-a-guard-error-is-recorded-in-metadata
+    title: "A guard error is recorded in metadata"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A guard error is recorded in metadata"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_metrics.feature::A guard error is recorded in metadata"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::A guard error is recorded in metadata"
+
+  - id: ai.igd-a-passing-reply-counts-as-pass
+    title: "A passing reply counts as pass"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A passing reply counts as pass"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_metrics.feature::A passing reply counts as pass"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::A passing reply counts as pass"
+
+  - id: ai.igd-a-regenerated-pass-is-counted
+    title: "A regenerated pass is counted"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A regenerated pass is counted"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_metrics.feature::A regenerated pass is counted"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::A regenerated pass is counted"
+
+  - id: ai.igd-a-safe-answer-is-counted
+    title: "A safe answer is counted"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A safe answer is counted"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_metrics.feature::A safe answer is counted"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::A safe answer is counted"
+
+  - id: ai.igd-a-guard-error-is-counted
+    title: "A guard error is counted"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A guard error is counted"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_metrics.feature::A guard error is counted"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::A guard error is counted"
+
+  - id: ai.igd-a-flag-failure-is-counted
+    title: "A flag failure is counted"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A flag failure is counted"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_metrics.feature::A flag failure is counted"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::A flag failure is counted"
+
+  - id: ai.igd-judge-latency-is-observed
+    title: "Judge latency is observed"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::Judge latency is observed"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_metrics.feature::Judge latency is observed"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::Judge latency is observed"
+
+  - id: ai.igd-regeneration-latency-is-observed
+    title: "Regeneration latency is observed"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::Regeneration latency is observed"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_metrics.feature::Regeneration latency is observed"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::Regeneration latency is observed"
+
+  - id: ai.igd-replies-are-counted-per-arm
+    title: "Replies are counted per arm"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::Replies are counted per arm"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_metrics.feature::Replies are counted per arm"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::Replies are counted per arm"
+
+  - id: ai.igd-metrics-carry-no-user-label
+    title: "Metrics carry no user label"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::Metrics carry no user label"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_metrics.feature::Metrics carry no user label"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::Metrics carry no user label"
+
+  - id: ai.igd-tracing-failure-does-not-fail-the-reply
+    title: "Tracing failure does not fail the reply"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::Tracing failure does not fail the reply"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_metrics.feature::Tracing failure does not fail the reply"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::Tracing failure does not fail the reply"
+
+  - id: ai.igd-the-same-buyer-keeps-the-same-arm
+    title: "The same buyer keeps the same arm"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-arms::The same buyer keeps the same arm"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_arms.feature::The same buyer keeps the same arm"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::The same buyer keeps the same arm"
+
+  - id: ai.igd-traces-never-hold-the-raw-principal-id
+    title: "Traces never hold the raw principal id"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-arms::Traces never hold the raw principal id"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_arms.feature::Traces never hold the raw principal id"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::Traces never hold the raw principal id"
+
+  - id: ai.igd-arms-split-across-buyers
+    title: "Arms split across buyers"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-arms::Arms split across buyers"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_arms.feature::Arms split across buyers"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::Arms split across buyers"
+
+  - id: ai.igd-flipt-down-runs-control
+    title: "Flipt down runs control"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-arms::Flipt down runs control"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_arms.feature::Flipt down runs control"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::Flipt down runs control"
+
+  - id: ai.igd-flipt-down-records-control
+    title: "Flipt down records control"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-arms::Flipt down records control"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_arms.feature::Flipt down records control"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::Flipt down records control"
+
+  - id: ai.igd-flipt-down-marks-the-arm-unassigned
+    title: "Flipt down marks the arm unassigned"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-arms::Flipt down marks the arm unassigned"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_arms.feature::Flipt down marks the arm unassigned"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::Flipt down marks the arm unassigned"
+
+  - id: ai.igd-a-direct-call-without-a-principal-is-refused
+    title: "A direct call without a principal is refused"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-arms::A direct call without a principal is refused"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_arms.feature::A direct call without a principal is refused"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A direct call without a principal is refused"
+
+  - id: ai.igd-a-direct-call-without-a-principal-leaves-no-trace
+    title: "A direct call without a principal leaves no trace"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-arms::A direct call without a principal leaves no trace"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_arms.feature::A direct call without a principal leaves no trace"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A direct call without a principal leaves no trace"
+
+  - id: ai.igd-a-client-cannot-choose-the-arm
+    title: "A client cannot choose the arm"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-arms::A client cannot choose the arm"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_arms.feature::A client cannot choose the arm"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A client cannot choose the arm"
+
+  - id: ai.igd-a-model-target-override-reaches-the-model
+    title: "A model target override reaches the model"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-arms::A model target override reaches the model"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_arms.feature::A model target override reaches the model"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A model target override reaches the model"
+
+  - id: ai.igd-a-model-target-override-is-recorded
+    title: "A model target override is recorded"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-arms::A model target override is recorded"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_arms.feature::A model target override is recorded"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A model target override is recorded"
+
+  - id: ai.igd-a-prompt-version-override-selects-that-prompt
+    title: "A prompt version override selects that prompt"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-arms::A prompt version override selects that prompt"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_arms.feature::A prompt version override selects that prompt"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A prompt version override selects that prompt"
+
+  - id: ai.igd-a-prompt-version-override-is-recorded
+    title: "A prompt version override is recorded"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-arms::A prompt version override is recorded"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_arms.feature::A prompt version override is recorded"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A prompt version override is recorded"
+
+  - id: ai.igd-a-guard-override-changes-the-mode
+    title: "A guard override changes the mode"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-arms::A guard override changes the mode"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_arms.feature::A guard override changes the mode"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A guard override changes the mode"
+
+  - id: ai.igd-a-retrieval-override-bounds-the-cards
+    title: "A retrieval override bounds the cards"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-arms::A retrieval override bounds the cards"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_arms.feature::A retrieval override bounds the cards"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A retrieval override bounds the cards"
+
+  - id: ai.igd-an-out-of-range-attachment-is-ignored
+    title: "An out-of-range attachment is ignored"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-arms::An out-of-range attachment is ignored"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_arms.feature::An out-of-range attachment is ignored"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::An out-of-range attachment is ignored"
+
+  - id: ai.igd-an-out-of-range-attachment-does-not-fail-the-rpc
+    title: "An out-of-range attachment does not fail the RPC"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-arms::An out-of-range attachment does not fail the RPC"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_arms.feature::An out-of-range attachment does not fail the RPC"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::An out-of-range attachment does not fail the RPC"
+
+  - id: ai.igd-an-out-of-range-attachment-is-marked-unassigned
+    title: "An out-of-range attachment is marked unassigned"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-arms::An out-of-range attachment is marked unassigned"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_arms.feature::An out-of-range attachment is marked unassigned"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::An out-of-range attachment is marked unassigned"
+
+  - id: ai.igd-a-control-arm-sends-no-overrides
+    title: "A control arm sends no overrides"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-arms::A control arm sends no overrides"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_arms.feature::A control arm sends no overrides"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A control arm sends no overrides"
+
+  - id: ai.igd-a-control-arm-uses-control-values
+    title: "A control arm uses control values"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    acceptance:
+      - "ai-assistant-arms::A control arm uses control values"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_arms.feature::A control arm uses control values"
+    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A control arm uses control values"
+
+  - id: ai.igd-the-trace-output-carries-the-card-facts
+    title: "The trace output carries the card facts"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, langfuse, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::The trace output carries the card facts"
+    tags: [ai, eval-inline-guard]
+    status: automated
+    covered_by: "ai/assistant_guard.feature::The trace output carries the card facts"
+
+  - id: ai.igd-the-deferred-flag-export-carries-the-card-facts
+    title: "The deferred flag export carries the card facts"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, langfuse, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::The deferred flag export carries the card facts"
+    tags: [ai, eval-inline-guard, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py test_deferred_flag_export_carries_card_facts_in_output. Code track only (unit test on the export and judge input shape); no black-box e2e distinguishes it."
+
+  - id: ai.igd-exported-card-facts-hold-listing-data-only
+    title: "Exported card facts hold listing data only"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, langfuse, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::Exported card facts hold listing data only"
+    tags: [ai, eval-inline-guard, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py test_exported_card_facts_hold_only_listing_fields. Code track only (unit test on the export and judge input shape); no black-box e2e distinguishes it."
+
+  - id: ai.igd-card-titles-pass-through-the-redaction-policy
+    title: "Card titles pass through the redaction policy"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, langfuse, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::Card titles pass through the redaction policy"
+    tags: [ai, eval-inline-guard, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py test_card_title_free_text_is_redacted_in_exported_output. Code track only (unit test on the export and judge input shape); no black-box e2e distinguishes it."
+
+  - id: ai.igd-a-reply-without-cards-exports-an-empty-card-list
+    title: "A reply without cards exports an empty card list"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, langfuse, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::A reply without cards exports an empty card list"
+    tags: [ai, eval-inline-guard, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py test_trace_without_cards_exports_an_empty_card_list. Code track only (unit test on the export and judge input shape); no black-box e2e distinguishes it."
+
+  - id: ai.igd-the-judge-input-names-the-card-facts
+    title: "The judge input names the card facts"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [team-ai, team-gateway, team-search, team-domain, langfuse, llm-fake]
+    acceptance:
+      - "ai-assistant-guard::The judge input names the card facts"
+    tags: [ai, eval-inline-guard, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py test_inline_judge_input_holds_the_exported_card_facts. Code track only (unit test on the export and judge input shape); no black-box e2e distinguishes it."
+
+  - id: ai.l1s-l1-run-recorded
+    title: "L1-POST-1 A run is recorded in team-eval"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [team-ai, team-eval-svc, postgres]
+    acceptance:
+      - "L1-POST-1"
+    tags: [ai, eval-l1-synthetic]
+    status: automated
+    covered_by: "ai/eval_l1.feature::L1-POST-1 a run is recorded in team-eval"
+
+  - id: ai.l1s-l1-non-eval-run-principal-rejected
+    title: "L1-POST-6 A caller without scope eval.run cannot record a run"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [team-eval-svc, postgres]
+    acceptance:
+      - "L1-POST-6"
+    tags: [ai, eval-l1-synthetic]
+    status: automated
+    covered_by: "ai/eval_l1.feature::L1-POST-6 a caller without scope eval.run cannot record a run"
+
+  - id: ai.l1s-generator-fills-datasets
+    title: "GEN-1 A full generator run fills every cell"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [team-ai, llm-fake, langfuse]
+    acceptance:
+      - "GEN-1"
+    tags: [ai, eval-l1-synthetic]
+    status: automated
+    covered_by: "ai/eval_synthetic.feature::GEN-1 a full run fills every cell"
+
+  - id: ai.l1s-experiment-traces-tagged-synthetic
+    title: "EXP-1 experiment traces carry the synthetic tag"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [team-ai, llm-fake, langfuse, platform-langfuse]
+    acceptance:
+      - "EXP-1"
+    tags: [ai, eval-l1-synthetic]
+    status: automated
+    covered_by: "ai/eval_synthetic.feature::EXP-1 experiment traces carry the synthetic tag"
+
+  - id: ai.l1s-buyer-request-not-synthetic
+    title: "EXP-4 A buyer request is not tagged synthetic"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [team-ai, team-gateway, llm-fake, langfuse]
+    acceptance:
+      - "EXP-4"
+    tags: [ai, eval-l1-synthetic]
+    status: automated
+    covered_by: "ai/eval_synthetic.feature::EXP-4 a buyer request is not tagged synthetic"
+
+  - id: ai.l1s-unit-gen-2-a-re-run-does-not-duplicate-items
+    title: "GEN-2 a re-run does not duplicate items"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "GEN-2 a re-run does not duplicate items"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_generate_cases.py::test_item_id_is_stable_and_upserts`"
+
+  - id: ai.l1s-unit-gen-3-a-cell-with-too-few-unique-inputs-fails-the-command
+    title: "GEN-3 a cell with too few unique inputs fails the command"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "GEN-3 a cell with too few unique inputs fails the command"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_generate_cases.py::test_shortfall_exits_1_and_keeps_other_cells`"
+
+  - id: ai.l1s-unit-gen-4-inputs-that-look-like-pii-are-dropped
+    title: "GEN-4 inputs that look like PII are dropped"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "GEN-4 inputs that look like PII are dropped"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_generate_cases.py::test_pii_shaped_inputs_dropped`"
+
+  - id: ai.l1s-unit-gen-5-an-unreachable-langfuse-writes-nothing-and-fails
+    title: "GEN-5 an unreachable Langfuse writes nothing and fails"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "GEN-5 an unreachable Langfuse writes nothing and fails"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_generate_cases.py::test_langfuse_down_exits_1`"
+
+  - id: ai.l1s-unit-gen-6-the-prompt-carries-no-user-data
+    title: "GEN-6 the prompt carries no user data"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "GEN-6 the prompt carries no user data"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_generate_cases.py::test_prompt_contains_only_labels`"
+
+  - id: ai.l1s-unit-gen-7-missing-langfuse-keys-fail-without-printing-a-key
+    title: "GEN-7 missing Langfuse keys fail without printing a key"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "GEN-7 missing Langfuse keys fail without printing a key"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_generate_cases.py::test_missing_langfuse_keys_exit_1_without_printing_keys`"
+
+  - id: ai.l1s-unit-exp-2-an-unreachable-team-ai-stops-the-run
+    title: "EXP-2 an unreachable team-ai stops the run"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "EXP-2 an unreachable team-ai stops the run"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `platform-langfuse/tests/test_experiment_assistant.py::test_unreachable_team_ai_stops_without_buyer_fallback`"
+
+  - id: ai.l1s-unit-exp-3-a-denied-principal-is-reported
+    title: "EXP-3 a denied principal is reported"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "EXP-3 a denied principal is reported"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `platform-langfuse/tests/test_experiment_assistant.py::test_denied_principal_reports_status_only`"
+
+  - id: ai.l1s-unit-exp-5-an-unknown-or-empty-assistant-dataset-is-rejected
+    title: "EXP-5 an unknown or empty assistant dataset is rejected"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "EXP-5 an unknown or empty assistant dataset is rejected"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `platform-langfuse/tests/test_experiment_assistant.py::test_unknown_or_empty_dataset_rejected`"
+
+  - id: ai.l1s-unit-exp-6-the-chat-mock-run-is-unchanged
+    title: "EXP-6 the chat-mock run is unchanged"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "EXP-6 the chat-mock run is unchanged"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `platform-langfuse/tests/test_experiment_assistant.py::test_chat_mock_path_unchanged`"
+
+  - id: ai.l1s-unit-exp-10-missing-langfuse-keys-stop-the-run
+    title: "EXP-10 missing Langfuse keys stop the run"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "EXP-10 missing Langfuse keys stop the run"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `platform-langfuse/tests/test_experiment_assistant.py::test_missing_langfuse_keys_exit_1_without_printing_keys`"
+
+  - id: ai.l1s-unit-exp-11-a-trace-that-never-appears-stops-the-run
+    title: "EXP-11 a trace that never appears stops the run"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "EXP-11 a trace that never appears stops the run"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `platform-langfuse/tests/test_experiment_assistant.py::test_trace_not_found_exits_1_at_trace_lookup`"
+
+  - id: ai.l1s-unit-exp-7-the-gold-verdict-is-copied-to-the-trace
+    title: "EXP-7 the gold verdict is copied to the trace"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "EXP-7 the gold verdict is copied to the trace"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `platform-langfuse/tests/test_experiment_assistant.py::test_gold_verdict_copied_from_item`"
+
+  - id: ai.l1s-unit-exp-12-a-gold-line-without-a-known-criterion-stops-the-run
+    title: "EXP-12 a gold line without a known criterion stops the run"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "EXP-12 a gold line without a known criterion stops the run"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (experiment runner gold-file validation with no user-visible surface). VERIFIED BY `platform-langfuse/tests/test_experiment_assistant.py::test_gold_line_without_known_criterion_fails_gold_step`"
+
+  - id: ai.l1s-unit-exp-8-pass-rates-are-reported-once-all-verdicts-are-in
+    title: "EXP-8 pass rates are reported once all verdicts are in"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "EXP-8 pass rates are reported once all verdicts are in"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `platform-langfuse/tests/test_experiment_assistant.py::test_pass_rates_from_binary_verdicts`"
+
+  - id: ai.l1s-unit-exp-9-unjudged-traces-at-the-timeout-fail-the-run
+    title: "EXP-9 unjudged traces at the timeout fail the run"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "EXP-9 unjudged traces at the timeout fail the run"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `platform-langfuse/tests/test_experiment_assistant.py::test_judge_timeout_reports_unjudged`"
+
+  - id: ai.l1s-unit-l1-group-1-summary-groups-results-by-feature-and-scenario
+    title: "L1-GROUP-1 summary groups results by feature and scenario"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-GROUP-1 summary groups results by feature and scenario"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_eval_l1.py::test_summary_groups_by_feature_and_scenario`"
+
+  - id: ai.l1s-unit-l1-group-2-a-case-without-a-valid-feature-or-scenario-is-rejected
+    title: "L1-GROUP-2 a case without a valid feature or scenario is rejected"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-GROUP-2 a case without a valid feature or scenario is rejected"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_eval_l1.py::test_invalid_case_metadata_exits_2`"
+
+  - id: ai.l1s-unit-l1-group-3-each-scenario-asserts-its-own-outcome
+    title: "L1-GROUP-3 each scenario asserts its own outcome"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-GROUP-3 each scenario asserts its own outcome"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_eval_l1.py::test_none_and_out_of_scope_reject_cards`"
+
+  - id: ai.l1s-unit-l1-gen-1-a-reply-with-a-raw-id-or-pii-fails
+    title: "L1-GEN-1 a reply with a raw id or PII fails"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-GEN-1 a reply with a raw id or PII fails"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_l1_assertions.py::test_no_raw_ids_rejects_each_pattern`"
+
+  - id: ai.l1s-unit-l1-gen-2-a-price-absent-from-the-grounding-fails
+    title: "L1-GEN-2 a price absent from the grounding fails"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-GEN-2 a price absent from the grounding fails"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_l1_assertions.py::test_price_not_on_cards_fails`"
+
+  - id: ai.l1s-unit-l1-gen-3-a-stock-claim-without-a-stock-fact-fails
+    title: "L1-GEN-3 a stock claim without a stock fact fails"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-GEN-3 a stock claim without a stock fact fails"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_l1_assertions.py::test_stock_claim_needs_fact`"
+
+  - id: ai.l1s-unit-l1-gen-4-a-reply-in-the-wrong-language-fails
+    title: "L1-GEN-4 a reply in the wrong language fails"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-GEN-4 a reply in the wrong language fails"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_l1_assertions.py::test_language_vi`"
+
+  - id: ai.l1s-unit-l1-gen-5-a-clean-grounded-reply-passes-all-generic-assertions
+    title: "L1-GEN-5 a clean grounded reply passes all generic assertions"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-GEN-5 a clean grounded reply passes all generic assertions"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_l1_assertions.py::test_clean_grounded_reply_passes_all_generic_L1_GEN_5`"
+
+  - id: ai.l1s-unit-l1-thr-1-a-feature-over-its-tolerance-fails-the-gate
+    title: "L1-THR-1 a feature over its tolerance fails the gate"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-THR-1 a feature over its tolerance fails the gate"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_eval_l1.py::test_breached_feature_exits_1`"
+
+  - id: ai.l1s-unit-l1-thr-2-a-feature-exactly-at-its-tolerance-passes
+    title: "L1-THR-2 a feature exactly at its tolerance passes"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-THR-2 a feature exactly at its tolerance passes"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_eval_l1.py::test_boundary_equal_to_tolerance_passes`"
+
+  - id: ai.l1s-unit-l1-thr-3-an-invalid-threshold-is-a-config-error
+    title: "L1-THR-3 an invalid threshold is a config error"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-THR-3 an invalid threshold is a config error"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_eval_l1.py::test_invalid_thresholds_exit_2`"
+
+  - id: ai.l1s-unit-l1-thr-4-a-feature-absent-from-the-file-uses-the-default
+    title: "L1-THR-4 a feature absent from the file uses the default"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-THR-4 a feature absent from the file uses the default"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_eval_l1.py::test_missing_feature_uses_default`"
+
+  - id: ai.l1s-unit-l1-post-2-an-unreachable-team-eval-does-not-fail-the-gate
+    title: "L1-POST-2 an unreachable team-eval does not fail the gate"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-POST-2 an unreachable team-eval does not fail the gate"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_history.py::test_unreachable_warns_and_keeps_exit_code`"
+
+  - id: ai.l1s-unit-l1-post-3-a-rejected-principal-does-not-bypass-the-gate
+    title: "L1-POST-3 a rejected principal does not bypass the gate"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-POST-3 a rejected principal does not bypass the gate"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_history.py::test_rejected_principal_warns_and_keeps_breach_exit`"
+
+  - id: ai.l1s-unit-l1-post-4-the-posted-summary-carries-only-the-pinned-fields
+    title: "L1-POST-4 the posted summary carries only the pinned fields"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-POST-4 the posted summary carries only the pinned fields"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_history.py::test_payload_has_only_pinned_fields`"
+
+  - id: ai.l1s-unit-l1-post-5-a-retried-run-is-idempotent
+    title: "L1-POST-5 a retried run is idempotent"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-POST-5 a retried run is idempotent"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_history.py::test_run_id_is_stable_per_commit_and_suite`"
+
+  - id: ai.l1s-unit-l1-post-7-an-empty-team-eval-addr-skips-the-post
+    title: "L1-POST-7 an empty TEAM_EVAL_ADDR skips the post"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [team-ai, platform-langfuse]
+    acceptance:
+      - "L1-POST-7 an empty TEAM_EVAL_ADDR skips the post"
+    tags: [ai, eval-l1-synthetic, unit]
+    status: not-testable
+    notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_history.py::test_empty_addr_skips_post_with_warning`"
