@@ -4,9 +4,13 @@ Runs inside lifespan after platform resources are open, so a handler factory
 can take whatever it needs (LLM instance, RAG, stores) from ``resources``.
 """
 
+import json
 from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import asynccontextmanager
-from dataclasses import replace
+from dataclasses import dataclass, replace
+from typing import Any
+
+import httpx
 
 from app.bootstrap.addons.base import BootstrapAddon
 from app.bootstrap.resources import (
@@ -16,12 +20,16 @@ from app.bootstrap.resources import (
 )
 from app.core.config import Settings
 from app.core.telemetry import FanOutSink, LogCompletionSink
+from app.modules.business.ai_assistant.arms import ArmAssigner, guard_overrides
 from app.modules.business.ai_assistant.factory import (
     build_ai_assistant_services,
     build_copilot_service,
 )
 from app.modules.business.ai_assistant.grounding import ListingGrounding
+from app.modules.business.ai_assistant.guard import DEFAULT_GUARD_CONFIG, AnswerGuard
 from app.modules.business.ai_assistant.shopping import (
+    ASSISTANT_SYSTEM_PROMPT,
+    ASSISTANT_SYSTEM_PROMPT_NAME,
     AssistantReplier,
     LLMAssistantReplier,
     MockAssistantReplier,
@@ -63,18 +71,83 @@ def default_completion_handler_factory(
     return EchoCompletionHandler()
 
 
-def _build_assistant_replier(settings: Settings) -> AssistantReplier:
-    if settings.ASSISTANT_BACKEND != "llm_router":
-        return MockAssistantReplier()
-    from app.modules.ai.llm.runtime import build_llm_instance
+class _RoleJudge:
+    def __init__(self, llm: Any, role: str) -> None:
+        self._llm = llm
+        self._role = role
 
-    llm = build_llm_instance(
-        settings,
-        instance_id="grpc-assistant",
-        service_name="team-ai.assistant",
-        tags=("grpc", "assistant"),
-    )
-    return LLMAssistantReplier(llm, timeout_seconds=settings.ASSISTANT_TIMEOUT_SECONDS)
+    async def ainvoke(self, messages: Any) -> Any:
+        return await self._llm.ainvoke(messages, role=self._role)
+
+
+@dataclass
+class AssistantDependencies:
+    replier: AssistantReplier
+    guard: AnswerGuard | None
+    arms: ArmAssigner | None
+    tracker: Any
+    flipt: httpx.AsyncClient | None = None
+
+    async def aclose(self) -> None:
+        if self.flipt is not None:
+            await self.flipt.aclose()
+
+
+def build_assistant_dependencies(settings: Settings) -> AssistantDependencies:
+    from app.modules.ai.llm.langfuse import build_langfuse_tracker
+
+    replier: AssistantReplier = MockAssistantReplier()
+    guard: AnswerGuard | None = None
+    tracker: Any = None
+    if settings.ASSISTANT_BACKEND == "llm_router":
+        from app.modules.ai.llm.prompt import PromptProvider
+        from app.modules.ai.llm.runtime import build_llm_instance
+
+        llm = build_llm_instance(
+            settings,
+            instance_id="grpc-assistant",
+            service_name="team-ai.assistant",
+            tags=("grpc", "assistant"),
+        )
+        replier = LLMAssistantReplier(
+            llm,
+            timeout_seconds=settings.ASSISTANT_TIMEOUT_SECONDS,
+            prompts=PromptProvider(
+                llm.tracker,
+                name=ASSISTANT_SYSTEM_PROMPT_NAME,
+                fallback=ASSISTANT_SYSTEM_PROMPT,
+            ),
+        )
+        tracker = llm.tracker
+        raw = settings.ASSISTANT_GUARD_CONFIG.strip()
+        guard = AnswerGuard(
+            _RoleJudge(llm, "judge"),
+            config={
+                **DEFAULT_GUARD_CONFIG,
+                **(guard_overrides(json.loads(raw)) if raw else {}),
+            },
+            timeout_seconds=settings.ASSISTANT_GUARD_TIMEOUT_MS / 1000,
+            enabled=settings.ASSISTANT_GUARD_ENABLED,
+            max_pending=settings.ASSISTANT_GUARD_MAX_PENDING,
+        )
+    if tracker is None:
+        tracker = build_langfuse_tracker(
+            settings,
+            instance_id="grpc-assistant",
+            service_name="team-ai.assistant",
+            tags=("grpc", "assistant"),
+        )
+    flipt: httpx.AsyncClient | None = None
+    arms: ArmAssigner | None = None
+    if settings.RECS_FLIPT_URL:
+        flipt = httpx.AsyncClient(base_url=settings.RECS_FLIPT_URL)
+        arms = ArmAssigner(
+            flipt,
+            flag=settings.ASSISTANT_ARM_FLAG,
+            hmac_key=settings.LANGFUSE_USER_ID_HMAC_KEY,
+            timeout_s=settings.ASSISTANT_ARM_TIMEOUT_MS / 1000,
+        )
+    return AssistantDependencies(replier, guard, arms, tracker, flipt)
 
 
 def compose_business_services(
@@ -99,6 +172,7 @@ def compose_business_services(
         ),
     )
     clients = resources.assistant_clients
+    assistant = build_assistant_dependencies(settings)
     resources.ai_assistant = build_ai_assistant_services(
         grounding=(
             ListingGrounding(
@@ -110,7 +184,10 @@ def compose_business_services(
             if clients
             else None
         ),
-        replier=_build_assistant_replier(settings),
+        replier=assistant.replier,
+        guard=assistant.guard,
+        arms=assistant.arms,
+        tracker=assistant.tracker,
     )
     resources.ai_assistant = replace(
         resources.ai_assistant,

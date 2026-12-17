@@ -5,15 +5,20 @@ import { useEffect, useRef, useState } from "react";
 
 import { trackEcommerce } from "@/lib/analytics";
 import { type AiProvenance, trackAiInteraction } from "@/lib/analytics/ai";
+import { readConsent } from "@/lib/consent/consent";
 import { AssistantChatView, type ChatMessage } from "./AssistantChatView";
-import { askAssistantAction } from "./actions";
+import { askAssistantAction, recordAssistantFeedbackAction } from "./actions";
 
 const PLACEMENT = "assistant.suggestions";
 
 const APOLOGY =
   "Xin lỗi, trợ lý AI đang tạm thời không phản hồi. Vui lòng thử lại.";
 
-export function AssistantChat() {
+export function AssistantChat({
+  signedIn = false,
+}: {
+  signedIn?: boolean;
+}) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "msg_1",
@@ -30,6 +35,40 @@ export function AssistantChat() {
 
   const [input, setInput] = useState("");
   const ask = useAsyncAction();
+  const [votes, setVotes] = useState<Record<string, boolean>>({});
+  const [consented, setConsented] = useState(false);
+  const inFlight = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    setConsented(readConsent().analytics);
+  }, []);
+
+  const handleVote = async (requestId: string, helpful: boolean) => {
+    const analytics = readConsent().analytics;
+    setConsented(analytics);
+    if (!analytics) return;
+    if (inFlight.current.has(requestId)) return;
+    if (votes[requestId] === helpful) return;
+    const previous = votes[requestId];
+    inFlight.current.add(requestId);
+    setVotes((v) => ({ ...v, [requestId]: helpful }));
+    let ok = false;
+    try {
+      const res = await recordAssistantFeedbackAction(requestId, helpful);
+      ok = res.ok;
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      setVotes((v) => {
+        const next = { ...v };
+        if (previous === undefined) delete next[requestId];
+        else next[requestId] = previous;
+        return next;
+      });
+    }
+    inFlight.current.delete(requestId);
+  };
 
   const reportedShown = useRef<Set<string>>(new Set());
   useEffect(() => {
@@ -126,6 +165,9 @@ export function AssistantChat() {
       onProductOpen={(listingId: string, provenance?: AiProvenance) =>
         trackAiInteraction("assistant", "accepted", listingId, provenance)
       }
+      canVote={signedIn && consented}
+      votes={votes}
+      onVote={handleVote}
     />
   );
 }

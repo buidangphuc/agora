@@ -3,6 +3,7 @@ package edge
 import (
 	"slices"
 	"sort"
+	"strings"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -10,6 +11,7 @@ import (
 	"github.com/buidangphuc/team-gateway/generated/platform/analytics/v1/analyticsv1connect"
 	"github.com/buidangphuc/team-gateway/generated/platform/audit/v1/auditv1connect"
 	"github.com/buidangphuc/team-gateway/generated/platform/engagement/v1/engagementv1connect"
+	"github.com/buidangphuc/team-gateway/generated/platform/eval/v1/evalv1connect"
 	"github.com/buidangphuc/team-gateway/generated/platform/identity/v1/identityv1connect"
 	"github.com/buidangphuc/team-gateway/generated/platform/listing/v1/listingv1connect"
 	"github.com/buidangphuc/team-gateway/generated/platform/order/v1/orderv1connect"
@@ -49,11 +51,21 @@ func TestAdminProceduresPinnedSet(t *testing.T) {
 		listingv1connect.ListingServiceListModerationQueueProcedure,          // domain-listing-moderation: admin-gated
 		identityv1connect.AccountAdminServiceListUsersProcedure,
 		identityv1connect.AccountAdminServiceSetUserStatusProcedure,
+		identityv1connect.AccountAdminServiceCreateLabelerProcedure,
 		promotionv1connect.VoucherServiceDeactivateVoucherProcedure,
 		promotionv1connect.VoucherServiceUpdateVoucherProcedure,
 		promotionv1connect.FlashSaleServiceListCampaignsProcedure,
 		promotionv1connect.FlashSaleServiceCancelCampaignProcedure,
 		promotionv1connect.FlashSaleServiceUpdateCampaignProcedure,
+		evalv1connect.LabelingServiceNextTaskProcedure,
+		evalv1connect.LabelingServiceSubmitLabelProcedure,
+		evalv1connect.EvalAdminServiceCreateBatchProcedure,
+		evalv1connect.EvalAdminServiceGetBatchReportProcedure,
+		evalv1connect.EvalAdminServiceListLabelerStatsProcedure,
+		evalv1connect.EvalAdminServiceGetJudgeAgreementProcedure,
+		evalv1connect.EvalAdminServiceListReviewItemsProcedure,
+		evalv1connect.EvalAdminServiceResolveReviewItemProcedure,
+		evalv1connect.FeedbackServiceRecordAssistantFeedbackProcedure,
 	}
 	var got []string
 	for k := range adminProcedures {
@@ -93,7 +105,7 @@ func TestPolicy_GetSearchPerformanceAdminOnly(t *testing.T) {
 func TestRequireProcedureScope(t *testing.T) {
 	anon := resolvedPrincipal{id: "anonymous", ptype: "anonymous", scopes: []string{"listing.read"}}
 	buyer := resolvedPrincipal{id: "u-1", ptype: "user", scopes: []string{"listing.read", "engagement:write"}}
-	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "admin", "promotion.admin"}}
+	admin := resolvedPrincipal{id: "u-2", ptype: "user", scopes: []string{"listing.read", "admin", "promotion.admin", "eval.label", "eval.admin", "ai:use"}}
 	service := resolvedPrincipal{id: "svc-order", ptype: "service", scopes: []string{"audit.write"}}
 
 	for proc := range adminProcedures {
@@ -167,7 +179,7 @@ func TestPromotionAdminPolicyEntries(t *testing.T) {
 		}
 	}
 	for proc, scope := range adminProcedures {
-		if slices.Contains(promotionProcs, proc) {
+		if slices.Contains(promotionProcs, proc) || strings.HasPrefix(proc, "/platform.eval.v1.") {
 			continue
 		}
 		if scope != adminScope {

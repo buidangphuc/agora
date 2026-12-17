@@ -140,3 +140,15 @@ func (h *AccountAdminHandler) SetUserStatus(ctx context.Context, req *identityv1
 	}
 	return &identityv1.SetUserStatusResponse{User: toAdminUser(res.User), SessionsRevoked: int32(revoked)}, nil
 }
+
+func (h *AccountAdminHandler) CreateLabeler(ctx context.Context, req *identityv1.CreateLabelerRequest) (*identityv1.CreateLabelerResponse, error) {
+	p, err := auth.RequireScopes(ctx, scopeAdmin)
+	if err != nil {
+		return nil, err
+	}
+	id, otp, err := h.svc.CreateLabeler(ctx, p.ID, req.GetUsername())
+	if err != nil {
+		return nil, statusErr(ctx, h.logger, err)
+	}
+	return &identityv1.CreateLabelerResponse{UserId: id, OneTimePassword: otp}, nil
+}

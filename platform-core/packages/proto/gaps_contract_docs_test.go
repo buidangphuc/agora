@@ -118,8 +118,8 @@ func catalogueProblems(src string, actions []string) []string {
 		return []string{"audit catalogue: WriteAuditEventRequest not found"}
 	}
 	var problems []string
-	if !strings.Contains(c, "Action catalogue (26)") {
-		problems = append(problems, "audit catalogue: header is not 'Action catalogue (26)'")
+	if !strings.Contains(c, "Action catalogue (27)") {
+		problems = append(problems, "audit catalogue: header is not 'Action catalogue (27)'")
 	}
 	for _, a := range actions {
 		if !strings.Contains(c, a) {
@@ -220,7 +220,7 @@ func TestGapsContract_IdentityRPCsDocumented(t *testing.T) {
 		for _, p := range checkRules(ident, rules) {
 			t.Error(p)
 		}
-		for _, p := range catalogueProblems(audit, []string{"auth.handoff_mint", "auth.handoff_redeem"}) {
+		for _, p := range catalogueProblems(audit, []string{"auth.handoff_mint", "auth.handoff_redeem", "labeler.create"}) {
 			t.Error(p)
 		}
 	})
@@ -264,14 +264,14 @@ func TestTrustLegalContract_AuditCatalogueCounts26(t *testing.T) {
 			t.Error(p)
 		}
 		c, _ := leadingComment(audit, "message", "WriteAuditEventRequest")
-		if !strings.Contains(c, "Action catalogue (26)") {
-			t.Error("header does not read 'Action catalogue (26)'")
+		if !strings.Contains(c, "Action catalogue (27)") {
+			t.Error("header does not read 'Action catalogue (27)'")
 		}
 	})
 	t.Run("stale_header_is_rejected", func(t *testing.T) {
-		stale := "// Action catalogue (25):\n//   review.hide, kyc.document_view\nmessage WriteAuditEventRequest {\n}\n"
+		stale := "// Action catalogue (26):\n//   review.hide, kyc.document_view\nmessage WriteAuditEventRequest {\n}\n"
 		if len(catalogueProblems(stale, []string{"kyc.document_view"})) == 0 {
-			t.Error("stale 25 header was not reported")
+			t.Error("stale 26 header was not reported")
 		}
 	})
 }

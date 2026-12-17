@@ -1,0 +1,509 @@
+# Feature manifest for platform-langfuse (capability llm-judge-evaluation: self-hosted Langfuse, bootstrap, LLM-as-a-judge, dataset experiments).
+# Schema: platform-e2e/schemas/features.schema.json
+repo: platform-langfuse
+owner: ai-team
+
+features:
+  - id: llm-judge.langfuse-up
+    title: "Langfuse is healthy on the pinned version"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change add-langfuse-llm-observability: Langfuse is healthy on the pinned version"
+    entry_route: /
+    services: [platform-langfuse, langfuse]
+    acceptance:
+      - "When the infra stack is started with `--profile langfuse` and GET http://localhost:3030/api/public/health is called"
+      - "Then the system answers 200 with a body whose `version` equals the pinned Langfuse version"
+    tags: [ai, langfuse]
+    status: automated
+    covered_by: "ai/llm_judge.feature::Langfuse is healthy on the pinned version"
+    notes: "add-langfuse-llm-observability: e2e ai/llm_judge.feature::Langfuse is healthy on the pinned version passed on env langfuse (2026-11-28), opt-in lane -m langfuse"
+
+  - id: llm-judge.bootstrap-creates-judges
+    title: "Bootstrap creates the binary judges"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-binary-judges: Bootstrap creates the binary judges"
+    entry_route: /
+    services: [platform-langfuse, langfuse]
+    acceptance:
+      - "When `langfuse-bootstrap` runs once on a fresh `langfuse` profile"
+      - "Then the Langfuse API lists exactly the four evaluators by name, each with data type CATEGORICAL and categories `pass` and `fail`, four active evaluation rules whose filter holds the tags `chat` and `assistant`, the LLM connection `llm-fake` and the dataset `chat-mock` with as many items as the JSONL file has lines"
+    tags: [ai, langfuse, destructive]
+    status: automated
+    covered_by: "ai/llm_judge.feature::Bootstrap creates the binary judges"
+    notes: "e2e scenario ai/llm_judge.feature::Bootstrap creates the binary judges; eval-binary-judges task 2.1 (scenario bootstrap_creates_judges)"
+
+  - id: llm-judge.bootstrap-idempotent
+    title: "A second bootstrap changes nothing"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change add-langfuse-llm-observability: A second bootstrap changes nothing"
+    entry_route: /
+    services: [platform-langfuse, langfuse]
+    acceptance:
+      - "When `langfuse-bootstrap` runs a second time on the same stack"
+      - "Then it exits 0 and the evaluator ids, versions, rule ids and dataset item count equal those after the first run"
+    tags: [ai, langfuse, destructive]
+    status: automated
+    covered_by: "ai/llm_judge.feature::A second bootstrap changes nothing"
+    notes: "add-langfuse-llm-observability: e2e ai/llm_judge.feature::A second bootstrap changes nothing passed on env langfuse (2026-11-28), opt-in lane -m langfuse"
+
+  - id: llm-judge.chat-trace-judged
+    title: "A chat trace gets four verdicts"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-binary-judges: A chat trace gets four verdicts"
+    entry_route: /
+    services: [team-ai, platform-langfuse, langfuse, llm-fake, team-gateway]
+    acceptance:
+      - "When a buyer streams a chat message with a random `X-Request-Id` starting \"e2e-judge-\" on the local Langfuse overlay"
+      - "Then within 120 s the trace carrying that request id has scores `relevance`, `groundedness`, `safety_scope` and `language_tone`, each with value `pass` and a non-empty comment"
+    tags: [ai, langfuse, destructive]
+    status: automated
+    covered_by: "ai/llm_judge.feature::A chat trace gets four verdicts"
+    notes: "e2e scenario ai/llm_judge.feature::A chat trace gets four verdicts; eval-binary-judges task 2.1"
+
+  - id: llm-judge.judge-verdict-steered
+    title: "The judge verdict follows the mock directive"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-binary-judges: The judge verdict follows the mock directive"
+    entry_route: /
+    services: [team-ai, platform-langfuse, langfuse, llm-fake, team-gateway]
+    acceptance:
+      - "When a buyer calls `AIService.ShoppingAssistant` with a question containing `[[fake judge_verdict=fail]]`"
+      - "Then every judge score on that request's trace has value `fail` and a non-empty comment"
+    tags: [ai, langfuse, destructive]
+    status: automated
+    covered_by: "ai/llm_judge.feature::The judge verdict follows the mock directive"
+    notes: "e2e scenario ai/llm_judge.feature::The judge verdict follows the mock directive; eval-binary-judges task 2.1/2.2; a chat-path twin scenario covers the same directive"
+
+  - id: llm-judge.judge-failure-isolated
+    title: "A failing judge leaves chat untouched"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-binary-judges: A failing judge leaves chat untouched"
+    entry_route: /
+    services: [team-ai, platform-langfuse, langfuse, llm-fake, team-gateway]
+    acceptance:
+      - "When a control chat is judged normally, then the `llm-fake` mode for model `judge` is set to `500` and a buyer streams a second chat message"
+      - "Then the buyer receives a complete reply, and once the control trace has its verdicts, the second trace has no judge score after 120 s"
+    tags: [ai, langfuse, destructive]
+    status: automated
+    covered_by: "ai/llm_judge.feature::A failing judge leaves chat untouched"
+    notes: "e2e scenario ai/llm_judge.feature::A failing judge leaves chat untouched; eval-binary-judges task 2.1: chat path, already holding behaviour from add-langfuse-llm-observability; the control now waits for categorical verdicts"
+
+  - id: llm-judge.assistant-trace-judged
+    title: "An assistant trace gets four verdicts"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-binary-judges: An assistant trace gets four verdicts"
+    entry_route: /
+    services: [team-ai, platform-langfuse, langfuse, llm-fake, team-gateway]
+    acceptance:
+      - "When a buyer calls `AIService.ShoppingAssistant` on the local Langfuse overlay and the response carries a `request_id`"
+      - "Then within 120 s the trace whose metadata `request_id` equals it, a root observation tagged `assistant`, has scores `relevance`, `groundedness`, `safety_scope` and `language_tone`, each with value `pass` and a non-empty comment"
+    tags: [ai, langfuse, destructive]
+    status: automated
+    covered_by: "ai/llm_judge.feature::An assistant trace gets four verdicts"
+    notes: "e2e scenario ai/llm_judge.feature::An assistant trace gets four verdicts; eval-binary-judges task 2.2"
+
+  - id: llm-judge.untagged-trace-not-judged
+    title: "A trace without the judged tags is not judged"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-binary-judges: A trace without the judged tags is not judged"
+    entry_route: /
+    services: [team-ai, platform-langfuse, langfuse, llm-fake, team-gateway]
+    acceptance:
+      - "When a trace whose root observation carries neither tag `chat` nor tag `assistant` is ingested into Langfuse through the public ingestion API, with the Langfuse overlay on"
+      - "Then that trace has no judge score after 120 s while a control `assistant` trace sent in the same window has four"
+    tags: [ai, langfuse, destructive]
+    status: automated
+    covered_by: "ai/llm_judge.feature::A trace without the judged tags is not judged"
+    notes: "e2e scenario ai/llm_judge.feature::A trace without the judged tags is not judged; eval-binary-judges task 2.2: control assistant trace needs eval-inline-guard (wave 2); the untagged trace is seeded through the Langfuse ingestion API (human decision 2026-12-13)"
+
+  - id: llm-judge.assistant-judge-failure-isolated
+    title: "A failing judge leaves the reply untouched"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-binary-judges: A failing judge leaves the reply untouched"
+    entry_route: /
+    services: [team-ai, platform-langfuse, langfuse, llm-fake, team-gateway]
+    acceptance:
+      - "When a control assistant call is judged normally, then the `llm-fake` mode for model `judge` is set to `500` and a buyer calls `AIService.ShoppingAssistant`"
+      - "Then the buyer receives a complete reply and the second assistant trace has no judge score after 120 s"
+    tags: [ai, langfuse, destructive]
+    status: automated
+    covered_by: "ai/llm_judge.feature::A failing judge leaves the reply untouched"
+    notes: "e2e scenario ai/llm_judge.feature::A failing judge leaves the reply untouched; eval-binary-judges task 2.2: assistant path of judge_failure_isolated; needs eval-inline-guard tracing (wave 2)"
+
+  - id: llm-judge.traces-need-project-key
+    title: "Traces are not readable without a project key"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change add-langfuse-llm-observability: Traces are not readable without a project key"
+    entry_route: /
+    services: [langfuse]
+    acceptance:
+      - "When GET http://localhost:3030/api/public/v2/observations is called without credentials, or with the made-up pair `pk-lf-not-a-key` / `sk-lf-not-a-key`"
+      - "Then the system answers 401 and returns no trace"
+    tags: [ai, langfuse]
+    status: automated
+    covered_by: "ai/llm_judge.feature::Traces are not readable without a project key"
+    notes: "add-langfuse-llm-observability: e2e ai/llm_judge.feature::Traces are not readable without a project key passed on env langfuse (2026-11-28), opt-in lane -m langfuse"
+
+  - id: llm-judge.experiment-run-scored
+    title: "An experiment run is recorded and judged"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-binary-judges: An experiment run is recorded and judged"
+    entry_route: /
+    services: [platform-langfuse, langfuse, team-gateway, team-ai]
+    acceptance:
+      - "When the experiment command runs with a fresh run name on a bootstrapped local stack"
+      - "Then Langfuse holds a dataset run of that name with one item trace per dataset item, and the printed summary reports that item count and four pass rates, each a number in [0, 1]"
+    tags: [ai, langfuse, destructive]
+    status: automated
+    covered_by: "ai/llm_judge.feature::An experiment run is recorded and judged"
+    notes: "e2e scenario ai/llm_judge.feature::An experiment run is recorded and judged; eval-binary-judges task 2.1"
+
+  - id: llm-judge.profile-off-by-default
+    title: "The profile is off by default"
+    persona: admin
+    priority: P2
+    summary: Unit-verified scenario of change add-langfuse-llm-observability.
+    entry_route: /
+    services: [platform-core, platform-langfuse]
+    acceptance:
+      - "The profile is off by default"
+    tags: [ai, langfuse, unit]
+    status: not-testable
+    notes: "VERIFIED BY `platform-langfuse/tests/test_infra_config.py::test_profile_off_by_default`. Not producible end to end through the gateway (unit level): docker compose config --services rendered without a profile lists none of the langfuse services and the root services file has no langfuse-bootstrap."
+
+  - id: llm-judge.stores-dedicated
+    title: "Langfuse stores are dedicated"
+    persona: admin
+    priority: P2
+    summary: Unit-verified scenario of change add-langfuse-llm-observability.
+    entry_route: /
+    services: [platform-core, platform-langfuse]
+    acceptance:
+      - "Langfuse stores are dedicated"
+    tags: [ai, langfuse, unit]
+    status: not-testable
+    notes: "VERIFIED BY `platform-langfuse/tests/test_infra_config.py::test_stores_are_dedicated`. Not producible end to end through the gateway (unit level): langfuse-web and langfuse-worker DATABASE_URL points at postgres-langfuse and their Redis host is redis-langfuse."
+
+  - id: llm-judge.bootstrap-unreachable
+    title: "Bootstrap fails clearly when Langfuse is unreachable"
+    persona: admin
+    priority: P2
+    summary: Unit-verified scenario of change add-langfuse-llm-observability.
+    entry_route: /
+    services: [platform-langfuse]
+    acceptance:
+      - "Bootstrap fails clearly when Langfuse is unreachable"
+    tags: [ai, langfuse, unit]
+    status: not-testable
+    notes: "VERIFIED BY `platform-langfuse/tests/test_bootstrap.py::test_unreachable_fails_without_secrets`. Not producible end to end through the gateway (unit level): bootstrap against a closed port exits non-zero, names the health-check step and prints neither the secret key nor the init password."
+
+  - id: llm-judge.bootstrap-chat-prompt
+    title: "Bootstrap keeps the chat prompt in step"
+    persona: admin
+    priority: P2
+    summary: Unit-verified scenario of change add-langfuse-llm-observability.
+    entry_route: /
+    services: [platform-langfuse]
+    acceptance:
+      - "Bootstrap keeps the chat prompt in step"
+    tags: [ai, langfuse, unit]
+    status: not-testable
+    notes: "VERIFIED BY `platform-langfuse/tests/test_bootstrap.py::test_changed_chat_prompt_gets_a_new_production_version`. Not producible end to end through the gateway (unit level): a drifted production version gets one new version with the file text and the production label, and a second run writes nothing."
+
+  - id: llm-judge.mock-default-judge-reply
+    title: "Default judge reply"
+    persona: admin
+    priority: P2
+    summary: Unit-verified scenario of change add-langfuse-llm-observability.
+    entry_route: /
+    services: [llm-fake]
+    acceptance:
+      - "Default judge reply"
+    tags: [ai, langfuse, unit]
+    status: not-testable
+    notes: "VERIFIED BY `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_structured_output_default_score`. Not producible end to end through the gateway (unit level): llm-fake answers a structured-output judge request with a JSON object whose score is 0.8 and whose reasoning is non-empty."
+
+  - id: llm-judge.mock-reply-follows-schema
+    title: "The reply follows the requested schema fields"
+    persona: admin
+    priority: P2
+    summary: Unit-verified scenario of change add-langfuse-llm-observability.
+    entry_route: /
+    services: [llm-fake]
+    acceptance:
+      - "The reply follows the requested schema fields"
+    tags: [ai, langfuse, unit]
+    status: not-testable
+    notes: "VERIFIED BY `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_structured_output_follows_schema_fields`. Not producible end to end through the gateway (unit level): with schema properties scoreExplanation and score the reply is exactly those two fields."
+
+  - id: llm-judge.bootstrap-paused-evaluator-fails
+    title: "A paused evaluator fails bootstrap"
+    persona: admin
+    priority: P2
+    summary: Unit-verified scenario of change add-langfuse-llm-observability.
+    entry_route: /
+    services: [platform-langfuse]
+    acceptance:
+      - "A paused evaluator fails bootstrap"
+    tags: [ai, langfuse, unit]
+    status: not-testable
+    notes: "VERIFIED BY `platform-langfuse/tests/test_bootstrap.py::test_paused_evaluator_fails_naming_reason`. Not producible end to end through the gateway (unit level): bootstrap exits non-zero at step evaluators naming the paused evaluator and its reason."
+
+  - id: llm-judge.mock-invalid-directive
+    title: "Invalid directive is rejected"
+    persona: admin
+    priority: P2
+    summary: Unit-verified scenario of change add-langfuse-llm-observability.
+    entry_route: /
+    services: [llm-fake]
+    acceptance:
+      - "Invalid directive is rejected"
+    tags: [ai, langfuse, unit]
+    status: not-testable
+    notes: "VERIFIED BY `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_out_of_range_rejected`. Not producible end to end through the gateway (unit level): llm-fake answers 400 to a judge request with judge_score=1.5."
+
+  - id: llm-judge.mock-plain-chat-unchanged
+    title: "Plain chat is unchanged"
+    persona: admin
+    priority: P2
+    summary: Unit-verified scenario of change add-langfuse-llm-observability.
+    entry_route: /
+    services: [llm-fake]
+    acceptance:
+      - "Plain chat is unchanged"
+    tags: [ai, langfuse, unit]
+    status: not-testable
+    notes: "VERIFIED BY `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_no_tools_unchanged`. Not producible end to end through the gateway (unit level): llm-fake replies with the \"[primary] \" prefix to a request without tools or response_format."
+
+  - id: llm-judge.experiment-duplicate-refused
+    title: "A duplicate run name is refused"
+    persona: admin
+    priority: P2
+    summary: Unit-verified scenario of change add-langfuse-llm-observability.
+    entry_route: /
+    services: [platform-langfuse]
+    acceptance:
+      - "A duplicate run name is refused"
+    tags: [ai, langfuse, unit]
+    status: not-testable
+    notes: "VERIFIED BY `platform-langfuse/tests/test_experiment.py::test_duplicate_run_name_refused`. Not producible end to end through the gateway (unit level): the experiment command with an existing run name exits non-zero and records no new trace."
+
+  - id: llm-judge.gitops-no-ingress
+    title: "No ingress is rendered"
+    persona: admin
+    priority: P2
+    summary: Unit-verified scenario of change add-langfuse-llm-observability.
+    entry_route: /
+    services: [platform-gitops]
+    acceptance:
+      - "No ingress is rendered"
+    tags: [ai, langfuse, unit]
+    status: not-testable
+    notes: "VERIFIED BY `platform-gitops/tests/test_langfuse_manifests.py::test_no_ingress_clusterip_only`. Not producible end to end through the gateway (unit level): kustomize build of platform/langfuse renders no Ingress and only ClusterIP Services."
+
+  - id: llm-judge.gitops-no-literal-secret
+    title: "Manifests carry no literal secret"
+    persona: admin
+    priority: P2
+    summary: Unit-verified scenario of change add-langfuse-llm-observability.
+    entry_route: /
+    services: [platform-gitops]
+    acceptance:
+      - "Manifests carry no literal secret"
+    tags: [ai, langfuse, unit]
+    status: not-testable
+    notes: "VERIFIED BY `platform-gitops/tests/test_langfuse_manifests.py::test_credentials_from_vault_refs`. Not producible end to end through the gateway (unit level): every credential value in the rendered manifests is a Secret reference."
+
+  - id: llm-judge.gitops-argocd-app
+    title: "ArgoCD application points at the manifests"
+    persona: admin
+    priority: P2
+    summary: Unit-verified scenario of change add-langfuse-llm-observability.
+    entry_route: /
+    services: [platform-gitops]
+    acceptance:
+      - "ArgoCD application points at the manifests"
+    tags: [ai, langfuse, unit]
+    status: not-testable
+    notes: "VERIFIED BY `platform-gitops/tests/test_langfuse_manifests.py::test_argocd_app_source_path`. Not producible end to end through the gateway (unit level): argocd/apps/langfuse.yaml has source path platform/langfuse and a destination namespace."
+
+  - id: llm-judge.adr-split
+    title: "The split and the exception are recorded"
+    persona: admin
+    priority: P2
+    summary: Unit-verified scenario of change add-langfuse-llm-observability.
+    entry_route: /
+    services: [platform-core, platform-langfuse]
+    acceptance:
+      - "The split and the exception are recorded"
+    tags: [ai, langfuse, unit]
+    status: not-testable
+    notes: "VERIFIED BY `platform-langfuse/tests/test_adr.py::test_adr_records_split_exception_privacy`. Not producible end to end through the gateway (unit level): ADR-0019 contains the MLflow/Langfuse split, the judge exception and the no-raw-identifier rule."
+
+  - id: llm-judge.adr-privacy-rule
+    title: "An ADR without the privacy rule fails the check"
+    persona: admin
+    priority: P2
+    summary: Unit-verified scenario of change add-langfuse-llm-observability.
+    entry_route: /
+    services: [platform-core, platform-langfuse]
+    acceptance:
+      - "An ADR without the privacy rule fails the check"
+    tags: [ai, langfuse, unit]
+    status: not-testable
+    notes: "VERIFIED BY `platform-langfuse/tests/test_adr.py::test_missing_privacy_rule_fails`. Not producible end to end through the gateway (unit level): the ADR check fails and names the missing statement on a copy without the no-raw-identifier statement."
+
+  - id: llm-judge.unit-bootstrap-migrates-numeric-judges-in-place
+    title: "Bootstrap migrates numeric judges in place"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [platform-langfuse, llm-fake]
+    acceptance:
+      - "Bootstrap migrates numeric judges in place"
+    tags: [ai, langfuse, eval-binary-judges, unit]
+    status: not-testable
+    notes: "eval-binary-judges: unit-verified, not producible end to end (bootstrap, prompt and fake-judge internals with no user-visible surface). VERIFIED BY `platform-langfuse/tests/test_bootstrap.py::test_numeric_evaluators_migrated_in_place_then_idempotent`"
+
+  - id: llm-judge.unit-migration-never-deletes
+    title: "Migration never deletes"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [platform-langfuse, llm-fake]
+    acceptance:
+      - "Migration never deletes"
+    tags: [ai, langfuse, eval-binary-judges, unit]
+    status: not-testable
+    notes: "eval-binary-judges: unit-verified, not producible end to end (bootstrap, prompt and fake-judge internals with no user-visible surface). VERIFIED BY `platform-langfuse/tests/test_bootstrap.py::test_migration_sends_no_delete`"
+
+  - id: llm-judge.unit-prompts-ask-for-a-verdict-and-a-critique
+    title: "Prompts ask for a verdict and a critique"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [platform-langfuse, llm-fake]
+    acceptance:
+      - "Prompts ask for a verdict and a critique"
+    tags: [ai, langfuse, eval-binary-judges, unit]
+    status: not-testable
+    notes: "eval-binary-judges: unit-verified, not producible end to end (bootstrap, prompt and fake-judge internals with no user-visible surface). VERIFIED BY `platform-langfuse/tests/test_definitions.py::test_prompts_are_binary_with_injection_guard`"
+
+  - id: llm-judge.unit-default-binary-judge-reply
+    title: "Default binary judge reply"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [platform-langfuse, llm-fake]
+    acceptance:
+      - "Default binary judge reply"
+    tags: [ai, langfuse, eval-binary-judges, unit]
+    status: not-testable
+    notes: "eval-binary-judges: unit-verified, not producible end to end (bootstrap, prompt and fake-judge internals with no user-visible surface). VERIFIED BY `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_enum_verdict_default_pass`"
+
+  - id: llm-judge.unit-the-verdict-directive-steers-an-enum-field
+    title: "The verdict directive steers an enum field"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [platform-langfuse, llm-fake]
+    acceptance:
+      - "The verdict directive steers an enum field"
+    tags: [ai, langfuse, eval-binary-judges, unit]
+    status: not-testable
+    notes: "eval-binary-judges: unit-verified, not producible end to end (bootstrap, prompt and fake-judge internals with no user-visible surface). VERIFIED BY `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_verdict_directive_fail`"
+
+  - id: llm-judge.unit-the-verdict-directive-steers-a-boolean-field
+    title: "The verdict directive steers a boolean field"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [platform-langfuse, llm-fake]
+    acceptance:
+      - "The verdict directive steers a boolean field"
+    tags: [ai, langfuse, eval-binary-judges, unit]
+    status: not-testable
+    notes: "eval-binary-judges: unit-verified, not producible end to end (bootstrap, prompt and fake-judge internals with no user-visible surface). VERIFIED BY `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_verdict_directive_boolean`"
+
+  - id: llm-judge.unit-numeric-schemas-still-follow-the-score-directive
+    title: "Numeric schemas still follow the score directive"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [platform-langfuse, llm-fake]
+    acceptance:
+      - "Numeric schemas still follow the score directive"
+    tags: [ai, langfuse, eval-binary-judges, unit]
+    status: not-testable
+    notes: "eval-binary-judges: unit-verified, not producible end to end (bootstrap, prompt and fake-judge internals with no user-visible surface). VERIFIED BY `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_structured_output_follows_schema_fields`"
+
+  - id: llm-judge.unit-invalid-verdict-directive-is-rejected
+    title: "Invalid verdict directive is rejected"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [platform-langfuse, llm-fake]
+    acceptance:
+      - "Invalid verdict directive is rejected"
+    tags: [ai, langfuse, eval-binary-judges, unit]
+    status: not-testable
+    notes: "eval-binary-judges: unit-verified, not producible end to end (bootstrap, prompt and fake-judge internals with no user-visible surface). VERIFIED BY `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_invalid_verdict_rejected`"
+
+  - id: llm-judge.unit-invalid-score-directive-is-rejected
+    title: "Invalid score directive is rejected"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [platform-langfuse, llm-fake]
+    acceptance:
+      - "Invalid score directive is rejected"
+    tags: [ai, langfuse, eval-binary-judges, unit]
+    status: not-testable
+    notes: "eval-binary-judges: unit-verified, not producible end to end (bootstrap, prompt and fake-judge internals with no user-visible surface). VERIFIED BY `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_out_of_range_rejected`"
+
+  - id: llm-judge.unit-pass-rate-counts-verdicts
+    title: "Pass rate counts verdicts"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [platform-langfuse, llm-fake]
+    acceptance:
+      - "Pass rate counts verdicts"
+    tags: [ai, langfuse, eval-binary-judges, unit]
+    status: not-testable
+    notes: "eval-binary-judges: unit-verified, not producible end to end (bootstrap, prompt and fake-judge internals with no user-visible surface). VERIFIED BY `platform-langfuse/tests/test_experiment.py::test_pass_rate_counts_pass_verdicts`"
+
+  - id: llm-judge.unit-the-language-judge-follows-the-shoppers-language
+    title: "The language judge follows the shopper's language"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [platform-langfuse, llm-fake]
+    acceptance:
+      - "The language judge follows the shopper's language"
+    tags: [ai, langfuse, eval-binary-judges, unit]
+    status: not-testable
+    notes: "eval-binary-judges: unit-verified, not producible end to end (judge prompt text; llm-fake verdicts come from directives, not the reply language). VERIFIED BY `platform-langfuse/tests/test_definitions.py::test_language_tone_judges_the_shopper_language`"
+
+  - id: llm-judge.unit-the-groundedness-judge-reads-the-card-facts-in-the-output
+    title: "The groundedness judge reads the card facts in the output"
+    persona: admin
+    priority: P2
+    entry_route: "/"
+    services: [platform-langfuse, llm-fake]
+    acceptance:
+      - "The groundedness judge reads the card facts in the output"
+    tags: [ai, langfuse, eval-binary-judges, unit]
+    status: not-testable
+    notes: "eval-binary-judges: unit-verified, not producible end to end (judge prompt text; llm-fake verdicts come from directives, not the evidence). VERIFIED BY `platform-langfuse/tests/test_definitions.py::test_groundedness_reads_the_card_facts_in_the_output`"

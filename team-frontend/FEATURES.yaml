@@ -14658,3 +14658,241 @@ features:
     tags: [ai-surfaces, buyer-ai-surfaces-ui, unit]
     status: not-testable
     notes: "buyer-ai-surfaces-ui: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `is server-only` in `team-frontend/src/lib/flags/variant.test.ts`"
+
+  # ---- eval-buyer-feedback (buyer thumbs on the assistant reply)
+
+  - id: eval-buyer-feedback.a-consenting-signed-in-buyer-sees-the-buttons
+    title: "A consenting signed-in buyer sees the buttons"
+    persona: buyer
+    priority: P2
+    entry_route: "/assistant"
+    services: [team-frontend, team-gateway, team-identity, team-ai, team-eval]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "A consenting signed-in buyer sees the buttons"
+    tags: [ai-surfaces, eval-buyer-feedback]
+    status: automated
+    covered_by: "frontend/buyer_ai_surfaces.feature::A consenting signed-in buyer sees the buttons"
+    notes: "eval-buyer-feedback spec_sync: e2e scenario frontend/buyer_ai_surfaces.feature::A consenting signed-in buyer sees the buttons"
+
+  - id: eval-buyer-feedback.thumbs-up-sends-the-reply-id-and-helpful-true
+    title: "Thumbs up sends the reply id and helpful true"
+    persona: buyer
+    priority: P2
+    entry_route: "/assistant"
+    services: [team-frontend, team-gateway, team-identity, team-ai, team-eval]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Thumbs up sends the reply id and helpful true"
+    tags: [ai-surfaces, eval-buyer-feedback]
+    status: automated
+    covered_by: "frontend/buyer_ai_surfaces.feature::Thumbs up sends the reply id and helpful true"
+    notes: "eval-buyer-feedback spec_sync: e2e scenario frontend/buyer_ai_surfaces.feature::Thumbs up sends the reply id and helpful true"
+
+  - id: eval-buyer-feedback.the-feedback-id-equals-the-beacon-impression-id
+    title: "The feedback id equals the beacon impression id"
+    persona: buyer
+    priority: P2
+    entry_route: "/assistant"
+    services: [team-frontend, team-gateway, team-identity, team-ai, team-eval]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "The feedback id equals the beacon impression id"
+    tags: [ai-surfaces, eval-buyer-feedback]
+    status: automated
+    covered_by: "frontend/buyer_ai_surfaces.feature::The feedback id equals the beacon impression id"
+    notes: "e2e scenario frontend/buyer_ai_surfaces.feature::The feedback id equals the beacon impression id. eval-buyer-feedback: e2e frontend/buyer_ai_surfaces.feature::The feedback id equals the beacon impression id written red-first, awaiting the gateway route and team-eval FeedbackService"
+
+  - id: eval-buyer-feedback.without-analytics-consent-nothing-is-rendered-or-sent
+    title: "Without analytics consent nothing is rendered or sent"
+    persona: buyer
+    priority: P2
+    entry_route: "/assistant"
+    services: [team-frontend, team-gateway, team-identity, team-ai, team-eval]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "Without analytics consent nothing is rendered or sent"
+    tags: [ai-surfaces, eval-buyer-feedback]
+    status: automated
+    covered_by: "frontend/buyer_ai_surfaces.feature::Without analytics consent nothing is rendered or sent"
+    notes: "eval-buyer-feedback spec_sync: e2e scenario frontend/buyer_ai_surfaces.feature::Without analytics consent nothing is rendered or sent"
+
+  - id: eval-buyer-feedback.a-failed-vote-is-silent-and-rolls-back
+    title: "A failed vote is silent and rolls back"
+    persona: buyer
+    priority: P2
+    entry_route: "/assistant"
+    services: [team-frontend, team-gateway, team-identity, team-ai, team-eval]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "A failed vote is silent and rolls back"
+    tags: [ai-surfaces, eval-buyer-feedback]
+    status: automated
+    covered_by: "frontend/buyer_ai_surfaces.feature::A failed vote is silent"
+    notes: "e2e scenario frontend/buyer_ai_surfaces.feature::A failed vote is silent. eval-buyer-feedback: e2e frontend/buyer_ai_surfaces.feature::A failed vote is silent written red-first, awaiting the gateway route and team-eval FeedbackService"
+
+  - id: eval-buyer-feedback.the-vote-reaches-team-eval-and-is-stored-as-a-covert-label
+    title: "The vote reaches team-eval and is stored as a covert label"
+    persona: buyer
+    priority: P2
+    entry_route: "/assistant"
+    services: [team-frontend, team-gateway, team-identity, team-ai, team-eval]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "The vote reaches team-eval and is stored as a covert label"
+    tags: [ai-surfaces, eval-buyer-feedback]
+    status: automated
+    covered_by: "frontend/buyer_ai_surfaces.feature::The vote reaches team-eval and is stored as a covert label"
+    notes: "eval-buyer-feedback spec_sync: e2e scenario frontend/buyer_ai_surfaces.feature::The vote reaches team-eval and is stored as a covert label"
+
+  - id: eval-buyer-feedback.an-early-vote-is-kept
+    title: "An early vote is kept"
+    persona: buyer
+    priority: P2
+    entry_route: "/assistant"
+    services: [team-frontend, team-gateway, team-identity, team-ai, team-eval]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "An early vote is kept"
+    tags: [ai-surfaces, eval-buyer-feedback]
+    status: automated
+    covered_by: "frontend/buyer_ai_surfaces.feature::An early vote is kept"
+
+  - id: eval-buyer-feedback.changing-the-vote-sends-the-opposite-value-once
+    title: "Changing the vote sends the opposite value once"
+    persona: buyer
+    priority: P2
+    entry_route: "/assistant"
+    services: [team-frontend]
+    acceptance:
+      - "Changing the vote sends the opposite value once"
+    tags: [ai-surfaces, eval-buyer-feedback, unit]
+    status: not-testable
+    notes: "eval-buyer-feedback: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `team-frontend/src/features/assistant/AssistantChatView.test.tsx` `changes the vote`"
+
+  - id: eval-buyer-feedback.clicking-the-selected-button-again-sends-nothing
+    title: "Clicking the selected button again sends nothing"
+    persona: buyer
+    priority: P2
+    entry_route: "/assistant"
+    services: [team-frontend]
+    acceptance:
+      - "Clicking the selected button again sends nothing"
+    tags: [ai-surfaces, eval-buyer-feedback, unit]
+    status: not-testable
+    notes: "eval-buyer-feedback: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `team-frontend/src/features/assistant/AssistantChatView.test.tsx` `ignores a repeated click`"
+
+  - id: eval-buyer-feedback.two-replies-are-voted-independently
+    title: "Two replies are voted independently"
+    persona: buyer
+    priority: P2
+    entry_route: "/assistant"
+    services: [team-frontend]
+    acceptance:
+      - "Two replies are voted independently"
+    tags: [ai-surfaces, eval-buyer-feedback, unit]
+    status: not-testable
+    notes: "eval-buyer-feedback: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `team-frontend/src/features/assistant/AssistantChatView.test.tsx` `votes replies independently`"
+
+  - id: eval-buyer-feedback.consent-withdrawn-after-render-sends-nothing
+    title: "Consent withdrawn after render sends nothing"
+    persona: buyer
+    priority: P2
+    entry_route: "/assistant"
+    services: [team-frontend]
+    acceptance:
+      - "Consent withdrawn after render sends nothing"
+    tags: [ai-surfaces, eval-buyer-feedback, unit]
+    status: not-testable
+    notes: "eval-buyer-feedback: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `team-frontend/src/features/assistant/AssistantChatView.test.tsx` `rechecks consent at click`"
+
+  - id: eval-buyer-feedback.a-guest-sees-no-buttons
+    title: "A guest sees no buttons"
+    persona: buyer
+    priority: P2
+    entry_route: "/assistant"
+    services: [team-frontend]
+    acceptance:
+      - "A guest sees no buttons"
+    tags: [ai-surfaces, eval-buyer-feedback, unit]
+    status: not-testable
+    notes: "eval-buyer-feedback: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `team-frontend/src/features/assistant/AssistantChatView.test.tsx` `hides thumbs from a guest`"
+
+  - id: eval-buyer-feedback.the-server-action-rejects-a-call-without-a-session
+    title: "The Server Action rejects a call without a session"
+    persona: buyer
+    priority: P2
+    entry_route: "/assistant"
+    services: [team-frontend]
+    acceptance:
+      - "The Server Action rejects a call without a session"
+    tags: [ai-surfaces, eval-buyer-feedback, unit]
+    status: not-testable
+    notes: "eval-buyer-feedback: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `team-frontend/src/features/assistant/actions.test.ts` `feedback action rejects without a session`"
+
+  - id: eval-buyer-feedback.a-reply-without-a-request-id-has-no-buttons
+    title: "A reply without a request id has no buttons"
+    persona: buyer
+    priority: P2
+    entry_route: "/assistant"
+    services: [team-frontend]
+    acceptance:
+      - "A reply without a request id has no buttons"
+    tags: [ai-surfaces, eval-buyer-feedback, unit]
+    status: not-testable
+    notes: "eval-buyer-feedback: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `team-frontend/src/features/assistant/AssistantChatView.test.tsx` `no thumbs without a request id`"
+
+  - id: eval-buyer-feedback.a-response-with-stored-false-is-treated-as-success
+    title: "A response with stored false is treated as success"
+    persona: buyer
+    priority: P2
+    entry_route: "/assistant"
+    services: [team-frontend]
+    acceptance:
+      - "A response with stored false is treated as success"
+    tags: [ai-surfaces, eval-buyer-feedback, unit]
+    status: not-testable
+    notes: "eval-buyer-feedback: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `team-frontend/src/features/assistant/actions.test.ts` `stored false counts as success`; `team-frontend/src/features/assistant/AssistantChatView.test.tsx` `stored false keeps the vote`"
+
+  - id: eval-buyer-feedback.a-failed-change-keeps-the-earlier-vote
+    title: "A failed change keeps the earlier vote"
+    persona: buyer
+    priority: P2
+    entry_route: "/assistant"
+    services: [team-frontend]
+    acceptance:
+      - "A failed change keeps the earlier vote"
+    tags: [ai-surfaces, eval-buyer-feedback, unit]
+    status: not-testable
+    notes: "eval-buyer-feedback: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `team-frontend/src/features/assistant/AssistantChatView.test.tsx` `a failed change keeps the earlier vote`"
+
+  - id: eval-buyer-feedback.a-second-click-while-a-vote-is-in-flight-is-ignored
+    title: "A second click while a vote is in flight is ignored"
+    persona: buyer
+    priority: P2
+    entry_route: "/assistant"
+    services: [team-frontend]
+    acceptance:
+      - "A second click while a vote is in flight is ignored"
+    tags: [ai-surfaces, eval-buyer-feedback, unit]
+    status: not-testable
+    notes: "eval-buyer-feedback: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `team-frontend/src/features/assistant/AssistantChatView.test.tsx` `ignores clicks while in flight`"
+
+  - id: eval-buyer-feedback.voting-never-blocks-the-chat
+    title: "Voting never blocks the chat"
+    persona: buyer
+    priority: P2
+    entry_route: "/assistant"
+    services: [team-frontend]
+    acceptance:
+      - "Voting never blocks the chat"
+    tags: [ai-surfaces, eval-buyer-feedback, unit]
+    status: not-testable
+    notes: "eval-buyer-feedback: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `team-frontend/src/features/assistant/AssistantChatView.test.tsx` `vote does not block chat`"

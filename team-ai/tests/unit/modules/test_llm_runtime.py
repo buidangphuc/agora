@@ -349,3 +349,21 @@ async def test_a_call_inside_the_deadline_is_unaffected(test_settings):
     response = await instance.ainvoke([HumanMessage(content="hi")])
 
     assert response.content == "a"
+
+
+async def test_ainvoke_target_override_calls_only_that_target(test_settings):
+    instance = _instance(test_settings, {})
+
+    response = await instance.ainvoke(
+        [HumanMessage(content="hi")], target="openai:fake-b"
+    )
+
+    assert response.content == "openai:fake-b"
+    assert ("default", "primary") not in instance.router._breakers
+
+
+async def test_ainvoke_target_override_does_not_fail_over(test_settings):
+    instance = _instance(test_settings, {"openai:fake-b": _StatusError(503)})
+
+    with pytest.raises(_StatusError):
+        await instance.ainvoke([HumanMessage(content="hi")], target="openai:fake-b")

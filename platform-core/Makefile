@@ -3,6 +3,7 @@
 
 PROTO_DIR := packages/proto
 COMPOSE   := docker compose -f infra/docker-compose.yaml
+PYTHON    ?= python3
 
 .DEFAULT_GOAL := help
 
@@ -40,8 +41,12 @@ breaking: tools ## Fail on breaking changes vs committed HEAD (no-op before firs
 	  echo "· no git HEAD yet — skipping breaking-check (first commit)"; \
 	fi
 
+.PHONY: dashboards-check
+dashboards-check: ## Validate provisioned Grafana dashboards and datasources
+	$(PYTHON) infra/observability/check_dashboards.py
+
 .PHONY: check
-check: lint-proto breaking ## Merge-gate for platform-core (proto lint + breaking)
+check: lint-proto breaking dashboards-check ## Merge-gate for platform-core (proto lint + breaking + dashboards)
 	@echo "✓ platform-core check passed"
 
 .PHONY: dev

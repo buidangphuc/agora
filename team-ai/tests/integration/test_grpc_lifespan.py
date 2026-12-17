@@ -152,3 +152,22 @@ async def test_metrics_endpoint_exposes_request_counter(path):
     assert response.headers["content-type"].startswith("text/plain; version=0.0.4")
     assert "# TYPE teamai_grpc_requests_total counter" in response.text
     assert "teamai_grpc_requests_total 2" in response.text
+
+
+async def test_metrics_endpoint_exposes_the_assistant_guard_and_arm_series():
+    """Scenario: Replies are counted per arm (the series reach /metrics)."""
+    from app.modules.business.ai_assistant import metrics as assistant_metrics
+
+    assistant_metrics.reset()
+    assistant_metrics.record_reply("treatment")
+    assistant_metrics.record_decision("price", "hold", "pass")
+    port = _free_port()
+    app = create_app(settings=_grpc_settings(port), grpc_services_factory=_factory)
+
+    async with api_client_for(app) as client:
+        response = await client.get("/metrics")
+
+    assert response.status_code == 200
+    assert 'eval_assistant_replies_total{arm="treatment"} 1' in response.text
+    assert "eval_guard_decisions_total{" in response.text
+    assert "teamai_grpc_requests_total" in response.text

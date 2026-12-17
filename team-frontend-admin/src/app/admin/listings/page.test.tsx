@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { listReviewItems } from "@/lib/gateway/eval";
 import { listModerationQueue } from "@/lib/gateway/moderation";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 import ListingsPage from "./page";
@@ -15,6 +16,13 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/gateway/session", () => ({
   getPrincipal: vi.fn(),
   getToken: vi.fn(),
+}));
+vi.mock("@/lib/gateway/eval", () => ({
+  listReviewItems: vi.fn(),
+  resolveReviewItem: vi.fn(),
+}));
+vi.mock("@/features/admin/reviewItemActions", () => ({
+  resolveReviewItemAction: vi.fn(),
 }));
 vi.mock("@/lib/gateway/moderation", () => ({
   listModerationQueue: vi.fn(),
@@ -47,6 +55,112 @@ beforeEach(() => {
     items: [item],
     nextCursor: "",
   } as never);
+  vi.mocked(listReviewItems).mockResolvedValue({
+    status: "ok",
+    items: [],
+    nextToken: "",
+  } as never);
+});
+
+const reviewItem = (id: string) => ({
+  itemId: id,
+  question: `Câu hỏi ${id}`,
+  answer: `Trả lời số ${id}`,
+  cards: [],
+  createdAt: "2026-10-05T17:00:00.000Z",
+});
+const reviewPage = (prefix: string, n: number, nextToken: string) => ({
+  status: "ok",
+  items: Array.from({ length: n }, (_, i) => reviewItem(`${prefix}${i}`)),
+  nextToken,
+});
+const nextSearchParams = (): Record<string, string> => {
+  const href = screen
+    .getByRole("link", { name: "Trang sau" })
+    .getAttribute("href") as string;
+  return Object.fromEntries(new URL(href, "http://x").searchParams);
+};
+
+describe("ListingsPage review items", () => {
+  it("requests review items with page size 20 (Moderation UI: Review items are requested 20 at a time)", async () => {
+    render(await ListingsPage({ searchParams: Promise.resolve({}) }));
+    expect(listReviewItems).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(listReviewItems).mock.calls[0][0] ?? "").toBe("");
+  });
+
+  it("merges only the current page of review items (Moderation UI: Only the current page's review items are merged)", async () => {
+    vi.mocked(listModerationQueue).mockResolvedValue({
+      status: "ok",
+      items: [item],
+      nextCursor: "L2",
+    } as never);
+    vi.mocked(listReviewItems)
+      .mockResolvedValueOnce(reviewPage("a", 20, "R2") as never)
+      .mockResolvedValueOnce(reviewPage("b", 3, "") as never);
+    const first = render(
+      await ListingsPage({ searchParams: Promise.resolve({}) }),
+    );
+    expect(screen.getAllByText(/^Trả lời số a\d+$/)).toHaveLength(20);
+    const sp = nextSearchParams();
+    first.unmount();
+
+    vi.mocked(listModerationQueue).mockResolvedValue({
+      status: "ok",
+      items: [],
+      nextCursor: "",
+    } as never);
+    render(await ListingsPage({ searchParams: Promise.resolve(sp) }));
+    expect(vi.mocked(listReviewItems).mock.calls[1][0]).toBe("R2");
+    expect(screen.getAllByText(/^Trả lời số b\d+$/)).toHaveLength(3);
+    expect(screen.queryAllByText(/^Trả lời số a\d+$/)).toHaveLength(0);
+  });
+
+  it("offers next when only reviews continue (Moderation UI: Review pages outlast the listing pages)", async () => {
+    vi.mocked(listReviewItems)
+      .mockResolvedValueOnce(reviewPage("a", 2, "R2") as never)
+      .mockResolvedValueOnce(reviewPage("b", 1, "") as never);
+    const first = render(
+      await ListingsPage({ searchParams: Promise.resolve({}) }),
+    );
+    const sp = nextSearchParams();
+    first.unmount();
+
+    render(await ListingsPage({ searchParams: Promise.resolve(sp) }));
+    expect(screen.queryByText("Tin chờ duyệt")).toBeNull();
+    expect(screen.getByText("Trả lời số b0")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Trang sau" })).toBeNull();
+  });
+
+  it("offers no next link when neither source continues (Moderation UI: Review pages outlast the listing pages)", async () => {
+    vi.mocked(listReviewItems).mockResolvedValue(
+      reviewPage("a", 1, "") as never,
+    );
+    render(await ListingsPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.queryByRole("link", { name: "Trang sau" })).toBeNull();
+  });
+
+  it("keeps listings when review items fail (Moderation UI: A failing review list does not break the listing queue)", async () => {
+    vi.mocked(listReviewItems).mockResolvedValue({
+      status: "unavailable",
+    } as never);
+    const { container } = render(
+      await ListingsPage({ searchParams: Promise.resolve({}) }),
+    );
+    expect(screen.getByText("Tin chờ duyệt")).toBeInTheDocument();
+    expect(container.textContent).not.toContain("Trả lời trợ lý");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("does not call review items for a non-admin (Moderation UI: A labeler or non-admin never sees review items)", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "u-lab",
+      name: "Lab",
+      scopes: ["eval.label"],
+    });
+    render(await ListingsPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(listReviewItems).not.toHaveBeenCalled();
+  });
 });
 
 describe("ListingsPage", () => {

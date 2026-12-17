@@ -12,6 +12,7 @@ import (
 	"github.com/buidangphuc/team-gateway/generated/platform/audit/v1/auditv1connect"
 	"github.com/buidangphuc/team-gateway/generated/platform/chat/v1/chatv1connect"
 	"github.com/buidangphuc/team-gateway/generated/platform/engagement/v1/engagementv1connect"
+	"github.com/buidangphuc/team-gateway/generated/platform/eval/v1/evalv1connect"
 	"github.com/buidangphuc/team-gateway/generated/platform/identity/v1/identityv1connect"
 	"github.com/buidangphuc/team-gateway/generated/platform/listing/v1/listingv1connect"
 	"github.com/buidangphuc/team-gateway/generated/platform/notification/v1/notificationv1connect"
@@ -115,6 +116,15 @@ func NewMux(clients *upstream.Clients, e *Edge, analytics events.AnalyticsPublis
 	auditPath, auditHandler := auditv1connect.NewAuditServiceHandler(NewAuditForwarder(clients.Audit, e), opts)
 	mux.Handle(auditPath, auditHandler)
 
+	labelingPath, labelingHandler := evalv1connect.NewLabelingServiceHandler(NewLabelingForwarder(clients.Labeling, e), opts)
+	mux.Handle(labelingPath, labelingHandler)
+
+	evalAdminPath, evalAdminHandler := evalv1connect.NewEvalAdminServiceHandler(NewEvalAdminForwarder(clients.EvalAdmin, e), opts)
+	mux.Handle(evalAdminPath, evalAdminHandler)
+
+	feedbackPath, feedbackHandler := evalv1connect.NewFeedbackServiceHandler(NewFeedbackForwarder(clients.Feedback, e), opts)
+	mux.Handle(feedbackPath, feedbackHandler)
+
 	// Reflection is a development aid: mounted only when the edge reflection setting is on
 	// (config refuses it in staging/production).
 	if e.reflection {
@@ -143,6 +153,9 @@ func NewMux(clients *upstream.Clients, e *Edge, analytics events.AnalyticsPublis
 			verificationv1connect.VerificationServiceName,
 			sharingv1connect.SharingServiceName,
 			auditv1connect.AuditServiceName,
+			evalv1connect.LabelingServiceName,
+			evalv1connect.EvalAdminServiceName,
+			evalv1connect.FeedbackServiceName,
 		)
 		mux.Handle(grpcreflect.NewHandlerV1(reflector))
 		mux.Handle(grpcreflect.NewHandlerV1Alpha(reflector))

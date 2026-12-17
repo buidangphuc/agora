@@ -30,6 +30,9 @@ export function AssistantChatView({
   onInputChange,
   onSend,
   onProductOpen,
+  canVote = false,
+  votes = {},
+  onVote,
 }: {
   messages: ChatMessage[];
   input: string;
@@ -37,6 +40,9 @@ export function AssistantChatView({
   onInputChange: (value: string) => void;
   onSend: (text?: string) => void;
   onProductOpen: (listingId: string, provenance?: AiProvenance) => void;
+  canVote?: boolean;
+  votes?: Record<string, boolean>;
+  onVote?: (requestId: string, helpful: boolean) => void;
 }) {
   return (
     <div className="max-w-4xl mx-auto p-4 sm:p-6 min-h-viewport-main flex flex-col">
@@ -154,6 +160,29 @@ export function AssistantChatView({
                 </div>
               </div>
             </div>
+
+            {canVote && msg.sender === "ai" && msg.provenance?.requestId && (
+              <div className="flex gap-2 mt-2 ml-10">
+                {[
+                  { helpful: true, label: "Hữu ích", icon: "👍" },
+                  { helpful: false, label: "Không hữu ích", icon: "👎" },
+                ].map((b) => {
+                  const requestId = msg.provenance?.requestId ?? "";
+                  return (
+                    <button
+                      key={b.label}
+                      type="button"
+                      aria-label={b.label}
+                      aria-pressed={votes[requestId] === b.helpful}
+                      onClick={() => onVote?.(requestId, b.helpful)}
+                      className="px-2 py-1 rounded-full text-xs border border-border-subtle aria-pressed:bg-primary-100"
+                    >
+                      <span aria-hidden="true">{b.icon}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             {/* Suggested Followups */}
             {msg.suggested_followups && msg.suggested_followups.length > 0 && (

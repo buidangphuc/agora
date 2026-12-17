@@ -1,8 +1,6 @@
 # Local golden path: the API plus the Redis it requires.
 #
 #   make docker-run              # api + redis
-#   make docker-run-langfuse     # + the self-hosted Langfuse overlay
-#     (ops/compose/langfuse.yaml layers the tracing stack on top)
 
 x-redis-env: &redis-env
   REDIS_HOST: redis

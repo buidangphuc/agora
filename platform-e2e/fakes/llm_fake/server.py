@@ -12,7 +12,8 @@ POST /_mode                       set global per-target modes, e.g. {"primary": 
 GET  /_mode                       the current global modes
 POST /_reset                      clear recorded requests, ingested bodies and global modes
 POST /api/public/ingestion        Langfuse batch ingestion (recorded, answered 207)
-POST /api/public/otel/v1/traces   OTLP/HTTP trace export (recorded, answered 200)
+POST /api/public/otel/v1/traces   OTLP/HTTP protobuf trace export, recorded as a Langfuse-style JSON batch
+                                  (one event per span: id, traceId, name, tags, metadata), answered 200
 GET  /_ingested?contains=<s>      recorded ingestion / OTLP bodies containing ``s``
 GET  /healthz                     liveness
 
@@ -29,6 +30,32 @@ content chunks and then drops the connection mid-body (no terminating chunk, no 
 Replies are ``"[<model>] "`` followed by words, so a test can tell which target answered.
 Usage is 11 prompt / 7 completion tokens, in the final chunk when the request set
 ``stream_options.include_usage`` and always in a non-streaming reply.
+
+Judge replies
+-------------
+A chat request that asks for structured output (``response_format`` ``json_schema`` or
+``json_object``, which Langfuse 4.x LLM-as-a-judge sends) is a judge call: the reply content
+is a JSON object with one field per property of the request's schema: numbers get ``<s>``,
+booleans ``<s> >= 0.5``, strings ``"llm-fake fixed judgement"`` (without a schema:
+``{"score": <s>, "reasoning": ...}``). A request with a
+non-empty ``tools`` list is answered with exactly one tool call to the first offered tool
+(``finish_reason`` ``tool_calls``), streaming or not, with those arguments.
+``<s>`` is the value of ``judge_score=<x>`` in a ``[[fake ...]]`` directive found anywhere in
+the request (any message, any role), default 0.8; a value that is not a number in [0, 1]
+answers 400. ``judge_verdict=pass|fail`` (default pass for enum fields) sets enum fields
+(the value if listed, else the first option) and booleans (``pass`` is true); any other value
+answers 400. Modes (``POST /_mode {"judge": "500"}``, ``[[fake judge=429]]``) apply to judge
+requests like to any other. Other requests behave as described above.
+
+Guard judge (eval-inline-guard)
+-------------------------------
+A request whose model is ``guard-judge`` answers ``{"verdict": ..., "critique": ...}`` as plain
+content. The steps come from ``script=pass+fail+...`` in a directive found anywhere in the request,
+counted per ``gid=<id>`` directive (the last step repeats): ``pass``, ``fail`` (critique from
+``crit=<words_with_underscores>``), ``error`` (HTTP 500), ``malformed`` (not JSON), ``slow<s>``
+(sleep, then pass). GET ``/api/public/v2/prompts/<name>`` is answered with a text prompt of the requested version and
+recorded (``GET /_prompt_gets``). Any other chat request carrying ``gid`` gets ``#<n>`` appended to its reply
+(n = how many such requests that gid made) and the full reply recorded as ``reply``.
 """
 
 from __future__ import annotations
@@ -47,12 +74,17 @@ from urllib.parse import parse_qs, urlparse
 MODES = ("ok", "429", "500", "400", "hang", "break2")
 PROMPT_TOKENS = 11
 COMPLETION_TOKENS = 7
+JUDGE_DEFAULT_SCORE = 0.8
+JUDGE_REASONING = "llm-fake fixed judgement"
 REPLY_WORDS = ("xin", "chào", "đây", "là", "câu", "trả", "lời", "thử", "nghiệm")
 # Text the fake puts in its error bodies; tests assert it never reaches a client.
 PROVIDER_ERROR_TEXT = "fake-provider-secret-detail"
 HANG_LIMIT_S = 120.0
 
 _DIRECTIVE = re.compile(r"\[\[fake\s+([^\]]*)\]\]")
+GUARD_JUDGE_MODEL = "guard-judge"
+GUARD_SLOW_PREFIX = "slow"
+PROMPT_PATHS = ("/api/public/v2/prompts/", "/api/public/prompts/")
 
 
 class State:
@@ -63,6 +95,8 @@ class State:
         self.requests: list[dict] = []
         self.ingested: list[dict] = []
         self.modes: dict[str, str] = {}
+        self.gid_calls: dict[str, int] = {}
+        self.prompt_gets: list[dict] = []
         self.seq = 0
         self.stop = threading.Event()
 
@@ -71,6 +105,8 @@ class State:
             self.requests.clear()
             self.ingested.clear()
             self.modes.clear()
+            self.gid_calls.clear()
+            self.prompt_gets.clear()
 
     def next_seq(self) -> int:
         with self.lock:
@@ -87,6 +123,22 @@ def parse_directive(text: str) -> dict[str, str]:
             if sep and key:
                 found[key] = value
     return found
+
+
+def all_text(messages: list) -> str:
+    parts: list[str] = []
+    for message in messages or []:
+        content = message.get("content") if isinstance(message, dict) else None
+        if isinstance(content, str):
+            parts.append(content)
+        elif isinstance(content, list):
+            parts.extend(p.get("text", "") for p in content if isinstance(p, dict))
+    return "\n".join(parts)
+
+
+def guard_step(script: str, call: int) -> str:
+    steps = [s for s in script.split("+") if s] or ["pass"]
+    return steps[min(call, len(steps) - 1)]
 
 
 def last_user_text(messages: list) -> str:
@@ -106,6 +158,116 @@ def resolve_mode(model: str, messages: list, global_modes: dict[str, str]) -> st
     directive = parse_directive(last_user_text(messages))
     mode = directive.get(model) or global_modes.get(model) or "ok"
     return mode if mode in MODES else "ok"
+
+
+def _strings(node: object) -> list[str]:
+    if isinstance(node, str):
+        return [node]
+    if isinstance(node, dict):
+        return [t for v in node.values() for t in _strings(v)]
+    if isinstance(node, list):
+        return [t for v in node for t in _strings(v)]
+    return []
+
+
+def judge_score(body: dict) -> float:
+    """Value of ``judge_score`` in any directive of the request; ValueError when invalid."""
+    raw = None
+    for text in _strings(body):
+        found = parse_directive(text).get("judge_score")
+        if found is not None:
+            raw = found
+    if raw is None:
+        return JUDGE_DEFAULT_SCORE
+    try:
+        score = float(raw)
+    except ValueError:
+        raise ValueError(f"judge_score must be a number in [0, 1], got {raw!r}") from None
+    if not 0.0 <= score <= 1.0:
+        raise ValueError(f"judge_score must be a number in [0, 1], got {raw!r}")
+    return score
+
+
+def judge_verdict(body: dict) -> str | None:
+    raw = None
+    for text in _strings(body):
+        found = parse_directive(text).get("judge_verdict")
+        if found is not None:
+            raw = found
+    if raw is None:
+        return None
+    if raw not in ("pass", "fail"):
+        raise ValueError(f"judge_verdict must be pass or fail, got {raw!r}")
+    return raw
+
+
+def judge_tool_name(body: dict) -> str | None:
+    tools = body.get("tools")
+    if not isinstance(tools, list) or not tools:
+        return None
+    first = tools[0]
+    function = first.get("function") if isinstance(first, dict) else None
+    name = function.get("name") if isinstance(function, dict) else None
+    return str(name) if name else "judge"
+
+
+def wants_structured_output(body: dict) -> bool:
+    fmt = body.get("response_format")
+    return isinstance(fmt, dict) and fmt.get("type") in ("json_schema", "json_object")
+
+
+def structured_reply(body: dict, score: float, verdict: str | None = None) -> dict:
+    fmt = body.get("response_format") or {}
+    schema = (fmt.get("json_schema") or {}).get("schema") or {}
+    props = schema.get("properties")
+    if not isinstance(props, dict) or not props:
+        return {"score": score, "reasoning": JUDGE_REASONING}
+    reply: dict = {}
+    for name, spec in props.items():
+        kind = spec.get("type") if isinstance(spec, dict) else None
+        options = spec.get("enum") if isinstance(spec, dict) else None
+        if isinstance(options, list) and options:
+            wanted = verdict or "pass"
+            reply[name] = wanted if wanted in options else options[0]
+        elif kind in ("number", "integer"):
+            reply[name] = score
+        elif kind == "boolean":
+            reply[name] = (verdict == "pass") if verdict else score >= 0.5
+        else:
+            reply[name] = JUDGE_REASONING
+    return reply
+
+
+_VARIED = re.compile(r"\[\[varied-list:(\d+):(-?\d+)\]\]")
+_FEATURE = re.compile(r"feature:\s*([\w-]+)")
+_SCENARIO = re.compile(r"scenario:\s*([\w-]+)")
+_STEMS = (
+    "Cho mình hỏi",
+    "Bạn có thể cho biết",
+    "Xin tư vấn giúp mình",
+    "Mình muốn biết",
+    "Shop ơi, cho hỏi",
+)
+
+
+def varied_list(text: str) -> list[str] | None:
+    """``[[varied-list:N:seed]]`` -> N distinct, deterministic Vietnamese questions."""
+    found = _VARIED.search(text or "")
+    if not found:
+        return None
+    count, seed = int(found.group(1)), int(found.group(2))
+    feature = _FEATURE.search(text)
+    scenario = _SCENARIO.search(text)
+    label = (
+        f"{feature.group(1) if feature else 'chung'} {scenario.group(1) if scenario else 'chung'}"
+    )
+    return [
+        f"{_STEMS[(i + seed) % len(_STEMS)]} về {label} đợt {seed} câu số {i + 1}?"
+        for i in range(count)
+    ]
+
+
+_OFFERED = re.compile(r"^- (.+?) \| giá ", re.MULTILINE)
 
 
 def reply_words(model: str) -> list[str]:
@@ -137,6 +299,98 @@ def _decode(raw: bytes, encoding: str | None) -> str:
         except OSError:
             pass
     return raw.decode("utf-8", errors="replace")
+
+
+def _pb_fields(buf: bytes):
+    i = 0
+    while i < len(buf):
+        key, i = _pb_varint(buf, i)
+        num, wire = key >> 3, key & 7
+        if wire == 0:
+            val, i = _pb_varint(buf, i)
+        elif wire == 1:
+            val, i = buf[i : i + 8], i + 8
+        elif wire == 2:
+            n, i = _pb_varint(buf, i)
+            val, i = buf[i : i + n], i + n
+        elif wire == 5:
+            val, i = buf[i : i + 4], i + 4
+        else:
+            raise ValueError(f"unsupported wire type {wire}")
+        yield num, wire, val
+
+
+def _pb_varint(buf: bytes, i: int) -> tuple[int, int]:
+    shift = result = 0
+    while True:
+        b = buf[i]
+        i += 1
+        result |= (b & 0x7F) << shift
+        if not b & 0x80:
+            return result, i
+        shift += 7
+
+
+def _otlp_any(buf: bytes):
+    for num, wire, val in _pb_fields(buf):
+        if num == 1 and wire == 2:
+            return val.decode("utf-8", errors="replace")
+        if num in (2, 3) and wire == 0:
+            return bool(val) if num == 2 else val
+        if num == 5 and wire == 2:
+            return [_otlp_any(v) for n, w, v in _pb_fields(val) if n == 1 and w == 2]
+    return None
+
+
+def _otlp_meta_value(value):
+    if isinstance(value, str) and value[:1] in "{[":
+        try:
+            return json.loads(value)
+        except ValueError:
+            return value
+    return value
+
+
+def _otlp_events(raw: bytes) -> list[dict]:
+    events = []
+    for n1, _, rs in _pb_fields(raw):
+        if n1 != 1:
+            continue
+        for n2, _, ss in _pb_fields(rs):
+            if n2 != 2:
+                continue
+            for n3, _, span in _pb_fields(ss):
+                if n3 != 2:
+                    continue
+                ev: dict = {"id": "", "traceId": "", "name": "", "tags": [], "metadata": {}}
+                for num, _, val in _pb_fields(span):
+                    if num == 1:
+                        ev["traceId"] = val.hex()
+                    elif num == 2:
+                        ev["id"] = val.hex()
+                    elif num == 5:
+                        ev["name"] = val.decode("utf-8", errors="replace")
+                    elif num == 9:
+                        key, value = "", None
+                        for k, _, v in _pb_fields(val):
+                            if k == 1:
+                                key = v.decode("utf-8", errors="replace")
+                            elif k == 2:
+                                value = _otlp_any(v)
+                        if key == "langfuse.trace.tags" and isinstance(value, list):
+                            ev["tags"].extend(str(t) for t in value)
+                        elif key.startswith("langfuse.trace.metadata."):
+                            ev["metadata"][key.removeprefix("langfuse.trace.metadata.")] = (
+                                _otlp_meta_value(value)
+                            )
+                        elif key == "langfuse.trace.metadata" and isinstance(value, str):
+                            parsed = _otlp_meta_value(value)
+                            if isinstance(parsed, dict):
+                                ev["metadata"].update(parsed)
+                        elif key in ("langfuse.observation.output", "langfuse.trace.output"):
+                            ev["output"] = _otlp_meta_value(value)
+                events.append(ev)
+    return events
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -197,6 +451,26 @@ class Handler(BaseHTTPRequestHandler):
             self._json(
                 200, {"requests": [{k: v for k, v in r.items() if k != "raw"} for r in rows]}
             )
+        elif path == "/_prompt_gets":
+            with self.state.lock:
+                self._json(200, {"gets": list(self.state.prompt_gets)})
+        elif path.startswith(PROMPT_PATHS):
+            query = {k: v[0] for k, v in self._query().items()}
+            with self.state.lock:
+                self.state.prompt_gets.append({"path": path, "query": query})
+            name = path.rsplit("/", 1)[-1]
+            self._json(
+                200,
+                {
+                    "name": name,
+                    "version": int(query.get("version", 1)),
+                    "type": "text",
+                    "prompt": "You are the Agora shopping assistant. (fake prompt)",
+                    "labels": [query.get("label", "production")],
+                    "tags": [],
+                    "config": {},
+                },
+            )
         elif path == "/_ingested":
             needle = (self._query().get("contains") or [""])[0]
             with self.state.lock:
@@ -253,6 +527,19 @@ class Handler(BaseHTTPRequestHandler):
 
     def _record_ingest(self, path: str, raw: bytes) -> None:
         text = _decode(raw, self.headers.get("Content-Encoding"))
+        if path == "/api/public/otel/v1/traces" and "json" not in (
+            self.headers.get("Content-Type") or ""
+        ):
+            if "gzip" in (self.headers.get("Content-Encoding") or "").lower():
+                try:
+                    raw = gzip.decompress(raw)
+                except OSError:
+                    pass
+            try:
+                batch = [{"body": e} for e in _otlp_events(raw)]
+                text = json.dumps({"batch": batch}, ensure_ascii=False)
+            except (ValueError, IndexError):
+                pass
         seq = self.state.next_seq()
         with self.state.lock:
             self.state.ingested.append({"seq": seq, "path": path, "body": text})
@@ -310,9 +597,65 @@ class Handler(BaseHTTPRequestHandler):
             )
         if mode == "hang":
             return self._hang(record)
+        directive = parse_directive(all_text(messages))
+        gid = directive.get("gid", "")
+        if model == GUARD_JUDGE_MODEL:
+            return self._guard_judge(body, record, directive)
+        tool = judge_tool_name(body)
+        structured = wants_structured_output(body)
+        varied = varied_list(all_text(messages))
+        if varied is not None and tool is None and not structured:
+            words = [json.dumps(varied, ensure_ascii=False)]
+            record["reply"] = words[0]
+            if not body.get("stream"):
+                return self._complete(model, words)
+            return self._stream(model, body, broken=(mode == "break2"), words=words)
+        words = None
+        if gid and tool is None and not structured:
+            with self.state.lock:
+                n = self.state.gid_calls.get("chat:" + gid, 0)
+                self.state.gid_calls["chat:" + gid] = n + 1
+            offered = _OFFERED.findall(last_user_text(messages))
+            words = [*reply_words(model), *(f"**{t.strip()}** " for t in offered), f"#{n + 1}"]
+            record["reply"] = "".join(words)
+        if tool is not None or structured:
+            try:
+                score = judge_score(body)
+                verdict = judge_verdict(body)
+            except ValueError as err:
+                return self._json(
+                    400, {"error": {"message": str(err), "type": "invalid_request_error"}}
+                )
+            arguments = json.dumps({"score": score, "reasoning": JUDGE_REASONING})
+            if tool is not None:
+                if not body.get("stream"):
+                    return self._complete_tool(model, tool, arguments)
+                return self._stream_tool(model, body, tool, arguments)
+            words = [json.dumps(structured_reply(body, score, verdict))]
         if not body.get("stream"):
-            return self._complete(model)
-        self._stream(model, body, broken=(mode == "break2"))
+            return self._complete(model, words)
+        self._stream(model, body, broken=(mode == "break2"), words=words)
+
+    def _guard_judge(self, body: dict, record: dict, directive: dict[str, str]) -> None:
+        gid = directive.get("gid", "")
+        with self.state.lock:
+            call = self.state.gid_calls.get("judge:" + gid, 0)
+            self.state.gid_calls["judge:" + gid] = call + 1
+        step = guard_step(directive.get("script", "pass"), call)
+        critique = directive.get("crit", "").replace("_", " ")
+        record["guard_step"] = step
+        if step.startswith(GUARD_SLOW_PREFIX):
+            time.sleep(float(step[len(GUARD_SLOW_PREFIX) :] or 5))
+            step = "pass"
+        if step == "error":
+            return self._json(500, {"error": {"message": f"{PROVIDER_ERROR_TEXT}: internal error"}})
+        if step == "malformed":
+            words = ["this is not the verdict json"]
+        else:
+            words = [json.dumps({"verdict": step, "critique": critique if step == "fail" else ""})]
+        if not body.get("stream"):
+            return self._complete(str(body.get("model", "")), words)
+        self._stream(str(body.get("model", "")), body, broken=False, words=words)
 
     def _hang(self, record: dict) -> None:
         deadline = time.monotonic() + HANG_LIMIT_S
@@ -323,7 +666,7 @@ class Handler(BaseHTTPRequestHandler):
             time.sleep(0.05)
         self.close_connection = True
 
-    def _complete(self, model: str) -> None:
+    def _complete(self, model: str, words: list[str] | None = None) -> None:
         self._json(
             200,
             {
@@ -334,7 +677,10 @@ class Handler(BaseHTTPRequestHandler):
                 "choices": [
                     {
                         "index": 0,
-                        "message": {"role": "assistant", "content": "".join(reply_words(model))},
+                        "message": {
+                            "role": "assistant",
+                            "content": "".join(words or reply_words(model)),
+                        },
                         "finish_reason": "stop",
                     }
                 ],
@@ -342,7 +688,70 @@ class Handler(BaseHTTPRequestHandler):
             },
         )
 
-    def _stream(self, model: str, body: dict, broken: bool) -> None:
+    def _complete_tool(self, model: str, tool: str, arguments: str) -> None:
+        self._json(
+            200,
+            {
+                "id": f"chatcmpl-{int(time.time() * 1000)}",
+                "object": "chat.completion",
+                "created": int(time.time()),
+                "model": model,
+                "choices": [
+                    {
+                        "index": 0,
+                        "message": {
+                            "role": "assistant",
+                            "content": None,
+                            "tool_calls": [
+                                {
+                                    "id": "call_fake_judge",
+                                    "type": "function",
+                                    "function": {"name": tool, "arguments": arguments},
+                                }
+                            ],
+                        },
+                        "finish_reason": "tool_calls",
+                    }
+                ],
+                "usage": usage(),
+            },
+        )
+
+    def _stream_tool(self, model: str, body: dict, tool: str, arguments: str) -> None:
+        include_usage = bool((body.get("stream_options") or {}).get("include_usage"))
+        cid = f"chatcmpl-{int(time.time() * 1000)}"
+        created = int(time.time())
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Transfer-Encoding", "chunked")
+        self.end_headers()
+        call = {
+            "index": 0,
+            "id": "call_fake_judge",
+            "type": "function",
+            "function": {"name": tool, "arguments": ""},
+        }
+        try:
+            self._sse(_chunk(cid, model, created, {"role": "assistant", "content": None}, None))
+            self._sse(_chunk(cid, model, created, {"tool_calls": [call]}, None))
+            half = len(arguments) // 2
+            for part in (arguments[:half], arguments[half:]):
+                delta = {"tool_calls": [{"index": 0, "function": {"arguments": part}}]}
+                self._sse(_chunk(cid, model, created, delta, None))
+            self._sse(_chunk(cid, model, created, {}, "tool_calls"))
+            if include_usage:
+                final = _chunk(cid, model, created, {}, None)
+                final["choices"] = []
+                final["usage"] = usage()
+                self._sse(final)
+            self._sse("[DONE]")
+            self.wfile.write(b"0\r\n\r\n")
+            self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            self.close_connection = True
+
+    def _stream(self, model: str, body: dict, broken: bool, words: list[str] | None = None) -> None:
         include_usage = bool((body.get("stream_options") or {}).get("include_usage"))
         cid = f"chatcmpl-{int(time.time() * 1000)}"
         created = int(time.time())
@@ -353,7 +762,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         try:
             self._sse(_chunk(cid, model, created, {"role": "assistant", "content": ""}, None))
-            for index, word in enumerate(reply_words(model)):
+            for index, word in enumerate(words or reply_words(model)):
                 self._sse(_chunk(cid, model, created, {"content": word}, None))
                 time.sleep(0.01)
                 if broken and index == 1:

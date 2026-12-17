@@ -140,6 +140,23 @@ describe("admin loginAction", () => {
     expect(redirect).toHaveBeenCalledWith("/admin/users");
   });
 
+  it("sends a labeler to /label when the login page supplied the default admin home (Labeling UI: Login sends a labeler to the labelling screen)", async () => {
+    await freshJar();
+    stubAuth(
+      vi.fn().mockResolvedValue({
+        result: {
+          token: jwt({ sub: "lab-1", scopes: ["eval.label"], exp: future() }),
+          refreshToken: "R1",
+        },
+      }),
+    );
+    await loginAction(
+      initial,
+      form({ username: "lab", password: "pw", returnUrl: "/admin/cockpit" }),
+    );
+    expect(vi.mocked(redirect).mock.calls[0]).toEqual(["/label"]);
+  });
+
   it("uses __Host- cookie names behind HTTPS", async () => {
     const jar = await freshJar();
     vi.mocked(headers).mockImplementation(
@@ -224,6 +241,25 @@ describe("admin logoutAction", () => {
     expect(jar.delete).toHaveBeenCalledWith("admin_session");
     expect(jar.delete).toHaveBeenCalledWith("admin_refresh");
     expect(jar.delete).not.toHaveBeenCalledWith("session");
+    expect(redirect).toHaveBeenCalledWith("/login");
+  });
+
+  it("logs a labeler out with only a session revoke and no admin rpc (Labeling UI: Exempt routes stay reachable for a labeler)", async () => {
+    const jar = await freshJar();
+    const tok = jwt({
+      sub: "l1",
+      sid: "sess-L",
+      scopes: ["eval.label"],
+      exp: future(),
+    });
+    jar.set("admin_session", tok);
+    jar.set("admin_refresh", "rt");
+
+    await logoutAction();
+
+    expect(seen.calls.map((c) => c.method)).toEqual(["RevokeSession"]);
+    expect(jar.delete).toHaveBeenCalledWith("admin_session");
+    expect(jar.delete).toHaveBeenCalledWith("admin_refresh");
     expect(redirect).toHaveBeenCalledWith("/login");
   });
 

@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
+import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal
+
+from loguru import logger
 
 from app.core.config import Settings
 
@@ -22,6 +27,8 @@ class LLMTraceContext:
     request_id: str | None = None
     tags: tuple[str, ...] = ()
     metadata: dict[str, object] = field(default_factory=dict)
+    input: str | None = None
+    output: str | dict[str, object] | None = None
 
 
 @dataclass
@@ -32,18 +39,47 @@ class LangfuseLLMTracker:
     callback_handler_factory: Callable[[], Any] | None = None
     default_tags: tuple[str, ...] = ()
     prompt_cache_ttl_seconds: int = 60
+    user_id_hmac_key: str = ""
 
     def trace_config(self, context: LLMTraceContext | None = None) -> dict[str, Any]:
         context = context or LLMTraceContext()
+        tags = self._tags(context)
         config: dict[str, Any] = {
-            "metadata": self._metadata(context),
-            "tags": self._tags(context),
+            "metadata": {**self._metadata(context), "langfuse_tags": tags},
+            "tags": tags,
         }
         if context.run_name:
             config["run_name"] = context.run_name
         if self.client is not None:
             config["callbacks"] = [self._new_callback_handler()]
         return config
+
+    def export_trace(self, context: LLMTraceContext) -> None:
+        if self.client is None:
+            return
+        try:
+            from langfuse import propagate_attributes
+
+            tags = self._tags(context)
+            metadata = self._metadata(context)
+            name = context.run_name or "shopping_assistant"
+            user_id = metadata.get("langfuse_user_id")
+            with self.client.start_as_current_observation(
+                name=name, as_type="span", input=context.input, output=context.output
+            ):
+                with propagate_attributes(
+                    user_id=str(user_id) if user_id else None,
+                    session_id=context.session_id,
+                    tags=tags,
+                    metadata={
+                        key: value if isinstance(value, str) else json.dumps(value)
+                        for key, value in metadata.items()
+                    },
+                    trace_name=name,
+                ):
+                    pass
+        except Exception as exc:
+            logger.warning("langfuse.export_failed error={}", type(exc).__name__)
 
     def get_prompt(
         self,
@@ -52,6 +88,8 @@ class LangfuseLLMTracker:
         label: str | None = None,
         version: int | None = None,
         cache_ttl_seconds: int | None = None,
+        fallback: str | None = None,
+        max_retries: int | None = None,
     ) -> Any:
         client = self._require_client()
         kwargs: dict[str, Any] = {
@@ -65,6 +103,10 @@ class LangfuseLLMTracker:
             kwargs["label"] = label
         if version is not None:
             kwargs["version"] = version
+        if fallback is not None:
+            kwargs["fallback"] = fallback
+        if max_retries is not None:
+            kwargs["max_retries"] = max_retries
         return client.get_prompt(name, **kwargs)
 
     def score_trace(
@@ -104,9 +146,14 @@ class LangfuseLLMTracker:
             metadata["request_id"] = context.request_id
         if context.session_id:
             metadata["langfuse_session_id"] = context.session_id
-        if context.user_id:
-            metadata["langfuse_user_id"] = context.user_id
+        if context.user_id and self.user_id_hmac_key:
+            metadata["langfuse_user_id"] = self._pseudonym(context.user_id)
         return metadata
+
+    def _pseudonym(self, user_id: str) -> str:
+        return hmac.new(
+            self.user_id_hmac_key.encode(), user_id.encode(), hashlib.sha256
+        ).hexdigest()
 
     def _tags(self, context: LLMTraceContext) -> list[str]:
         return [
@@ -155,6 +202,7 @@ def build_langfuse_tracker(
         client=_build_langfuse_client(settings),
         default_tags=tags,
         prompt_cache_ttl_seconds=settings.LANGFUSE_PROMPT_CACHE_TTL_SECONDS,
+        user_id_hmac_key=settings.LANGFUSE_USER_ID_HMAC_KEY,
     )
 
 

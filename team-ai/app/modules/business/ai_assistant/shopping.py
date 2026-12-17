@@ -1,13 +1,22 @@
 import asyncio
 import re
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Final, Protocol
 
 from loguru import logger
 
 from app.core.redaction import RedactionPolicy
+from app.modules.ai.llm.langfuse import LLMTraceContext
+from app.modules.business.ai_assistant import metrics
+from app.modules.business.ai_assistant.arms import (
+    ArmAssigner,
+    ArmAssignment,
+    guard_overrides,
+)
+from app.modules.business.ai_assistant.classifier import classify_feature
 from app.modules.business.ai_assistant.grounding import ListingGrounding
+from app.modules.business.ai_assistant.guard import AnswerGuard
 from app.modules.business.ai_assistant.schemas import (
     ProductCard,
     ShoppingAssistantRequest,
@@ -18,6 +27,8 @@ from app.modules.business.ai_assistant.text import strip_accents
 MOCK_BACKEND: Final = "mock"
 LLM_BACKEND: Final = "llm_router"
 MODEL_NAME: Final = "assistant-v1"
+SYNTHETIC_PRINCIPAL_ID: Final = "service-eval-synth"
+SYNTHETIC_PRINCIPAL_TYPE: Final = "service"
 
 RAG_UNAVAILABLE_REPLY: Final = (
     "Dạ xin lỗi bạn, hiện mình chưa tra cứu được kho sản phẩm nên chưa gợi ý được "
@@ -33,16 +44,29 @@ class AssistantReply:
 
 class AssistantReplier(Protocol):
     async def compose(
-        self, message: str, cards: list[ProductCard]
+        self,
+        message: str,
+        cards: list[ProductCard],
+        *,
+        model_target: str | None = None,
+        prompt_version: int | None = None,
     ) -> AssistantReply: ...
 
 
 class MockAssistantReplier:
-    async def compose(self, message: str, cards: list[ProductCard]) -> AssistantReply:
+    async def compose(
+        self,
+        message: str,
+        cards: list[ProductCard],
+        *,
+        model_target: str | None = None,
+        prompt_version: int | None = None,
+    ) -> AssistantReply:
         return AssistantReply(_build_assistant_reply(message, cards), MOCK_BACKEND)
 
 
-_SYSTEM_PROMPT: Final = (
+ASSISTANT_SYSTEM_PROMPT_NAME: Final = "team-ai/assistant-system"
+ASSISTANT_SYSTEM_PROMPT: Final = (
     "Bạn là trợ lý mua sắm. Chỉ giới thiệu các sản phẩm trong danh sách, "
     "giữ nguyên tên và giá, in đậm tên sản phẩm bằng **tên**. "
     "Không bịa sản phẩm hay giá."
@@ -65,24 +89,39 @@ def _reply_matches_cards(text: str, cards: list[ProductCard]) -> bool:
 
 
 class LLMAssistantReplier:
-    def __init__(self, llm: Any, *, timeout_seconds: float) -> None:
+    def __init__(
+        self, llm: Any, *, timeout_seconds: float, prompts: Any = None
+    ) -> None:
         self._llm = llm
+        self._prompts = prompts
         self._timeout_seconds = timeout_seconds
         self._fallback = MockAssistantReplier()
 
-    async def compose(self, message: str, cards: list[ProductCard]) -> AssistantReply:
+    async def compose(
+        self,
+        message: str,
+        cards: list[ProductCard],
+        *,
+        model_target: str | None = None,
+        prompt_version: int | None = None,
+    ) -> AssistantReply:
         facts = "\n".join(
             f"- {c.title} | giá {c.price} {c.currency}"
             + (f" | đánh giá {c.rating_text}" if c.rating_text else "")
             for c in cards
         )
+        system = ASSISTANT_SYSTEM_PROMPT
+        if prompt_version is not None and self._prompts is not None:
+            system = await self._prompts.system_prompt(version=prompt_version)
         messages = [
-            ("system", _SYSTEM_PROMPT),
+            ("system", system),
             ("human", f"Câu hỏi: {message}\nSản phẩm:\n{facts}"),
         ]
+        llm_kwargs: dict[str, Any] = {"target": model_target} if model_target else {}
         try:
             result = await asyncio.wait_for(
-                self._llm.ainvoke(messages), timeout=self._timeout_seconds
+                self._llm.ainvoke(messages, **llm_kwargs),
+                timeout=self._timeout_seconds,
             )
             text = str(result.content).strip()
         except Exception as exc:
@@ -101,36 +140,212 @@ class ShoppingAssistantService:
         replier: AssistantReplier,
         *,
         redaction: RedactionPolicy,
+        guard: AnswerGuard | None = None,
+        arms: ArmAssigner | None = None,
+        tracker: Any = None,
     ) -> None:
+        self._tracker = tracker
+        self._arms = arms
+        self._guard = guard
         self._grounding = grounding
         self._replier = replier
         self._redaction = redaction
+        self._deferred_exports: set[asyncio.Task[None]] = set()
 
     async def answer(
-        self, request: ShoppingAssistantRequest
+        self,
+        request: ShoppingAssistantRequest,
+        *,
+        principal_id: str = "",
+        principal_type: str = "",
+        trace: dict[str, Any] | None = None,
     ) -> ShoppingAssistantResponse:
+        if self._arms is not None:
+            assignment = await self._arms.assign(principal_id)
+        else:
+            assignment = ArmAssignment("control", "none", "")
+        overrides = assignment.overrides
+        retrieval = overrides.get("retrieval", {})
+        guard = self._guard
+        applied = {
+            key for key in overrides if key != "guard_config" or guard is not None
+        }
+        if trace is not None:
+            metadata = trace.setdefault("metadata", {})
+            metadata["arm"] = assignment.arm
+            metadata["arm_status"] = assignment.status
+            metadata["arm_flag"] = assignment.flag
+            if applied:
+                metadata["arm_overrides"] = sorted(applied)
+            tags = trace.setdefault("tags", [])
+            tags.append(f"arm:{assignment.arm}")
+            if (
+                principal_type == SYNTHETIC_PRINCIPAL_TYPE
+                and principal_id == SYNTHETIC_PRINCIPAL_ID
+            ):
+                tags.append("synthetic")
+        if guard is not None and "guard_config" in overrides:
+            guard = guard.with_config(guard_overrides(overrides["guard_config"]))
+        compose_kwargs = {
+            key: overrides[key]
+            for key in ("model_target", "prompt_version")
+            if key in overrides
+        }
         query = request.message.strip()
         safe_query = self._redaction.redact_text(query)
         logger.info("shopping_assistant.query message={}", safe_query)
 
-        grounded = await self._grounding.ground(query)
+        ground_kwargs = (
+            {"page_size": retrieval["page_size"]} if "page_size" in retrieval else {}
+        )
+        grounded = await self._grounding.ground(query, **ground_kwargs)
+        if "max_cards" in retrieval and len(grounded.cards) > retrieval["max_cards"]:
+            grounded = replace(grounded, cards=grounded.cards[: retrieval["max_cards"]])
+        feature = classify_feature(query, grounded)
+        guard_verdict = "none"
+        guard_tags: tuple[str, ...] = ()
+        flag_task = None
         if grounded.failed:
             reply = AssistantReply(RAG_UNAVAILABLE_REPLY, MOCK_BACKEND)
         elif not grounded.cards:
             reply = AssistantReply(_build_assistant_reply(safe_query, []), MOCK_BACKEND)
         else:
-            reply = await self._replier.compose(safe_query, grounded.cards)
+            reply = await self._replier.compose(
+                safe_query, grounded.cards, **compose_kwargs
+            )
+            if guard is not None:
+                cards = grounded.cards
 
+                async def regenerate(critique: str) -> AssistantReply:
+                    return await self._replier.compose(
+                        f"{safe_query}\n\nGiám khảo phản hồi: {critique}",
+                        cards,
+                        **compose_kwargs,
+                    )
+
+                flag_task = await guard.flag(
+                    feature=feature,
+                    question=safe_query,
+                    reply=reply,
+                    cards=cards,
+                )
+                outcome = await guard.hold(
+                    feature=feature,
+                    question=safe_query,
+                    reply=reply,
+                    cards=cards,
+                    regenerate=regenerate,
+                )
+                reply = outcome.reply
+                guard_verdict = outcome.verdict
+                guard_tags = outcome.tags
+
+        metrics.record_reply(assignment.arm)
         model_version = f"{reply.backend}:{MODEL_NAME}"
         if grounded.search_model_version:
             model_version += f"|{grounded.search_model_version}"
+        request_id = uuid.uuid4().hex
+        export = {
+            "question": safe_query,
+            "answer": self._redaction.redact_text(reply.text),
+            "cards": self._card_facts(grounded.cards),
+            "request_id": request_id,
+            "principal_id": principal_id,
+            "feature": feature,
+            "guard_verdict": guard_verdict,
+            "guard_tags": guard_tags,
+        }
+        if flag_task is None:
+            self._export_trace(trace, **export)
+        else:
+            deferred = asyncio.ensure_future(
+                self._export_after_flag(flag_task, trace, export)
+            )
+            self._deferred_exports.add(deferred)
+            deferred.add_done_callback(self._deferred_exports.discard)
         return ShoppingAssistantResponse(
             reply_text=reply.text,
             product_cards=grounded.cards,
             suggested_followups=_build_suggested_followups(query),
-            request_id=uuid.uuid4().hex,
+            request_id=request_id,
             model_version=model_version,
         )
+
+    async def _export_after_flag(
+        self,
+        flag_task: "asyncio.Task[Any]",
+        trace: dict[str, Any] | None,
+        export: dict[str, Any],
+    ) -> None:
+        try:
+            outcome = await flag_task
+            export = {
+                **export,
+                "guard_verdict": outcome.verdict,
+                "guard_tags": (*export["guard_tags"], *outcome.tags),
+            }
+        except Exception as exc:
+            logger.warning("assistant_guard.flag_failed error={}", type(exc).__name__)
+        self._export_trace(trace, **export)
+
+    def _card_facts(self, cards: list[ProductCard]) -> list[dict[str, Any]]:
+        return [
+            {
+                "listing_id": card.listing_id,
+                "title": self._redaction.redact_text(card.title),
+                "price": card.price,
+                "currency": card.currency,
+                "image_url": card.image_url,
+            }
+            for card in cards
+        ]
+
+    def _export_trace(
+        self,
+        trace: dict[str, Any] | None,
+        *,
+        question: str,
+        answer: str,
+        cards: list[dict[str, Any]],
+        request_id: str,
+        principal_id: str,
+        feature: str,
+        guard_verdict: str,
+        guard_tags: tuple[str, ...],
+    ) -> None:
+        if self._tracker is None:
+            return
+        try:
+            trace = trace or {}
+            metadata = {
+                key: value
+                for key, value in trace.get("metadata", {}).items()
+                if key not in ("scenario", "gold_verdict")
+            }
+            metadata.update(
+                feature=feature, guard_verdict=guard_verdict, request_id=request_id
+            )
+            tags = [
+                tag
+                for tag in trace.get("tags", [])
+                if tag != "assistant" and not tag.startswith("feature:")
+            ]
+            tags = ["assistant", f"feature:{feature}", *tags, *guard_tags]
+            self._tracker.export_trace(
+                LLMTraceContext(
+                    run_name="shopping_assistant",
+                    user_id=principal_id or None,
+                    request_id=request_id,
+                    tags=tuple(dict.fromkeys(tags)),
+                    metadata=metadata,
+                    input=question,
+                    output={"answer": answer, "cards": cards},
+                )
+            )
+        except Exception as exc:
+            logger.warning(
+                "shopping_assistant.trace_failed error={}", type(exc).__name__
+            )
 
 
 def _build_assistant_reply(query: str, products: list[ProductCard]) -> str:

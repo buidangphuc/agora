@@ -3,6 +3,7 @@ apiVersion: 1
 datasources:
   - name: Prometheus
     type: prometheus
+    uid: prometheus
     access: proxy
     url: http://prometheus:9090
     isDefault: true
@@ -14,3 +15,19 @@ datasources:
     url: http://jaeger:16686
     isDefault: false
     editable: true
+
+  - name: EvalDB
+    type: postgres
+    uid: eval-db
+    access: proxy
+    url: postgres:5432
+    user: eval_ro
+    isDefault: false
+    editable: false
+    jsonData:
+      database: eval_db
+      sslmode: disable
+      timeout: 10
+      maxOpenConns: 5
+    secureJsonData:
+      password: $__env{GRAFANA_EVAL_DB_PASSWORD}

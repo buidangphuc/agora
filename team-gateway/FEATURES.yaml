@@ -3356,3 +3356,544 @@ features:
     tags: [analytics, experiment-reports, unit]
     status: not-testable
     notes: "analytics-experiment-reports: VERIFIED BY team-gateway/internal/edge/collector_test.go TestCollector_ExperimentExposureExistingTypesUnchanged. Not verifiable end to end: it needs a stubbed store fault, a repository fixture, a frozen clock or a code-level check that no public-edge call can produce."
+
+
+  - id: gateway.egr-labeler-gets-task
+    title: "A labeler gets a task through the gateway"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: A labeler gets a task through the gateway"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway, team-eval]
+    api:
+      exercised: [eval.v1.NextTask]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a logged-in labeler calls NextTask through the gateway"
+      - "Then the gateway answers HTTP 200 with a task envelope"
+    tags: [eval-gateway-routes, authz]
+    kind: authz
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::A labeler gets a task through the gateway"
+    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: A labeler gets a task through the gateway"
+  - id: gateway.egr-anonymous-refused-task
+    title: "An anonymous caller is refused a task"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: An anonymous caller is refused a task"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway, team-eval]
+    api:
+      exercised: [eval.v1.NextTask]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a request without a token calls NextTask through the gateway"
+      - "Then the gateway answers HTTP 401 unauthenticated"
+    tags: [eval-gateway-routes, authz]
+    kind: authz
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::An anonymous caller is refused a task"
+    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: An anonymous caller is refused a task"
+  - id: gateway.egr-buyer-refused-labelling
+    title: "A buyer without eval.label is refused"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: A buyer without eval.label is refused"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway, team-eval]
+    api:
+      exercised: [eval.v1.NextTask]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a logged-in buyer calls NextTask and SubmitLabel through the gateway"
+      - "Then the gateway answers HTTP 403 permission_denied to both calls"
+    tags: [eval-gateway-routes, authz]
+    kind: authz
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::A buyer without eval.label is refused"
+    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: A buyer without eval.label is refused"
+  - id: gateway.egr-labelling-ignores-client-principal
+    title: "A client-supplied principal header is ignored (labelling)"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: A client-supplied principal header is ignored (labelling)"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway, team-eval]
+    api:
+      exercised: [eval.v1.NextTask]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer sends NextTask with x-principal-scopes eval.label and x-principal-id labeler-1"
+      - "Then the gateway answers HTTP 403"
+    tags: [eval-gateway-routes, authz]
+    kind: authz
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::A client-supplied principal header is ignored on a labelling call"
+    notes: "e2e scenario security/eval_gateway_routes.feature::A client-supplied principal header is ignored on a labelling call"
+  - id: gateway.egr-labelling-overwrites-service-principal
+    title: "A client cannot claim a service principal on an allowed call"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: A client cannot claim a service principal on an allowed call"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway, team-eval]
+    api:
+      exercised: [eval.v1.NextTask]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a logged-in labeler calls NextTask with the headers of service-eval-synth"
+      - "Then the gateway answers HTTP 200 and uses only the verified-token principal"
+    tags: [eval-gateway-routes, authz]
+    kind: authz
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::A client cannot claim a service principal on an allowed call"
+    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: A client cannot claim a service principal on an allowed call"
+  - id: gateway.egr-label-submission-not-retried
+    title: "A label submission is not retried"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: A label submission is not retried"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway, team-eval]
+    api:
+      exercised: [eval.v1.SubmitLabel]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When team-eval is down and a labeler calls SubmitLabel through the gateway"
+      - "Then the gateway answers HTTP 503 service unavailable"
+    tags: [eval-gateway-routes, authz]
+    kind: authz
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::A label submission is not retried"
+    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: A label submission is not retried"
+  - id: gateway.egr-admin-creates-batch
+    title: "The seeded admin creates a batch"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: The seeded admin creates a batch"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway, team-eval]
+    api:
+      exercised: [eval.v1.CreateBatch]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the seeded admin calls CreateBatch through the gateway"
+      - "Then the gateway answers HTTP 200 with a batch id readable through GetBatchReport"
+    tags: [eval-gateway-routes, authz]
+    kind: authz
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::The seeded admin creates a batch"
+    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: The seeded admin creates a batch"
+  - id: gateway.egr-labeler-refused-admin-rpc
+    title: "A labeler cannot call an admin procedure"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: A labeler cannot call an admin procedure"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway, team-eval]
+    api:
+      exercised: [eval.v1.CreateBatch]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a labeler calls CreateBatch, ListLabelerStats and GetJudgeAgreement through the gateway"
+      - "Then the gateway answers HTTP 403 to all three calls"
+    tags: [eval-gateway-routes, authz]
+    kind: authz
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::A labeler cannot call an admin procedure"
+    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: A labeler cannot call an admin procedure"
+  - id: gateway.egr-anonymous-refused-admin-rpc
+    title: "An anonymous caller is refused an admin procedure"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: An anonymous caller is refused an admin procedure"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway, team-eval]
+    api:
+      exercised: [eval.v1.ListReviewItems]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a request without a token calls ListReviewItems through the gateway"
+      - "Then the gateway answers HTTP 401"
+    tags: [eval-gateway-routes, authz]
+    kind: authz
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::An anonymous caller is refused an admin procedure"
+    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: An anonymous caller is refused an admin procedure"
+  - id: gateway.egr-policy-set-pinned
+    title: "The policy set is pinned"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: The policy set is pinned"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway]
+    api:
+      exercised: [eval.v1.RecordEvalRun]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the keys of adminProcedures that name an eval service are listed"
+    tags: [eval-gateway-routes, authz, unit]
+    kind: authz
+    status: not-testable
+    notes: "eval-gateway-routes (edge-route-policy): VERIFIED BY team-gateway internal/edge/policy_eval_test.go TestAdminProceduresSetPinned. Not verifiable end to end: no public-edge call can read the unexported adminProcedures map."
+  - id: gateway.egr-record-eval-run-not-routed
+    title: "The admin cannot record an eval run through the gateway"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: The admin cannot record an eval run through the gateway"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway, team-eval]
+    api:
+      exercised: [eval.v1.RecordEvalRun]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the seeded admin, then an anonymous caller, calls RecordEvalRun through the gateway"
+      - "Then each call answers HTTP 501 unimplemented"
+    tags: [eval-gateway-routes, authz]
+    kind: authz
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::The admin cannot record an eval run through the gateway"
+    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: The admin cannot record an eval run through the gateway"
+  - id: gateway.egr-forged-team-ai-cannot-record-run
+    title: "A client claiming service-team-ai cannot record an eval run"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: A client claiming service-team-ai cannot record an eval run"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway, team-eval]
+    api:
+      exercised: [eval.v1.RecordEvalRun]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When an external caller sends RecordEvalRun with x-principal-id service-team-ai and x-principal-scopes eval.run, with and without a token"
+      - "Then each call answers HTTP 501 unimplemented"
+    tags: [eval-gateway-routes, authz]
+    kind: authz
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::A client claiming service-team-ai cannot record an eval run with a token"
+    notes: "e2e scenario security/eval_gateway_routes.feature::A client claiming service-team-ai cannot record an eval run with a token"
+  - id: gateway.egr-forged-eval-synth-feedback-refused
+    title: "A client claiming service-eval-synth cannot record feedback as that principal"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: A client claiming service-eval-synth cannot record feedback as that principal"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway, team-eval]
+    api:
+      exercised: [eval.v1.RecordAssistantFeedback]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When an anonymous caller sends RecordAssistantFeedback with the headers of service-eval-synth"
+      - "Then the gateway answers HTTP 401"
+    tags: [eval-gateway-routes, authz]
+    kind: authz
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::A client claiming service-eval-synth cannot record feedback as that principal"
+    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: A client claiming service-eval-synth cannot record feedback as that principal"
+  - id: gateway.egr-buyer-records-thumbs
+    title: "A buyer records thumbs through the gateway"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: A buyer records thumbs through the gateway"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway, team-eval]
+    api:
+      exercised: [eval.v1.RecordAssistantFeedback]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a logged-in buyer calls RecordAssistantFeedback with a request id and helpful true"
+      - "Then the gateway answers HTTP 200"
+    tags: [eval-gateway-routes, authz]
+    kind: authz
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::A buyer records thumbs through the gateway"
+    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: A buyer records thumbs through the gateway"
+  - id: gateway.egr-anonymous-refused-thumbs
+    title: "An anonymous caller is refused thumbs"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: An anonymous caller is refused thumbs"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway, team-eval]
+    api:
+      exercised: [eval.v1.RecordAssistantFeedback]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a request without a token calls RecordAssistantFeedback through the gateway"
+      - "Then the gateway answers HTTP 401"
+    tags: [eval-gateway-routes, authz]
+    kind: authz
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::An anonymous caller is refused thumbs"
+    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: An anonymous caller is refused thumbs"
+  - id: gateway.egr-no-ai-use-refused-thumbs
+    title: "A token without ai:use is refused"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: A token without ai:use is refused"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway, team-eval]
+    api:
+      exercised: [eval.v1.RecordAssistantFeedback]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a verified caller whose token lacks ai:use calls RecordAssistantFeedback through the gateway"
+      - "Then the gateway answers HTTP 403"
+    tags: [eval-gateway-routes, authz]
+    kind: authz
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::A token without ai:use is refused thumbs"
+    notes: "e2e scenario security/eval_gateway_routes.feature::A token without ai:use is refused thumbs"
+  - id: gateway.egr-labeler-refused-thumbs
+    title: "A labeler token cannot record buyer feedback"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: A labeler token cannot record buyer feedback"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway, team-eval]
+    api:
+      exercised: [eval.v1.RecordAssistantFeedback]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a logged-in labeler calls RecordAssistantFeedback through the gateway"
+      - "Then the gateway answers HTTP 403"
+    tags: [eval-gateway-routes, authz]
+    kind: authz
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::A labeler token cannot record buyer feedback"
+    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: A labeler token cannot record buyer feedback"
+  - id: gateway.egr-eval-down-unavailable
+    title: "team-eval is down"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: team-eval is down"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway, team-eval]
+    api:
+      exercised: [eval.v1.ListReviewItems]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When team-eval is stopped and the seeded admin calls ListReviewItems"
+      - "Then the gateway answers HTTP 503 or 504 and the body has no host, port or dial text"
+    tags: [eval-gateway-routes, authz]
+    kind: authz
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::team-eval is down"
+    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: team-eval is down"
+  - id: gateway.egr-eval-down-other-routes-ok
+    title: "Other routes keep working while team-eval is down"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: Other routes keep working while team-eval is down"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway, team-eval]
+    api:
+      exercised: [search.v1.SearchListings]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When team-eval is stopped and an anonymous client calls SearchListings"
+      - "Then the gateway answers HTTP 200"
+    tags: [eval-gateway-routes, authz]
+    kind: authz
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::Other routes keep working while team-eval is down"
+    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: Other routes keep working while team-eval is down"
+  - id: gateway.egr-admin-creates-labeler
+    title: "An admin creates a labeler through the gateway"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: An admin creates a labeler through the gateway"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway, team-eval]
+    api:
+      exercised: [identity.v1.CreateLabeler]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the seeded admin calls CreateLabeler with a fresh username"
+      - "Then the gateway answers HTTP 200 with a user id and a one-time password"
+    tags: [eval-gateway-routes, authz]
+    kind: authz
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::An admin creates a labeler through the gateway"
+    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: An admin creates a labeler through the gateway"
+  - id: gateway.egr-create-labeler-no-password-log
+    title: "The gateway never logs the one-time password"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: The gateway never logs the one-time password"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway, team-eval]
+    api:
+      exercised: [identity.v1.CreateLabeler]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the seeded admin calls CreateLabeler"
+      - "Then the gateway log contains neither the one-time password nor the request body"
+    tags: [eval-gateway-routes, authz]
+    kind: authz
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::The gateway never logs the one-time password"
+    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: The gateway never logs the one-time password"
+  - id: gateway.egr-create-labeler-non-admin-refused
+    title: "Buyer, seller and labeler tokens are refused"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: Buyer, seller and labeler tokens are refused"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway, team-eval]
+    api:
+      exercised: [identity.v1.CreateLabeler]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a buyer, a seller and a labeler each call CreateLabeler through the gateway"
+      - "Then the gateway answers HTTP 403 to all three calls"
+    tags: [eval-gateway-routes, authz]
+    kind: authz
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::Buyer, seller and labeler tokens are refused CreateLabeler"
+    notes: "e2e scenario security/eval_gateway_routes.feature::Buyer, seller and labeler tokens are refused CreateLabeler"
+  - id: gateway.egr-create-labeler-anonymous-refused
+    title: "An anonymous caller is refused (CreateLabeler)"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: An anonymous caller is refused (CreateLabeler)"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway, team-eval]
+    api:
+      exercised: [identity.v1.CreateLabeler]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a request without a token calls CreateLabeler through the gateway"
+      - "Then the gateway answers HTTP 401"
+    tags: [eval-gateway-routes, authz]
+    kind: authz
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::An anonymous caller is refused CreateLabeler"
+    notes: "e2e scenario security/eval_gateway_routes.feature::An anonymous caller is refused CreateLabeler"
+  - id: gateway.egr-create-labeler-ignores-client-principal
+    title: "A client-supplied principal header is ignored (CreateLabeler)"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: A client-supplied principal header is ignored (CreateLabeler)"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway, team-eval]
+    api:
+      exercised: [identity.v1.CreateLabeler]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer calls CreateLabeler with x-principal-scopes admin and x-principal-id admin-1"
+      - "Then the gateway answers HTTP 403"
+    tags: [eval-gateway-routes, authz]
+    kind: authz
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::A client-supplied principal header is ignored on CreateLabeler"
+    notes: "e2e scenario security/eval_gateway_routes.feature::A client-supplied principal header is ignored on CreateLabeler"
+  - id: gateway.egr-create-labeler-identity-down
+    title: "Identity is down"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: Identity is down"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway, team-eval]
+    api:
+      exercised: [identity.v1.CreateLabeler]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When identity is stopped and the seeded admin calls CreateLabeler"
+      - "Then the gateway answers HTTP 503 service unavailable with no host, port or dial text"
+    tags: [eval-gateway-routes, authz]
+    kind: authz
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::Identity is down"
+    notes: "needs rebuild; capability edge-route-policy; scenario(s) in security/eval_gateway_routes.feature: Identity is down"
+  - id: gateway.egr-create-labeler-policy-pinned
+    title: "The policy entry is pinned"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: The policy entry is pinned"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway]
+    api:
+      exercised: [identity.v1.CreateLabeler]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the adminProcedures entry for AccountAdminService/CreateLabeler is read"
+    tags: [eval-gateway-routes, authz, unit]
+    kind: authz
+    status: not-testable
+    notes: "eval-gateway-routes (edge-route-policy): VERIFIED BY team-gateway internal/edge/policy_eval_test.go TestAdminProceduresCreateLabelerPinned. Not verifiable end to end: no public-edge call can read the unexported adminProcedures map."
+  - id: gateway.egr-empty-eval-addr-rejected
+    title: "An empty eval address is rejected"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: An empty eval address is rejected"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When config loads with UPSTREAM_EVAL_ADDR empty"
+    tags: [eval-gateway-routes, authz, unit]
+    kind: authz
+    status: not-testable
+    notes: "eval-gateway-routes (gateway-service-runtime): VERIFIED BY team-gateway internal/config/config_test.go TestEvalAddrEmptyRejected_gatewayServiceRuntime_EmptyEvalAddressRejected, TestEvalAddrUnsetRejectedWithoutDefault_gatewayServiceRuntime_EmptyEvalAddressRejected and TestLoadRefusesEmptyUpstreamAddr. Not verifiable end to end: no public-edge call can force an empty config value on the running gateway."
+  - id: gateway.egr-eval-addr-in-env-example
+    title: "The eval address is listed in the env example"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: The eval address is listed in the env example"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the declared env keys and the .env.example keys are compared"
+    tags: [eval-gateway-routes, authz, unit]
+    kind: authz
+    status: not-testable
+    notes: "eval-gateway-routes (gateway-service-runtime): VERIFIED BY team-gateway internal/config/config_test.go TestEvalAddrListedInEnvExample_gatewayServiceRuntime_EnvExampleListsIt and TestEnvExampleInSync. Not verifiable end to end: the .env.example file is a repo artifact no public-edge call can read."
+  - id: gateway.egr-eval-addr-in-compose
+    title: "The eval address is set in the compose file"
+    persona: admin
+    priority: P1
+    summary: "Scenario of change eval-gateway-routes: The eval address is set in the compose file"
+    entry_route: /platform.eval.v1.
+    services: [team-gateway, team-eval]
+    api:
+      exercised: [eval.v1.NextTask]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the gateway container of the running stack is inspected"
+      - "Then UPSTREAM_EVAL_ADDR is team-eval:50067 and an eval route answers"
+    tags: [eval-gateway-routes, authz]
+    kind: authz
+    status: automated
+    covered_by: "security/eval_gateway_routes.feature::The eval address is set in the compose file"
+    notes: "needs rebuild; capability gateway-service-runtime; scenario(s) in security/eval_gateway_routes.feature: The eval address is set in the compose file"

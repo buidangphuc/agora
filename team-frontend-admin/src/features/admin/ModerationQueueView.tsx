@@ -1,5 +1,9 @@
 "use client";
 
+import { useState } from "react";
+
+import type { ReviewItemView } from "@/lib/gateway/eval";
+
 import { Card } from "@/components/ui/Card";
 import { Empty } from "@/components/ui/Empty";
 import { Link } from "@/components/ui/Link";
@@ -7,6 +11,7 @@ import { Table, type TableColumn } from "@/components/ui/Table";
 import { formatPrice } from "@/components/ui/format";
 
 import { ModerationRowControls } from "./ModerationRowControls";
+import { ReviewItemControls } from "./ReviewItemControls";
 import { formatVnSeconds } from "./domain/casesParams";
 
 export interface QueueItem {
@@ -18,29 +23,61 @@ export interface QueueItem {
   screenFlags: string[];
 }
 
-function nextHref(basePath: string, tab: string | undefined, cursor: string) {
+type Row =
+  | { kind: "listing"; id: string; item: QueueItem }
+  | { kind: "review"; id: string; item: ReviewItemView };
+
+function nextHref(
+  basePath: string,
+  tab: string | undefined,
+  cursor: string,
+  reviewToken: string,
+) {
   const q = new URLSearchParams();
   if (tab) q.set("tab", tab);
-  q.set("cursor", cursor);
+  if (cursor) q.set("cursor", cursor);
+  if (reviewToken) q.set("rt", reviewToken);
   return `${basePath}?${q.toString()}`;
 }
 
-const COLUMNS: TableColumn<QueueItem>[] = [
+function ReviewTitle({ item }: { item: ReviewItemView }) {
+  return (
+    <div className="block min-w-40 max-w-xs space-y-1 break-words">
+      <span className="block font-semibold">Trả lời trợ lý</span>
+      <span className="block text-sm">{item.answer}</span>
+      {item.cards.map((c) => (
+        <span
+          key={`${c.title}|${c.imageUrl}`}
+          className="flex items-center gap-2 text-sm"
+        >
+          <img src={c.imageUrl} alt={c.title} className="h-10 w-10 rounded" />
+          <span>{c.title}</span>
+          <span className="whitespace-nowrap">{formatPrice(c.price)}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+const COLUMNS: TableColumn<Row>[] = [
   {
     key: "title",
     title: "Tin đăng",
-    render: (it) => (
-      <span className="block min-w-40 max-w-xs break-words font-semibold">
-        {it.title}
-      </span>
-    ),
+    render: (r) =>
+      r.kind === "review" ? (
+        <ReviewTitle item={r.item} />
+      ) : (
+        <span className="block min-w-40 max-w-xs break-words font-semibold">
+          {r.item.title}
+        </span>
+      ),
   },
   {
     key: "seller",
     title: "Người bán",
-    render: (it) => (
+    render: (r) => (
       <span className="whitespace-nowrap font-mono text-sm text-text-secondary">
-        {it.sellerId}
+        {r.kind === "listing" ? r.item.sellerId : ""}
       </span>
     ),
   },
@@ -48,34 +85,31 @@ const COLUMNS: TableColumn<QueueItem>[] = [
     key: "price",
     title: "Giá",
     align: "right",
-    render: (it) => (
+    render: (r) => (
       <span className="whitespace-nowrap font-semibold">
-        {formatPrice(it.price)}
+        {r.kind === "listing" ? formatPrice(r.item.price) : ""}
       </span>
     ),
   },
   {
     key: "submitted",
     title: "Gửi lúc",
-    render: (it) => (
+    render: (r) => (
       <span className="whitespace-nowrap text-sm text-text-secondary">
-        {formatVnSeconds(it.submittedAt)}
+        {formatVnSeconds(
+          r.kind === "listing" ? r.item.submittedAt : r.item.createdAt,
+        )}
       </span>
     ),
   },
   {
     key: "flags",
     title: "Cờ kiểm tra",
-    render: (it) => (
+    render: (r) => (
       <span className="block min-w-32 break-words text-sm">
-        {it.screenFlags.join(", ")}
+        {r.kind === "listing" ? r.item.screenFlags.join(", ") : ""}
       </span>
     ),
-  },
-  {
-    key: "actions",
-    title: "Thao tác",
-    render: (it) => <ModerationRowControls item={it} />,
   },
 ];
 
@@ -84,30 +118,63 @@ export function ModerationQueueView({
   nextCursor,
   basePath,
   tab,
+  reviewItems = [],
+  reviewNextToken = "",
 }: {
   items: QueueItem[];
   nextCursor: string;
   basePath: string;
   tab?: string;
+  reviewItems?: ReviewItemView[];
+  reviewNextToken?: string;
 }) {
+  const [resolved, setResolved] = useState<string[]>([]);
+  const rows: Row[] = [
+    ...items.map((item): Row => ({ kind: "listing", id: item.id, item })),
+    ...reviewItems
+      .filter((r) => !resolved.includes(r.itemId))
+      .map(
+        (item): Row => ({
+          kind: "review",
+          id: `review:${item.itemId}`,
+          item,
+        }),
+      ),
+  ];
+  const columns: TableColumn<Row>[] = [
+    ...COLUMNS,
+    {
+      key: "actions",
+      title: "Thao tác",
+      render: (r) =>
+        r.kind === "listing" ? (
+          <ModerationRowControls item={r.item} />
+        ) : (
+          <ReviewItemControls
+            item={r.item}
+            onResolved={(id) => setResolved((prev) => [...prev, id])}
+          />
+        ),
+    },
+  ];
   return (
     <div className="mt-6 space-y-4">
       <Card>
-        {items.length === 0 ? (
+        {rows.length === 0 ? (
           <Empty description="Hàng chờ trống" />
         ) : (
-          <Table<QueueItem>
+          <Table<Row>
             caption="Hàng chờ kiểm duyệt"
-            columns={COLUMNS}
-            dataSource={items}
+            columns={columns}
+            dataSource={rows}
             rowKey="id"
           />
         )}
       </Card>
-      {nextCursor ? (
+      {nextCursor || reviewNextToken ? (
         <div className="flex justify-end">
           <Link
-            href={nextHref(basePath, tab, nextCursor)}
+            href={nextHref(basePath, tab, nextCursor, reviewNextToken)}
             variant="secondary"
             size="sm"
             fullWidth="mobile"

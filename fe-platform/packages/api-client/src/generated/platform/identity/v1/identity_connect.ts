@@ -8,7 +8,7 @@
 // the edge and turns into a platform.common.v1.Principal (ADR-0003). Downstream
 // services never see credentials — only the resolved Principal.
 
-import { BecomeSellerRequest, BecomeSellerResponse, CancelAccountDeletionRequest, CancelAccountDeletionResponse, ChangePasswordRequest, ChangePasswordResponse, CreateAddressRequest, CreateAddressResponse, CreateHandoffCodeRequest, CreateHandoffCodeResponse, DeleteAddressRequest, DeleteAddressResponse, ExportMyDataRequest, ExportMyDataResponse, GetAccountDeletionStatusRequest, GetAccountDeletionStatusResponse, GetMyAccountRequest, GetMyAccountResponse, GetPublicProfilesRequest, GetPublicProfilesResponse, ListAddressesRequest, ListAddressesResponse, ListLoginHistoryRequest, ListLoginHistoryResponse, ListMyConsentsRequest, ListMyConsentsResponse, ListSessionsRequest, ListSessionsResponse, ListUsersRequest, ListUsersResponse, LoginRequest, LoginResponse, PeekHandoffCodeRequest, PeekHandoffCodeResponse, RecordConsentRequest, RecordConsentResponse, RedeemHandoffCodeRequest, RedeemHandoffCodeResponse, RefreshSessionRequest, RefreshSessionResponse, RegisterRequest, RegisterResponse, RequestAccountDeletionRequest, RequestAccountDeletionResponse, RequestPasswordResetRequest, RequestPasswordResetResponse, ResetPasswordRequest, ResetPasswordResponse, RevokeSessionRequest, RevokeSessionResponse, SetDefaultAddressRequest, SetDefaultAddressResponse, SetUserStatusRequest, SetUserStatusResponse, UpdateAddressRequest, UpdateAddressResponse } from "./identity_pb.js";
+import { BecomeSellerRequest, BecomeSellerResponse, CancelAccountDeletionRequest, CancelAccountDeletionResponse, ChangePasswordRequest, ChangePasswordResponse, CreateAddressRequest, CreateAddressResponse, CreateHandoffCodeRequest, CreateHandoffCodeResponse, CreateLabelerRequest, CreateLabelerResponse, DeleteAddressRequest, DeleteAddressResponse, ExportMyDataRequest, ExportMyDataResponse, GetAccountDeletionStatusRequest, GetAccountDeletionStatusResponse, GetMyAccountRequest, GetMyAccountResponse, GetPublicProfilesRequest, GetPublicProfilesResponse, GetUserConsentRequest, GetUserConsentResponse, ListAddressesRequest, ListAddressesResponse, ListLoginHistoryRequest, ListLoginHistoryResponse, ListMyConsentsRequest, ListMyConsentsResponse, ListSessionsRequest, ListSessionsResponse, ListUsersRequest, ListUsersResponse, LoginRequest, LoginResponse, PeekHandoffCodeRequest, PeekHandoffCodeResponse, RecordConsentRequest, RecordConsentResponse, RedeemHandoffCodeRequest, RedeemHandoffCodeResponse, RefreshSessionRequest, RefreshSessionResponse, RegisterRequest, RegisterResponse, RequestAccountDeletionRequest, RequestAccountDeletionResponse, RequestPasswordResetRequest, RequestPasswordResetResponse, ResetPasswordRequest, ResetPasswordResponse, RevokeSessionRequest, RevokeSessionResponse, SetDefaultAddressRequest, SetDefaultAddressResponse, SetUserStatusRequest, SetUserStatusResponse, UpdateAddressRequest, UpdateAddressResponse } from "./identity_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -334,6 +334,52 @@ export const AccountAdminService = {
       name: "SetUserStatus",
       I: SetUserStatusRequest,
       O: SetUserStatusResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * CreateLabeler is admin only (scope admin; PERMISSION_DENIED otherwise,
+     * UNAUTHENTICATED without a principal). It creates a labeler account and
+     * returns a one-time password of 22 base64url characters (at least 128 bits),
+     * shown once and never stored in clear text or logged; the labeler must set a
+     * new password at first login. No consent rows are written and UserRegistered
+     * is not emitted. The labeler.create audit entry (target_type user, target_id
+     * the new user id) is written first (audit-first); if the audit store is down
+     * the call fails UNAVAILABLE with no account created. INVALID_ARGUMENT unless
+     * username is 3..64 characters of [a-z0-9._-]; ALREADY_EXISTS for a taken
+     * username.
+     *
+     * @generated from rpc platform.identity.v1.AccountAdminService.CreateLabeler
+     */
+    createLabeler: {
+      name: "CreateLabeler",
+      I: CreateLabelerRequest,
+      O: CreateLabelerResponse,
+      kind: MethodKind.Unary,
+    },
+  }
+} as const;
+
+/**
+ * ConsentLookupService is a service-to-service lookup of stored consent.
+ *
+ * @generated from service platform.identity.v1.ConsentLookupService
+ */
+export const ConsentLookupService = {
+  typeName: "platform.identity.v1.ConsentLookupService",
+  methods: {
+    /**
+     * GetUserConsent requires scope consent.read, granted only to the service
+     * principal service-team-eval and to no role; any other caller gets
+     * PERMISSION_DENIED. purpose CONSENT_PURPOSE_UNSPECIFIED is INVALID_ARGUMENT.
+     * granted is false when no record exists; the latest record wins, ties
+     * broken by the highest record id.
+     *
+     * @generated from rpc platform.identity.v1.ConsentLookupService.GetUserConsent
+     */
+    getUserConsent: {
+      name: "GetUserConsent",
+      I: GetUserConsentRequest,
+      O: GetUserConsentResponse,
       kind: MethodKind.Unary,
     },
   }

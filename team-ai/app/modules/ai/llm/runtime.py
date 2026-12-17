@@ -86,7 +86,10 @@ class LLMInstance:
         *,
         role: ModelRole = "default",
         context: LLMTraceContext | None = None,
+        target: str | None = None,
     ) -> BaseMessage:
+        if target:
+            return await self._invoke_target(target, input, context)
         deadline_seconds = self.router.settings.LLM_CHAIN_DEADLINE_SECONDS
         loop = asyncio.get_running_loop()
         deadline = loop.time() + deadline_seconds
@@ -263,6 +266,19 @@ class LLMInstance:
         """Raw model for the next call (streaming, tool binding). Bypasses
         failover and outcome reporting; the caller owns both."""
         return self.router.chat_model(role)
+
+    async def _invoke_target(
+        self,
+        target: str,
+        input: Any,
+        context: LLMTraceContext | None,
+    ) -> BaseMessage:
+        deadline_seconds = self.router.settings.LLM_CHAIN_DEADLINE_SECONDS
+        try:
+            async with asyncio.timeout(deadline_seconds):
+                return await self._call(target, input, context)
+        except TimeoutError as exc:
+            raise LLMDeadlineExceeded(deadline_seconds) from exc
 
     async def _call(
         self,
