@@ -2019,17 +2019,17 @@ features:
     notes: "VERIFIED BY team-gateway `internal/config` `TestStrictEnvRefusesMockDataFirst`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
 
   - id: gateway.sdk-an-environment-outside-both-sets-refuses-only-reflection
-    title: "An environment outside both sets refuses only reflection"
+    title: "An environment outside both sets fails at load"
     persona: admin
     priority: P2
     summary: "Unit-verified scenario of change gateway-go-sdk-v1."
     entry_route: /
     services: [team-gateway]
     acceptance:
-      - "An environment outside both sets refuses only reflection"
+      - "An environment outside both sets fails at load"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY team-gateway `internal/config` `TestEnvOutsideBothSetsRefusesOnlyReflection`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
+    notes: "VERIFIED BY team-gateway `internal/config` `TestEnvOutsideBothSetsFailsAtLoad`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
 
   - id: gateway.sdk-an-undeclared-mock-adapter-fails-boot-locally
     title: "An undeclared mock adapter fails boot locally"

@@ -40,6 +40,8 @@ type Options struct {
 	NewPublisher func(sdkconfig.Kafka) (outbox.Publisher, error)
 	Now          func() time.Time
 	SweepReports func(ctx context.Context, cutoff time.Time) (int64, error)
+
+	ConsumerRetryBudget time.Duration
 }
 
 func Run(ctx context.Context, s config.Settings) error {
@@ -186,7 +188,11 @@ func RunWithOptions(ctx context.Context, s config.Settings, o Options) (err erro
 		return fmt.Errorf("kafka: %w", err)
 	}
 	stack.Push(func(context.Context) error { client.Close(); return nil })
-	consumer, err := events.NewListingConsumer(client, repo, dlq, s.Events.ListingTopic, fp, logger)
+	var consumerOpts []events.ConsumerOption
+	if o.ConsumerRetryBudget > 0 {
+		consumerOpts = append(consumerOpts, events.WithRetryBudget(o.ConsumerRetryBudget))
+	}
+	consumer, err := events.NewListingConsumer(client, repo, dlq, s.Events.ListingTopic, fp, logger, consumerOpts...)
 	if err != nil {
 		return fmt.Errorf("consumer %s: %w", s.Events.ConsumerGroup, err)
 	}
@@ -201,7 +207,7 @@ func RunWithOptions(ctx context.Context, s config.Settings, o Options) (err erro
 		return fmt.Errorf("kafka: %w", err)
 	}
 	stack.Push(func(context.Context) error { identityClient.Close(); return nil })
-	erasureConsumer, err := events.NewIdentityConsumer(identityClient, repo, dlq, s.Events.IdentityTopic, fp, logger)
+	erasureConsumer, err := events.NewIdentityConsumer(identityClient, repo, dlq, s.Events.IdentityTopic, fp, logger, consumerOpts...)
 	if err != nil {
 		return fmt.Errorf("consumer %s: %w", s.Events.ErasureConsumerGroup, err)
 	}

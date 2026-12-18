@@ -3498,17 +3498,17 @@ features:
     notes: "VERIFIED BY team-engagement `internal/config` `TestStrictEnvRefusesReflection`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: engagement-go-sdk.engagement-sdk-unrecognised-env-refuses-reflection-but-is-not-strict
-    title: "Engagement SDK: Unrecognised ENV refuses reflection but is not strict"
+    title: "Engagement SDK: Unrecognised ENV fails at load"
     persona: buyer
     priority: P2
     summary: Unit-verified scenario of change engagement-go-sdk-v1.
     entry_route: /
     services: [team-engagement]
     acceptance:
-      - "Engagement SDK: Unrecognised ENV refuses reflection but is not strict"
+      - "Engagement SDK: Unrecognised ENV fails at load"
     tags: [engagement, go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY team-engagement `internal/config` `TestUnrecognisedEnvRefusesReflectionButIsNotStrict`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "VERIFIED BY team-engagement `internal/config` `TestUnrecognisedEnvFailsAtLoad`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: engagement-go-sdk.engagement-sdk-local-and-test-env-allow-reflection
     title: "Engagement SDK: Local and test ENV allow reflection"
@@ -4577,17 +4577,17 @@ features:
     notes: "VERIFIED BY team-engagement `internal/events` `TestUndecodableRecordGoesStraightToDLQ`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: engagement-go-sdk.engagement-sdk-failing-record-is-parked-after-five-attempts
-    title: "Engagement SDK: Failing record is parked after five attempts"
+    title: "Engagement SDK: Failing record is parked within the retry budget"
     persona: buyer
     priority: P2
     summary: Unit-verified scenario of change engagement-go-sdk-v1.
     entry_route: /
     services: [team-engagement]
     acceptance:
-      - "Engagement SDK: Failing record is parked after five attempts"
+      - "Engagement SDK: Failing record is parked within the retry budget"
     tags: [engagement, go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY team-engagement `internal/events` `TestFailingRecordParkedAfterFiveAttempts`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "VERIFIED BY team-engagement `internal/events` `TestFailingRecordParkedWithinTheRetryBudget`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: engagement-go-sdk.engagement-sdk-unparkable-record-stops-the-service
     title: "Engagement SDK: Unparkable record stops the service"

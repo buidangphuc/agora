@@ -573,7 +573,7 @@ func TestConsumerFailureStopsService(t *testing.T) {
 	defer cancel()
 	done := make(chan error, 1)
 	go func() {
-		done <- app.RunWithOptions(ctx, s, app.Options{NewPublisher: func(sdkconfig.Kafka) (outbox.Publisher, error) { return pub, nil }})
+		done <- app.RunWithOptions(ctx, s, app.Options{NewPublisher: func(sdkconfig.Kafka) (outbox.Publisher, error) { return pub, nil }, ConsumerRetryBudget: 300 * time.Millisecond})
 	}()
 	select {
 	case err := <-done:

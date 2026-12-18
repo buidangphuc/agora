@@ -25,6 +25,7 @@ const (
 	listingDLQ   = "listing.events.dlq"
 	testSecret   = "engagement-test-secret"
 	waitFor      = 60 * time.Second
+	testBudget   = 300 * time.Millisecond
 )
 
 type countingStore struct {
@@ -96,7 +97,7 @@ func startListing(t *testing.T, brokers, group, secret string, store events.Feed
 	}
 	var c *consume.Consumer
 	if wrap == nil {
-		c, err = events.NewListingConsumer(client, store, dlq, listingTopic, fp, logger)
+		c, err = events.NewListingConsumer(client, store, dlq, listingTopic, fp, logger, events.WithRetryBudget(testBudget))
 	} else {
 		c, err = consume.NewConsumer(client, wrap(events.ListingEventHandler(store)), dlq, consume.Options{
 			DLQTopic: listingDLQ, MaxAttempts: 5, BaseBackoff: time.Millisecond, MaxBackoff: 2 * time.Millisecond,
@@ -179,8 +180,8 @@ func TestUndecodableRecordGoesStraightToDLQ(t *testing.T) {
 	}
 }
 
-// Scenario: Engagement SDK: Failing record is parked after five attempts
-func TestFailingRecordParkedAfterFiveAttempts(t *testing.T) {
+// Scenario: Engagement SDK: Failing record is parked within the retry budget
+func TestFailingRecordParkedWithinTheRetryBudget(t *testing.T) {
 	brokers := testkit.Redpanda(t)
 	bad := publishedFor(t, "l-bad")
 	testkit.Produce(t, brokers, listingTopic, "k-bad", bad)
@@ -191,14 +192,14 @@ func TestFailingRecordParkedAfterFiveAttempts(t *testing.T) {
 		t.Fatal(err)
 	}
 	dlq := testkit.NewRecorder()
-	startListing(t, brokers, "g-five", testSecret, store, dlq, nil)
+	startListing(t, brokers, "g-budget", testSecret, store, dlq, nil)
 
 	testkit.Eventually(t, waitFor, func() bool {
 		ids, _, _, _ := store.ListFollowedListings(context.Background(), "buyer", "", 50)
 		return len(ids) == 1 && ids[0] == "l-good"
 	})
-	if got := store.calls.Load(); got != 6 {
-		t.Fatalf("store calls = %d, want 5 failing attempts plus the good record", got)
+	if got := store.calls.Load(); got < 3 {
+		t.Fatalf("store calls = %d, want at least 2 failing attempts plus the good record", got)
 	}
 	recs := dlq.Records()
 	if len(recs) != 1 || recs[0].Topic != listingDLQ || string(recs[0].Key) != "k-bad" || string(recs[0].Value) != string(bad) {

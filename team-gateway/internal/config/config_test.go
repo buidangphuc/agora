@@ -375,20 +375,16 @@ func TestRetiredReflectionKeyIsIgnored(t *testing.T) {
 	}
 }
 
-func TestEnvOutsideBothSetsRefusesOnlyReflection(t *testing.T) {
-	baseEnv(t)
-	t.Setenv("ENV", "dev")
-	s, err := config.Load()
-	if err != nil {
-		t.Fatalf("Load in ENV=dev: %v", err)
+func TestEnvOutsideBothSetsFailsAtLoad(t *testing.T) {
+	for _, reflection := range []string{"true", "false"} {
+		t.Run("reflection="+reflection, func(t *testing.T) {
+			baseEnv(t)
+			t.Setenv("ENV", "dev")
+			t.Setenv("GRPC_REFLECTION_ENABLED", reflection)
+			_, err := config.Load()
+			mustErrNaming(t, err, "ENV")
+		})
 	}
-	if got := text(t, s, "KAFKA_BROKERS"); got != "localhost:9092" {
-		t.Errorf("KAFKA_BROKERS = %q, want localhost:9092", got)
-	}
-
-	t.Setenv("GRPC_REFLECTION_ENABLED", "true")
-	_, err = config.Load()
-	mustErrNaming(t, err, "GRPC_REFLECTION_ENABLED")
 }
 
 func TestGWFP9_StrictEnvEmptyLogKeySecretFailsBoot(t *testing.T) {
