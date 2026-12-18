@@ -5,12 +5,12 @@ go-sdk `v1.1.0` (change `go-sdk-hardening`) is tagged. The 16 Go services still 
 Bumping alone changes behaviour in two places:
 
 - A consumer built with neither `MaxAttempts` nor `RetryBudget` moves from 5 attempts (about 1.5 s) to the SDK default budget of 5 minutes. The budget is counted per record, offsets are committed per poll and rebalances are blocked during a poll, so 5 minutes per record exceeds the 60 s group rebalance timeout. Nine service tests that wait for a dead-lettered record go red (`team-analytics` 4, `team-order` 2, `team-payment` 3).
-- `config.Runtime.Validate` now refuses an `ENV` outside `local`, `test`, `staging`, `stage`, `prod`, `production`. `team-gateway` and `team-engagement` each have a requirement and a test that load with `ENV=dev`.
+- `config.Runtime.Validate` now refuses an `ENV` outside `local`, `test`, `staging`, `stage`, `prod`, `production`. `team-gateway` and `team-engagement` each have a requirement and a test that load with `ENV=dev`, and `deploy-runtime` restates both.
 
 Decisions by the user (2026-12-18):
 
 - Record consumers retry by a time budget of 25 s per record, not by an attempt count.
-- Every consumer on the 25 s budget polls one record at a time (`MaxPollRecords: 1`), so one poll takes at most the budget plus one handler call and stays under the 60 s rebalance timeout.
+- Every consumer on the 25 s budget polls one record at a time (`MaxPollRecords: 1`), so one poll takes at most the budget plus two handler calls (the first and the last attempt) and stays under the 60 s rebalance timeout.
 
 ## What Changes
 
@@ -41,7 +41,7 @@ No proto, RPC, schema, event or config key changes.
 
 ## Non-functional requirements
 
-- Rebalance safety: for every consumer on the budget, `MaxPollRecords x (RetryBudget + one handler call)` is under the 60 s group rebalance timeout.
+- Rebalance safety: the budget clock starts at the first failure and the last attempt may start just before it ends, so one record takes at most first call + 25 s + last call. For every consumer on the budget, `MaxPollRecords x (RetryBudget + two handler calls)` is under the 60 s group rebalance timeout.
 - Build: every service builds from the module cache with the tag (no `replace`).
 - Tests: a test that waits for a dead-lettered record sets a budget of at most 500 ms through the constructor it exercises, so no test sleeps for the production budget.
 - Security gate: `trivy fs --severity HIGH,CRITICAL --ignore-unfixed` reports no finding in any service `go.mod`.
