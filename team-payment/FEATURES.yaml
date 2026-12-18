@@ -5076,3 +5076,138 @@ features:
     status: automated
     covered_by: "payment/psc_commission.feature::A redelivered cancellation books no second reversal"
     notes: "Change payment-settlement-commission (idempotent reversal on a replayed cancellation; no spec scenario of its own). @destructive: serial lane only. green in the initiative e2e run on env monetization (2026-11-15)."
+
+  - id: payment.pmi-one-open-transaction-per-order
+    title: "Opening a payment transaction for one order"
+    persona: buyer
+    priority: P1
+    summary: "Opening a payment transaction for one order (change payment-money-integrity)."
+    entry_route: /
+    services: [team-payment]
+    api:
+      exercised: [payment.v1.CreatePayment]
+    acceptance:
+      - "Concurrent CreatePayment calls leave one transaction"
+      - "A repeated CreatePayment returns the existing transaction"
+      - "A lookup failure is returned and nothing is inserted"
+      - "The store refuses a second open transaction for one order"
+      - "A cancelled transaction does not block a new one"
+      - "A user who is not the order's buyer cannot open a transaction"
+      - "The unique index migration is its own concurrent single-statement file"
+    tags: [fintech, monetization, unit]
+    status: not-testable
+    notes: "Change payment-money-integrity; migration 0020 partial unique index on payment_transactions(order_id) where status <> CANCELLED. VERIFIED BY team-payment tests `TestCreatePaymentConcurrentCallsLeaveOneTransaction`, `TestService_CreatePayment`, `TestCreatePaymentLookupErrorIsReturnedAndInsertsNothing`, `TestMigration0020_StoreRefusesSecondOpenTransactionForOneOrder`, `TestMigration0020_CancelledTransactionDoesNotBlockANewOne`, `TestCreatePaymentNotOrderBuyerDeniedWritesNothing`, `TestMigration0020_IndexAppliesUpDownUp`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
+
+  - id: payment.pmi-settle-only-a-pending-order
+    title: "Settling a payment requires the order to be pending"
+    persona: buyer
+    priority: P1
+    summary: "Settling a payment requires the order to be pending (change payment-money-integrity)."
+    entry_route: /
+    services: [team-payment]
+    api:
+      exercised: [payment.v1.ProcessMockPayment]
+    acceptance:
+      - "Settle on an order that is no longer pending is refused and leaves the transaction"
+      - "Settle on an already paid order's stray transaction is refused"
+      - "A pending order still settles"
+    tags: [fintech, monetization, unit]
+    status: not-testable
+    notes: "Change payment-money-integrity. VERIFIED BY team-payment tests `TestProcessMockPaymentRefusesNonPendingOrder`, `TestProcessMockPaymentRefusesStrayTransactionOfPaidOrder`, `TestProcessMockPaymentSettlesPendingOrder`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
+
+  - id: payment.pmi-payout-request-is-one-transaction
+    title: "A bank payout request is one store transaction"
+    persona: seller
+    priority: P1
+    summary: "A bank payout request is one store transaction (change payment-money-integrity)."
+    entry_route: /
+    services: [team-payment]
+    api:
+      exercised: [payment.v1.RequestPayout]
+    acceptance:
+      - "A failed payout row insert leaves no debit and no compensating row"
+      - "A successful request writes the debit and the row together"
+      - "A refused payout writes nothing"
+      - "Concurrent payout requests cannot overdraw"
+    tags: [fintech, monetization, unit]
+    status: not-testable
+    notes: "Change payment-money-integrity; the compensating-credit path is removed. VERIFIED BY team-payment tests `TestRequestPayoutTxRollsBackDebitWhenInsertFails`, `TestService_RequestPayout`, `TestRequestPayoutRefusalWritesNothing`, `TestRequestPayoutTxConcurrentRequestsCannotOverdraw`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
+
+  - id: payment.pmi-payout-request-is-idempotent-on-its-key
+    title: "A bank payout request is idempotent on its key"
+    persona: seller
+    priority: P1
+    summary: "A bank payout request is idempotent on its key (change payment-money-integrity)."
+    entry_route: /
+    services: [team-payment]
+    api:
+      exercised: [payment.v1.RequestPayout]
+    acceptance:
+      - "A repeated key debits once and returns the first payout"
+      - "Eight concurrent calls with one key debit once"
+      - "A replay after the balance dropped still returns the first payout"
+      - "Different keys make different payouts"
+      - "A missing or malformed key is rejected before anything is read"
+      - "Another seller reusing a key gets its own payout and cannot read the first"
+    tags: [fintech, monetization, unit]
+    status: not-testable
+    notes: "Change payment-money-integrity; idempotency_key is required (1-64 of [A-Za-z0-9._:-]), debit keyed on seller and key, migration 0021 unique (seller_id, idempotency_key). Decision R10: RequestWalletPayout requires the same key with the same format and replay rule. VERIFIED BY team-payment tests `TestRequestPayoutRepeatedKeyDebitsOnce`, `TestRequestPayoutTxConcurrentSameKeyDebitsOnce`, `TestRequestPayoutReplayAfterBalanceDropReturnsFirst`, `TestRequestPayoutDifferentKeysDebitTwice`, `TestRequestPayoutRejectsMissingOrMalformedKey`, `TestRequestPayoutKeyIsScopedPerSeller`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
+
+  - id: payment.pmi-resolve-payout
+    title: "An administrator or service resolves a pending payout"
+    persona: admin
+    priority: P1
+    summary: "An administrator or service resolves a pending payout (change payment-money-integrity)."
+    entry_route: /
+    services: [team-payment]
+    api:
+      exercised: [payment.v1.ResolvePayout, payment.v1.GetPayoutObligations]
+    acceptance:
+      - "Completing a payout moves the row and the ledger entry out of PENDING"
+      - "Rejecting a payout returns the amount in the same transaction"
+      - "A failure while returning the amount leaves the payout PENDING"
+      - "Resolving twice with the same outcome is a no-op"
+      - "Resolving with the other outcome is refused"
+      - "Concurrent opposite resolves leave exactly one outcome"
+      - "An unknown payout is not found and an invalid outcome is rejected"
+      - "A seller cannot resolve their own payout"
+      - "An anonymous caller is refused"
+      - "A payout in PROCESSING is not resolvable"
+      - "A completed payout is no longer pending"
+      - "A rejected payout is no longer pending and its money is available again"
+      - "A PROCESSING payout still counts"
+    tags: [fintech, monetization, unit]
+    status: not-testable
+    notes: "Change payment-money-integrity; admin or a service with payment:write; migration 0021 resolution_reason and resolved_at. VERIFIED BY team-payment tests `TestResolvePayoutCompletedMovesRowAndLedgerEntry`, `TestResolvePayoutRejectedReturnsAmountAtomically`, `TestResolvePayoutRolledBackWhenReversalFails`, `TestResolvePayoutSameOutcomeTwiceIsNoop`, `TestResolvePayoutOtherOutcomeIsRefused`, `TestResolvePayoutConcurrentOppositeOutcomes`, `TestResolvePayoutUnknownAndInvalid`, `TestResolvePayoutRefusesSellerAndUnscopedService`, `TestResolvePayoutAnonymousRefused`, `TestResolvePayoutProcessingIsRefused`, `TestPayoutObligationsStopCountingResolvedPayouts`, `TestPayoutObligationsBalances`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
+
+  - id: payment.pmi-platform-voucher-clawback
+    title: "A refund claws back the platform voucher share"
+    persona: seller
+    priority: P1
+    summary: "A refund claws back the platform voucher share (change payment-money-integrity)."
+    entry_route: /
+    services: [team-payment]
+    api:
+      exercised: [payment.v1.RefundPayment, payment.v1.ListLedgerEntries, payment.v1.GetOrderSettlement]
+    acceptance:
+      - "A 40% refund claws back 40% of the platform voucher"
+      - "A full refund claws back exactly the share"
+      - "Cancelling a paid order claws back the whole share once"
+      - "Cumulative rounding never exceeds the share"
+      - "A payment without a platform voucher gets no clawback"
+      - "A refund that landed before the credit still gets its clawback"
+      - "A replayed refund writes no second clawback"
+      - "Concurrent refunds never claw back more than the share"
+      - "A refund by a seller who is not the order's seller claws back nothing"
+      - "A clawback is listed with its own type"
+      - "Another seller does not see the clawback"
+      - "The store refuses a second clawback for one refund"
+      - "The store refuses a clawback that is not negative"
+      - "The store refuses a clawback without a reference"
+      - "The migration keeps existing ledger rows valid"
+      - "The net of a fully refunded voucher order is zero"
+      - "An order without a platform voucher reports zero clawback"
+      - "A refund of a held voucher sale also reduces its held amount by the clawback"
+    tags: [fintech, monetization, unit]
+    status: not-testable
+    notes: "Change payment-money-integrity; ledger type PLATFORM_VOUCHER_CLAWBACK (migration 0022), GetOrderSettlementResponse.platform_voucher_clawback. VERIFIED BY team-payment tests `TestClawback_PartialRefundClawsBackProportionally`, `TestClawback_FullRefundClawsBackExactlyTheShare`, `TestClawback_CancellingPaidOrderClawsBackWholeShare`, `TestClawback_CumulativeNeverExceedsShareAndEndsExact`, `TestClawback_NoShareOrZeroAmountWritesNothing`, `TestClawback_RefundBeforeCreditStillGetsItsClawback`, `TestClawback_ReplayedRefundWritesNoSecondClawback`, `TestClawback_ConcurrentRefundsNeverExceedTheShare`, `TestRefundPaymentOtherSellerWritesNoClawback`, `TestListLedgerEntriesReportsClawbackType`, `TestListLedgerEntriesOtherSellerDenied`, `TestMigration0022_StoreRefusesSecondClawbackForOneRefund`, `TestMigration0022_StoreRefusesClawbackThatIsNotNegative`, `TestMigration0022_StoreRefusesClawbackWithoutReference`, `TestMigration0022_ExistingLedgerRowsSurviveUpDownUp`, `TestGetOrderSettlement_NetIncludesPlatformVoucherClawback`, `TestGetOrderSettlement_NoVoucherReportsZeroClawback`, `TestHeldCredits_PlatformVoucherClawbackReducesHeldAmount`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
