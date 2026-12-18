@@ -19,6 +19,10 @@ func WithRetryBudget(d time.Duration) ConsumerOption {
 }
 
 func NewConsumer(client *kgo.Client, h consume.Handler, dlq consume.DLQProducer, dlqTopic string, fp *kafkax.Fingerprinter, logger *slog.Logger, opts ...ConsumerOption) (*consume.Consumer, error) {
+	return consume.NewConsumer(client, h, dlq, consumerOptions(dlqTopic, fp, logger, opts))
+}
+
+func consumerOptions(dlqTopic string, fp *kafkax.Fingerprinter, logger *slog.Logger, opts []ConsumerOption) consume.Options {
 	o := consume.Options{
 		DLQTopic:       dlqTopic,
 		MaxPollRecords: 1,
@@ -29,5 +33,5 @@ func NewConsumer(client *kgo.Client, h consume.Handler, dlq consume.DLQProducer,
 	for _, opt := range opts {
 		opt(&o)
 	}
-	return consume.NewConsumer(client, h, dlq, o)
+	return o
 }

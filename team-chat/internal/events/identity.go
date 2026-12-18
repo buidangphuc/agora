@@ -39,6 +39,10 @@ func NewIdentityClient(k config.Kafka, group, topic string) (*kgo.Client, error)
 }
 
 func NewIdentityConsumer(client *kgo.Client, store UserEraser, dlq consume.DLQProducer, topic string, fp *kafkax.Fingerprinter, logger *slog.Logger, opts ...ConsumerOption) (*consume.Consumer, error) {
+	return consume.NewConsumer(client, IdentityEventHandler(store, fp, logger), dlq, consumerOptions(topic, fp, logger, opts))
+}
+
+func consumerOptions(topic string, fp *kafkax.Fingerprinter, logger *slog.Logger, opts []ConsumerOption) consume.Options {
 	o := consume.Options{
 		DLQTopic:       topic + ".chat.dlq",
 		MaxPollRecords: 1,
@@ -49,7 +53,7 @@ func NewIdentityConsumer(client *kgo.Client, store UserEraser, dlq consume.DLQPr
 	for _, opt := range opts {
 		opt(&o)
 	}
-	return consume.NewConsumer(client, IdentityEventHandler(store, fp, logger), dlq, o)
+	return o
 }
 
 func IdentityEventHandler(store UserEraser, fp *kafkax.Fingerprinter, logger *slog.Logger) consume.Handler {
