@@ -10,6 +10,7 @@
 - The outbox relayer exports the gauge `outbox.rows` with the attribute `state` (`pending`, `backing_off`, `parked`) through OpenTelemetry (`RelayerOptions.Meter`, `Store.RegisterMetrics`); alert on `state=parked`.
 - `config.Runtime.Validate` rejects an `ENV` outside `local`, `test`, `staging`, `stage`, `prod`, `production`.
 - The service template gives components a shutdown budget that leaves time for the closers after the gRPC drain.
+- Dependencies: `golang.org/x/net` v0.64.0 and `github.com/klauspost/compress` v1.20.2 (clear three HIGH CVEs), with the `x/crypto`, `x/mod`, `x/sync`, `x/sys`, `x/text` and `x/tools` versions they require.
 
 Breaking notes:
 
