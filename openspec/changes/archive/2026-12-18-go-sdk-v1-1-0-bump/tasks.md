@@ -78,5 +78,5 @@ Owns: `specs/deploy-runtime/`, `platform-gitops/FEATURES.yaml`.
 
 - [x] 9.0 `deploy-runtime` restates the unrecognised-ENV scenario; the platform-gitops FEATURES entry follows
 
-- [ ] 9.1 Sequentially for the 16 services: build, vet, test, lint
-- [ ] 9.2 `openspec validate go-sdk-v1-1-0-bump --strict`; `ci_local.sh specs features repo proto tests-asdlc tdd`; `ci_local.sh --docker-tools security`
+- [x] 9.1 Sequentially for the 16 services: build, vet, test, lint
+- [x] 9.2 `openspec validate go-sdk-v1-1-0-bump --strict`; `ci_local.sh specs features repo proto tests-asdlc tdd`; `ci_local.sh --docker-tools security`

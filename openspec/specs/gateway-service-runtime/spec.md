@@ -78,30 +78,6 @@ team-gateway SHALL require `github.com/buidangphuc/agora/platform-core/packages/
 - **THEN** every declared key is listed and no other key appears
 - **VERIFIED BY**: team-gateway `internal/config` `TestEnvExampleInSync`
 
-### Requirement: Strict environments refuse missing or unsafe configuration
-
-WHEN `ENV` is staging, stage, prod or production, `config.Load` SHALL refuse a missing `KAFKA_BROKERS` and a non-empty `MOCK_DATA`, and SHALL name the offending key. `MOCK_DATA` SHALL be refused before any other validation error is reported. In every `ENV`, a `MOCK_DATA` adapter name the gateway does not declare SHALL fail `app.Run` before a port is opened. The refusal of `GRPC_REFLECTION_ENABLED=true` applies to every `ENV` other than `local` and `test`, which is a wider set than the four strict names above; an `ENV` outside both sets (for example `dev`) SHALL therefore still refuse reflection but SHALL accept a missing `KAFKA_BROKERS` (default `localhost:9092`) and a `MOCK_DATA` adapter the gateway declares.
-
-#### Scenario: Kafka brokers are required in a strict environment
-- **WHEN** config loads with `ENV=prod` and `KAFKA_BROKERS` unset
-- **THEN** `Load` returns an error naming `KAFKA_BROKERS`
-- **VERIFIED BY**: team-gateway `internal/config` `TestStrictEnvRequiresKafkaBrokers`
-
-#### Scenario: Mock data is refused in a strict environment before other errors
-- **WHEN** config loads with `ENV=staging`, `MOCK_DATA=cockpit` and `GRPC_PORT` unset
-- **THEN** the error names `MOCK_DATA` and is reported ahead of the `GRPC_PORT` error
-- **VERIFIED BY**: team-gateway `internal/config` `TestStrictEnvRefusesMockDataFirst`
-
-#### Scenario: An environment outside both sets refuses only reflection
-- **WHEN** config loads with `ENV=dev`, `GRPC_PORT=8080`, `JWKS_URL` set and `KAFKA_BROKERS` unset, then again with `GRPC_REFLECTION_ENABLED=true`
-- **THEN** the first `Load` succeeds with `KAFKA_BROKERS` `localhost:9092` and the second returns an error naming `GRPC_REFLECTION_ENABLED`
-- **VERIFIED BY**: team-gateway `internal/config` `TestEnvOutsideBothSetsRefusesOnlyReflection`
-
-#### Scenario: An undeclared mock adapter fails boot locally
-- **WHEN** `Run` starts with `ENV=local` and `MOCK_DATA=payments`
-- **THEN** `Run` returns an error naming `payments` within 2 s and the listen port accepts no connection
-- **VERIFIED BY**: team-gateway `internal/app` `TestUnknownMockAdapterFailsBoot`
-
 ### Requirement: The analytics producer is always the Kafka producer
 
 `app.Run` SHALL build the analytics producer with `kafkax.NewProducer` from `KAFKA_BROKERS` in every `ENV`; there SHALL be no no-op producer. `POST /api/track` SHALL wrap each accepted event in an `EventEnvelope`, produce it to `KAFKA_ANALYTICS_TOPIC` keyed by the session id (else the anonymous id, else the listing id), and the record SHALL carry the `traceparent` and `x-request-id` headers. A produce failure SHALL be logged at warn level and SHALL NOT change the 202 answer. Each publish SHALL be bounded by `TRACK_PUBLISH_TIMEOUT`.
@@ -403,3 +379,27 @@ The gateway SHALL build its logger with `logx` and its tracer and meter with `ot
 - **WHEN** the consumer is down, then up with two denylist entries
 - **THEN** the gauges read up 0 and size 0, then up 1 and size 2
 - **VERIFIED BY**: team-gateway `internal/revocation` `TestRevocationGaugesReportConsumerState`
+
+### Requirement: Strict environments refuse missing or unsafe configuration and an unrecognised ENV fails at load
+
+WHEN `ENV` is staging, stage, prod or production, `config.Load` SHALL refuse a missing `KAFKA_BROKERS` and a non-empty `MOCK_DATA`, and SHALL name the offending key. `MOCK_DATA` SHALL be refused before any other validation error is reported. In every `ENV`, a `MOCK_DATA` adapter name the gateway does not declare SHALL fail `app.Run` before a port is opened. The refusal of `GRPC_REFLECTION_ENABLED=true` applies to every `ENV` other than `local` and `test`. An `ENV` outside `local`, `test`, `staging`, `stage`, `prod` and `production` (the four strict names matched case-insensitively), for example `dev`, SHALL fail `Load` with an error that names `ENV`, whatever the other settings are.
+
+#### Scenario: Kafka brokers are required in a strict environment
+- **WHEN** config loads with `ENV=prod` and `KAFKA_BROKERS` unset
+- **THEN** `Load` returns an error naming `KAFKA_BROKERS`
+- **VERIFIED BY**: team-gateway `internal/config` `TestStrictEnvRequiresKafkaBrokers`
+
+#### Scenario: Mock data is refused in a strict environment before other errors
+- **WHEN** config loads with `ENV=staging`, `MOCK_DATA=cockpit` and `GRPC_PORT` unset
+- **THEN** the error names `MOCK_DATA` and is reported ahead of the `GRPC_PORT` error
+- **VERIFIED BY**: team-gateway `internal/config` `TestStrictEnvRefusesMockDataFirst`
+
+#### Scenario: An environment outside both sets fails at load
+- **WHEN** config loads with `ENV=dev`, `GRPC_PORT=8080` and `JWKS_URL` set, once with `GRPC_REFLECTION_ENABLED=true` and once with `GRPC_REFLECTION_ENABLED=false`
+- **THEN** each `Load` returns an error naming `ENV`
+- **VERIFIED BY**: team-gateway `internal/config` `TestEnvOutsideBothSetsFailsAtLoad`
+
+#### Scenario: An undeclared mock adapter fails boot locally
+- **WHEN** `Run` starts with `ENV=local` and `MOCK_DATA=payments`
+- **THEN** `Run` returns an error naming `payments` within 2 s and the listen port accepts no connection
+- **VERIFIED BY**: team-gateway `internal/app` `TestUnknownMockAdapterFailsBoot`

@@ -244,7 +244,7 @@ The `PaymentSettled` event SHALL be enqueued with `outbox.Store.EnqueueTx` into 
 
 ### Requirement: The settlement consumer runs on the SDK consume loop
 
-The consumer of `order.events` SHALL use `consume.Consumer` with group `team-payment.settlement`, dead-letter topic `order.events.payment-settlement.dlq` and `kgo.ConsumeResetOffset(AtEnd)` for a new group. It SHALL credit the seller on `OrderPaidEvent`, refund the remainder of the payment on `OrderCancelled` from PAID, void the unpaid transaction on `OrderCancelled` from PENDING, refund an RMA return on `ReturnRefunded`, and ignore every other type. A malformed or unappliable record SHALL be wrapped with `consume.Permanent` and parked on the dead-letter topic without retries and without blocking later records. A transient error SHALL be retried up to the loop's attempt limit and then parked. Logs SHALL carry the key fingerprint (`key_fp`) and never the raw record key.
+The consumer of `order.events` SHALL use `consume.Consumer` with group `team-payment.settlement`, dead-letter topic `order.events.payment-settlement.dlq` and `kgo.ConsumeResetOffset(AtEnd)` for a new group. It SHALL credit the seller on `OrderPaidEvent`, refund the remainder of the payment on `OrderCancelled` from PAID, void the unpaid transaction on `OrderCancelled` from PENDING, refund an RMA return on `ReturnRefunded`, and ignore every other type. A malformed or unappliable record SHALL be wrapped with `consume.Permanent` and parked on the dead-letter topic without retries and without blocking later records. A transient error SHALL be retried with backoff for a budget of 25 seconds counted from the record's first failure (`RetryBudget` 25 s, no `MaxAttempts`) and then parked; the loop SHALL poll one record at a time (`MaxPollRecords` 1), so one poll takes at most the budget plus one handler call, under the 60 second group rebalance timeout. Logs SHALL carry the key fingerprint (`key_fp`) and never the raw record key.
 
 #### Scenario: A paid-order event credits once and a redelivery changes nothing
 - **WHEN** the same `OrderPaidEvent` record is handled twice
@@ -283,8 +283,13 @@ The consumer of `order.events` SHALL use `consume.Consumer` with group `team-pay
 
 #### Scenario: A transient database error is retried and then parked
 - **WHEN** the ledger returns a transient error for every attempt of one record
-- **THEN** the record is attempted 5 times and then produced to the dead-letter topic, and the next record is processed
+- **THEN** the record is attempted at least twice, then produced to the dead-letter topic once the retry budget is spent, and the next record is processed
 - **VERIFIED BY**: team-payment `internal/settlement` `TestConsumer_TransientErrorRetriedThenDLQ`
+
+#### Scenario: The consumers retry by a 25 second budget one record per poll
+- **WHEN** the settlement and erasure consumers are built
+- **THEN** each has `RetryBudget` 25 seconds, `MaxPollRecords` 1 and no `MaxAttempts`, and one poll takes at most the budget plus one handler call, under 60 seconds
+- **VERIFIED BY**: team-payment `internal/app` `TestConsumersRetryByA25sBudgetOnePollRecord`
 
 #### Scenario: A dead-letter outage commits nothing
 - **WHEN** the dead-letter produce fails for a poison record

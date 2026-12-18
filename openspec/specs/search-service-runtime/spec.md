@@ -320,12 +320,12 @@ Handlers of the query server SHALL return domain errors through `grpcx.Status` w
 
 ### Requirement: The indexer consumes listing events through the SDK consumer
 
-The indexer SHALL consume `KAFKA_LISTING_TOPIC` (default `listing.events`) in group `KAFKA_CONSUMER_GROUP` (default `team-search-indexer`) with `consume.NewConsumer`. A handler error SHALL be retried 5 times (100 ms doubling to 30 s), after which the record SHALL be published unchanged in key and value to `<topic>.dlq`. When the DLQ publish fails the indexer SHALL NOT commit the offset past the record and SHALL return an error. Offsets SHALL commit once per fetch. A `ListingStockChanged` with an empty `listing_id`, a negative `stock` or no `occurred_at` SHALL be retried and parked, never acknowledged silently.
+The indexer SHALL consume `KAFKA_LISTING_TOPIC` (default `listing.events`) in group `KAFKA_CONSUMER_GROUP` (default `team-search-indexer`) with `consume.NewConsumer`. A handler error SHALL be retried with exponential backoff (100 ms doubling to 30 s) for at most 25 s from the first failure (go-sdk `RetryBudget`, no attempt limit), after which the record SHALL be published unchanged in key and value to `<topic>.dlq`. The consumer SHALL poll one record at a time (`MaxPollRecords` 1). When the DLQ publish fails the indexer SHALL NOT commit the offset past the record and SHALL return an error. Offsets SHALL commit once per fetch, and a fetch holds one record. A `ListingStockChanged` with an empty `listing_id`, a negative `stock` or no `occurred_at` SHALL be retried and parked, never acknowledged silently.
 
 #### Scenario: A malformed stock event is retried and parked
 
 - **WHEN** the indexer consumes a `ListingStockChanged` with a negative `stock` keyed `listing-1`
-- **THEN** the handler runs 5 times and `listing.events.dlq` receives one record with key `listing-1` and the original value
+- **THEN** the handler runs at least twice before the retry budget ends and `listing.events.dlq` receives one record with key `listing-1` and the original value
 - **VERIFIED BY**: `team-search/internal/app` `TestIndexerParksMalformedStockEvent`
 
 #### Scenario: A listing event updates the read-model
