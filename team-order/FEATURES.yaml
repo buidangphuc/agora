@@ -151,17 +151,17 @@ features:
     title: SPX shipment tracking
     persona: buyer
     priority: P2
-    summary: A paid order generates a shipment with a trackable checkpoint timeline.
+    summary: A paid order, or a cash-on-delivery order still pending, generates a shipment with a trackable checkpoint timeline.
     entry_route: "/account/orders/{order_id}"
     related_routes: ["/seller/orders/{order_id}"]
     services: [team-order]
     preconditions:
       login: buyer
-      data: A paid order ready to ship.
+      data: A paid order ready to ship, or a pending cash-on-delivery order.
     api:
       exercised: [order.v1.CreateShipment, order.v1.GetShipmentTracking]
     acceptance:
-      - Given a buyer has a paid order
+      - Given a buyer has a paid order, or a pending cash-on-delivery order
       - When the order is shipped
       - Then the order detail shows the SPX tracking timeline
     tags: [buyer]
@@ -8791,3 +8791,588 @@ features:
     status: automated
     covered_by: "order/user_erasure.feature::ORD-9 The masked order stays readable by its parties"
     notes: "commerce-user-erasure: e2e in order/user_erasure.feature (green: test_order_user_erasure.py::test_ord9_the_masked_order_stays_readable_by_its_parties)."
+  - id: order.ofi-a-bundle-whose-lines-vanished-at-the-second-read
+    title: "Fulfilment: A bundle whose lines vanished at the second read is reported dropped"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When every cart line of a bundle is removed between the first and the second cart read of `CreateOrder`"
+      - "Then the call fails with the price-changed error, the process does not panic, and no stock or voucher reservation exists"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestBundleLinesGoneAtSecondReadIsDropped`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-a-reservation-left-pending-is-released-by-compen
+    title: "Fulfilment: A reservation left PENDING is released by compensation"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When `ReserveStock` succeeds for a seller group but the local write of its status `RESERVED` fails, and the checkout then fails"
+      - "Then compensation calls `ReleaseStock` for that reservation id and the saga is marked compensated"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestCompensationReleasesPendingReservation`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-holds-taken-before-a-voucher-resolution-error-ar
+    title: "Fulfilment: Holds taken before a voucher resolution error are released"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a checkout with a shop voucher and a platform voucher fails because the promotion service errors on the platform voucher after the shop hold was taken"
+      - "Then the call fails with the promotion-unavailable error and `ReleaseReservation` was called for the shop hold id and for the platform hold id"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestCreateOrders_CompensationReleasesVoucher`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-a-reservation-already-released-in-domain-is-a-no
+    title: "Fulfilment: A reservation already released in domain is a no-op in compensation"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When compensation releases a `PENDING` reservation for which `team-domain` has no record"
+      - "Then the release succeeds, the reservation is marked released and no error is logged as a failure"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestCompensationPendingUnknownToDomainIsNoop`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-the-sweep-releases-a-pending-reservation-past-it
+    title: "Fulfilment: The sweep releases a PENDING reservation past its expiry"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a reservation is `PENDING` with `expires_at` before now and the reservation sweep runs"
+      - "Then `ReleaseStock` is called once for its id, its status is `RELEASED`, and a second sweep makes no call"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestSweepReleasesExpiredPendingReservation`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-the-sweep-leaves-a-pending-reservation-that-has
+    title: "Fulfilment: The sweep leaves a PENDING reservation that has not expired"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a reservation is `PENDING` with `expires_at` after now and the reservation sweep runs"
+      - "Then no `ReleaseStock` call is made and its status is still `PENDING`"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/store` `TestFindReleasableExcludesUnexpiredPending_Postgres`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-the-sweep-never-releases-a-committed-reservation
+    title: "Fulfilment: The sweep never releases a COMMITTED reservation of a live order"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a reservation is `COMMITTED` and its order is not cancelled and the reservation sweep runs after its `expires_at`"
+      - "Then no `ReleaseStock` call is made for it"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/store` `TestFindReleasableExcludesCommitted_Postgres`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-updateorderstatus-ships-a-cod-order-from-pending
+    title: "Fulfilment: UpdateOrderStatus ships a COD order from Pending"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When the seller calls `UpdateOrderStatus` to `Shipped` on their `Pending` COD order"
+      - "Then the order is `Shipped` and one `OrderShipped` outbox row exists for it"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestUpdateOrderStatusShipsCODFromPending`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-updateorderstatus-cannot-ship-an-unpaid-online-p
+    title: "Fulfilment: UpdateOrderStatus cannot ship an unpaid online-pay order"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When the seller or an admin calls `UpdateOrderStatus` to `Shipped` on a `Pending` order with an online payment method"
+      - "Then the call fails with `failed_precondition`, the order is still `Pending` and no `OrderShipped` row exists"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestUpdateOrderStatusShippedPendingOnlineRefused`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-a-shipment-is-refused-for-an-order-already-shipp
+    title: "Fulfilment: A shipment is refused for an order already shipped through UpdateOrderStatus"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When the seller calls `CreateShipment` for an order already `Shipped` through `UpdateOrderStatus`"
+      - "Then the call fails with `failed_precondition`, no shipment row exists and the order has exactly one `OrderShipped` outbox row"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestCreateShipmentAfterUpdateOrderStatusShippedRefused`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-a-cod-order-is-shipped-from-pending
+    title: "Fulfilment: A COD order is shipped from Pending"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When the seller calls `CreateShipment` for their `Pending` order whose payment method is COD"
+      - "Then the order is `Shipped` and one shipment exists for it"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestCreateShipment_CODPendingOrderShips`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-a-legacy-order-with-payment-method-0-counts-as-c
+    title: "Fulfilment: A legacy order with payment method 0 counts as COD"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When the seller calls `CreateShipment` for a `Pending` order whose stored payment method is 0"
+      - "Then the order is `Shipped` and one shipment exists for it"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestCreateShipment_PaidOrderShips`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-an-unpaid-online-pay-order-cannot-be-shipped
+    title: "Fulfilment: An unpaid online-pay order cannot be shipped"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When the seller calls `CreateShipment` for a `Pending` order whose payment method is an online method"
+      - "Then the call fails with `failed_precondition`, the order is still `Pending` and no shipment exists for it"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestCreateShipment_PendingOnlineOrderRefused`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-the-cod-rule-is-decided-inside-the-compare-and-s
+    title: "Fulfilment: The COD rule is decided inside the compare-and-set write"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When `UpdateOrderStatusFrom` is asked to move a `Pending` order with an online payment method to `Shipped` from `Pending`"
+      - "Then it returns `ErrStatusConflict` and the stored row is unchanged"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/store` `TestUpdateOrderStatusFrom_PendingToShippedRequiresCOD_Postgres`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-a-duplicate-tracking-code-leaves-the-order-unshi
+    title: "Fulfilment: A duplicate tracking code leaves the order unshipped"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When the seller calls `CreateShipment` with a `tracking_code` that already belongs to another shipment, for their `Paid` order"
+      - "Then the call fails, the order is still `Paid`, no shipment row and no `OrderShipped` outbox row exists for it, and a retry with a fresh code ships it"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestCreateShipment_DuplicateTrackingCodeLeavesOrderUnshipped_Postgres`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-status-shipment-checkpoints-and-outbox-row-commi
+    title: "Fulfilment: Status, shipment, checkpoints and outbox row commit together"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When the seller ships a `Paid` order"
+      - "Then the order status `Shipped`, one shipment row, its first checkpoint and one `OrderShipped` outbox row are all visible after the same single transaction, and when the outbox write is forced to fail none of the four is present"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestCreateShipment_OutboxSameTransaction_Postgres`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-a-losing-status-write-creates-no-shipment
+    title: "Fulfilment: A losing status write creates no shipment"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When the buyer's cancel wins the compare-and-set while the seller's `CreateShipment` runs for the same order"
+      - "Then the seller's call fails with `failed_precondition` and no shipment row exists"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestCreateShipment_CancelledOrderIsRefused`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-cancelling-an-order-releases-its-bound-voucher-h
+    title: "Fulfilment: Cancelling an order releases its bound voucher hold"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a buyer cancels a `Pending` order whose shop voucher hold was bound to it at placement"
+      - "Then `ReleaseReservation` is called once with the order id and the order is `Cancelled`"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestCancelOrderReleasesBoundVoucherHold`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-a-failing-voucher-release-does-not-fail-the-canc
+    title: "Fulfilment: A failing voucher release does not fail the cancel"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When `ReleaseReservation` fails with a transport error while the buyer cancels a `Pending` order that holds a voucher"
+      - "Then the cancel succeeds with the order `Cancelled`"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestCancelPlatformReleaseErrorNeverFailsCancel`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-a-late-settlement-on-a-shipped-order-is-acknowle
+    title: "Fulfilment: A late settlement on a shipped order is acknowledged without change"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a `PaymentSettled` event arrives for a COD order that is already `Shipped` and holds a shop voucher"
+      - "Then the order stays `Shipped` with no `paid_at`, no `CommitReservation` call is made and the event is acknowledged"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/events` `TestPaymentConsumer_ShippedOrderAcknowledgedWithoutChange`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-a-paid-order-ships-through-one-transaction
+    title: "Fulfilment: A paid order ships through one transaction"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When the seller calls `CreateShipment` for their `Paid` order"
+      - "Then the order is `Shipped`, `tracking_code` is returned, and `GetShipmentTracking` by order id returns the shipment with one checkpoint"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestCreateShipment_PaidOrderShips`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-a-non-seller-cannot-create-a-shipment
+    title: "Fulfilment: A non-seller cannot create a shipment"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a buyer who is not the order's seller and not an admin calls `CreateShipment`"
+      - "Then the call fails with `permission_denied` and the order is unchanged"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/rpc` `TestCreateShipmentStrangerDenied`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-the-buyer-confirming-a-cod-order-commits-its-vou
+    title: "Fulfilment: The buyer confirming a COD order commits its voucher"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When the buyer calls `ConfirmReceipt` for a `Shipped` COD order that holds a shop voucher and a platform voucher"
+      - "Then the order is `Completed` and `CommitReservation` is called once with the order id and once with `platform:<checkout id>`"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestConfirmReceiptCommitsCODVouchers`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-the-seller-completing-a-cod-order-commits-its-vo
+    title: "Fulfilment: The seller completing a COD order commits its voucher"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When the seller calls `UpdateOrderStatus` to `Completed` on a `Shipped` COD order that holds a shop voucher"
+      - "Then `CommitReservation` is called once with the order id"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestSellerCompletionCommitsCODVoucher`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-the-auto-complete-sweep-commits-a-cod-order-s-vo
+    title: "Fulfilment: The auto-complete sweep commits a COD order's voucher"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When `AutoCompleteShipped` completes a `Shipped` COD order that holds a shop voucher"
+      - "Then `CommitReservation` is called once with the order id, and a second sweep makes no commit call"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestAutoCompleteCommitsCODVoucherOnce`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-an-online-order-completing-commits-nothing
+    title: "Fulfilment: An online order completing commits nothing"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When the buyer calls `ConfirmReceipt` for a `Shipped` online-pay order that holds a shop voucher"
+      - "Then the order is `Completed` and no `CommitReservation` call is made"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestConfirmReceiptOnlineOrderCommitsNothing`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-a-losing-completion-commits-nothing
+    title: "Fulfilment: A losing completion commits nothing"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When the buyer and the system race to complete the same COD order and one loses the compare-and-set"
+      - "Then `CommitReservation` is called once in total for the shop voucher"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestConcurrentCODCompletionCommitsOnce`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-a-commit-failure-does-not-undo-the-completion
+    title: "Fulfilment: A commit failure does not undo the completion"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When `CommitReservation` fails with a transport error while the buyer confirms a COD order"
+      - "Then the call succeeds with the order `Completed`"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestCODCommitFailureDoesNotFailCompletion`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-a-failed-inline-commit-of-a-completed-cod-order
+    title: "Fulfilment: A failed inline commit of a completed COD order is settled by the sweep"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When `CommitReservation` fails with a transport error while the buyer confirms a COD order with a shop voucher, and the next lifecycle sweep runs with promotion healthy"
+      - "Then the order was `Completed` at once, `voucher_settle_state` was 1 after the confirm, the sweep calls `CommitReservation` with the order id, and the state is 0 afterwards"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestSweepSettlesCODCommitAfterInlineFailure`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-a-failed-inline-commit-of-a-paid-online-order-is
+    title: "Fulfilment: A failed inline commit of a paid online order is settled by the sweep"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When the `PaymentSettled` consumer marks an order `Paid` and `CommitReservation` fails, and the sweep runs with promotion healthy"
+      - "Then the sweep commits the hold and clears the state"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestSweepSettlesOnlinePaidCommitAfterInlineFailure`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-a-failed-inline-release-of-a-cancelled-order-is
+    title: "Fulfilment: A failed inline release of a cancelled order is settled by the sweep"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When `ReleaseReservation` fails while the buyer cancels an unpaid order, and the sweep runs with promotion healthy"
+      - "Then the sweep calls `ReleaseReservation` with the order id and the state is 0 afterwards; an expired unpaid order is settled the same way"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestSweepSettlesCancelReleaseAfterInlineFailure`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-the-sweep-keeps-retrying-while-promotion-is-down
+    title: "Fulfilment: The sweep keeps retrying while promotion is down"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When promotion keeps failing across three sweep ticks"
+      - "Then the state stays non-zero each tick, no tick fails or panics, and the first tick with promotion healthy settles it"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestSweepRetriesVoucherSettlementUntilSuccess`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-a-refused-settlement-call-is-treated-as-settled
+    title: "Fulfilment: A refused settlement call is treated as settled"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When the sweep calls `ReleaseReservation` and promotion answers `FAILED_PRECONDITION` because the hold was already committed"
+      - "Then the state is cleared and a warning is logged naming the order id"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestSweepTreatsFailedPreconditionAsSettled`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-an-order-without-a-voucher-is-never-marked
+    title: "Fulfilment: An order without a voucher is never marked"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When an order with no `voucher_code` and no `platform_voucher_code` is paid, completed or cancelled"
+      - "Then its `voucher_settle_state` stays 0 and the sweep makes no promotion call for it"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/store` `TestVoucherSettleMarkIgnoresOrdersWithoutVoucher_Postgres`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-a-paid-order-that-is-later-cancelled-keeps-its-o
+    title: "Fulfilment: A paid order that is later cancelled keeps its owed commit"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a paid online order whose commit is still owed is cancelled"
+      - "Then `voucher_settle_state` stays 1 and no release is owed"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/store` `TestVoucherSettleMarkPaidThenCancelledKeepsCommit_Postgres`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-a-preview-that-fails-midway-releases-the-holds-a
+    title: "Fulfilment: A preview that fails midway releases the holds already taken"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a buyer previews a selection with a shop voucher and a platform voucher and the promotion service fails the second `ValidateAndReserve` with a transport error"
+      - "Then the preview fails with the promotion-unavailable error and `ReleaseReservation` was called for the first hold id and for the failed call's id"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestPreviewReleasesHoldsTakenBeforeResolutionError`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-a-preview-never-binds-a-hold
+    title: "Fulfilment: A preview never binds a hold"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a buyer previews a selection with a shop voucher"
+      - "Then no `BindReservation` call is made"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestPreviewCheckoutReleasesPreviewHoldsNeverCommits_MultishopCheckout`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-a-completed-cod-order-commits-the-platform-vouch
+    title: "Fulfilment: A completed COD order commits the platform voucher once"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When two COD orders of one checkout with a platform voucher both reach Completed"
+      - "Then `CommitReservation` is called with `platform:<checkout_id>` for each completion and promotion counts the voucher used once"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestCODCompletionsCommitPlatformVoucherIdempotently`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-every-voucher-hold-is-bound-before-placement
+    title: "Fulfilment: Every voucher hold is bound before placement"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a buyer checks out two orders of one checkout with a shop voucher on the first and a platform voucher on the checkout"
+      - "Then `BindReservation` is called once with the first order's id as both reservation id and order id, and once with `platform:<checkout id>` and the first order's id, each before `PlaceOrders` is called"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestCreateOrdersBindsEveryVoucherHoldBeforePlacement`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-a-checkout-without-a-voucher-binds-nothing
+    title: "Fulfilment: A checkout without a voucher binds nothing"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a buyer checks out with no voucher"
+      - "Then no `BindReservation` call is made"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestCreateOrdersWithoutVoucherMakesNoBind`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-a-bind-failure-fails-the-checkout-through-compen
+    title: "Fulfilment: A bind failure fails the checkout through compensation"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When `BindReservation` fails with a transport error"
+      - "Then the call fails with `unavailable`, no order exists for the buyer, each listing's stock equals its value before the checkout, `ReleaseReservation` was called for each voucher hold, `PlaceOrders` was never called and the saga is compensated"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestCreateOrdersBindFailureCompensates`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-a-hold-released-or-bound-elsewhere-is-refused
+    title: "Fulfilment: A hold released or bound elsewhere is refused"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When promotion answers `BindReservation` with `FAILED_PRECONDITION` for the shop hold"
+      - "Then the checkout fails with the voucher-rejected error, no order is placed and every hold is released"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestCreateOrdersBindRefusedFailsCheckout`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-a-placement-failure-after-binding-releases-the-b
+    title: "Fulfilment: A placement failure after binding releases the bound holds"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When `PlaceOrders` fails definitively after every hold was bound"
+      - "Then `ReleaseReservation` is called for each bound hold and no order exists"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestCreateOrdersPlacementFailureReleasesBoundHolds`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-an-already-bound-hold-counts-as-bound
+    title: "Fulfilment: An already bound hold counts as bound"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When promotion answers `BindReservation` with `bound=true` for a hold bound earlier to the same order"
+      - "Then the checkout succeeds and returns its orders"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestCreateOrdersAlreadyBoundHoldIsAccepted`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+  - id: order.ofi-a-replayed-checkout-does-not-bind-again
+    title: "Fulfilment: A replayed checkout does not bind again"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When the buyer repeats a completed checkout with the same idempotency key"
+      - "Then the same orders are returned and no further `BindReservation` call is made"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestIdempotentReplayDoesNotBindAgain`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."

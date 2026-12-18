@@ -49,12 +49,12 @@ write itself and SHALL be the same guard for `CreateShipment` and `UpdateOrderSt
 #### Scenario: Order expiry: System may cancel only from Pending
 - **WHEN** the transition table is asked for the source statuses from which the system actor may reach `Cancelled`
 - **THEN** it returns exactly `Pending`, and the buyer actor's set stays `Pending` and `Paid`
-- **VERIFIED BY**: team-order `internal/service` `TestAllowedFromCancelledSystemIsPendingOnly`
+- **VERIFIED BY**: team-order `internal/order` `TestAllowedFromCancelledSystemIsPendingOnly`
 
 #### Scenario: Order expiry: A seller or admin cannot request Cancelled through UpdateOrderStatus
 - **WHEN** the seller calls `UpdateOrderStatus` to `Cancelled` on their `Pending` order
 - **THEN** the call fails with `permission_denied` and the order is still `Pending`
-- **VERIFIED BY**: team-order `internal/service` `TestUpdateOrderStatusCancelledStillForbidden`
+- **VERIFIED BY**: team-order `internal/order` `TestUpdateOrderStatusCancelledStillForbidden`
 
 #### Scenario: The seller ships a paid order
 

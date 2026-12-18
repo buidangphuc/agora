@@ -31,7 +31,7 @@ When an order with a `platform_voucher_code` settles as paid, the payment consum
 #### Scenario: Multishop checkout: First paid order commits the platform voucher
 - **WHEN** the first order of a two-order checkout with a platform voucher settles as paid
 - **THEN** CommitReservation is called once with platform:<checkout_id>
-- **VERIFIED BY**: team-order `internal/consumer` `TestSettleCommitsPlatformVoucherOnFirstPaid`
+- **VERIFIED BY**: team-order `internal/events` `TestSettleCommitsPlatformVoucherOnFirstPaid`
 
 #### Scenario: Multishop checkout: Platform voucher is counted once for two paid orders
 - **WHEN** the second order of the same checkout settles after the first
@@ -41,12 +41,12 @@ When an order with a `platform_voucher_code` settles as paid, the payment consum
 #### Scenario: Multishop checkout: An order without a platform voucher makes no platform commit
 - **WHEN** an order with only a shop voucher settles as paid
 - **THEN** only the shop voucher is committed under the order id
-- **VERIFIED BY**: team-order `internal/consumer` `TestSettleNoPlatformCommitWithoutPlatformVoucher`
+- **VERIFIED BY**: team-order `internal/events` `TestSettleNoPlatformCommitWithoutPlatformVoucher`
 
 #### Scenario: Multishop checkout: A platform commit failure is retried
 - **WHEN** CommitReservation for the platform voucher fails with a transport error during settle
 - **THEN** the consumer returns the error so the event is retried, not acknowledged
-- **VERIFIED BY**: team-order `internal/consumer` `TestSettlePlatformCommitErrorRetried`
+- **VERIFIED BY**: team-order `internal/events` `TestSettlePlatformCommitErrorRetried`
 
 #### Scenario: Fulfilment: A completed COD order commits the platform voucher once
 - **WHEN** two COD orders of one checkout with a platform voucher both reach Completed
