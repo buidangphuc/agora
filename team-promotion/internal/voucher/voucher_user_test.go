@@ -59,12 +59,6 @@ func (c *countingReservations) CountActiveByBuyer(ctx context.Context, voucherID
 	return c.ReservationRepository.CountActiveByBuyer(ctx, voucherID, buyerID, now)
 }
 
-func (c *countingReservations) LinkVouchers(v store.VoucherRepository) {
-	if l, ok := c.ReservationRepository.(interface{ LinkVouchers(store.VoucherRepository) }); ok {
-		l.LinkVouchers(v)
-	}
-}
-
 type userEnv struct {
 	svc    *Service
 	vrepo  *storefake.InMemoryVoucherRepository
@@ -76,7 +70,7 @@ type userEnv struct {
 func newUserEnv(t *testing.T) *userEnv {
 	t.Helper()
 	vrepo := storefake.NewInMemoryVoucherRepository()
-	rrepo := storefake.NewInMemoryReservationRepository()
+	rrepo := storefake.NewInMemoryReservationRepositoryWithVouchers(vrepo)
 	orders := &fakeOrders{}
 	svc := New(vrepo, rrepo, auditx.NewGate(&recordingAuditWriter{}, nil), (&eventLog{}).build, nil).WithOrderClient(orders)
 	clock := userT0
@@ -239,7 +233,7 @@ func TestCommittedHoldCountsPastExpiry(t *testing.T) {
 
 func TestZeroPerUserLimitUnchanged(t *testing.T) {
 	vrepo := storefake.NewInMemoryVoucherRepository()
-	rrepo := &countingReservations{ReservationRepository: storefake.NewInMemoryReservationRepository()}
+	rrepo := &countingReservations{ReservationRepository: storefake.NewInMemoryReservationRepositoryWithVouchers(vrepo)}
 	orders := &fakeOrders{}
 	svc := New(vrepo, rrepo, auditx.NewGate(&recordingAuditWriter{}, nil), (&eventLog{}).build, nil).WithOrderClient(orders)
 	svc.nowFn = func() time.Time { return userT0 }

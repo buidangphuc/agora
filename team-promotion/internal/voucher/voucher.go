@@ -75,9 +75,6 @@ func New(
 	if logger == nil {
 		logger = slog.Default()
 	}
-	if l, ok := reservations.(interface{ LinkVouchers(store.VoucherRepository) }); ok {
-		l.LinkVouchers(vouchers)
-	}
 	return &Service{
 		vouchers:     vouchers,
 		reservations: reservations,

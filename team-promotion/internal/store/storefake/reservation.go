@@ -20,10 +20,10 @@ func NewInMemoryReservationRepository() *InMemoryReservationRepository {
 	return &InMemoryReservationRepository{reservations: make(map[string]store.Reservation)}
 }
 
-func (r *InMemoryReservationRepository) LinkVouchers(v store.VoucherRepository) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+func NewInMemoryReservationRepositoryWithVouchers(v store.VoucherRepository) *InMemoryReservationRepository {
+	r := NewInMemoryReservationRepository()
 	r.vouchers = v
+	return r
 }
 
 func (r *InMemoryReservationRepository) Create(_ context.Context, res store.Reservation) (store.Reservation, bool, error) {
