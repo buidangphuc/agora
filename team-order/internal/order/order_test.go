@@ -409,17 +409,17 @@ func TestOrderService_Shipment(t *testing.T) {
 // OrderShipped event can name the user to notify.
 func TestOrderService_CreateShipmentCarriesOrderParties(t *testing.T) {
 	outbox := newPGOutbox(t.Context(), t)
-	orderRepo := outbox.orders()
-	if _, err := orderRepo.CreateOrder(context.Background(), store.Order{ID: "ord_parties", BuyerID: "buyer_9", SellerID: "seller_9", Status: store.OrderStatusPaid}); err != nil {
-		t.Fatal(err)
-	}
 	var seen store.Shipment
-	shipmentRepo := outbox.shipments(
-		store.WithShipmentOutbox(func(sh store.Shipment) (outboxsdk.Row, error) {
+	orderRepo := outbox.orders(
+		store.WithShippedOutbox(func(sh store.Shipment) (outboxsdk.Row, error) {
 			seen = sh
 			return outboxsdk.Row{EventID: "e1", AggregateType: "Order", AggregateID: sh.OrderID, EventType: "platform.order.v1.OrderShipped", Payload: []byte("x")}, nil
 		}),
 	)
+	if _, err := orderRepo.CreateOrder(context.Background(), store.Order{ID: "ord_parties", BuyerID: "buyer_9", SellerID: "seller_9", Status: store.OrderStatusPaid}); err != nil {
+		t.Fatal(err)
+	}
+	shipmentRepo := outbox.shipments()
 	s := newSvc(t, orderRepo, nil, nil, shipmentRepo, nil, nil, nil)
 
 	if _, err := s.CreateShipment(context.Background(), "ord_parties", "GHN", "GHN-1"); err != nil {

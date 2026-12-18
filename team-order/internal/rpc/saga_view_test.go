@@ -177,7 +177,10 @@ func TestForceFailSaga_ParkedReleaseReportsFailure(t *testing.T) {
 
 func TestForceFailSaga_ShippedOrderRefused(t *testing.T) {
 	r := newSagaRig(t)
-	if _, err := r.orders.UpdateOrderStatusFrom(context.Background(), r.order.ID, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPending}, "T"); err != nil {
+	if _, err := r.orders.UpdateOrderStatusFrom(context.Background(), r.order.ID, store.OrderStatusPaid, []store.OrderStatus{store.OrderStatusPending}, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.orders.UpdateOrderStatusFrom(context.Background(), r.order.ID, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPaid}, "T"); err != nil {
 		t.Fatal(err)
 	}
 	_, err := r.h.ForceFailSaga(adminCtx(), &orderv1.ForceFailSagaRequest{OrderId: r.order.ID, FailStep: "shipping"})

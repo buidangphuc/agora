@@ -886,12 +886,12 @@ func (s *OrderService) UpdateReturnStatus(ctx context.Context, id string, newSta
 
 // ── Shipment & Logistics Tracking ──
 
-// CreateShipment claims Shipped FIRST with the compare-and-set write (from Pending
-// for a cash-on-delivery hand-over, or Paid) and creates the shipment, with its
-// OrderShipped outbox row, only if that claim won (design D12). An order in any
-// other status is ErrInvalidStatus and gets no shipment. A shipment insert that
-// fails after a won claim is returned (INTERNAL) and logged for a manual fix; a
-// retry then conflicts because the order is already Shipped.
+// CreateShipment ships the order and creates its shipment in ONE store
+// transaction: the compare-and-set to Shipped (from Pending for a cash-on-delivery
+// hand-over, or Paid), the shipment with its checkpoints and the OrderShipped
+// outbox row commit together or not at all. An order in any other status is
+// ErrInvalidStatus and gets no shipment; a shipment insert that fails (a duplicate
+// tracking code) leaves the order unshipped.
 func (s *OrderService) CreateShipment(ctx context.Context, orderID, carrier, trackingCode string) (store.Shipment, error) {
 	if orderID == "" {
 		return store.Shipment{}, store.ErrOrderNotFound
@@ -907,19 +907,6 @@ func (s *OrderService) CreateShipment(ctx context.Context, orderID, carrier, tra
 		trackingCode = fmt.Sprintf("%s-VN-%s-%d", strings.ToUpper(carrier), strings.ToUpper(orderShort), time.Now().Unix()%1000000)
 	}
 
-	order, err := s.orderRepo.UpdateOrderStatusFrom(ctx, orderID, store.OrderStatusShipped,
-		AllowedFrom(store.OrderStatusShipped, ActorSeller), trackingCode)
-	if err != nil {
-		if errors.Is(err, store.ErrStatusConflict) {
-			msg := "order cannot be shipped in its current status"
-			if cur, gerr := s.orderRepo.GetOrder(ctx, orderID); gerr == nil {
-				msg = fmt.Sprintf("order in status %v cannot be shipped", cur.Status)
-			}
-			return store.Shipment{}, fmt.Errorf("%w: %s", ErrInvalidStatus, msg)
-		}
-		return store.Shipment{}, err
-	}
-
 	now := time.Now()
 	shipment := store.Shipment{
 		OrderID:      orderID,
@@ -932,13 +919,16 @@ func (s *OrderService) CreateShipment(ctx context.Context, orderID, carrier, tra
 			Description: fmt.Sprintf("Người bán đã bàn giao kiện hàng cho đơn vị vận chuyển %s", carrier),
 			CreatedAt:   now,
 		}},
-		BuyerID:  order.BuyerID,
-		SellerID: order.SellerID,
 	}
-	created, err := s.shipmentRepo.CreateShipment(ctx, shipment)
+	_, created, err := s.shipmentRepo.ShipOrder(ctx, s.orderRepo, AllowedFrom(store.OrderStatusShipped, ActorSeller), shipment)
 	if err != nil {
-		s.logger.ErrorContext(ctx, "order marked Shipped but its shipment could not be created; fix by hand",
-			"order_id", orderID, "tracking_code", trackingCode, "err", err)
+		if errors.Is(err, store.ErrStatusConflict) {
+			msg := "order cannot be shipped in its current status"
+			if cur, gerr := s.orderRepo.GetOrder(ctx, orderID); gerr == nil {
+				msg = fmt.Sprintf("order in status %v cannot be shipped", cur.Status)
+			}
+			return store.Shipment{}, fmt.Errorf("%w: %s", ErrInvalidStatus, msg)
+		}
 		return store.Shipment{}, fmt.Errorf("create shipment: %w", err)
 	}
 

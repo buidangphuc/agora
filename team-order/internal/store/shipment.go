@@ -60,27 +60,11 @@ type ShipmentOutboxBuilder func(s Shipment) (outbox.Row, error)
 // ShipmentRepoOption customizes a shipment repository.
 type ShipmentRepoOption func(*shipmentRepoConfig)
 
-type shipmentRepoConfig struct {
-	shippedOutbox ShipmentOutboxBuilder
-}
-
-// WithShipmentOutbox makes every CreateShipment write an outbox row built by b in
-// the SAME transaction as the shipment insert. If building or enqueueing the row
-// fails, the shipment is rolled back too.
-func WithShipmentOutbox(b ShipmentOutboxBuilder) ShipmentRepoOption {
-	return func(c *shipmentRepoConfig) { c.shippedOutbox = b }
-}
-
-func newShipmentRepoConfig(opts []ShipmentRepoOption) shipmentRepoConfig {
-	var c shipmentRepoConfig
-	for _, o := range opts {
-		o(&c)
-	}
-	return c
-}
+type shipmentRepoConfig struct{}
 
 type ShipmentRepository interface {
 	CreateShipment(ctx context.Context, s Shipment) (Shipment, error)
+	ShipOrder(ctx context.Context, orders OrderRepository, allowedFrom []OrderStatus, s Shipment) (Order, Shipment, error)
 	GetShipment(ctx context.Context, id string) (Shipment, error)
 	GetShipmentByTrackingCode(ctx context.Context, trackingCode string) (Shipment, error)
 	GetShipmentByOrderID(ctx context.Context, orderID string) (Shipment, error)
@@ -89,14 +73,12 @@ type ShipmentRepository interface {
 }
 
 type PostgresShipmentRepository struct {
-	pool          *pgxpool.Pool
-	outbox        *outbox.Store
-	shippedOutbox ShipmentOutboxBuilder
+	pool   *pgxpool.Pool
+	outbox *outbox.Store
 }
 
-func NewPostgresShipmentRepository(pool *pgxpool.Pool, ob *outbox.Store, opts ...ShipmentRepoOption) *PostgresShipmentRepository {
-	cfg := newShipmentRepoConfig(opts)
-	return &PostgresShipmentRepository{pool: pool, outbox: ob, shippedOutbox: cfg.shippedOutbox}
+func NewPostgresShipmentRepository(pool *pgxpool.Pool, ob *outbox.Store, _ ...ShipmentRepoOption) *PostgresShipmentRepository {
+	return &PostgresShipmentRepository{pool: pool, outbox: ob}
 }
 
 const (
@@ -133,6 +115,30 @@ func (r *PostgresShipmentRepository) loadCheckpoints(ctx context.Context, shipme
 }
 
 func (r *PostgresShipmentRepository) CreateShipment(ctx context.Context, s Shipment) (Shipment, error) {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return Shipment{}, fmt.Errorf("begin tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	if err := insertShipmentTx(ctx, tx, &s); err != nil {
+		return Shipment{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Shipment{}, fmt.Errorf("commit tx: %w", err)
+	}
+	return s, nil
+}
+
+func (r *PostgresShipmentRepository) ShipOrder(ctx context.Context, orders OrderRepository, allowedFrom []OrderStatus, s Shipment) (Order, Shipment, error) {
+	pg, ok := orders.(*PostgresOrderRepository)
+	if !ok {
+		return Order{}, Shipment{}, errors.New("ship order: the order repository is not the postgres one")
+	}
+	return pg.shipOrder(ctx, s.OrderID, allowedFrom, s)
+}
+
+func insertShipmentTx(ctx context.Context, tx pgx.Tx, s *Shipment) error {
 	if s.ID == "" {
 		s.ID = uuid.NewString()
 	}
@@ -142,16 +148,10 @@ func (r *PostgresShipmentRepository) CreateShipment(ctx context.Context, s Shipm
 	s.CreatedAt = time.Now()
 	s.UpdatedAt = time.Now()
 
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return Shipment{}, fmt.Errorf("begin tx: %w", err)
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
 	const qShipment = `INSERT INTO shipments (` + shipmentColumns + `)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)`
 	if _, err := tx.Exec(ctx, qShipment, s.ID, s.OrderID, s.Carrier, s.TrackingCode, int32(s.Status), s.CreatedAt, s.UpdatedAt); err != nil {
-		return Shipment{}, fmt.Errorf("insert shipment: %w", err)
+		return fmt.Errorf("insert shipment: %w", err)
 	}
 
 	for i := range s.Checkpoints {
@@ -168,26 +168,10 @@ func (r *PostgresShipmentRepository) CreateShipment(ctx context.Context, s Shipm
 		const qCp = `INSERT INTO shipment_checkpoints (` + checkpointColumns + `)
 			VALUES ($1, $2, $3, $4, $5, $6)`
 		if _, err := tx.Exec(ctx, qCp, cp.ID, cp.ShipmentID, cp.Timestamp, cp.Location, cp.Description, cp.CreatedAt); err != nil {
-			return Shipment{}, fmt.Errorf("insert checkpoint: %w", err)
+			return fmt.Errorf("insert checkpoint: %w", err)
 		}
 	}
-
-	// The OrderShipped outbox row commits with the shipment (ADR-0013); a build or
-	// enqueue failure rolls the shipment back too.
-	if r.shippedOutbox != nil {
-		row, err := r.shippedOutbox(s)
-		if err != nil {
-			return Shipment{}, fmt.Errorf("build order shipped outbox row: %w", err)
-		}
-		if err := r.outbox.EnqueueTx(ctx, tx, row); err != nil {
-			return Shipment{}, err
-		}
-	}
-
-	if err := tx.Commit(ctx); err != nil {
-		return Shipment{}, fmt.Errorf("commit tx: %w", err)
-	}
-	return s, nil
+	return nil
 }
 
 func (r *PostgresShipmentRepository) GetShipment(ctx context.Context, id string) (Shipment, error) {

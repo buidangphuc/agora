@@ -153,6 +153,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		store.WithPlacedOutbox(events.BuildPlacedOutboxRow),
 		store.WithReminderOutbox(events.BuildPaymentReminderOutboxRow),
 		store.WithCompletedOutbox(events.BuildCompletedOutboxRow),
+		store.WithShippedOutbox(events.BuildShippedOutboxRow),
 		store.WithListingSalesOutbox(events.BuildListingSalesChangedOutboxRow),
 		store.WithAutoCompleteAfter(s.AutoCompleteAfter()),
 		store.WithReturnWindow(s.ReturnWindow()),
@@ -162,7 +163,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		store.WithReturnRequestedOutbox(events.BuildReturnRequestedOutboxRow),
 		store.WithReturnListingSalesOutbox(events.BuildListingSalesChangedOutboxRow),
 		store.WithReturnAutoApproveAfter(s.ReturnAutoApproveAfter()))
-	shipmentRepo := store.NewPostgresShipmentRepository(pool, outStore, store.WithShipmentOutbox(events.BuildShippedOutboxRow))
+	shipmentRepo := store.NewPostgresShipmentRepository(pool, outStore)
 
 	cartSvc, err := order.NewCartService(cartRepo, orderRepo, clients.Listing, logger, order.WithFlashSaleClient(clients.Flash))
 	if err != nil {

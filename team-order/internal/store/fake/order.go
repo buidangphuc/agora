@@ -181,6 +181,9 @@ func (r *InMemoryOrderRepository) UpdateOrderStatusFrom(_ context.Context, id st
 	if !allowed {
 		return store.Order{}, store.ErrStatusConflict
 	}
+	if to == store.OrderStatusShipped && o.Status == store.OrderStatusPending && o.PaymentMethod != store.CodPaymentMethod && o.PaymentMethod != 0 {
+		return store.Order{}, store.ErrStatusConflict
+	}
 	o.Status = to
 	if trackingNumber != "" {
 		o.TrackingNumber = trackingNumber

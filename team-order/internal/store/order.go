@@ -240,8 +240,15 @@ type orderRepoConfig struct {
 	reminderOutbox     ReminderOutboxBuilder
 	completedOutbox    CompletedOutboxBuilder
 	listingSalesOutbox ListingSalesOutboxBuilder
+	shippedOutbox      ShipmentOutboxBuilder
 
 	autoCompleteAfter, returnWindow, shipByAfter time.Duration
+}
+
+// WithShippedOutbox makes every won move to SHIPPED write an OrderShipped outbox
+// row built by b in the SAME transaction as the status update.
+func WithShippedOutbox(b ShipmentOutboxBuilder) OrderRepoOption {
+	return func(c *orderRepoConfig) { c.shippedOutbox = b }
 }
 
 // WithPaidOutbox makes every first transition to PAID write an outbox row built
@@ -275,6 +282,7 @@ type PostgresOrderRepository struct {
 	reminderOutbox     ReminderOutboxBuilder
 	completedOutbox    CompletedOutboxBuilder
 	listingSalesOutbox ListingSalesOutboxBuilder
+	shippedOutbox      ShipmentOutboxBuilder
 
 	autoCompleteAfter, returnWindow, shipByAfter time.Duration
 }
@@ -283,7 +291,7 @@ func NewPostgresOrderRepository(pool *pgxpool.Pool, ob *outbox.Store, opts ...Or
 	cfg := newOrderRepoConfig(opts)
 	return &PostgresOrderRepository{
 		pool: pool, outbox: ob, paidOutbox: cfg.paidOutbox, cancelledOutbox: cfg.cancelledOutbox, placedOutbox: cfg.placedOutbox, reminderOutbox: cfg.reminderOutbox,
-		completedOutbox: cfg.completedOutbox, listingSalesOutbox: cfg.listingSalesOutbox, autoCompleteAfter: cfg.autoCompleteAfter, returnWindow: cfg.returnWindow, shipByAfter: cfg.shipByAfter,
+		completedOutbox: cfg.completedOutbox, listingSalesOutbox: cfg.listingSalesOutbox, shippedOutbox: cfg.shippedOutbox, autoCompleteAfter: cfg.autoCompleteAfter, returnWindow: cfg.returnWindow, shipByAfter: cfg.shipByAfter,
 	}
 }
 
@@ -653,13 +661,40 @@ func statusInts(st []OrderStatus) []int32 {
 }
 
 func (r *PostgresOrderRepository) UpdateOrderStatusFrom(ctx context.Context, id string, to OrderStatus, allowedFrom []OrderStatus, trackingNumber string, opts ...StatusOption) (Order, error) {
-	cfg := newStatusConfig(opts)
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return Order{}, fmt.Errorf("begin tx: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	o, err := r.updateStatusTx(ctx, tx, id, to, allowedFrom, trackingNumber, newStatusConfig(opts), nil)
+	if err != nil {
+		return Order{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Order{}, fmt.Errorf("commit tx: %w", err)
+	}
+	return o, nil
+}
+
+func (r *PostgresOrderRepository) shipOrder(ctx context.Context, id string, allowedFrom []OrderStatus, s Shipment) (Order, Shipment, error) {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return Order{}, Shipment{}, fmt.Errorf("begin tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	o, err := r.updateStatusTx(ctx, tx, id, OrderStatusShipped, allowedFrom, s.TrackingCode, newStatusConfig(nil), &s)
+	if err != nil {
+		return Order{}, Shipment{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Order{}, Shipment{}, fmt.Errorf("commit tx: %w", err)
+	}
+	return o, s, nil
+}
+
+func (r *PostgresOrderRepository) updateStatusTx(ctx context.Context, tx pgx.Tx, id string, to OrderStatus, allowedFrom []OrderStatus, trackingNumber string, cfg statusConfig, ship *Shipment) (Order, error) {
 	// The status condition is decided by this UPDATE itself (row lock), never by
 	// an earlier read. paid_at is recorded by the move to Paid and nothing else.
 	const q = `UPDATE orders SET status = $2, updated_at = now(),
@@ -673,9 +708,10 @@ func (r *PostgresOrderRepository) UpdateOrderStatusFrom(ctx context.Context, id 
 			completed_at = CASE WHEN $2 = 4 THEN now() ELSE completed_at END,
 			return_window_ends_at = CASE WHEN $2 = 4 THEN now() + make_interval(secs => $8::float8) ELSE return_window_ends_at END
 		WHERE id = $1 AND status = ANY($3)
+		  AND NOT ($2 = 3 AND status = 1 AND payment_method NOT IN ($9::int, 0))
 		RETURNING ` + orderColumns
 	var o Order
-	if err := scanOrder(tx.QueryRow(ctx, q, id, int32(to), statusInts(allowedFrom), trackingNumber, cfg.cancelReason, durSecs(r.shipByAfter), durSecs(r.autoCompleteAfter), durSecs(r.returnWindow)), &o); err != nil {
+	if err := scanOrder(tx.QueryRow(ctx, q, id, int32(to), statusInts(allowedFrom), trackingNumber, cfg.cancelReason, durSecs(r.shipByAfter), durSecs(r.autoCompleteAfter), durSecs(r.returnWindow), CodPaymentMethod), &o); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) || errors.Is(err, sql.ErrNoRows) {
 			var exists bool
 			if qerr := r.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM orders WHERE id = $1)`, id).Scan(&exists); qerr != nil {
@@ -746,10 +782,35 @@ func (r *PostgresOrderRepository) UpdateOrderStatusFrom(ctx context.Context, id 
 			}
 		}
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return Order{}, fmt.Errorf("commit tx: %w", err)
+	if to == OrderStatusShipped {
+		if err := r.writeShipped(ctx, tx, o, ship); err != nil {
+			return Order{}, err
+		}
 	}
 	return o, nil
+}
+
+func (r *PostgresOrderRepository) writeShipped(ctx context.Context, tx pgx.Tx, o Order, ship *Shipment) error {
+	s := Shipment{ID: o.ID, Status: ShipmentStatusPending, CreatedAt: time.Now(), TrackingCode: o.TrackingNumber}
+	if o.ShippedAt != nil {
+		s.CreatedAt = *o.ShippedAt
+	}
+	if ship != nil {
+		if err := insertShipmentTx(ctx, tx, ship); err != nil {
+			return err
+		}
+		ship.BuyerID, ship.SellerID = o.BuyerID, o.SellerID
+		s = *ship
+	}
+	s.OrderID, s.BuyerID, s.SellerID = o.ID, o.BuyerID, o.SellerID
+	if r.shippedOutbox == nil {
+		return nil
+	}
+	row, err := r.shippedOutbox(s)
+	if err != nil {
+		return fmt.Errorf("build order shipped outbox row: %w", err)
+	}
+	return r.outbox.EnqueueTx(ctx, tx, row)
 }
 
 // ExpiryFinder is implemented by order stores that can list unpaid orders past

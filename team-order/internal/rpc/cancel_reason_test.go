@@ -160,8 +160,12 @@ func TestCancelOrderOtherUserWithReasonDenied(t *testing.T) {
 // Scenario "Order expiry: Cancel of a shipped order is refused" (handler half).
 func TestCancelOrderShippedWithReasonRefused(t *testing.T) {
 	r := newReasonRig(t.Context(), t)
+	if _, err := r.orders.UpdateOrderStatusFrom(context.Background(), r.order.ID, store.OrderStatusPaid,
+		[]store.OrderStatus{store.OrderStatusPending}, ""); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := r.orders.UpdateOrderStatusFrom(context.Background(), r.order.ID, store.OrderStatusShipped,
-		[]store.OrderStatus{store.OrderStatusPending}, "TRK"); err != nil {
+		[]store.OrderStatus{store.OrderStatusPaid}, "TRK"); err != nil {
 		t.Fatal(err)
 	}
 	_, err := r.h.CancelOrder(incomingPrincipalCtx("buyer_1", "buyer"),
