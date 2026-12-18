@@ -618,3 +618,84 @@ func TestStatusGRPCStatusBeatsUniqueViolation(t *testing.T) {
 		t.Fatalf("got %v, want PermissionDenied %q", err, "missing scope")
 	}
 }
+
+func TestStatusPassesDirectStatusUnchanged(t *testing.T) {
+	logs := &syncBuffer{}
+	logger := slog.New(slog.NewJSONHandler(logs, nil))
+	in := status.Error(codes.PermissionDenied, "forbidden")
+
+	out := grpcx.Status(context.Background(), logger, in, mustTable(t))
+	if out != in { //nolint:errorlint // identity is the point: the error must be returned unchanged
+		t.Fatalf("got %v, want the same error", out)
+	}
+	if logs.String() != "" {
+		t.Errorf("a direct status must not be logged, got %s", logs.String())
+	}
+}
+
+func TestStatusSanitisesWrappedSafeCode(t *testing.T) {
+	safe := map[codes.Code]string{
+		codes.NotFound:           "not found",
+		codes.InvalidArgument:    "invalid argument",
+		codes.FailedPrecondition: "failed precondition",
+		codes.AlreadyExists:      "already exists",
+		codes.ResourceExhausted:  "resource exhausted",
+		codes.Unavailable:        "unavailable",
+		codes.DeadlineExceeded:   "deadline exceeded",
+		codes.Canceled:           "canceled",
+	}
+	for code, msg := range safe {
+		t.Run(code.String(), func(t *testing.T) {
+			logs := &syncBuffer{}
+			logger := slog.New(slog.NewJSONHandler(logs, nil))
+			upstream := status.Error(code, "listing 7 not found in shard 3")
+			in := fmt.Errorf("get listing 7 from domain at 10.0.0.5:50051: %w", upstream)
+
+			out := grpcx.Status(context.Background(), logger, in, mustTable(t))
+			st, _ := status.FromError(out)
+			if st.Code() != code || st.Message() != msg {
+				t.Fatalf("got %v, want %v %q", out, code, msg)
+			}
+			if strings.Contains(st.Message(), "10.0.0.5") || strings.Contains(st.Message(), "shard 3") {
+				t.Errorf("message leaks the wrapped chain: %q", st.Message())
+			}
+			if !strings.Contains(logs.String(), `"level":"WARN"`) || !strings.Contains(logs.String(), "10.0.0.5") {
+				t.Errorf("want a Warn log with the full error, got %s", logs.String())
+			}
+			if strings.Contains(logs.String(), `"level":"ERROR"`) {
+				t.Errorf("a safe wrapped status must not log at ERROR: %s", logs.String())
+			}
+		})
+	}
+}
+
+func TestStatusHidesWrappedUnsafeCode(t *testing.T) {
+	for _, code := range []codes.Code{codes.PermissionDenied, codes.Unauthenticated, codes.Internal, codes.Unimplemented, codes.Unknown} {
+		t.Run(code.String(), func(t *testing.T) {
+			logs := &syncBuffer{}
+			logger := slog.New(slog.NewJSONHandler(logs, nil))
+			in := fmt.Errorf("call domain: %w", status.Error(code, "service principal lacks listing.read"))
+
+			out := grpcx.Status(context.Background(), logger, in, mustTable(t))
+			st, _ := status.FromError(out)
+			if st.Code() != codes.Internal || st.Message() != "internal error" {
+				t.Fatalf("got %v, want Internal %q", out, "internal error")
+			}
+			if !strings.Contains(logs.String(), `"level":"ERROR"`) || !strings.Contains(logs.String(), "listing.read") {
+				t.Errorf("want an Error log with the full error, got %s", logs.String())
+			}
+		})
+	}
+}
+
+func TestStatusRuleBeatsWrappedStatus(t *testing.T) {
+	logger := slog.New(slog.NewJSONHandler(&syncBuffer{}, nil))
+	table := mustTable(t, grpcx.Rule{Target: errNotFound, Code: codes.NotFound, Message: "not_found"})
+	in := fmt.Errorf("x: %w", errors.Join(errNotFound, status.Error(codes.Unavailable, "dial tcp")))
+
+	out := grpcx.Status(context.Background(), logger, in, table)
+	st, _ := status.FromError(out)
+	if st.Code() != codes.NotFound || st.Message() != "not_found" {
+		t.Fatalf("got %v, want NotFound %q", out, "not_found")
+	}
+}

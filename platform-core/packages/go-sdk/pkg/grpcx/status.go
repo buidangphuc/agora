@@ -46,21 +46,43 @@ func NewErrorTable(rules ...Rule) (ErrorTable, error) {
 	return ErrorTable{rules: slices.Clone(rules)}, nil
 }
 
-// Status converts err to a gRPC status error. An error that already is a gRPC
-// status with a code other than Unknown (for example auth.RequirePrincipal's)
-// is returned unchanged. context.Canceled and context.DeadlineExceeded map to
+// safeWrappedMessages are the codes of an upstream status that may reach the
+// caller when a handler wraps it, each with the fixed message that replaces the
+// upstream text.
+var safeWrappedMessages = map[codes.Code]string{
+	codes.NotFound:           "not found",
+	codes.InvalidArgument:    "invalid argument",
+	codes.FailedPrecondition: "failed precondition",
+	codes.AlreadyExists:      "already exists",
+	codes.ResourceExhausted:  "resource exhausted",
+	codes.Unavailable:        "unavailable",
+	codes.DeadlineExceeded:   "deadline exceeded",
+	codes.Canceled:           "canceled",
+}
+
+// Status converts err to a gRPC status error, evaluating in this order. An
+// error that itself is a gRPC status with a code other than Unknown (for
+// example auth.RequirePrincipal's) is returned unchanged; an error that only
+// wraps one is not. context.Canceled and context.DeadlineExceeded map to
 // codes.Canceled and codes.DeadlineExceeded and are logged at Info, not as
 // errors: the caller went away or ran out of time. An error matching a table
 // rule takes the first matching rule's code and its Message, or the Target's
-// text when the Message is empty. Any other error is logged at error level and
-// becomes codes.Internal with the message "internal error", so driver or
-// upstream text never reaches the caller. A nil err returns nil.
+// text when the Message is empty. A Postgres unique violation maps to
+// codes.AlreadyExists. An error wrapping a gRPC status with code NotFound,
+// InvalidArgument, FailedPrecondition, AlreadyExists, ResourceExhausted,
+// Unavailable, DeadlineExceeded or Canceled keeps that code with a fixed
+// message and is logged at Warn. Any other error, including a wrapped status
+// with another code, is logged at error level and becomes codes.Internal with
+// the message "internal error", so driver or upstream text never reaches the
+// caller. A nil err returns nil.
 func Status(ctx context.Context, logger *slog.Logger, err error, t ErrorTable) error {
 	if err == nil {
 		return nil
 	}
-	if st, ok := status.FromError(err); ok && st.Code() != codes.Unknown {
-		return err
+	if gs, ok := err.(interface{ GRPCStatus() *status.Status }); ok { //nolint:errorlint // a direct status only: a wrapped one is sanitised below
+		if st := gs.GRPCStatus(); st != nil && st.Code() != codes.Unknown {
+			return err
+		}
 	}
 	if logger == nil {
 		logger = slog.Default()
@@ -86,6 +108,15 @@ func Status(ctx context.Context, logger *slog.Logger, err error, t ErrorTable) e
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 		logger.WarnContext(ctx, "unique violation", "constraint", pgErr.ConstraintName, "err", err)
 		return status.Error(codes.AlreadyExists, "already exists")
+	}
+	var wrapped interface{ GRPCStatus() *status.Status }
+	if errors.As(err, &wrapped) {
+		if st := wrapped.GRPCStatus(); st != nil {
+			if msg, ok := safeWrappedMessages[st.Code()]; ok {
+				logger.WarnContext(ctx, "upstream status", "code", st.Code().String(), "err", err)
+				return status.Error(st.Code(), msg)
+			}
+		}
 	}
 	logger.ErrorContext(ctx, "unhandled error", "err", err)
 	return status.Error(codes.Internal, internalMessage)
