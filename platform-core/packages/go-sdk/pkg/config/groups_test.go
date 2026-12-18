@@ -387,3 +387,26 @@ func TestStrictReflectionRefusalPrecedesValidation(t *testing.T) {
 		t.Errorf("error %q names GRPC_PORT, validation masked the refusal", err)
 	}
 }
+
+func TestRuntimeRejectsUnknownEnv(t *testing.T) {
+	for _, env := range []string{"prd", "development", "Local", "qa"} {
+		err := config.Runtime{Env: env}.Validate()
+		if err == nil {
+			t.Errorf("Validate(%q) = nil, want an error", env)
+			continue
+		}
+		for _, want := range []string{env, "local, test, staging, stage, prod, production"} {
+			if !strings.Contains(err.Error(), want) {
+				t.Errorf("Validate(%q) = %q, want it to contain %q", env, err, want)
+			}
+		}
+	}
+}
+
+func TestRuntimeAcceptsKnownEnvs(t *testing.T) {
+	for _, env := range []string{"local", "test", "staging", "stage", "prod", "production", "PROD", "Staging"} {
+		if err := (config.Runtime{Env: env}).Validate(); err != nil {
+			t.Errorf("Validate(%q) = %v, want nil", env, err)
+		}
+	}
+}

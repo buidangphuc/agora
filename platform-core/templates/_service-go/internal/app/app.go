@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/grpcx"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/healthx"
@@ -20,7 +21,10 @@ import (
 	"github.com/your-org/team-service/internal/service"
 )
 
-const serviceName = "team-service"
+const (
+	serviceName = "team-service"
+	closeGrace  = 2 * time.Second
+)
 
 // Run wires the service and runs it until ctx ends or a component fails.
 func Run(ctx context.Context, s config.Settings) error {
@@ -48,7 +52,8 @@ func Run(ctx context.Context, s config.Settings) error {
 	handler.Register(srv, h)
 
 	return lifecycle.Run(ctx, lifecycle.Options{
-		ShutdownGrace: s.ShutdownGrace,
+		ShutdownGrace: s.ShutdownGrace + 2*closeGrace,
+		CloseGrace:    closeGrace,
 		DrainDelay:    s.DrainDelay,
 		OnShutdown:    []func(){health.Drain},
 		Closers:       []func(context.Context) error{stack.Close},

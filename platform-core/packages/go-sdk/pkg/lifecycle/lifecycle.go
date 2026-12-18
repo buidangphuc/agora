@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"runtime/debug"
 	"sync"
 	"time"
 
@@ -90,7 +91,7 @@ func Run(ctx context.Context, o Options, cs ...Component) error {
 	var g errgroup.Group
 	for _, c := range cs {
 		g.Go(func() error {
-			err := c.Run(compCtx)
+			err := runComponent(compCtx, c, logger)
 			mu.Lock()
 			errs = append(errs, err)
 			mu.Unlock()
@@ -151,6 +152,16 @@ func Run(ctx context.Context, o Options, cs ...Component) error {
 		return deadline
 	}
 	return closeErr
+}
+
+func runComponent(ctx context.Context, c Component, logger *slog.Logger) (err error) {
+	defer func() {
+		if v := recover(); v != nil {
+			logger.ErrorContext(ctx, "lifecycle: component panicked", "panic", v, "stack", string(debug.Stack()))
+			err = fmt.Errorf("lifecycle: component panicked: %v", v)
+		}
+	}()
+	return c.Run(ctx)
 }
 
 // Stack collects closers while a composition root wires its dependencies, so
@@ -243,7 +254,7 @@ func RunAtStart() EveryOption { return func(o *everyOptions) { o.runAtStart = tr
 func WithLogger(l *slog.Logger) EveryOption { return func(o *everyOptions) { o.logger = l } }
 
 // Every returns a Component that calls fn every interval, and once at start
-// with RunAtStart. A returned error is logged and the worker keeps running;
+// with RunAtStart. A returned error or a panic is logged and the worker keeps running;
 // Run returns nil when ctx ends. fn receives ctx and should return when it is
 // cancelled. It returns an error when interval is not positive.
 func Every(interval time.Duration, fn func(context.Context) error, opts ...EveryOption) (Component, error) {
@@ -260,6 +271,11 @@ func Every(interval time.Duration, fn func(context.Context) error, opts ...Every
 	}
 	return Func(func(ctx context.Context) error {
 		tick := func() {
+			defer func() {
+				if v := recover(); v != nil {
+					logger.ErrorContext(ctx, "lifecycle: periodic task panicked", "panic", v, "stack", string(debug.Stack()))
+				}
+			}()
 			if err := fn(ctx); err != nil && ctx.Err() == nil {
 				logger.ErrorContext(ctx, "lifecycle: periodic task failed", "err", err)
 			}
