@@ -55,8 +55,8 @@ func TestMigrateFromVersion4AppliesOutboxOnly(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT version, dirty FROM schema_migrations`).Scan(&version, &dirty); err != nil {
 		t.Fatalf("read schema_migrations: %v", err)
 	}
-	if version != 11 || dirty {
-		t.Fatalf("schema_migrations = version %d dirty %v, want 11 false", version, dirty)
+	if version != 12 || dirty {
+		t.Fatalf("schema_migrations = version %d dirty %v, want 12 false", version, dirty)
 	}
 	var exists bool
 	if err := pool.QueryRow(ctx, `SELECT to_regclass('`+outboxTable+`') IS NOT NULL`).Scan(&exists); err != nil || !exists {
@@ -394,5 +394,64 @@ func TestMigration0009CampaignSeller_KeepsOldRowsValid(t *testing.T) {
 	var n int
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM flash_sale_campaigns`).Scan(&n); err != nil || n != 3 {
 		t.Fatalf("campaigns after 0009 down = %d err=%v, want 3", n, err)
+	}
+}
+
+func TestReservationOrderBindingColumns(t *testing.T) {
+	pool := newPoolUpTo(t, 11)
+	ctx := t.Context()
+	if _, err := pool.Exec(ctx, `INSERT INTO vouchers (id, code, scope, discount_type, discount_value, quota, used)
+		VALUES ('v-old', 'OLD10', 2, 2, 1000, 5, 1)`); err != nil {
+		t.Fatalf("seed voucher: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO voucher_reservations (id, reservation_id, voucher_id, buyer_id, discount_amount, status, expires_at) VALUES
+		('r1', 'res-reserved', 'v-old', 'b1', 100, 'reserved', now() + interval '10 minutes'),
+		('r2', 'res-committed', 'v-old', 'b2', 100, 'committed', now() - interval '1 hour')`); err != nil {
+		t.Fatalf("seed reservations: %v", err)
+	}
+	if _, err := pool.Exec(ctx, migrationSQL(t, "0012_reservation_order_binding.up.sql")); err != nil {
+		t.Fatalf("apply 0012 up: %v", err)
+	}
+	for _, c := range []string{"order_id", "bound_at"} {
+		if !columnExists(t, pool, "voucher_reservations", c) {
+			t.Errorf("voucher_reservations.%s missing after 0012 up", c)
+		}
+	}
+	rows, err := pool.Query(ctx, `SELECT reservation_id, order_id, bound_at IS NULL FROM voucher_reservations ORDER BY reservation_id`)
+	if err != nil {
+		t.Fatalf("read rows: %v", err)
+	}
+	n := 0
+	for rows.Next() {
+		var id, orderID string
+		var unbound bool
+		if err := rows.Scan(&id, &orderID, &unbound); err != nil {
+			t.Fatal(err)
+		}
+		if orderID != "" || !unbound {
+			t.Errorf("%s after 0012 = order_id %q unbound %v, want '' true", id, orderID, unbound)
+		}
+		n++
+	}
+	rows.Close()
+	if n != 2 {
+		t.Fatalf("rows after up = %d, want 2", n)
+	}
+	var idx bool
+	if err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = current_schema() AND indexname = 'voucher_reservations_live_idx'
+		AND indexdef LIKE '%status%reserved%')`).Scan(&idx); err != nil || !idx {
+		t.Fatalf("partial live-hold index present=%v err=%v, want true", idx, err)
+	}
+	if _, err := pool.Exec(ctx, migrationSQL(t, "0012_reservation_order_binding.down.sql")); err != nil {
+		t.Fatalf("apply 0012 down: %v", err)
+	}
+	for _, c := range []string{"order_id", "bound_at"} {
+		if columnExists(t, pool, "voucher_reservations", c) {
+			t.Errorf("voucher_reservations.%s still present after 0012 down", c)
+		}
+	}
+	var count int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM voucher_reservations`).Scan(&count); err != nil || count != 2 {
+		t.Fatalf("reservations after 0012 down = %d err=%v, want 2", count, err)
 	}
 }

@@ -83,6 +83,7 @@ func TestPerUserFieldsKeepAuthz(t *testing.T) {
 	for _, scope := range []promotionv1.VoucherScope{promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP, promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM} {
 		req := platformVoucher("BUYER-"+scope.String(), scope)
 		req.PerUserLimit = 1
+		req.Quota = -1
 		if _, err := r.vc.CreateVoucher(buyerCtx(t), req); code(err) != codes.PermissionDenied {
 			t.Errorf("buyer create (%v): got %v, want PermissionDenied", scope, code(err))
 		}

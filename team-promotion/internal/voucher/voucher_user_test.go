@@ -59,6 +59,12 @@ func (c *countingReservations) CountActiveByBuyer(ctx context.Context, voucherID
 	return c.ReservationRepository.CountActiveByBuyer(ctx, voucherID, buyerID, now)
 }
 
+func (c *countingReservations) LinkVouchers(v store.VoucherRepository) {
+	if l, ok := c.ReservationRepository.(interface{ LinkVouchers(store.VoucherRepository) }); ok {
+		l.LinkVouchers(v)
+	}
+}
+
 type userEnv struct {
 	svc    *Service
 	vrepo  *storefake.InMemoryVoucherRepository

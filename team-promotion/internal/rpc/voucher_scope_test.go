@@ -65,6 +65,17 @@ func TestValidateAndReserveHandlerEchoesScope(t *testing.T) {
 	if resp.GetScope() != promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP || resp.GetSellerId() != "seller-1" {
 		t.Errorf("scope=%v seller=%q, want SHOP/seller-1", resp.GetScope(), resp.GetSellerId())
 	}
+	if !f.hasHold(t, "o1") {
+		t.Error("service reserve left no hold")
+	}
+	if _, err := f.vc.ValidateAndReserve(orderSvcCtx(t), &promotionv1.ValidateAndReserveRequest{
+		ReservationId: "preview:b1:x", Code: "SHOPV", BuyerId: "b1", CartSubtotal: 1000, SellerId: "seller-1",
+	}); err != nil {
+		t.Fatalf("service reserve under a preview id: %v", err)
+	}
+	if !f.hasHold(t, "preview:b1:x") {
+		t.Error("service principal under a preview id left no hold")
+	}
 }
 
 // Scenario: The order service receives the scope (rejection path keeps scope)
@@ -95,12 +106,8 @@ func TestValidateAndReservePreviewEchoesScope(t *testing.T) {
 	if !resp.GetValid() || resp.GetScope() != promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM || resp.GetSellerId() != "" {
 		t.Errorf("valid=%v scope=%v seller=%q, want true/PLATFORM/empty", resp.GetValid(), resp.GetScope(), resp.GetSellerId())
 	}
-	hold, err := f.holds.GetByReservationID(t.Context(), "preview:buyer-1:abc")
-	if err != nil {
-		t.Fatalf("hold missing: %v", err)
-	}
-	if hold.BuyerID != "buyer-1" {
-		t.Errorf("hold buyer = %q, want principal buyer-1", hold.BuyerID)
+	if f.hasHold(t, "preview:buyer-1:abc") {
+		t.Error("preview created a hold")
 	}
 }
 

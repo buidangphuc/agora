@@ -58,7 +58,7 @@ features:
     persona: buyer
     priority: P0
     summary: >-
-      A user ValidateAndReserve with reservation_id preview:<own id>:<code> succeeds as a preview.
+      A user ValidateAndReserve with reservation_id preview:<own id>:<code> succeeds as a validate-only preview: it writes no hold and consumes no quota or per-user limit.
     entry_route: /
     services: [team-promotion, team-gateway]
     preconditions:
@@ -69,6 +69,7 @@ features:
       - Given a logged-in buyer
       - When the buyer calls ValidateAndReserve with reservation_id preview:<own id>:<code>
       - Then the call succeeds and the discount is computed for that buyer
+      - And no reservation is written, so a per-user limit of 1 is still available to the buyer
     tags: [promotion, authz]
     status: automated
     covered_by: "security/promotion_access.feature::A buyer previews a voucher under their own namespace"
@@ -88,7 +89,7 @@ features:
     acceptance:
       - Given a logged-in buyer
       - "When the buyer calls ValidateAndReserve with a reservation_id outside preview:<own id>:"
-      - Then the gateway answers HTTP 403
+      - Then the gateway answers HTTP 403 and no hold exists
     tags: [promotion, authz]
     status: automated
     covered_by: "security/promotion_access.feature::A buyer cannot hold a reservation outside the preview namespace"
@@ -4247,6 +4248,7 @@ features:
       - "Then the new reserve is refused with reason \"not_active\""
       - "And the commit of the held unit succeeds"
       - "And the campaign shows status \"CAMPAIGN_STATUS_CANCELLED\" and stock_sold 3"
+      - "And GetActiveFlashSale for the listing returns active false"
     tags: [promotion, admin]
     status: automated
     covered_by: "promo/promotion_admin_campaigns.feature::Cancel stops new holds, keeps existing holds and sold"
