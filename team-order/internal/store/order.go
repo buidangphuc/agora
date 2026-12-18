@@ -677,7 +677,7 @@ func (r *PostgresOrderRepository) UpdateOrderStatusFrom(ctx context.Context, id 
 	return o, nil
 }
 
-func (r *PostgresOrderRepository) shipOrder(ctx context.Context, id string, allowedFrom []OrderStatus, s Shipment) (Order, Shipment, error) {
+func (r *PostgresOrderRepository) ShipOrder(ctx context.Context, id string, allowedFrom []OrderStatus, s Shipment) (Order, Shipment, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return Order{}, Shipment{}, fmt.Errorf("begin tx: %w", err)

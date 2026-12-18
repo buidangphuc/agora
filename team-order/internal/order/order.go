@@ -43,8 +43,13 @@ var (
 	ErrAddressUnavailable = errors.New("address service unavailable; please retry")
 )
 
+type OrderShipper interface {
+	ShipOrder(ctx context.Context, orderID string, allowedFrom []store.OrderStatus, s store.Shipment) (store.Order, store.Shipment, error)
+}
+
 type OrderService struct {
 	orderRepo    store.OrderRepository
+	shipper      OrderShipper
 	cartRepo     store.CartRepository
 	returnRepo   store.ReturnRepository
 	shipmentRepo store.ShipmentRepository
@@ -76,6 +81,10 @@ type OrderService struct {
 // WithClock replaces the service's wall clock (used by the return-window gate).
 func WithClock(now func() time.Time) OrderServiceOption {
 	return func(s *OrderService) { s.now = now }
+}
+
+func WithOrderShipper(sh OrderShipper) OrderServiceOption {
+	return func(s *OrderService) { s.shipper = sh }
 }
 
 // WithPaymentDeadline sets the unpaid-order deadline applied to every non-COD
@@ -920,7 +929,10 @@ func (s *OrderService) CreateShipment(ctx context.Context, orderID, carrier, tra
 			CreatedAt:   now,
 		}},
 	}
-	_, created, err := s.shipmentRepo.ShipOrder(ctx, s.orderRepo, AllowedFrom(store.OrderStatusShipped, ActorSeller), shipment)
+	if s.shipper == nil {
+		return store.Shipment{}, errors.New("order shipper is not configured")
+	}
+	_, created, err := s.shipper.ShipOrder(ctx, orderID, AllowedFrom(store.OrderStatusShipped, ActorSeller), shipment)
 	if err != nil {
 		if errors.Is(err, store.ErrStatusConflict) {
 			msg := "order cannot be shipped in its current status"

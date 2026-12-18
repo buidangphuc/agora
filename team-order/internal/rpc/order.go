@@ -71,6 +71,7 @@ func newErrorTable() (grpcx.ErrorTable, error) {
 		grpcx.Rule{Target: store.ErrOrderNotFound, Code: codes.NotFound, Message: "order not found"},
 		grpcx.Rule{Target: store.ErrReturnNotFound, Code: codes.NotFound, Message: "return request not found"},
 		grpcx.Rule{Target: store.ErrShipmentNotFound, Code: codes.NotFound, Message: "shipment not found"},
+		grpcx.Rule{Target: store.ErrDuplicateTrackingCode, Code: codes.AlreadyExists, Message: "tracking code is already in use"},
 	)
 }
 

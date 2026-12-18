@@ -102,7 +102,8 @@ func setupServer(t *testing.T) (orderv1.CartServiceClient, orderv1.OrderServiceC
 	logger := discardLogger()
 
 	cartRepo := fake.NewInMemoryCartRepository()
-	orderRepo := fake.NewInMemoryOrderRepository()
+	shipmentRepo := fake.NewInMemoryShipmentRepository()
+	orderRepo := fake.NewInMemoryOrderRepositoryWith(shipmentRepo)
 
 	domain := &mockDomainClient{
 		listings: map[string]*listingv1.Listing{
@@ -144,7 +145,6 @@ func setupServer(t *testing.T) (orderv1.CartServiceClient, orderv1.OrderServiceC
 	}
 
 	returnRepo := fake.NewInMemoryReturnRepository()
-	shipmentRepo := fake.NewInMemoryShipmentRepository()
 
 	cartSvc := newCart(t, cartRepo, orderRepo, domain, logger)
 	orderSvc := newSvc(t, orderRepo, cartRepo, returnRepo, shipmentRepo, domain, addrClient, logger)

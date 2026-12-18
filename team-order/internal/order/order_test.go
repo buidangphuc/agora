@@ -329,18 +329,11 @@ func TestOrderService_ReturnRequest(t *testing.T) {
 }
 
 func TestOrderService_Shipment(t *testing.T) {
-	orderRepo := &mockOrderServiceRepo{
-		orders: map[string]store.Order{
-			"ord_to_ship": {
-				ID:          "ord_to_ship",
-				BuyerID:     "buyer_1",
-				SellerID:    "seller_1",
-				TotalAmount: 300000,
-				Status:      store.OrderStatusPaid,
-			},
-		},
-	}
 	shipmentRepo := fake.NewInMemoryShipmentRepository()
+	orderRepo := fake.NewInMemoryOrderRepositoryWith(shipmentRepo)
+	if _, err := orderRepo.CreateOrder(context.Background(), store.Order{ID: "ord_to_ship", BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 300000, Status: store.OrderStatusPaid}); err != nil {
+		t.Fatal(err)
+	}
 	s := newSvc(t, orderRepo, nil, nil, shipmentRepo, nil, nil, nil)
 	ctx := context.Background()
 

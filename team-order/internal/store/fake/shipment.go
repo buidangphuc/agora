@@ -2,7 +2,6 @@ package fake
 
 import (
 	"context"
-	"errors"
 	"sync"
 	"time"
 
@@ -18,7 +17,7 @@ type InMemoryShipmentRepository struct {
 	checkpoints map[string][]store.ShipmentCheckpoint
 }
 
-func NewInMemoryShipmentRepository(_ ...store.ShipmentRepoOption) *InMemoryShipmentRepository {
+func NewInMemoryShipmentRepository() *InMemoryShipmentRepository {
 	return &InMemoryShipmentRepository{
 		shipments:   make(map[string]store.Shipment),
 		checkpoints: make(map[string][]store.ShipmentCheckpoint),
@@ -31,20 +30,13 @@ func (r *InMemoryShipmentRepository) CreateShipment(_ context.Context, s store.S
 	return r.insertLocked(s), nil
 }
 
-func (r *InMemoryShipmentRepository) ShipOrder(ctx context.Context, orders store.OrderRepository, allowedFrom []store.OrderStatus, s store.Shipment) (store.Order, store.Shipment, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+func (r *InMemoryShipmentRepository) hasTrackingCodeLocked(code string) bool {
 	for _, existing := range r.shipments {
-		if existing.TrackingCode == s.TrackingCode {
-			return store.Order{}, store.Shipment{}, errors.New("insert shipment: duplicate tracking code")
+		if existing.TrackingCode == code {
+			return true
 		}
 	}
-	o, err := orders.UpdateOrderStatusFrom(ctx, s.OrderID, store.OrderStatusShipped, allowedFrom, s.TrackingCode)
-	if err != nil {
-		return store.Order{}, store.Shipment{}, err
-	}
-	s.BuyerID, s.SellerID = o.BuyerID, o.SellerID
-	return o, r.insertLocked(s), nil
+	return false
 }
 
 func (r *InMemoryShipmentRepository) insertLocked(s store.Shipment) store.Shipment {

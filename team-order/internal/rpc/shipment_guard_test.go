@@ -2,6 +2,7 @@ package rpc_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"google.golang.org/grpc/codes"
@@ -44,5 +45,22 @@ func TestUpdateOrderStatusPaidTargetRefused(t *testing.T) {
 	wantCode(t, err, codes.PermissionDenied)
 	if got := r.status(t, "ord_open"); got != store.OrderStatusPending {
 		t.Fatalf("order = %v, want Pending", got)
+	}
+}
+
+func TestCreateShipmentDuplicateTrackingCodeIsAlreadyExists(t *testing.T) {
+	r := newOrderRig(t, &fakeAudit{})
+	r.add(t, "ord_other", store.OrderStatusPaid)
+	if _, err := r.h.CreateShipment(sellerUser(), shipReq("ord_other", "SPX")); err != nil {
+		t.Fatal(err)
+	}
+	_, err := r.h.CreateShipment(sellerUser(), shipReq("ord_p", "SPX"))
+	wantCode(t, err, codes.AlreadyExists)
+	if strings.Contains(err.Error(), "TRK-SECRET-1") {
+		t.Fatalf("the message must not carry the tracking code: %v", err)
+	}
+	r.noShipment(t, "ord_p")
+	if got := r.status(t, "ord_p"); got != store.OrderStatusPaid {
+		t.Fatalf("order = %v, want Paid", got)
 	}
 }

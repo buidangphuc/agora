@@ -176,8 +176,8 @@ func TestCreateShipment_DuplicateTrackingCodeLeavesOrderUnshipped_Postgres(t *te
 	}
 	before := shippedRows(ctx, pg)
 
-	if _, err := svc.CreateShipment(ctx, "ord_s", "GHN", "TRK-DUP"); err == nil {
-		t.Fatal("a duplicate tracking code must fail")
+	if _, err := svc.CreateShipment(ctx, "ord_s", "GHN", "TRK-DUP"); !errors.Is(err, store.ErrDuplicateTrackingCode) {
+		t.Fatalf("a duplicate tracking code must fail with ErrDuplicateTrackingCode, got %v", err)
 	}
 	if o, _ := orders.GetOrder(ctx, "ord_s"); o.Status != store.OrderStatusPaid || o.TrackingNumber != "" {
 		t.Fatalf("order must stay Paid and untracked: %+v", o)

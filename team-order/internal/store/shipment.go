@@ -5,16 +5,20 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/outbox"
 )
 
 var ErrShipmentNotFound = errors.New("shipment not found")
+
+var ErrDuplicateTrackingCode = errors.New("tracking code is already in use")
 
 type ShipmentStatus int32
 
@@ -57,14 +61,8 @@ type Shipment struct {
 // repository stays free of an events dependency (same shape as PaidOutboxBuilder).
 type ShipmentOutboxBuilder func(s Shipment) (outbox.Row, error)
 
-// ShipmentRepoOption customizes a shipment repository.
-type ShipmentRepoOption func(*shipmentRepoConfig)
-
-type shipmentRepoConfig struct{}
-
 type ShipmentRepository interface {
 	CreateShipment(ctx context.Context, s Shipment) (Shipment, error)
-	ShipOrder(ctx context.Context, orders OrderRepository, allowedFrom []OrderStatus, s Shipment) (Order, Shipment, error)
 	GetShipment(ctx context.Context, id string) (Shipment, error)
 	GetShipmentByTrackingCode(ctx context.Context, trackingCode string) (Shipment, error)
 	GetShipmentByOrderID(ctx context.Context, orderID string) (Shipment, error)
@@ -77,7 +75,7 @@ type PostgresShipmentRepository struct {
 	outbox *outbox.Store
 }
 
-func NewPostgresShipmentRepository(pool *pgxpool.Pool, ob *outbox.Store, _ ...ShipmentRepoOption) *PostgresShipmentRepository {
+func NewPostgresShipmentRepository(pool *pgxpool.Pool, ob *outbox.Store) *PostgresShipmentRepository {
 	return &PostgresShipmentRepository{pool: pool, outbox: ob}
 }
 
@@ -130,14 +128,6 @@ func (r *PostgresShipmentRepository) CreateShipment(ctx context.Context, s Shipm
 	return s, nil
 }
 
-func (r *PostgresShipmentRepository) ShipOrder(ctx context.Context, orders OrderRepository, allowedFrom []OrderStatus, s Shipment) (Order, Shipment, error) {
-	pg, ok := orders.(*PostgresOrderRepository)
-	if !ok {
-		return Order{}, Shipment{}, errors.New("ship order: the order repository is not the postgres one")
-	}
-	return pg.shipOrder(ctx, s.OrderID, allowedFrom, s)
-}
-
 func insertShipmentTx(ctx context.Context, tx pgx.Tx, s *Shipment) error {
 	if s.ID == "" {
 		s.ID = uuid.NewString()
@@ -151,6 +141,10 @@ func insertShipmentTx(ctx context.Context, tx pgx.Tx, s *Shipment) error {
 	const qShipment = `INSERT INTO shipments (` + shipmentColumns + `)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)`
 	if _, err := tx.Exec(ctx, qShipment, s.ID, s.OrderID, s.Carrier, s.TrackingCode, int32(s.Status), s.CreatedAt, s.UpdatedAt); err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" && strings.Contains(pgErr.ConstraintName, "tracking_code") {
+			return ErrDuplicateTrackingCode
+		}
 		return fmt.Errorf("insert shipment: %w", err)
 	}
 

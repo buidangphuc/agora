@@ -96,6 +96,9 @@ func newSvc(
 	if addrClient == nil {
 		addrClient = idleAddress{}
 	}
+	if sh, ok := orders.(order.OrderShipper); ok {
+		opts = append([]order.OrderServiceOption{order.WithOrderShipper(sh)}, opts...)
+	}
 	all := append([]order.OrderServiceOption{
 		order.WithSagaRepository(fake.NewInMemorySagaRepository()),
 		order.WithPromotionClient(idlePromotion{}),
