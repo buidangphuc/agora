@@ -161,3 +161,7 @@ func newCart(
 	}
 	return svc
 }
+
+func (idlePromotion) BindReservation(context.Context, *promotionv1.BindReservationRequest, ...grpc.CallOption) (*promotionv1.BindReservationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "idle")
+}

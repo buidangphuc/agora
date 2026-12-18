@@ -64,3 +64,7 @@ func internalSvc(t testing.TB, opts ...OrderServiceOption) *OrderService {
 	}
 	return svc
 }
+
+func (internalIdlePromotion) BindReservation(context.Context, *promotionv1.BindReservationRequest, ...grpc.CallOption) (*promotionv1.BindReservationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "idle")
+}

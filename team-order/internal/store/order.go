@@ -102,6 +102,7 @@ type Order struct {
 	CheckoutID             string
 	PlatformVoucherCode    string
 	PlatformDiscountAmount int64
+	VoucherSettleState     int32
 	// CompletedBy is the orderv1.CompletedBy of the write that won the move to
 	// Completed; it is set on the row that write returns and is not persisted.
 	CompletedBy int32
@@ -296,7 +297,7 @@ func NewPostgresOrderRepository(pool *pgxpool.Pool, ob *outbox.Store, opts ...Or
 }
 
 const (
-	orderColumns     = `id, buyer_id, seller_id, status, total_amount, currency, shipping_address, tracking_number, created_at, updated_at, shipping_fee, items_subtotal, payment_method, voucher_code, discount_amount, paid_at, payment_due_at, cancel_reason, payment_reminder_sent_at, shipped_at, auto_complete_at, completed_at, return_window_ends_at, ship_by, checkout_id, platform_voucher_code, platform_discount_amount`
+	orderColumns     = `id, buyer_id, seller_id, status, total_amount, currency, shipping_address, tracking_number, created_at, updated_at, shipping_fee, items_subtotal, payment_method, voucher_code, discount_amount, paid_at, payment_due_at, cancel_reason, payment_reminder_sent_at, shipped_at, auto_complete_at, completed_at, return_window_ends_at, ship_by, checkout_id, platform_voucher_code, platform_discount_amount, voucher_settle_state`
 	orderItemColumns = `id, order_id, listing_id, variant_id, title, variant_name, quantity, unit_price, image_url, bundle_id, bundle_discount`
 )
 
@@ -304,7 +305,7 @@ func scanOrder(row pgx.Row, o *Order) error {
 	var addrRaw []byte
 	var statusInt int32
 	var paidAt, dueAt, remindedAt *time.Time
-	if err := row.Scan(&o.ID, &o.BuyerID, &o.SellerID, &statusInt, &o.TotalAmount, &o.Currency, &addrRaw, &o.TrackingNumber, &o.CreatedAt, &o.UpdatedAt, &o.ShippingFee, &o.ItemsSubtotal, &o.PaymentMethod, &o.VoucherCode, &o.DiscountAmount, &paidAt, &dueAt, &o.CancelReason, &remindedAt, &o.ShippedAt, &o.AutoCompleteAt, &o.CompletedAt, &o.ReturnWindowEndsAt, &o.ShipBy, &o.CheckoutID, &o.PlatformVoucherCode, &o.PlatformDiscountAmount); err != nil {
+	if err := row.Scan(&o.ID, &o.BuyerID, &o.SellerID, &statusInt, &o.TotalAmount, &o.Currency, &addrRaw, &o.TrackingNumber, &o.CreatedAt, &o.UpdatedAt, &o.ShippingFee, &o.ItemsSubtotal, &o.PaymentMethod, &o.VoucherCode, &o.DiscountAmount, &paidAt, &dueAt, &o.CancelReason, &remindedAt, &o.ShippedAt, &o.AutoCompleteAt, &o.CompletedAt, &o.ReturnWindowEndsAt, &o.ShipBy, &o.CheckoutID, &o.PlatformVoucherCode, &o.PlatformDiscountAmount, &o.VoucherSettleState); err != nil {
 		return err
 	}
 	o.PaidAt = paidAt
@@ -706,7 +707,13 @@ func (r *PostgresOrderRepository) updateStatusTx(ctx context.Context, tx pgx.Tx,
 			auto_complete_at = CASE WHEN $2 = 3 THEN now() + make_interval(secs => $7::float8)
 			                        WHEN $2 = 4 THEN NULL ELSE auto_complete_at END,
 			completed_at = CASE WHEN $2 = 4 THEN now() ELSE completed_at END,
-			return_window_ends_at = CASE WHEN $2 = 4 THEN now() + make_interval(secs => $8::float8) ELSE return_window_ends_at END
+			return_window_ends_at = CASE WHEN $2 = 4 THEN now() + make_interval(secs => $8::float8) ELSE return_window_ends_at END,
+			voucher_settle_state = CASE
+				WHEN COALESCE(voucher_code, '') = '' AND COALESCE(platform_voucher_code, '') = '' THEN voucher_settle_state
+				WHEN $2 = 2 THEN 1
+				WHEN $2 = 4 AND payment_method IN ($9::int, 0) THEN 1
+				WHEN $2 = 5 AND paid_at IS NULL THEN 2
+				ELSE voucher_settle_state END
 		WHERE id = $1 AND status = ANY($3)
 		  AND NOT ($2 = 3 AND status = 1 AND payment_method NOT IN ($9::int, 0))
 		RETURNING ` + orderColumns
@@ -811,6 +818,45 @@ func (r *PostgresOrderRepository) writeShipped(ctx context.Context, tx pgx.Tx, o
 		return fmt.Errorf("build order shipped outbox row: %w", err)
 	}
 	return r.outbox.EnqueueTx(ctx, tx, row)
+}
+
+const (
+	VoucherSettleNone    int32 = 0
+	VoucherSettleCommit  int32 = 1
+	VoucherSettleRelease int32 = 2
+)
+
+type VoucherSettleStore interface {
+	ListVoucherUnsettled(ctx context.Context, limit int) ([]Order, error)
+	ClearVoucherSettleState(ctx context.Context, id string, expected int32) (bool, error)
+}
+
+func (r *PostgresOrderRepository) ListVoucherUnsettled(ctx context.Context, limit int) ([]Order, error) {
+	const q = `SELECT ` + orderColumns + ` FROM orders
+		WHERE voucher_settle_state <> 0
+		ORDER BY updated_at, id LIMIT $1`
+	rows, err := r.pool.Query(ctx, q, limit)
+	if err != nil {
+		return nil, fmt.Errorf("list orders owing a voucher call: %w", err)
+	}
+	defer rows.Close()
+	var res []Order
+	for rows.Next() {
+		var o Order
+		if err := scanOrder(rows, &o); err != nil {
+			return nil, err
+		}
+		res = append(res, o)
+	}
+	return res, rows.Err()
+}
+
+func (r *PostgresOrderRepository) ClearVoucherSettleState(ctx context.Context, id string, expected int32) (bool, error) {
+	tag, err := r.pool.Exec(ctx, `UPDATE orders SET voucher_settle_state = 0 WHERE id = $1 AND voucher_settle_state = $2`, id, expected)
+	if err != nil {
+		return false, fmt.Errorf("clear voucher settle state: %w", err)
+	}
+	return tag.RowsAffected() == 1, nil
 }
 
 // ExpiryFinder is implemented by order stores that can list unpaid orders past

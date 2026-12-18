@@ -253,7 +253,7 @@ func (s *OrderService) untagInvalidBundles(ctx context.Context, buyerID string, 
 				whole = whole && selected[it.ID]
 			}
 		}
-		ok := whole
+		ok := whole && len(lines) > 0
 		if ok {
 			ok, err = s.bundleStillHolds(ctx, id, lines)
 			if err != nil {
@@ -272,6 +272,9 @@ func (s *OrderService) untagInvalidBundles(ctx context.Context, buyerID string, 
 }
 
 func (s *OrderService) bundleStillHolds(ctx context.Context, bundleID string, lines []store.CartItem) (bool, error) {
+	if len(lines) == 0 {
+		return false, nil
+	}
 	qty := lines[0].Quantity
 	byListing := map[string]store.CartItem{}
 	for _, l := range lines {

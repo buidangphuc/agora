@@ -35,6 +35,7 @@ func (s *OrderService) SweepLifecycle(ctx context.Context, now time.Time) {
 	if _, err := s.AutoApproveReturns(ctx, now); err != nil {
 		s.logger.ErrorContext(ctx, "auto-approve returns", "error", err)
 	}
+	s.settleVouchers(ctx)
 }
 
 // AutoCompleteShipped completes up to one batch of SHIPPED orders whose
@@ -52,12 +53,13 @@ func (s *OrderService) AutoCompleteShipped(ctx context.Context, now time.Time) (
 	}
 	done := 0
 	for _, o := range due {
-		_, err := s.orderRepo.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusCompleted,
+		completed, err := s.orderRepo.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusCompleted,
 			AllowedFrom(store.OrderStatusCompleted, ActorSystem), "",
 			store.WithCompletedBy(int32(orderv1.CompletedBy_COMPLETED_BY_SYSTEM)))
 		switch {
 		case err == nil:
 			done++
+			s.settleVoucherInline(ctx, completed)
 		case errors.Is(err, store.ErrStatusConflict), errors.Is(err, store.ErrOrderNotFound):
 		default:
 			s.logger.ErrorContext(ctx, "auto-complete order", "order_id", o.ID, "error", err)

@@ -413,14 +413,7 @@ func (s *OrderService) runCheckout(
 				return ""
 			},
 		})
-		for _, o := range resolved.shops {
-			if o.valid {
-				voucherReservationIDs = append(voucherReservationIDs, o.reservationID)
-			}
-		}
-		if resolved.platform.valid {
-			voucherReservationIDs = append(voucherReservationIDs, resolved.platform.reservationID)
-		}
+		voucherReservationIDs = append(voucherReservationIDs, resolved.holds...)
 		if verr != nil {
 			return fail(verr)
 		}
@@ -464,6 +457,10 @@ func (s *OrderService) runCheckout(
 		all = append(all, g.reservations...)
 	}
 	if err := s.commitDomainReservations(ctx, all); err != nil {
+		return fail(err)
+	}
+
+	if err := s.bindVouchers(ctx, bindingsFor(groups, voucherReservationIDs)); err != nil {
 		return fail(err)
 	}
 
@@ -636,6 +633,9 @@ func (s *OrderService) UpdateOrderStatus(ctx context.Context, id string, actor A
 	if errors.Is(err, store.ErrStatusConflict) {
 		return store.Order{}, fmt.Errorf("%w: order cannot move to %v from its current status", ErrInvalidStatus, to)
 	}
+	if err == nil && to == store.OrderStatusCompleted {
+		s.settleVoucherInline(ctx, updated)
+	}
 	return updated, err
 }
 
@@ -650,6 +650,9 @@ func (s *OrderService) ConfirmReceipt(ctx context.Context, id string) (store.Ord
 		store.WithCompletedBy(int32(orderv1.CompletedBy_COMPLETED_BY_BUYER)))
 	if errors.Is(err, store.ErrStatusConflict) {
 		return store.Order{}, fmt.Errorf("%w: order is not shipped", ErrInvalidStatus)
+	}
+	if err == nil {
+		s.settleVoucherInline(ctx, updated)
 	}
 	return updated, err
 }
@@ -710,36 +713,31 @@ func (s *OrderService) CancelOrderWithReason(ctx context.Context, id string, rea
 			"order_id", claimed.ID, "err", rerr)
 		pending = true
 	}
-	if claimed.VoucherCode != "" {
-		s.releaseVoucher(bg, claimed.ID) // the hold id is the order id
-	}
+	s.settleVoucher(bg, claimed)
 	s.releaseOrderFlashHolds(ctx, claimed)
-	s.releasePlatformVoucherIfCheckoutCancelled(bg, claimed)
 	return CancelResult{Order: claimed, ReleasePending: pending}, nil
 }
 
-func (s *OrderService) releasePlatformVoucherIfCheckoutCancelled(ctx context.Context, claimed store.Order) {
+func (s *OrderService) releasePlatformVoucherIfCheckoutCancelled(ctx context.Context, claimed store.Order) error {
 	if claimed.PlatformVoucherCode == "" || claimed.CheckoutID == "" {
-		return
+		return nil
 	}
 	lister, ok := s.orderRepo.(interface {
 		ListOrdersByCheckout(ctx context.Context, checkoutID string) ([]store.Order, error)
 	})
 	if !ok {
-		return
+		return nil
 	}
 	siblings, err := lister.ListOrdersByCheckout(ctx, claimed.CheckoutID)
 	if err != nil {
-		s.logger.WarnContext(ctx, "platform voucher release skipped: cannot list checkout orders",
-			"checkout_id", claimed.CheckoutID, "err", err)
-		return
+		return fmt.Errorf("list orders of checkout %s: %w", claimed.CheckoutID, err)
 	}
 	for _, o := range siblings {
 		if o.Status != store.OrderStatusCancelled || o.PaidAt != nil {
-			return
+			return nil
 		}
 	}
-	s.releaseVoucher(ctx, "platform:"+claimed.CheckoutID)
+	return s.releaseVoucherHold(ctx, platformHoldPrefix+claimed.CheckoutID)
 }
 
 // releaseOrderReservations releases every reservation of the order that still
@@ -1072,13 +1070,8 @@ func (s *OrderService) PreviewCheckout(ctx context.Context, buyerID, addressID s
 			shopReservationID:     func(string) string { return prefix + uuid.NewString() },
 		})
 		rel := context.WithoutCancel(ctx)
-		for _, o := range resolved.shops {
-			if o.valid {
-				s.releaseVoucher(rel, o.reservationID)
-			}
-		}
-		if resolved.platform.valid {
-			s.releaseVoucher(rel, resolved.platform.reservationID)
+		for _, id := range resolved.holds {
+			s.releaseVoucher(rel, id)
 		}
 		if err != nil {
 			return nil, err

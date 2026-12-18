@@ -216,7 +216,7 @@ func (r *InMemorySagaRepository) FindReleasable(_ context.Context, now time.Time
 	}
 	var out []store.Reservation
 	for _, res := range r.store.reservations {
-		if res.Status != store.ReservationStatusReserved && res.Status != store.ReservationStatusReleaseFailed {
+		if res.Status != store.ReservationStatusPending && res.Status != store.ReservationStatusReserved && res.Status != store.ReservationStatusReleaseFailed {
 			continue
 		}
 		if res.ExpiresAt.After(now) {

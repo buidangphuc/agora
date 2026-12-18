@@ -165,3 +165,7 @@ func newHandler(t testing.TB, svc *order.OrderService, addr identityv1.AddressSe
 	}
 	return h
 }
+
+func (idlePromotion) BindReservation(context.Context, *promotionv1.BindReservationRequest, ...grpc.CallOption) (*promotionv1.BindReservationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "idle")
+}

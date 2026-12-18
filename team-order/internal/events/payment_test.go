@@ -404,3 +404,47 @@ func TestPaymentConsumerMakesNoFlashCall(t *testing.T) {
 		t.Errorf("consumer made flash calls: %v", spy.flash)
 	}
 }
+
+func TestPaymentConsumer_ShippedOrderAcknowledgedWithoutChange(t *testing.T) {
+	ctx := context.Background()
+	r := newRig(t)
+	o := r.createOrder(store.Order{VoucherCode: "COD10", PaymentMethod: store.CodPaymentMethod})
+	if _, err := r.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPending}, "TRK"); err != nil {
+		t.Fatalf("ship: %v", err)
+	}
+	promo := &committer{}
+	h := r.paymentHandler(events.WithVoucherCommitter(promo))
+
+	if err := h.Handle(ctx, paymentRecord(t, "evt_late", paidSettlement(o.ID))); err != nil {
+		t.Fatalf("a late settlement must be acknowledged, got %v", err)
+	}
+	got := r.order(o.ID)
+	if got.Status != store.OrderStatusShipped || got.PaidAt != nil {
+		t.Fatalf("order must stay Shipped and unpaid: %+v", got)
+	}
+	if promo.attempts != 0 {
+		t.Fatalf("no voucher may be committed for a shipped COD order (%d attempts)", promo.attempts)
+	}
+}
+
+func TestPaymentConsumer_ClearsSettleStateOnlyAfterCommit(t *testing.T) {
+	ctx := context.Background()
+	r := newRig(t)
+	o := r.createOrder(store.Order{VoucherCode: "SAVE"})
+	promo := &committer{failures: 1}
+	h := r.paymentHandler(events.WithVoucherCommitter(promo))
+	rec := paymentRecord(t, "evt_clear", paidSettlement(o.ID))
+
+	if err := h.Handle(ctx, rec); err == nil {
+		t.Fatal("the failed commit must be returned for redelivery")
+	}
+	if s := r.order(o.ID).VoucherSettleState; s != store.VoucherSettleCommit {
+		t.Fatalf("state after a failed commit = %d, want the commit still owed", s)
+	}
+	if err := h.Handle(ctx, rec); err != nil {
+		t.Fatalf("redelivery: %v", err)
+	}
+	if s := r.order(o.ID).VoucherSettleState; s != store.VoucherSettleNone {
+		t.Fatalf("state after the commit = %d, want 0", s)
+	}
+}

@@ -23,11 +23,15 @@ type msVoucher struct {
 }
 
 type msPromo struct {
-	mu       sync.Mutex
-	catalog  map[string]msVoucher
-	requests []*promotionv1.ValidateAndReserveRequest
-	active   map[string]bool
-	released []string
+	mu        sync.Mutex
+	catalog   map[string]msVoucher
+	requests  []*promotionv1.ValidateAndReserveRequest
+	active    map[string]bool
+	released  []string
+	binds     []*promotionv1.BindReservationRequest
+	bindErr   error
+	bindFalse bool
+	validErr  map[string]error
 }
 
 func newMsPromo(c map[string]msVoucher) *msPromo {
@@ -38,6 +42,9 @@ func (p *msPromo) ValidateAndReserve(_ context.Context, in *promotionv1.Validate
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.requests = append(p.requests, in)
+	if err := p.validErr[in.GetCode()]; err != nil {
+		return nil, err
+	}
 	v, ok := p.catalog[in.GetCode()]
 	if !ok {
 		return &promotionv1.ValidateAndReserveResponse{Valid: false, Reason: "voucher not found"}, nil
@@ -47,6 +54,22 @@ func (p *msPromo) ValidateAndReserve(_ context.Context, in *promotionv1.Validate
 	}
 	p.active[in.GetReservationId()] = true
 	return &promotionv1.ValidateAndReserveResponse{Valid: true, DiscountAmount: v.discount, VoucherId: "v_" + in.GetCode(), Scope: v.scope, SellerId: v.sellerID}, nil
+}
+
+func (p *msPromo) BindReservation(_ context.Context, in *promotionv1.BindReservationRequest, _ ...grpc.CallOption) (*promotionv1.BindReservationResponse, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.binds = append(p.binds, in)
+	if p.bindErr != nil {
+		return nil, p.bindErr
+	}
+	return &promotionv1.BindReservationResponse{Bound: !p.bindFalse}, nil
+}
+
+func (p *msPromo) bindCalls() []*promotionv1.BindReservationRequest {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return append([]*promotionv1.BindReservationRequest(nil), p.binds...)
 }
 
 func (p *msPromo) CommitReservation(context.Context, *promotionv1.CommitReservationRequest, ...grpc.CallOption) (*promotionv1.CommitReservationResponse, error) {

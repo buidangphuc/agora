@@ -259,3 +259,7 @@ func TestVoucherTransportErrorUnavailable_MultishopCheckout(t *testing.T) {
 		})
 	}
 }
+
+func (p *routePromo) BindReservation(_ context.Context, _ *promotionv1.BindReservationRequest, _ ...grpc.CallOption) (*promotionv1.BindReservationResponse, error) {
+	return &promotionv1.BindReservationResponse{Bound: true}, nil
+}

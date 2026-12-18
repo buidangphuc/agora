@@ -427,6 +427,33 @@ func TestPreviewCheckoutReleasesPreviewHoldsNeverCommits_MultishopCheckout(t *te
 	if held := r.promo.heldIDs(); len(held) != 0 {
 		t.Fatalf("holds left: %v", held)
 	}
+	if binds := r.promo.bindCalls(); len(binds) != 0 {
+		t.Fatalf("preview must never bind a hold, got %v", binds)
+	}
+}
+
+func TestPreviewReleasesHoldsTakenBeforeResolutionError(t *testing.T) {
+	r := pvNew(t, pvOpts{addrs: []*identityv1.Address{pvHome()}})
+	r.promo.validErr = map[string]error{"PLAT": status.Error(codes.Unavailable, "promotion down")}
+
+	_, err := r.svc.PreviewCheckout(context.Background(), "buyer_1", "", nil,
+		order.WithVouchers([]*orderv1.ShopVoucher{{SellerId: "sa", Code: "SHOPA"}}, "PLAT"))
+	if !errors.Is(err, order.ErrPromotionUnavailable) {
+		t.Fatalf("err = %v, want ErrPromotionUnavailable", err)
+	}
+	calls := r.promo.reserveCalls()
+	if len(calls) != 2 {
+		t.Fatalf("want two ValidateAndReserve calls (the second failed), got %d", len(calls))
+	}
+	released := r.promo.releasedIDs()
+	for _, c := range calls {
+		if countOf(released, c.GetReservationId()) != 1 {
+			t.Fatalf("hold %s not released once: %v", c.GetReservationId(), released)
+		}
+	}
+	if r.promo.commitCount() != 0 || len(r.promo.bindCalls()) != 0 {
+		t.Fatal("a failed preview must neither commit nor bind")
+	}
 }
 
 func TestPreviewCheckoutReleaseErrorIgnored_MultishopCheckout(t *testing.T) {

@@ -734,3 +734,33 @@ func TestBundleFlowsLogNoRawBuyerOrBundleIDs(t *testing.T) {
 		}
 	}
 }
+
+type vanishingCart struct {
+	*store.PostgresCartRepository
+	mu    sync.Mutex
+	reads int
+}
+
+func (c *vanishingCart) GetCart(ctx context.Context, userID string) ([]store.CartItem, error) {
+	c.mu.Lock()
+	c.reads++
+	n := c.reads
+	c.mu.Unlock()
+	if n > 1 {
+		return nil, nil
+	}
+	return c.PostgresCartRepository.GetCart(ctx, userID)
+}
+
+func TestBundleLinesGoneAtSecondReadIsDropped(t *testing.T) {
+	r := newBundleRig(t)
+	r.mustAddBundle(t, "buyer_1", "bnd_ab", 1)
+	cart := &vanishingCart{PostgresCartRepository: r.carts}
+	svc := newSvc(t, r.orders, cart, nil, nil, r.domain, &pvAddr{addrs: []*identityv1.Address{pvHome()}}, nil, order.WithSagaRepository(r.pg.sagas()))
+
+	_, err := svc.CreateOrdersFromCart(context.Background(), "buyer_1", addr(), nil, 1, "")
+	if !errors.Is(err, order.ErrPriceChanged) {
+		t.Fatalf("err = %v, want ErrPriceChanged", err)
+	}
+	r.assertNothingReserved(t, "buyer_1")
+}

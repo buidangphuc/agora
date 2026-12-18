@@ -99,8 +99,8 @@ type SagaRepository interface {
 	ListCommittedReservations(ctx context.Context, afterID string, limit int) ([]Reservation, error)
 	// ListReservationsByOrder returns the reservations bound to an order (any status).
 	ListReservationsByOrder(ctx context.Context, orderID string) ([]Reservation, error)
-	// FindReleasable returns reservations that still hold stock (RESERVED or
-	// RELEASE_FAILED, never COMMITTED) whose TTL has elapsed — the sweep set.
+	// FindReleasable returns reservations that still hold or may hold stock (PENDING,
+	// RESERVED or RELEASE_FAILED, never COMMITTED) whose TTL has elapsed — the sweep set.
 	FindReleasable(ctx context.Context, now time.Time, limit int) ([]Reservation, error)
 	// FindHeldByCancelledOrders returns reservations still holding stock (COMMITTED
 	// or RELEASE_FAILED) whose order is Cancelled and was last updated at or before
@@ -323,9 +323,9 @@ func (r *PostgresSagaRepository) FindReleasable(ctx context.Context, now time.Ti
 		limit = 100
 	}
 	const q = `SELECT ` + reservationColumns + ` FROM order_reservations
-		WHERE status IN ($1, $2) AND expires_at <= $3
-		ORDER BY expires_at ASC LIMIT $4`
-	rows, err := r.pool.Query(ctx, q, int32(ReservationStatusReserved), int32(ReservationStatusReleaseFailed), now, limit)
+		WHERE status IN ($1, $2, $3) AND expires_at <= $4
+		ORDER BY expires_at ASC LIMIT $5`
+	rows, err := r.pool.Query(ctx, q, int32(ReservationStatusPending), int32(ReservationStatusReserved), int32(ReservationStatusReleaseFailed), now, limit)
 	if err != nil {
 		return nil, fmt.Errorf("find releasable reservations: %w", err)
 	}

@@ -198,3 +198,7 @@ func TestCancelWithoutPlatformVoucherNoPlatformCalls(t *testing.T) {
 		t.Fatalf("no platform release expected, got %v", got)
 	}
 }
+
+func (p *platPromo) BindReservation(_ context.Context, _ *promotionv1.BindReservationRequest, _ ...grpc.CallOption) (*promotionv1.BindReservationResponse, error) {
+	return &promotionv1.BindReservationResponse{Bound: true}, nil
+}

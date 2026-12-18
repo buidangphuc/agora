@@ -307,7 +307,7 @@ func (s *OrderService) reconcilePlacement(ctx context.Context, placed []store.Pl
 // parked RELEASE_FAILED) on a fresh background context with its own deadline
 // (AD3). A release that keeps failing is parked RELEASE_FAILED for the sweep.
 func (s *OrderService) compensate(ctx context.Context, reservations []store.Reservation) {
-	s.releaseAll(ctx, reservations, store.ReservationStatusReserved, store.ReservationStatusReleaseFailed)
+	s.releaseAll(ctx, reservations, store.ReservationStatusPending, store.ReservationStatusReserved, store.ReservationStatusReleaseFailed)
 }
 
 // releaseHeld releases reservations of Cancelled orders (COMMITTED, or parked
@@ -390,7 +390,7 @@ func (s *OrderService) releaseReservationWithRetry(ctx context.Context, res stor
 
 // SweepExpiredReservations is the team-order sweep. Each tick it:
 //
-//  1. releases reservations past their TTL that no order owns (RESERVED, or parked
+//  1. releases reservations past their TTL that no order owns (PENDING, RESERVED, or parked
 //     RELEASE_FAILED) — a checkout that crashed or failed to compensate;
 //  2. releases reservations still held by Cancelled orders (COMMITTED, or parked
 //     RELEASE_FAILED) — a cancel that crashed between its claim and its release, or
@@ -454,7 +454,7 @@ func (s *OrderService) settleStalePendingSagas(ctx context.Context, now time.Tim
 			switch {
 			case res.OrderID != "":
 				placed = true
-			case res.Status == store.ReservationStatusReserved || res.Status == store.ReservationStatusReleaseFailed:
+			case res.Status == store.ReservationStatusPending || res.Status == store.ReservationStatusReserved || res.Status == store.ReservationStatusReleaseFailed:
 				holding = append(holding, res)
 			}
 		}

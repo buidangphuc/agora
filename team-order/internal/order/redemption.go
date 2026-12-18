@@ -17,6 +17,7 @@ import (
 // The generated promotionv1.VoucherServiceClient satisfies it directly.
 type PromotionClient interface {
 	ValidateAndReserve(ctx context.Context, in *promotionv1.ValidateAndReserveRequest, opts ...grpc.CallOption) (*promotionv1.ValidateAndReserveResponse, error)
+	BindReservation(ctx context.Context, in *promotionv1.BindReservationRequest, opts ...grpc.CallOption) (*promotionv1.BindReservationResponse, error)
 	CommitReservation(ctx context.Context, in *promotionv1.CommitReservationRequest, opts ...grpc.CallOption) (*promotionv1.CommitReservationResponse, error)
 	ReleaseReservation(ctx context.Context, in *promotionv1.ReleaseReservationRequest, opts ...grpc.CallOption) (*promotionv1.ReleaseReservationResponse, error)
 }
@@ -121,6 +122,7 @@ type voucherOutcome struct {
 type resolvedVouchers struct {
 	shops    map[string]voucherOutcome
 	platform voucherOutcome
+	holds    []string
 }
 
 func (s *OrderService) resolveVouchers(ctx context.Context, in voucherResolveInput) (resolvedVouchers, error) {
@@ -149,11 +151,16 @@ func (s *OrderService) resolveVouchers(ctx context.Context, in voucherResolveInp
 			out.shops[sl.sellerID] = voucherOutcome{code: sl.code, reason: voucherReasonNotApplies}
 			continue
 		}
-		o, err := s.routeVoucher(ctx, in.buyerID, sl.code, in.shopReservationID(sl.sellerID), sub, sl.sellerID, orderv1.CheckoutVoucherScope_CHECKOUT_VOUCHER_SCOPE_SHOP)
+		resID := in.shopReservationID(sl.sellerID)
+		o, err := s.routeVoucher(ctx, in.buyerID, sl.code, resID, sub, sl.sellerID, orderv1.CheckoutVoucherScope_CHECKOUT_VOUCHER_SCOPE_SHOP)
 		if err != nil {
-			return resolvedVouchers{}, err
+			out.holds = append(out.holds, resID)
+			return out, err
 		}
 		out.shops[sl.sellerID] = o
+		if o.valid {
+			out.holds = append(out.holds, o.reservationID)
+		}
 	}
 
 	if platformCode != "" {
@@ -163,9 +170,13 @@ func (s *OrderService) resolveVouchers(ctx context.Context, in voucherResolveInp
 		}
 		o, err := s.routeVoucher(ctx, in.buyerID, platformCode, in.platformReservationID, total, "", orderv1.CheckoutVoucherScope_CHECKOUT_VOUCHER_SCOPE_PLATFORM)
 		if err != nil {
-			return resolvedVouchers{}, err
+			out.holds = append(out.holds, in.platformReservationID)
+			return out, err
 		}
 		out.platform = o
+		if o.valid {
+			out.holds = append(out.holds, o.reservationID)
+		}
 	}
 	return out, nil
 }
