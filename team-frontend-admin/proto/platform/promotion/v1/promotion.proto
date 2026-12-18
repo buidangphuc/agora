@@ -63,6 +63,13 @@ service VoucherService {
   // used.
   rpc ValidateAndReserve(ValidateAndReserveRequest) returns (ValidateAndReserveResponse);
   rpc CommitReservation(CommitReservationRequest) returns (CommitReservationResponse);
+  // BindReservation attaches a reserved hold to an order. An order-bound hold no longer expires
+  // by time and keeps counting for quota and the per-user limit until it is committed or
+  // released. Service-to-service only, same caller rule as CommitReservation. Idempotent on
+  // reservation_id: binding the same order again returns bound = true. A released hold, or a
+  // hold bound to another order, fails with FAILED_PRECONDITION. An unbound hold that has already
+  // expired is refused. An unknown reservation_id is NOT_FOUND.
+  rpc BindReservation(BindReservationRequest) returns (BindReservationResponse);
   rpc ReleaseReservation(ReleaseReservationRequest) returns (ReleaseReservationResponse);
   // Any authenticated USER principal (the signed-in buyer; non-anonymous,
   // non-service), keyed on the principal id; the buyer id is never a request
@@ -396,6 +403,15 @@ message CommitReservationRequest {
 
 message CommitReservationResponse {
   bool committed = 1;
+}
+
+message BindReservationRequest {
+  string reservation_id = 1;
+  string order_id = 2;
+}
+
+message BindReservationResponse {
+  bool bound = 1;
 }
 
 message ReleaseReservationRequest {

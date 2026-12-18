@@ -6,7 +6,7 @@
 // team-payment (Go) owns this: mock payment transactions & seller wallets (Phase 5).
 // Financially sensitive => MOCK ONLY (no real money movement).
 
-import { ChargeSellerFeeRequest, ChargeSellerFeeResponse, CreatePaymentRequest, CreatePaymentResponse, GetOrderSettlementRequest, GetOrderSettlementResponse, GetPaymentRequest, GetPaymentResponse, GetPayoutObligationsRequest, GetPayoutObligationsResponse, GetSellerWalletRequest, GetSellerWalletResponse, GetWalletBalanceRequest, GetWalletBalanceResponse, ListLedgerEntriesRequest, ListLedgerEntriesResponse, ListPayoutHistoryRequest, ListPayoutHistoryResponse, ProcessMockPaymentRequest, ProcessMockPaymentResponse, RefundPaymentRequest, RefundPaymentResponse, RequestPayoutRequest, RequestPayoutResponse, RequestWalletPayoutRequest, RequestWalletPayoutResponse } from "./payment_pb.js";
+import { ChargeSellerFeeRequest, ChargeSellerFeeResponse, CreatePaymentRequest, CreatePaymentResponse, GetOrderSettlementRequest, GetOrderSettlementResponse, GetPaymentRequest, GetPaymentResponse, GetPayoutObligationsRequest, GetPayoutObligationsResponse, GetSellerWalletRequest, GetSellerWalletResponse, GetWalletBalanceRequest, GetWalletBalanceResponse, ListLedgerEntriesRequest, ListLedgerEntriesResponse, ListPayoutHistoryRequest, ListPayoutHistoryResponse, ProcessMockPaymentRequest, ProcessMockPaymentResponse, RefundPaymentRequest, RefundPaymentResponse, RequestPayoutRequest, RequestPayoutResponse, RequestWalletPayoutRequest, RequestWalletPayoutResponse, ResolvePayoutRequest, ResolvePayoutResponse } from "./payment_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -56,6 +56,8 @@ export const PaymentService = {
      * verification status is VERIFIED; otherwise FAILED_PRECONDITION. When the
      * verification service cannot be reached the call fails closed with
      * UNAVAILABLE.
+     * Requires RequestPayoutRequest.idempotency_key. A repeated key returns the first payout and
+     * debits the seller once.
      *
      * @generated from rpc platform.payment.v1.PaymentService.RequestPayout
      */
@@ -63,6 +65,22 @@ export const PaymentService = {
       name: "RequestPayout",
       I: RequestPayoutRequest,
       O: RequestPayoutResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * ResolvePayout moves a PENDING payout to COMPLETED or REJECTED. Admin principal, or a service
+     * principal holding scope `payment:write`; any other principal gets PERMISSION_DENIED. NOT
+     * routed at the gateway. REJECTED returns the amount to the seller balance in the same
+     * transaction. Only a PENDING payout can be resolved: a second resolve with the same outcome
+     * returns the payout unchanged, with the other outcome it fails with FAILED_PRECONDITION. An
+     * unknown payout is NOT_FOUND and an unspecified outcome is INVALID_ARGUMENT.
+     *
+     * @generated from rpc platform.payment.v1.PaymentService.ResolvePayout
+     */
+    resolvePayout: {
+      name: "ResolvePayout",
+      I: ResolvePayoutRequest,
+      O: ResolvePayoutResponse,
       kind: MethodKind.Unary,
     },
     /**
