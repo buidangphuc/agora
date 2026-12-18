@@ -230,10 +230,12 @@ export async function listLedgerEntries(
 export async function requestWalletPayout(
   sellerId: string,
   amount: number,
+  idempotencyKey: string,
 ): Promise<ViewWalletEntry | null> {
   const res = await gateway().payment.requestWalletPayout({
     sellerId,
     amount: BigInt(Math.max(0, Math.round(amount))),
+    idempotencyKey,
   });
   return res.entry ? mapWalletEntry(res.entry) : null;
 }

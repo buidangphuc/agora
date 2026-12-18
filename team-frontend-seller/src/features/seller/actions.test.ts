@@ -74,20 +74,22 @@ beforeEach(() => {
 describe("requestWalletPayoutAction", () => {
   it("returns ok and revalidates the wallet", async () => {
     vi.mocked(requestWalletPayout).mockResolvedValue(null);
-    expect(await requestWalletPayoutAction("s1", 5000)).toEqual({ ok: true });
-    expect(requestWalletPayout).toHaveBeenCalledWith("s1", 5000);
+    expect(await requestWalletPayoutAction("s1", 5000, "key-1")).toEqual({
+      ok: true,
+    });
+    expect(requestWalletPayout).toHaveBeenCalledWith("s1", 5000, "key-1");
     expect(revalidatePath).toHaveBeenCalledWith("/seller/wallet");
   });
 
   it("rejects a non-positive amount without calling the gateway", async () => {
-    const res = await requestWalletPayoutAction("s1", 0);
+    const res = await requestWalletPayoutAction("s1", 0, "key-1");
     expect(res).toEqual({ ok: false, error: "Số tiền rút phải lớn hơn 0." });
     expect(requestWalletPayout).not.toHaveBeenCalled();
   });
 
   it("returns the error field on failure", async () => {
     vi.mocked(requestWalletPayout).mockRejectedValue(new Error("insufficient"));
-    expect(await requestWalletPayoutAction("s1", 5)).toEqual({
+    expect(await requestWalletPayoutAction("s1", 5, "key-1")).toEqual({
       ok: false,
       error: "insufficient",
     });
@@ -100,7 +102,7 @@ describe("seller-kyc-ui: requestWalletPayoutAction error mapping", () => {
     vi.mocked(requestWalletPayout).mockRejectedValue(
       new ConnectError("seller verification required", Code.FailedPrecondition),
     );
-    const res = await requestWalletPayoutAction("s1", 5000);
+    const res = await requestWalletPayoutAction("s1", 5000, "key-1");
     expect(res).toEqual({
       ok: false,
       error: "Cần xác minh danh tính để rút tiền",
@@ -112,7 +114,7 @@ describe("seller-kyc-ui: requestWalletPayoutAction error mapping", () => {
     vi.mocked(requestWalletPayout).mockRejectedValue(
       new ConnectError("something else entirely", Code.FailedPrecondition),
     );
-    expect(await requestWalletPayoutAction("s1", 5000)).toEqual({
+    expect(await requestWalletPayoutAction("s1", 5000, "key-1")).toEqual({
       ok: false,
       error: "Cần xác minh danh tính để rút tiền",
     });
@@ -122,7 +124,7 @@ describe("seller-kyc-ui: requestWalletPayoutAction error mapping", () => {
     vi.mocked(requestWalletPayout).mockRejectedValue(
       new ConnectError("kyc backend down", Code.Unavailable),
     );
-    expect(await requestWalletPayoutAction("s1", 5000)).toEqual({
+    expect(await requestWalletPayoutAction("s1", 5000, "key-1")).toEqual({
       ok: false,
       error: "Chưa kiểm tra được trạng thái xác minh, vui lòng thử lại sau",
     });
@@ -130,7 +132,9 @@ describe("seller-kyc-ui: requestWalletPayoutAction error mapping", () => {
 
   it("A verified seller sees no notice and can pay out: success unchanged", async () => {
     vi.mocked(requestWalletPayout).mockResolvedValue(null);
-    expect(await requestWalletPayoutAction("s1", 5000)).toEqual({ ok: true });
+    expect(await requestWalletPayoutAction("s1", 5000, "key-1")).toEqual({
+      ok: true,
+    });
   });
 });
 

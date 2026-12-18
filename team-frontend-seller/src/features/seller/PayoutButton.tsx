@@ -1,7 +1,7 @@
 "use client";
 
 import { useAsyncAction } from "@fe-platform/ui";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -40,6 +40,7 @@ export function PayoutButton({
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(String(balance));
   const [error, setError] = useState("");
+  const submissionKey = useRef("");
   const { isRunning: pending, run } = useAsyncAction();
   const toast = useToast();
   const empty = balance <= 0;
@@ -48,6 +49,7 @@ export function PayoutButton({
   function show() {
     setAmount(String(balance));
     setError("");
+    submissionKey.current = crypto.randomUUID();
     setOpen(true);
   }
 
@@ -60,11 +62,16 @@ export function PayoutButton({
     if (fieldError) return;
     setError("");
     const ran = await run(() =>
-      requestWalletPayoutAction(sellerId, Number(amount)),
+      requestWalletPayoutAction(
+        sellerId,
+        Number(amount),
+        submissionKey.current,
+      ),
     );
     if (!ran.ok) return;
     const res = ran.value;
     if (res.ok) {
+      submissionKey.current = "";
       setOpen(false);
       toast.success("Đã tạo lệnh rút tiền");
     } else {

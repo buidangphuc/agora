@@ -49,7 +49,11 @@ describe("PayoutButton", () => {
         screen.getByRole("button", { name: "Xác nhận rút tiền" }),
       ).toBeDisabled(),
     );
-    expect(requestWalletPayoutAction).toHaveBeenCalledWith("s1", 500000);
+    expect(requestWalletPayoutAction).toHaveBeenCalledWith(
+      "s1",
+      500000,
+      expect.any(String),
+    );
     resolve({ ok: true });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(toastSuccess).toHaveBeenCalledWith("Đã tạo lệnh rút tiền");
@@ -129,6 +133,51 @@ describe("seller-kyc-ui: payout verification messages", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(toastSuccess).toHaveBeenCalledWith("Đã tạo lệnh rút tiền");
     expect(screen.queryByText(VERIFY)).toBeNull();
+  });
+});
+
+describe("wallet payout idempotency key", () => {
+  async function submitOnce() {
+    vi.mocked(requestWalletPayoutAction).mockResolvedValueOnce({ ok: true });
+    fireEvent.click(screen.getByRole("button", { name: "Rút tiền" }));
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận rút tiền" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  }
+
+  it("sends a key matching [A-Za-z0-9._:-]{1,64}", async () => {
+    render(<PayoutButton sellerId="s1" balance={1000} />);
+    await submitOnce();
+    const key = vi.mocked(requestWalletPayoutAction).mock.calls[0]?.[2];
+    expect(key).toMatch(/^[A-Za-z0-9._:-]{1,64}$/);
+  });
+
+  it("sends a different key for two submissions", async () => {
+    render(<PayoutButton sellerId="s1" balance={1000} />);
+    await submitOnce();
+    await submitOnce();
+    const keys = vi
+      .mocked(requestWalletPayoutAction)
+      .mock.calls.map((call) => call[2]);
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).not.toEqual(keys[1]);
+  });
+
+  it("reuses the key when the same submission is retried after a failure", async () => {
+    vi.mocked(requestWalletPayoutAction).mockResolvedValue({
+      ok: false,
+      error: "Từ chối",
+    });
+    render(<PayoutButton sellerId="s1" balance={1000} />);
+    fireEvent.click(screen.getByRole("button", { name: "Rút tiền" }));
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận rút tiền" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận rút tiền" }));
+    await waitFor(() =>
+      expect(requestWalletPayoutAction).toHaveBeenCalledTimes(2),
+    );
+    const [first, second] = vi.mocked(requestWalletPayoutAction).mock.calls;
+    expect(first?.[2]).toBeTruthy();
+    expect(second?.[2]).toEqual(first?.[2]);
   });
 });
 

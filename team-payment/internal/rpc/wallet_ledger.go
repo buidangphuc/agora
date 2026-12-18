@@ -13,6 +13,7 @@ import (
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/pagination"
 	commonv1 "github.com/buidangphuc/team-payment/generated/platform/common/v1"
 	paymentv1 "github.com/buidangphuc/team-payment/generated/platform/payment/v1"
+	"github.com/buidangphuc/team-payment/internal/payment"
 	"github.com/buidangphuc/team-payment/internal/store"
 )
 
@@ -93,10 +94,16 @@ func (h *Handler) RequestWalletPayout(ctx context.Context, req *paymentv1.Reques
 	if req.GetAmount() <= 0 {
 		return nil, status.Error(codes.InvalidArgument, "amount must be positive")
 	}
+	if !payment.ValidWalletPayoutKey(req.GetIdempotencyKey()) {
+		return nil, status.Error(codes.InvalidArgument, payment.ErrInvalidWalletPayoutKey.Error())
+	}
 	if err := h.payout.Require(ctx, sellerID); err != nil {
 		return nil, err
 	}
-	entry, err := h.svc.RequestWalletPayout(ctx, sellerID, req.GetAmount())
+	entry, err := h.svc.RequestWalletPayoutOnce(ctx, sellerID, req.GetIdempotencyKey(), req.GetAmount())
+	if errors.Is(err, store.ErrFeeReferenceConflict) {
+		return nil, status.Error(codes.AlreadyExists, "idempotency key already used with a different amount")
+	}
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}

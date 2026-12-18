@@ -121,7 +121,7 @@ func TestRefundAfterPayoutTakesBalanceNegative(t *testing.T) {
 	f := newLedgerFixture(t, 0)
 	tx := f.payAndCredit(t)
 	seller := userCtx("seller-L")
-	if _, err := f.h.RequestWalletPayout(seller, &paymentv1.RequestWalletPayoutRequest{Amount: 500000}); err != nil {
+	if _, err := f.h.RequestWalletPayout(seller, &paymentv1.RequestWalletPayoutRequest{Amount: 500000, IdempotencyKey: "k-124"}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := f.h.RefundPayment(seller, &paymentv1.RefundPaymentRequest{PaymentId: tx.GetId(), RefundId: "R1", Amount: 200000}); err != nil {
@@ -155,14 +155,14 @@ func TestPayoutRefusalsHeldVsInsufficient(t *testing.T) {
 		}
 	}
 
-	_, err := f.h.RequestWalletPayout(seller, &paymentv1.RequestWalletPayoutRequest{Amount: 100000})
+	_, err := f.h.RequestWalletPayout(seller, &paymentv1.RequestWalletPayoutRequest{Amount: 100000, IdempotencyKey: "k-158"})
 	checkHeld("RequestWalletPayout", err)
 	_, err = f.h.RequestPayout(seller, &paymentv1.RequestPayoutRequest{IdempotencyKey: "k-1", Amount: 100000, BankCode: "VCB", AccountNumber: "1", AccountName: "A"})
 	checkHeld("RequestPayout", err)
 
 	for name, call := range map[string]func() error{
 		"RequestWalletPayout": func() error {
-			_, err := f.h.RequestWalletPayout(seller, &paymentv1.RequestWalletPayoutRequest{Amount: 500001})
+			_, err := f.h.RequestWalletPayout(seller, &paymentv1.RequestWalletPayoutRequest{Amount: 500001, IdempotencyKey: "k-165"})
 			return err
 		},
 		"RequestPayout": func() error {

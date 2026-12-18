@@ -15,6 +15,7 @@ import {
   getPaymentMethodText,
   getPaymentStatusText,
   processMockPayment,
+  requestWalletPayout,
 } from "./payment.js";
 
 vi.mock("./client.js", () => ({ makeClients: vi.fn() }));
@@ -29,6 +30,7 @@ function stubPayment(rpcs: Record<string, ReturnType<typeof vi.fn>>) {
     getOrderSettlement: vi.fn(),
     getPayment: vi.fn(),
     processMockPayment: vi.fn(),
+    requestWalletPayout: vi.fn(),
     ...rpcs,
   };
   vi.mocked(makeClients).mockReturnValue({ payment } as never);
@@ -149,6 +151,20 @@ describe("payment gateway wrapper", () => {
       simulateSuccess: true,
     });
     expect(res).toMatchObject({ success: true, message: "ok" });
+  });
+});
+
+describe("requestWalletPayout", () => {
+  it("sends the idempotency key with the seller and amount", async () => {
+    const payment = stubPayment({
+      requestWalletPayout: vi.fn().mockResolvedValue({ entry: undefined }),
+    });
+    await requestWalletPayout("s1", 5000, "key-1");
+    expect(payment.requestWalletPayout).toHaveBeenCalledWith({
+      sellerId: "s1",
+      amount: 5000n,
+      idempotencyKey: "key-1",
+    });
   });
 });
 

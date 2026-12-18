@@ -272,6 +272,9 @@ message ListLedgerEntriesResponse {
 message RequestWalletPayoutRequest {
   string seller_id = 1;
   int64 amount = 2; // minor units
+  // Required. Idempotency key of this wallet payout: 1-64 chars of [A-Za-z0-9._:-]. A repeated
+  // key returns the first ledger entry and debits the seller once.
+  string idempotency_key = 3;
 }
 
 message RequestWalletPayoutResponse {

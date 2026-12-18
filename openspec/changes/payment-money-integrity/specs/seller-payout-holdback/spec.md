@@ -192,3 +192,32 @@ included.
 - **WHEN** an admin resolves a payout whose status is PROCESSING
 - **THEN** the call fails with `FAILED_PRECONDITION` and nothing changes
 - **VERIFIED BY**: team-payment `internal/store` `TestResolvePayoutProcessingIsRefused`
+
+### Requirement: A wallet payout request is idempotent on its key
+
+`RequestWalletPayoutRequest.idempotency_key` SHALL be required (1 to 64 characters of `[A-Za-z0-9._:-]`); an empty or invalid key SHALL fail with `INVALID_ARGUMENT` before the verification gate or the ledger is touched. The `PAYOUT` debit SHALL be keyed on the seller and the key (`AppendDebitOnce`). A repeat of the same key by the same seller SHALL return the first ledger entry and debit nothing, even if the balance has since dropped; the same key with another amount SHALL fail with `ALREADY_EXISTS` and debit nothing. The same key from another seller SHALL create that seller's own entry. The seller wallet SHALL send one key per submission and reuse it when the same submission is retried.
+
+#### Scenario: A first wallet payout debits once
+- **WHEN** a seller sends `RequestWalletPayout` of 400000 with key "key-1"
+- **THEN** the call returns a PENDING `PAYOUT` entry of -400000 and the balance is reduced by 400000
+- **VERIFIED BY**: team-payment `internal/payment` `TestRequestWalletPayoutOnce_FirstCallDebits`
+
+#### Scenario: A repeated wallet payout key returns the first entry
+- **WHEN** the seller sends `RequestWalletPayout` of 250000 with key "submit-1" twice
+- **THEN** both calls return the same ledger entry id and the balance is reduced once
+- **VERIFIED BY**: team-payment `internal/payment` `TestRequestWalletPayoutOnce_ReplayDebitsOnce`, team-payment `internal/rpc` `TestWalletPayoutHandler_ReplayReturnsFirstEntry`
+
+#### Scenario: A missing or malformed wallet payout key is rejected before anything is read
+- **WHEN** a seller calls `RequestWalletPayout` with an empty key, a key of 65 characters, or a key containing a space or a slash
+- **THEN** each call fails with `INVALID_ARGUMENT` and the ledger is unchanged
+- **VERIFIED BY**: team-payment `internal/rpc` `TestWalletPayoutHandler_RejectsMissingOrMalformedKey`, team-payment `internal/payment` `TestRequestWalletPayoutOnce_RejectsBadKey`
+
+#### Scenario: Twenty concurrent wallet payouts with one key debit once
+- **WHEN** a seller sends twenty concurrent `RequestWalletPayout` calls with the same key
+- **THEN** every call returns the same ledger entry id and exactly one `PAYOUT` entry exists
+- **VERIFIED BY**: team-payment `internal/payment` `TestRequestWalletPayoutOnce_ConcurrentSameKeyPostgres` (Postgres integration)
+
+#### Scenario: Another seller reusing a wallet payout key gets its own entry
+- **WHEN** seller B calls `RequestWalletPayout` with the key seller A already used
+- **THEN** B receives a new entry owned by B and A's entry is unchanged
+- **VERIFIED BY**: team-payment `internal/payment` `TestRequestWalletPayoutOnce_KeyScopedPerSeller`
