@@ -33,7 +33,7 @@ func runConsumer(t *testing.T, brokers, group, topic, dlqTopic string, h consume
 		t.Fatalf("dlq producer: %v", err)
 	}
 	c, err := consume.NewConsumer(client, h, producer, consume.Options{
-		DLQTopic: dlqTopic, MaxAttempts: 3, BaseBackoff: time.Millisecond, MaxBackoff: 2 * time.Millisecond,
+		DLQTopic: dlqTopic, RetryBudget: 500 * time.Millisecond, MaxPollRecords: 1, BaseBackoff: time.Millisecond, MaxBackoff: 2 * time.Millisecond,
 	})
 	if err != nil {
 		client.Close()
