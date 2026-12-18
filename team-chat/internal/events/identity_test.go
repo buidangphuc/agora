@@ -14,8 +14,10 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/config"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/consume"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/kafkax"
+	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/testkit"
 	eventsv1 "github.com/buidangphuc/team-chat/generated/platform/events/v1"
 	identityv1 "github.com/buidangphuc/team-chat/generated/platform/identity/v1"
 	"github.com/buidangphuc/team-chat/internal/events"
@@ -34,17 +36,25 @@ var erasureT0 = time.Date(2026, 10, 1, 12, 0, 0, 0, time.UTC)
 type fakeEraser struct {
 	mu     sync.Mutex
 	erased []string
+	n      int
 	err    error
 }
 
 func (f *fakeEraser) Erase(_ context.Context, userID string) (int64, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.n++
 	if f.err != nil {
 		return 0, f.err
 	}
 	f.erased = append(f.erased, userID)
 	return 7, nil
+}
+
+func (f *fakeEraser) calls() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.n
 }
 
 func (f *fakeEraser) ids() []string {
@@ -227,5 +237,53 @@ func TestIdentityReplayedUserErasedReturnsNoError(t *testing.T) {
 		if err := h(context.Background(), erasedRecord(t, erasedUser)); err != nil {
 			t.Fatalf("delivery %d: %v", i+1, err)
 		}
+	}
+}
+
+func TestIdentityTransientStoreFailureIsDeadLetteredWithinTheRetryBudget(t *testing.T) {
+	brokers := testkit.Redpanda(t)
+	const topic = "identity.events"
+	testkit.Produce(t, brokers, topic, erasedUser, identityEnvelope(t, "evt-erase-transient", userErasedType, &identityv1.UserErased{
+		UserId: erasedUser, ErasedAt: timestamppb.New(erasureT0),
+	}))
+
+	fp, err := kafkax.NewFingerprinter(erasureSecret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st := &fakeEraser{err: errors.New("store unavailable")}
+	dlq := testkit.NewRecorder()
+	client, err := events.NewIdentityClient(config.Kafka{Brokers: brokers}, "team-chat-erasure-budget-test", topic)
+	if err != nil {
+		t.Fatalf("consumer client: %v", err)
+	}
+	logger := slog.New(slog.NewJSONHandler(&logBuffer{}, nil))
+	c, err := events.NewIdentityConsumer(client, st, dlq, topic, fp, logger, events.WithRetryBudget(300*time.Millisecond))
+	if err != nil {
+		t.Fatalf("consumer: %v", err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- c.Run(ctx) }()
+	t.Cleanup(func() {
+		cancel()
+		select {
+		case <-done:
+		case <-time.After(30 * time.Second):
+			t.Error("consumer did not stop")
+		}
+		client.Close()
+	})
+
+	testkit.Eventually(t, 30*time.Second, func() bool { return len(dlq.Records()) == 1 })
+	recs := dlq.Records()
+	if recs[0].Topic != topic+".chat.dlq" {
+		t.Errorf("dlq topic = %q, want %q", recs[0].Topic, topic+".chat.dlq")
+	}
+	if got := st.calls(); got < 2 {
+		t.Errorf("store attempts = %d, want at least 2 before the record is dead-lettered", got)
+	}
+	if got := st.ids(); len(got) != 0 {
+		t.Errorf("store erased %v, want nothing while it fails", got)
 	}
 }

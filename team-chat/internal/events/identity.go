@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/twmb/franz-go/pkg/kgo"
 	"google.golang.org/protobuf/proto"
@@ -15,7 +16,16 @@ import (
 	identityv1 "github.com/buidangphuc/team-chat/generated/platform/identity/v1"
 )
 
-const userErasedType = "platform.identity.v1.UserErased"
+const (
+	userErasedType = "platform.identity.v1.UserErased"
+	retryBudget    = 25 * time.Second
+)
+
+type ConsumerOption func(*consume.Options)
+
+func WithRetryBudget(d time.Duration) ConsumerOption {
+	return func(o *consume.Options) { o.RetryBudget = d }
+}
 
 type UserEraser interface {
 	Erase(ctx context.Context, userID string) (int64, error)
@@ -28,13 +38,18 @@ func NewIdentityClient(k config.Kafka, group, topic string) (*kgo.Client, error)
 	)
 }
 
-func NewIdentityConsumer(client *kgo.Client, store UserEraser, dlq consume.DLQProducer, topic string, fp *kafkax.Fingerprinter, logger *slog.Logger) (*consume.Consumer, error) {
-	return consume.NewConsumer(client, IdentityEventHandler(store, fp, logger), dlq, consume.Options{
-		DLQTopic:    topic + ".chat.dlq",
-		MaxAttempts: 5,
-		Logger:      logger,
-		KeyFP:       fp,
-	})
+func NewIdentityConsumer(client *kgo.Client, store UserEraser, dlq consume.DLQProducer, topic string, fp *kafkax.Fingerprinter, logger *slog.Logger, opts ...ConsumerOption) (*consume.Consumer, error) {
+	o := consume.Options{
+		DLQTopic:       topic + ".chat.dlq",
+		MaxPollRecords: 1,
+		RetryBudget:    retryBudget,
+		Logger:         logger,
+		KeyFP:          fp,
+	}
+	for _, opt := range opts {
+		opt(&o)
+	}
+	return consume.NewConsumer(client, IdentityEventHandler(store, fp, logger), dlq, o)
 }
 
 func IdentityEventHandler(store UserEraser, fp *kafkax.Fingerprinter, logger *slog.Logger) consume.Handler {
