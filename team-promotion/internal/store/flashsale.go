@@ -125,6 +125,7 @@ func (r *PostgresFlashSaleRepository) GetByID(ctx context.Context, id string) (F
 func (r *PostgresFlashSaleRepository) GetActiveByListing(ctx context.Context, listingID string, now time.Time) (FlashSaleCampaign, error) {
 	const q = `SELECT ` + campaignSelectColumns + ` FROM flash_sale_campaigns
 		WHERE listing_id = $1
+		  AND cancelled_at IS NULL
 		  AND (starts_at IS NULL OR starts_at <= $2)
 		  AND (ends_at IS NULL OR ends_at > $2)
 		ORDER BY starts_at DESC NULLS LAST
@@ -144,7 +145,8 @@ func (r *PostgresFlashSaleRepository) ListActive(ctx context.Context, now time.T
 		limit = 50
 	}
 	const q = `SELECT ` + campaignSelectColumns + ` FROM flash_sale_campaigns
-		WHERE (starts_at IS NULL OR starts_at <= $1)
+		WHERE cancelled_at IS NULL
+		  AND (starts_at IS NULL OR starts_at <= $1)
 		  AND (ends_at IS NULL OR ends_at > $1)
 		ORDER BY starts_at DESC NULLS LAST
 		LIMIT $2 OFFSET $3`

@@ -24,6 +24,9 @@ func NewInMemoryFlashSaleRepository() *InMemoryFlashSaleRepository {
 // active reports whether now falls within the campaign's [starts_at, ends_at)
 // window; a zero bound is treated as open-ended.
 func active(c store.FlashSaleCampaign, now time.Time) bool {
+	if !c.CancelledAt.IsZero() {
+		return false
+	}
 	if !c.StartsAt.IsZero() && now.Before(c.StartsAt) {
 		return false
 	}
@@ -44,6 +47,20 @@ func (r *InMemoryFlashSaleRepository) Create(_ context.Context, c store.FlashSal
 	}
 	r.campaigns[c.ID] = c
 	return c, nil
+}
+
+func (r *InMemoryFlashSaleRepository) MarkCancelled(id string, at time.Time) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	c, ok := r.campaigns[id]
+	if !ok {
+		return store.ErrCampaignNotFound
+	}
+	if c.CancelledAt.IsZero() {
+		c.CancelledAt = at
+		r.campaigns[id] = c
+	}
+	return nil
 }
 
 func (r *InMemoryFlashSaleRepository) GetByID(_ context.Context, id string) (store.FlashSaleCampaign, error) {

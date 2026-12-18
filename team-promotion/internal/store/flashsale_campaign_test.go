@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/team-promotion/internal/store"
+	"github.com/buidangphuc/team-promotion/internal/store/storefake"
 )
 
 var campaignClock = time.Date(2030, 1, 10, 12, 0, 0, 0, time.UTC)
@@ -509,4 +510,55 @@ func TestPurgeIdempotency_KeyIsScopedPerAdminAndExpires(t *testing.T) {
 	if err != nil || len(campaigns) != 2 {
 		t.Fatalf("purge removed campaigns: %d err=%v, want 2 kept", len(campaigns), err)
 	}
+}
+
+func TestActiveQueriesExcludeCancelled(t *testing.T) {
+	now := campaignClock
+	run := func(t *testing.T, repo store.FlashSaleRepository, cancel func(id string) error) {
+		ctx := t.Context()
+		mk := func(id, listing string, startsAgo time.Duration, cancelled bool) {
+			c := store.FlashSaleCampaign{
+				ID: id, ListingID: listing, VariantID: "v", SalePrice: 100, StockCap: 5,
+				StartsAt: now.Add(-startsAgo), EndsAt: now.Add(time.Hour),
+			}
+			if _, err := repo.Create(ctx, c, campaignEvent); err != nil {
+				t.Fatalf("seed %s: %v", id, err)
+			}
+			if cancelled {
+				if err := cancel(id); err != nil {
+					t.Fatalf("cancel %s: %v", id, err)
+				}
+			}
+		}
+		mk("c-cancelled-only", "l-only", time.Hour, true)
+		mk("c-cancelled-new", "l-both", time.Hour, true)
+		mk("c-active-old", "l-both", 2*time.Hour, false)
+		mk("c-active", "l-active", 3*time.Hour, false)
+
+		if _, err := repo.GetActiveByListing(ctx, "l-only", now); !errors.Is(err, store.ErrCampaignNotFound) {
+			t.Fatalf("GetActiveByListing cancelled-only err = %v, want ErrCampaignNotFound", err)
+		}
+		got, err := repo.GetActiveByListing(ctx, "l-both", now)
+		if err != nil || got.ID != "c-active-old" {
+			t.Fatalf("GetActiveByListing mixed = %q err=%v, want c-active-old", got.ID, err)
+		}
+		list, err := repo.ListActive(ctx, now, 50, 0)
+		if err != nil {
+			t.Fatalf("ListActive: %v", err)
+		}
+		if !equalIDs(ids(list), []string{"c-active", "c-active-old"}) && !equalIDs(ids(list), []string{"c-active-old", "c-active"}) {
+			t.Fatalf("ListActive = %v, want only the two non-cancelled campaigns", ids(list))
+		}
+	}
+	t.Run("inmemory", func(t *testing.T) {
+		repo := storefake.NewInMemoryFlashSaleRepository()
+		run(t, repo, func(id string) error { return repo.MarkCancelled(id, now.Add(-time.Minute)) })
+	})
+	t.Run("postgres", func(t *testing.T) {
+		_, repo := newCampaignRepo(t)
+		run(t, repo, func(id string) error {
+			_, err := repo.Cancel(t.Context(), id, now.Add(-time.Minute))
+			return err
+		})
+	})
 }
