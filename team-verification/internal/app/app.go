@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/twmb/franz-go/pkg/kgo"
@@ -33,7 +34,18 @@ const (
 	serviceName   = "team-verification"
 	kycRetention  = 90 * 24 * time.Hour
 	sweepInterval = time.Hour
+
+	consumeRetryBudget = 25 * time.Second
 )
+
+func consumerOptions(dlqTopic string, logger *slog.Logger) consume.Options {
+	return consume.Options{
+		DLQTopic:       dlqTopic,
+		Logger:         logger,
+		RetryBudget:    consumeRetryBudget,
+		MaxPollRecords: 1,
+	}
+}
 
 func Run(ctx context.Context, s config.Settings) (err error) {
 	logger := logx.New(s.Runtime, serviceName)
@@ -96,10 +108,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	}
 	stack.Push(func(context.Context) error { client.Close(); return nil })
 	erased := events.NewUserErasedConsumer(pool, objs, logger)
-	consumer, err := consume.NewConsumer(client, erased.Handle, pub, consume.Options{
-		DLQTopic: s.Events.IdentityDLQTopic,
-		Logger:   logger,
-	})
+	consumer, err := consume.NewConsumer(client, erased.Handle, pub, consumerOptions(s.Events.IdentityDLQTopic, logger))
 	if err != nil {
 		return err
 	}

@@ -75,7 +75,7 @@ call does not forward the caller's principal: `internal/upstream/order.go` sends
   produces no `OrderPaidEvent`, so it never credits. The credit appears a few seconds after the
   payment (two outbox hops); the credit needs Kafka and `team-order`.
 - At-least-once and idempotent: the unique `(type, reference_id)` index makes redelivery and
-  replays no-ops (no dedupe table). The SDK `consume` loop retries up to 5 attempts with backoff for DB errors, then the
+  replays no-ops (no dedupe table). The SDK `consume` loop retries DB errors with backoff for a 25 s budget per record (one record per poll), then the
   DLQ; malformed envelopes/payloads, missing ids, no or mixed seller and an order with no
   settled (`PAID`/`PARTIALLY_REFUNDED`/`REFUNDED`) transaction go straight to the DLQ. An offset is committed only after the
   write or a successful DLQ produce; if the DLQ produce fails the same record is retried and

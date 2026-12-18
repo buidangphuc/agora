@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/twmb/franz-go/pkg/kgo"
@@ -37,7 +38,19 @@ const (
 	defaultErasureGroup = "team-payment.erasure"
 	defaultErasureDLQ   = "identity.events.payment.dlq"
 	closeGrace          = 2 * time.Second
+
+	consumeRetryBudget = 25 * time.Second
 )
+
+func consumerOptions(dlqTopic string, logger *slog.Logger, fp *kafkax.Fingerprinter) consume.Options {
+	return consume.Options{
+		DLQTopic:       dlqTopic,
+		Logger:         logger,
+		KeyFP:          fp,
+		RetryBudget:    consumeRetryBudget,
+		MaxPollRecords: 1,
+	}
+}
 
 func Run(ctx context.Context, s config.Settings) (err error) {
 	logger := logx.New(s.Runtime, serviceName)
@@ -161,7 +174,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	}
 	stack.Push(func(context.Context) error { client.Close(); return nil })
 	consumer, err := consume.NewConsumer(client, settlement.NewHandler(svc, logger).Handle, producer,
-		consume.Options{DLQTopic: s.Events.DLQTopic, Logger: logger, KeyFP: fp})
+		consumerOptions(s.Events.DLQTopic, logger, fp))
 	if err != nil {
 		return fmt.Errorf("consumer %s: %w", s.Events.ConsumerGroup, err)
 	}
@@ -179,7 +192,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	}
 	stack.Push(func(context.Context) error { erasureClient.Close(); return nil })
 	erasureConsumer, err := consume.NewConsumer(erasureClient, events.NewErasureConsumer(store.NewPostgresWalletRepository(pool), logger).Handle, producer,
-		consume.Options{DLQTopic: erasureDLQ, Logger: logger, KeyFP: fp})
+		consumerOptions(erasureDLQ, logger, fp))
 	if err != nil {
 		return fmt.Errorf("consumer %s: %w", erasureGroup, err)
 	}
