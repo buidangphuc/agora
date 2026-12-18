@@ -7,12 +7,12 @@
 #### Scenario: Multishop checkout: Preview holds are released and never committed
 - **WHEN** a buyer previews a selection with one shop voucher and one platform voucher
 - **THEN** two ValidateAndReserve calls carry preview-namespace ids, two ReleaseReservation calls follow and no CommitReservation call is made
-- **VERIFIED BY**: team-order `internal/service` `TestPreviewCheckoutReleasesPreviewHoldsNeverCommits`
+- **VERIFIED BY**: team-order `internal/order` `TestPreviewCheckoutReleasesPreviewHoldsNeverCommits_MultishopCheckout`
 
 #### Scenario: Multishop checkout: A preview release failure does not fail the preview
 - **WHEN** `ReleaseReservation` fails during a preview
 - **THEN** the preview still returns its quote
-- **VERIFIED BY**: team-order `internal/service` `TestPreviewCheckoutReleaseErrorIgnored`
+- **VERIFIED BY**: team-order `internal/order` `TestPreviewCheckoutReleaseErrorIgnored_MultishopCheckout`
 
 #### Scenario: Fulfilment: A preview that fails midway releases the holds already taken
 - **WHEN** a buyer previews a selection with a shop voucher and a platform voucher and the promotion service fails the second `ValidateAndReserve` with a transport error
