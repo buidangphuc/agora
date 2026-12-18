@@ -280,7 +280,7 @@ func TestPaymentHandler_SellerWalletAndPayout(t *testing.T) {
 
 		// Request Payout
 		payoutRes, err := h.RequestPayout(ctx, &paymentv1.RequestPayoutRequest{
-			SellerId:      "seller-1",
+			IdempotencyKey: "k-1", SellerId: "seller-1",
 			Amount:        300000,
 			BankCode:      "VCB",
 			AccountNumber: "1234567890",
@@ -313,7 +313,7 @@ func TestPaymentHandler_SellerWalletAndPayout(t *testing.T) {
 
 	t.Run("RequestPayout insufficient balance", func(t *testing.T) {
 		_, err := h.RequestPayout(ctx, &paymentv1.RequestPayoutRequest{
-			SellerId:      "seller-1",
+			IdempotencyKey: "k-2", SellerId: "seller-1",
 			Amount:        2000000, // exceeds balance
 			BankCode:      "VCB",
 			AccountNumber: "1234567890",

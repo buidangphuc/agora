@@ -2,6 +2,8 @@ package rpc_test
 
 import (
 	"context"
+	"fmt"
+	"sync/atomic"
 	"testing"
 
 	"google.golang.org/grpc/codes"
@@ -17,6 +19,7 @@ type kycFixture struct {
 	h interface {
 		RequestPayout(context.Context, *paymentv1.RequestPayoutRequest) (*paymentv1.RequestPayoutResponse, error)
 		RequestWalletPayout(context.Context, *paymentv1.RequestWalletPayoutRequest) (*paymentv1.RequestWalletPayoutResponse, error)
+		ResolvePayout(context.Context, *paymentv1.ResolvePayoutRequest) (*paymentv1.ResolvePayoutResponse, error)
 		ListPayoutHistory(context.Context, *paymentv1.ListPayoutHistoryRequest) (*paymentv1.ListPayoutHistoryResponse, error)
 	}
 	st   *stores
@@ -43,8 +46,12 @@ func sellerCtx(id string) context.Context {
 	return principalCtx(id, auth.TypeUser, "seller", "listing.write")
 }
 
+var payoutKeySeq atomic.Int64
+
+func nextPayoutKey() string { return fmt.Sprintf("kyc-%d", payoutKeySeq.Add(1)) }
+
 func bankReq(seller string, amount int64) *paymentv1.RequestPayoutRequest {
-	return &paymentv1.RequestPayoutRequest{SellerId: seller, Amount: amount, BankCode: "VCB", AccountNumber: "1", AccountName: "A"}
+	return &paymentv1.RequestPayoutRequest{SellerId: seller, Amount: amount, BankCode: "VCB", AccountNumber: "1", AccountName: "A", IdempotencyKey: nextPayoutKey()}
 }
 
 func (f kycFixture) assertUntouched(t *testing.T, seller string, wantBalance int64) {
@@ -82,7 +89,7 @@ func TestPayoutKycGate_InvalidAmountIsRejectedBeforeTheGate(t *testing.T) {
 	if status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("wallet amount 0: %v", err)
 	}
-	_, err = f.h.RequestPayout(sellerCtx("seller-1"), &paymentv1.RequestPayoutRequest{SellerId: "seller-1", Amount: 10})
+	_, err = f.h.RequestPayout(sellerCtx("seller-1"), &paymentv1.RequestPayoutRequest{SellerId: "seller-1", Amount: 10, IdempotencyKey: nextPayoutKey()})
 	if status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("missing bank fields: %v", err)
 	}

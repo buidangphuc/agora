@@ -157,7 +157,7 @@ func TestPayoutRefusalsHeldVsInsufficient(t *testing.T) {
 
 	_, err := f.h.RequestWalletPayout(seller, &paymentv1.RequestWalletPayoutRequest{Amount: 100000})
 	checkHeld("RequestWalletPayout", err)
-	_, err = f.h.RequestPayout(seller, &paymentv1.RequestPayoutRequest{Amount: 100000, BankCode: "VCB", AccountNumber: "1", AccountName: "A"})
+	_, err = f.h.RequestPayout(seller, &paymentv1.RequestPayoutRequest{IdempotencyKey: "k-1", Amount: 100000, BankCode: "VCB", AccountNumber: "1", AccountName: "A"})
 	checkHeld("RequestPayout", err)
 
 	for name, call := range map[string]func() error{
@@ -166,7 +166,7 @@ func TestPayoutRefusalsHeldVsInsufficient(t *testing.T) {
 			return err
 		},
 		"RequestPayout": func() error {
-			_, err := f.h.RequestPayout(seller, &paymentv1.RequestPayoutRequest{Amount: 500001, BankCode: "VCB", AccountNumber: "1", AccountName: "A"})
+			_, err := f.h.RequestPayout(seller, &paymentv1.RequestPayoutRequest{IdempotencyKey: "k-2", Amount: 500001, BankCode: "VCB", AccountNumber: "1", AccountName: "A"})
 			return err
 		},
 	} {

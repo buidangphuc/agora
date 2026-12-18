@@ -16,12 +16,17 @@ type svcParts struct {
 	writer     store.PaymentTxWriter
 	ledger     store.LedgerRepository
 	settlement store.SettlementLedger
+	options    []payment.Option
 }
 
 type svcOpt func(*svcParts)
 
-func withLedger(l store.LedgerRepository) svcOpt     { return func(p *svcParts) { p.ledger = l } }
-func withWriter(w store.PaymentTxWriter) svcOpt      { return func(p *svcParts) { p.writer = w } }
+func withLedger(l store.LedgerRepository) svcOpt { return func(p *svcParts) { p.ledger = l } }
+func withWriter(w store.PaymentTxWriter) svcOpt  { return func(p *svcParts) { p.writer = w } }
+func withOptions(o ...payment.Option) svcOpt {
+	return func(p *svcParts) { p.options = append(p.options, o...) }
+}
+
 func withSettlement(s store.SettlementLedger) svcOpt { return func(p *svcParts) { p.settlement = s } }
 
 func newSvc(payments store.PaymentRepository, wallet store.WalletRepository, orders upstream.OrderClient, logger *slog.Logger, opts ...svcOpt) *payment.Service {
@@ -59,7 +64,7 @@ func newSvc(payments store.PaymentRepository, wallet store.WalletRepository, ord
 		}
 		parts.settlement = fake.NewInMemorySettlementLedger(mem, mled)
 	}
-	svc, err := payment.NewService(payments, wallet, orders, logger, parts.writer, parts.ledger, parts.settlement, payment.WithProvider(fixtureProvider()))
+	svc, err := payment.NewService(payments, wallet, orders, logger, parts.writer, parts.ledger, parts.settlement, append([]payment.Option{payment.WithProvider(fixtureProvider())}, parts.options...)...)
 	if err != nil {
 		panic(err)
 	}

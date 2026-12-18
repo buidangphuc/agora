@@ -48,7 +48,7 @@ func TestWalletRPCAccess(t *testing.T) {
 	writes := map[string]func(ctx context.Context, seller string) error{
 		"RequestPayout": func(ctx context.Context, s string) error {
 			_, err := h.RequestPayout(ctx, &paymentv1.RequestPayoutRequest{
-				SellerId: s, Amount: 1000, BankCode: "VCB", AccountNumber: "1", AccountName: "A",
+				IdempotencyKey: "k-1", SellerId: s, Amount: 1000, BankCode: "VCB", AccountNumber: "1", AccountName: "A",
 			})
 			return err
 		},
@@ -105,7 +105,7 @@ func TestPayoutRequiresListingWrite(t *testing.T) {
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("RequestWalletPayout: want PermissionDenied, got %v", err)
 	}
-	_, err = h.RequestPayout(buyer, &paymentv1.RequestPayoutRequest{Amount: 1000, BankCode: "VCB", AccountNumber: "1", AccountName: "A"})
+	_, err = h.RequestPayout(buyer, &paymentv1.RequestPayoutRequest{IdempotencyKey: "k-2", Amount: 1000, BankCode: "VCB", AccountNumber: "1", AccountName: "A"})
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("RequestPayout: want PermissionDenied, got %v", err)
 	}

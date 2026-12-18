@@ -47,6 +47,7 @@ func masked(t *testing.T, pool *pgxpool.Pool, seller string) int {
 func TestEraseSellerPayouts(t *testing.T) {
 	t.Run("PER-1 bank details are masked and money records are kept", func(t *testing.T) {
 		pool := migratedPool(t)
+		applyMigrations(t, pool, 21, 21)
 		seedSeller(t, pool, "S")
 		before, err := store.NewPostgresWalletRepository(pool).ListPayoutRequestsBySellerID(t.Context(), "S")
 		if err != nil || len(before) != 3 {

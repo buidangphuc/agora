@@ -226,7 +226,7 @@ func TestSellerWallet_FullFlow(t *testing.T) {
 
 	// 4. Request Payout
 	payoutResp, err := client.RequestPayout(ctx, &paymentv1.RequestPayoutRequest{
-		SellerId:      "seller-99",
+		IdempotencyKey: "k-1", SellerId: "seller-99",
 		Amount:        500000,
 		BankCode:      "VCB",
 		AccountNumber: "0123456789",
@@ -270,7 +270,7 @@ func TestSellerWallet_FullFlow(t *testing.T) {
 
 	// 7. Request Payout exceeding balance -> should fail with FailedPrecondition
 	_, err = client.RequestPayout(ctx, &paymentv1.RequestPayoutRequest{
-		SellerId:      "seller-99",
+		IdempotencyKey: "k-2", SellerId: "seller-99",
 		Amount:        2000000,
 		BankCode:      "VCB",
 		AccountNumber: "0123456789",

@@ -35,6 +35,13 @@ func (r *InMemoryPaymentRepository) CreateTransaction(_ context.Context, t store
 	}
 	t.CreatedAt = time.Now()
 	t.UpdatedAt = time.Now()
+	if t.Status != store.PaymentStatusCancelled {
+		for _, x := range r.data {
+			if x.OrderID == t.OrderID && x.Status != store.PaymentStatusCancelled {
+				return x, nil
+			}
+		}
+	}
 	r.data[t.ID] = t
 	return t, nil
 }
@@ -52,12 +59,20 @@ func (r *InMemoryPaymentRepository) GetTransaction(_ context.Context, id string)
 func (r *InMemoryPaymentRepository) GetTransactionByOrderID(_ context.Context, orderID string) (store.PaymentTransaction, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
+	var found store.PaymentTransaction
+	ok := false
 	for _, t := range r.data {
-		if t.OrderID == orderID {
-			return t, nil
+		if t.OrderID != orderID {
+			continue
+		}
+		if !ok || (found.Status == store.PaymentStatusCancelled && t.Status != store.PaymentStatusCancelled) {
+			found, ok = t, true
 		}
 	}
-	return store.PaymentTransaction{}, store.ErrTransactionNotFound
+	if !ok {
+		return store.PaymentTransaction{}, store.ErrTransactionNotFound
+	}
+	return found, nil
 }
 
 func (r *InMemoryPaymentRepository) UpdateStatus(_ context.Context, id string, status store.PaymentStatus, providerRef string) (store.PaymentTransaction, error) {
@@ -123,4 +138,16 @@ func (r *InMemoryPaymentRepository) CancelUnpaid(_ context.Context, orderID stri
 		}
 	}
 	return outcome, nil
+}
+
+func (r *InMemoryPaymentRepository) OrderTransactions(orderID string) []store.PaymentTransaction {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	var out []store.PaymentTransaction
+	for _, t := range r.data {
+		if t.OrderID == orderID {
+			out = append(out, t)
+		}
+	}
+	return out
 }
