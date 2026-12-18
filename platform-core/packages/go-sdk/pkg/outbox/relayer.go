@@ -10,6 +10,8 @@ import (
 
 	"github.com/twmb/franz-go/pkg/kerr"
 	"github.com/twmb/franz-go/pkg/kgo"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/metric"
 	"go.opentelemetry.io/otel/propagation"
 
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/config"
@@ -47,7 +49,10 @@ type RelayerOptions struct {
 	// failing is logged at ERROR on every further attempt, at most once per
 	// backoff period. Earlier failures are logged at WARN.
 	AlertAfter int
-	Logger     *slog.Logger
+	// Meter receives the outbox.rows gauge while Run is active; nil means the
+	// global meter provider.
+	Meter  metric.Meter
+	Logger *slog.Logger
 }
 
 type permanentError struct{ err error }
@@ -134,6 +139,9 @@ func NewRelayer(s *Store, p Publisher, o RelayerOptions) (*Relayer, error) {
 	if o.Logger == nil {
 		o.Logger = slog.Default()
 	}
+	if o.Meter == nil {
+		o.Meter = otel.GetMeterProvider().Meter("github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/outbox")
+	}
 	return &Relayer{store: s, pub: p, opt: o}, nil
 }
 
@@ -141,6 +149,15 @@ func NewRelayer(s *Store, p Publisher, o RelayerOptions) (*Relayer, error) {
 // that published something is followed at once by another, so a backlog drains
 // without waiting for the ticker. A failed pass is logged and retried on the next tick.
 func (r *Relayer) Run(ctx context.Context) error {
+	if reg, err := r.store.registerMetrics(r.opt.Meter, r.opt.Logger); err != nil {
+		r.opt.Logger.WarnContext(ctx, "outbox rows gauge not registered", "err", err)
+	} else {
+		defer func() {
+			if err := reg.Unregister(); err != nil {
+				r.opt.Logger.WarnContext(ctx, "outbox rows gauge not unregistered", "err", err)
+			}
+		}()
+	}
 	ticker := time.NewTicker(r.opt.Config.PollInterval)
 	defer ticker.Stop()
 	for {
