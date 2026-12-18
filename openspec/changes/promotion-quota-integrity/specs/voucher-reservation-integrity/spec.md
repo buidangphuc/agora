@@ -7,7 +7,7 @@
 #### Scenario: Concurrent commits increment once
 - **WHEN** 10 `CommitReservation` calls for the same reserved hold run concurrently
 - **THEN** all 10 return `committed=true` and `used` is exactly 1
-- **VERIFIED BY**: Postgres `team-promotion/internal/voucher/voucher_concurrency_test.go` `TestConcurrentCommitIncrementsOnce`; unit `team-promotion/internal/voucher/voucher_test.go` `TestCommitIdempotentAndRelease`
+- **VERIFIED BY**: Postgres `team-promotion/internal/voucher/voucher_concurrency_test.go` `TestConcurrentCommitIncrementsOnce`; unit `team-promotion/internal/voucher` `TestCommitIdempotentAndRelease`
 
 #### Scenario: Commit racing release has one winner
 - **WHEN** `CommitReservation` and `ReleaseReservation` run concurrently for one reserved hold, repeated 50 times
@@ -17,17 +17,17 @@
 #### Scenario: A failed increment rolls the commit back
 - **WHEN** the `used` increment fails inside `CommitReservation`
 - **THEN** the call returns an error and the hold is still `reserved`
-- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestCommitRollsBackWhenIncrementFails`
+- **VERIFIED BY**: unit `team-promotion/internal/voucher` `TestCommitRollsBackWhenIncrementFails`
 
 #### Scenario: Release of a committed hold is refused
 - **WHEN** `ReleaseReservation` is called for a committed hold
 - **THEN** it returns `released=false` and the hold stays committed with `used` unchanged
-- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestReleaseFreesHold`
+- **VERIFIED BY**: unit `team-promotion/internal/voucher` `TestReleaseFreesHold`
 
 #### Scenario: Commit of a released or unknown hold is refused
 - **WHEN** `CommitReservation` is called for a released hold and for an id that never existed
 - **THEN** both return `committed=false` and `used` is unchanged
-- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestCommitIdempotentAndRelease`
+- **VERIFIED BY**: unit `team-promotion/internal/voucher` `TestCommitIdempotentAndRelease`
 
 ### Requirement: Voucher quota is enforced at reserve against used plus live holds
 
@@ -41,22 +41,22 @@
 #### Scenario: Live holds count toward the quota
 - **WHEN** a voucher with quota 2 and used 1 has one live unbound hold and another buyer reserves
 - **THEN** the call returns `valid=false` with reason `voucher quota exhausted`; after the hold is released, the same call is valid
-- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestQuotaExhaustedRejected`, `TestQuotaCountsLiveHolds`
+- **VERIFIED BY**: unit `team-promotion/internal/voucher` `TestQuotaExhaustedRejected`, `TestQuotaCountsLiveHolds`
 
 #### Scenario: An expired unbound hold frees quota and an order-bound hold does not
 - **WHEN** a voucher with quota 1 has a hold whose `expires_at` has passed, and a second voucher with quota 1 has an order-bound hold past the same age
 - **THEN** a reserve on the first voucher is valid and a reserve on the second returns `valid=false` with reason `voucher quota exhausted`
-- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestExpiredHoldFreesQuota`, `TestBoundHoldKeepsQuota`
+- **VERIFIED BY**: unit `team-promotion/internal/voucher` `TestExpiredHoldFreesQuota`, `TestBoundHoldKeepsQuota`
 
 #### Scenario: Quota zero is unlimited
 - **WHEN** a voucher with quota 0 receives 50 reserves from distinct buyers
 - **THEN** all 50 are valid and no quota lock is taken
-- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestZeroQuotaUnlimited`
+- **VERIFIED BY**: unit `team-promotion/internal/voucher` `TestZeroQuotaUnlimited`
 
 #### Scenario: Idempotent replay is not re-counted
 - **WHEN** a reservation id that already holds a voucher is replayed while the voucher is at quota
 - **THEN** the replay returns the original result and the live-hold count is unchanged
-- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestValidateAndReserveIdempotent`
+- **VERIFIED BY**: unit `team-promotion/internal/voucher` `TestValidateAndReserveIdempotent`
 
 ### Requirement: BindReservation makes a hold order-bound
 
@@ -65,17 +65,17 @@
 #### Scenario: Binding a live hold
 - **WHEN** the order service binds a reserved hold with 1 s left before `expires_at`
 - **THEN** the call returns `bound=true` and the stored hold has that `order_id` and a non-null `bound_at`
-- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestBindReservationBindsLiveHold`
+- **VERIFIED BY**: unit `team-promotion/internal/voucher` `TestBindReservationBindsLiveHold`
 
 #### Scenario: Binding is idempotent
 - **WHEN** the same `BindReservation(r1, o1)` is sent twice
 - **THEN** both return `bound=true` and the hold is unchanged after the second
-- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestBindReservationIdempotent`
+- **VERIFIED BY**: unit `team-promotion/internal/voucher` `TestBindReservationIdempotent`
 
 #### Scenario: A hold already expired at bind time is refused
 - **WHEN** `BindReservation` is called for an unbound hold at or after its `expires_at`
 - **THEN** the call returns `FAILED_PRECONDITION` and the hold stays unbound
-- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestBindReservationRefusesExpiredHold`
+- **VERIFIED BY**: unit `team-promotion/internal/voucher` `TestBindReservationRefusesExpiredHold`
 
 #### Scenario: Unknown, released and conflicting binds are refused
 - **WHEN** `BindReservation` is called for an unknown id, for a released hold, for a hold bound to another order, and with an empty `order_id`
@@ -85,12 +85,12 @@
 #### Scenario: Binding needs no order row
 - **WHEN** `BindReservation(r1, o-new)` is called while no order `o-new` exists anywhere
 - **THEN** the call returns `bound=true` and no other service is called
-- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestBindReservationDoesNotNeedOrder`
+- **VERIFIED BY**: unit `team-promotion/internal/voucher` `TestBindReservationDoesNotNeedOrder`
 
 #### Scenario: A committed hold bound to the same order returns bound
 - **WHEN** a hold bound to `o1` is committed and `BindReservation(r1, o1)` is sent again, then `BindReservation(r1, o2)`
 - **THEN** the first returns `bound=true`, the second `FAILED_PRECONDITION`
-- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestBindReservationCommittedSameOrder`
+- **VERIFIED BY**: unit `team-promotion/internal/voucher` `TestBindReservationCommittedSameOrder`
 
 #### Scenario: A non-service caller cannot bind
 - **WHEN** a user principal calls `BindReservation`
@@ -104,17 +104,17 @@ An order-bound hold SHALL NOT expire by time and SHALL count toward the quota an
 #### Scenario: A bound hold commits long after its TTL
 - **WHEN** a hold is bound, the clock advances 24 h past `expires_at`, and `CommitReservation` is called
 - **THEN** it returns `committed=true` and `used` increases by 1
-- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestCommitAcceptsBoundHoldPastExpiry`
+- **VERIFIED BY**: unit `team-promotion/internal/voucher` `TestCommitAcceptsBoundHoldPastExpiry`
 
 #### Scenario: An unbound expired hold cannot be committed
 - **WHEN** an unbound hold is past `expires_at` and `CommitReservation` is called
 - **THEN** it returns `committed=false`, the hold stays `reserved` and `used` is unchanged
-- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestCommitRefusesExpiredUnboundHold`
+- **VERIFIED BY**: unit `team-promotion/internal/voucher` `TestCommitRefusesExpiredUnboundHold`
 
 #### Scenario: A bound hold can be released and then frees its quota
 - **WHEN** a bound, uncommitted hold on a quota 1, `per_user_limit` 1 voucher is released and the same buyer reserves again
 - **THEN** release returns `released=true`, the hold is `released`, and the reserve is valid (quota and per-user count freed)
-- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestReleaseFreesBoundHoldQuota`
+- **VERIFIED BY**: unit `team-promotion/internal/voucher` `TestReleaseFreesBoundHoldQuota`
 
 ### Requirement: A user preview is validate-only
 
@@ -128,7 +128,7 @@ An order-bound hold SHALL NOT expire by time and SHALL count toward the quota an
 #### Scenario: A preview of an exhausted voucher is refused
 - **WHEN** user `buyer-1` previews a voucher whose `used` plus live holds equals quota
 - **THEN** the call returns `valid=false` with reason `voucher quota exhausted` and no row is written
-- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestPreviewReportsQuotaExhausted`
+- **VERIFIED BY**: unit `team-promotion/internal/voucher` `TestPreviewReportsQuotaExhausted`
 
 #### Scenario: A service principal still takes a real hold under a preview id
 - **WHEN** a service principal with `promotion.reserve` calls `ValidateAndReserve` with `preview:b1:x`
