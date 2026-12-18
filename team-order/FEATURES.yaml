@@ -6272,7 +6272,7 @@ features:
       - "A transient failure is retried and then parked"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY team-order `internal/events` `TestPaymentTransientFailureParksAfterFiveAttempts`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY team-order `internal/events` `TestPaymentTransientFailureParksWithinTheRetryBudget`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-a-poison-record-is-parked-at-once
     title: "A poison record is parked at once"
     persona: admin

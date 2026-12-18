@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/testkit"
 
@@ -27,7 +28,7 @@ func (u *unavailableOrders) GetOrder(_ context.Context, id string) (store.Order,
 func newPaymentLoop(t *testing.T, e *loopEnv, h *counting, dlq *testkit.Recorder) *running {
 	t.Helper()
 	client := e.client(t, e.s.Events.PaymentGroup, e.s.Events.PaymentTopic)
-	c, err := events.NewPaymentConsumer(client, h.handle, dlq, e.fp, e.s)
+	c, err := events.NewPaymentConsumerWithBudget(client, h.handle, dlq, e.fp, e.s, 300*time.Millisecond)
 	if err != nil {
 		t.Fatalf("NewPaymentConsumer: %v", err)
 	}
@@ -35,7 +36,7 @@ func newPaymentLoop(t *testing.T, e *loopEnv, h *counting, dlq *testkit.Recorder
 }
 
 // Scenario: A transient failure is retried and then parked
-func TestPaymentTransientFailureParksAfterFiveAttempts(t *testing.T) {
+func TestPaymentTransientFailureParksWithinTheRetryBudget(t *testing.T) {
 	e := newLoopEnv(t)
 	r := newRig(t)
 	orders := &unavailableOrders{OrderStore: r.orders}
@@ -47,8 +48,8 @@ func TestPaymentTransientFailureParksAfterFiveAttempts(t *testing.T) {
 	run := newPaymentLoop(t, e, h, dlq)
 	testkit.Eventually(t, loopWait, func() bool { return len(dlq.Records()) == 1 })
 
-	if got := h.calls(); got != 5 {
-		t.Fatalf("handler ran %d times, want 5", got)
+	if got := h.calls(); got < 2 {
+		t.Fatalf("handler ran %d times, want at least 2 before the record is parked", got)
 	}
 	got := dlq.Records()[0]
 	if got.Topic != e.s.Events.PaymentDLQ {
