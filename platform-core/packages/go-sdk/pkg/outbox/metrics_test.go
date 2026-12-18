@@ -1,8 +1,11 @@
 package outbox_test
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
@@ -111,5 +114,39 @@ func TestRelayerRegistersRowsGauge(t *testing.T) {
 	}
 	if _, ok := rowsGauge(t, reader); ok {
 		t.Fatal("outbox.rows still collectable after Run returned")
+	}
+}
+
+func TestRowsGaugeSkipsCollectionOnStatsError(t *testing.T) {
+	ctx := context.Background()
+	pool, s := newStore(t)
+
+	var buf bytes.Buffer
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug})))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+
+	reader := sdkmetric.NewManualReader()
+	mp := sdkmetric.NewMeterProvider(sdkmetric.WithReader(reader))
+	t.Cleanup(func() { _ = mp.Shutdown(ctx) })
+	reg, err := s.RegisterMetrics(mp.Meter("test"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = reg.Unregister() })
+	pool.Close()
+
+	got, _ := rowsGauge(t, reader)
+	if len(got) != 0 {
+		t.Fatalf("outbox.rows = %v, want no point when Stats fails", got)
+	}
+	var warns []string
+	for _, l := range strings.Split(strings.TrimSpace(buf.String()), "\n") {
+		if strings.Contains(l, "level=WARN") {
+			warns = append(warns, l)
+		}
+	}
+	if len(warns) != 1 {
+		t.Fatalf("got %d Warn records, want 1:\n%s", len(warns), buf.String())
 	}
 }

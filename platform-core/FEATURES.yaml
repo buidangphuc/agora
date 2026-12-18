@@ -7870,6 +7870,22 @@ features:
     status: not-testable
     notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/outbox TestRelayerRegistersRowsGauge"
 
+  - id: go-sdk.a-stats-failure-skips-the-collection-without-an-error
+    title: "A stats failure skips the collection without an error"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When the gauge is registered and Store.Stats fails because the pool is closed, and the meter is collected"
+    - "Then the collection returns no error, reports no outbox.rows point, and one record is logged at Warn"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/outbox TestRowsGaugeSkipsCollectionOnStatsError (testkit Postgres)"
+
   - id: go-sdk.a-mistyped-environment-fails-the-load
     title: "A mistyped environment fails the load"
     persona: guest
