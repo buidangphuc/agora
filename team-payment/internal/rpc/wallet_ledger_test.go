@@ -117,3 +117,32 @@ func TestPaymentHandler_WalletLedger_CrossSellerIsolation(t *testing.T) {
 		}
 	}
 }
+
+func TestListLedgerEntriesReportsClawbackType(t *testing.T) {
+	f := newSettlementFixture(t)
+	tx := f.voucherSale(t, "order-V")
+	f.refund(t, tx.ID, "R1", 128000)
+	resp, err := f.h.ListLedgerEntries(userCtx("seller-S"), &paymentv1.ListLedgerEntriesRequest{})
+	if err != nil {
+		t.Fatalf("list: %v", err)
+	}
+	var claws []*paymentv1.WalletEntry
+	for _, e := range resp.GetEntries() {
+		if e.GetType() == "PLATFORM_VOUCHER_CLAWBACK" {
+			claws = append(claws, e)
+		}
+	}
+	if len(claws) != 1 || claws[0].GetAmount() != -4000 || claws[0].GetReferenceId() != "R1" {
+		t.Fatalf("clawback entries %v, want one of -4000 ref R1", claws)
+	}
+}
+
+func TestListLedgerEntriesOtherSellerDenied(t *testing.T) {
+	f := newSettlementFixture(t)
+	tx := f.voucherSale(t, "order-V")
+	f.refund(t, tx.ID, "R1", 128000)
+	_, err := f.h.ListLedgerEntries(userCtx("seller-X"), &paymentv1.ListLedgerEntriesRequest{SellerId: "seller-S"})
+	if status.Code(err) != codes.PermissionDenied {
+		t.Fatalf("want PermissionDenied, got %v", err)
+	}
+}

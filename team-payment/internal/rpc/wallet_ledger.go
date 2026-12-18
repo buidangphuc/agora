@@ -142,5 +142,7 @@ func (h *Handler) GetOrderSettlement(ctx context.Context, req *paymentv1.GetOrde
 		RefundDeducted:     v.RefundDeducted,
 		Net:                v.Net(),
 		CommissionRateBps:  v.CommissionRateBps,
+
+		PlatformVoucherClawback: v.PlatformVoucherClawback,
 	}, nil
 }

@@ -209,3 +209,41 @@ func TestGetOrderSettlement_RateChangeDoesNotAlterEarlierOrders(t *testing.T) {
 	}
 	wantBreakdown(t, got, 310000, 14000, 14000, 310000, 0, 500)
 }
+
+func (f settlementFixture) voucherSale(t *testing.T, orderID string) store.PaymentTransaction {
+	t.Helper()
+	tx := f.pay(t, orderID, 320000, store.PaymentStatusPaid)
+	c := store.Commissionable{OK: true, PlatformDiscount: 10000}
+	if _, err := f.st.settlement.CreditSettlement(context.Background(), orderID, "seller-S", c); err != nil {
+		t.Fatal(err)
+	}
+	return tx
+}
+
+func TestGetOrderSettlement_NetIncludesPlatformVoucherClawback(t *testing.T) {
+	f := newSettlementFixture(t)
+	tx := f.voucherSale(t, "order-V")
+	f.refund(t, tx.ID, "R1", 320000)
+	got, err := getSettlement(userCtx("seller-S"), f, "order-V")
+	if err != nil {
+		t.Fatalf("seller read: %v", err)
+	}
+	wantBreakdown(t, got, 330000, 0, 0, 320000, 0, 0)
+	if got.GetPlatformVoucherClawback() != 10000 {
+		t.Fatalf("platform_voucher_clawback = %d, want 10000", got.GetPlatformVoucherClawback())
+	}
+}
+
+func TestGetOrderSettlement_NoVoucherReportsZeroClawback(t *testing.T) {
+	f := newSettlementFixture(t)
+	tx := f.commissioned(t, "order-S")
+	f.refund(t, tx.ID, "R1", 124000)
+	got, err := getSettlement(userCtx("seller-S"), f, "order-S")
+	if err != nil {
+		t.Fatalf("seller read: %v", err)
+	}
+	if got.GetPlatformVoucherClawback() != 0 {
+		t.Fatalf("platform_voucher_clawback = %d, want 0", got.GetPlatformVoucherClawback())
+	}
+	wantBreakdown(t, got, 310000, 14000, 5600, 124000, 177600, 500)
+}

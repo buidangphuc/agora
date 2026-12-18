@@ -129,11 +129,14 @@ type OrderSettlementView struct {
 	CommissionRateBps  int32
 	CommissionReversed int64
 	RefundDeducted     int64
+
+	PlatformVoucherClawback int64
 }
 
-// Net is credited - commission + commission_reversed - refund_deducted.
+// Net is credited - commission + commission_reversed - refund_deducted -
+// platform_voucher_clawback.
 func (v OrderSettlementView) Net() int64 {
-	return v.Credited - v.Commission + v.CommissionReversed - v.RefundDeducted
+	return v.Credited - v.Commission + v.CommissionReversed - v.RefundDeducted - v.PlatformVoucherClawback
 }
 
 func ValidateRefundRequest(req RefundRequest) error {
@@ -345,6 +348,7 @@ func (s *PostgresSettlementLedger) CreditSettlement(ctx context.Context, orderID
 		return CreditResult{}, err
 	}
 	lockedOwner := credit.SellerID == sellerID
+	share := credit.Amount - t.Amount
 	var cumulative int64
 	for _, r := range refunds {
 		if r.Amount <= 0 {
@@ -362,9 +366,15 @@ func (s *PostgresSettlementLedger) CreditSettlement(ctx context.Context, orderID
 		}
 		res.Deducted = res.Deducted || deducted
 		prev := ReversalTarget(commission, cumulative, t.Amount)
+		prevClaw := ClawbackTarget(share, cumulative, t.Amount)
 		cumulative += r.Amount
 		if delta := ReversalTarget(commission, cumulative, t.Amount) - prev; delta > 0 {
 			if _, _, err := insertLedgerOnce(ctx, tx, ReversalEntry(credit.SellerID, r.ID, delta)); err != nil {
+				return CreditResult{}, err
+			}
+		}
+		if delta := ClawbackTarget(share, cumulative, t.Amount) - prevClaw; delta > 0 {
+			if _, _, err := insertLedgerOnce(ctx, tx, ClawbackEntry(credit.SellerID, r.ID, delta)); err != nil {
 				return CreditResult{}, err
 			}
 		}
@@ -475,6 +485,19 @@ func (s *PostgresSettlementLedger) ApplyRefund(ctx context.Context, req RefundRe
 					}
 				}
 			}
+			if share := credit.Amount - t.Amount; share > 0 {
+				var clawed int64
+				if err := tx.QueryRow(ctx, `SELECT COALESCE(-SUM(d.amount), 0)::BIGINT FROM wallet_ledger d
+					JOIN payment_refunds r ON r.id = d.reference_id
+					WHERE d.type = 'PLATFORM_VOUCHER_CLAWBACK' AND r.payment_id = $1`, t.ID).Scan(&clawed); err != nil {
+					return RefundResult{}, fmt.Errorf("sum platform voucher clawbacks: %w", err)
+				}
+				if delta := ClawbackTarget(share, refunded, t.Amount) - clawed; delta > 0 {
+					if _, _, err := insertLedgerOnce(ctx, tx, ClawbackEntry(credit.SellerID, r.ID, delta)); err != nil {
+						return RefundResult{}, err
+					}
+				}
+			}
 		}
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -523,7 +546,7 @@ func (s *PostgresSettlementLedger) OrderSettlement(ctx context.Context, orderID 
 	}
 	rows, err = s.pool.Query(ctx, `SELECT d.type, COALESCE(SUM(d.amount), 0)::BIGINT FROM wallet_ledger d
 		JOIN payment_refunds r ON r.id = d.reference_id
-		WHERE r.payment_id = $1 AND d.type IN ('REFUND_DEDUCTION', 'COMMISSION_REVERSAL') GROUP BY d.type`, t.ID)
+		WHERE r.payment_id = $1 AND d.type IN ('REFUND_DEDUCTION', 'COMMISSION_REVERSAL', 'PLATFORM_VOUCHER_CLAWBACK') GROUP BY d.type`, t.ID)
 	if err != nil {
 		return OrderSettlementView{}, fmt.Errorf("sum refund entries: %w", err)
 	}
@@ -534,9 +557,12 @@ func (s *PostgresSettlementLedger) OrderSettlement(ctx context.Context, orderID 
 		if err := rows.Scan(&typ, &sum); err != nil {
 			return OrderSettlementView{}, fmt.Errorf("scan refund sum: %w", err)
 		}
-		if typ == LedgerTypeCommissionReversal {
+		switch typ {
+		case LedgerTypeCommissionReversal:
 			v.CommissionReversed = sum
-		} else {
+		case LedgerTypePlatformVoucherClawback:
+			v.PlatformVoucherClawback = -sum
+		default:
 			v.RefundDeducted = -sum
 		}
 	}

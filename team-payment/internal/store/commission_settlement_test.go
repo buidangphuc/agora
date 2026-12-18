@@ -11,12 +11,17 @@ import (
 	"github.com/buidangphuc/team-payment/internal/store"
 )
 
-const commissionMigration = 19
+const (
+	commissionMigration = 19
+	clawbackMigration   = 22
+)
 
 func commissionPostgres(t *testing.T) (stores, *pgxpool.Pool) {
 	t.Helper()
 	pool := schemaPool(t)
 	applyMigrations(t, pool, 1, commissionMigration)
+	applyMigrations(t, pool, clawbackMigration, clawbackMigration)
+	pool.Reset()
 	return stores{
 		settle:   store.NewPostgresSettlementLedger(pool),
 		ledger:   store.NewPostgresLedgerRepository(pool),
