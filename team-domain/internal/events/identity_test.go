@@ -440,14 +440,19 @@ func TestUserStatusChangedDBFailureRetriesThenDLQ(t *testing.T) {
 	value := statusEvent(t, "e1", "u1", identityv1.UserStatus_USER_STATUS_SUSPENDED, identityv1.UserStatus_USER_STATUS_ACTIVE, t1)
 	dlq := newFakeDLQ(nil)
 	produce(t, brokers, "identity.events.dbfail", []byte("u1"), value)
+	began := time.Now()
 	r := startConsumer(t, brokers, "identity.events.dbfail", h.Handle, dlq, discardLogger())
 	r.waitDLQ(dlq)
+	parked := time.Since(began)
 	if err := r.stop(); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 
-	if st.callCount() != 5 {
-		t.Errorf("store attempts = %d, want 5", st.callCount())
+	if st.callCount() < 2 {
+		t.Errorf("store attempts = %d, want at least 2 before parking", st.callCount())
+	}
+	if parked > parkWithin {
+		t.Errorf("parked after %v, want within %v of the %v retry budget", parked, parkWithin, testRetryBudget)
 	}
 	if len(dlq.records()) != 1 {
 		t.Fatalf("dlq records = %d, want 1", len(dlq.records()))

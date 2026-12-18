@@ -7566,6 +7566,374 @@ features:
     status: not-testable
     notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/grpcx TestStatusGRPCStatusBeatsUniqueViolation."
 
+  - id: go-sdk.a-transient-failure-shorter-than-the-budget-is-not-dead-lettered
+    title: "A transient failure shorter than the budget is not dead-lettered"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When a consumer built with zero MaxAttempts and zero RetryBudget handles a record whose handler fails with a plain error for 2 minutes of the consumer's clock and then succeeds"
+    - "Then the record is handled, nothing is produced to the DLQ topic, and the delays between attempts never exceed 30 s"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestDefaultBudgetOutlastsTransientFailure"
+
+  - id: go-sdk.a-failure-longer-than-the-budget-is-dead-lettered
+    title: "A failure longer than the budget is dead-lettered"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When the same consumer handles a record whose handler keeps failing with a plain error"
+    - "Then the record is produced to the DLQ topic once no further attempt fits in 5 minutes since its first failure, and the next record is handled"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestBudgetExhaustionDeadLetters"
+
+  - id: go-sdk.an-explicit-attempt-limit-keeps-the-old-behaviour
+    title: "An explicit attempt limit keeps the old behaviour"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When a consumer built with MaxAttempts: 3 and zero RetryBudget handles a record whose handler keeps failing"
+    - "Then the handler is called exactly 3 times and the record is dead-lettered"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestExplicitMaxAttemptsIgnoresDefaultBudget"
+
+  - id: go-sdk.attempt-limit-and-budget-together-stop-at-the-first-reached
+    title: "Attempt limit and budget together stop at the first reached"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When a consumer built with MaxAttempts: 1000 and RetryBudget: 1s handles a record whose handler keeps failing"
+    - "Then the record is dead-lettered after fewer than 1000 attempts"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestBudgetWinsOverLargeAttemptLimit"
+
+  - id: go-sdk.a-batch-follows-the-same-budget
+    title: "A batch follows the same budget"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When a BatchConsumer built with zero MaxAttempts and zero RetryBudget gets a batch whose handler fails for 2 minutes of its clock and then succeeds"
+    - "Then the batch is handled and nothing is dead-lettered"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestBatchDefaultBudgetOutlastsTransientFailure"
+
+  - id: go-sdk.a-direct-status-passes-unchanged
+    title: "A direct status passes unchanged"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When the error is status.Error(codes.PermissionDenied, \"forbidden\") itself"
+    - "Then Status returns it unchanged"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/grpcx TestStatusPassesDirectStatusUnchanged"
+
+  - id: go-sdk.a-wrapped-upstream-status-keeps-a-safe-code-and-loses-its-text
+    title: "A wrapped upstream status keeps a safe code and loses its text"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When the error is fmt.Errorf(\"get listing 7 from domain at 10.0.0.5:50051: %w\", status.Error(codes.NotFound, \"listing 7 not found in shard 3\"))"
+    - "Then the status is NotFound with the message not found, and neither 10.0.0.5 nor shard 3 appears in it"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/grpcx TestStatusSanitisesWrappedSafeCode"
+
+  - id: go-sdk.a-wrapped-upstream-status-with-an-unsafe-code-becomes-internal
+    title: "A wrapped upstream status with an unsafe code becomes Internal"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When the error wraps status.Error(codes.PermissionDenied, \"service principal lacks listing.read\")"
+    - "Then the status is Internal with the fixed internal message and the error is logged at error level"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/grpcx TestStatusHidesWrappedUnsafeCode"
+
+  - id: go-sdk.a-table-rule-takes-precedence-over-a-wrapped-status
+    title: "A table rule takes precedence over a wrapped status"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When the error wraps both ErrNotFound and status.Error(codes.Unavailable, \"dial tcp\"), and the table has Rule{Target: ErrNotFound, Code: NotFound, Message: \"not_found\"}"
+    - "Then the status is NotFound with message not_found"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/grpcx TestStatusRuleBeatsWrappedStatus"
+
+  - id: go-sdk.a-panicking-record-is-dead-lettered-and-the-consumer-continues
+    title: "A panicking record is dead-lettered and the consumer continues"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When the handler panics on one record and succeeds on the next"
+    - "Then the first record is on the DLQ topic with an error header that mentions a panic, the handler was called once for it, and the next record is handled"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestHandlerPanicIsDeadLettered"
+
+  - id: go-sdk.a-panicking-batch-is-dead-lettered
+    title: "A panicking batch is dead-lettered"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When a batch handler panics"
+    - "Then every record of the batch is on the DLQ topic and Run keeps polling"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestBatchHandlerPanicIsDeadLettered"
+
+  - id: go-sdk.dead-lettered-records-return-to-their-source-topic
+    title: "Dead-lettered records return to their source topic"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When two records were dead-lettered from topic orders and Redrive runs on the dead-letter topic"
+    - "Then both are on orders with their original key and value and no dlq- header, the report says Read 2, Republished 2, and a second run republishes nothing"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestRedriveReturnsRecordsToSourceTopic (testkit Redpanda)"
+
+  - id: go-sdk.dry-run-changes-nothing
+    title: "Dry run changes nothing"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When Redrive runs with DryRun: true"
+    - "Then the report counts the records, nothing is produced, and a later real run still republishes them"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestRedriveDryRunCommitsNothing"
+
+  - id: go-sdk.a-failed-republish-is-not-committed
+    title: "A failed republish is not committed"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When the producer fails on a record"
+    - "Then Redrive returns an error and a later run reads that record again"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestRedriveDoesNotCommitFailedPublish"
+
+  - id: go-sdk.a-record-without-a-source-topic-is-skipped
+    title: "A record without a source topic is skipped"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When a record on the dead-letter topic has no dlq-source-topic header and no TargetTopic is set"
+    - "Then it is counted as Skipped and not republished"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestRedriveSkipsRecordWithoutSource"
+
+  - id: go-sdk.a-panicking-periodic-task-keeps-ticking
+    title: "A panicking periodic task keeps ticking"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When the function given to Every panics on its first call and succeeds afterwards"
+    - "Then it is called again at the next tick and the component does not exit"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/lifecycle TestEveryRecoversPanicAndKeepsTicking"
+
+  - id: go-sdk.a-panicking-component-shuts-the-service-down-in-order
+    title: "A panicking component shuts the service down in order"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When one of two components panics in Run"
+    - "Then lifecycle.Run returns an error that mentions the panic, the other component's context is cancelled and the closers ran"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/lifecycle TestRunConvertsComponentPanicToError"
+
+  - id: go-sdk.a-parked-row-shows-up-in-the-gauge
+    title: "A parked row shows up in the gauge"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When one row is parked and one is pending, and the meter is collected"
+    - "Then outbox.rows reports 1 for state=parked and 1 for state=pending"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/outbox TestRowsGaugeReportsParkedAndPending (testkit Postgres)"
+
+  - id: go-sdk.the-relayer-registers-and-unregisters-the-gauge
+    title: "The relayer registers and unregisters the gauge"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When Relayer.Run is started with a test meter and then its context is cancelled"
+    - "Then the gauge is collectable while it runs and absent after Run returns"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/outbox TestRelayerRegistersRowsGauge"
+
+  - id: go-sdk.a-stats-failure-skips-the-collection-without-an-error
+    title: "A stats failure skips the collection without an error"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When the gauge is registered and Store.Stats fails because the pool is closed, and the meter is collected"
+    - "Then the collection returns no error, reports no outbox.rows point, and one record is logged at Warn"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/outbox TestRowsGaugeSkipsCollectionOnStatsError (testkit Postgres)"
+
+  - id: go-sdk.a-mistyped-environment-fails-the-load
+    title: "A mistyped environment fails the load"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When a struct embedding config.Runtime is loaded with ENV=prd"
+    - "Then Load returns an error that contains prd and production"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/config TestRuntimeRejectsUnknownEnv"
+
+  - id: go-sdk.every-known-environment-loads
+    title: "Every known environment loads"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When it is loaded with each of local, test, staging, stage, prod, production"
+    - "Then Load returns no error from Runtime.Validate"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/config TestRuntimeAcceptsKnownEnvs"
+
+  - id: go-sdk.template-shutdown-budget-exceeds-the-grpc-drain
+    title: "Template shutdown budget exceeds the gRPC drain"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When the template's internal/app/app.go is read"
+    - "Then its lifecycle.Options sets ShutdownGrace to s.ShutdownGrace + 2*closeGrace and sets CloseGrace"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk TestTemplateShutdownBudgetLeavesTimeForClosers"
+
   - id: p10-gaps-contract.unit-hand-off-rpcs-and-messages-exist
     title: "Hand-off RPCs and messages exist"
     persona: guest

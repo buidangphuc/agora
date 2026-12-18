@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -465,5 +466,64 @@ func TestDefaultCloseGraceKeepsClosersAlive(t *testing.T) {
 	_ = result(t, done)
 	if closerErr != nil {
 		t.Fatalf("closer context already done (%v) after the components used the grace", closerErr)
+	}
+}
+
+func TestEveryRecoversPanicAndKeepsTicking(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	var mu sync.Mutex
+	calls := 0
+	second := make(chan struct{})
+	c := mustEvery(t, 5*time.Millisecond, func(context.Context) error {
+		mu.Lock()
+		defer mu.Unlock()
+		calls++
+		if calls == 1 {
+			panic("tick exploded")
+		}
+		if calls == 2 {
+			close(second)
+		}
+		return nil
+	}, lifecycle.RunAtStart())
+	done := make(chan error, 1)
+	go func() { done <- c.Run(ctx) }()
+	select {
+	case <-second:
+	case <-time.After(wait):
+		t.Fatal("fn was not called again after it panicked")
+	}
+	cancel()
+	if err := result(t, done); err != nil {
+		t.Fatalf("Run = %v, want nil after cancel", err)
+	}
+}
+
+func TestRunConvertsComponentPanicToError(t *testing.T) {
+	var order []string
+	var mu sync.Mutex
+	record := func(s string) {
+		mu.Lock()
+		defer mu.Unlock()
+		order = append(order, s)
+	}
+	panicking := lifecycle.Func(func(context.Context) error { panic("kaboom") })
+	sibling := lifecycle.Func(func(ctx context.Context) error {
+		<-ctx.Done()
+		record("sibling stopped")
+		return ctx.Err()
+	})
+	done := runAsync(context.Background(), lifecycle.Options{
+		Closers: []func(context.Context) error{func(context.Context) error { record("closer"); return nil }},
+	}, panicking, sibling)
+	err := result(t, done)
+	if err == nil || !strings.Contains(err.Error(), "lifecycle: component panicked: kaboom") {
+		t.Fatalf("Run = %v, want an error naming the component panic", err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(order) != 2 || order[0] != "sibling stopped" || order[1] != "closer" {
+		t.Fatalf("shutdown order = %v, want sibling stopped then closer", order)
 	}
 }

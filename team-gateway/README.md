@@ -161,7 +161,7 @@ is not covered by that gate.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `ENV` | `local` | `prod` / `production` marks production |
+| `ENV` | `local` | `prod` / `production` marks production; a value outside `local`, `test`, `staging`, `stage`, `prod`, `production` fails startup naming `ENV` |
 | `LOG_LEVEL` | `info` | Log level |
 | `LOG_JSON` | `true` | JSON logs |
 | `GRPC_HOST` | `0.0.0.0` | Listen host |

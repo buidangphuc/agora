@@ -20,8 +20,10 @@ import (
 // BatchHandler processes every record of one fetch at once, for example one
 // bulk write. nil commits the batch. An error wrapped by Permanent dead-letters
 // the whole batch and commits. Any other error retries the same batch after
-// backoff, without committing, up to BatchOptions.MaxAttempts, then the whole
-// batch is dead-lettered; the handler must be idempotent.
+// backoff, without committing, until BatchOptions.MaxAttempts or
+// BatchOptions.RetryBudget is reached, then the whole batch is dead-lettered;
+// the handler must be idempotent. A panic is recovered and dead-letters the
+// batch like Permanent.
 //
 // The ctx carries a "consume batch" span linked to the span of every record
 // (a batch has no single parent). When all records share one valid x-request-id it is
@@ -33,11 +35,13 @@ type BatchOptions struct {
 	DLQTopic string // required; NewBatchConsumer fails when empty
 	// MaxPollRecords caps the records of one poll, which is one batch (default
 	// 500). Rebalances are blocked while a batch is handled, so the handler
-	// time x MaxAttempts (plus backoff) for a batch of MaxPollRecords must fit
-	// the group's rebalance timeout; otherwise the member is kicked and the
-	// batch is redelivered to another member.
+	// time of a batch of MaxPollRecords, plus its retries (bounded by
+	// RetryBudget or MaxAttempts), must fit the group's rebalance timeout;
+	// otherwise the member is kicked and the batch is redelivered to another
+	// member.
 	MaxPollRecords int
-	MaxAttempts    int           // handler attempts per batch before it is dead-lettered (default 5)
+	MaxAttempts    int           // handler attempts per batch before it is dead-lettered; 0 means no limit
+	RetryBudget    time.Duration // retry window from the first failure; 0 means DefaultRetryBudget unless MaxAttempts is set
 	BaseBackoff    time.Duration // delay after the first failure, doubling (default 100ms)
 	MaxBackoff     time.Duration // backoff ceiling (default 30s)
 	Logger         *slog.Logger  // default slog.Default()
@@ -53,6 +57,8 @@ type BatchConsumer struct {
 	dlq     DLQProducer
 	opts    BatchOptions
 	scrub   keyScrubber
+	retry   retryPolicy
+	clock   clock
 }
 
 // NewBatchConsumer binds client, which must have auto-commit disabled (as
@@ -79,9 +85,6 @@ func newBatchConsumer(client groupClient, group string, h BatchHandler, dlq DLQP
 	if o.MaxPollRecords <= 0 {
 		o.MaxPollRecords = DefaultMaxPollRecords
 	}
-	if o.MaxAttempts <= 0 {
-		o.MaxAttempts = 5
-	}
 	if o.BaseBackoff <= 0 {
 		o.BaseBackoff = 100 * time.Millisecond
 	}
@@ -91,7 +94,9 @@ func newBatchConsumer(client groupClient, group string, h BatchHandler, dlq DLQP
 	if o.Logger == nil {
 		o.Logger = slog.Default()
 	}
-	return &BatchConsumer{client: client, group: group, handler: h, dlq: dlq, opts: o, scrub: keyScrubber{fp: orRandomFingerprinter(o.KeyFP)}}, nil
+	rp := newRetryPolicy(o.MaxAttempts, o.RetryBudget, o.BaseBackoff, o.MaxBackoff)
+	o.MaxAttempts, o.RetryBudget = rp.maxAttempts, rp.budget
+	return &BatchConsumer{client: client, group: group, handler: h, dlq: dlq, opts: o, scrub: keyScrubber{fp: orRandomFingerprinter(o.KeyFP)}, retry: rp, clock: clock{}.orDefault()}, nil
 }
 
 // Run polls until ctx is cancelled (it then returns nil) or a batch cannot be
@@ -149,23 +154,31 @@ func (c *BatchConsumer) process(ctx context.Context, recs []*kgo.Record) error {
 	}
 	ctx, span := batchContext(ctx, recs)
 	defer span.End()
+	var first time.Time
 	for attempt := 1; ; attempt++ {
-		err := c.handler(ctx, batch)
+		err := recoverHandler(ctx, c.opts.Logger, c.scrub, recs, func() error { return c.handler(ctx, batch) })
 		if err == nil {
 			return nil
 		}
 		var perm permanentError
-		if errors.As(err, &perm) || attempt >= c.opts.MaxAttempts {
-			return c.deadLetterAll(ctx, recs, err)
+		if errors.As(err, &perm) {
+			return c.deadLetterAll(ctx, recs, err, stopPermanent, attempt)
+		}
+		if first.IsZero() {
+			first = c.clock.now()
+		}
+		delay, stop := c.retry.next(attempt, first, c.clock.now())
+		if stop != "" {
+			return c.deadLetterAll(ctx, recs, err, stop, attempt)
 		}
 		c.opts.Logger.WarnContext(ctx, "consume: batch handler failed; will retry", "records", len(recs), "attempt", attempt, "key_fps", c.scrub.fingerprints(recs...), "err", scrubbedError(c.scrub.scrub(err.Error(), recs...)))
-		if !sleep(ctx, backoff(c.opts.BaseBackoff, c.opts.MaxBackoff, attempt)) {
+		if !c.clock.sleep(ctx, delay) {
 			return ctx.Err()
 		}
 	}
 }
 
-func (c *BatchConsumer) deadLetterAll(ctx context.Context, recs []*kgo.Record, cause error) error {
+func (c *BatchConsumer) deadLetterAll(ctx context.Context, recs []*kgo.Record, cause error, reason string, attempts int) error {
 	safe := scrubbedError(c.scrub.scrub(cause.Error(), recs...))
 	fps := c.scrub.fingerprints(recs...)
 	for _, rec := range recs {
@@ -175,7 +188,7 @@ func (c *BatchConsumer) deadLetterAll(ctx context.Context, recs []*kgo.Record, c
 			return fmt.Errorf("consume: dead-letter %s[%d]@%d: %w", rec.Topic, rec.Partition, rec.Offset, derr)
 		}
 	}
-	c.opts.Logger.WarnContext(ctx, "consume: batch dead-lettered", "records", len(recs), "dlq", c.opts.DLQTopic, "key_fps", fps, "err", safe)
+	c.opts.Logger.WarnContext(ctx, "consume: batch dead-lettered", "records", len(recs), "dlq", c.opts.DLQTopic, "key_fps", fps, "reason", reason, "attempts", attempts, "err", safe)
 	return nil
 }
 

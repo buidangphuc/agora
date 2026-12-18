@@ -213,7 +213,7 @@ func (l flakyLedger) Sent(ctx context.Context, orderID string) (bool, error) {
 	return l.Ledger.Sent(ctx, orderID)
 }
 
-func TestStoreOutageIsDeadLetteredAfterFiveAttemptsAndReplaySends(t *testing.T) {
+func TestStoreOutageIsDeadLetteredWithinTheRetryBudgetAndReplaySends(t *testing.T) {
 	brokers := testkit.Redpanda(t)
 	var down atomic.Bool
 	down.Store(true)
@@ -227,14 +227,14 @@ func TestStoreOutageIsDeadLetteredAfterFiveAttemptsAndReplaySends(t *testing.T) 
 	seedMapping(t, s.Warehouse.DuckDBPath)
 
 	produce(t, brokers, s.Kafka.OrderTopic, orderRecord(t, "ord-o4"))
-	startProc(t, app.RunGA4Relay, s)
+	startProc(t, app.RunGA4Relay, s, app.WithRetryBudget(testRetryBudget))
 
 	got := testkit.ReadAll(t, brokers, s.GA4.RelayDLQTopic, 1, dlqWait)
 	assert.Equal(t, "ord-o4", string(got[0].Key))
 	_, ok := headerValue(got[0], "dlq-error")
 	assert.True(t, ok)
 	require.NotNil(t, relay.Load())
-	assert.Equal(t, int64(5), relay.Load().FailedCount("store"))
+	assert.GreaterOrEqual(t, relay.Load().FailedCount("store"), int64(2))
 	assert.Zero(t, g.count(""))
 
 	down.Store(false)

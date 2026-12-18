@@ -20,6 +20,20 @@ func firstReleaseSection(t *testing.T) string {
 	return cl[loc[0][0]:loc[1][0]]
 }
 
+func releaseSection(t *testing.T, version string) string {
+	t.Helper()
+	cl := readFile(t, "CHANGELOG.md")
+	loc := regexp.MustCompile(`(?m)^## \[?` + regexp.QuoteMeta(version) + `\]?\s*$`).FindStringIndex(cl)
+	if loc == nil {
+		t.Fatalf("CHANGELOG.md has no section for %s", version)
+	}
+	rest := cl[loc[1]:]
+	if next := regexp.MustCompile(`(?m)^## `).FindStringIndex(rest); next != nil {
+		rest = rest[:next[0]]
+	}
+	return rest
+}
+
 func requireAll(t *testing.T, name, body string, wants ...string) {
 	t.Helper()
 	for _, w := range wants {
@@ -38,7 +52,7 @@ func TestReleaseNotesDescribeGoalsG1ToG6(t *testing.T) {
 func TestReadmeDocumentsRelease(t *testing.T) {
 	rd := readFile(t, "README.md")
 	requireAll(t, "README.md", rd,
-		"go get "+wantModule+"@v1.0.2",
+		"go get "+wantModule+"@v1.1.0",
 		"mockdata", "auditx",
 		"MOCK_DATA", "UPSTREAM_AUDIT_ADDR", "LOG_KEY_FP_SECRET",
 		"enable flag",

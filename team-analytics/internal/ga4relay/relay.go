@@ -22,6 +22,7 @@ import (
 const (
 	orderPaidType = "platform.order.v1.OrderPaidEvent"
 	maxItems      = 200
+	retryBudget   = 25 * time.Second
 )
 
 // Sender delivers a Measurement Protocol body.
@@ -45,7 +46,7 @@ type RelayConfig struct {
 // ConsumerOptions returns the SDK consumer options for the relay: one record
 // per poll keeps a GA4 outage under the rebalance timeout.
 func ConsumerOptions(s config.Settings) consume.Options {
-	return consume.Options{DLQTopic: s.GA4.RelayDLQTopic, MaxPollRecords: 1}
+	return consume.Options{DLQTopic: s.GA4.RelayDLQTopic, MaxPollRecords: 1, RetryBudget: retryBudget}
 }
 
 // Relay turns OrderPaidEvents into GA4 purchase events.

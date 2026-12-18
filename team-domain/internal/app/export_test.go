@@ -1,9 +1,11 @@
 package app
 
 import (
+	"log/slog"
 	"time"
 
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/consume"
+	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/kafkax"
 )
 
 func SetPurgeInterval(t interface{ Cleanup(func()) }, d time.Duration) {
@@ -16,4 +18,10 @@ func SetDLQWrap(t interface{ Cleanup(func()) }, f func(consume.DLQProducer) cons
 	prev := wrapDLQ
 	wrapDLQ = f
 	t.Cleanup(func() { wrapDLQ = prev })
+}
+
+const ConsumerRetryBudget = consumerRetryBudget
+
+func ConsumerOptions(dlqTopic string, fp *kafkax.Fingerprinter, logger *slog.Logger) consume.Options {
+	return consumerOptions(dlqTopic, fp, logger)
 }

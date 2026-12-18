@@ -144,8 +144,8 @@ Switching drivers SHALL require no change to the consume/unmarshal path — only
 
 The worker SHALL accumulate tracking events and flush them to the warehouse in batches (target
 throughput ~100 events/second), bounded by a batch size and a max flush interval so that a partial
-batch is not held indefinitely. A flush failure SHALL NOT silently drop events: the batch is attempted 5 times, and offsets are
-committed only after a successful write or after the batch is parked on `KAFKA_DLQ_TOPIC` following 5 failed attempts. A parked record keeps its key and headers and carries `ga_client_id` only when `consent.analytics` is true.
+batch is not held indefinitely. A flush failure SHALL NOT silently drop events: the batch is retried for 25 s counted from its first failure, and offsets are
+committed only after a successful write or after the batch is parked on `KAFKA_DLQ_TOPIC` once that retry budget is spent. A parked record keeps its key and headers and carries `ga_client_id` only when `consent.analytics` is true.
 
 #### Scenario: A burst of events is written as batches
 
@@ -155,9 +155,9 @@ committed only after a successful write or after the batch is parked on `KAFKA_D
 
 #### Scenario: A batch that cannot be written is parked, not dropped
 
-- **WHEN** the warehouse write of a batch fails on all 5 attempts
+- **WHEN** the warehouse write of a batch keeps failing until its retry budget is spent
 - **THEN** every record of the batch is on `KAFKA_DLQ_TOPIC` with its original key and value (`ga_client_id` blanked when the record has no analytics consent) before its offset is committed, and the next batch is processed
-- **VERIFIED BY**: team-analytics `internal/app` `TestPoisonBatchIsDeadLetteredAfterFiveAttempts`
+- **VERIFIED BY**: team-analytics `internal/app` `TestPoisonBatchIsDeadLetteredWithinTheRetryBudget`
 
 #### Scenario: A 1000-event burst is written at 100 events/s or faster
 

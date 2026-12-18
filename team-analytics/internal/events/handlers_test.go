@@ -288,6 +288,8 @@ func TestMainConsumerOptionsFromSettings(t *testing.T) {
 		s := hSettings(t, map[string]string{"BATCH_MAX_SIZE": "500", "BATCH_FLUSH_INTERVAL_SECONDS": "2"})
 		spec := events.MainOptions(s)
 		assert.Equal(t, 500, spec.Options.MaxPollRecords, "scenario: The batch bounds come from the settings")
+		assert.Equal(t, 25*time.Second, spec.Options.RetryBudget)
+		assert.Zero(t, spec.Options.MaxAttempts)
 		assert.Equal(t, 2*time.Second, spec.FetchMaxWait)
 		assert.Equal(t, "analytics.events.dlq", spec.Options.DLQTopic)
 		assert.Equal(t, []string{"analytics.events", "order.events"}, spec.Topics)
@@ -315,6 +317,9 @@ func TestListingConsumerSpecFromSettings(t *testing.T) {
 	assert.Equal(t, []string{"listing.events"}, spec.Topics)
 	assert.True(t, spec.StartAtEarliest)
 	assert.Equal(t, "listing.events.analytics.dlq", spec.Options.DLQTopic)
+	assert.Equal(t, 25*time.Second, spec.Options.RetryBudget)
+	assert.Zero(t, spec.Options.MaxAttempts)
+	assert.Zero(t, spec.Options.MaxPollRecords)
 }
 
 func TestListingBatchSkipsUndecodableRecord(t *testing.T) {
@@ -342,19 +347,35 @@ func TestListingWriteFailureIsReturnedForRetry(t *testing.T) {
 	assert.NotErrorIs(t, err, events.ErrDeadLetter)
 }
 
-func TestEngagementOptionsFitRebalanceBudget(t *testing.T) {
-	spec := events.EngagementOptions(hSettings(t, nil))
+const (
+	rebalanceTimeout = 60 * time.Second
+	writeCallBound   = 5 * time.Second
+)
 
-	assert.Equal(t, 10, spec.Options.MaxPollRecords, "scenario: Engagement polls fit the rebalance timeout")
+func pollWorstCase(maxPollRecords int, budget, call time.Duration) time.Duration {
+	return time.Duration(maxPollRecords) * (budget + 2*call)
+}
+
+func TestEngagementOptionsFitRebalanceBudget(t *testing.T) {
+	s := hSettings(t, nil)
+	spec := events.EngagementOptions(s)
+
+	assert.Equal(t, 1, spec.Options.MaxPollRecords, "scenario: Engagement polls fit the rebalance timeout")
+	assert.Equal(t, 25*time.Second, spec.Options.RetryBudget)
+	assert.Zero(t, spec.Options.MaxAttempts)
 	assert.Equal(t, "engagement.events.analytics.dlq", spec.Options.DLQTopic)
 	assert.Equal(t, "team-analytics.engagement", spec.Group)
 	assert.Equal(t, []string{"engagement.events"}, spec.Topics)
 
-	waits := 100*time.Millisecond + 200*time.Millisecond + 400*time.Millisecond + 800*time.Millisecond
-	perPoll := waits + 5*50*time.Millisecond
-	total := time.Duration(spec.Options.MaxPollRecords) * perPoll
-	assert.Equal(t, 17500*time.Millisecond, total)
-	assert.Less(t, total, 30*time.Second)
+	total := pollWorstCase(spec.Options.MaxPollRecords, spec.Options.RetryBudget, writeCallBound)
+	assert.Equal(t, 35*time.Second, total)
+	assert.Less(t, total, rebalanceTimeout)
+
+	erasure := events.ErasureOptions(s)
+	assert.Equal(t, 1, erasure.Options.MaxPollRecords)
+	assert.Equal(t, 25*time.Second, erasure.Options.RetryBudget)
+	assert.Zero(t, erasure.Options.MaxAttempts)
+	assert.Less(t, pollWorstCase(erasure.Options.MaxPollRecords, erasure.Options.RetryBudget, writeCallBound), rebalanceTimeout)
 }
 
 func TestMalformedEngagementRecordIsPermanent(t *testing.T) {
@@ -428,6 +449,12 @@ func TestMaxSizeBatchWriteFitsRebalanceBudget(t *testing.T) {
 	var n int
 	require.NoError(t, w.DB().QueryRow("SELECT COUNT(*) FROM "+warehouse.TableName).Scan(&n))
 	assert.Equal(t, 500, n)
-	assert.Less(t, elapsed, 5*time.Second, "scenario: A maximum-size batch is handled well inside the rebalance timeout")
-	assert.Less(t, 5*elapsed+1500*time.Millisecond, 27*time.Second)
+	assert.Less(t, elapsed, writeCallBound, "scenario: A maximum-size batch is handled well inside the rebalance timeout")
+
+	spec := events.MainOptions(hSettings(t, nil))
+	assert.Equal(t, 500, spec.Options.MaxPollRecords)
+	assert.Equal(t, 25*time.Second, spec.Options.RetryBudget)
+	assert.Equal(t, 35*time.Second, spec.Options.RetryBudget+2*writeCallBound)
+	assert.Less(t, spec.Options.RetryBudget+2*elapsed, rebalanceTimeout)
+	assert.Less(t, spec.Options.RetryBudget+2*writeCallBound, rebalanceTimeout)
 }

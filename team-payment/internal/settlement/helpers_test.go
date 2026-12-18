@@ -77,7 +77,10 @@ type rec struct {
 	Value []byte
 }
 
-const sentinelKey = "zz-sentinel"
+const (
+	sentinelKey     = "zz-sentinel"
+	testRetryBudget = 300 * time.Millisecond
+)
 
 type loop struct {
 	t        *testing.T
@@ -135,11 +138,13 @@ func startLoop(t *testing.T, brokers, topic, group string, h *settlement.Handler
 		return err
 	}
 	c, err := consume.NewConsumer(client, wrapped, dlq, consume.Options{
-		DLQTopic:    settlement.DefaultDLQTopic,
-		BaseBackoff: time.Millisecond,
-		MaxBackoff:  2 * time.Millisecond,
-		Logger:      logger,
-		KeyFP:       fp,
+		DLQTopic:       settlement.DefaultDLQTopic,
+		RetryBudget:    testRetryBudget,
+		MaxPollRecords: 1,
+		BaseBackoff:    time.Millisecond,
+		MaxBackoff:     2 * time.Millisecond,
+		Logger:         logger,
+		KeyFP:          fp,
 	})
 	if err != nil {
 		client.Close()

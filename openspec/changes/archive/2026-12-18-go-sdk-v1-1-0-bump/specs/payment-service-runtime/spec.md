@@ -1,0 +1,65 @@
+## MODIFIED Requirements
+
+### Requirement: The settlement consumer runs on the SDK consume loop
+
+The consumer of `order.events` SHALL use `consume.Consumer` with group `team-payment.settlement`, dead-letter topic `order.events.payment-settlement.dlq` and `kgo.ConsumeResetOffset(AtEnd)` for a new group. It SHALL credit the seller on `OrderPaidEvent`, refund the remainder of the payment on `OrderCancelled` from PAID, void the unpaid transaction on `OrderCancelled` from PENDING, refund an RMA return on `ReturnRefunded`, and ignore every other type. A malformed or unappliable record SHALL be wrapped with `consume.Permanent` and parked on the dead-letter topic without retries and without blocking later records. A transient error SHALL be retried with backoff for a budget of 25 seconds counted from the record's first failure (`RetryBudget` 25 s, no `MaxAttempts`) and then parked; the loop SHALL poll one record at a time (`MaxPollRecords` 1), so one poll takes at most the budget plus one handler call, under the 60 second group rebalance timeout. Logs SHALL carry the key fingerprint (`key_fp`) and never the raw record key.
+
+#### Scenario: A paid-order event credits once and a redelivery changes nothing
+- **WHEN** the same `OrderPaidEvent` record is handled twice
+- **THEN** the seller has exactly 1 `ORDER_SETTLEMENT` entry for the order and the balance equals the order amount
+- **VERIFIED BY**: team-payment `internal/settlement` `TestConsumer_CreditsOnceAndRedeliveryIsNoop`
+
+#### Scenario: A cancelled paid order is refunded once
+- **WHEN** an `OrderCancelled` with previous status PAID is handled twice
+- **THEN** the payment reads refunded in full once and the seller has exactly 1 `REFUND_DEDUCTION` entry for it
+- **VERIFIED BY**: team-payment `internal/settlement` `TestCancel_RedeliveredIsNoop`
+
+#### Scenario: A cancelled pending order voids its unpaid transaction
+- **WHEN** an `OrderCancelled` with previous status PENDING is handled for an order that has a PENDING transaction
+- **THEN** the transaction reads CANCELLED and no refund is recorded
+- **VERIFIED BY**: team-payment `internal/settlement` `TestCancelledPendingVoidsTransaction`
+
+#### Scenario: A return refund is applied once
+- **WHEN** a `ReturnRefunded` record is handled twice
+- **THEN** the payment's refunded amount increases once by the clamped amount
+- **VERIFIED BY**: team-payment `internal/settlement` `TestReturnRefunded_RefundsOnceAndRedeliveryIsNoop`
+
+#### Scenario: A paid-order event naming another seller's items is parked
+- **WHEN** an `OrderPaidEvent` has line items of more than one seller, or an item without a seller id
+- **THEN** no seller is credited, the handler error wraps `consume.Permanent` and the record goes to the dead-letter topic after 1 attempt
+- **VERIFIED BY**: team-payment `internal/settlement` `TestConsumer_MultiSellerOrderIsPermanent`
+
+#### Scenario: A shipped-order event does not touch the ledger
+- **WHEN** an `OrderShipped` record is handled
+- **THEN** the handler returns nil and the ledger has 0 new entries
+- **VERIFIED BY**: team-payment `internal/settlement` `TestConsumer_IgnoresOrderShipped`
+
+#### Scenario: A malformed record is parked after one attempt
+- **WHEN** a record whose value is not an `EventEnvelope` is handled
+- **THEN** the handler error wraps `consume.Permanent`, the loop makes 1 attempt and the record is produced to `order.events.payment-settlement.dlq`
+- **VERIFIED BY**: team-payment `internal/settlement` `TestConsumer_PoisonRecordsGoToDLQAfterOneAttempt`
+
+#### Scenario: A transient database error is retried and then parked
+- **WHEN** the ledger returns a transient error for every attempt of one record
+- **THEN** the record is attempted at least twice, then produced to the dead-letter topic once the retry budget is spent, and the next record is processed
+- **VERIFIED BY**: team-payment `internal/settlement` `TestConsumer_TransientErrorRetriedThenDLQ`
+
+#### Scenario: The consumers retry by a 25 second budget one record per poll
+- **WHEN** the settlement and erasure consumers are built
+- **THEN** each has `RetryBudget` 25 seconds, `MaxPollRecords` 1 and no `MaxAttempts`, and one poll takes at most the budget plus one handler call, under 60 seconds
+- **VERIFIED BY**: team-payment `internal/app` `TestConsumersRetryByA25sBudgetOnePollRecord`
+
+#### Scenario: A dead-letter outage commits nothing
+- **WHEN** the dead-letter produce fails for a poison record
+- **THEN** the offset of that record is not committed and a later record is not committed before it
+- **VERIFIED BY**: team-payment `internal/settlement` `TestConsumer_DLQOutageCommitsNothingLater`
+
+#### Scenario: Logs carry a key fingerprint and never the raw key
+- **WHEN** a record with key `order-123` fails and is parked
+- **THEN** the log output contains a `key_fp` attribute and does not contain `order-123`
+- **VERIFIED BY**: team-payment `internal/settlement` `TestConsumerLogsKeyFingerprintNotKey`
+
+#### Scenario: A new group starts at the latest offset
+- **WHEN** the consumer client is built for a group with no committed offset
+- **THEN** the client's reset offset is the end of the log
+- **VERIFIED BY**: team-payment `internal/app` `TestSettlementConsumerStartsAtEnd`

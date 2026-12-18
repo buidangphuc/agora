@@ -16,6 +16,23 @@ import (
 	listingv1 "github.com/buidangphuc/team-engagement/generated/platform/listing/v1"
 )
 
+const consumerRetryBudget = 25 * time.Second
+
+type ConsumerOption func(*consume.Options)
+
+func WithRetryBudget(d time.Duration) ConsumerOption {
+	return func(o *consume.Options) { o.RetryBudget = d }
+}
+
+func consumerOptions(base consume.Options, opts []ConsumerOption) consume.Options {
+	base.RetryBudget = consumerRetryBudget
+	base.MaxPollRecords = 1
+	for _, o := range opts {
+		o(&base)
+	}
+	return base
+}
+
 const (
 	listingChangedType       = "platform.listing.v1.ListingChanged"
 	listingStatusChangedType = "platform.listing.v1.ListingStatusChanged"
@@ -33,13 +50,12 @@ func NewListingClient(k config.Kafka, group, topic string) (*kgo.Client, error) 
 	)
 }
 
-func NewListingConsumer(client *kgo.Client, store FeedStore, dlq consume.DLQProducer, topic string, fp *kafkax.Fingerprinter, logger *slog.Logger) (*consume.Consumer, error) {
-	return consume.NewConsumer(client, ListingEventHandler(store), dlq, consume.Options{
-		DLQTopic:    topic + ".dlq",
-		MaxAttempts: 5,
-		Logger:      logger,
-		KeyFP:       fp,
-	})
+func NewListingConsumer(client *kgo.Client, store FeedStore, dlq consume.DLQProducer, topic string, fp *kafkax.Fingerprinter, logger *slog.Logger, opts ...ConsumerOption) (*consume.Consumer, error) {
+	return consume.NewConsumer(client, ListingEventHandler(store), dlq, consumerOptions(consume.Options{
+		DLQTopic: topic + ".dlq",
+		Logger:   logger,
+		KeyFP:    fp,
+	}, opts))
 }
 
 func ListingEventHandler(store FeedStore) consume.Handler {

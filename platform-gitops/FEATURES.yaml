@@ -732,19 +732,19 @@ features:
     notes: "deploy-go-sdk-v1: unit-verified: `team-chat/internal/config` `TestStrictEnvRefusesReflectionFirst`; `team-verification/internal/config` `TestStrictEnvRefusesReflection`; `team-search/internal/config` `TestLoadRefusesReflectionInStrictEnv`; `team-audit/internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`; `team-notification/internal/config` `TestLoadRefusesReflectionInStrictEnv`; `team-promotion/internal/config` `TestReflectionDefaultOffAndRefusedInStrictEnv`; `team-payment/internal/config` `TestReflectionRefusedInStrictEnv`; `team-engagement/internal/config` `TestStrictEnvRefusesReflection`; `team-domain/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `team-order/internal/config` `TestReflectionRefusedInStrictEnv`; `team-identity/internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`. Not producible end to end."
 
   - id: gitops.dgsv1-an-unrecognised-environment-refuses-reflection-only
-    title: "An unrecognised environment refuses reflection only"
+    title: "An unrecognised environment fails at load"
     persona: admin
     priority: P2
-    summary: "An unrecognised environment refuses reflection only"
+    summary: "An unrecognised environment fails at load"
     entry_route: /
     services: [platform-gitops]
     preconditions:
       login: admin
     acceptance:
-      - "An unrecognised environment refuses reflection only (unit-verified)"
+      - "An unrecognised environment fails at load (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `team-gateway/internal/config` `TestEnvOutsideBothSetsRefusesOnlyReflection`; `team-engagement/internal/config` `TestUnrecognisedEnvRefusesReflectionButIsNotStrict`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `team-gateway/internal/config` `TestEnvOutsideBothSetsFailsAtLoad`; `team-engagement/internal/config` `TestUnrecognisedEnvFailsAtLoad`. Not producible end to end."
 
   - id: gitops.dgsv1-local-and-test-environments-allow-reflection
     title: "Local and test environments allow reflection"

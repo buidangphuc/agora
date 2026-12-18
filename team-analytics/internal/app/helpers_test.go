@@ -24,6 +24,7 @@ import (
 	analyticsv1 "github.com/buidangphuc/team-analytics/generated/platform/analytics/v1"
 	commonv1 "github.com/buidangphuc/team-analytics/generated/platform/common/v1"
 	eventsv1 "github.com/buidangphuc/team-analytics/generated/platform/events/v1"
+	"github.com/buidangphuc/team-analytics/internal/app"
 	"github.com/buidangphuc/team-analytics/internal/config"
 	"github.com/buidangphuc/team-analytics/internal/warehouse"
 )
@@ -74,12 +75,12 @@ type proc struct {
 	addr     string
 }
 
-func startProc(t *testing.T, run func(context.Context, config.Settings) error, s config.Settings) *proc {
+func startProc(t *testing.T, run func(context.Context, config.Settings, ...app.RunOption) error, s config.Settings, opts ...app.RunOption) *proc {
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	p := &proc{cancel: cancel, finished: make(chan struct{}), addr: s.Addr()}
 	go func() {
-		p.err = run(ctx, s)
+		p.err = run(ctx, s, opts...)
 		close(p.finished)
 	}()
 	t.Cleanup(func() {

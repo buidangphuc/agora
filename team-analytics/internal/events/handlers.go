@@ -13,7 +13,7 @@ import (
 	"github.com/buidangphuc/team-analytics/internal/warehouse"
 )
 
-const engagementMaxPollRecords = 10
+const retryBudget = 25 * time.Second
 
 type BatchSpec struct {
 	Topics          []string
@@ -38,6 +38,7 @@ func MainOptions(s config.Settings) BatchSpec {
 		Options: consume.BatchOptions{
 			DLQTopic:       s.Kafka.DLQTopic,
 			MaxPollRecords: s.Batch.MaxSize,
+			RetryBudget:    retryBudget,
 		},
 	}
 }
@@ -47,7 +48,7 @@ func ListingSpec(s config.Settings) BatchSpec {
 		Topics:          []string{s.Kafka.ListingTopic},
 		Group:           s.Kafka.ListingConsumerGroup,
 		StartAtEarliest: true,
-		Options:         consume.BatchOptions{DLQTopic: s.Kafka.ListingDLQTopic},
+		Options:         consume.BatchOptions{DLQTopic: s.Kafka.ListingDLQTopic, RetryBudget: retryBudget},
 	}
 }
 
@@ -57,7 +58,8 @@ func EngagementOptions(s config.Settings) RecordSpec {
 		Group:  s.Engagement.ConsumerGroup,
 		Options: consume.Options{
 			DLQTopic:       s.Engagement.DLQTopic,
-			MaxPollRecords: engagementMaxPollRecords,
+			MaxPollRecords: 1,
+			RetryBudget:    retryBudget,
 		},
 	}
 }

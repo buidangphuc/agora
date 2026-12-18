@@ -47,9 +47,10 @@ func (r Record) Header(key string) ([]byte, bool) {
 
 // Handler processes one record. Its ctx carries the W3C trace context and the
 // request id the producer stamped on the record (see kafkax.Producer), so the
-// handler's spans and logs join the producing request. A returned error is retried with backoff up to
-// Options.MaxAttempts, then the record is dead-lettered. An error wrapped by
-// Permanent skips the retries.
+// handler's spans and logs join the producing request. A returned error is retried with backoff until
+// Options.MaxAttempts or Options.RetryBudget is reached, then the record is
+// dead-lettered. An error wrapped by Permanent skips the retries, and so does a
+// panic, which is recovered and treated as Permanent.
 type Handler func(ctx context.Context, r Record) error
 
 type permanentError struct{ err error }
@@ -71,11 +72,13 @@ type Options struct {
 	DLQTopic string // required; NewConsumer fails when empty
 	// MaxPollRecords caps the records of one poll, and so of one commit
 	// (default 500). Rebalances are blocked while a poll is handled, so
-	// MaxPollRecords x MaxAttempts x handler time (plus backoff) must fit the
-	// group's rebalance timeout; otherwise the member is kicked and the poll's
-	// records are redelivered to another member.
+	// MaxPollRecords x the time one record may take (handler time plus retries,
+	// bounded by RetryBudget or MaxAttempts) must fit the group's rebalance
+	// timeout; otherwise the member is kicked and the poll's records are
+	// redelivered to another member.
 	MaxPollRecords int
-	MaxAttempts    int           // handler attempts per record (default 5)
+	MaxAttempts    int           // handler attempts per record; 0 means no limit
+	RetryBudget    time.Duration // retry window from the first failure; 0 means DefaultRetryBudget unless MaxAttempts is set
 	BaseBackoff    time.Duration // delay after the first failure, doubling (default 100ms)
 	MaxBackoff     time.Duration // backoff ceiling (default 30s)
 	Logger         *slog.Logger  // default slog.Default()
@@ -96,6 +99,8 @@ type Consumer struct {
 	dlq     DLQProducer
 	opts    Options
 	scrub   keyScrubber
+	retry   retryPolicy
+	clock   clock
 }
 
 // NewConsumer binds client, which must have auto-commit disabled (as
@@ -122,9 +127,6 @@ func newConsumer(client groupClient, group string, h Handler, dlq DLQProducer, o
 	if o.MaxPollRecords <= 0 {
 		o.MaxPollRecords = DefaultMaxPollRecords
 	}
-	if o.MaxAttempts <= 0 {
-		o.MaxAttempts = 5
-	}
 	if o.BaseBackoff <= 0 {
 		o.BaseBackoff = 100 * time.Millisecond
 	}
@@ -134,7 +136,9 @@ func newConsumer(client groupClient, group string, h Handler, dlq DLQProducer, o
 	if o.Logger == nil {
 		o.Logger = slog.Default()
 	}
-	return &Consumer{client: client, group: group, handler: h, dlq: dlq, opts: o, scrub: keyScrubber{fp: orRandomFingerprinter(o.KeyFP)}}, nil
+	rp := newRetryPolicy(o.MaxAttempts, o.RetryBudget, o.BaseBackoff, o.MaxBackoff)
+	o.MaxAttempts, o.RetryBudget = rp.maxAttempts, rp.budget
+	return &Consumer{client: client, group: group, handler: h, dlq: dlq, opts: o, scrub: keyScrubber{fp: orRandomFingerprinter(o.KeyFP)}, retry: rp, clock: clock{}.orDefault()}, nil
 }
 
 // Run polls until ctx is cancelled (it then returns nil) or a record can be
@@ -210,9 +214,13 @@ func (c *Consumer) process(ctx context.Context, rec *kgo.Record) error {
 	r := toRecord(rec)
 	hctx := recordContext(ctx, rec)
 	var last error
+	var first time.Time
+	reason := stopPermanent
+	attempts := 0
 	kfp := c.scrub.fp.Of(rec.Key)
-	for attempt := 1; attempt <= c.opts.MaxAttempts; attempt++ {
-		last = c.handler(hctx, r)
+	for attempt := 1; ; attempt++ {
+		attempts = attempt
+		last = recoverHandler(hctx, c.opts.Logger, c.scrub, []*kgo.Record{rec}, func() error { return c.handler(hctx, r) })
 		if last == nil {
 			return nil
 		}
@@ -220,8 +228,16 @@ func (c *Consumer) process(ctx context.Context, rec *kgo.Record) error {
 		if errors.As(last, &perm) {
 			break
 		}
+		if first.IsZero() {
+			first = c.clock.now()
+		}
 		c.opts.Logger.WarnContext(hctx, "consume: handler failed", "topic", rec.Topic, "offset", rec.Offset, "attempt", attempt, "key_fp", kfp, "err", scrubbedError(c.scrub.scrub(last.Error(), rec)))
-		if attempt < c.opts.MaxAttempts && !sleep(ctx, c.backoff(attempt)) {
+		delay, stop := c.retry.next(attempt, first, c.clock.now())
+		if stop != "" {
+			reason = stop
+			break
+		}
+		if !c.clock.sleep(ctx, delay) {
 			return ctx.Err()
 		}
 	}
@@ -231,12 +247,8 @@ func (c *Consumer) process(ctx context.Context, rec *kgo.Record) error {
 		c.opts.Logger.ErrorContext(hctx, "consume: dead-letter failed", "topic", rec.Topic, "offset", rec.Offset, "key_fp", kfp, "err", derr)
 		return fmt.Errorf("consume: dead-letter %s[%d]@%d: %w", rec.Topic, rec.Partition, rec.Offset, derr)
 	}
-	c.opts.Logger.WarnContext(hctx, "consume: record dead-lettered", "topic", rec.Topic, "offset", rec.Offset, "dlq", c.opts.DLQTopic, "key_fp", kfp, "err", safe)
+	c.opts.Logger.WarnContext(hctx, "consume: record dead-lettered", "topic", rec.Topic, "offset", rec.Offset, "dlq", c.opts.DLQTopic, "key_fp", kfp, "reason", reason, "attempts", attempts, "err", safe)
 	return nil
-}
-
-func (c *Consumer) backoff(attempt int) time.Duration {
-	return backoff(c.opts.BaseBackoff, c.opts.MaxBackoff, attempt)
 }
 
 func backoff(base, ceiling time.Duration, attempt int) time.Duration {

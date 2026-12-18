@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/twmb/franz-go/pkg/kgo"
@@ -43,12 +44,24 @@ const (
 	closeGrace         = 2 * time.Second
 
 	defaultErasureGroup = "team-domain-erasure"
+
+	consumerRetryBudget = 25 * time.Second
 )
 
 var (
 	purgeInterval = time.Hour
 	wrapDLQ       = func(p consume.DLQProducer) consume.DLQProducer { return p }
 )
+
+func consumerOptions(dlqTopic string, fp *kafkax.Fingerprinter, logger *slog.Logger) consume.Options {
+	return consume.Options{
+		DLQTopic:       dlqTopic,
+		RetryBudget:    consumerRetryBudget,
+		MaxPollRecords: 1,
+		KeyFP:          fp,
+		Logger:         logger,
+	}
+}
 
 func Run(ctx context.Context, s config.Settings) (err error) {
 	logger := logx.New(s.Runtime, serviceName)
@@ -163,11 +176,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	}
 	stack.Push(func(context.Context) error { client.Close(); return nil })
 	identity := events.NewIdentityConsumer(store.NewPgTxWriter(pool, outStore), logger)
-	consumer, err := consume.NewConsumer(client, identity.Handle, wrapDLQ(pub), consume.Options{
-		DLQTopic: s.Events.IdentityTopic + ".dlq",
-		KeyFP:    fp,
-		Logger:   logger,
-	})
+	consumer, err := consume.NewConsumer(client, identity.Handle, wrapDLQ(pub), consumerOptions(s.Events.IdentityTopic+".dlq", fp, logger))
 	if err != nil {
 		return err
 	}
@@ -182,11 +191,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	}
 	stack.Push(func(context.Context) error { erasureClient.Close(); return nil })
 	erasure := events.NewErasureConsumer(store.NewPgTxWriter(pool, outStore), logger)
-	erasureConsumer, err := consume.NewConsumer(erasureClient, erasure.Handle, wrapDLQ(pub), consume.Options{
-		DLQTopic: s.Events.IdentityTopic + ".team-domain.dlq",
-		KeyFP:    fp,
-		Logger:   logger,
-	})
+	erasureConsumer, err := consume.NewConsumer(erasureClient, erasure.Handle, wrapDLQ(pub), consumerOptions(s.Events.IdentityTopic+".team-domain.dlq", fp, logger))
 	if err != nil {
 		return err
 	}

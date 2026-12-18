@@ -38,6 +38,7 @@ const (
 	idxTopic    = "listing.events"
 	idxDLQTopic = "search-indexer.listing.events.dlq"
 	idxWait     = 60 * time.Second
+	idxBudget   = 500 * time.Millisecond
 	fpSecret    = "indexer-test-fp-secret"
 )
 
@@ -195,7 +196,7 @@ type runningConsumer struct {
 func startConsumer(t *testing.T, brokers, group string, h consume.Handler, dlq consume.DLQProducer, logger *slog.Logger) *runningConsumer {
 	t.Helper()
 	client := groupClient(t, brokers, group)
-	c, err := newIndexerConsumer(client, h, dlq, idxTopic, fingerprinter(t), logger)
+	c, err := newIndexerConsumer(client, h, dlq, idxTopic, fingerprinter(t), logger, idxBudget)
 	if err != nil {
 		client.Close()
 		t.Fatalf("newIndexerConsumer: %v", err)
@@ -272,8 +273,8 @@ func TestIndexerParksMalformedStockEvent(t *testing.T) {
 	if !bytes.Equal(got[0].Value, value) {
 		t.Error("dlq value differs from the original record value")
 	}
-	if n := probe.count(); n != 5 {
-		t.Errorf("handler calls = %d, want 5", n)
+	if n := probe.count(); n < 2 {
+		t.Errorf("handler calls = %d, want at least 2", n)
 	}
 	if n := idx.updates(); n != 0 {
 		t.Errorf("malformed stock event reached the index %d times", n)
