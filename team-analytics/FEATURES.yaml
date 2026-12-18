@@ -57,7 +57,7 @@ features:
     title: Events are written in batches with offset-after-write
     persona: guest
     priority: P2
-    summary: The worker fetches up to BATCH_MAX_SIZE records waiting at most BATCH_FLUSH_INTERVAL_SECONDS and commits Kafka offsets only after a durable write (at-least-once); a batch that keeps failing is dead-lettered after 5 attempts.
+    summary: The worker fetches up to BATCH_MAX_SIZE records waiting at most BATCH_FLUSH_INTERVAL_SECONDS and commits Kafka offsets only after a durable write (at-least-once); a batch that keeps failing is dead-lettered once its 25 s retry budget is spent.
     entry_route: /
     services: [team-analytics]
     preconditions:
@@ -71,8 +71,8 @@ features:
     tags: [analytics, integration]
     status: not-testable
     notes: >
-      Fetch-bounded batches, offset-after-write and dead-lettering after 5
-      attempts are covered by the consumer unit tests in internal/app.
+      Fetch-bounded batches, offset-after-write and dead-lettering after the 25 s
+      retry budget are covered by the consumer unit tests in internal/app.
 
   - id: analytics.order-facts-ingestion
     title: Consuming order paid events appends rows to order_facts
@@ -2861,20 +2861,20 @@ features:
     notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/config TestRemovedGA4ExportSourceIsIgnored. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-poison-batch-is-dead-lettered-after-5-attempts-and-the-gro
-    title: "A poison batch is dead-lettered after 5 attempts and the group moves on"
+    title: "A poison batch is dead-lettered within the retry budget and the group moves on"
     persona: guest
     priority: P2
-    summary: "A poison batch is dead-lettered after 5 attempts and the group moves on (capability analytics-service-runtime)"
+    summary: "A poison batch is dead-lettered within the retry budget and the group moves on (capability analytics-service-runtime)"
     entry_route: "/"
     services: [team-analytics]
     preconditions:
       login: guest
     acceptance:
       - "WHEN a batch of 2 tracking records is produced to `analytics.events` on a Redpanda broker and the warehouse writer fails every write"
-      - "THEN both records appear on `analytics.events.dlq` within 30 s with the same keys, the writer was called 5 times and the group offset is past them"
+      - "THEN both records appear on `analytics.events.dlq` within 30 s with the same keys, the writer was called at least 2 times within a 500 ms retry budget and the group offset is past them"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestPoisonBatchIsDeadLetteredAfterFiveAttempts. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestPoisonBatchIsDeadLetteredWithinTheRetryBudget. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-decoded-batch-is-written-and-acknowledged
     title: "A decoded batch is written and acknowledged"
@@ -2983,7 +2983,7 @@ features:
       login: guest
     acceptance:
       - "WHEN a batch of `BATCH_MAX_SIZE` (500) tracking records is written to a DuckDB file in a temporary directory"
-      - "THEN one write completes in under 5 s, so 5 attempts plus the 4 backoff waits (about 1.5 s) stay under 27 s, half of the 60 s group rebalance timeout"
+      - "THEN one write completes in under 5 s and the options carry `MaxPollRecords` 500 and a `RetryBudget` of 25 s, so one poll takes at most the first write (5 s), the 25 s budget counted from the first failure and the last write (5 s), 35 s in all, under the 60 s group rebalance timeout"
     tags: [analytics, unit]
     status: not-testable
     notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/events TestMaxSizeBatchWriteFitsRebalanceBudget. Not producible end to end; the migration runs the platform-e2e suite once at the end."
@@ -2999,7 +2999,7 @@ features:
       login: guest
     acceptance:
       - "WHEN the consumer options are built from `BATCH_MAX_SIZE=500` and `BATCH_FLUSH_INTERVAL_SECONDS=2`"
-      - "THEN `MaxPollRecords` is 500, the fetch max wait is 2 s and the dead-letter topic is `analytics.events.dlq`"
+      - "THEN `MaxPollRecords` is 500, `RetryBudget` is 25 s with no `MaxAttempts`, the fetch max wait is 2 s and the dead-letter topic is `analytics.events.dlq`"
     tags: [analytics, unit]
     status: not-testable
     notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/events TestMainConsumerOptionsFromSettings. Not producible end to end; the migration runs the platform-e2e suite once at the end."
@@ -3031,7 +3031,7 @@ features:
       login: guest
     acceptance:
       - "WHEN a batch of 2 `ListingChanged` records is produced to `listing.events` on a Redpanda broker and the listing writer fails every upsert"
-      - "THEN both records appear on `listing.events.analytics.dlq` within 30 s with the same keys, the writer was called 5 times and the group offset is past them"
+      - "THEN both records appear on `listing.events.analytics.dlq` within 30 s with the same keys, the writer was called at least 2 times within a 500 ms retry budget and the group offset is past them"
     tags: [analytics, unit]
     status: not-testable
     notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestPoisonListingBatchIsDeadLettered. Not producible end to end; the migration runs the platform-e2e suite once at the end."
@@ -3063,7 +3063,7 @@ features:
       login: guest
     acceptance:
       - "WHEN the engagement consumer options are built from the default settings"
-      - "THEN `MaxPollRecords` is 10 and `10 x (1.5 s + 5 x 50 ms)` is 17.5 s, under 30 s"
+      - "THEN `MaxPollRecords` is 1 and `RetryBudget` is 25 s with no `MaxAttempts`, `1 x (25 s + 2 x 5 s)` is 35 s, under 60 s, and the erasure consumer options carry the same values"
     tags: [analytics, unit]
     status: not-testable
     notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/events TestEngagementOptionsFitRebalanceBudget. Not producible end to end; the migration runs the platform-e2e suite once at the end."
@@ -3623,7 +3623,7 @@ features:
       login: guest
     acceptance:
       - "WHEN the relay consumer options are built from the default settings"
-      - "THEN `MaxPollRecords` is 1 and one record handled at the worst case of 40 s fits the 60 s group rebalance timeout"
+      - "THEN `MaxPollRecords` is 1, `RetryBudget` is 25 s with no `MaxAttempts`, one record handled at the worst case of 40 s fits the 60 s group rebalance timeout and a store outage on one record takes at most 35 s, under 60 s"
     tags: [analytics, unit]
     status: not-testable
     notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/ga4relay TestRelayConsumerOptionsFitRebalanceBudget. Not producible end to end; the migration runs the platform-e2e suite once at the end."
@@ -3735,26 +3735,26 @@ features:
       login: guest
     acceptance:
       - "WHEN the relay consumer options are built from the default settings"
-      - "THEN `MaxPollRecords` is 1, and `MaxPollRecords x (5 x RequestTimeout + 1 s + 2 s + 4 s + 8 s)` is 40 s, strictly under the 60 s group rebalance timeout"
+      - "THEN `MaxPollRecords` is 1, `MaxPollRecords x (5 x RequestTimeout + 1 s + 2 s + 4 s + 8 s)` is 40 s, strictly under the 60 s group rebalance timeout, and a store outage on one record, `MaxPollRecords x (RetryBudget + 2 x 5 s)` with `RetryBudget` 25 s, is 35 s, under the same timeout"
     tags: [analytics, unit]
     status: not-testable
     notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/ga4relay TestRelayConsumerOptionsFitRebalanceBudget. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-store-outage-beyond-the-delivery-attempts-is-dead-lettered
-    title: "A store outage beyond the delivery attempts is dead-lettered and counted"
+    title: "A store outage beyond the retry budget is dead-lettered and counted"
     persona: guest
     priority: P2
-    summary: "A store outage beyond the delivery attempts is dead-lettered and counted (capability ga4-purchase-relay)"
+    summary: "A store outage beyond the retry budget is dead-lettered and counted (capability ga4-purchase-relay)"
     entry_route: "/"
     services: [team-analytics]
     preconditions:
       login: guest
     acceptance:
       - "WHEN an `OrderPaidEvent` for `o4` is produced to `order.events` on a Redpanda broker while every ledger lookup fails"
-      - "THEN the record appears on `analytics.ga4-relay.dlq` within 30 s with its original key and the SDK `dlq-*` headers, `ga4_relay_failed_total{reason=\"store\"}` increases by 5, the GA4 stub receives 0 requests, and after the ledger recovers replaying that dead-letter record sends exactly 1 request for `o4`"
+      - "THEN the record appears on `analytics.ga4-relay.dlq` within 30 s with its original key and the SDK `dlq-*` headers, `ga4_relay_failed_total{reason=\"store\"}` increases by at least 2 within a 500 ms retry budget, the GA4 stub receives 0 requests, and after the ledger recovers replaying that dead-letter record sends exactly 1 request for `o4`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestStoreOutageIsDeadLetteredAfterFiveAttemptsAndReplaySends. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestStoreOutageIsDeadLetteredWithinTheRetryBudgetAndReplaySends. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-burst-of-events-is-written-as-batches
     title: "A burst of events is written as batches"
@@ -3782,11 +3782,11 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "WHEN the warehouse write of a batch fails on all 5 attempts"
+      - "WHEN the warehouse write of a batch keeps failing until its retry budget is spent"
       - "THEN every record of the batch is on `KAFKA_DLQ_TOPIC` with its original key and value (`ga_client_id` blanked when the record has no analytics consent) before its offset is committed, and the next batch is processed"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestPoisonBatchIsDeadLetteredAfterFiveAttempts. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestPoisonBatchIsDeadLetteredWithinTheRetryBudget. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-1000-event-burst-is-written-at-100-events-s-or-faster
     title: "A 1000-event burst is written at 100 events/s or faster"

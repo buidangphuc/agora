@@ -37,3 +37,35 @@ func pingDuckDB(ctx context.Context, db *sql.DB) error {
 	}
 	return db.PingContext(ctx)
 }
+
+type RunOption func(*runConfig)
+
+type runConfig struct {
+	retryBudget time.Duration
+}
+
+func WithRetryBudget(d time.Duration) RunOption {
+	return func(c *runConfig) { c.retryBudget = d }
+}
+
+func newRunConfig(opts []RunOption) runConfig {
+	var c runConfig
+	for _, o := range opts {
+		o(&c)
+	}
+	return c
+}
+
+func (c runConfig) batch(o consume.BatchOptions) consume.BatchOptions {
+	if c.retryBudget > 0 {
+		o.RetryBudget = c.retryBudget
+	}
+	return o
+}
+
+func (c runConfig) record(o consume.Options) consume.Options {
+	if c.retryBudget > 0 {
+		o.RetryBudget = c.retryBudget
+	}
+	return o
+}

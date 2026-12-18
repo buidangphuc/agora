@@ -22,7 +22,10 @@ import (
 	"github.com/buidangphuc/team-analytics/internal/warehouse"
 )
 
-const dlqWait = 30 * time.Second
+const (
+	dlqWait         = 30 * time.Second
+	testRetryBudget = 500 * time.Millisecond
+)
 
 func useWriter(t *testing.T, w *recWriter) {
 	t.Helper()
@@ -31,7 +34,7 @@ func useWriter(t *testing.T, w *recWriter) {
 	})
 }
 
-func TestPoisonBatchIsDeadLetteredAfterFiveAttempts(t *testing.T) {
+func TestPoisonBatchIsDeadLetteredWithinTheRetryBudget(t *testing.T) {
 	brokers := testkit.Redpanda(t)
 	w := &recWriter{}
 	w.fail.Store(true)
@@ -42,12 +45,12 @@ func TestPoisonBatchIsDeadLetteredAfterFiveAttempts(t *testing.T) {
 		&kgo.Record{Key: []byte("k1"), Value: trackingValue(t, "e1", "u1", "", false)},
 		&kgo.Record{Key: []byte("k2"), Value: trackingValue(t, "e2", "u2", "", false)},
 	)
-	p := startProc(t, app.RunConsumer, s)
+	p := startProc(t, app.RunConsumer, s, app.WithRetryBudget(testRetryBudget))
 
 	got := testkit.ReadAll(t, brokers, s.Kafka.DLQTopic, 2, dlqWait)
 	assert.Equal(t, "k1", string(got[0].Key))
 	assert.Equal(t, "k2", string(got[1].Key))
-	assert.Equal(t, int32(5), w.trackCalls.Load())
+	assert.GreaterOrEqual(t, w.trackCalls.Load(), int32(2))
 
 	p.stopAndWait(t)
 	assert.GreaterOrEqual(t, committedOffset(t, brokers, s.Kafka.ConsumerGroup, s.Kafka.AnalyticsTopic), int64(2))
@@ -63,7 +66,7 @@ func TestPoisonBatchDLQCarriesNoGAClientIDWithoutConsent(t *testing.T) {
 	produce(t, brokers, s.Kafka.AnalyticsTopic,
 		&kgo.Record{Key: []byte("k1"), Value: trackingValue(t, "e1", "u1", "123.456", false)},
 	)
-	startProc(t, app.RunConsumer, s)
+	startProc(t, app.RunConsumer, s, app.WithRetryBudget(testRetryBudget))
 
 	got := testkit.ReadAll(t, brokers, s.Kafka.DLQTopic, 1, dlqWait)
 	assert.Equal(t, "k1", string(got[0].Key))
@@ -91,12 +94,12 @@ func TestPoisonListingBatchIsDeadLettered(t *testing.T) {
 		return &kgo.Record{Key: []byte(id), Value: envelope(t, "evt-"+id, "platform.listing.v1.ListingChanged", "seller-"+id, marshal(t, lc))}
 	}
 	produce(t, brokers, s.Kafka.ListingTopic, listing("l1"), listing("l2"))
-	p := startProc(t, app.RunConsumer, s)
+	p := startProc(t, app.RunConsumer, s, app.WithRetryBudget(testRetryBudget))
 
 	got := testkit.ReadAll(t, brokers, s.Kafka.ListingDLQTopic, 2, dlqWait)
 	assert.Equal(t, "l1", string(got[0].Key))
 	assert.Equal(t, "l2", string(got[1].Key))
-	assert.Equal(t, int32(5), w.upsertCalls.Load())
+	assert.GreaterOrEqual(t, w.upsertCalls.Load(), int32(2))
 
 	p.stopAndWait(t)
 	assert.GreaterOrEqual(t, committedOffset(t, brokers, s.Kafka.ListingConsumerGroup, s.Kafka.ListingTopic), int64(2))
