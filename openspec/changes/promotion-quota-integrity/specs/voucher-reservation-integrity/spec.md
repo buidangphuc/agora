@@ -1,0 +1,141 @@
+## ADDED Requirements
+
+### Requirement: Commit and release are one conditional transaction
+
+`CommitReservation` and `ReleaseReservation` SHALL each run in one database transaction. Commit SHALL run `UPDATE voucher_reservations SET status = 'committed' WHERE reservation_id = $1 AND status = 'reserved'` returning the voucher id, and SHALL increment `vouchers.used` by 1 in the same transaction only when that update changed a row. Release SHALL run the same conditional update to `released` and SHALL NOT touch `used`. A commit of an already committed hold SHALL return `committed=true` with no second increment; a commit of a released or unknown hold SHALL return `committed=false`; a release of an already released hold SHALL return `released=true`; a release of a committed hold or of an unknown id SHALL return `released=false`, as today. Concurrent commit and release of one hold SHALL have exactly one winner and `used` SHALL end at 1 (commit won) or 0 (release won), never 1 with a released hold.
+
+#### Scenario: Concurrent commits increment once
+- **WHEN** 10 `CommitReservation` calls for the same reserved hold run concurrently
+- **THEN** all 10 return `committed=true` and `used` is exactly 1
+- **VERIFIED BY**: Postgres `team-promotion/internal/voucher/voucher_concurrency_test.go` `TestConcurrentCommitIncrementsOnce`; unit `team-promotion/internal/voucher/voucher_test.go` `TestCommitIdempotentAndRelease`
+
+#### Scenario: Commit racing release has one winner
+- **WHEN** `CommitReservation` and `ReleaseReservation` run concurrently for one reserved hold, repeated 50 times
+- **THEN** in every run the final status is `committed` with `used` 1, or `released` with `used` 0, and the call that lost returns `false`
+- **VERIFIED BY**: Postgres `team-promotion/internal/voucher/voucher_concurrency_test.go` `TestCommitReleaseRaceHasOneWinner`
+
+#### Scenario: A failed increment rolls the commit back
+- **WHEN** the `used` increment fails inside `CommitReservation`
+- **THEN** the call returns an error and the hold is still `reserved`
+- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestCommitRollsBackWhenIncrementFails`
+
+#### Scenario: Release of a committed hold is refused
+- **WHEN** `ReleaseReservation` is called for a committed hold
+- **THEN** it returns `released=false` and the hold stays committed with `used` unchanged
+- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestReleaseFreesHold`
+
+#### Scenario: Commit of a released or unknown hold is refused
+- **WHEN** `CommitReservation` is called for a released hold and for an id that never existed
+- **THEN** both return `committed=false` and `used` is unchanged
+- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestCommitIdempotentAndRelease`
+
+### Requirement: Voucher quota is enforced at reserve against used plus live holds
+
+`ValidateAndReserve` for a voucher with `quota > 0` SHALL take the per-voucher lock (a transaction-scoped `pg_advisory_xact_lock` keyed on the voucher id, taken before any count) and SHALL refuse with `valid=false` and reason `voucher quota exhausted` when `used` plus the number of live holds of that voucher is at least `quota`. A hold is live when its status is `reserved` and it is either order-bound or has `expires_at` after now. The per-user limit and the quota SHALL both count: committed uses (`used`), live unbound holds, and order-bound holds. The read of `used`, the counts and the hold insert SHALL happen inside the lock in one transaction. `quota = 0` SHALL stay unlimited and SHALL take no quota lock. A released hold and an unbound hold past its `expires_at` SHALL stop counting.
+
+#### Scenario: Parallel reserves cannot exceed the quota
+- **WHEN** 20 concurrent `ValidateAndReserve` calls with distinct reservation ids and distinct buyers run on a voucher with quota 5 and used 0
+- **THEN** exactly 5 are valid, 15 return `valid=false` with reason `voucher quota exhausted`, and `used` is still 0 until commits arrive
+- **VERIFIED BY**: Postgres `team-promotion/internal/voucher/voucher_concurrency_test.go` `TestQuotaRaceAtReserve`
+
+#### Scenario: Live holds count toward the quota
+- **WHEN** a voucher with quota 2 and used 1 has one live unbound hold and another buyer reserves
+- **THEN** the call returns `valid=false` with reason `voucher quota exhausted`; after the hold is released, the same call is valid
+- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestQuotaExhaustedRejected`, `TestQuotaCountsLiveHolds`
+
+#### Scenario: An expired unbound hold frees quota and an order-bound hold does not
+- **WHEN** a voucher with quota 1 has a hold whose `expires_at` has passed, and a second voucher with quota 1 has an order-bound hold past the same age
+- **THEN** a reserve on the first voucher is valid and a reserve on the second returns `valid=false` with reason `voucher quota exhausted`
+- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestExpiredHoldFreesQuota`, `TestBoundHoldKeepsQuota`
+
+#### Scenario: Quota zero is unlimited
+- **WHEN** a voucher with quota 0 receives 50 reserves from distinct buyers
+- **THEN** all 50 are valid and no quota lock is taken
+- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestZeroQuotaUnlimited`
+
+#### Scenario: Idempotent replay is not re-counted
+- **WHEN** a reservation id that already holds a voucher is replayed while the voucher is at quota
+- **THEN** the replay returns the original result and the live-hold count is unchanged
+- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestValidateAndReserveIdempotent`
+
+### Requirement: BindReservation makes a hold order-bound
+
+`VoucherService.BindReservation(reservation_id, order_id)` SHALL require a SERVICE principal holding `promotion.reserve`. For a `reserved` hold that is not past `expires_at` (or is already bound), it SHALL store `order_id` and `bound_at` and return `bound=true`. A hold that is `reserved` and unbound with `expires_at` in the past SHALL be refused with `FAILED_PRECONDITION`. An unknown `reservation_id` SHALL return `NOT_FOUND`; an empty `reservation_id` or `order_id` SHALL return `INVALID_ARGUMENT`; a released hold SHALL return `FAILED_PRECONDITION`. A repeated bind with the same `order_id` SHALL return `bound=true` without change; a bind with a different `order_id` on a bound hold SHALL return `FAILED_PRECONDITION`. The bind SHALL NOT look the order up and SHALL NOT require the order to exist, because the order service binds before it writes the order row (with its pre-generated order id). The bind SHALL be one conditional update inside the per-voucher lock, so it cannot race with the expiry boundary of a concurrent reserve count. A committed hold bound to the same `order_id` SHALL return `bound=true` unchanged.
+
+#### Scenario: Binding a live hold
+- **WHEN** the order service binds a reserved hold with 1 s left before `expires_at`
+- **THEN** the call returns `bound=true` and the stored hold has that `order_id` and a non-null `bound_at`
+- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestBindReservationBindsLiveHold`
+
+#### Scenario: Binding is idempotent
+- **WHEN** the same `BindReservation(r1, o1)` is sent twice
+- **THEN** both return `bound=true` and the hold is unchanged after the second
+- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestBindReservationIdempotent`
+
+#### Scenario: A hold already expired at bind time is refused
+- **WHEN** `BindReservation` is called for an unbound hold at or after its `expires_at`
+- **THEN** the call returns `FAILED_PRECONDITION` and the hold stays unbound
+- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestBindReservationRefusesExpiredHold`
+
+#### Scenario: Unknown, released and conflicting binds are refused
+- **WHEN** `BindReservation` is called for an unknown id, for a released hold, for a hold bound to another order, and with an empty `order_id`
+- **THEN** the calls return `NOT_FOUND`, `FAILED_PRECONDITION`, `FAILED_PRECONDITION` and `INVALID_ARGUMENT` and no row changes
+- **VERIFIED BY**: unit `team-promotion/internal/rpc/voucher_bind_test.go` `TestBindReservationErrors`
+
+#### Scenario: Binding needs no order row
+- **WHEN** `BindReservation(r1, o-new)` is called while no order `o-new` exists anywhere
+- **THEN** the call returns `bound=true` and no other service is called
+- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestBindReservationDoesNotNeedOrder`
+
+#### Scenario: A committed hold bound to the same order returns bound
+- **WHEN** a hold bound to `o1` is committed and `BindReservation(r1, o1)` is sent again, then `BindReservation(r1, o2)`
+- **THEN** the first returns `bound=true`, the second `FAILED_PRECONDITION`
+- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestBindReservationCommittedSameOrder`
+
+#### Scenario: A non-service caller cannot bind
+- **WHEN** a user principal calls `BindReservation`
+- **THEN** the call returns `PermissionDenied`
+- **VERIFIED BY**: team-promotion `internal/rpc` `TestBindReservationRequiresServicePrincipal`
+
+### Requirement: Order-bound holds do not expire by time
+
+An order-bound hold SHALL NOT expire by time and SHALL count toward the quota and the per-user limit until it is committed or released. An unbound hold SHALL keep the `VOUCHER_RESERVATION_TTL` expiry (default 15 minutes). `CommitReservation` SHALL accept an order-bound hold regardless of its age; it SHALL refuse (`committed=false`) an unbound hold whose `expires_at` has passed. `ReleaseReservation` SHALL release a hold in either state.
+
+#### Scenario: A bound hold commits long after its TTL
+- **WHEN** a hold is bound, the clock advances 24 h past `expires_at`, and `CommitReservation` is called
+- **THEN** it returns `committed=true` and `used` increases by 1
+- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestCommitAcceptsBoundHoldPastExpiry`
+
+#### Scenario: An unbound expired hold cannot be committed
+- **WHEN** an unbound hold is past `expires_at` and `CommitReservation` is called
+- **THEN** it returns `committed=false`, the hold stays `reserved` and `used` is unchanged
+- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestCommitRefusesExpiredUnboundHold`
+
+#### Scenario: A bound hold can be released and then frees its quota
+- **WHEN** a bound, uncommitted hold on a quota 1, `per_user_limit` 1 voucher is released and the same buyer reserves again
+- **THEN** release returns `released=true`, the hold is `released`, and the reserve is valid (quota and per-user count freed)
+- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestReleaseFreesBoundHoldQuota`
+
+### Requirement: A user preview is validate-only
+
+`ValidateAndReserve` from a non-service principal in its own `preview:<id>:` namespace SHALL run the full validation (active, window, min spend, scope, owner, per-user limit, quota, `new_user_only`) and return the discount, and SHALL write no `voucher_reservations` row, take no lock that writes, and SHALL NOT count toward quota or the per-user limit. A service principal holding `promotion.reserve` SHALL keep real reservations, including under a `preview:` id. A preview of a voucher at quota SHALL return `valid=false` with reason `voucher quota exhausted`.
+
+#### Scenario: A buyer preview leaves no trace
+- **WHEN** user `buyer-1` calls `ValidateAndReserve` with `preview:buyer-1:SALE10` on a valid quota 1 voucher 5 times
+- **THEN** every call returns `valid=true` with the same discount, no row exists in `voucher_reservations`, and a later service reserve on the voucher is valid
+- **VERIFIED BY**: team-promotion `internal/rpc` `TestValidateAndReservePreviewWritesNothing`; platform-e2e `security/promotion_access.feature` `A buyer previews a voucher under their own namespace`
+
+#### Scenario: A preview of an exhausted voucher is refused
+- **WHEN** user `buyer-1` previews a voucher whose `used` plus live holds equals quota
+- **THEN** the call returns `valid=false` with reason `voucher quota exhausted` and no row is written
+- **VERIFIED BY**: unit `team-promotion/internal/voucher/voucher_test.go` `TestPreviewReportsQuotaExhausted`
+
+#### Scenario: A service principal still takes a real hold under a preview id
+- **WHEN** a service principal with `promotion.reserve` calls `ValidateAndReserve` with `preview:b1:x`
+- **THEN** a hold exists for that id
+- **VERIFIED BY**: team-promotion `internal/rpc` `TestValidateAndReserveHandlerEchoesScope`
+
+#### Scenario: A buyer cannot preview in another namespace
+- **WHEN** user `buyer-1` calls with `preview:buyer-2:x`
+- **THEN** the call returns `PermissionDenied`
+- **VERIFIED BY**: team-promotion `internal/rpc` `TestValidateAndReservePreviewNamespaceDenied`
