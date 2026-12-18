@@ -915,12 +915,27 @@ func (h *OrderHandler) GetShipmentTracking(ctx context.Context, req *orderv1.Get
 		return nil, status.Error(codes.InvalidArgument, "tracking_code, order_id, or shipment_id is required")
 	}
 
+	principal, err := auth.RequirePrincipal(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	shipment, err := h.svc.GetShipmentTracking(ctx, req.GetTrackingCode(), req.GetOrderId(), req.GetShipmentId())
 	if err != nil {
 		if errors.Is(err, store.ErrShipmentNotFound) {
 			return nil, status.Error(codes.NotFound, "shipment not found")
 		}
 		return nil, h.fail(ctx, err)
+	}
+	o, err := h.svc.GetOrder(ctx, shipment.OrderID)
+	if err != nil {
+		if errors.Is(err, store.ErrOrderNotFound) {
+			return nil, status.Error(codes.NotFound, "shipment not found")
+		}
+		return nil, h.fail(ctx, err)
+	}
+	if !canViewOrder(principal, o) {
+		return nil, status.Error(codes.PermissionDenied, "cannot view another user's shipment")
 	}
 
 	return &orderv1.GetShipmentTrackingResponse{
