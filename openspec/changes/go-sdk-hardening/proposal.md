@@ -36,3 +36,21 @@ Services pin the SDK by tag (`v1.0.3`); nothing changes for them until they bump
 - Docs: SDK `README.md`, `CHANGELOG.md`; `platform-core/FEATURES.yaml` (not-testable entries naming the unit tests).
 - Spec: `go-platform-sdk`.
 - No proto, database or deploy change. No data classification change: the redrive tool moves existing records between topics of the same cluster and logs key fingerprints only.
+
+## Non-functional requirements
+
+- Availability: a consumer with default options tolerates a dependency outage of up to 5 minutes per record without dead-lettering; a panic in a handler, periodic task or component no longer crash-loops the process.
+- Performance: the retry rule adds no work to the success path. The `outbox.rows` callback runs one aggregate query per metrics export interval, not per request. `grpcx.Status` adds one `errors.As` on the error path only.
+- Operability: every dead-letter log line states why retrying stopped and after how many attempts; a parked outbox row is visible as `outbox.rows{state="parked"}`; `cmd/dlq-redrive` reports its counts as one JSON line and supports `-dry-run`.
+- Compatibility: no exported identifier is removed or changes its signature; services stay on `v1.0.3` until they bump.
+
+## Data classification
+
+No new data is collected, stored or sent to a new destination. `consume.Redrive` copies existing records, with their existing payload classification, between topics of the same Kafka cluster. Logs added by this change carry key fingerprints, attempt counts and scrubbed error text, never raw record keys or user ids; the recovered panic value goes through the existing key scrubber before it is logged or written to the dead-letter `error` header. The gauge carries row counts and a state label only.
+
+## Threat model
+
+- Information disclosure through error text (addressed): a wrapped upstream gRPC status used to reach the client with the upstream message, which can contain internal addresses and identifiers. After this change only a fixed message leaves the service for wrapped statuses.
+- Denial of service through a poison record (addressed): a record that panics the handler used to restart the service on every delivery; it is now dead-lettered once.
+- Misconfiguration (addressed): an unrecognised `ENV` used to run with local defaults (mock data, default fingerprint secret); it now fails at load.
+- Abuse of the redrive command (accepted): whoever can run `cmd/dlq-redrive` with broker access can republish dead-lettered records, including to an arbitrary `-target-topic`. This equals what broker write access already allows; the command adds no credential or network path of its own. Handlers must stay idempotent, as at-least-once delivery already requires.

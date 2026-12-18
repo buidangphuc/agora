@@ -156,6 +156,11 @@ A panic in the function given to `lifecycle.Every` SHALL be recovered, logged at
 - **THEN** the gauge is collectable while it runs and absent after `Run` returns
 - **VERIFIED BY**: `TestRelayerRegistersRowsGauge`
 
+#### Scenario: A stats failure skips the collection without an error
+- **WHEN** the gauge is registered and `Store.Stats` fails because the pool is closed, and the meter is collected
+- **THEN** the collection returns no error, reports no `outbox.rows` point, and one record is logged at Warn
+- **VERIFIED BY**: `TestRowsGaugeSkipsCollectionOnStatsError`
+
 ### Requirement: Unknown environments are rejected at load
 
 `config.Runtime.Validate` SHALL return an error for an `ENV` that is empty or that is neither local (`local`, `test`) nor strict (`staging`, `stage`, `prod`, `production`, matched as `IsStrict` matches them). The error SHALL name the rejected value and the accepted values.
