@@ -18,11 +18,11 @@ Contract:
 - The dead-letter log line states why retrying stopped (`permanent`, `attempts`, `budget`) and the number of attempts.
 - Update the `Options.MaxPollRecords` doc comment: the worst case per poll is now bounded by the budget, and a member kicked for exceeding the rebalance timeout gets its records redelivered.
 
-- [ ] 1.1 Tests with an injected clock, in `retry_test.go`; verify `TestDefaultBudgetOutlastsTransientFailure`, `TestBudgetExhaustionDeadLetters`, `TestExplicitMaxAttemptsIgnoresDefaultBudget`, `TestBudgetWinsOverLargeAttemptLimit`, `TestBatchDefaultBudgetOutlastsTransientFailure`
-- [ ] 1.2 Tests in `panic_test.go`; verify `TestHandlerPanicIsDeadLettered`, `TestBatchHandlerPanicIsDeadLettered`
-- [ ] 1.3 Implement the retry rule once in `retry.go` and use it from both loops; verify the tests of 1.1
-- [ ] 1.4 Implement panic recovery in both loops; verify the tests of 1.2
-- [ ] 1.5 Existing consume tests stay green (`TestPermanentErrorGoesToDLQ`, `TestDLQFailureDoesNotCommit` and the rest of the package); verify `go test -race ./pkg/consume/...`
+- [x] 1.1 Tests with an injected clock, in `retry_test.go`; verify `TestDefaultBudgetOutlastsTransientFailure`, `TestBudgetExhaustionDeadLetters`, `TestExplicitMaxAttemptsIgnoresDefaultBudget`, `TestBudgetWinsOverLargeAttemptLimit`, `TestBatchDefaultBudgetOutlastsTransientFailure`
+- [x] 1.2 Tests in `panic_test.go`; verify `TestHandlerPanicIsDeadLettered`, `TestBatchHandlerPanicIsDeadLettered`
+- [x] 1.3 Implement the retry rule once in `retry.go` and use it from both loops; verify the tests of 1.1
+- [x] 1.4 Implement panic recovery in both loops; verify the tests of 1.2
+- [x] 1.5 Existing consume tests stay green (`TestPermanentErrorGoesToDLQ`, `TestDLQFailureDoesNotCommit` and the rest of the package); verify `go test -race ./pkg/consume/...`
 
 ## 2. DLQ redrive
 
@@ -38,9 +38,9 @@ Contract:
 - Do not edit `consume.go`; unexported helpers there (`headerValue`, `orRandomFingerprinter`, the key scrubber) may be called, not changed.
 - `cmd/dlq-redrive`: flags `-dlq-topic` (required), `-group` (default `<dlq-topic>.redrive`), `-target-topic`, `-max`, `-dry-run`; loads `config.Runtime` and `config.Kafka` with `config.Load`; prints the report as one JSON line on stdout; exit code 1 on error, 2 on bad flags.
 
-- [ ] 2.1 Tests on testkit Redpanda in `redrive_test.go`; verify `TestRedriveReturnsRecordsToSourceTopic`, `TestRedriveDryRunCommitsNothing`, `TestRedriveDoesNotCommitFailedPublish`, `TestRedriveSkipsRecordWithoutSource`
-- [ ] 2.2 Implement `Redrive`; verify the tests of 2.1
-- [ ] 2.3 `cmd/dlq-redrive/main.go`; verify `go build ./cmd/dlq-redrive` and `go vet ./cmd/...`
+- [x] 2.1 Tests on testkit Redpanda in `redrive_test.go`; verify `TestRedriveReturnsRecordsToSourceTopic`, `TestRedriveDryRunCommitsNothing`, `TestRedriveDoesNotCommitFailedPublish`, `TestRedriveSkipsRecordWithoutSource`
+- [x] 2.2 Implement `Redrive`; verify the tests of 2.1
+- [x] 2.3 `cmd/dlq-redrive/main.go`; verify `go build ./cmd/dlq-redrive` and `go vet ./cmd/...`
 
 ## 3. grpcx.Status sanitises wrapped upstream statuses
 
@@ -52,9 +52,9 @@ Contract:
 - Wrapped status: found with `errors.As` on the `GRPCStatus` interface. Pass-through codes and their fixed messages: `NotFound` "not found", `InvalidArgument` "invalid argument", `FailedPrecondition` "failed precondition", `AlreadyExists` "already exists", `ResourceExhausted` "resource exhausted", `Unavailable` "unavailable", `DeadlineExceeded` "deadline exceeded", `Canceled` "canceled". Logged at Warn with the full error. Any other code: Internal with the existing `internalMessage`, logged at Error.
 - Update the godoc of `Status` to state the new order.
 
-- [ ] 3.1 Tests; verify `TestStatusPassesDirectStatusUnchanged`, `TestStatusSanitisesWrappedSafeCode`, `TestStatusHidesWrappedUnsafeCode`, `TestStatusRuleBeatsWrappedStatus`
-- [ ] 3.2 Implement; verify the tests of 3.1 and the existing `TestStatusUsesRuleMessage`, `TestStatusDefaultsToSentinelText`, `TestStatusFirstMatchingRuleWins`, `TestStatusMapsContextErrorsWithoutErrorLog`, `TestNewErrorTableRejectsBadRules`
-- [ ] 3.3 Report, do not fix: grep the `team-*` services for handlers that return a wrapped upstream status with a code outside the pass-through set to a client (they will answer Internal after the bump); list `file:line` in the packet report
+- [x] 3.1 Tests; verify `TestStatusPassesDirectStatusUnchanged`, `TestStatusSanitisesWrappedSafeCode`, `TestStatusHidesWrappedUnsafeCode`, `TestStatusRuleBeatsWrappedStatus`
+- [x] 3.2 Implement; verify the tests of 3.1 and the existing `TestStatusUsesRuleMessage`, `TestStatusDefaultsToSentinelText`, `TestStatusFirstMatchingRuleWins`, `TestStatusMapsContextErrorsWithoutErrorLog`, `TestNewErrorTableRejectsBadRules`
+- [x] 3.3 Report, do not fix: grep the `team-*` services for handlers that return a wrapped upstream status with a code outside the pass-through set to a client (they will answer Internal after the bump); list `file:line` in the packet report
 
 ## 4. Panic recovery in lifecycle, ENV validation, template shutdown budget
 
@@ -66,11 +66,11 @@ Contract:
 - `Runtime.Validate`: accept only when `IsLocal()` or `IsStrict()`; otherwise an error naming the value and the accepted values `local, test, staging, stage, prod, production`.
 - Template: add `const closeGrace = 2 * time.Second`; `ShutdownGrace: s.ShutdownGrace + 2*closeGrace`, `CloseGrace: closeGrace` (mirror `team-order/internal/app/app.go:39,259-260`).
 
-- [ ] 4.1 Tests; verify `TestEveryRecoversPanicAndKeepsTicking`, `TestRunConvertsComponentPanicToError`
-- [ ] 4.2 Tests; verify `TestRuntimeRejectsUnknownEnv`, `TestRuntimeAcceptsKnownEnvs`
-- [ ] 4.3 Test in `template_test.go`; verify `TestTemplateShutdownBudgetLeavesTimeForClosers`
-- [ ] 4.4 Implement the three changes; verify the tests of 4.1 to 4.3 and `go test -race ./pkg/lifecycle/... ./pkg/config/...`
-- [ ] 4.5 Report, do not fix: any Go test, compose file or manifest in the repo that sets `ENV` for a Go service to a value outside the accepted set
+- [x] 4.1 Tests; verify `TestEveryRecoversPanicAndKeepsTicking`, `TestRunConvertsComponentPanicToError`
+- [x] 4.2 Tests; verify `TestRuntimeRejectsUnknownEnv`, `TestRuntimeAcceptsKnownEnvs`
+- [x] 4.3 Test in `template_test.go`; verify `TestTemplateShutdownBudgetLeavesTimeForClosers`
+- [x] 4.4 Implement the three changes; verify the tests of 4.1 to 4.3 and `go test -race ./pkg/lifecycle/... ./pkg/config/...`
+- [x] 4.5 Report, do not fix: any Go test, compose file or manifest in the repo that sets `ENV` for a Go service to a value outside the accepted set
 
 ## 5. Outbox backlog gauge
 
@@ -82,15 +82,16 @@ Contract:
 - `Relayer.Run` registers at start and unregisters on return; a registration error or a `Stats` error in the callback is logged at Warn and does not stop the relayer.
 - Tests collect with `sdkmetric.NewManualReader`.
 
-- [ ] 5.1 Tests on testkit Postgres; verify `TestRowsGaugeReportsParkedAndPending`, `TestRelayerRegistersRowsGauge`
-- [ ] 5.2 Implement; verify the tests of 5.1 and `go test -race ./pkg/outbox/...`
+- [x] 5.1 Tests on testkit Postgres; verify `TestRowsGaugeReportsParkedAndPending`, `TestRelayerRegistersRowsGauge`
+- [x] 5.2 Implement; verify the tests of 5.1 and `go test -race ./pkg/outbox/...`
+- [x] 5.3 Negative path: a `Stats` failure skips the collection; verify `TestRowsGaugeSkipsCollectionOnStatsError`
 
 ## 6. Release v1.1.0 (wave 2)
 
 Owns: `CHANGELOG.md`, `README.md`, `release_test.go`, `docs_test.go`, `platform-core/FEATURES.yaml`.
 
-- [ ] 6.1 `release_test.go`: `TestReleaseVersionIsDocumented` expects `v1.1.0` (fix its stale failure message too); add `TestChangelogV110DescribesChanges` requiring `RetryBudget`, `dlq-redrive`, `outbox.rows`, `ENV` and the wrapped-status change in the first changelog section; keep the v1.0.2 test passing by reading its own section instead of the first one; verify `go test -run 'TestReleaseVersionIsDocumented|TestChangelog' .`
-- [ ] 6.2 `CHANGELOG.md`: add `## v1.0.3` (dependency bump only, from `git log` of the tag) if missing, then `## v1.1.0` with one line per change and the three breaking notes of `proposal.md`
-- [ ] 6.3 `README.md`: `Version: v1.1.0`; document `Options.RetryBudget` and how it combines with `MaxAttempts`, panic handling, `consume.Redrive` and `cmd/dlq-redrive` usage, the `grpcx.Status` order and pass-through codes, the `outbox.rows` gauge with an alert hint on `state=parked`, and the accepted `ENV` values
-- [ ] 6.4 `platform-core/FEATURES.yaml`: one `go-sdk.*` entry per new scenario of `specs/go-platform-sdk/spec.md`, `status: not-testable`, `notes` naming the unit test, same shape as the existing `go-sdk.*` entries
-- [ ] 6.5 Full SDK check; verify `GO_SDK_REQUIRE_DOCKER=1 make check` in `platform-core/packages/go-sdk`
+- [x] 6.1 `release_test.go`: `TestReleaseVersionIsDocumented` expects `v1.1.0` (fix its stale failure message too); add `TestChangelogV110DescribesChanges` requiring `RetryBudget`, `dlq-redrive`, `outbox.rows`, `ENV` and the wrapped-status change in the first changelog section; keep the v1.0.2 test passing by reading its own section instead of the first one; verify `go test -run 'TestReleaseVersionIsDocumented|TestChangelog' .`
+- [x] 6.2 `CHANGELOG.md`: add `## v1.0.3` (dependency bump only, from `git log` of the tag) if missing, then `## v1.1.0` with one line per change and the three breaking notes of `proposal.md`
+- [x] 6.3 `README.md`: `Version: v1.1.0`; document `Options.RetryBudget` and how it combines with `MaxAttempts`, panic handling, `consume.Redrive` and `cmd/dlq-redrive` usage, the `grpcx.Status` order and pass-through codes, the `outbox.rows` gauge with an alert hint on `state=parked`, and the accepted `ENV` values
+- [x] 6.4 `platform-core/FEATURES.yaml`: one `go-sdk.*` entry per new scenario of `specs/go-platform-sdk/spec.md`, `status: not-testable`, `notes` naming the unit test, same shape as the existing `go-sdk.*` entries
+- [x] 6.5 Full SDK check; verify `GO_SDK_REQUIRE_DOCKER=1 make check` in `platform-core/packages/go-sdk`
