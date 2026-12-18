@@ -9,6 +9,7 @@ helpers is switched off (`manual_kyc`). team-verification is stopped and started
 from __future__ import annotations
 
 import time
+import uuid
 
 import httpx
 import pytest
@@ -143,6 +144,7 @@ def _bank_payout_for(plp, actor: Actor, seller_id: str) -> httpx.Response:
         p.PAYMENT,
         "RequestPayout",
         {
+            "idempotencyKey": uuid.uuid4().hex,
             "sellerId": seller_id,
             "amount": 100000,
             "bankCode": "VCB",

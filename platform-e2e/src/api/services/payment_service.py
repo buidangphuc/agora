@@ -77,10 +77,12 @@ class PaymentService(BaseService):
         bank_code: str,
         account_number: str,
         account_name: str,
+        idempotency_key: str | None = None,
     ) -> dict[str, Any]:
         return self.post(
             "/platform.payment.v1.PaymentService/RequestPayout",
             {
+                "idempotencyKey": idempotency_key or uuid.uuid4().hex,
                 "sellerId": seller_id,
                 "amount": amount,
                 "bankCode": bank_code,
@@ -112,6 +114,7 @@ class PaymentService(BaseService):
             "POST",
             _PAYMENT + "RequestPayout",
             json_body={
+                "idempotencyKey": uuid.uuid4().hex,
                 "sellerId": seller_id,
                 "amount": amount,
                 "bankCode": "VCB",

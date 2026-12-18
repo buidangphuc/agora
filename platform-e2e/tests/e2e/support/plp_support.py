@@ -241,6 +241,7 @@ def bank_payout(w: OicWorld, seller: Actor, amount: int) -> httpx.Response:
         PAYMENT,
         "RequestPayout",
         {
+            "idempotencyKey": uuid.uuid4().hex,
             "amount": amount,
             "bankCode": "VCB",
             "accountNumber": "0123456789",
