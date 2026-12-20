@@ -27,6 +27,9 @@ func TestMapErrDomainTable(t *testing.T) {
 		sharelink.ErrEmptyTargetType:   codes.InvalidArgument,
 		sharelink.ErrEmptyTargetID:     codes.InvalidArgument,
 		sharelink.ErrEmptyShortCode:    codes.InvalidArgument,
+		sharelink.ErrInvalidTargetType: codes.InvalidArgument,
+		sharelink.ErrTargetIDTooLong:   codes.InvalidArgument,
+		sharelink.ErrInvalidUTM:        codes.InvalidArgument,
 	}
 	for in, want := range cases {
 		if got := status.Code(mapErr(context.Background(), in)); got != want {

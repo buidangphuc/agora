@@ -56,6 +56,8 @@ func settings(port int, env string, db sdkconfig.Postgres) config.Settings {
 		Runtime:  sdkconfig.Runtime{Env: env, LogLevel: "error", LogJSON: true},
 		GRPC:     sdkconfig.GRPC{Host: "127.0.0.1", Port: port, ShutdownGrace: 5 * time.Second},
 		Postgres: db,
+		Kafka:    sdkconfig.Kafka{Brokers: "127.0.0.1:1"},
+		Events:   config.Events{IdentityTopic: "identity.events", ErasureConsumerGroup: "team-sharing-erasure"},
 	}
 }
 
@@ -276,6 +278,33 @@ func setDatabaseAvailable(t *testing.T, url string, available bool) {
 		if _, err := admin.Exec(context.Background(), q); err != nil {
 			t.Fatalf("%s: %v", q, err)
 		}
+	}
+}
+
+func TestKafkaOutageKeepsReadiness(t *testing.T) {
+	url := migratedSchema(t)
+	s := settings(testkit.FreePort(t), "local", sdkconfig.Postgres{URL: url})
+	s.Kafka.Brokers = "127.0.0.1:1"
+	r := startApp(t, s)
+	waitServing(t, r)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	client := sharingv1.NewSharingServiceClient(r.conn)
+	created, err := client.CreateShareLink(ctx, &sharingv1.CreateShareLinkRequest{TargetType: "listing", TargetId: "l1"})
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if _, err := client.ResolveShareLink(ctx, &sharingv1.ResolveShareLinkRequest{ShortCode: created.GetShortCode()}); err != nil {
+		t.Fatalf("resolve with Kafka unreachable: %v", err)
+	}
+
+	time.Sleep(healthWindow + time.Second)
+	if got := healthStatus(r, ""); got != grpc_health_v1.HealthCheckResponse_SERVING {
+		t.Fatalf("readiness = %v with Kafka unreachable, want SERVING", got)
+	}
+	if got := healthStatus(r, "liveness"); got != grpc_health_v1.HealthCheckResponse_SERVING {
+		t.Fatalf("liveness = %v, want SERVING", got)
 	}
 }
 

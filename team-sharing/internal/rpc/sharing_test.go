@@ -150,6 +150,7 @@ func TestHandlerCreateInvalidArgument(t *testing.T) {
 	cases := []*sharingv1.CreateShareLinkRequest{
 		{TargetType: "", TargetId: "x"},
 		{TargetType: "listing", TargetId: ""},
+		{TargetType: "evil", TargetId: "x"},
 		{},
 	}
 	for _, req := range cases {
