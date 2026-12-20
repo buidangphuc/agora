@@ -107,7 +107,7 @@ included.
 
 ### Requirement: A bank payout request is idempotent on its key
 
-`RequestPayoutRequest.idempotency_key` SHALL be required (1 to 64 characters of `[A-Za-z0-9._:-]`); an empty or invalid key SHALL fail with `INVALID_ARGUMENT` before the verification gate, the ledger or the payout table is touched. The debit SHALL be keyed on the seller and the key (`AppendDebitOnce`), and `payout_requests` SHALL hold the key with a unique constraint per seller. A repeat of the same key by the same seller SHALL return the first payout and debit nothing, even if the balance has since dropped or the repeat carries other bank details or another amount. The same key from another seller SHALL create that seller's own payout.
+`RequestPayoutRequest.idempotency_key` SHALL be required (1 to 64 characters of `[A-Za-z0-9._:-]`); an empty or invalid key SHALL fail with `INVALID_ARGUMENT` before the verification gate, the ledger or the payout table is touched. The debit SHALL be keyed on the seller and the key inside the payout transaction, and `payout_requests` SHALL hold the key with a unique constraint per seller. A repeat of the same key and amount by the same seller SHALL return the first payout and debit nothing, even if the balance has since dropped or the repeat carries other bank details; the same key with another amount SHALL fail with `ALREADY_EXISTS` and write nothing. The same key from another seller SHALL create that seller's own payout.
 
 #### Scenario: A repeated key debits once and returns the first payout
 - **WHEN** a seller sends `RequestPayout` of 200000 with key "k-1" twice
@@ -123,6 +123,11 @@ included.
 - **WHEN** the seller repeats key "k-1" after the balance fell below the amount
 - **THEN** the call returns the first payout with no refusal and writes nothing
 - **VERIFIED BY**: team-payment `internal/payment` `TestRequestPayoutReplayAfterBalanceDropReturnsFirst`
+
+#### Scenario: A repeated key with another amount is refused
+- **WHEN** a seller sends `RequestPayout` of 200000 with key "k-1", then 300000 with key "k-1"
+- **THEN** the second call fails with `ALREADY_EXISTS`, exactly one payout and one `PAYOUT` entry of -200000 exist
+- **VERIFIED BY**: team-payment `internal/payment` `TestRequestPayoutSameKeyOtherAmountIsRefused`
 
 #### Scenario: Different keys make different payouts
 - **WHEN** a seller sends two `RequestPayout` calls of 100000 with keys "k-1" and "k-2"
@@ -141,7 +146,7 @@ included.
 
 ### Requirement: An administrator or service resolves a pending payout
 
-`PaymentService.ResolvePayout(payout_id, outcome, reason)` SHALL accept only a principal holding scope `admin` or a SERVICE principal holding scope `payment:write`; a seller or buyer principal SHALL get `PERMISSION_DENIED` and no principal `UNAUTHENTICATED`. `outcome` SHALL be COMPLETED or REJECTED (any other value is `INVALID_ARGUMENT`); `reason` is at most 200 characters. Only a PENDING payout SHALL be resolvable (PROCESSING, and a payout resolved with the other outcome, is `FAILED_PRECONDITION`); an unknown payout SHALL be `NOT_FOUND`. Resolving in one transaction under the seller lock SHALL set the payout row status, record the reason and the resolve time, and move the payout's `PAYOUT` ledger entry out of PENDING: COMPLETED sets the entry COMPLETED; REJECTED sets the entry REJECTED and appends one positive `PAYOUT` entry with status REJECTED and reference `payout-reject:<payout_id>` of the full amount, so the balance is restored. A second resolve with the same outcome SHALL be a no-op success returning the resolved payout and writing nothing. The RPC SHALL NOT be routed at the gateway.
+`PaymentService.ResolvePayout(payout_id, outcome, reason)` SHALL accept only a principal holding scope `admin` or a SERVICE principal holding scope `payment:write`; a seller or buyer principal SHALL get `PERMISSION_DENIED` and no principal `UNAUTHENTICATED`. `outcome` SHALL be COMPLETED or REJECTED (any other value is `INVALID_ARGUMENT`); `reason` is at most 200 characters. Only a PENDING payout SHALL be resolvable (PROCESSING, and a payout resolved with the other outcome, is `FAILED_PRECONDITION`); an unknown payout SHALL be `NOT_FOUND`. Resolving in one transaction under the seller lock SHALL set the payout row status, record the reason and the resolve time, and move the payout's `PAYOUT` ledger entry out of PENDING: COMPLETED sets the entry COMPLETED; REJECTED sets the entry REJECTED and appends one positive `PAYOUT` entry with status REJECTED and reference `payout-reject:<payout_id>` of the full amount, so the balance is restored. A second resolve with the same outcome SHALL be a no-op success returning the resolved payout and writing nothing. The REJECTED path SHALL move exactly one PENDING `PAYOUT` entry linked to the payout and SHALL refuse with `FAILED_PRECONDITION`, writing nothing, when no such entry exists. The resolve SHALL run through the audit gate as the admin refund does, recording an audit event with the outcome, and the payout row SHALL store the resolver's fingerprint (never the raw principal id). The RPC SHALL NOT be routed at the gateway.
 
 #### Scenario: Completing a payout moves the row and the ledger entry out of PENDING
 - **WHEN** an admin resolves a PENDING payout of 200000 with outcome COMPLETED
@@ -192,6 +197,16 @@ included.
 - **WHEN** an admin resolves a payout whose status is PROCESSING
 - **THEN** the call fails with `FAILED_PRECONDITION` and nothing changes
 - **VERIFIED BY**: team-payment `internal/store` `TestResolvePayoutProcessingIsRefused`
+
+#### Scenario: Rejecting a payout without a pending ledger entry is refused
+- **WHEN** a PENDING payout whose `ledger_entry_id` is empty or points at no PENDING `PAYOUT` entry is resolved REJECTED
+- **THEN** the call fails with `FAILED_PRECONDITION`, no reversal entry exists and the payout still reads PENDING
+- **VERIFIED BY**: team-payment `internal/store` `TestResolvePayoutRejectedWithoutPendingEntryIsRefused`
+
+#### Scenario: A resolve is audited and records its resolver
+- **WHEN** an admin resolves a PENDING payout with outcome COMPLETED
+- **THEN** one audit event for the resolve is recorded through the audit gate and the payout row carries the admin's fingerprint
+- **VERIFIED BY**: team-payment `internal/rpc` `TestResolvePayoutIsAuditedWithResolver`
 
 ### Requirement: A wallet payout request is idempotent on its key
 

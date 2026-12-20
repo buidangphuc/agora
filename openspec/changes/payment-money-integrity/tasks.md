@@ -49,3 +49,12 @@ Owns: `team-payment/internal/payment/wallet_ledger.go`, `team-payment/internal/p
 - [x] 5.2 `RequestWalletPayoutOnce` and handler validation: debit keyed on seller and key through `AppendDebitOnce`; verify `TestRequestWalletPayoutOnce_FirstCallDebits`, `TestRequestWalletPayoutOnce_ReplayDebitsOnce`, `TestRequestWalletPayoutOnce_KeyScopedPerSeller`, `TestRequestWalletPayoutOnce_RejectsBadKey`, `TestRequestWalletPayoutOnce_ConcurrentSameKeyPostgres`, `TestWalletPayoutHandler_RejectsMissingOrMalformedKey`, `TestWalletPayoutHandler_ReplayReturnsFirstEntry`
 - [x] 5.3 Seller wallet sends one key per submission, reused on retry of the same submission; verify `PayoutButton.test.tsx` "wallet payout idempotency key", `payment.test.ts` "requestWalletPayout", `actions.test.ts` "requestWalletPayoutAction"
 - [x] 5.4 `platform-e2e` `wallet_payout` sends a uuid4 hex key per call; verify `pytest --collect-only -q tests/e2e`
+
+## 6. Review fixes: reject guard, audit, key with another amount
+
+Runs after packets 1 to 5. Owns: any file under `team-payment/internal/**`, `team-payment/migrations/0021_*` and `0022_*` (and their tests), `team-payment/cmd/**`, `team-payment/README.md`.
+
+- [ ] 6.1 REJECTED resolve moves exactly one PENDING `PAYOUT` row linked to the payout or refuses; verify `TestResolvePayoutRejectedWithoutPendingEntryIsRefused`
+- [ ] 6.2 `ResolvePayout` runs through the audit gate and stores the resolver fingerprint (column added to unreleased migration 0021); verify `TestResolvePayoutIsAuditedWithResolver`
+- [ ] 6.3 Same key with another amount is `ALREADY_EXISTS` on `RequestPayout`; verify `TestRequestPayoutSameKeyOtherAmountIsRefused`
+- [ ] 6.4 A concurrent second `ProcessMockPayment` of a settled payment answers success (check the lost settle race before refusing a non-PENDING order); reason length counted in characters; `TestRequestPayoutKeyIsScopedPerSeller` and `TestResolvePayoutCompletedMovesRowAndLedgerEntry` assert their whole scenario; the fake payout store gets its ledger at construction (no down-cast); unkeyed `RequestWalletPayout` and `CreatePayoutRequest` deleted; comments added by this change removed; migration 0021 index built `CONCURRENTLY` in a single-statement file; 0022 down keeps clawback rows readable (refuses or leaves them) instead of deleting them; verify the full team-payment check exits 0
