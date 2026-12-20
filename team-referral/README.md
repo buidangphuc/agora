@@ -37,8 +37,8 @@ Consumed (envelope `platform.events.v1.EventEnvelope`, durable consumer groups, 
 |---|---|---|
 | `identity.events` | `platform.identity.v1.UserRegistered` | Stores the registration time; a non-empty `referral_code` creates an `ATTRIBUTED` referral or a rejection. DLQ `referral.identity.dlq`. |
 | `order.events` | `platform.order.v1.OrderCompleted` | Stores the buyer's completed-order fact; the first completed order of an `ATTRIBUTED` referral creates a `PENDING` reward with `release_at = return_window_ends_at`, or marks the referral `CAPPED`. DLQ `referral.order.dlq`. |
-| `identity.events` | `platform.identity.v1.UserErased` | Own group `team-referral-erasure`, DLQ `identity.events.referral.dlq`. In one transaction deletes the user's `referral_codes`, `referral_accounts` and `referral_buyer_orders` rows (the code stops resolving); `referrals` and `referral_rewards` stay as the ledger. Idempotent; a user without data is a no-op; malformed events are parked. The `UserRegistered` consumer skips this type. |
-| `order.events` | `platform.order.v1.ReturnRequested` | Voids a `PENDING` reward of that order and returns the referral to `ATTRIBUTED`. |
+| `identity.events` | `platform.identity.v1.UserErased` | Own group `team-referral-erasure`, DLQ `identity.events.referral.dlq`. In one transaction first sets the user's `PENDING` rewards (as referrer) to `VOID`, then deletes the user's `referral_codes`, `referral_accounts` and `referral_buyer_orders` rows (the code stops resolving); `referrals` and `referral_rewards` stay as the ledger, and `RELEASED` and `VOID` rewards are never changed. Idempotent; a user without data is a no-op; malformed events are parked. The `UserRegistered` consumer skips this type. |
+| `order.events` | `platform.order.v1.ReturnRequested` | Voids a `PENDING` reward of that order and returns the referral to `ATTRIBUTED`. A referrer with no `referral_codes` row is treated as erased: `OrderCompleted` stores the buyer's fact and creates no reward, `ReturnRequested` changes nothing, and neither returns an error. |
 
 Produced through the `referral_outbox_events` outbox relayer on `referral.events`, keyed by referee id,
 with a stable event id:
@@ -50,7 +50,7 @@ with a stable event id:
 | `platform.referral.v1.ReferralRewardReleased` | The sweeper releases a due reward under the daily and lifetime caps. |
 
 A sweeper runs every `REFERRAL_RELEASE_SWEEP_INTERVAL`, releases due `PENDING` rewards oldest first
-(daily cap counted per calendar day in `REFERRAL_CAP_TIMEZONE`) and purges processed-event rows older than 7 days.
+(daily cap counted per calendar day in `REFERRAL_CAP_TIMEZONE`), voids any `PENDING` reward whose referrer has no code row (left by an erasure that ran before rewards were voided on erasure, no outbox row) and purges processed-event rows older than 7 days.
 
 ## Data
 

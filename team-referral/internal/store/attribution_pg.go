@@ -195,7 +195,9 @@ func (r *PostgresReferralRepo) ApplyOrderCompleted(ctx context.Context, in Order
 		if err != nil {
 			return err
 		}
-		if err := lockCode(ctx, tx, referrer); err != nil {
+		if err := lockCode(ctx, tx, referrer); errors.Is(err, ErrCodeNotFound) {
+			return nil
+		} else if err != nil {
 			return err
 		}
 		var status string
@@ -240,7 +242,9 @@ func (r *PostgresReferralRepo) ApplyReturnRequested(ctx context.Context, in Retu
 		if err != nil {
 			return err
 		}
-		if err := lockCode(ctx, tx, referrer); err != nil {
+		if err := lockCode(ctx, tx, referrer); errors.Is(err, ErrCodeNotFound) {
+			return nil
+		} else if err != nil {
 			return err
 		}
 		var referee *string
@@ -269,7 +273,8 @@ type dueReward struct {
 func (r *PostgresReferralRepo) ReleaseDue(ctx context.Context, in ReleaseInput) (int, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT id, user_id FROM referral_rewards
-		WHERE status = 'PENDING' AND release_at <= $1
+		WHERE status = 'PENDING'
+		  AND (release_at <= $1 OR NOT EXISTS (SELECT 1 FROM referral_codes c WHERE c.user_id = referral_rewards.user_id))
 		ORDER BY release_at, id`, in.At)
 	if err != nil {
 		return 0, err
@@ -304,7 +309,10 @@ func (r *PostgresReferralRepo) ReleaseDue(ctx context.Context, in ReleaseInput) 
 
 func (r *PostgresReferralRepo) releaseOne(ctx context.Context, d dueReward, in ReleaseInput) (released bool, err error) {
 	err = r.inTx(ctx, func(tx pgx.Tx) error {
-		if err := lockCode(ctx, tx, d.referrer); err != nil {
+		if err := lockCode(ctx, tx, d.referrer); errors.Is(err, ErrCodeNotFound) {
+			_, err := tx.Exec(ctx, `UPDATE referral_rewards SET status = 'VOID' WHERE id = $1 AND status = 'PENDING'`, d.id)
+			return err
+		} else if err != nil {
 			return err
 		}
 		var referee *string

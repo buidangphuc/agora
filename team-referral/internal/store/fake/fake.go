@@ -283,6 +283,9 @@ func (r *InMemoryReferralRepo) ApplyOrderCompleted(_ context.Context, in store.O
 	if !ok || ref.Status != store.StatusAttributed {
 		return nil
 	}
+	if _, hasCode := r.codeByUser[ref.ReferrerID]; !hasCode {
+		return nil
+	}
 	if r.live(ref.ReferrerID) >= in.LifetimeCap {
 		ref.Status = store.StatusCapped
 		return nil
@@ -317,6 +320,9 @@ func (r *InMemoryReferralRepo) ApplyReturnRequested(_ context.Context, in store.
 		if rw.OrderID != in.OrderID || rw.Status != store.RewardPending {
 			continue
 		}
+		if _, hasCode := r.codeByUser[rw.ReferrerID]; !hasCode {
+			continue
+		}
 		rw.Status = store.RewardVoid
 		if ref, ok := r.referrals[rw.RefereeID]; ok && ref.Status == store.StatusQualified {
 			ref.Status = store.StatusAttributed
@@ -330,7 +336,14 @@ func (r *InMemoryReferralRepo) ReleaseDue(_ context.Context, in store.ReleaseInp
 	defer r.mu.Unlock()
 	var due []*store.Reward
 	for _, rw := range r.rewards {
-		if rw.Status == store.RewardPending && !rw.ReleaseAt.After(in.At) {
+		if rw.Status != store.RewardPending {
+			continue
+		}
+		if _, hasCode := r.codeByUser[rw.ReferrerID]; !hasCode {
+			rw.Status = store.RewardVoid
+			continue
+		}
+		if !rw.ReleaseAt.After(in.At) {
 			due = append(due, rw)
 		}
 	}
@@ -392,6 +405,11 @@ func cloneReward(rw *store.Reward) store.Reward {
 func (r *InMemoryReferralRepo) EraseUser(_ context.Context, userID string) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	for _, rw := range r.rewards {
+		if rw.ReferrerID == userID && rw.Status == store.RewardPending {
+			rw.Status = store.RewardVoid
+		}
+	}
 	if code, ok := r.codeByUser[userID]; ok {
 		delete(r.userByCode, code)
 		delete(r.codeByUser, userID)
@@ -399,4 +417,13 @@ func (r *InMemoryReferralRepo) EraseUser(_ context.Context, userID string) error
 	delete(r.accounts, userID)
 	delete(r.buyers, userID)
 	return nil
+}
+
+func (r *InMemoryReferralRepo) RemoveCodeRow(userID string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if code, ok := r.codeByUser[userID]; ok {
+		delete(r.userByCode, code)
+		delete(r.codeByUser, userID)
+	}
 }
