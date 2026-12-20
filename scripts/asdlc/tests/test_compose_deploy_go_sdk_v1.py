@@ -132,13 +132,13 @@ def test_go_services_depend_on_migrate_and_carry_no_removed_key():
         dep = _depends(services[f"team-{s}"])
         assert dep.get(f"team-{s}-migrate") == "service_completed_successfully", s
     indexer = services["team-search-indexer"]
-    assert "team-search-migrate" not in _depends(indexer)
+    assert _depends(indexer).get("team-search-migrate") == "service_completed_successfully"
     for name in GO_BLOCKS:
         env = _env(services[name])
         present = [k for k in REMOVED_KEYS if k in env]
         assert not present, (name, present)
     indexer_env = _env(indexer)
-    assert not [k for k in indexer_env if k.startswith("DATABASE_")]
+    assert indexer_env.get("DATABASE_URL", "").startswith("postgres://search_svc:")
 
 
 def test_go_services_depend_on_migrate_and_carry_no_removed_key_overrides():
