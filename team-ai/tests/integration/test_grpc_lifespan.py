@@ -171,3 +171,18 @@ async def test_metrics_endpoint_exposes_the_assistant_guard_and_arm_series():
     assert 'eval_assistant_replies_total{arm="treatment"} 1' in response.text
     assert "eval_guard_decisions_total{" in response.text
     assert "teamai_grpc_requests_total" in response.text
+
+
+async def test_metrics_endpoint_exposes_the_chat_claim_counter():
+    from app.modules.business.chat import metrics as chat_metrics
+
+    chat_metrics.reset()
+    chat_metrics.record_unverified_claim()
+    port = _free_port()
+    app = create_app(settings=_grpc_settings(port), grpc_services_factory=_factory)
+
+    async with api_client_for(app) as client:
+        response = await client.get("/metrics")
+
+    assert response.status_code == 200
+    assert "chat_unverified_claim_total 1" in response.text
