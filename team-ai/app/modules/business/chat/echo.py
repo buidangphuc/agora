@@ -12,6 +12,7 @@ class EchoChatService:
         principal_id: str,
         request_id: str,
         deadline_seconds: float | None,
+        principal_type: str = "user",
     ) -> AsyncIterator[str]:
         for word in f"echo: {message}".split():
             yield word + " "

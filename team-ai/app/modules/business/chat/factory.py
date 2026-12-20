@@ -68,6 +68,7 @@ def _build_llm_chat_service(
             window_seconds=settings.QUOTA_CHAT_WINDOW_SECONDS,
         ),
         sessions=sessions,
+        tracker=llm.tracker,
         prompts=PromptProvider(
             llm.tracker,
             fallback=settings.CHAT_SYSTEM_PROMPT.strip() or STATIC_SYSTEM_PROMPT,

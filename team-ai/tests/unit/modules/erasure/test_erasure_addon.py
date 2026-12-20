@@ -76,9 +76,15 @@ async def test_aue_31_open_consumes_identity_events_and_parks_on_team_ai_dlq() -
         await addon.open(resources, settings, stack)
         await asyncio.wait_for(source.started.wait(), 1)
         assert source_args == [
-            {"brokers": "b:9092", "topic": "identity.events", "group": "team-ai.user-erasure"}
+            {
+                "brokers": "b:9092",
+                "topic": "identity.events",
+                "group": "team-ai.user-erasure",
+            }
         ]
-        assert dlq_args == [{"brokers": "b:9092", "topic": "identity.events.team-ai.dlq"}]
+        assert dlq_args == [
+            {"brokers": "b:9092", "topic": "identity.events.team-ai.dlq"}
+        ]
 
     assert source.stopped is True
     assert sink.stopped is True
