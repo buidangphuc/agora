@@ -10,21 +10,8 @@ import (
 	"github.com/buidangphuc/team-payment/internal/store"
 )
 
-var errInMemoryLedgerRequired = errors.New("fake payout transaction needs the in-memory ledger")
-
-func memoryLedger(l store.LedgerRepository) (*InMemoryLedgerRepository, error) {
-	m, ok := l.(*InMemoryLedgerRepository)
-	if !ok {
-		return nil, errInMemoryLedgerRequired
-	}
-	return m, nil
-}
-
-func (r *InMemoryWalletRepository) RequestPayoutTx(_ context.Context, ledger store.LedgerRepository, hold store.Holdback, p store.PayoutRequest) (store.PayoutRequest, error) {
-	l, err := memoryLedger(ledger)
-	if err != nil {
-		return store.PayoutRequest{}, err
-	}
+func (r *InMemoryWalletRepository) RequestPayoutTx(_ context.Context, hold store.Holdback, p store.PayoutRequest) (store.PayoutRequest, error) {
+	l := r.ledger
 	if p.Amount <= 0 {
 		return store.PayoutRequest{}, store.ErrInvalidAmount
 	}
@@ -38,6 +25,9 @@ func (r *InMemoryWalletRepository) RequestPayoutTx(_ context.Context, ledger sto
 
 	for _, x := range r.payouts {
 		if x.SellerID == p.SellerID && x.IdempotencyKey == p.IdempotencyKey {
+			if x.Amount != p.Amount {
+				return store.PayoutRequest{}, store.ErrPayoutKeyConflict
+			}
 			return x, nil
 		}
 	}
@@ -70,11 +60,8 @@ func (r *InMemoryWalletRepository) RequestPayoutTx(_ context.Context, ledger sto
 	return p, nil
 }
 
-func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, ledger store.LedgerRepository, id string, outcome store.PayoutStatus, reason string) (store.PayoutRequest, error) {
-	l, err := memoryLedger(ledger)
-	if err != nil {
-		return store.PayoutRequest{}, err
-	}
+func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, id string, outcome store.PayoutStatus, reason string, resolver string) (store.PayoutRequest, error) {
+	l := r.ledger
 	entryStatus := ""
 	switch outcome {
 	case store.PayoutStatusCompleted:
@@ -99,10 +86,15 @@ func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, ledger sto
 	if cur.Status != store.PayoutStatusPending {
 		return store.PayoutRequest{}, store.ErrPayoutNotResolvable
 	}
+	moved := 0
 	for i := range l.entries {
-		if l.entries[i].ID == cur.LedgerEntryID {
+		if l.entries[i].ID == cur.LedgerEntryID && l.entries[i].Type == store.LedgerTypePayout && l.entries[i].Status == store.LedgerStatusPending {
 			l.entries[i].Status = entryStatus
+			moved++
 		}
+	}
+	if outcome == store.PayoutStatusRejected && moved != 1 {
+		return store.PayoutRequest{}, store.ErrPayoutEntryMissing
 	}
 	if outcome == store.PayoutStatusRejected {
 		l.appendLocked(store.LedgerEntry{
@@ -115,6 +107,7 @@ func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, ledger sto
 	}
 	cur.Status = outcome
 	cur.ResolutionReason = reason
+	cur.ResolvedBy = resolver
 	cur.ResolvedAt = time.Now()
 	r.payouts[id] = cur
 	return cur, nil

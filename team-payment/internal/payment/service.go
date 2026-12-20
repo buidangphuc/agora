@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"google.golang.org/grpc/codes"
@@ -36,6 +37,8 @@ var (
 	ErrInvalidPayoutOutcome    = store.ErrInvalidPayoutOutcome
 	ErrResolutionReasonTooLong = errors.New("reason must be at most 200 characters")
 	ErrFeeReferenceConflict    = store.ErrFeeReferenceConflict
+	ErrPayoutKeyConflict       = store.ErrPayoutKeyConflict
+	ErrPayoutEntryMissing      = store.ErrPayoutEntryMissing
 	ErrInvalidRefund           = errors.New("cannot refund unpaid or already refunded transaction")
 	// ErrPaymentRefunded: a (partially) refunded payment can never be paid again;
 	// re-settling it would reopen it to further refunds of money already returned.
@@ -279,6 +282,9 @@ func (s *Service) ProcessMockPayment(
 			return store.PaymentTransaction{}, false, "", ErrPaymentCancelled
 		}
 		if resp.GetOrder().GetStatus() != orderv1.OrderStatus_ORDER_STATUS_PENDING {
+			if paid, ok, msg, rerr := s.lostSettleRace(ctx, tx.ID); rerr == nil && ok {
+				return paid, true, msg, nil
+			}
 			return store.PaymentTransaction{}, false, "", ErrOrderNotAwaitingPayment
 		}
 		providerRef := outcome.ProviderReference
@@ -529,7 +535,7 @@ func (s *Service) RequestPayout(
 	if s.ledgerRepo == nil {
 		return store.PayoutRequest{}, ErrLedgerNotConfigured
 	}
-	return s.walletRepo.RequestPayoutTx(ctx, s.ledgerRepo, store.Holdback{Window: s.holdWindow, Now: s.now()}, store.PayoutRequest{
+	return s.walletRepo.RequestPayoutTx(ctx, store.Holdback{Window: s.holdWindow, Now: s.now()}, store.PayoutRequest{
 		SellerID:       sellerID,
 		Amount:         amount,
 		BankCode:       bankCode,
@@ -539,14 +545,14 @@ func (s *Service) RequestPayout(
 	})
 }
 
-func (s *Service) ResolvePayout(ctx context.Context, payoutID string, outcome store.PayoutStatus, reason string) (store.PayoutRequest, error) {
+func (s *Service) ResolvePayout(ctx context.Context, payoutID string, outcome store.PayoutStatus, reason string, resolver string) (store.PayoutRequest, error) {
 	if payoutID == "" {
 		return store.PayoutRequest{}, ErrPayoutNotFound
 	}
 	if outcome != store.PayoutStatusCompleted && outcome != store.PayoutStatusRejected {
 		return store.PayoutRequest{}, ErrInvalidPayoutOutcome
 	}
-	if len(reason) > maxResolutionReason {
+	if utf8.RuneCountInString(reason) > maxResolutionReason {
 		return store.PayoutRequest{}, ErrResolutionReasonTooLong
 	}
 	if s.walletRepo == nil {
@@ -555,7 +561,7 @@ func (s *Service) ResolvePayout(ctx context.Context, payoutID string, outcome st
 	if s.ledgerRepo == nil {
 		return store.PayoutRequest{}, ErrLedgerNotConfigured
 	}
-	return s.walletRepo.ResolvePayoutTx(ctx, s.ledgerRepo, payoutID, outcome, reason)
+	return s.walletRepo.ResolvePayoutTx(ctx, payoutID, outcome, reason, resolver)
 }
 
 func (s *Service) ListPayoutHistory(ctx context.Context, sellerID string) ([]store.PayoutRequest, error) {

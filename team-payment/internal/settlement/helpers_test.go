@@ -241,7 +241,7 @@ func newFixture(t *testing.T) fixture {
 	t.Helper()
 	p := fake.NewInMemoryPaymentRepository()
 	l := fake.NewInMemoryLedgerRepository()
-	svc, err := payment.NewService(p, fake.NewInMemoryWalletRepository(), noOrders{}, quiet,
+	svc, err := payment.NewService(p, fake.NewInMemoryWalletRepository(l), noOrders{}, quiet,
 		fake.NewInMemoryTxWriter(p), l, fake.NewInMemorySettlementLedger(p, l))
 	if err != nil {
 		t.Fatal(err)

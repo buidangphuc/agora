@@ -42,9 +42,6 @@ func newSvc(payments store.PaymentRepository, wallet store.WalletRepository, ord
 	if mem == nil {
 		mem = fake.NewInMemoryPaymentRepository()
 	}
-	if wallet == nil {
-		wallet = fake.NewInMemoryWalletRepository()
-	}
 	if orders == nil {
 		orders = &mockOrderClient{orders: map[string]*orderv1.Order{}}
 	}
@@ -56,6 +53,10 @@ func newSvc(payments store.PaymentRepository, wallet store.WalletRepository, ord
 	}
 	if parts.ledger == nil {
 		parts.ledger = fake.NewInMemoryLedgerRepository()
+	}
+	if wallet == nil {
+		mled, _ := parts.ledger.(*fake.InMemoryLedgerRepository)
+		wallet = fake.NewInMemoryWalletRepository(mled)
 	}
 	if parts.settlement == nil {
 		mled, ok := parts.ledger.(*fake.InMemoryLedgerRepository)

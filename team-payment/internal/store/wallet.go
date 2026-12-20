@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -50,17 +49,17 @@ type PayoutRequest struct {
 	CreatedAt        time.Time
 	IdempotencyKey   string
 	ResolutionReason string
+	ResolvedBy       string
 	ResolvedAt       time.Time
 }
 
 // WalletRepository stores payout requests (bank details + status). Money lives only
 // in the wallet ledger (LedgerRepository); this port never holds a balance.
 type WalletRepository interface {
-	CreatePayoutRequest(ctx context.Context, payout PayoutRequest) (PayoutRequest, error)
 	GetPayoutRequest(ctx context.Context, id string) (PayoutRequest, error)
 	ListPayoutRequestsBySellerID(ctx context.Context, sellerID string) ([]PayoutRequest, error)
-	RequestPayoutTx(ctx context.Context, ledger LedgerRepository, hold Holdback, p PayoutRequest) (PayoutRequest, error)
-	ResolvePayoutTx(ctx context.Context, ledger LedgerRepository, id string, outcome PayoutStatus, reason string) (PayoutRequest, error)
+	RequestPayoutTx(ctx context.Context, hold Holdback, p PayoutRequest) (PayoutRequest, error)
+	ResolvePayoutTx(ctx context.Context, id string, outcome PayoutStatus, reason string, resolver string) (PayoutRequest, error)
 }
 
 // ── Postgres Implementation ──────────────────────────────────────────
@@ -73,12 +72,12 @@ func NewPostgresWalletRepository(pool *pgxpool.Pool) *PostgresWalletRepository {
 	return &PostgresWalletRepository{pool: pool}
 }
 
-const payoutColumns = `id, seller_id, amount, bank_code, account_number, account_name, status, COALESCE(ledger_entry_id, ''), created_at, COALESCE(idempotency_key, ''), COALESCE(resolution_reason, ''), resolved_at`
+const payoutColumns = `id, seller_id, amount, bank_code, account_number, account_name, status, COALESCE(ledger_entry_id, ''), created_at, COALESCE(idempotency_key, ''), COALESCE(resolution_reason, ''), COALESCE(resolved_by, ''), resolved_at`
 
 func scanPayout(row pgx.Row, p *PayoutRequest) error {
 	var statusInt int32
 	var resolvedAt *time.Time
-	if err := row.Scan(&p.ID, &p.SellerID, &p.Amount, &p.BankCode, &p.AccountNumber, &p.AccountName, &statusInt, &p.LedgerEntryID, &p.CreatedAt, &p.IdempotencyKey, &p.ResolutionReason, &resolvedAt); err != nil {
+	if err := row.Scan(&p.ID, &p.SellerID, &p.Amount, &p.BankCode, &p.AccountNumber, &p.AccountName, &statusInt, &p.LedgerEntryID, &p.CreatedAt, &p.IdempotencyKey, &p.ResolutionReason, &p.ResolvedBy, &resolvedAt); err != nil {
 		return err
 	}
 	p.Status = PayoutStatus(statusInt)
@@ -86,23 +85,6 @@ func scanPayout(row pgx.Row, p *PayoutRequest) error {
 		p.ResolvedAt = *resolvedAt
 	}
 	return nil
-}
-
-func (r *PostgresWalletRepository) CreatePayoutRequest(ctx context.Context, p PayoutRequest) (PayoutRequest, error) {
-	if p.ID == "" {
-		p.ID = uuid.NewString()
-	}
-	if p.Status == 0 {
-		p.Status = PayoutStatusPending
-	}
-	p.CreatedAt = time.Now()
-
-	const q = `INSERT INTO payout_requests (id, seller_id, amount, bank_code, account_number, account_name, status, ledger_entry_id, created_at, idempotency_key)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, NULLIF($8, ''), $9, NULLIF($10, ''))`
-	if _, err := r.pool.Exec(ctx, q, p.ID, p.SellerID, p.Amount, p.BankCode, p.AccountNumber, p.AccountName, int32(p.Status), p.LedgerEntryID, p.CreatedAt, p.IdempotencyKey); err != nil {
-		return PayoutRequest{}, fmt.Errorf("insert payout request: %w", err)
-	}
-	return p, nil
 }
 
 func (r *PostgresWalletRepository) GetPayoutRequest(ctx context.Context, id string) (PayoutRequest, error) {

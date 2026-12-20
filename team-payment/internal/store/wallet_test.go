@@ -12,20 +12,26 @@ import (
 
 func TestInMemoryWalletRepository_PayoutRequests(t *testing.T) {
 	ctx := context.Background()
-	repo := fake.NewInMemoryWalletRepository()
-
-	req1 := store.PayoutRequest{
-		SellerID:      "seller-1",
-		Amount:        100000,
-		BankCode:      "VCB",
-		AccountNumber: "1234567890",
-		AccountName:   "NGUYEN VAN A",
-		LedgerEntryID: "ledger-1",
+	ledger := fake.NewInMemoryLedgerRepository()
+	repo := fake.NewInMemoryWalletRepository(ledger)
+	for _, seller := range []string{"seller-1", "seller-2"} {
+		if _, err := ledger.AppendEntry(ctx, store.LedgerEntry{SellerID: seller, Type: store.LedgerTypeOrderSettlement, Amount: 1_000_000, Status: store.LedgerStatusCompleted}); err != nil {
+			t.Fatal(err)
+		}
 	}
 
-	created, err := repo.CreatePayoutRequest(ctx, req1)
+	req1 := store.PayoutRequest{
+		SellerID:       "seller-1",
+		Amount:         100000,
+		BankCode:       "VCB",
+		AccountNumber:  "1234567890",
+		AccountName:    "NGUYEN VAN A",
+		IdempotencyKey: "k-1",
+	}
+
+	created, err := repo.RequestPayoutTx(ctx, store.Holdback{}, req1)
 	if err != nil {
-		t.Fatalf("CreatePayoutRequest failed: %v", err)
+		t.Fatalf("RequestPayoutTx failed: %v", err)
 	}
 	if created.ID == "" {
 		t.Fatal("expected non-empty payout ID")
@@ -39,7 +45,7 @@ func TestInMemoryWalletRepository_PayoutRequests(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetPayoutRequest failed: %v", err)
 	}
-	if got.Amount != 100000 || got.BankCode != "VCB" || got.LedgerEntryID != "ledger-1" {
+	if got.Amount != 100000 || got.BankCode != "VCB" || got.LedgerEntryID == "" {
 		t.Errorf("mismatched payout data: %+v", got)
 	}
 
@@ -52,28 +58,30 @@ func TestInMemoryWalletRepository_PayoutRequests(t *testing.T) {
 	// Create second payout
 	time.Sleep(2 * time.Millisecond)
 	req2 := store.PayoutRequest{
-		SellerID:      "seller-1",
-		Amount:        200000,
-		BankCode:      "TCB",
-		AccountNumber: "9876543210",
-		AccountName:   "NGUYEN VAN A",
+		SellerID:       "seller-1",
+		Amount:         200000,
+		BankCode:       "TCB",
+		AccountNumber:  "9876543210",
+		AccountName:    "NGUYEN VAN A",
+		IdempotencyKey: "k-2",
 	}
-	_, err = repo.CreatePayoutRequest(ctx, req2)
+	_, err = repo.RequestPayoutTx(ctx, store.Holdback{}, req2)
 	if err != nil {
-		t.Fatalf("CreatePayoutRequest 2 failed: %v", err)
+		t.Fatalf("RequestPayoutTx 2 failed: %v", err)
 	}
 
 	// Create payout for different seller
 	req3 := store.PayoutRequest{
-		SellerID:      "seller-2",
-		Amount:        50000,
-		BankCode:      "MBB",
-		AccountNumber: "111222333",
-		AccountName:   "TRAN VAN B",
+		SellerID:       "seller-2",
+		Amount:         50000,
+		BankCode:       "MBB",
+		AccountNumber:  "111222333",
+		AccountName:    "TRAN VAN B",
+		IdempotencyKey: "k-3",
 	}
-	_, err = repo.CreatePayoutRequest(ctx, req3)
+	_, err = repo.RequestPayoutTx(ctx, store.Holdback{}, req3)
 	if err != nil {
-		t.Fatalf("CreatePayoutRequest 3 failed: %v", err)
+		t.Fatalf("RequestPayoutTx 3 failed: %v", err)
 	}
 
 	// List payouts for seller-1

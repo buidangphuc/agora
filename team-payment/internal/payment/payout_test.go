@@ -46,8 +46,8 @@ func TestRequestPayoutRefusalWritesNothing(t *testing.T) {
 		t.Fatalf("after balance refusal: debits=%d rows=%d balance=%d", debits, rows, balance)
 	}
 
-	heldWallets := fake.NewInMemoryWalletRepository()
 	heldLedger := fake.NewInMemoryLedgerRepository()
+	heldWallets := fake.NewInMemoryWalletRepository(heldLedger)
 	held := newSvc(fake.NewInMemoryPaymentRepository(), heldWallets, nil, nil, withLedger(heldLedger),
 		withOptions(payment.WithPayoutHold(7*24*time.Hour)))
 	credit(ctx, t, heldLedger, "seller-held", 100000)
@@ -89,7 +89,7 @@ func TestRequestPayoutReplayAfterBalanceDropReturnsFirst(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.RequestWalletPayout(ctx, "seller-replay", 100000); err != nil {
+	if _, err := svc.RequestWalletPayoutOnce(ctx, "seller-replay", "w-1", 100000); err != nil {
 		t.Fatal(err)
 	}
 	again, err := svc.RequestPayout(ctx, "seller-replay", 200000, "VCB", "1", "A", "k-1")
@@ -139,12 +139,61 @@ func TestRequestPayoutKeyIsScopedPerSeller(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if b.ID == a.ID || b.SellerID != "seller-b" {
+	if b.ID == a.ID || b.SellerID != "seller-b" || b.BankCode != "TCB" {
 		t.Fatalf("seller B got %+v, want its own payout", b)
 	}
 	stored, err := wallets.GetPayoutRequest(ctx, a.ID)
-	if err != nil || stored.SellerID != "seller-a" || stored.Amount != 100000 || stored.BankCode != "VCB" {
+	if err != nil || stored.SellerID != "seller-a" || stored.Amount != 100000 || stored.BankCode != "VCB" || stored.Status != store.PayoutStatusPending {
 		t.Fatalf("seller A payout changed: %+v err=%v", stored, err)
+	}
+	for _, seller := range []string{"seller-a", "seller-b"} {
+		if debits, rows, balance := payoutTotals(ctx, t, ledger, wallets, seller); debits != 1 || rows != 1 || balance != 400000 {
+			t.Fatalf("%s: debits=%d rows=%d balance=%d, want 1, 1, 400000", seller, debits, rows, balance)
+		}
+	}
+	for _, p := range []store.PayoutRequest{a, b} {
+		list, err := wallets.ListPayoutRequestsBySellerID(ctx, p.SellerID)
+		if err != nil || len(list) != 1 || list[0].ID != p.ID {
+			t.Fatalf("%s history = %+v err=%v, want only its own payout %s", p.SellerID, list, err, p.ID)
+		}
+	}
+}
+
+func TestRequestPayoutSameKeyOtherAmountIsRefused(t *testing.T) {
+	ctx := context.Background()
+	svc, wallets, ledger := setupWalletService()
+	credit(ctx, t, ledger, "seller-amt", 1000000)
+
+	first, err := svc.RequestPayout(ctx, "seller-amt", 200000, "VCB", "1", "A", "k-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.RequestPayout(ctx, "seller-amt", 300000, "VCB", "1", "A", "k-1"); !errors.Is(err, payment.ErrPayoutKeyConflict) {
+		t.Fatalf("same key, other amount: %v, want ErrPayoutKeyConflict", err)
+	}
+	if debits, rows, balance := payoutTotals(ctx, t, ledger, wallets, "seller-amt"); debits != 1 || rows != 1 || balance != 800000 {
+		t.Fatalf("debits=%d rows=%d balance=%d, want 1, 1, 800000", debits, rows, balance)
+	}
+	again, err := svc.RequestPayout(ctx, "seller-amt", 200000, "VCB", "1", "A", "k-1")
+	if err != nil || again.ID != first.ID {
+		t.Fatalf("same key, same amount: %+v err=%v, want the first payout", again, err)
+	}
+}
+
+func TestResolvePayoutReasonLengthCountsCharacters(t *testing.T) {
+	ctx := context.Background()
+	svc, _, ledger := setupWalletService()
+	credit(ctx, t, ledger, "seller-runes", 500000)
+	p, err := svc.RequestPayout(ctx, "seller-runes", 100000, "VCB", "1", "A", "k-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.ResolvePayout(ctx, p.ID, store.PayoutStatusRejected, strings.Repeat("ế", 201), "fp"); !errors.Is(err, payment.ErrResolutionReasonTooLong) {
+		t.Fatalf("201 characters: %v, want ErrResolutionReasonTooLong", err)
+	}
+	got, err := svc.ResolvePayout(ctx, p.ID, store.PayoutStatusRejected, strings.Repeat("ế", 200), "fp")
+	if err != nil || got.Status != store.PayoutStatusRejected {
+		t.Fatalf("200 characters (600 bytes): %+v err=%v, want accepted", got, err)
 	}
 }
 
@@ -170,16 +219,16 @@ func TestResolvePayoutServiceValidatesInput(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.ResolvePayout(ctx, p.ID, store.PayoutStatusPending, ""); !errors.Is(err, payment.ErrInvalidPayoutOutcome) {
+	if _, err := svc.ResolvePayout(ctx, p.ID, store.PayoutStatusPending, "", "fp"); !errors.Is(err, payment.ErrInvalidPayoutOutcome) {
 		t.Fatalf("pending outcome: %v, want ErrInvalidPayoutOutcome", err)
 	}
-	if _, err := svc.ResolvePayout(ctx, p.ID, store.PayoutStatusRejected, strings.Repeat("r", 201)); !errors.Is(err, payment.ErrResolutionReasonTooLong) {
+	if _, err := svc.ResolvePayout(ctx, p.ID, store.PayoutStatusRejected, strings.Repeat("r", 201), "fp"); !errors.Is(err, payment.ErrResolutionReasonTooLong) {
 		t.Fatalf("long reason: %v, want ErrResolutionReasonTooLong", err)
 	}
-	if _, err := svc.ResolvePayout(ctx, "missing", store.PayoutStatusRejected, ""); !errors.Is(err, payment.ErrPayoutNotFound) {
+	if _, err := svc.ResolvePayout(ctx, "missing", store.PayoutStatusRejected, "", "fp"); !errors.Is(err, payment.ErrPayoutNotFound) {
 		t.Fatalf("unknown payout: %v, want ErrPayoutNotFound", err)
 	}
-	got, err := svc.ResolvePayout(ctx, p.ID, store.PayoutStatusRejected, "bank refused")
+	got, err := svc.ResolvePayout(ctx, p.ID, store.PayoutStatusRejected, "bank refused", "fp")
 	if err != nil || got.Status != store.PayoutStatusRejected {
 		t.Fatalf("resolve: %+v err=%v", got, err)
 	}

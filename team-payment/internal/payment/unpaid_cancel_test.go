@@ -29,7 +29,7 @@ func newCancelFixture(t *testing.T) cancelFixture {
 	p := fake.NewInMemoryPaymentRepository()
 	w := fake.NewInMemoryTxWriter(p)
 	oc := &mockOrderClient{orders: map[string]*orderv1.Order{}}
-	svc := newSvc(p, fake.NewInMemoryWalletRepository(), oc,
+	svc := newSvc(p, fake.NewInMemoryWalletRepository(fake.NewInMemoryLedgerRepository()), oc,
 		slog.New(slog.DiscardHandler),
 		withWriter(w),
 		withSettlement(fake.NewInMemorySettlementLedger(p, fake.NewInMemoryLedgerRepository())))
@@ -100,7 +100,7 @@ func TestSettleLosingToVoidIsRefused(t *testing.T) {
 	w := fake.NewInMemoryTxWriter(inner)
 	oc := &mockOrderClient{orders: map[string]*orderv1.Order{"o1": {Id: "o1", Status: orderv1.OrderStatus_ORDER_STATUS_PENDING}}}
 	repo := &staleReadRepo{InMemoryPaymentRepository: inner}
-	svc := newSvc(repo, fake.NewInMemoryWalletRepository(), oc,
+	svc := newSvc(repo, fake.NewInMemoryWalletRepository(fake.NewInMemoryLedgerRepository()), oc,
 		slog.New(slog.DiscardHandler), withWriter(w))
 	if _, err := inner.CreateTransaction(ctx, store.PaymentTransaction{ID: "p1", OrderID: "o1", BuyerID: "b", Amount: 1000, Status: store.PaymentStatusPending}); err != nil {
 		t.Fatal(err)
@@ -228,7 +228,7 @@ func TestVoidLosingToSettleRefunds(t *testing.T) {
 	ctx := context.Background()
 	inner := fake.NewInMemoryPaymentRepository()
 	repo := &settleBeforeVoidRepo{InMemoryPaymentRepository: inner}
-	svc := newSvc(repo, fake.NewInMemoryWalletRepository(), &mockOrderClient{},
+	svc := newSvc(repo, fake.NewInMemoryWalletRepository(fake.NewInMemoryLedgerRepository()), &mockOrderClient{},
 		slog.New(slog.DiscardHandler),
 		withSettlement(fake.NewInMemorySettlementLedger(inner, fake.NewInMemoryLedgerRepository())))
 	if _, err := inner.CreateTransaction(ctx, store.PaymentTransaction{ID: "p1", OrderID: "o1", BuyerID: "b", Amount: 500000, Status: store.PaymentStatusPending}); err != nil {

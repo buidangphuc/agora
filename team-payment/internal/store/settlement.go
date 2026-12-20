@@ -133,8 +133,6 @@ type OrderSettlementView struct {
 	PlatformVoucherClawback int64
 }
 
-// Net is credited - commission + commission_reversed - refund_deducted -
-// platform_voucher_clawback.
 func (v OrderSettlementView) Net() int64 {
 	return v.Credited - v.Commission + v.CommissionReversed - v.RefundDeducted - v.PlatformVoucherClawback
 }

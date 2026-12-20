@@ -25,7 +25,7 @@ func newRefundFixture(ctx context.Context, t *testing.T) (refundFixture, store.P
 	l := fake.NewInMemoryLedgerRepository()
 	f := refundFixture{
 		payments: p, ledger: l,
-		svc: newSvc(p, fake.NewInMemoryWalletRepository(), nil, slog.New(slog.DiscardHandler),
+		svc: newSvc(p, fake.NewInMemoryWalletRepository(l), nil, slog.New(slog.DiscardHandler),
 			withLedger(l), withSettlement(fake.NewInMemorySettlementLedger(p, l))),
 	}
 	tx, err := p.CreateTransaction(ctx, store.PaymentTransaction{ID: "tx1", OrderID: "o1", BuyerID: "b", Amount: 500000, Status: store.PaymentStatusPaid})

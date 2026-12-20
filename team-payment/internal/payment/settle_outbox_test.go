@@ -22,7 +22,7 @@ import (
 func setupOutboxService() (*payment.Service, *fake.InMemoryPaymentRepository, *fake.InMemoryTxWriter, *mockOrderClient) {
 	logger := slog.New(slog.DiscardHandler)
 	paymentRepo := fake.NewInMemoryPaymentRepository()
-	walletRepo := fake.NewInMemoryWalletRepository()
+	walletRepo := fake.NewInMemoryWalletRepository(fake.NewInMemoryLedgerRepository())
 	txWriter := fake.NewInMemoryTxWriter(paymentRepo)
 	orderClient := &mockOrderClient{orders: make(map[string]*orderv1.Order)}
 	svc := newSvc(paymentRepo, walletRepo, orderClient, logger, withWriter(txWriter))

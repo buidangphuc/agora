@@ -61,7 +61,7 @@ func newStores() *stores {
 	return &stores{
 		payments:   payments,
 		payRepo:    payments,
-		wallets:    fake.NewInMemoryWalletRepository(),
+		wallets:    fake.NewInMemoryWalletRepository(ledger),
 		ledger:     ledger,
 		writer:     fake.NewInMemoryTxWriter(payments),
 		settlement: fake.NewInMemorySettlementLedger(payments, ledger),

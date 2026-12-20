@@ -63,7 +63,7 @@ func newRig(t *testing.T, adapters string) *rig {
 	orders := &orderStub{orders: map[string]*orderv1.Order{}}
 	svc, err := payment.NewService(
 		payments,
-		fake.NewInMemoryWalletRepository(),
+		fake.NewInMemoryWalletRepository(fake.NewInMemoryLedgerRepository()),
 		orders,
 		slog.New(slog.DiscardHandler),
 		writer,
@@ -97,7 +97,7 @@ func TestNewServiceRequiresTxWriter(t *testing.T) {
 	ledger := fake.NewInMemoryLedgerRepository()
 	svc, err := payment.NewService(
 		payments,
-		fake.NewInMemoryWalletRepository(),
+		fake.NewInMemoryWalletRepository(fake.NewInMemoryLedgerRepository()),
 		&orderStub{},
 		slog.New(slog.DiscardHandler),
 		nil,
@@ -121,10 +121,10 @@ func TestNewServiceRequiresLedgerAndSettlementLedger(t *testing.T) {
 	writer := fake.NewInMemoryTxWriter(payments)
 	logger := slog.New(slog.DiscardHandler)
 
-	if _, err := payment.NewService(payments, fake.NewInMemoryWalletRepository(), &orderStub{}, logger, writer, nil, fake.NewInMemorySettlementLedger(payments, ledger)); err == nil {
+	if _, err := payment.NewService(payments, fake.NewInMemoryWalletRepository(fake.NewInMemoryLedgerRepository()), &orderStub{}, logger, writer, nil, fake.NewInMemorySettlementLedger(payments, ledger)); err == nil {
 		t.Error("scenario 'The service refuses a missing transaction writer': nil ledger must be refused")
 	}
-	if _, err := payment.NewService(payments, fake.NewInMemoryWalletRepository(), &orderStub{}, logger, writer, ledger, nil); err == nil {
+	if _, err := payment.NewService(payments, fake.NewInMemoryWalletRepository(fake.NewInMemoryLedgerRepository()), &orderStub{}, logger, writer, ledger, nil); err == nil {
 		t.Error("scenario 'The service refuses a missing transaction writer': nil settlement ledger must be refused")
 	}
 }

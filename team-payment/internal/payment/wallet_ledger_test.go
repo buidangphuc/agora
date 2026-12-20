@@ -3,6 +3,7 @@ package payment_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"strings"
 	"sync"
@@ -61,7 +62,7 @@ func TestWalletService_RequestWalletPayout_PendingDebit(t *testing.T) {
 		t.Fatalf("CreditWallet failed: %v", err)
 	}
 
-	entry, err := svc.RequestWalletPayout(ctx, "seller-1", 400000)
+	entry, err := svc.RequestWalletPayoutOnce(ctx, "seller-1", "k-400", 400000)
 	if err != nil {
 		t.Fatalf("RequestWalletPayout failed: %v", err)
 	}
@@ -85,12 +86,12 @@ func TestWalletService_RequestWalletPayout_PendingDebit(t *testing.T) {
 	}
 
 	// Edge: payout exceeding balance is rejected, no entry recorded.
-	if _, err := svc.RequestWalletPayout(ctx, "seller-1", 999999999); !errors.Is(err, store.ErrInsufficientBalance) {
+	if _, err := svc.RequestWalletPayoutOnce(ctx, "seller-1", "k-big", 999999999); !errors.Is(err, store.ErrInsufficientBalance) {
 		t.Errorf("want ErrInsufficientBalance, got %v", err)
 	}
 
 	// Edge: non-positive amount rejected.
-	if _, err := svc.RequestWalletPayout(ctx, "seller-1", 0); !errors.Is(err, store.ErrInvalidAmount) {
+	if _, err := svc.RequestWalletPayoutOnce(ctx, "seller-1", "k-zero", 0); !errors.Is(err, store.ErrInvalidAmount) {
 		t.Errorf("want ErrInvalidAmount, got %v", err)
 	}
 }
@@ -202,10 +203,10 @@ func TestWalletService_ConcurrentPayoutsDoNotOverdraw(t *testing.T) {
 	start := make(chan struct{})
 	for i := 0; i < workers; i++ {
 		wg.Add(1)
-		go func() {
+		go func(i int) {
 			defer wg.Done()
 			<-start
-			_, err := svc.RequestWalletPayout(ctx, "seller-1", 100)
+			_, err := svc.RequestWalletPayoutOnce(ctx, "seller-1", fmt.Sprintf("k-conc-%d", i), 100)
 			switch {
 			case err == nil:
 				ok.Add(1)
@@ -214,7 +215,7 @@ func TestWalletService_ConcurrentPayoutsDoNotOverdraw(t *testing.T) {
 			default:
 				t.Errorf("unexpected error: %v", err)
 			}
-		}()
+		}(i)
 	}
 	close(start)
 	wg.Wait()

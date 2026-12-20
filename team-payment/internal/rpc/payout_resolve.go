@@ -6,7 +6,9 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/auditx"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/auth"
+	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/logx"
 	paymentv1 "github.com/buidangphuc/team-payment/generated/platform/payment/v1"
 	"github.com/buidangphuc/team-payment/internal/store"
 )
@@ -31,7 +33,19 @@ func (h *Handler) ResolvePayout(ctx context.Context, req *paymentv1.ResolvePayou
 	if !ok {
 		return nil, status.Error(codes.InvalidArgument, "outcome must be COMPLETED or REJECTED")
 	}
-	payout, err := h.svc.ResolvePayout(ctx, req.GetPayoutId(), outcome, req.GetReason())
+	var payout store.PayoutRequest
+	ev := auditx.Event{
+		ActorID:    principal.ID,
+		Action:     "payment.resolve_payout",
+		TargetType: "payout",
+		TargetID:   req.GetPayoutId(),
+		Metadata:   map[string]string{"outcome": req.GetOutcome().String()},
+	}
+	err = h.gate.Do(ctx, ev, func(ctx context.Context) error {
+		var rerr error
+		payout, rerr = h.svc.ResolvePayout(ctx, req.GetPayoutId(), outcome, req.GetReason(), logx.PrincipalFP(principal.ID))
+		return rerr
+	})
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}

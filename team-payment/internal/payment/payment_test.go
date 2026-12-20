@@ -52,7 +52,7 @@ func (m *mockOrderClient) UpdateOrderStatus(_ context.Context, req *orderv1.Upda
 func setupService() (*payment.Service, *fake.InMemoryPaymentRepository, *fake.InMemoryWalletRepository, *mockOrderClient) {
 	logger := slog.New(slog.DiscardHandler)
 	paymentRepo := fake.NewInMemoryPaymentRepository()
-	walletRepo := fake.NewInMemoryWalletRepository()
+	walletRepo := fake.NewInMemoryWalletRepository(fake.NewInMemoryLedgerRepository())
 	orderClient := &mockOrderClient{
 		orders: make(map[string]*orderv1.Order),
 	}
@@ -65,8 +65,8 @@ func setupService() (*payment.Service, *fake.InMemoryPaymentRepository, *fake.In
 // ledger (the single source of truth for seller money).
 func setupWalletService() (*payment.Service, *fake.InMemoryWalletRepository, *fake.InMemoryLedgerRepository) {
 	logger := slog.New(slog.DiscardHandler)
-	walletRepo := fake.NewInMemoryWalletRepository()
 	ledger := fake.NewInMemoryLedgerRepository()
+	walletRepo := fake.NewInMemoryWalletRepository(ledger)
 	svc := newSvc(fake.NewInMemoryPaymentRepository(), walletRepo, &mockOrderClient{orders: map[string]*orderv1.Order{}}, logger, withLedger(ledger))
 	return svc, walletRepo, ledger
 }
@@ -451,7 +451,7 @@ func TestService_GetSellerWallet(t *testing.T) {
 		credit(ctx, t, ledger, "seller-existing", 1500000)
 		credit(ctx, t, ledger, "seller-existing", 250000)
 		credit(ctx, t, ledger, "other-seller", 999)
-		if _, err := svc.RequestWalletPayout(ctx, "seller-existing", 100000); err != nil {
+		if _, err := svc.RequestWalletPayoutOnce(ctx, "seller-existing", "k-exist", 100000); err != nil {
 			t.Fatalf("payout: %v", err)
 		}
 
@@ -548,7 +548,7 @@ func TestService_RequestPayout(t *testing.T) {
 				if i%2 == 0 {
 					_, err = svc.RequestPayout(ctx, "seller-race", 100, "VCB", "123", "ACC", fmt.Sprintf("k-race-%d", i))
 				} else {
-					_, err = svc.RequestWalletPayout(ctx, "seller-race", 100)
+					_, err = svc.RequestWalletPayoutOnce(ctx, "seller-race", fmt.Sprintf("k-race-w-%d", i), 100)
 				}
 				if err == nil {
 					atomic.AddInt32(&ok, 1)
@@ -672,7 +672,7 @@ func TestService_OrderSellerID_UnreachableOrderServiceIsNotNotFound(t *testing.T
 		{codes.DeadlineExceeded, payment.ErrOrderServiceUnavailable},
 		{codes.NotFound, payment.ErrOrderNotFound},
 	} {
-		svc := newSvc(fake.NewInMemoryPaymentRepository(), fake.NewInMemoryWalletRepository(),
+		svc := newSvc(fake.NewInMemoryPaymentRepository(), fake.NewInMemoryWalletRepository(fake.NewInMemoryLedgerRepository()),
 			&mockOrderClient{err: status.Error(c.code, "x")}, slog.New(slog.DiscardHandler))
 		if _, err := svc.OrderSellerID(context.Background(), "o1"); !errors.Is(err, c.want) {
 			t.Fatalf("%v: %v, want %v", c.code, err, c.want)
@@ -772,5 +772,53 @@ func TestCreatePaymentConcurrentCallsLeaveOneTransaction(t *testing.T) {
 	var n int
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM payment_transactions WHERE order_id = 'O-10'`).Scan(&n); err != nil || n != 1 {
 		t.Fatalf("order O-10 holds %d transactions (err=%v), want 1", n, err)
+	}
+}
+
+type staleFirstReadRepo struct {
+	*fake.InMemoryPaymentRepository
+	stale store.PaymentTransaction
+	reads int
+}
+
+func (r *staleFirstReadRepo) GetTransaction(ctx context.Context, id string) (store.PaymentTransaction, error) {
+	r.reads++
+	if r.reads == 1 {
+		return r.stale, nil
+	}
+	return r.InMemoryPaymentRepository.GetTransaction(ctx, id)
+}
+
+func TestProcessMockPaymentLosingToAConcurrentSettleAnswersSuccess(t *testing.T) {
+	ctx := context.Background()
+	inner := fake.NewInMemoryPaymentRepository()
+	paid, err := inner.CreateTransaction(ctx, store.PaymentTransaction{
+		ID: "tx-race", OrderID: "o-race", BuyerID: "b", Amount: 1000, Status: store.PaymentStatusPaid,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stale := paid
+	stale.Status = store.PaymentStatusPending
+	oc := &mockOrderClient{orders: map[string]*orderv1.Order{"o-race": {
+		Id: "o-race", BuyerId: "b", TotalAmount: 1000, Status: orderv1.OrderStatus_ORDER_STATUS_PAID,
+	}}}
+	svc := newSvc(&staleFirstReadRepo{InMemoryPaymentRepository: inner, stale: stale}, nil, oc, nil)
+
+	got, success, _, err := svc.ProcessMockPayment(ctx, "tx-race", true)
+	if err != nil || !success || got.Status != store.PaymentStatusPaid {
+		t.Fatalf("got status=%v success=%v err=%v, want the settled payment reported as success", got.Status, success, err)
+	}
+}
+
+func TestProcessMockPaymentOfAPendingPaymentOnANonPendingOrderIsRefused(t *testing.T) {
+	ctx := context.Background()
+	svc, repo, _, oc := setupService()
+	if _, err := repo.CreateTransaction(ctx, store.PaymentTransaction{ID: "tx-np", OrderID: "o-np", BuyerID: "b", Amount: 1000, Status: store.PaymentStatusPending}); err != nil {
+		t.Fatal(err)
+	}
+	oc.orders["o-np"] = &orderv1.Order{Id: "o-np", BuyerId: "b", TotalAmount: 1000, Status: orderv1.OrderStatus_ORDER_STATUS_SHIPPED}
+	if _, _, _, err := svc.ProcessMockPayment(ctx, "tx-np", true); !errors.Is(err, payment.ErrOrderNotAwaitingPayment) {
+		t.Fatalf("got %v, want ErrOrderNotAwaitingPayment", err)
 	}
 }

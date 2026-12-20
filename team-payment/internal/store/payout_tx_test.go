@@ -31,13 +31,11 @@ func payoutReq(seller, key string, amount int64) store.PayoutRequest {
 }
 
 func requestPayout(pool *pgxpool.Pool, p store.PayoutRequest) (store.PayoutRequest, error) {
-	return store.NewPostgresWalletRepository(pool).RequestPayoutTx(context.Background(),
-		store.NewPostgresLedgerRepository(pool), store.Holdback{}, p)
+	return store.NewPostgresWalletRepository(pool).RequestPayoutTx(context.Background(), store.Holdback{}, p)
 }
 
 func resolvePayout(pool *pgxpool.Pool, id string, outcome store.PayoutStatus) (store.PayoutRequest, error) {
-	return store.NewPostgresWalletRepository(pool).ResolvePayoutTx(context.Background(),
-		store.NewPostgresLedgerRepository(pool), id, outcome, "reviewed")
+	return store.NewPostgresWalletRepository(pool).ResolvePayoutTx(context.Background(), id, outcome, "reviewed", "resolver-fp")
 }
 
 func mustRequestPayout(t *testing.T, pool *pgxpool.Pool, key string, amount int64) store.PayoutRequest {
@@ -170,13 +168,17 @@ func payoutStatus(t *testing.T, pool *pgxpool.Pool, id string) int {
 func TestResolvePayoutCompletedMovesRowAndLedgerEntry(t *testing.T) {
 	pool := payoutPool(t)
 	p := mustRequestPayout(t, pool, "k-1", 200000)
+	mustRequestPayout(t, pool, "k-2", 100000)
 	balance := ledgerBalance(t, pool, payoutSeller)
+	if got := obligations(t, pool, payoutSeller); got.Pending != 2 {
+		t.Fatalf("pending payouts before resolve = %d, want 2", got.Pending)
+	}
 	got, err := resolvePayout(pool, p.ID, store.PayoutStatusCompleted)
 	if err != nil {
 		t.Fatalf("resolve: %v", err)
 	}
-	if got.Status != store.PayoutStatusCompleted {
-		t.Fatalf("returned status %v, want COMPLETED", got.Status)
+	if got.Status != store.PayoutStatusCompleted || got.ResolvedBy != "resolver-fp" {
+		t.Fatalf("returned %+v, want COMPLETED resolved by resolver-fp", got)
 	}
 	if s := payoutStatus(t, pool, p.ID); s != payoutCompleted {
 		t.Fatalf("payout status %d, want %d", s, payoutCompleted)
@@ -187,11 +189,66 @@ func TestResolvePayoutCompletedMovesRowAndLedgerEntry(t *testing.T) {
 	if after := ledgerBalance(t, pool, payoutSeller); after != balance {
 		t.Fatalf("balance changed from %d to %d", balance, after)
 	}
+	if n := payoutEntries(t, pool, payoutSeller); n != 2 {
+		t.Fatalf("PAYOUT entries = %d, want 2 (no reversal on COMPLETED)", n)
+	}
+	if got := obligations(t, pool, payoutSeller); got.Pending != 1 {
+		t.Fatalf("pending payouts after COMPLETED = %d, want 1", got.Pending)
+	}
 	if reason := scalar[string](t, pool, `SELECT resolution_reason FROM payout_requests WHERE id = $1`, p.ID); reason != "reviewed" {
 		t.Fatalf("resolution_reason %q, want reviewed", reason)
 	}
+	if by := scalar[string](t, pool, `SELECT resolved_by FROM payout_requests WHERE id = $1`, p.ID); by != "resolver-fp" {
+		t.Fatalf("resolved_by %q, want resolver-fp", by)
+	}
 	if !scalar[bool](t, pool, `SELECT resolved_at IS NOT NULL FROM payout_requests WHERE id = $1`, p.ID) {
 		t.Fatal("resolved_at not set")
+	}
+}
+
+func TestResolvePayoutRejectedWithoutPendingEntryIsRefused(t *testing.T) {
+	for name, breakLink := range map[string]string{
+		"empty ledger_entry_id":    `UPDATE payout_requests SET ledger_entry_id = NULL WHERE id = $1`,
+		"dangling ledger_entry_id": `UPDATE payout_requests SET ledger_entry_id = 'no-such-entry' WHERE id = $1`,
+		"entry already moved":      `UPDATE wallet_ledger SET status = 'COMPLETED' WHERE id = (SELECT ledger_entry_id FROM payout_requests WHERE id = $1)`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			pool := payoutPool(t)
+			p := mustRequestPayout(t, pool, "k-1", 200000)
+			mustExec(t, pool, breakLink, p.ID)
+			balance := ledgerBalance(t, pool, payoutSeller)
+			entries := payoutEntries(t, pool, payoutSeller)
+			if _, err := resolvePayout(pool, p.ID, store.PayoutStatusRejected); !errors.Is(err, store.ErrPayoutEntryMissing) {
+				t.Fatalf("got %v, want ErrPayoutEntryMissing", err)
+			}
+			if n := scalar[int](t, pool, `SELECT count(*) FROM wallet_ledger WHERE reference_id = $1`, "payout-reject:"+p.ID); n != 0 {
+				t.Fatalf("reversal entries = %d, want 0", n)
+			}
+			if after := payoutEntries(t, pool, payoutSeller); after != entries {
+				t.Fatalf("PAYOUT entries %d, want %d", after, entries)
+			}
+			if after := ledgerBalance(t, pool, payoutSeller); after != balance {
+				t.Fatalf("balance changed from %d to %d", balance, after)
+			}
+			if s := payoutStatus(t, pool, p.ID); s != payoutPending {
+				t.Fatalf("payout status %d, want PENDING", s)
+			}
+		})
+	}
+}
+
+func TestRequestPayoutTxSameKeyOtherAmountIsConflict(t *testing.T) {
+	pool := payoutPool(t)
+	mustRequestPayout(t, pool, "k-1", 200000)
+	balance := ledgerBalance(t, pool, payoutSeller)
+	if _, err := requestPayout(pool, payoutReq(payoutSeller, "k-1", 300000)); !errors.Is(err, store.ErrPayoutKeyConflict) {
+		t.Fatalf("got %v, want ErrPayoutKeyConflict", err)
+	}
+	if n, r := payoutEntries(t, pool, payoutSeller), payoutRows(t, pool, payoutSeller); n != 1 || r != 1 {
+		t.Fatalf("entries=%d rows=%d, want 1 and 1", n, r)
+	}
+	if after := ledgerBalance(t, pool, payoutSeller); after != balance {
+		t.Fatalf("balance changed from %d to %d", balance, after)
 	}
 }
 

@@ -23,14 +23,12 @@ var (
 	// ErrLedgerNotConfigured is returned when the ledger store was not wired.
 	ErrLedgerNotConfigured = errors.New("wallet ledger repository not configured")
 	// ErrInvalidPageToken is returned for a malformed (non-empty) pagination cursor.
-	ErrInvalidPageToken = errors.New("invalid page token")
-	// ErrInvalidWalletPayoutKey is returned for a missing or malformed wallet payout idempotency key.
+	ErrInvalidPageToken       = errors.New("invalid page token")
 	ErrInvalidWalletPayoutKey = errors.New("idempotency key must be 1-64 characters of [A-Za-z0-9._:-]")
 )
 
 var walletPayoutKeyPattern = regexp.MustCompile(`^[A-Za-z0-9._:-]{1,64}$`)
 
-// ValidWalletPayoutKey reports whether key is an acceptable wallet payout idempotency key.
 func ValidWalletPayoutKey(key string) bool {
 	return walletPayoutKeyPattern.MatchString(key)
 }
@@ -91,40 +89,6 @@ func (s *Service) ListLedgerEntries(
 	return entries, next, total, nil
 }
 
-// RequestWalletPayout books a MOCK payout as a PENDING debit ledger entry (no real
-// money moves). The debit reduces the seller's balance immediately (balance = sum of
-// ledger). Rejects non-positive amounts, payouts exceeding the current balance
-// (ErrInsufficientBalance) and payouts exceeding the withdrawable amount, i.e. proceeds
-// still inside the refund hold window (*store.FundsOnHoldError).
-func (s *Service) RequestWalletPayout(
-	ctx context.Context,
-	sellerID string,
-	amount int64,
-) (store.LedgerEntry, error) {
-	if sellerID == "" {
-		return store.LedgerEntry{}, errors.New("seller id is required")
-	}
-	if amount <= 0 {
-		return store.LedgerEntry{}, store.ErrInvalidAmount
-	}
-	if s.ledgerRepo == nil {
-		return store.LedgerEntry{}, ErrLedgerNotConfigured
-	}
-
-	// Balance check and debit are one atomic repository step: a separate
-	// Balance-then-Append let concurrent payouts each pass the check and overdraw.
-	// The hold (design D7) is checked inside the same seller-locked step.
-	return s.ledgerRepo.AppendDebit(ctx, store.LedgerEntry{
-		SellerID: sellerID,
-		Type:     store.LedgerTypePayout,
-		Amount:   -amount, // debit
-		Status:   store.LedgerStatusPending,
-	}, store.Holdback{Window: s.holdWindow, Now: s.now()})
-}
-
-// RequestWalletPayoutOnce is RequestWalletPayout made idempotent on (seller, key): a repeated
-// key returns the first ledger entry and debits once, whatever the balance is by then; the same
-// key with another amount fails with store.ErrFeeReferenceConflict.
 func (s *Service) RequestWalletPayoutOnce(
 	ctx context.Context,
 	sellerID string,

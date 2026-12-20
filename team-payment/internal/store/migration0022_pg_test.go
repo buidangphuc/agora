@@ -116,3 +116,25 @@ func TestMigration0022_ExistingLedgerRowsSurviveUpDownUp(t *testing.T) {
 	}
 	applyReset(t, pool, up)
 }
+
+func TestMigration0022_DownKeepsClawbackRowsReadable(t *testing.T) {
+	pool := pool0022(t)
+	mustExec(t, pool, insertLedgerSQL, "o1", "seller-fee", "ORDER_SETTLEMENT", int64(1000), "COMPLETED", "pay-1")
+	mustExec(t, pool, insertLedgerSQL, "cw", "seller-fee", "PLATFORM_VOUCHER_CLAWBACK", int64(-100), "COMPLETED", "rpc:r1")
+	_, down := migration0022Files(t)
+	applyReset(t, pool, down)
+	if n := scalar[int](t, pool, `SELECT count(*) FROM wallet_ledger WHERE type = 'PLATFORM_VOUCHER_CLAWBACK'`); n != 1 {
+		t.Fatalf("clawback rows after down = %d, want 1", n)
+	}
+	if sum := scalar[int64](t, pool, `SELECT COALESCE(SUM(amount),0) FROM wallet_ledger WHERE seller_id='seller-fee'`); sum != 900 {
+		t.Fatalf("balance after down = %d, want 900", sum)
+	}
+	if err := tryInsert(pool, "cw2", "PLATFORM_VOUCHER_CLAWBACK", -1, "COMPLETED", "rpc:r2"); err == nil {
+		t.Fatal("a new clawback was accepted after down")
+	}
+	up, _ := migration0022Files(t)
+	applyReset(t, pool, up)
+	if n := scalar[int](t, pool, `SELECT count(*) FROM wallet_ledger WHERE type = 'PLATFORM_VOUCHER_CLAWBACK'`); n != 1 {
+		t.Fatalf("clawback rows after the second up = %d, want 1", n)
+	}
+}
