@@ -104,6 +104,14 @@ func (r *PostgresSavedSearchRepository) Delete(ctx context.Context, id, userID s
 	return nil
 }
 
+func (r *PostgresSavedSearchRepository) DeleteByUser(ctx context.Context, userID string) (int64, error) {
+	tag, err := r.pool.Exec(ctx, `DELETE FROM saved_searches WHERE user_id = $1`, userID)
+	if err != nil {
+		return 0, fmt.Errorf("delete saved searches of user: %w", err)
+	}
+	return tag.RowsAffected(), nil
+}
+
 func scanSavedSearch(row pgx.Row) (SavedSearch, error) {
 	var s SavedSearch
 	err := row.Scan(&s.ID, &s.UserID, &s.Query, &s.FiltersJSON, &s.CreatedAt)

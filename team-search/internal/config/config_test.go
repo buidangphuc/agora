@@ -22,6 +22,7 @@ var managedKeys = []string{
 	"ENABLE_HYBRID_SEARCH", "ENABLE_RERANKER", "HYBRID_FUSION_WINDOW", "HYBRID_RRF_K",
 	"HYBRID_LEXICAL_WEIGHT", "HYBRID_SEMANTIC_WEIGHT", "HYBRID_SEMANTIC_MIN_SCORE",
 	"TOMBSTONE_TTL", "TOMBSTONE_PURGE_INTERVAL", "SEARCH_RANKER_VERSION",
+	"IDENTITY_EVENTS_TOPIC", "KAFKA_ERASURE_CONSUMER_GROUP",
 }
 
 func cleanEnv(t *testing.T) {
@@ -47,6 +48,7 @@ func indexerEnv(t *testing.T) {
 	cleanEnv(t)
 	t.Setenv("ENV", "local")
 	t.Setenv("UPSTREAM_AI_ADDR", "ai:50051")
+	t.Setenv("DATABASE_URL", "postgres://x/y")
 }
 
 func strictIndexerEnv(t *testing.T, env string) {
@@ -151,10 +153,30 @@ func TestServerLoadRequiresDatabaseURL(t *testing.T) {
 	mustErrNaming(t, err, "DATABASE_URL")
 }
 
-func TestIndexerLoadNeedsNoDatabase(t *testing.T) {
+func TestIndexerLoadNeedsNoGRPCPort(t *testing.T) {
 	indexerEnv(t)
 	if _, err := config.LoadIndexer(); err != nil {
-		t.Fatalf("LoadIndexer without DATABASE_URL and GRPC_PORT: %v", err)
+		t.Fatalf("LoadIndexer without GRPC_PORT: %v", err)
+	}
+}
+
+func TestIndexerLoadRequiresDatabaseURL(t *testing.T) {
+	indexerEnv(t)
+	if err := os.Unsetenv("DATABASE_URL"); err != nil {
+		t.Fatal(err)
+	}
+	_, err := config.LoadIndexer()
+	mustErrNaming(t, err, "DATABASE_URL")
+}
+
+func TestIndexerErasureSettingsDefaults(t *testing.T) {
+	indexerEnv(t)
+	s, err := config.LoadIndexer()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Events.IdentityTopic != "identity.events" || s.Events.ErasureConsumerGroup != "team-search-erasure" {
+		t.Errorf("defaults = %q, %q", s.Events.IdentityTopic, s.Events.ErasureConsumerGroup)
 	}
 }
 

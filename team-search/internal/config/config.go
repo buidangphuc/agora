@@ -55,6 +55,9 @@ type Events struct {
 	ListingTopic    string `env:"KAFKA_LISTING_TOPIC" default:"listing.events"`
 	OrderTopic      string `env:"KAFKA_ORDER_TOPIC" default:"order.events"`
 	EngagementTopic string `env:"KAFKA_ENGAGEMENT_TOPIC" default:"engagement.events"`
+
+	IdentityTopic        string `env:"IDENTITY_EVENTS_TOPIC" default:"identity.events"`
+	ErasureConsumerGroup string `env:"KAFKA_ERASURE_CONSUMER_GROUP" default:"team-search-erasure"`
 }
 
 type Tombstone struct {
@@ -106,6 +109,7 @@ func (s Settings) Validate() error {
 
 type IndexerSettings struct {
 	sdkconfig.Runtime
+	Postgres      sdkconfig.Postgres
 	OTel          sdkconfig.OTel
 	OpenSearch    OpenSearch
 	Retrieval     Retrieval

@@ -35,7 +35,7 @@ missing scope gives `PermissionDenied`.
 
 Behaviour of `SearchListings`:
 
-- Page size default 10, max 50; the cursor is an integer offset.
+- Page size default 10, max 50; the cursor is an integer offset (a non-numeric or negative cursor means 0). `SearchListings` and `ListSavedSearches` fail `InvalidArgument` `page out of range` when `offset + page size` exceeds 10000, before OpenSearch is called.
 - Default mode is HYBRID when `ENABLE_HYBRID_SEARCH=true` and the query is non-empty, otherwise LEXICAL.
 - Lexical: `multi_match` over `title^2` and `description` plus term and price filters. Both legs
   share `buildFilterClauses`: the published-only default, and `in_stock="true"` as `stock > 0`
@@ -98,6 +98,8 @@ principal `service-team-search`, scope `ai.classify`, 2 s deadline; empty = no c
 | Consumes | `listing.events` (`KAFKA_LISTING_TOPIC`), group `team-search-indexer` | `platform.events.v1.EventEnvelope` wrapping `ListingChanged`, `ListingBaseInfoChanged`, `ListingPricingChanged`, `ListingStockChanged`, `ListingStatusChanged`; other types are ignored | not used by the handler |
 | Consumes | `order.events` (`KAFKA_ORDER_TOPIC`), same group | `EventEnvelope` wrapping `platform.order.v1.ListingSalesChanged` (absolute `sold_count`, version = `changed_at` in ns); a malformed event is retried then parked on the DLQ | not used by the handler |
 | Consumes | `engagement.events` (`KAFKA_ENGAGEMENT_TOPIC`), same group | `EventEnvelope` wrapping `platform.engagement.v1.ListingRatingChanged` (absolute `average_rating` 0..5 and `review_count`, version = `changed_at` in ns); a malformed event is retried then parked on the DLQ | not used by the handler |
+| Consumes | `identity.events` (`IDENTITY_EVENTS_TOPIC`), group `team-search-erasure` (`KAFKA_ERASURE_CONSUMER_GROUP`) | `EventEnvelope` wrapping `platform.identity.v1.UserErased`; deletes every `saved_searches` row of the user in one statement (a replay deletes nothing more); other types are ignored; an undecodable envelope or an empty `user_id` is parked at once; the user id is logged only as a keyed fingerprint | not used by the handler |
+| Produces | `identity.events.search.dlq` | the original erasure record, parked at once (malformed) or after the 25 s retry budget (store failure) | original key |
 | Produces | `search-indexer.order.events.dlq`, `search-indexer.engagement.events.dlq` | the original record, parked after retries are exhausted | original key |
 | Produces | `search-indexer.listing.events.dlq` (`search-indexer.` + topic + `.dlq`) | the original record, parked after retries are exhausted | original key |
 
@@ -124,7 +126,7 @@ Handling (`internal/events/listing.go`):
   arrives after a newer update).
 - `ListingStockChanged`: sets `stock` / `stock_version` when newer than `stock_version`
   (independent of the document version); never creates a document. An empty id, a negative stock
-  or a missing `occurred_at` is an error, so the record is retried and parked on the DLQ.
+  or a missing `occurred_at` is an error, so the record is retried and parked on the DLQ. A payload that cannot be decoded, or an event with an empty listing id (listing, stock, sales and rating handlers), is `consume.Permanent` and parked at once without retries.
   Variants are ignored (base stock only).
 - `ListingBaseInfoChanged`: partial update of title, description, category, seller, status, and
   re-embed; delete on `CHANGE_TYPE_DELETED`.
@@ -179,6 +181,8 @@ if `.env.example` and the config structs drift in either direction.
 | `KAFKA_LISTING_TOPIC` | `listing.events` | |
 | `KAFKA_ORDER_TOPIC` | `order.events` | indexer only; sales events; one consumer client per topic on `KAFKA_CONSUMER_GROUP`; a missing topic does not stop startup because the clients use `AllowAutoTopicCreation`, which only works when the broker allows auto-create |
 | `KAFKA_ENGAGEMENT_TOPIC` | `engagement.events` | indexer only; rating events; same as above |
+| `IDENTITY_EVENTS_TOPIC` | `identity.events` | indexer only; erasure consumer topic |
+| `KAFKA_ERASURE_CONSUMER_GROUP` | `team-search-erasure` | indexer only; erasure consumer group |
 | `UPSTREAM_AI_ADDR` | `""` | required by the indexer; team-ai gRPC address for tag classification (`team-ai-svc:50060` in compose) |
 | `TOMBSTONE_TTL` | `336h` | indexer only; tombstone retention from when the indexer applied the delete; must be a positive duration; invalid values fail startup |
 | `TOMBSTONE_PURGE_INTERVAL` | `1h` | indexer only; how often expired tombstones are purged; must be a positive duration; invalid values fail startup |
@@ -260,7 +264,7 @@ Docker build uses `golang:1.26`.
 
 - `generated/` is gitignored; run `make proto` before building or testing, or the packages do not compile.
 - `proto/` is vendored from platform-core (ADR-0001). Never edit it here; change the contract in platform-core and re-vendor.
-- Compose passes `DATABASE_*` to the indexer too, but the indexer never opens Postgres.
+- The indexer opens Postgres (`DATABASE_URL`, `DB_MAX_CONNS`) for the erasure consumer only; it does not run migrations. The compose `team-search-indexer` service must receive `DATABASE_URL`.
 - The index mapping is created once; changing a field's type (for example the vector dimension) needs a new index and a replay of the topic. Adding fields does not: `EnsureIndex` puts `additiveMapping` onto an existing index at boot (`stock`, `created_at`, `facet_tags`, nested `skus`, `tags_pending`, ...), idempotently.
 - Tags and nested SKUs (`facet_tags`, `skus`) are written only from events indexed after the classifier was enabled. To backfill existing listings (or to pick up tags promoted in team-ai later), replay the topic: stop the indexer, move the consumer group `team-search-indexer` back to the earliest offset (for example `rpk group seek team-search-indexer --to start`), start it. The version guard makes the replay idempotent. `team-search-migrate` is golang-migrate for the saved-search Postgres only and plays no part.
 - A classifier failure does not fail the event: the document gets `tags_pending` and keeps its stored tags (`writeScript`); a replay fixes it once team-ai is back.

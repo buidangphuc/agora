@@ -64,8 +64,12 @@ func TestSalesHandler_BR7_BR7a_MalformedEventReturnsErrorAndIsNotApplied(t *test
 	for name, msg := range cases {
 		t.Run(name, func(t *testing.T) {
 			idx := &mockIndex{}
-			if err := events.NewListingSalesHandler(idx)(context.Background(), rec(envelopeAt(t, salesType, msg, changedAt))); err == nil {
+			err := events.NewListingSalesHandler(idx)(context.Background(), rec(envelopeAt(t, salesType, msg, changedAt)))
+			if err == nil {
 				t.Fatal("expected an error so consume retries and parks the record on the DLQ")
+			}
+			if want := msg.GetListingId() == ""; isPermanent(err) != want {
+				t.Errorf("permanent = %v, want %v (empty listing id is parked at once, other defects are retried)", isPermanent(err), want)
 			}
 			if len(idx.salesCalls) != 0 {
 				t.Errorf("malformed event applied: %+v", idx.salesCalls)
@@ -74,15 +78,15 @@ func TestSalesHandler_BR7_BR7a_MalformedEventReturnsErrorAndIsNotApplied(t *test
 	}
 	t.Run("undecodable envelope", func(t *testing.T) {
 		idx := &mockIndex{}
-		if err := events.NewListingSalesHandler(idx)(context.Background(), rec([]byte{0xff, 0xff, 0xff})); err == nil {
-			t.Fatal("expected an error")
+		if err := events.NewListingSalesHandler(idx)(context.Background(), rec([]byte{0xff, 0xff, 0xff})); err == nil || !isPermanent(err) {
+			t.Fatalf("err = %v, want a consume.Permanent error", err)
 		}
 	})
 	t.Run("undecodable payload", func(t *testing.T) {
 		value, _ := proto.Marshal(&eventsv1.EventEnvelope{Type: salesType, Payload: []byte{0xff, 0xff, 0xff}})
 		idx := &mockIndex{}
-		if err := events.NewListingSalesHandler(idx)(context.Background(), rec(value)); err == nil {
-			t.Fatal("expected an error")
+		if err := events.NewListingSalesHandler(idx)(context.Background(), rec(value)); err == nil || !isPermanent(err) {
+			t.Fatalf("err = %v, want a consume.Permanent error", err)
 		}
 		if len(idx.salesCalls) != 0 {
 			t.Errorf("applied: %+v", idx.salesCalls)
@@ -147,8 +151,12 @@ func TestRatingHandler_BR7_BR7a_MalformedEventReturnsErrorAndIsNotApplied(t *tes
 	for name, msg := range cases {
 		t.Run(name, func(t *testing.T) {
 			idx := &mockIndex{}
-			if err := events.NewListingRatingHandler(idx)(context.Background(), rec(envelopeAt(t, ratingType, msg, changedAt))); err == nil {
+			err := events.NewListingRatingHandler(idx)(context.Background(), rec(envelopeAt(t, ratingType, msg, changedAt)))
+			if err == nil {
 				t.Fatal("expected an error so consume retries and parks the record on the DLQ")
+			}
+			if want := msg.GetListingId() == ""; isPermanent(err) != want {
+				t.Errorf("permanent = %v, want %v (empty listing id is parked at once, other defects are retried)", isPermanent(err), want)
 			}
 			if len(idx.ratingCalls) != 0 {
 				t.Errorf("malformed event applied: %+v", idx.ratingCalls)
@@ -157,8 +165,8 @@ func TestRatingHandler_BR7_BR7a_MalformedEventReturnsErrorAndIsNotApplied(t *tes
 	}
 	t.Run("undecodable envelope", func(t *testing.T) {
 		idx := &mockIndex{}
-		if err := events.NewListingRatingHandler(idx)(context.Background(), rec([]byte{0xff, 0xff, 0xff})); err == nil {
-			t.Fatal("expected an error")
+		if err := events.NewListingRatingHandler(idx)(context.Background(), rec([]byte{0xff, 0xff, 0xff})); err == nil || !isPermanent(err) {
+			t.Fatalf("err = %v, want a consume.Permanent error", err)
 		}
 	})
 }

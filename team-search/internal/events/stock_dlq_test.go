@@ -52,8 +52,12 @@ func TestListingEventHandler_MalformedStockEventReturnsError(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			idx := &stockOnlyIndex{}
 			h := events.NewListingEventHandler(idx, nil, classified())
-			if err := h(context.Background(), rec(envelopeAt(t, typ, msg, at))); err == nil {
+			err := h(context.Background(), rec(envelopeAt(t, typ, msg, at)))
+			if err == nil {
 				t.Fatal("expected an error so consume retries and parks the record")
+			}
+			if want := msg.GetListingId() == ""; isPermanent(err) != want {
+				t.Errorf("permanent = %v, want %v (empty listing id is parked at once, negative stock is retried)", isPermanent(err), want)
 			}
 			if idx.calls != 0 {
 				t.Errorf("malformed stock event was applied %d times", idx.calls)
@@ -64,8 +68,9 @@ func TestListingEventHandler_MalformedStockEventReturnsError(t *testing.T) {
 		payload, _ := proto.Marshal(&listingv1.ListingStockChanged{ListingId: "l1", Stock: 3})
 		value, _ := proto.Marshal(&eventsv1.EventEnvelope{Type: typ, Payload: payload})
 		idx := &stockOnlyIndex{}
-		if err := events.NewListingEventHandler(idx, nil, classified())(context.Background(), rec(value)); err == nil {
-			t.Fatal("expected an error")
+		err := events.NewListingEventHandler(idx, nil, classified())(context.Background(), rec(value))
+		if err == nil || isPermanent(err) {
+			t.Fatalf("err = %v, want a plain error (missing occurred_at is retried)", err)
 		}
 		if idx.calls != 0 {
 			t.Errorf("applied %d times", idx.calls)
@@ -73,8 +78,8 @@ func TestListingEventHandler_MalformedStockEventReturnsError(t *testing.T) {
 	})
 	t.Run("undecodable envelope", func(t *testing.T) {
 		idx := &stockOnlyIndex{}
-		if err := events.NewListingEventHandler(idx, nil, classified())(context.Background(), rec([]byte{0xff, 0xff, 0xff})); err == nil {
-			t.Fatal("expected an error")
+		if err := events.NewListingEventHandler(idx, nil, classified())(context.Background(), rec([]byte{0xff, 0xff, 0xff})); err == nil || !isPermanent(err) {
+			t.Fatalf("err = %v, want a consume.Permanent error", err)
 		}
 	})
 }

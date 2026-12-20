@@ -2,6 +2,7 @@ package events
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -37,7 +38,7 @@ func NewListingEventHandler(idx index.Index, embedder retrieval.EmbedClient, cla
 		value := rec.Value
 		var env eventsv1.EventEnvelope
 		if err := proto.Unmarshal(value, &env); err != nil {
-			return fmt.Errorf("unmarshal envelope: %w", err)
+			return consume.Permanent(fmt.Errorf("unmarshal envelope: %w", err))
 		}
 
 		// version (AD2): the read-model version is the event's occurred_at in
@@ -48,11 +49,11 @@ func NewListingEventHandler(idx index.Index, embedder retrieval.EmbedClient, cla
 		case listingChangedType:
 			var changed listingv1.ListingChanged
 			if err := proto.Unmarshal(env.GetPayload(), &changed); err != nil {
-				return fmt.Errorf("unmarshal ListingChanged: %w", err)
+				return consume.Permanent(fmt.Errorf("unmarshal ListingChanged: %w", err))
 			}
 			l := changed.GetListing()
 			if l == nil || l.GetId() == "" {
-				return fmt.Errorf("event has no listing id")
+				return consume.Permanent(errors.New("event has no listing id"))
 			}
 			if changed.GetChangeType() == listingv1.ChangeType_CHANGE_TYPE_DELETED {
 				return idx.Delete(ctx, l.GetId(), version)
@@ -82,10 +83,10 @@ func NewListingEventHandler(idx index.Index, embedder retrieval.EmbedClient, cla
 		case listingBaseInfoChangedType:
 			var base listingv1.ListingBaseInfoChanged
 			if err := proto.Unmarshal(env.GetPayload(), &base); err != nil {
-				return fmt.Errorf("unmarshal ListingBaseInfoChanged: %w", err)
+				return consume.Permanent(fmt.Errorf("unmarshal ListingBaseInfoChanged: %w", err))
 			}
 			if base.GetListingId() == "" {
-				return fmt.Errorf("event has no listing id")
+				return consume.Permanent(errors.New("event has no listing id"))
 			}
 			if base.GetChangeType() == listingv1.ChangeType_CHANGE_TYPE_DELETED {
 				return idx.Delete(ctx, base.GetListingId(), version)
@@ -129,10 +130,10 @@ func NewListingEventHandler(idx index.Index, embedder retrieval.EmbedClient, cla
 		case listingPricingChangedType:
 			var pricing listingv1.ListingPricingChanged
 			if err := proto.Unmarshal(env.GetPayload(), &pricing); err != nil {
-				return fmt.Errorf("unmarshal ListingPricingChanged: %w", err)
+				return consume.Permanent(fmt.Errorf("unmarshal ListingPricingChanged: %w", err))
 			}
 			if pricing.GetListingId() == "" {
-				return fmt.Errorf("event has no listing id")
+				return consume.Permanent(errors.New("event has no listing id"))
 			}
 			effectivePrice := pricing.GetOriginalPrice()
 			if pricing.GetIsOnSale() && pricing.GetPromotionalPrice() > 0 {
@@ -148,12 +149,12 @@ func NewListingEventHandler(idx index.Index, embedder retrieval.EmbedClient, cla
 		case listingStockChangedType:
 			var sc listingv1.ListingStockChanged
 			if err := proto.Unmarshal(env.GetPayload(), &sc); err != nil {
-				return fmt.Errorf("unmarshal ListingStockChanged: %w", err)
+				return consume.Permanent(fmt.Errorf("unmarshal ListingStockChanged: %w", err))
 			}
 			// A malformed stock event is an error, never a silent ack: AD1 retries
 			// it and parks it on the DLQ. Variants only refresh the nested skus' stock (below).
 			if sc.GetListingId() == "" {
-				return fmt.Errorf("ListingStockChanged has no listing id")
+				return consume.Permanent(errors.New("ListingStockChanged has no listing id"))
 			}
 			if sc.GetStock() < 0 {
 				return fmt.Errorf("ListingStockChanged %q: negative stock %d", sc.GetListingId(), sc.GetStock())
@@ -175,10 +176,10 @@ func NewListingEventHandler(idx index.Index, embedder retrieval.EmbedClient, cla
 		case listingStatusChangedType:
 			var st listingv1.ListingStatusChanged
 			if err := proto.Unmarshal(env.GetPayload(), &st); err != nil {
-				return fmt.Errorf("unmarshal ListingStatusChanged: %w", err)
+				return consume.Permanent(fmt.Errorf("unmarshal ListingStatusChanged: %w", err))
 			}
 			if st.GetListingId() == "" {
-				return fmt.Errorf("event has no listing id")
+				return consume.Permanent(errors.New("event has no listing id"))
 			}
 			if st.GetStatus() == listingv1.ListingStatus_LISTING_STATUS_REJECTED {
 				return idx.Delete(ctx, st.GetListingId(), version)
