@@ -16,7 +16,7 @@ func NewNotifications(q Querier) *Notifications { return &Notifications{q: q} }
 
 func (r *Notifications) CreateNotification(ctx context.Context, n *notificationv1.Notification) (*notificationv1.Notification, error) {
 	if n.Id == "" {
-		n.Id = "noti_" + uuid.NewString()[:8]
+		n.Id = "noti_" + uuid.NewString()
 	}
 	now := time.Now()
 	_, err := r.q.Exec(ctx, `
@@ -61,7 +61,7 @@ func (r *Notifications) ListNotifications(ctx context.Context, userID string, li
 	rows.Close()
 
 	var total int32
-	if err := r.q.QueryRow(ctx, "SELECT COUNT(*) FROM notifications WHERE user_id = $1", userID).Scan(&total); err != nil {
+	if err := r.q.QueryRow(ctx, "SELECT COUNT(*) FROM notifications WHERE user_id = $1 AND is_read = false", userID).Scan(&total); err != nil {
 		return nil, 0, err
 	}
 	return notis, total, nil

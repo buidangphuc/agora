@@ -457,3 +457,103 @@ func TestLowStockConfiguredThreshold(t *testing.T) {
 		t.Fatalf("want 1 at configured threshold 10, got %d", got)
 	}
 }
+
+func lastSeenStock(t *testing.T, pool *pgxpool.Pool, listingID string) (int32, bool) {
+	t.Helper()
+	stock, known, err := store.NewListingStocks(pool).Get(context.Background(), listingID)
+	if err != nil {
+		t.Fatalf("last seen stock: %v", err)
+	}
+	return stock, known
+}
+
+func TestBackInStockFiresAfterOrdersSoldOut(t *testing.T) {
+	pool := newDB(t)
+	subscribe(t, pool, "user_a", "L1", backInStock)
+	h := newListing(pool)
+
+	mustDeliver(t, h, snapshot(t, "e1", "L1", "S1", 5, listingv1.ChangeType_CHANGE_TYPE_UPDATED))
+	mustDeliver(t, h, stockChanged(t, "e2", "L1", 3))
+	mustDeliver(t, h, stockChanged(t, "e3", "L1", 0))
+	if got := totalNotifications(t, pool); got != 0 {
+		t.Fatalf("stock events must not notify subscribers, got %d", got)
+	}
+	mustDeliver(t, h, snapshot(t, "e4", "L1", "S1", 10, listingv1.ChangeType_CHANGE_TYPE_UPDATED))
+
+	n := one(t, pool, "user_a")
+	if n.GetType() != notificationv1.NotificationType_NOTIFICATION_TYPE_BACK_IN_STOCK {
+		t.Fatalf("type = %v, want BACK_IN_STOCK", n.GetType())
+	}
+	if stock, known := lastSeenStock(t, pool, "L1"); !known || stock != 10 {
+		t.Fatalf("last seen = %d known=%v, want 10", stock, known)
+	}
+}
+
+func TestStockEventNeverFiresBackInStock(t *testing.T) {
+	pool := newDB(t)
+	subscribe(t, pool, "user_a", "L1", backInStock)
+	h := newListing(pool)
+
+	mustDeliver(t, h, snapshot(t, "e1", "L1", "S1", 0, listingv1.ChangeType_CHANGE_TYPE_UPDATED))
+	mustDeliver(t, h, stockChanged(t, "e2", "L1", 4))
+
+	if got := totalNotifications(t, pool); got != 0 {
+		t.Fatalf("a stock event must not fire back in stock, got %d", got)
+	}
+	if stock, known := lastSeenStock(t, pool, "L1"); !known || stock != 4 {
+		t.Fatalf("last seen = %d known=%v, want 4", stock, known)
+	}
+}
+
+func TestStockEventCreatesBaselineForUnseenListing(t *testing.T) {
+	pool := newDB(t)
+	subscribe(t, pool, "user_a", "L1", backInStock)
+	h := newListing(pool)
+
+	mustDeliver(t, h, stockChanged(t, "e1", "L1", 0))
+	if stock, known := lastSeenStock(t, pool, "L1"); !known || stock != 0 {
+		t.Fatalf("baseline = %d known=%v, want 0", stock, known)
+	}
+	mustDeliver(t, h, snapshot(t, "e2", "L1", "S1", 6, listingv1.ChangeType_CHANGE_TYPE_UPDATED))
+
+	one(t, pool, "user_a")
+}
+
+func TestBackInStockNotFiredWhenStockStaysZero(t *testing.T) {
+	pool := newDB(t)
+	subscribe(t, pool, "user_a", "L1", backInStock)
+	h := newListing(pool)
+
+	mustDeliver(t, h, snapshot(t, "e1", "L1", "S1", 5, listingv1.ChangeType_CHANGE_TYPE_UPDATED))
+	mustDeliver(t, h, stockChanged(t, "e2", "L1", 0))
+	mustDeliver(t, h, snapshot(t, "e3", "L1", "S1", 0, listingv1.ChangeType_CHANGE_TYPE_UPDATED))
+
+	if got := totalNotifications(t, pool); got != 0 {
+		t.Fatalf("stock staying zero must not fire, got %d", got)
+	}
+}
+
+func TestStockEventMissingListingIdIsPermanent(t *testing.T) {
+	pool := newDB(t)
+	h := newListing(pool)
+
+	requirePermanent(t, deliver(h, stockChanged(t, "e1", "", 3)))
+	if got := ledgerRows(t, pool, "e1"); got != 0 {
+		t.Fatalf("a parked event must not be recorded, ledger rows = %d", got)
+	}
+}
+
+func TestBackInStockNotifiesOnlySubscribersOfThatListing(t *testing.T) {
+	pool := newDB(t)
+	subscribe(t, pool, "user_a", "L1", backInStock)
+	subscribe(t, pool, "user_b", "L2", backInStock)
+	h := newListing(pool)
+
+	mustDeliver(t, h, snapshot(t, "e1", "L1", "S1", 0, listingv1.ChangeType_CHANGE_TYPE_UPDATED))
+	mustDeliver(t, h, snapshot(t, "e2", "L1", "S1", 5, listingv1.ChangeType_CHANGE_TYPE_UPDATED))
+
+	one(t, pool, "user_a")
+	if got := len(notificationsOf(t, pool, "user_b")); got != 0 {
+		t.Fatalf("subscriber of another listing got %d notifications", got)
+	}
+}

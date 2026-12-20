@@ -102,6 +102,10 @@ func handleStockChanged(ctx context.Context, tx pgx.Tx, threshold int32, payload
 	if id == "" {
 		return consume.Permanent(errMissing("ListingStockChanged listing_id"))
 	}
+	stock := e.GetStock()
+	if err := store.NewListingStocks(tx).Set(ctx, id, stock); err != nil {
+		return err
+	}
 	low := store.NewLowStock(tx)
 	seller, title, isLow, known, err := low.Get(ctx, id)
 	if err != nil {
@@ -110,7 +114,6 @@ func handleStockChanged(ctx context.Context, tx pgx.Tx, threshold int32, payload
 	if !known {
 		return nil
 	}
-	stock := e.GetStock()
 	switch {
 	case stock <= threshold && !isLow:
 		n := &notificationv1.Notification{

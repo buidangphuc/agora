@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"regexp"
 	"sort"
 	"testing"
 	"time"
@@ -464,4 +465,97 @@ func TestInboxQueriesP95At10kRows(t *testing.T) {
 		return err
 	})
 	measure("MarkAsRead", func(i int) error { return repo.MarkAsRead(ctx, fmt.Sprintf("perf-%d", i+1), "heavy") })
+}
+
+const (
+	notiUUIDPattern  = `^noti_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`
+	alertUUIDPattern = `^alert_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`
+)
+
+func TestCreateNotificationIdIsFullUUID(t *testing.T) {
+	pool := notifDB(t)
+	got, err := store.NewNotifications(pool).CreateNotification(context.Background(), note("", "alice", "T"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !regexp.MustCompile(notiUUIDPattern).MatchString(got.Id) {
+		t.Fatalf("id = %q, want noti_ + full UUID", got.Id)
+	}
+}
+
+func TestCreateAlertIdIsFullUUID(t *testing.T) {
+	pool := notifDB(t)
+	got, err := store.NewAlerts(pool).Create(context.Background(), &notificationv1.AlertSubscription{
+		UserId: "alice", ListingId: "L1", Type: notificationv1.AlertType_ALERT_TYPE_PRICE_DROP,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !regexp.MustCompile(alertUUIDPattern).MatchString(got.Id) {
+		t.Fatalf("id = %q, want alert_ + full UUID", got.Id)
+	}
+}
+
+func TestCreateNotificationKeepsSuppliedId(t *testing.T) {
+	pool := notifDB(t)
+	got, err := store.NewNotifications(pool).CreateNotification(context.Background(), note("noti_fixed", "alice", "T"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Id != "noti_fixed" {
+		t.Fatalf("id = %q, want noti_fixed", got.Id)
+	}
+	rows, _, err := store.NewNotifications(pool).ListNotifications(context.Background(), "alice", 10, 0)
+	if err != nil || len(rows) != 1 || rows[0].Id != "noti_fixed" {
+		t.Fatalf("stored = %v err=%v", rows, err)
+	}
+}
+
+func TestCreateNotificationDuplicateIdRefused(t *testing.T) {
+	pool := notifDB(t)
+	ctx := context.Background()
+	repo := store.NewNotifications(pool)
+	if _, err := repo.CreateNotification(ctx, note("noti_fixed", "alice", "first")); err != nil {
+		t.Fatal(err)
+	}
+	_, err := repo.CreateNotification(ctx, note("noti_fixed", "alice", "second"))
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) || pgErr.Code != "23505" {
+		t.Fatalf("duplicate id error = %v, want 23505", err)
+	}
+	rows, _, err := repo.ListNotifications(ctx, "alice", 10, 0)
+	if err != nil || len(rows) != 1 || rows[0].Title != "first" {
+		t.Fatalf("stored = %v err=%v, want the first row unchanged", rows, err)
+	}
+}
+
+func TestListNotificationsTotalUnreadCountsUnreadOnly_Postgres(t *testing.T) {
+	pool := notifDB(t)
+	ctx := context.Background()
+	repo := store.NewNotifications(pool)
+	for i := 0; i < 5; i++ {
+		if _, err := repo.CreateNotification(ctx, note(fmt.Sprintf("n-%d", i), "alice", "T")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := repo.CreateNotification(ctx, note("other", "bob", "T")); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"n-0", "n-1", "n-2"} {
+		if err := repo.MarkAsRead(ctx, id, "alice"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, off := range []int{0, 3} {
+		_, total, err := repo.ListNotifications(ctx, "alice", 3, off)
+		if err != nil || total != 2 {
+			t.Fatalf("offset %d: total = %d err=%v, want 2", off, total, err)
+		}
+	}
+	if err := repo.MarkAsRead(ctx, "n-3", "alice"); err != nil {
+		t.Fatal(err)
+	}
+	if _, total, _ := repo.ListNotifications(ctx, "alice", 10, 0); total != 1 {
+		t.Fatalf("after marking read total = %d, want 1", total)
+	}
 }

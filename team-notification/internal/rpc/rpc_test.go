@@ -342,3 +342,50 @@ func TestEveryRPCIsServedOverTheWire(t *testing.T) {
 		}
 	}
 }
+
+func TestListNotificationsTotalUnreadCountsUnreadOnly(t *testing.T) {
+	e := newEnv(t)
+	seed(e.inbox, "u1", "a", "b", "c", "d", "e")
+	for _, id := range []string{"a", "b", "c"} {
+		if _, err := e.h.MarkAsRead(asUser("u1"), &notificationv1.MarkAsReadRequest{Id: id}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, page := range []int32{1, 2} {
+		res, err := e.h.ListNotifications(asUser("u1"), &notificationv1.ListNotificationsRequest{PageSize: 2, PageNumber: page})
+		if err != nil || res.TotalUnread != 2 {
+			t.Fatalf("page %d: unread = %d err=%v, want 2", page, res.GetTotalUnread(), err)
+		}
+	}
+}
+
+func TestListNotificationsTotalUnreadFollowsMarkAsRead(t *testing.T) {
+	e := newEnv(t)
+	seed(e.inbox, "u1", "a", "b")
+	if _, err := e.h.MarkAsRead(asUser("u1"), &notificationv1.MarkAsReadRequest{Id: "a"}); err != nil {
+		t.Fatal(err)
+	}
+	res, err := e.h.ListNotifications(asUser("u1"), &notificationv1.ListNotificationsRequest{})
+	if err != nil || res.TotalUnread != 1 {
+		t.Fatalf("unread = %d err=%v, want 1", res.GetTotalUnread(), err)
+	}
+}
+
+func TestListNotificationsTotalUnreadIsPerUser(t *testing.T) {
+	e := newEnv(t)
+	seed(e.inbox, "u1", "a")
+	seed(e.inbox, "u2", "b1", "b2", "b3", "b4")
+	if _, err := e.h.MarkAsRead(asUser("u1"), &notificationv1.MarkAsReadRequest{}); err != nil {
+		t.Fatal(err)
+	}
+	res, err := e.h.ListNotifications(asUser("u1"), &notificationv1.ListNotificationsRequest{})
+	if err != nil || res.TotalUnread != 0 {
+		t.Fatalf("unread = %d err=%v, want 0", res.GetTotalUnread(), err)
+	}
+}
+
+func TestListNotificationsAnonymousUnauthenticated(t *testing.T) {
+	e := newEnv(t)
+	_, err := e.h.ListNotifications(asAnonymous(), &notificationv1.ListNotificationsRequest{})
+	wantCode(t, "anonymous", err, codes.Unauthenticated)
+}
