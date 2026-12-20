@@ -442,9 +442,10 @@ func TestGetCategory_NotFound(t *testing.T) {
 
 func TestReserveStock_Success(t *testing.T) {
 	repo := storetest.NewInMemoryListingRepository(store.Listing{
-		ID:    "prod-1",
-		Title: "Phone",
-		Stock: 10,
+		ID:     "prod-1",
+		Title:  "Phone",
+		Status: "published",
+		Stock:  10,
 	})
 	client := startServer(t, repo)
 	ctx, cancel := principalCtxAs(t, "service-team-order", "service", "listing.read,listing.write")
@@ -471,9 +472,10 @@ func TestReserveStock_Success(t *testing.T) {
 
 func TestReserveStock_OutOfStock(t *testing.T) {
 	repo := storetest.NewInMemoryListingRepository(store.Listing{
-		ID:    "prod-1",
-		Title: "Phone",
-		Stock: 2,
+		ID:     "prod-1",
+		Title:  "Phone",
+		Status: "published",
+		Stock:  2,
 	})
 	client := startServer(t, repo)
 	ctx, cancel := principalCtxAs(t, "service-team-order", "service", "listing.read,listing.write")
@@ -494,9 +496,10 @@ func TestReserveStock_OutOfStock(t *testing.T) {
 
 func TestReleaseStock_Success(t *testing.T) {
 	repo := storetest.NewInMemoryListingRepository(store.Listing{
-		ID:    "prod-1",
-		Title: "Phone",
-		Stock: 10,
+		ID:     "prod-1",
+		Title:  "Phone",
+		Status: "published",
+		Stock:  10,
 	})
 	client := startServer(t, repo)
 	ctx, cancel := serviceCtx(t)
@@ -530,7 +533,7 @@ func TestReleaseStock_Success(t *testing.T) {
 // ReleaseStock without a reservation_id is INVALID_ARGUMENT and leaves stock
 // unchanged (the blind stock = stock + quantity path is gone).
 func TestReleaseStock_EmptyReservationIDRejected(t *testing.T) {
-	repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "prod-1", Title: "Phone", Stock: 7})
+	repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "prod-1", Title: "Phone", Status: "published", Stock: 7})
 	client := startServer(t, repo)
 	ctx, cancel := serviceCtx(t)
 	defer cancel()
@@ -562,7 +565,7 @@ func TestStockRPCs_RequireServicePrincipal(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "prod-1", Title: "Phone", Stock: 10})
+			repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "prod-1", Title: "Phone", Status: "published", Stock: 10})
 			client := startServer(t, repo)
 			var ctx context.Context
 			var cancel context.CancelFunc
@@ -595,7 +598,7 @@ func serviceCtx(t *testing.T) (context.Context, context.CancelFunc) {
 }
 
 func TestCommitReservation_Outcomes(t *testing.T) {
-	repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "prod-1", Title: "Phone", Stock: 10})
+	repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "prod-1", Title: "Phone", Status: "published", Stock: 10})
 	client := startServer(t, repo)
 	ctx, cancel := serviceCtx(t)
 	defer cancel()
@@ -652,7 +655,7 @@ func TestCommitReservation_RequiresServicePrincipal(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "prod-1", Title: "Phone", Stock: 10})
+			repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "prod-1", Title: "Phone", Status: "published", Stock: 10})
 			client := startServer(t, repo)
 			sctx, scancel := serviceCtx(t)
 			defer scancel()
@@ -692,7 +695,7 @@ func TestCommitReservation_RequiresServicePrincipal(t *testing.T) {
 // ReserveStock without a reservation_id is INVALID_ARGUMENT with stock unchanged:
 // there is no ledger-less decrement.
 func TestReserveStock_EmptyReservationIDRejected(t *testing.T) {
-	repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "prod-1", Title: "Phone", Stock: 10})
+	repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "prod-1", Title: "Phone", Status: "published", Stock: 10})
 	client := startServer(t, repo)
 	ctx, cancel := serviceCtx(t)
 	defer cancel()
@@ -709,7 +712,7 @@ func TestReserveStock_EmptyReservationIDRejected(t *testing.T) {
 // reserve -> release -> reserve again under the same id fails FAILED_PRECONDITION
 // and leaves stock unchanged (the caller must use a new id).
 func TestReserveStock_ReleasedIDFailsPrecondition(t *testing.T) {
-	repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "prod-1", Title: "Phone", Stock: 10})
+	repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "prod-1", Title: "Phone", Status: "published", Stock: 10})
 	client := startServer(t, repo)
 	ctx, cancel := serviceCtx(t)
 	defer cancel()
@@ -733,7 +736,7 @@ func TestReserveStock_ReleasedIDFailsPrecondition(t *testing.T) {
 // ListingStockChanged envelope carrying the post-change stock; a commit and a
 // repeated release announce nothing.
 func TestStockEvents_WireEnvelope(t *testing.T) {
-	repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "prod-1", Title: "Phone", Stock: 10}).
+	repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "prod-1", Title: "Phone", Status: "published", Stock: 10}).
 		WithStockEvents(rpc.NewStockEventBuilder())
 	client := startServer(t, repo)
 	ctx, cancel := serviceCtx(t)
@@ -776,7 +779,7 @@ func TestStockEvents_WireEnvelope(t *testing.T) {
 }
 
 func TestReserveStock_MismatchedRetryIsFailedPrecondition(t *testing.T) {
-	repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "prod-1", Title: "Phone", Stock: 10})
+	repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "prod-1", Title: "Phone", Status: "published", Stock: 10})
 	client := startServer(t, repo)
 	ctx, cancel := serviceCtx(t)
 	defer cancel()

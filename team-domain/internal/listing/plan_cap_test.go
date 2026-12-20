@@ -174,6 +174,7 @@ func TestOverCapSellerKeepsListings(t *testing.T) {
 		t.Fatal(err)
 	}
 	edit.Title = "edited"
+	edit.Price = 100
 	if _, err := env.svc.UpdateWithEvent(ctx, edit, "s1", false, capEnqueue); err != nil {
 		t.Fatalf("update while over cap: %v", err)
 	}

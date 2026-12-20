@@ -101,7 +101,7 @@ func TestListingService(t *testing.T) {
 		txw := storetest.NewInMemoryTxWriter(repo)
 		svc := listing.NewListingServiceWithOutbox(repo, txw)
 
-		created, err := svc.CreateWithEvent(ctx, store.Listing{Title: "Tx OK", Currency: "VND"}, "seller_1",
+		created, err := svc.CreateWithEvent(ctx, store.Listing{Title: "Tx OK", Currency: "VND", Price: 1}, "seller_1",
 			func(l store.Listing) (store.OutboxRow, error) {
 				return store.OutboxRow{EventID: "evt-ok", AggregateID: l.ID, EventType: "test"}, nil
 			})
@@ -246,7 +246,7 @@ func TestUpdateWithEventAuditPrecedesUpdate(t *testing.T) {
 	f := newAuditFixture(t)
 	// The request tries to claim another owner; the event must carry the stored one.
 	_, err := f.svc.UpdateWithEvent(context.Background(),
-		store.Listing{ID: "L-1", Title: "new", Status: "rejected", SellerID: "forged"}, "admin-1", true, enq)
+		store.Listing{ID: "L-1", Title: "new", Status: "rejected", SellerID: "forged", Price: 100}, "admin-1", true, enq)
 	if err != nil {
 		t.Fatalf("UpdateWithEvent: %v", err)
 	}
@@ -263,7 +263,7 @@ func TestUpdateWithEventAuditPrecedesUpdate(t *testing.T) {
 func TestUpdateWithEventAdminOwnerIsAudited(t *testing.T) {
 	f := newAuditFixture(t)
 	if _, err := f.svc.UpdateWithEvent(context.Background(),
-		store.Listing{ID: "L-1", Title: "mine", Status: "published"}, "seller-1", true, enq); err != nil {
+		store.Listing{ID: "L-1", Title: "mine", Status: "published", Price: 100}, "seller-1", true, enq); err != nil {
 		t.Fatalf("UpdateWithEvent: %v", err)
 	}
 	if len(f.audit.calls) != 1 || f.audit.calls[0].kind != "update" || f.audit.calls[0].seller != "seller-1" || f.audit.calls[0].actor != "seller-1" {
@@ -292,7 +292,7 @@ func TestUpdateWithEventAuditErrorLeavesListingUnchanged(t *testing.T) {
 			f := newAuditFixture(t)
 			f.audit.err = aerr
 			_, err := f.svc.UpdateWithEvent(context.Background(),
-				store.Listing{ID: "L-1", Title: "new", Status: "rejected"}, "admin-1", true, enq)
+				store.Listing{ID: "L-1", Title: "new", Status: "rejected", Price: 100}, "admin-1", true, enq)
 			requireAuditUnavailable(t, err)
 			got, _ := f.repo.Get(context.Background(), "L-1")
 			if got.Title != "orig" || got.Status != "published" {
@@ -333,7 +333,7 @@ func TestDeleteWithEventNotFoundNoAudit(t *testing.T) {
 func TestUpdateWithEventRepoFailureAfterAudit(t *testing.T) {
 	f := newAuditFixture(t)
 	f.txw.FailWrite = true
-	_, err := f.svc.UpdateWithEvent(context.Background(), store.Listing{ID: "L-1", Title: "new"}, "admin-1", true, enq)
+	_, err := f.svc.UpdateWithEvent(context.Background(), store.Listing{ID: "L-1", Title: "new", Price: 100}, "admin-1", true, enq)
 	if err == nil || isAuditUnavailable(err) {
 		t.Fatalf("err = %v, want the repository failure (not the audit trail refusal)", err)
 	}
@@ -374,10 +374,10 @@ func TestDeleteWithEventAdminAuditPrecedesDelete(t *testing.T) {
 func TestWithEventNonAdminPathsMakeNoAuditCall(t *testing.T) {
 	f := newAuditFixture(t)
 	ctx := context.Background()
-	if _, err := f.svc.UpdateWithEvent(ctx, store.Listing{ID: "L-1", Title: "own"}, "seller-1", false, enq); err != nil {
+	if _, err := f.svc.UpdateWithEvent(ctx, store.Listing{ID: "L-1", Title: "own", Price: 100}, "seller-1", false, enq); err != nil {
 		t.Fatalf("owner update: %v", err)
 	}
-	if _, err := f.svc.UpdateWithEvent(ctx, store.Listing{ID: "L-1", Title: "x"}, "seller-2", false, enq); !errors.Is(err, listing.ErrForbidden) {
+	if _, err := f.svc.UpdateWithEvent(ctx, store.Listing{ID: "L-1", Title: "x", Price: 100}, "seller-2", false, enq); !errors.Is(err, listing.ErrForbidden) {
 		t.Fatalf("non-owner update err = %v, want ErrForbidden", err)
 	}
 	if _, err := f.svc.DeleteWithEvent(ctx, "L-1", "seller-2", false, enq); !errors.Is(err, listing.ErrForbidden) {
@@ -458,7 +458,7 @@ func TestCreateWithEventServerOnlyStatusIgnored(t *testing.T) {
 		t.Run("status="+st, func(t *testing.T) {
 			svc, _ := ownershipSvc("draft")
 			got, err := svc.CreateWithEvent(context.Background(),
-				store.Listing{Title: "n", Currency: "VND", Stock: 1, Status: st}, "seller-a", noEvent)
+				store.Listing{Title: "n", Currency: "VND", Price: 1, Stock: 1, Status: st}, "seller-a", noEvent)
 			if err != nil {
 				t.Fatalf("CreateWithEvent: %v", err)
 			}
@@ -473,7 +473,7 @@ func TestCreateWithEventServerOnlyStatusIgnored(t *testing.T) {
 func TestUpdateWithEventNonOwnerForbidden(t *testing.T) {
 	svc, repo := ownershipSvc("pending_review")
 	_, err := svc.UpdateWithEvent(context.Background(),
-		store.Listing{ID: "L-1", Title: "x", Currency: "VND", Stock: 1, Status: "published"},
+		store.Listing{ID: "L-1", Title: "x", Currency: "VND", Stock: 1, Status: "published", Price: 100},
 		"seller-b", false, noEvent)
 	if !errors.Is(err, listing.ErrForbidden) {
 		t.Fatalf("err = %v, want ErrForbidden", err)

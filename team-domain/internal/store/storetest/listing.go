@@ -8,6 +8,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/pagination"
 	"github.com/buidangphuc/team-domain/internal/store"
 )
@@ -123,11 +125,97 @@ func (r *InMemoryListingRepository) Create(_ context.Context, l store.Listing) (
 func (r *InMemoryListingRepository) Update(_ context.Context, l store.Listing) (store.Listing, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if _, ok := r.byID[l.ID]; !ok {
+	cur, ok := r.byID[l.ID]
+	if !ok {
 		return store.Listing{}, store.ErrNotFound
 	}
-	r.byID[l.ID] = l
-	return l, nil
+	next, err := r.applyUpdateLocked(cur, l)
+	if err != nil {
+		return store.Listing{}, err
+	}
+	r.byID[l.ID] = next
+	return next, nil
+}
+
+func (r *InMemoryListingRepository) applyUpdateLocked(cur, l store.Listing) (store.Listing, error) {
+	stored := map[string]store.Variant{}
+	for _, v := range cur.Variants {
+		stored[v.ID] = v
+	}
+	kept := map[string]bool{}
+	for _, v := range l.Variants {
+		if v.ID == "" {
+			continue
+		}
+		if _, ok := stored[v.ID]; !ok || kept[v.ID] {
+			return store.Listing{}, store.ErrVariantInvalid
+		}
+		kept[v.ID] = true
+	}
+	deltas := map[string]int32{}
+	for _, d := range l.VariantStockDeltas {
+		if _, dup := deltas[d.VariantID]; dup || !kept[d.VariantID] {
+			return store.Listing{}, store.ErrVariantInvalid
+		}
+		deltas[d.VariantID] = d.Delta
+	}
+	removed := map[string]bool{}
+	for id := range stored {
+		if !kept[id] {
+			removed[id] = true
+		}
+	}
+	for _, res := range r.reservations {
+		if res.listingID == l.ID && res.status == store.ReservationActive && removed[res.variantID] {
+			return store.Listing{}, store.ErrVariantReserved
+		}
+	}
+
+	next := l
+	next.StockDelta, next.VariantStockDeltas = 0, nil
+	stock, err := addStock(cur.Stock, l.StockDelta)
+	if err != nil {
+		return store.Listing{}, err
+	}
+	next.Stock = stock
+
+	incoming := map[string]store.Variant{}
+	for _, v := range l.Variants {
+		if v.ID != "" {
+			incoming[v.ID] = v
+		}
+	}
+	next.Variants = nil
+	for _, old := range cur.Variants {
+		in, ok := incoming[old.ID]
+		if !ok {
+			continue
+		}
+		v := store.Variant{ID: old.ID, ListingID: l.ID, Name: in.Name, SKU: in.SKU, Price: in.Price, ImageURL: in.ImageURL, Stock: old.Stock}
+		if v.Stock, err = addStock(old.Stock, deltas[old.ID]); err != nil {
+			return store.Listing{}, err
+		}
+		next.Variants = append(next.Variants, v)
+	}
+	for _, v := range l.Variants {
+		if v.ID == "" {
+			v.ID = uuid.NewString()
+			v.ListingID = l.ID
+			next.Variants = append(next.Variants, v)
+		}
+	}
+	return next, nil
+}
+
+func addStock(current, delta int32) (int32, error) {
+	sum := int64(current) + int64(delta)
+	switch {
+	case sum < 0:
+		return 0, store.ErrStockBelowZero
+	case sum > 2147483647:
+		return 0, store.ErrStockOverflow
+	}
+	return int32(sum), nil
 }
 
 func (r *InMemoryListingRepository) Delete(_ context.Context, id string) (store.Listing, error) {
@@ -202,7 +290,7 @@ func (r *InMemoryListingRepository) ReserveStockIdempotent(ctx context.Context, 
 		}
 		return nil
 	}
-	if l, ok := r.byID[listingID]; ok && l.Status == "held" {
+	if l, ok := r.byID[listingID]; ok && l.Status != "published" {
 		return store.ErrListingNotReservable
 	}
 	return r.txLocked(ctx, func(changes stockChanges) error {

@@ -263,15 +263,14 @@ func (r *PostgresListingRepository) Update(ctx context.Context, l Listing) (List
 	return updateListing(ctx, r.pool, l)
 }
 
-// updateListing replaces a listing + variants over any DBTX (pool or tx).
 func updateListing(ctx context.Context, q DBTX, l Listing) (Listing, error) {
 	// nil flags / zero submitted_at keep the stored values. When LoadedUpdatedAt
 	// is set the write is conditional on the status and updated_at the caller
 	// read, so a racing moderation decision is never overwritten.
 	const sql = `UPDATE listings
-		SET title = $2, description = $3, price = $4, currency = $5, status = $6, seller_id = $7, image_keys = $8, category_id = $9, stock = $10,
-		    screen_flags = COALESCE($11, screen_flags), submitted_at = COALESCE($12, submitted_at), updated_at = now()
-		WHERE id = $1 AND ($13::timestamptz IS NULL OR (status = $14 AND updated_at = $13))
+		SET title = $2, description = $3, price = $4, currency = $5, status = $6, seller_id = $7, image_keys = $8, category_id = $9,
+		    screen_flags = COALESCE($10, screen_flags), submitted_at = COALESCE($11, submitted_at), updated_at = now()
+		WHERE id = $1 AND ($12::timestamptz IS NULL OR (status = $13 AND updated_at = $12))
 		RETURNING ` + listingColumns
 	var out Listing
 	imageKeys := l.ImageKeys
@@ -282,7 +281,7 @@ func updateListing(ctx context.Context, q DBTX, l Listing) (Listing, error) {
 	if l.ScreenFlags != nil {
 		flags = l.ScreenFlags
 	}
-	row := q.QueryRow(ctx, sql, l.ID, l.Title, l.Description, l.Price, l.Currency, l.Status, l.SellerID, imageKeys, l.CategoryID, l.Stock,
+	row := q.QueryRow(ctx, sql, l.ID, l.Title, l.Description, l.Price, l.Currency, l.Status, l.SellerID, imageKeys, l.CategoryID,
 		flags, nullTime(l.SubmittedAt), nullTime(l.LoadedUpdatedAt), l.LoadedStatus)
 	if err := scanListing(row, &out); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -294,22 +293,15 @@ func updateListing(ctx context.Context, q DBTX, l Listing) (Listing, error) {
 		return Listing{}, fmt.Errorf("update listing %q: %w", l.ID, err)
 	}
 
-	// Replace variants
-	if _, err := q.Exec(ctx, `DELETE FROM listing_variants WHERE listing_id = $1`, l.ID); err != nil {
-		return Listing{}, fmt.Errorf("delete old variants for %q: %w", l.ID, err)
+	if l.StockDelta != 0 {
+		stock, err := applyListingStockDelta(ctx, q, l.ID, l.StockDelta)
+		if err != nil {
+			return Listing{}, err
+		}
+		out.Stock = stock
 	}
-	for _, v := range l.Variants {
-		vID := v.ID
-		if vID == "" {
-			vID = uuid.NewString()
-		}
-		// clock_timestamp() (not the transaction's now()) gives each variant its own created_at,
-		// so loadVariants can return them in the order the seller listed them.
-		const vq = `INSERT INTO listing_variants (id, listing_id, name, sku, price, stock, image_url, created_at, updated_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, clock_timestamp(), clock_timestamp())`
-		if _, err := q.Exec(ctx, vq, vID, l.ID, v.Name, v.SKU, v.Price, v.Stock, v.ImageURL); err != nil {
-			return Listing{}, fmt.Errorf("insert variant for %q: %w", l.ID, err)
-		}
+	if err := syncVariants(ctx, q, l); err != nil {
+		return Listing{}, err
 	}
 
 	variants, err := loadVariants(ctx, q, l.ID)
@@ -318,6 +310,145 @@ func updateListing(ctx context.Context, q DBTX, l Listing) (Listing, error) {
 	}
 	out.Variants = variants
 	return out, nil
+}
+
+const maxStock = 2147483647
+
+func classifyStockMiss(current int32, delta int32) error {
+	if int64(current)+int64(delta) < 0 {
+		return ErrStockBelowZero
+	}
+	return ErrStockOverflow
+}
+
+func applyListingStockDelta(ctx context.Context, q DBTX, listingID string, delta int32) (int32, error) {
+	const upd = `UPDATE listings SET stock = (stock::bigint + $2::bigint)::int
+		WHERE id = $1 AND stock::bigint + $2::bigint BETWEEN 0 AND 2147483647
+		RETURNING stock`
+	var stock int32
+	err := q.QueryRow(ctx, upd, listingID, delta).Scan(&stock)
+	if err == nil {
+		return stock, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return 0, fmt.Errorf("apply stock delta to %q: %w", listingID, err)
+	}
+	var current int32
+	if err := q.QueryRow(ctx, `SELECT stock FROM listings WHERE id = $1`, listingID).Scan(&current); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return 0, ErrNotFound
+		}
+		return 0, fmt.Errorf("read stock of %q: %w", listingID, err)
+	}
+	return 0, classifyStockMiss(current, delta)
+}
+
+func applyVariantStockDelta(ctx context.Context, q DBTX, listingID, variantID string, delta int32) error {
+	const upd = `UPDATE listing_variants SET stock = (stock::bigint + $3::bigint)::int, updated_at = clock_timestamp()
+		WHERE id = $1 AND listing_id = $2 AND stock::bigint + $3::bigint BETWEEN 0 AND 2147483647`
+	tag, err := q.Exec(ctx, upd, variantID, listingID, delta)
+	if err != nil {
+		return fmt.Errorf("apply stock delta to variant %q: %w", variantID, err)
+	}
+	if tag.RowsAffected() == 1 {
+		return nil
+	}
+	var current int32
+	if err := q.QueryRow(ctx, `SELECT stock FROM listing_variants WHERE id = $1 AND listing_id = $2`, variantID, listingID).Scan(&current); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrVariantInvalid
+		}
+		return fmt.Errorf("read stock of variant %q: %w", variantID, err)
+	}
+	return classifyStockMiss(current, delta)
+}
+
+func syncVariants(ctx context.Context, q DBTX, l Listing) error {
+	rows, err := q.Query(ctx, `SELECT id FROM listing_variants WHERE listing_id = $1 ORDER BY id FOR UPDATE`, l.ID)
+	if err != nil {
+		return fmt.Errorf("lock variants of %q: %w", l.ID, err)
+	}
+	stored := map[string]bool{}
+	var storedIDs []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return fmt.Errorf("scan variant id: %w", err)
+		}
+		stored[id] = true
+		storedIDs = append(storedIDs, id)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("lock variants of %q: %w", l.ID, err)
+	}
+
+	kept := map[string]bool{}
+	for _, v := range l.Variants {
+		if v.ID == "" {
+			continue
+		}
+		if !stored[v.ID] || kept[v.ID] {
+			return ErrVariantInvalid
+		}
+		kept[v.ID] = true
+	}
+	seen := map[string]bool{}
+	for _, d := range l.VariantStockDeltas {
+		if !kept[d.VariantID] || seen[d.VariantID] {
+			return ErrVariantInvalid
+		}
+		seen[d.VariantID] = true
+	}
+
+	var removed []string
+	for _, id := range storedIDs {
+		if !kept[id] {
+			removed = append(removed, id)
+		}
+	}
+	if len(removed) > 0 {
+		var held bool
+		if err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM reservations WHERE listing_id = $1 AND variant_id = ANY($2) AND status = 'active')`,
+			l.ID, removed).Scan(&held); err != nil {
+			return fmt.Errorf("check reservations of removed variants of %q: %w", l.ID, err)
+		}
+		if held {
+			return ErrVariantReserved
+		}
+		if _, err := q.Exec(ctx, `DELETE FROM listing_variants WHERE listing_id = $1 AND id = ANY($2)`, l.ID, removed); err != nil {
+			return fmt.Errorf("delete variants of %q: %w", l.ID, err)
+		}
+	}
+
+	for _, v := range l.Variants {
+		if v.ID == "" {
+			// clock_timestamp() (not the transaction's now()) gives each variant its own created_at,
+			// so loadVariants can return them in the order the seller listed them.
+			const ins = `INSERT INTO listing_variants (id, listing_id, name, sku, price, stock, image_url, created_at, updated_at)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, clock_timestamp(), clock_timestamp())`
+			if _, err := q.Exec(ctx, ins, uuid.NewString(), l.ID, v.Name, v.SKU, v.Price, v.Stock, v.ImageURL); err != nil {
+				return fmt.Errorf("insert variant for %q: %w", l.ID, err)
+			}
+			continue
+		}
+		const upd = `UPDATE listing_variants SET name = $3, sku = $4, price = $5, image_url = $6, updated_at = clock_timestamp()
+			WHERE id = $1 AND listing_id = $2`
+		if _, err := q.Exec(ctx, upd, v.ID, l.ID, v.Name, v.SKU, v.Price, v.ImageURL); err != nil {
+			return fmt.Errorf("update variant %q: %w", v.ID, err)
+		}
+	}
+
+	for _, d := range l.VariantStockDeltas {
+		if d.Delta == 0 {
+			continue
+		}
+		if err := applyVariantStockDelta(ctx, q, l.ID, d.VariantID, d.Delta); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Delete removes a listing, returning the deleted row or ErrNotFound.
@@ -423,13 +554,17 @@ func (r *PostgresListingRepository) ReserveStockIdempotent(ctx context.Context, 
 		}
 		return nil // active or committed: idempotent success for an identical retry
 	}
+	lock := "FOR SHARE"
+	if variantID == "" {
+		lock = "FOR NO KEY UPDATE"
+	}
 	var listingStatus string
-	switch err := tx.QueryRow(ctx, `SELECT status FROM listings WHERE id = $1`, listingID).Scan(&listingStatus); {
+	switch err := tx.QueryRow(ctx, `SELECT status FROM listings WHERE id = $1 `+lock, listingID).Scan(&listingStatus); {
 	case errors.Is(err, pgx.ErrNoRows):
 		// unknown listing: decrementStock reports it
 	case err != nil:
 		return fmt.Errorf("lookup listing status %q: %w", listingID, err)
-	case listingStatus == "held":
+	case listingStatus != "published":
 		return ErrListingNotReservable // rolls the inserted reservation back
 	}
 	// New reservation: take the stock. A failure here (out of stock, unknown

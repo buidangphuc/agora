@@ -67,7 +67,7 @@ func newAuditHandlerFixture(t *testing.T) *auditHandlerFixture {
 
 func updReq(status listingv1.ListingStatus) *listingv1.UpdateListingRequest {
 	return &listingv1.UpdateListingRequest{Listing: &listingv1.Listing{
-		Id: "L-1", Title: "new", Currency: "VND", Status: status, Stock: 1,
+		Id: "L-1", Title: "new", Currency: "VND", Price: 100, Status: status, Stock: 1,
 		SellerId: "forged-owner", // must never reach the audit event
 	}}
 }
