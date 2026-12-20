@@ -26,7 +26,9 @@ type forcedEnv struct {
 func newForcedEnv(t *testing.T) *forcedEnv {
 	t.Helper()
 	users := storetest.NewInMemoryUserRepository()
-	svc := newSvc(t, users, storetest.NewInMemorySessionRepository())
+	sess := storetest.NewInMemorySessionRepository()
+	users.AttachSessions(sess)
+	svc := newSvc(t, users, sess)
 	h := rpc.NewAuthHandler(svc)
 	bg := context.Background()
 	if _, err := h.Register(bg, &identityv1.RegisterRequest{Username: "hashdonor", Password: forcedOTP, Role: "buyer"}); err != nil {

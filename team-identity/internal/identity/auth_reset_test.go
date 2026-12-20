@@ -158,3 +158,25 @@ func TestChangePassword_NoCallerSessionRevokesAll(t *testing.T) {
 		t.Fatalf("SessionRevoked rows = %d, want 2", e.revokedRows())
 	}
 }
+
+type lookupFailUsers struct {
+	*storetest.InMemoryUserRepository
+	err error
+}
+
+func (l *lookupFailUsers) GetByUsername(context.Context, string) (store.User, error) {
+	return store.User{}, l.err
+}
+
+func TestIssuePasswordReset_LookupErrorReturned(t *testing.T) {
+	dbErr := errors.New("connection reset by peer")
+	users := &lookupFailUsers{InMemoryUserRepository: storetest.NewInMemoryUserRepository(), err: dbErr}
+	svc := newSvc(t, users, storetest.NewInMemorySessionRepository())
+	iss, err := svc.IssuePasswordReset(context.Background(), "anyone")
+	if !errors.Is(err, dbErr) {
+		t.Fatalf("err = %v, want the lookup error, not an unknown-username success", err)
+	}
+	if iss.Token != "" || !iss.ExpiresAt.IsZero() {
+		t.Fatalf("issue = %+v, want zero value", iss)
+	}
+}
