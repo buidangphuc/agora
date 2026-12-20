@@ -462,3 +462,34 @@ func TestRuntimeDoesNotImportFakes(t *testing.T) {
 		t.Error("cmd/gateway must import internal/app")
 	}
 }
+
+func TestServerTimeoutsAreIdleOnlyAndNeverCutStreams(t *testing.T) {
+	srv := newHTTPServer("127.0.0.1:0", http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		for range 3 {
+			_, _ = io.WriteString(w, "tick\n")
+			w.(http.Flusher).Flush()
+			time.Sleep(100 * time.Millisecond)
+		}
+	}))
+	if srv.IdleTimeout != 120*time.Second || srv.ReadHeaderTimeout != 10*time.Second {
+		t.Fatalf("IdleTimeout %v ReadHeaderTimeout %v, want 120s and 10s", srv.IdleTimeout, srv.ReadHeaderTimeout)
+	}
+	if srv.ReadTimeout != 0 || srv.WriteTimeout != 0 {
+		t.Fatalf("ReadTimeout %v WriteTimeout %v, want 0 and 0", srv.ReadTimeout, srv.WriteTimeout)
+	}
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	go func() { _ = srv.Serve(ln) }()
+	t.Cleanup(func() { _ = srv.Close() })
+	resp, err := http.Get("http://" + ln.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil || strings.Count(string(body), "tick") != 3 {
+		t.Fatalf("stream cut: %q, %v", body, err)
+	}
+}

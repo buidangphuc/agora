@@ -26,10 +26,12 @@ type keySet struct {
 	fetch     func(context.Context) (map[string]*rsa.PublicKey, error)
 	now       func() time.Time
 
-	mu         sync.RWMutex
-	keys       map[string]*rsa.PublicKey
-	lastFetch  time.Time
-	lastForced time.Time
+	mu          sync.RWMutex
+	keys        map[string]*rsa.PublicKey
+	lastFetch   time.Time
+	lastForced  time.Time
+	lastFailure time.Time
+	flight      *refreshFlight
 }
 
 func newHTTPKeySet(url string, ttl time.Duration) *keySet {
@@ -71,36 +73,72 @@ func (ks *keySet) stale() bool {
 	return ks.lastFetch.IsZero() || ks.now().Sub(ks.lastFetch) > ks.ttl
 }
 
-// keyForKID returns the cached public key for kid, refreshing when the cache is
-// stale or when kid is unknown (a single rate-limited forced refresh) so a
-// newly published key is honored.
+type refreshFlight struct {
+	done chan struct{}
+}
+
+// keyForKID returns the cached public key for kid. A cached kid is served at
+// once, with a stale cache refreshed in the background; a first fetch or an
+// unknown kid waits for the one shared fetch. Fetches are single-flight and a
+// failed fetch is not retried for minForced.
 func (ks *keySet) keyForKID(kid string) (*rsa.PublicKey, error) {
-	if key := ks.lookup(kid); key != nil && !ks.stale() {
+	key := ks.lookup(kid)
+	stale := ks.stale()
+	if key != nil {
+		if stale {
+			ks.startRefresh(false, false)
+		}
 		return key, nil
 	}
-
-	// Decide whether a refresh is warranted: stale cache always; an unknown kid
-	// only if we haven't just forced one (bounds hammering identity on bad tokens).
-	ks.mu.Lock()
-	doRefresh := ks.lastFetch.IsZero() || ks.now().Sub(ks.lastFetch) > ks.ttl
-	if !doRefresh {
-		if _, ok := ks.keys[kid]; !ok && ks.now().Sub(ks.lastForced) > ks.minForced {
-			doRefresh = true
-			ks.lastForced = ks.now()
-		}
-	}
-	ks.mu.Unlock()
-
-	if doRefresh {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		_ = ks.refresh(ctx) // fail-soft: keep the prior cache on error
-		cancel()
-	}
-
+	ks.startRefresh(true, !stale)
 	if key := ks.lookup(kid); key != nil {
 		return key, nil
 	}
 	return nil, fmt.Errorf("token: no JWKS key for kid %q", kid)
+}
+
+func (ks *keySet) startRefresh(wait, forced bool) {
+	ks.mu.Lock()
+	if f := ks.flight; f != nil {
+		ks.mu.Unlock()
+		if wait {
+			<-f.done
+		}
+		return
+	}
+	now := ks.now()
+	if !ks.lastFailure.IsZero() && now.Sub(ks.lastFailure) < ks.minForced {
+		ks.mu.Unlock()
+		return
+	}
+	if forced {
+		if now.Sub(ks.lastForced) <= ks.minForced {
+			ks.mu.Unlock()
+			return
+		}
+		ks.lastForced = now
+	}
+	f := &refreshFlight{done: make(chan struct{})}
+	ks.flight = f
+	ks.mu.Unlock()
+
+	run := func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		err := ks.refresh(ctx)
+		cancel()
+		ks.mu.Lock()
+		if err != nil {
+			ks.lastFailure = ks.now()
+		}
+		ks.flight = nil
+		ks.mu.Unlock()
+		close(f.done)
+	}
+	if wait {
+		run()
+		return
+	}
+	go run()
 }
 
 // fetchJWKS GETs the JWKS document and parses its RSA public keys.

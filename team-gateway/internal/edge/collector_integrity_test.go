@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 
@@ -211,5 +212,57 @@ func TestTrackScrubsPublishedFields(t *testing.T) {
 	if ev.GetSearchQuery() != "[email] [phone]" || ev.GetPagePath() != "/s?q=[phone]" ||
 		ev.GetReferrer() != "https://x.io/p" || ev.GetProperties()["k"] != "[email]" {
 		t.Fatalf("not scrubbed: %+v", ev)
+	}
+}
+
+func TestTrackTruncatesFreeTextFields(t *testing.T) {
+	pub := &mockAnalyticsPublisher{}
+	long := strings.Repeat("a", 5000)
+	rec := postTrack(t, &Edge{}, pub, `{"type":"purchase","coupon":"`+long+`","itemCategory":"`+long+`","itemListId":"`+long+`","itemListName":"`+long+`","shippingTier":"`+long+`","paymentType":"`+long+`","currency":"`+long+`"}`)
+	if rec.Code != http.StatusAccepted {
+		t.Fatalf("status %d: %s", rec.Code, rec.Body.String())
+	}
+	if acc, drop := counts(t, rec); acc != 1 || drop != 0 {
+		t.Fatalf("accepted %d dropped %d, want 1 and 0", acc, drop)
+	}
+	ev := pub.events[0]
+	for name, got := range map[string]string{"coupon": ev.GetCoupon(), "itemCategory": ev.GetItemCategory(), "itemListId": ev.GetItemListId(), "itemListName": ev.GetItemListName(), "shippingTier": ev.GetShippingTier(), "paymentType": ev.GetPaymentType()} {
+		if n := len([]rune(got)); n != 128 {
+			t.Errorf("%s has %d characters, want 128", name, n)
+		}
+	}
+	if n := len([]rune(ev.GetCurrency())); n != 8 {
+		t.Errorf("currency has %d characters, want 8", n)
+	}
+}
+
+func TestTrackScrubsRemainingFreeTextFields(t *testing.T) {
+	pub := &mockAnalyticsPublisher{}
+	txt := "buyer a@example.com phone 0912345678"
+	postTrack(t, &Edge{}, pub, `{"type":"purchase","itemListName":"`+txt+`","coupon":"`+txt+`","paymentType":"`+txt+`","itemCategory":"`+txt+`","itemListId":"`+txt+`","shippingTier":"`+txt+`"}`)
+	ev := pub.events[0]
+	for name, got := range map[string]string{"coupon": ev.GetCoupon(), "itemCategory": ev.GetItemCategory(), "itemListId": ev.GetItemListId(), "itemListName": ev.GetItemListName(), "shippingTier": ev.GetShippingTier(), "paymentType": ev.GetPaymentType()} {
+		if strings.Contains(got, "a@example.com") || strings.Contains(got, "0912345678") {
+			t.Errorf("%s not scrubbed: %q", name, got)
+		}
+	}
+}
+
+func TestTrackCurrencyCapBoundary(t *testing.T) {
+	for _, c := range []struct{ in, want string }{{"VND", "VND"}, {"ABCDEFGH", "ABCDEFGH"}, {"ABCDEFGHI", "ABCDEFGH"}} {
+		pub := &mockAnalyticsPublisher{}
+		postTrack(t, &Edge{}, pub, `{"type":"purchase","currency":"`+c.in+`"}`)
+		if got := pub.events[0].GetCurrency(); got != c.want {
+			t.Errorf("currency %q published as %q, want %q", c.in, got, c.want)
+		}
+	}
+}
+
+func TestTrackTruncatesOnRuneBoundary(t *testing.T) {
+	pub := &mockAnalyticsPublisher{}
+	postTrack(t, &Edge{}, pub, `{"type":"purchase","coupon":"`+strings.Repeat("ệ", 200)+`"}`)
+	got := pub.events[0].GetCoupon()
+	if !utf8.ValidString(got) || utf8.RuneCountInString(got) != 128 {
+		t.Fatalf("coupon has %d runes, valid=%v, want 128 and valid", utf8.RuneCountInString(got), utf8.ValidString(got))
 	}
 }

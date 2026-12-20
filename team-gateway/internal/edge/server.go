@@ -28,13 +28,15 @@ import (
 	"github.com/buidangphuc/team-gateway/internal/upstream"
 )
 
+const defaultReadMaxBytes = 4 << 20
+
 // NewMux builds the edge HTTP handler: one Connect handler per contract service
 // (each speaking gRPC + gRPC-web + JSON), all wrapped with the edge interceptor
 // chain (request-id, auth, logging, rate-limit). Handlers forward to upstream
 // gRPC services — no business logic here (Rule 2). analytics is the edge
 // telemetry producer backing POST /api/track (Kafka when enabled, else no-op).
 func NewMux(clients *upstream.Clients, e *Edge, analytics events.AnalyticsPublisher, cockpit CockpitConfig, logger *slog.Logger) *http.ServeMux {
-	opts := connect.WithInterceptors(e.Interceptors(logger)...)
+	opts := connect.WithHandlerOptions(connect.WithInterceptors(e.Interceptors(logger)...), connect.WithReadMaxBytes(defaultReadMaxBytes))
 	mux := http.NewServeMux()
 
 	authPath, authHandler := identityv1connect.NewAuthServiceHandler(NewAuthForwarder(clients.Identity, e), opts)
@@ -176,7 +178,7 @@ func NewMux(clients *upstream.Clients, e *Edge, analytics events.AnalyticsPublis
 	// The cockpit handler is admin-gated; it queries Prometheus (fixed PromQL),
 	// team-analytics (admin RPCs) and Jaeger (fixed query) server-side and shapes
 	// the results — it never exposes raw upstream payloads to the browser.
-	mux.Handle("/api/events/live", NewSSEHandler(e, GlobalBroker))
+	mux.Handle("/api/events/live", e.edgeHTTP(NewSSEHandler(e, GlobalBroker), "/api/events/live", e.limiter, logger))
 	mux.Handle("/api/admin/metrics", e.edgeHTTP(NewCockpitHandler(e, cockpit, clients.AnalyticsQuery), "/api/admin/metrics", e.limiter, logger))
 
 	return mux

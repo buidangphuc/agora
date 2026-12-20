@@ -275,6 +275,9 @@ func limitKey(ctx context.Context, peer string) string {
 	if p, ok := principalFrom(ctx); ok && p.id != "anonymous" {
 		return "user:" + p.id
 	}
+	if c, ok := clientFrom(ctx); ok && c.ip != "" {
+		return "ip:" + c.ip
+	}
 	return "ip:" + clientIP(peer)
 }
 

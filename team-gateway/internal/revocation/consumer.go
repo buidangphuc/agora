@@ -74,11 +74,37 @@ type Consumer struct {
 	list   *Denylist
 	logger *slog.Logger
 
+	offsets func(context.Context) (starts, ends map[int32]int64, err error)
+
 	up       atomic.Bool
 	caughtUp atomic.Bool
 	mu       sync.Mutex
-	lag      map[int32]int64
+	starts   map[int32]int64
+	ends     map[int32]int64
+	next     map[int32]int64
 }
+
+type catchUp struct {
+	pending map[int32]int64
+}
+
+func newCatchUp(starts, ends map[int32]int64) *catchUp {
+	u := &catchUp{pending: map[int32]int64{}}
+	for p, end := range ends {
+		if end > starts[p] {
+			u.pending[p] = end
+		}
+	}
+	return u
+}
+
+func (u *catchUp) observe(partition int32, offset int64) {
+	if end, ok := u.pending[partition]; ok && offset+1 >= end {
+		delete(u.pending, partition)
+	}
+}
+
+func (u *catchUp) done() bool { return len(u.pending) == 0 }
 
 // NewConsumer builds a consumer; it does not connect until Run.
 func NewConsumer(kafka config.Kafka, topic string, list *Denylist, logger *slog.Logger) (*Consumer, error) {
@@ -89,7 +115,31 @@ func NewConsumer(kafka config.Kafka, topic string, list *Denylist, logger *slog.
 	if err != nil {
 		return nil, fmt.Errorf("revocation consumer: %w", err)
 	}
-	return &Consumer{client: cl, topic: topic, list: list, logger: logger, lag: map[int32]int64{}}, nil
+	c := &Consumer{client: cl, topic: topic, list: list, logger: logger, starts: map[int32]int64{}, ends: map[int32]int64{}, next: map[int32]int64{}}
+	c.offsets = c.listOffsets
+	return c, nil
+}
+
+func (c *Consumer) setOffsets(starts, ends map[int32]int64) {
+	c.mu.Lock()
+	c.starts, c.ends = starts, ends
+	c.mu.Unlock()
+}
+
+func (c *Consumer) totalLag() int64 {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	var lag int64
+	for p, end := range c.ends {
+		applied := c.starts[p]
+		if n, ok := c.next[p]; ok && n > applied {
+			applied = n
+		}
+		if end > applied {
+			lag += end - applied
+		}
+	}
+	return lag
 }
 
 // CaughtUp reports whether the consumer has applied every record that existed
@@ -98,13 +148,7 @@ func (c *Consumer) CaughtUp() bool { return c.caughtUp.Load() }
 
 // Stats returns the current gauge values.
 func (c *Consumer) Stats() Stats {
-	c.mu.Lock()
-	var lag int64
-	for _, l := range c.lag {
-		lag += l
-	}
-	c.mu.Unlock()
-	return Stats{Up: c.up.Load(), Lag: lag, DenylistSize: c.list.Len()}
+	return Stats{Up: c.up.Load(), Lag: c.totalLag(), DenylistSize: c.list.Len()}
 }
 
 // Run consumes until ctx is cancelled and then returns nil.
@@ -114,20 +158,16 @@ func (c *Consumer) Run(ctx context.Context) error {
 	go c.probeLoop(ctx)
 	go c.pruneLoop(ctx)
 
-	ends := c.captureEnds(ctx)
+	starts, ends := c.captureOffsets(ctx)
 	if ctx.Err() != nil {
 		return nil
 	}
+	c.setOffsets(starts, ends)
 	c.logger.InfoContext(ctx, "revocation consumer started (no consumer group, from earliest offset)",
 		"topic", c.topic)
 
-	pending := map[int32]int64{}
-	for p, end := range ends {
-		if end > 0 {
-			pending[p] = end
-		}
-	}
-	if len(pending) == 0 {
+	pending := newCatchUp(starts, ends)
+	if pending.done() {
 		c.caughtUp.Store(true)
 	}
 
@@ -144,28 +184,22 @@ func (c *Consumer) Run(ctx context.Context) error {
 				c.logger.WarnContext(ctx, "revocation consumer skipped an undecodable record",
 					"partition", int(r.Partition), "offset", r.Offset, "err", err)
 			}
-			if end, ok := pending[r.Partition]; ok && r.Offset+1 >= end {
-				delete(pending, r.Partition)
-			}
+			pending.observe(r.Partition, r.Offset)
+			c.mu.Lock()
+			c.next[r.Partition] = r.Offset + 1
+			c.mu.Unlock()
 		})
-		c.mu.Lock()
-		fetches.EachPartition(func(p kgo.FetchTopicPartition) {
-			if n := len(p.Records); n > 0 {
-				c.lag[p.Partition] = p.HighWatermark - p.Records[n-1].Offset - 1
-			}
-		})
-		c.mu.Unlock()
-		if len(pending) == 0 {
+		if pending.done() {
 			c.caughtUp.Store(true)
 		}
 	}
 }
 
-func (c *Consumer) captureEnds(ctx context.Context) map[int32]int64 {
+func (c *Consumer) captureOffsets(ctx context.Context) (map[int32]int64, map[int32]int64) {
 	for ctx.Err() == nil {
-		ends, err := c.endOffsets(ctx)
+		starts, ends, err := c.offsets(ctx)
 		if err == nil {
-			return ends
+			return starts, ends
 		}
 		c.logger.WarnContext(ctx, "revocation consumer cannot read end offsets; revocations are NOT enforced until it recovers (fail open)",
 			"topic", c.topic, "err", err)
@@ -174,10 +208,10 @@ func (c *Consumer) captureEnds(ctx context.Context) map[int32]int64 {
 		case <-time.After(retryDelay):
 		}
 	}
-	return nil
+	return nil, nil
 }
 
-func (c *Consumer) endOffsets(ctx context.Context) (map[int32]int64, error) {
+func (c *Consumer) listOffsets(ctx context.Context) (map[int32]int64, map[int32]int64, error) {
 	rctx, cancel := context.WithTimeout(ctx, probeTimeout)
 	defer cancel()
 
@@ -187,39 +221,55 @@ func (c *Consumer) endOffsets(ctx context.Context) (map[int32]int64, error) {
 	mreq.Topics = append(mreq.Topics, mt)
 	mresp, err := mreq.RequestWith(rctx, c.client)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
+	var partitions []int32
+	for _, t := range mresp.Topics {
+		if err := kerr.ErrorForCode(t.ErrorCode); err != nil {
+			return nil, nil, err
+		}
+		for _, p := range t.Partitions {
+			partitions = append(partitions, p.Partition)
+		}
+	}
+	ends, err := c.listAt(rctx, partitions, -1)
+	if err != nil {
+		return nil, nil, err
+	}
+	starts, err := c.listAt(rctx, partitions, -2)
+	if err != nil {
+		return nil, nil, err
+	}
+	return starts, ends, nil
+}
+
+func (c *Consumer) listAt(ctx context.Context, partitions []int32, timestamp int64) (map[int32]int64, error) {
 	lreq := kmsg.NewPtrListOffsetsRequest()
 	lreq.ReplicaID = -1
 	lt := kmsg.NewListOffsetsRequestTopic()
 	lt.Topic = c.topic
-	for _, t := range mresp.Topics {
-		if err := kerr.ErrorForCode(t.ErrorCode); err != nil {
-			return nil, err
-		}
-		for _, p := range t.Partitions {
-			lp := kmsg.NewListOffsetsRequestTopicPartition()
-			lp.Partition = p.Partition
-			lp.Timestamp = -1
-			lp.CurrentLeaderEpoch = -1
-			lt.Partitions = append(lt.Partitions, lp)
-		}
+	for _, p := range partitions {
+		lp := kmsg.NewListOffsetsRequestTopicPartition()
+		lp.Partition = p
+		lp.Timestamp = timestamp
+		lp.CurrentLeaderEpoch = -1
+		lt.Partitions = append(lt.Partitions, lp)
 	}
 	lreq.Topics = append(lreq.Topics, lt)
-	lresp, err := lreq.RequestWith(rctx, c.client)
+	lresp, err := lreq.RequestWith(ctx, c.client)
 	if err != nil {
 		return nil, err
 	}
-	ends := map[int32]int64{}
+	out := map[int32]int64{}
 	for _, t := range lresp.Topics {
 		for _, p := range t.Partitions {
 			if err := kerr.ErrorForCode(p.ErrorCode); err != nil {
 				return nil, err
 			}
-			ends[p.Partition] = p.Offset
+			out[p.Partition] = p.Offset
 		}
 	}
-	return ends, nil
+	return out, nil
 }
 
 func (c *Consumer) probeLoop(ctx context.Context) {
@@ -227,6 +277,11 @@ func (c *Consumer) probeLoop(ctx context.Context) {
 		pctx, cancel := context.WithTimeout(ctx, probeTimeout)
 		defer cancel()
 		ok := c.client.Ping(pctx) == nil
+		if ok {
+			if starts, ends, err := c.offsets(pctx); err == nil {
+				c.setOffsets(starts, ends)
+			}
+		}
 		if was := c.up.Swap(ok); was != ok && ctx.Err() == nil {
 			if ok {
 				c.logger.InfoContext(ctx, "revocation consumer connected to Kafka")

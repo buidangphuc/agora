@@ -109,6 +109,8 @@ const (
 	maxPropKeys       = 20
 	maxPropKeyChars   = 40
 	maxPropValueChars = 256
+	maxCurrencyChars  = 8
+	maxFreeTextChars  = 128
 )
 
 // nsTrack is the fixed UUID namespace for deterministic envelope event ids.
@@ -127,6 +129,15 @@ func scrubText(s string) string {
 	s = rePhone.ReplaceAllString(s, "[phone]")
 	return reLongDigit.ReplaceAllString(s, "[number]")
 }
+
+func clipRunes(s string, n int) string {
+	if utf8.RuneCountInString(s) <= n {
+		return s
+	}
+	return string([]rune(s)[:n])
+}
+
+func cleanText(s string, n int) string { return scrubText(clipRunes(s, n)) }
 
 // scrubReferrer reduces a referrer to scheme://host/path. A value that does not
 // parse to an absolute URL becomes empty.
@@ -274,18 +285,18 @@ func HandleTrack(e *Edge, pub events.AnalyticsPublisher, logger *slog.Logger) ht
 					PlacementId:   b.PlacementID,
 					ImpressionId:  b.ImpressionID,
 					ModelVersion:  b.ModelVersion,
-					Currency:      b.Currency,
+					Currency:      cleanText(b.Currency, maxCurrencyChars),
 					Value:         b.Value,
 					Price:         b.Price,
 					Quantity:      b.Quantity,
 					TransactionId: b.TransactionID,
-					Coupon:        b.Coupon,
-					ItemCategory:  b.ItemCategory,
-					ItemListId:    b.ItemListID,
-					ItemListName:  b.ItemListName,
+					Coupon:        cleanText(b.Coupon, maxFreeTextChars),
+					ItemCategory:  cleanText(b.ItemCategory, maxFreeTextChars),
+					ItemListId:    cleanText(b.ItemListID, maxFreeTextChars),
+					ItemListName:  cleanText(b.ItemListName, maxFreeTextChars),
 					EventGroupId:  b.EventGroupID,
-					ShippingTier:  b.ShippingTier,
-					PaymentType:   b.PaymentType,
+					ShippingTier:  cleanText(b.ShippingTier, maxFreeTextChars),
+					PaymentType:   cleanText(b.PaymentType, maxFreeTextChars),
 					GaClientId:    gaID,
 					Consent:       newConsentState(ca, cm, cp, cv),
 				},
