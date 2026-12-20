@@ -93,3 +93,31 @@ Before `PlaceOrders` runs, once stock is committed and the quote is fixed, `team
 - **WHEN** the buyer repeats a completed checkout with the same idempotency key
 - **THEN** the same orders are returned and no further `BindReservation` call is made
 - **VERIFIED BY**: team-order `internal/order` `TestIdempotentReplayDoesNotBindAgain`
+
+### Requirement: Voucher holds of a checkout that placed no order are released durably
+
+Before the first `BindReservation` call, `team-order` SHALL record the reservation ids of every voucher hold the checkout took on the saga row. A recorded hold SHALL stay recorded until a `ReleaseReservation` call for it succeeds or the checkout's orders are placed. When compensation cannot release a recorded hold, or the process stops between binding and placement, or placement ends with an unknown outcome and no order row exists, the lifecycle sweep SHALL release the recorded holds of every saga that is not completed and has no order row, and SHALL clear each hold only after its release succeeded. A promotion answer of `released=false` for a hold already released or committed SHALL count as released.
+
+#### Scenario: Fulfilment: A failed release at compensation is retried by the sweep
+- **WHEN** a bind failure triggers compensation and `ReleaseReservation` fails for the shop hold
+- **THEN** the saga row still records that hold, and the next lifecycle sweep calls `ReleaseReservation` for it and clears it once the call succeeds
+- **VERIFIED BY**: team-order `internal/order` `TestSweepReleasesVoucherHoldsLeftByCompensation`
+
+#### Scenario: Fulfilment: A checkout that stopped after binding has its holds released
+- **WHEN** a saga recorded and bound its voucher holds and no order row exists for it after the stale-saga window
+- **THEN** the lifecycle sweep releases every recorded hold and the saga ends compensated only after all of them are released
+- **VERIFIED BY**: team-order `internal/order` `TestSweepReleasesBoundHoldsOfStaleSagaWithoutOrders`
+
+#### Scenario: Fulfilment: A completed checkout keeps its holds
+- **WHEN** a checkout placed its orders
+- **THEN** no recorded hold of that saga is released by the sweep
+- **VERIFIED BY**: team-order `internal/order` `TestSweepKeepsHoldsOfCompletedSaga`
+
+### Requirement: A commit or release refusal from promotion is treated as settled with a warning
+
+When `CommitReservation` answers `committed=false` or `ReleaseReservation` answers `released=false`, `team-order` SHALL treat the settlement as done, clear the settle marker and log a warning without raw ids; a transport error SHALL leave the marker set for the sweep.
+
+#### Scenario: Fulfilment: A refused commit clears the marker with a warning
+- **WHEN** the sweep commits an order's voucher and promotion answers `committed=false`
+- **THEN** the order's `voucher_settle_state` is 0 and a warning is logged
+- **VERIFIED BY**: team-order `internal/order` `TestSweepTreatsRefusedCommitAsSettled`

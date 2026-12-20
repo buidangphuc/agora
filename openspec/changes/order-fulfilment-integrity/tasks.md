@@ -35,6 +35,15 @@ Owns: `team-order/FEATURES.yaml`, `team-order/README.md`. Runs after packets 1 a
 - [ ] 3.2 FEATURES.yaml: update `order.shipment-tracking` (preconditions: a Paid order, or a COD Pending order), update `order.oic-lifecycle-a-cancel-racing-a-shipment-applies-exactly-one-o` if its text quotes a changed scenario, add entries for `Fulfilment:` scenarios that have an e2e test; verify `python3 scripts/asdlc/spec_lint.py openspec/changes/order-fulfilment-integrity`
 - [ ] 3.3 Run the full check command for `team-order` and `openspec validate order-fulfilment-integrity --strict`; verify both exit 0
 
+## 4. Review fixes: durable hold release, refusal flags, constructor injection
+
+Runs after packets 1 to 3. Owns: `team-order/migrations/0027_*` (and its migration test), any file under `team-order/internal/**`, `team-order/cmd/**`, `team-promotion/migrations/0012_*` (and its migration test).
+
+- [ ] 4.1 Saga row records voucher hold ids (column added in migration 0027, which is not yet released); compensation and the lifecycle sweep release recorded holds of sagas without orders and clear each after a successful release; verify `TestSweepReleasesVoucherHoldsLeftByCompensation`, `TestSweepReleasesBoundHoldsOfStaleSagaWithoutOrders`, `TestSweepKeepsHoldsOfCompletedSaga`
+- [ ] 4.2 `committed=false` / `released=false` count as settled with a warning; verify `TestSweepTreatsRefusedCommitAsSettled`
+- [ ] 4.3 No type assertion to find a store capability (`VoucherSettleStore`, `ListOrdersByCheckout`, the payment consumer); capabilities are constructor parameters; `OrderShipper` is required; verify `go vet ./...` and `grep -rn "\.(store\." team-order/internal --include=*.go | grep -v _test` prints nothing
+- [ ] 4.4 Settle sweep pages with a cursor so failing rows cannot starve newer ones; indexes in team-order 0027 and team-promotion 0012 are built `CONCURRENTLY` in single-statement files as team-payment 0020 does; comments added by this change are removed; `make lint` exit 0 apart from the known `bundle_lines_test.go:21`; verify `TestSweepSettleAdvancesPastFailingRows`
+
 ## e2e track (not a packet of this change; for the e2e author)
 
 - [ ] E.1 Add scenarios in `platform-e2e/tests/e2e/features/order/`: duplicate tracking code leaves the order unshipped; unpaid online order cannot be shipped through `CreateShipment` or `UpdateOrderStatus`; COD order completed commits its voucher (quota seen from a second buyer); bind and sweep failure paths are unit-test only (no promotion fault hook)
