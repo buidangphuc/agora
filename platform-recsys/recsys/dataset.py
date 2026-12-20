@@ -19,6 +19,7 @@ from pathlib import Path
 from .config import ConfigError, Settings
 
 MANIFEST_SUFFIX = ".manifest.json"
+_AS_OF_FORMS = ("%Y-%m-%dT%H:%M:%SZ", "%Y%m%dT%H%M%SZ")
 _REQUIRED_MANIFEST_KEYS = ("name", "version", "as_of", "file_sha256")
 
 
@@ -83,12 +84,15 @@ def _check_fresh(dataset: Dataset, max_age_minutes: int, now: datetime | None) -
     if max_age_minutes <= 0:
         return
     as_of = dataset.manifest["as_of"]
-    try:
-        stamp = datetime.strptime(str(as_of), "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
-    except ValueError:
-        raise ConfigError(
-            f"dataset {dataset.path}: manifest as_of {as_of!r} is not a UTC timestamp"
-        ) from None
+    stamp = None
+    for form in _AS_OF_FORMS:
+        try:
+            stamp = datetime.strptime(str(as_of), form).replace(tzinfo=timezone.utc)
+            break
+        except ValueError:
+            continue
+    if stamp is None:
+        raise ConfigError(f"dataset {dataset.path}: manifest as_of {as_of!r} is not a UTC timestamp")
     age = ((now or datetime.now(timezone.utc)) - stamp).total_seconds() / 60.0
     if age > max_age_minutes:
         raise ConfigError(

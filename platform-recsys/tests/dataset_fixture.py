@@ -12,7 +12,13 @@ import pandas as pd
 DATASET_NAME = "als_interactions"
 
 
-def write_dataset(directory: Path, rows: list[dict], as_of: str = "20261005T020000Z") -> Path:
+def featurestore_as_of(stamp: str) -> str:
+    return datetime.strptime(stamp, "%Y%m%dT%H%M%SZ").strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def write_dataset(
+    directory: Path, rows: list[dict], as_of: str = "20261005T020000Z", compact_manifest: bool = False
+) -> Path:
     """rows: dicts with user_key, listing_id, weight, interactions, last_occurred_at."""
     directory.mkdir(parents=True, exist_ok=True)
     parquet = directory / f"as_of={as_of}.parquet"
@@ -24,7 +30,7 @@ def write_dataset(directory: Path, rows: list[dict], as_of: str = "20261005T0200
     manifest = {
         "name": DATASET_NAME,
         "version": 1,
-        "as_of": as_of,
+        "as_of": as_of if compact_manifest else featurestore_as_of(as_of),
         "window_days": 30,
         "rows": len(df),
         "users": int(df["user_key"].nunique()),
