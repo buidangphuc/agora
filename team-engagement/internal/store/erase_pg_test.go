@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	engagementv1 "github.com/buidangphuc/team-engagement/generated/platform/engagement/v1"
 	"github.com/buidangphuc/team-engagement/internal/store"
 )
 
@@ -22,7 +23,7 @@ const (
 var eraseTables = []string{
 	"favorites", "listing_stats", "reviews", "review_helpful_votes", "product_questions",
 	"product_answers", "collections", "collection_items", "view_history", "follows",
-	"loyalty_accounts", "checkins", "reports", "seller_listings",
+	"loyalty_accounts", "checkins", "reports", "seller_listings", "disputes",
 }
 
 func eraser(t *testing.T, pool *pgxpool.Pool) *store.PostgresRepository {
@@ -112,10 +113,18 @@ func seedFullVictim(t *testing.T, pool *pgxpool.Pool) {
 		exec(t, pool, `INSERT INTO reports (id, target_type, target_id, reason_code, reporter_id) VALUES ($1,'listing','lx','spam',$2)`, "rep-by-"+u, u)
 		seedReview(t, pool, "rev-"+u, "l1", u, "Name "+u, 4, "text "+u)
 		exec(t, pool, `INSERT INTO product_questions (id, listing_id, user_id, question_text) VALUES ($1,'l1',$2,'q text')`, "q-"+u, u)
+		seedDispute(t, pool, "d-"+u, u, "seller-d", "RESOLVED")
 	}
 	exec(t, pool, `INSERT INTO review_helpful_votes (review_id, user_id) VALUES ('rev-`+other+`',$1)`, victim)
 	exec(t, pool, `INSERT INTO review_helpful_votes (review_id, user_id) VALUES ('rev-`+victim+`',$1)`, other)
 	exec(t, pool, `INSERT INTO follows (user_id, seller_id) VALUES ('f1',$1),('f2',$1),('f3',$1),('f1','seller-y')`, victim)
+}
+
+func seedDispute(t *testing.T, pool *pgxpool.Pool, id, claimant, defendant, status string) {
+	t.Helper()
+	exec(t, pool, `INSERT INTO disputes (id, order_id, claimant_id, defendant_id, reason, evidence_urls, status, resolution, ruling)
+		VALUES ($1,'o-1',$2,$3,'Hàng giả',ARRAY['https://e/1','https://e/2'],$4,'admin text',$5)`,
+		id, claimant, defendant, status, int32(engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR))
 }
 
 func eraseOK(t *testing.T, repo *store.PostgresRepository, id string) {
@@ -269,6 +278,7 @@ func TestEraseOtherUsersContentUntouched(t *testing.T) {
 		"items":     `SELECT * FROM collection_items WHERE collection_id = 'col-` + other + `'`,
 		"reports":   `SELECT * FROM reports WHERE reporter_id = '` + other + `'`,
 		"votes":     `SELECT * FROM review_helpful_votes WHERE user_id = '` + other + `'`,
+		"disputes":  `SELECT * FROM disputes WHERE id = 'd-` + other + `'`,
 	}
 	before := map[string][]map[string]any{}
 	for k, q := range queries {
@@ -356,6 +366,9 @@ func TestEraseReplayChangesNothing(t *testing.T) {
 	if _, err := repo.Erase(context.Background(), victim); err != nil {
 		t.Fatalf("second Erase: %v", err)
 	}
+	if rows, err := repo.Erase(context.Background(), victim); err != nil || rows != 0 {
+		t.Fatalf("third Erase = %d, %v; want no changed rows", rows, err)
+	}
 	if second := snapshot(t, pool); !reflect.DeepEqual(first, second) {
 		t.Fatalf("replay changed state:\nfirst  %v\nsecond %v", first, second)
 	}
@@ -398,5 +411,54 @@ func TestEraseEmptyUserIDRefusedAndDeletesNothing(t *testing.T) {
 	}
 	if after := snapshot(t, pool); !reflect.DeepEqual(before, after) {
 		t.Fatal("empty user id changed rows")
+	}
+}
+
+// Scenario: A claimant's dispute is anonymised and its free text blanked
+func TestEraseAnonymisesClaimantDisputeAndBlanksFreeText(t *testing.T) {
+	pool := testPool(t)
+	seedDispute(t, pool, "d1", victim, "seller-1", "RESOLVED")
+	eraseOK(t, eraser(t, pool), victim)
+	rows := rowsJSON(t, pool, `SELECT claimant_id, defendant_id, reason, evidence_urls, status, ruling, resolution, order_id FROM disputes WHERE id = 'd1'`)
+	if len(rows) != 1 {
+		t.Fatalf("dispute row missing: %v", rows)
+	}
+	r := rows[0]
+	urls, _ := r["evidence_urls"].([]any)
+	if r["claimant_id"] != "erased" || r["reason"] != "" || len(urls) != 0 || r["defendant_id"] != "seller-1" ||
+		r["status"] != "RESOLVED" || r["ruling"] != float64(engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR) ||
+		r["resolution"] != "admin text" || r["order_id"] != "o-1" {
+		t.Fatalf("dispute = %v", r)
+	}
+}
+
+// Scenario: A defendant's id is anonymised and the claimant's text stays
+func TestEraseAnonymisesDefendantOnly(t *testing.T) {
+	pool := testPool(t)
+	seedDispute(t, pool, "d1", "buyer-1", victim, "OPEN")
+	eraseOK(t, eraser(t, pool), victim)
+	r := rowsJSON(t, pool, `SELECT claimant_id, defendant_id, reason, evidence_urls, status FROM disputes WHERE id = 'd1'`)[0]
+	urls, _ := r["evidence_urls"].([]any)
+	if r["defendant_id"] != "erased" || r["claimant_id"] != "buyer-1" || r["reason"] != "Hàng giả" || len(urls) != 2 || r["status"] != "OPEN" {
+		t.Fatalf("dispute = %v", r)
+	}
+}
+
+// Scenario: An open dispute of the erased user is kept open
+func TestEraseKeepsOpenDisputeResolvable(t *testing.T) {
+	pool := testPool(t)
+	seedDispute(t, pool, "d1", victim, "seller-1", "INVESTIGATING")
+	eraseOK(t, eraser(t, pool), victim)
+	repo := store.NewPostgresDisputeRepository(pool, testOutbox(t, pool))
+	d, err := repo.GetDispute(context.Background(), "d1")
+	if err != nil || d.Status != store.DisputeStatusInvestigating {
+		t.Fatalf("dispute = %+v, %v; want still INVESTIGATING", d, err)
+	}
+	d.Status = store.DisputeStatusResolved
+	if _, err := repo.ResolveWithEvent(callerCtx(), d, store.DisputeStatusInvestigating, resolvedFact(d)); err != nil {
+		t.Fatalf("resolve after erase: %v", err)
+	}
+	if n := len(disputeFactPayloads(t, pool)); n != 1 {
+		t.Fatalf("DisputeResolved rows = %d, want 1", n)
 	}
 }

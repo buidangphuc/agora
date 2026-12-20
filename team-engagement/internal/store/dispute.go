@@ -58,7 +58,7 @@ type Dispute struct {
 type DisputeRepository interface {
 	CreateDispute(ctx context.Context, d Dispute) (Dispute, error)
 	GetDispute(ctx context.Context, id string) (Dispute, error)
-	UpdateDispute(ctx context.Context, d Dispute) (Dispute, error)
+	UpdateDispute(ctx context.Context, d Dispute, prev DisputeStatus) (Dispute, error)
 	ResolveWithEvent(ctx context.Context, d Dispute, prev DisputeStatus, fact proto.Message) (Dispute, error)
 	ListByOrder(ctx context.Context, orderID string) ([]Dispute, error)
 	ListByStatus(ctx context.Context, status DisputeStatus, pageSize int, cursor string) ([]Dispute, string, error)
@@ -156,17 +156,30 @@ func (r *PostgresDisputeRepository) GetDispute(ctx context.Context, id string) (
 	return d, nil
 }
 
-func (r *PostgresDisputeRepository) UpdateDispute(ctx context.Context, d Dispute) (Dispute, error) {
-	d.UpdatedAt = time.Now().UTC()
-	const query = `UPDATE disputes SET status = $1, resolution = $2, ruling = $3, updated_at = $4 WHERE id = $5
+func (r *PostgresDisputeRepository) UpdateDispute(ctx context.Context, d Dispute, prev DisputeStatus) (Dispute, error) {
+	var updated Dispute
+	err := postgres.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+		const query = `UPDATE disputes SET status = $1, resolution = $2, ruling = $3, updated_at = $4 WHERE id = $5 AND status = $6
 		RETURNING ` + disputeColumns
-
-	updated, err := scanDispute(r.pool.QueryRow(ctx, query, string(d.Status), d.Resolution, int32(d.Ruling), d.UpdatedAt, d.ID))
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return Dispute{}, ErrDisputeNotFound
+		var err error
+		updated, err = scanDispute(tx.QueryRow(ctx, query, string(d.Status), d.Resolution, int32(d.Ruling), time.Now().UTC(), d.ID, string(prev)))
+		if err == nil {
+			return nil
 		}
-		return Dispute{}, fmt.Errorf("update dispute: %w", err)
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return fmt.Errorf("update dispute: %w", err)
+		}
+		var exists bool
+		if qerr := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM disputes WHERE id = $1)`, d.ID).Scan(&exists); qerr != nil {
+			return fmt.Errorf("update dispute: %w", qerr)
+		}
+		if !exists {
+			return ErrDisputeNotFound
+		}
+		return ErrDisputeNotInState
+	})
+	if err != nil {
+		return Dispute{}, err
 	}
 	return updated, nil
 }

@@ -519,9 +519,17 @@ func (h *Handler) ListQuestionsByListing(
 		return nil, status.Error(codes.InvalidArgument, "listing_id is required")
 	}
 
+	offset := 0
+	if c := req.GetPage().GetCursor(); c != "" {
+		n, err := strconv.Atoi(c)
+		if err != nil || n < 0 {
+			return nil, status.Error(codes.InvalidArgument, "invalid page cursor")
+		}
+		offset = n
+	}
 	pageSize := pagination.Clamp(int(req.GetPage().GetPageSize()), 20, 100)
 
-	questions, total, err := h.qaSvc.ListQuestionsByListing(ctx, req.GetListingId(), 1, pageSize)
+	questions, total, err := h.qaSvc.ListQuestionsByListing(ctx, req.GetListingId(), offset, pageSize)
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
@@ -531,10 +539,16 @@ func (h *Handler) ListQuestionsByListing(
 		wireQuestions = append(wireQuestions, toWireQuestion(q))
 	}
 
+	nextCursor := ""
+	if next := offset + len(questions); int64(next) < total && len(questions) > 0 {
+		nextCursor = strconv.Itoa(next)
+	}
+
 	return &engagementv1.ListQuestionsByListingResponse{
 		Questions: wireQuestions,
 		Page: &commonv1.PageResponse{
-			Total: total,
+			NextCursor: nextCursor,
+			Total:      total,
 		},
 	}, nil
 }

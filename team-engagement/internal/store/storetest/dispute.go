@@ -71,13 +71,16 @@ func (r *FakeDisputeRepository) GetDispute(_ context.Context, id string) (store.
 	return d, nil
 }
 
-func (r *FakeDisputeRepository) UpdateDispute(_ context.Context, d store.Dispute) (store.Dispute, error) {
+func (r *FakeDisputeRepository) UpdateDispute(_ context.Context, d store.Dispute, prev store.DisputeStatus) (store.Dispute, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
 	existing, ok := r.data[d.ID]
 	if !ok {
 		return store.Dispute{}, store.ErrDisputeNotFound
+	}
+	if existing.Status != prev {
+		return store.Dispute{}, store.ErrDisputeNotInState
 	}
 
 	existing.Status = d.Status

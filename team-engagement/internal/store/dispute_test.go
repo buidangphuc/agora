@@ -53,7 +53,7 @@ func TestInMemoryDisputeRepository(t *testing.T) {
 	// 3. Update dispute
 	fetched.Status = store.DisputeStatusResolved
 	fetched.Resolution = "Đồng ý hoàn tiền 100%"
-	updated, err := repo.UpdateDispute(ctx, fetched)
+	updated, err := repo.UpdateDispute(ctx, fetched, store.DisputeStatusOpen)
 	if err != nil {
 		t.Fatalf("UpdateDispute: %v", err)
 	}
@@ -65,7 +65,7 @@ func TestInMemoryDisputeRepository(t *testing.T) {
 	}
 
 	// Update nonexistent dispute
-	_, err = repo.UpdateDispute(ctx, store.Dispute{ID: "nonexistent-id"})
+	_, err = repo.UpdateDispute(ctx, store.Dispute{ID: "nonexistent-id"}, store.DisputeStatusOpen)
 	if !errors.Is(err, store.ErrDisputeNotFound) {
 		t.Fatalf("expected ErrDisputeNotFound, got %v", err)
 	}
@@ -127,14 +127,14 @@ func TestInMemoryCreateDisputeAfterClosedDisputeOnReturn(t *testing.T) {
 		t.Fatalf("OPEN duplicate: err=%v, want ErrOpenDisputeExists", err)
 	}
 	first.Status = store.DisputeStatusInvestigating
-	if _, err := repo.UpdateDispute(ctx, first); err != nil {
+	if _, err := repo.UpdateDispute(ctx, first, store.DisputeStatusOpen); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := repo.CreateDispute(ctx, in); !errors.Is(err, store.ErrOpenDisputeExists) {
 		t.Fatalf("INVESTIGATING duplicate: err=%v, want ErrOpenDisputeExists", err)
 	}
 	first.Status = store.DisputeStatusRejected
-	if _, err := repo.UpdateDispute(ctx, first); err != nil {
+	if _, err := repo.UpdateDispute(ctx, first, store.DisputeStatusInvestigating); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := repo.CreateDispute(ctx, in); err != nil {

@@ -69,7 +69,7 @@ func TestQAService(t *testing.T) {
 		}
 
 		// List questions
-		questions, total, err := svc.ListQuestionsByListing(ctx, "listing-1", 1, 10)
+		questions, total, err := svc.ListQuestionsByListing(ctx, "listing-1", 0, 10)
 		if err != nil {
 			t.Fatalf("unexpected error listing questions: %v", err)
 		}
@@ -82,7 +82,7 @@ func TestQAService(t *testing.T) {
 	})
 
 	t.Run("ListQuestions Validations", func(t *testing.T) {
-		_, _, err := svc.ListQuestionsByListing(ctx, "", 1, 10)
+		_, _, err := svc.ListQuestionsByListing(ctx, "", 0, 10)
 		if !errors.Is(err, engagement.ErrEmptyListing) {
 			t.Fatalf("expected ErrEmptyListing, got %v", err)
 		}

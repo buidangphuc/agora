@@ -141,18 +141,22 @@ func (a *disputeAuditFake) WriteAuditEvent(_ context.Context, ev auditx.Event) e
 // facts are only kept when the wrapped repository accepted the update.
 type disputeSpyRepo struct {
 	*storetest.FakeDisputeRepository
-	log        *disputeCallLog
-	updateErr  error
-	resolveErr error
-	facts      []*engagementv1.DisputeResolved
+	log          *disputeCallLog
+	updateErr    error
+	resolveErr   error
+	beforeUpdate func()
+	facts        []*engagementv1.DisputeResolved
 }
 
-func (r *disputeSpyRepo) UpdateDispute(ctx context.Context, d store.Dispute) (store.Dispute, error) {
+func (r *disputeSpyRepo) UpdateDispute(ctx context.Context, d store.Dispute, prev store.DisputeStatus) (store.Dispute, error) {
 	r.log.calls = append(r.log.calls, "update")
+	if r.beforeUpdate != nil {
+		r.beforeUpdate()
+	}
 	if r.updateErr != nil {
 		return store.Dispute{}, r.updateErr
 	}
-	return r.FakeDisputeRepository.UpdateDispute(ctx, d)
+	return r.FakeDisputeRepository.UpdateDispute(ctx, d, prev)
 }
 
 func (r *disputeSpyRepo) ResolveWithEvent(ctx context.Context, d store.Dispute, prev store.DisputeStatus, fact proto.Message) (store.Dispute, error) {
@@ -599,5 +603,33 @@ func TestListDisputesPaginationService(t *testing.T) {
 	}
 	if p2[0].ID == p1[0].ID || p2[0].ID == p1[1].ID {
 		t.Fatal("pages overlap")
+	}
+}
+
+// Scenario: Dispute escalation: A stale investigating update does not reopen a resolved dispute
+func TestResolveDisputeStaleInvestigatingUpdateRefused(t *testing.T) {
+	f := newDisputeFixture()
+	ctx := context.Background()
+	id := f.seed(ctx, t, store.DisputeStatusInvestigating, "r-1")
+	f.repo.beforeUpdate = func() {
+		cur := f.get(ctx, t, id)
+		cur.Status = store.DisputeStatusResolved
+		cur.Ruling = buyerFavour
+		cur.Resolution = "admin A ruling"
+		fact := &engagementv1.DisputeResolved{DisputeId: id, OrderId: cur.OrderID, ReturnId: cur.ReturnID, Status: engagementv1.DisputeStatus_DISPUTE_STATUS_RESOLVED, Ruling: buyerFavour}
+		if _, err := f.repo.ResolveWithEvent(ctx, cur, store.DisputeStatusInvestigating, fact); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, err := f.svc.ResolveDispute(ctx, "adm-b", id, store.DisputeStatusInvestigating, 0, "late note")
+	if !errors.Is(err, store.ErrDisputeNotInState) {
+		t.Fatalf("err = %v, want ErrDisputeNotInState", err)
+	}
+	got := f.get(ctx, t, id)
+	if got.Status != store.DisputeStatusResolved || got.Ruling != buyerFavour || got.Resolution != "admin A ruling" {
+		t.Fatalf("stored = %+v, want admin A's resolution untouched", got)
+	}
+	if len(f.repo.facts) != 1 {
+		t.Fatalf("DisputeResolved facts = %d, want 1", len(f.repo.facts))
 	}
 }

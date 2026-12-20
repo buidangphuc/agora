@@ -111,7 +111,7 @@ func TestCreateDisputeRefusedWhileOpenOrInvestigating(t *testing.T) {
 		t.Fatalf("OPEN duplicate err=%v, want ErrOpenDisputeExists", err)
 	}
 	d.Status = store.DisputeStatusInvestigating
-	if _, err := repo.UpdateDispute(ctx, d); err != nil {
+	if _, err := repo.UpdateDispute(ctx, d, store.DisputeStatusOpen); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := repo.CreateDispute(ctx, in); !errors.Is(err, store.ErrOpenDisputeExists) {
@@ -135,7 +135,7 @@ func TestCreateDisputeAfterClosedDisputeOnReturn(t *testing.T) {
 				t.Fatal(err)
 			}
 			d.Status = closed
-			if _, err := repo.UpdateDispute(ctx, d); err != nil {
+			if _, err := repo.UpdateDispute(ctx, d, store.DisputeStatusOpen); err != nil {
 				t.Fatal(err)
 			}
 			again, err := repo.CreateDispute(ctx, in)
@@ -535,5 +535,63 @@ func TestListDisputesByOrderNewestFirst(t *testing.T) {
 	empty, err := repo.ListByOrder(ctx, "o-none")
 	if err != nil || len(empty) != 0 {
 		t.Fatalf("order without disputes: %v err=%v", ids(empty), err)
+	}
+}
+
+// Scenario: Dispute escalation: A stale investigating update does not reopen a resolved dispute
+func TestUpdateDisputeGuardedOnStatus(t *testing.T) {
+	pool := testPool(t)
+	repo := store.NewPostgresDisputeRepository(pool, testOutbox(t, pool))
+	d := seedInvestigating(t, repo)
+	if _, err := repo.ResolveWithEvent(callerCtx(), d, store.DisputeStatusInvestigating, resolvedFact(d)); err != nil {
+		t.Fatal(err)
+	}
+	stale := d
+	stale.Status = store.DisputeStatusInvestigating
+	stale.Ruling = engagementv1.DisputeRuling_DISPUTE_RULING_UNSPECIFIED
+	stale.Resolution = "late note"
+	if _, err := repo.UpdateDispute(callerCtx(), stale, store.DisputeStatusInvestigating); !errors.Is(err, store.ErrDisputeNotInState) {
+		t.Fatalf("stale update err = %v, want ErrDisputeNotInState", err)
+	}
+	got, err := repo.GetDispute(callerCtx(), d.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Status != store.DisputeStatusResolved || got.Ruling != engagementv1.DisputeRuling_DISPUTE_RULING_BUYER_FAVOUR || got.Resolution != "refund" {
+		t.Fatalf("stored = %+v, want RESOLVED with ruling BUYER_FAVOUR and resolution refund", got)
+	}
+	if n := len(disputeFactPayloads(t, pool)); n != 1 {
+		t.Fatalf("DisputeResolved rows = %d, want 1", n)
+	}
+}
+
+// Scenario: Dispute escalation: A guarded note update applies when the status is unchanged
+func TestUpdateDisputeAppliesWhenStatusMatches(t *testing.T) {
+	pool := testPool(t)
+	repo := store.NewPostgresDisputeRepository(pool, testOutbox(t, pool))
+	d := seedInvestigating(t, repo)
+	d.Status = store.DisputeStatusInvestigating
+	d.Ruling = engagementv1.DisputeRuling_DISPUTE_RULING_UNSPECIFIED
+	d.Resolution = "new note"
+	updated, err := repo.UpdateDispute(callerCtx(), d, store.DisputeStatusInvestigating)
+	if err != nil {
+		t.Fatalf("UpdateDispute: %v", err)
+	}
+	if updated.Status != store.DisputeStatusInvestigating || updated.Resolution != "new note" {
+		t.Fatalf("updated = %+v", updated)
+	}
+	got, _ := repo.GetDispute(callerCtx(), d.ID)
+	if got.Resolution != "new note" {
+		t.Fatalf("stored resolution = %q, want new note", got.Resolution)
+	}
+}
+
+// Scenario: Dispute escalation: A guarded update on a missing dispute is NotFound
+func TestUpdateDisputeMissingIsNotFound(t *testing.T) {
+	pool := testPool(t)
+	repo := store.NewPostgresDisputeRepository(pool, testOutbox(t, pool))
+	_, err := repo.UpdateDispute(callerCtx(), store.Dispute{ID: "no-such-id", Status: store.DisputeStatusInvestigating}, store.DisputeStatusInvestigating)
+	if !errors.Is(err, store.ErrDisputeNotFound) || errors.Is(err, store.ErrDisputeNotInState) {
+		t.Fatalf("err = %v, want ErrDisputeNotFound only", err)
 	}
 }
