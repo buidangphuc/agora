@@ -1,4 +1,3 @@
-import asyncio
 import json
 from typing import Final
 
@@ -6,10 +5,13 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from app.core.errors import AppError, ServiceUnavailableError
 from app.modules.ai.llm.runtime import LLMInstance
-from app.modules.business.listing_screen.ports import ScreenResult, ScreenVerdict
+from app.modules.business.listing_screen.ports import (
+    MAX_FIELD_CHARS,
+    ScreenResult,
+    ScreenVerdict,
+)
 
 BACKEND: Final = "llm_router"
-MAX_FIELD_CHARS: Final = 8000
 UNPARSEABLE_LABEL: Final = "unparseable"
 LABELS: Final = frozenset(
     {"prohibited_item", "counterfeit", "misleading", "inappropriate", "other"}
@@ -46,9 +48,7 @@ class LLMScreenService:
         )
         prompt = [SystemMessage(content=SYSTEM_PROMPT), HumanMessage(content=data)]
         try:
-            message = await asyncio.wait_for(
-                self._llm.ainvoke(prompt), timeout=self._timeout
-            )
+            message = await self._llm.ainvoke(prompt, timeout=self._timeout)
         except TimeoutError as exc:
             raise ServiceUnavailableError(
                 "Listing screen timed out", code="screen_timeout"

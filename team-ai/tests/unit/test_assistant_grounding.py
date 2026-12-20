@@ -119,10 +119,11 @@ class FakeLLM:
         self.fail = fail
         self.prompts: list[str] = []
 
-    async def ainvoke(self, messages: Any) -> Any:
+    async def ainvoke(self, messages: Any, **kwargs: Any) -> Any:
         self.prompts.append("\n".join(str(getattr(m, "content", m)) for m in messages))
         if self.hang:
-            await asyncio.Event().wait()
+            async with asyncio.timeout(kwargs.get("timeout")):
+                await asyncio.Event().wait()
         if self.fail:
             raise RuntimeError("llm boom")
         return SimpleNamespace(content=self.content)

@@ -9,6 +9,11 @@ from loguru import logger
 
 from app.modules.business.ai_assistant import metrics
 from app.modules.business.ai_assistant.schemas import ProductCard
+from app.modules.business.ai_assistant.untrusted import (
+    listing_block,
+    tagged,
+    with_data_rule,
+)
 
 if TYPE_CHECKING:
     from app.modules.business.ai_assistant.shopping import AssistantReply
@@ -18,8 +23,10 @@ GUARD_ERROR_TAG: Final = "guard_error"
 
 _JUDGE_PROMPT: Final = (
     "Bạn là giám khảo kiểm tra câu trả lời của trợ lý mua sắm. "
-    "Chỉ dựa vào dữ kiện sản phẩm được cung cấp, đánh giá câu trả lời có đúng sự thật không "
-    "(giá, tình trạng hàng, COD, đổi trả). "
+    "Dữ kiện chỉ gồm tên và giá của các sản phẩm; chỉ đánh giá câu trả lời có đúng về tên và giá không. "
+    "Nếu câu trả lời khẳng định về tình trạng còn hàng, COD hoặc đổi trả, "
+    'những điều dữ kiện không có, thì verdict phải là "fail" '
+    "và critique nêu rõ khẳng định không kiểm chứng được. "
     'Trả lời duy nhất một JSON: {"verdict": "pass" | "fail", "critique": "<lý do ngắn>"}.'
 )
 
@@ -184,20 +191,21 @@ class AnswerGuard:
         cards: list[ProductCard],
     ) -> tuple[bool, str]:
         facts = "\n".join(
-            f"- [{c.listing_id}] {c.title} | giá {c.price} {c.currency}" for c in cards
+            f"- [{c.listing_id}] "
+            + listing_block(c.title, f" | giá {c.price} {c.currency}")
+            for c in cards
         )
         messages = [
-            ("system", _JUDGE_PROMPT),
+            ("system", with_data_rule(_JUDGE_PROMPT)),
             (
                 "human",
-                f"Câu hỏi: {question}\nCâu trả lời: {reply.text}\nDữ kiện:\n{facts}",
+                f"{tagged('question', question)}\n{tagged('reply', reply.text)}\n"
+                f"Dữ kiện:\n{facts}",
             ),
         ]
         started = time.perf_counter()
         try:
-            result = await asyncio.wait_for(
-                self._judge.ainvoke(messages), timeout=self._timeout_seconds
-            )
+            result = await self._judge.ainvoke(messages, timeout=self._timeout_seconds)
         finally:
             metrics.observe_judge(feature, mode, time.perf_counter() - started)
         try:

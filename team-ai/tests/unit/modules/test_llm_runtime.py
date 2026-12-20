@@ -324,7 +324,7 @@ async def test_deadline_cut_attempt_does_not_count_against_its_breaker(test_sett
     instance, _ = _deadline_instance(test_settings, {"b": 5}, {"a": _StatusError(503)})
 
     with pytest.raises(LLMDeadlineExceeded):
-        await instance.ainvoke([HumanMessage(content="hi")])
+        await instance.ainvoke([HumanMessage(content="hi")], timeout=30)
 
     breakers = instance.router._breakers
     assert breakers[("default", "a")].state is BreakerState.OPEN  # its own 503
@@ -367,3 +367,78 @@ async def test_ainvoke_target_override_does_not_fail_over(test_settings):
 
     with pytest.raises(_StatusError):
         await instance.ainvoke([HumanMessage(content="hi")], target="openai:fake-b")
+
+
+def _budget_instance(test_settings, delays: dict[str, float], **overrides):
+    settings = test_settings.model_copy(
+        update={
+            "CHAT_MODEL": "primary",
+            "CHAT_FALLBACK_MODELS": "secondary",
+            "LLM_BREAKER_FAILURE_THRESHOLD": 2,
+            "LLM_BREAKER_COOLDOWN_SECONDS": 0.05,
+            **overrides,
+        }
+    )
+    return build_llm_instance(
+        settings,
+        instance_id="t",
+        service_name="test",
+        model_builder=lambda target: _SleepingModel(
+            responses=[target], delay=delays.get(target, 0)
+        ),
+    )
+
+
+async def test_caller_budget_expiry_opens_primary_breaker(test_settings):
+    instance = _budget_instance(
+        test_settings, {"primary": 1}, LLM_BREAKER_COOLDOWN_SECONDS=30
+    )
+
+    for _ in range(2):
+        with pytest.raises(TimeoutError):
+            await instance.ainvoke([HumanMessage(content="hi")], timeout=0.05)
+
+    assert instance.router._breakers[("default", "primary")].state is BreakerState.OPEN
+    response = await instance.ainvoke([HumanMessage(content="hi")], timeout=0.5)
+    assert response.content == "secondary"
+
+
+async def test_budget_expiry_on_probe_releases_lease(test_settings):
+    instance = _budget_instance(
+        test_settings, {"primary": 1}, LLM_BREAKER_FAILURE_THRESHOLD=1
+    )
+    breaker_key = ("default", "primary")
+    with pytest.raises(TimeoutError):
+        await instance.ainvoke([HumanMessage(content="hi")], timeout=0.02)
+    await asyncio.sleep(0.07)
+
+    with pytest.raises(TimeoutError):
+        await instance.ainvoke([HumanMessage(content="hi")], timeout=0.02)
+
+    breaker = instance.router._breakers[breaker_key]
+    assert breaker.state is BreakerState.OPEN
+    assert breaker._probe_lease_until is None
+    await asyncio.sleep(0.07)
+    assert breaker.try_acquire() is True
+
+
+async def test_outside_cancellation_releases_lease_without_failure(test_settings):
+    instance = _budget_instance(
+        test_settings, {"primary": 5}, LLM_BREAKER_FAILURE_THRESHOLD=1
+    )
+    breaker = instance.router._breaker("default", "primary")
+    breaker.record_failure(TimeoutError())
+    await asyncio.sleep(0.07)
+    task = asyncio.ensure_future(instance.ainvoke([HumanMessage(content="hi")]))
+    await asyncio.sleep(0.02)
+    assert breaker.state is BreakerState.HALF_OPEN
+    assert breaker._probe_lease_until is not None
+    failures_before = breaker.failure_count
+
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+    assert breaker.failure_count == failures_before
+    assert breaker.state is BreakerState.HALF_OPEN
+    assert breaker._probe_lease_until is None

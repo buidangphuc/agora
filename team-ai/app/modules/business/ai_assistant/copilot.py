@@ -146,9 +146,9 @@ def _generate_smart_replies(
         ]
     ):
         return [
-            "Dạ giá trên sản phẩm hiện đã là mức giá ưu đãi tốt nhất của shop rồi ạ. Bạn nhớ vào trang chủ shop thu thập thêm voucher giảm giá và mã freeship nhé!",
-            "Chào bạn, hiện shop đang có chương trình tặng mã giảm giá theo dõi shop và voucher cho đơn hàng mới. Bạn áp dụng ngay ở bước thanh toán nha!",
-            "Dạ nếu bạn mua số lượng nhiều, bạn nhắn tin số lượng cụ thể để shop gửi bạn bảng giá ưu đãi kèm quà tặng thêm nhé!",
+            "Dạ bạn xem giá hiện tại trên trang sản phẩm giúp shop nhé ạ. Nếu có thay đổi về giá, shop sẽ báo bạn sớm ạ.",
+            "Chào bạn, bạn cho shop biết số lượng bạn cần, shop kiểm tra giá giúp bạn rồi phản hồi nhé!",
+            "Dạ bạn nhắn shop số lượng cụ thể, shop xem xét hỗ trợ giá rồi báo lại bạn ạ.",
         ]
 
     # 4. Quality / Authenticity / Warranty inquiry
@@ -164,9 +164,9 @@ def _generate_smart_replies(
         ]
     ):
         return [
-            "Dạ shop cam kết sản phẩm 100% chính hãng, có bảo hành đầy đủ và hỗ trợ đổi trả theo chính sách của shop nếu có lỗi từ nhà sản xuất ạ!",
-            "Chào bạn, sản phẩm chuẩn như mô tả và hình ảnh shop đăng. Bạn được kiểm tra hàng thoải mái trước khi thanh toán nên hoàn toàn yên tâm nhé!",
-            "Dạ sản phẩm đi kèm phiếu bảo hành chính hãng và tem niêm phong. Shop luôn đặt uy tín và sự hài lòng của khách hàng lên hàng đầu ạ.",
+            "Dạ bạn cho shop xin ít thời gian xác nhận thông tin này rồi phản hồi bạn chính xác nhé ạ.",
+            "Chào bạn, bạn xem mô tả và hình ảnh trên trang sản phẩm, điều gì bạn muốn hỏi thêm shop sẽ xác nhận giúp bạn ạ.",
+            "Dạ bạn nhắn rõ điều bạn quan tâm về sản phẩm, shop sẽ kiểm tra và trả lời bạn sớm nhất ạ.",
         ]
 
     # 5. Size / Consultation inquiry

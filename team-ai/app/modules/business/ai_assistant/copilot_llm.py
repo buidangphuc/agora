@@ -1,4 +1,3 @@
-import asyncio
 import json
 import re
 from typing import Any, Final
@@ -6,7 +5,13 @@ from typing import Any, Final
 from loguru import logger
 
 from app.modules.business.ai_assistant.adapters.listing import ListingFacts
+from app.modules.business.ai_assistant.claims import has_unverified_claim
 from app.modules.business.ai_assistant.text import strip_accents
+from app.modules.business.ai_assistant.untrusted import (
+    listing_block,
+    tagged,
+    with_data_rule,
+)
 
 COPILOT_PROMPT_VERSION: Final = "copilot-v1"
 DRAFT_COUNT: Final = 3
@@ -16,6 +21,7 @@ _SYSTEM_PROMPT: Final = (
     "Soạn đúng 3 tin nhắn trả lời ngắn, lịch sự bằng tiếng Việt cho câu hỏi của người mua. "
     "Chỉ khẳng định còn hàng khi thông tin sản phẩm nói còn hàng; nếu hết hàng hoặc "
     "không rõ thì không nói còn hàng. Không hứa thời gian giao hàng cụ thể. "
+    "Không khẳng định bảo hành, hàng chính hãng hay đổi trả. "
     "Trả về duy nhất một mảng JSON gồm 3 chuỗi."
 )
 
@@ -58,7 +64,7 @@ def promises_delivery(draft: str) -> bool:
 
 
 def contradicts_facts(draft: str, facts: ListingFacts | None) -> bool:
-    if promises_delivery(draft):
+    if promises_delivery(draft) or has_unverified_claim(draft):
         return True
     in_stock = facts is not None and facts.stock > 0
     if claims_availability(draft) and not in_stock:
@@ -86,7 +92,9 @@ def _facts_text(facts: ListingFacts | None) -> str:
     if facts is None:
         return "Không có thông tin sản phẩm đã xác nhận; không khẳng định còn hàng."
     status = f"còn hàng ({facts.stock})" if facts.stock > 0 else "hết hàng"
-    return f"Sản phẩm: {facts.title} | giá {facts.price} {facts.currency} | {status}"
+    return "Sản phẩm: " + listing_block(
+        facts.title, f" | giá {facts.price} {facts.currency} | {status}"
+    )
 
 
 class LLMCopilotDrafter:
@@ -96,13 +104,11 @@ class LLMCopilotDrafter:
 
     async def draft(self, message: str, facts: ListingFacts | None) -> list[str] | None:
         messages = [
-            ("system", _SYSTEM_PROMPT),
-            ("human", f"Câu hỏi của người mua: {message}\n{_facts_text(facts)}"),
+            ("system", with_data_rule(_SYSTEM_PROMPT)),
+            ("human", f"{tagged('question', message)}\n{_facts_text(facts)}"),
         ]
         try:
-            result = await asyncio.wait_for(
-                self._llm.ainvoke(messages), timeout=self._timeout_seconds
-            )
+            result = await self._llm.ainvoke(messages, timeout=self._timeout_seconds)
             drafts = _parse_drafts(str(result.content))
         except Exception as exc:
             logger.warning("chat_copilot.llm_failed error={}", type(exc).__name__)

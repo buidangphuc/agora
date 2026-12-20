@@ -40,7 +40,8 @@ class FakeJudge:
         self.called.set()
         step = self.script.pop(0) if len(self.script) > 1 else self.script[0]
         if step == "hang":
-            await asyncio.Event().wait()
+            async with asyncio.timeout(kwargs.get("timeout")):
+                await asyncio.Event().wait()
         if isinstance(step, Exception):
             raise step
         return SimpleNamespace(content=step)
@@ -50,7 +51,7 @@ class Replier:
     def __init__(self):
         self.inputs = []
 
-    async def compose(self, message, cards):
+    async def compose(self, message, cards, **kwargs):
         self.inputs.append(message)
         return AssistantReply(f"reply-{len(self.inputs)}", "llm_router")
 
