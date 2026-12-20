@@ -14,7 +14,11 @@ vi.mock("@/features/listing/ListingGrid", () => ({
   ),
 }));
 vi.mock("@/features/chat/ChatWithSellerButton", () => ({
-  ChatWithSellerButton: () => <button type="button">Chat Ngay</button>,
+  ChatWithSellerButton: ({ listingId }: { listingId: string }) => (
+    <button type="button" data-listing-id={listingId}>
+      Chat Ngay
+    </button>
+  ),
 }));
 vi.mock("@/features/engagement/FollowSellerButton", () => ({
   FollowSellerButton: () => <button type="button">+ Theo Dõi</button>,
@@ -112,6 +116,38 @@ describe("ShopStorefrontView", () => {
     expect(
       screen.getByRole("button", { name: "Chat Ngay" }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("ShopStorefrontView chat button", () => {
+  it("chat button is hidden when the shop has no listing", () => {
+    render(
+      <ShopStorefrontView
+        sellerId="s1"
+        listings={[]}
+        loggedIn
+        summary={summary}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Chat Ngay" })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "+ Theo Dõi" }),
+    ).toBeInTheDocument();
+  });
+
+  it("chat button sends the first listing id", () => {
+    render(
+      <ShopStorefrontView
+        sellerId="s1"
+        listings={listings}
+        loggedIn
+        summary={summary}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Chat Ngay" })).toHaveAttribute(
+      "data-listing-id",
+      "1",
+    );
   });
 });
 
