@@ -136,7 +136,8 @@ Own database `promotion_db` (user `promotion_svc`). Migrations in `internal/stor
 | `0009_campaign_seller` | adds `flash_sale_campaigns.seller_id` (default `''`) and a partial index on it |
 | `0010_ad_serving` | adds `ad_campaigns.spent`, `impressions`, `clicks`, `category_id`; sets active campaigns with bid below 500 or budget below the bid to `ENDED`; `ad_impressions` (PK `token`, `campaign_id`, `listing_id`, `expires_at`, `clicked_at`); indexes `ad_impressions_campaign_idx`, `ad_campaigns_serving_idx` |
 | `0011_plan_billing` | adds `subscription_plans.term_days` (default 30, CHECK > 0) and sets PRO 199000 / PREMIUM 499000; adds `seller_subscriptions.current_period_start`, `current_period_end`, `auto_renew`, `pending_plan_id`, `period_seq` and index `seller_subscriptions_due_idx`; existing active paid rows get one free term with `auto_renew` on |
-| `0012_reservation_order_binding` | adds `voucher_reservations.order_id` (text, default `''`) and `bound_at` (nullable), and the partial index `voucher_reservations_live_idx` on `(voucher_id)` where `status = 'reserved'`; existing rows stay unbound |
+| `0012_reservation_order_binding` | adds `voucher_reservations.order_id` (text, default `''`) and `bound_at` (nullable); existing rows stay unbound |
+| `0013_reservation_live_idx` | partial index `voucher_reservations_live_idx` on `(voucher_id)` where `status = 'reserved'` (`CREATE INDEX CONCURRENTLY`, one statement) |
 
 Migrations are embedded in `internal/store/migrations` and applied by `server migrate up` (the
 `team-promotion-migrate` one-shot container in the root compose runs it; it needs only `ENV` and
