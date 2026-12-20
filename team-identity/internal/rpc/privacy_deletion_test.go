@@ -47,6 +47,7 @@ type delRepo struct {
 	requested map[string]time.Time
 	erase     map[string]time.Time
 	sessions  map[string]map[string]bool // user -> session -> active
+	announced []string
 }
 
 func newDelRepo(t *testing.T, users ...string) *delRepo {
@@ -71,7 +72,7 @@ func (r *delRepo) GetByID(_ context.Context, id string) (store.User, error) {
 	return store.User{ID: id, Username: "name-" + id, PasswordHash: r.hash, Status: store.StatusActive}, nil
 }
 
-func (r *delRepo) ScheduleDeletion(_ context.Context, userID, keep string, now time.Time, window time.Duration) (store.DeletionSchedule, error) {
+func (r *delRepo) ScheduleDeletion(_ context.Context, userID, keep string, now time.Time, window time.Duration, revoke store.EnqueueFn) (store.DeletionSchedule, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if e, ok := r.erase[userID]; ok {
@@ -83,6 +84,10 @@ func (r *delRepo) ScheduleDeletion(_ context.Context, userID, keep string, now t
 	for id, active := range r.sessions[userID] {
 		if id != keep && active {
 			r.sessions[userID][id] = false
+			if _, err := revoke(store.Session{ID: id, UserID: userID}); err != nil {
+				return store.DeletionSchedule{}, err
+			}
+			r.announced = append(r.announced, id)
 			n++
 		}
 	}
@@ -387,6 +392,9 @@ func TestRequestAccountDeletionOtherSessionsRevokedCurrentStays(t *testing.T) {
 	}
 	if !repo.active("u-1", "sess-A") || repo.active("u-1", "sess-B") || repo.active("u-1", "sess-C") {
 		t.Fatal("want session A active, B and C revoked")
+	}
+	if len(repo.announced) != 2 {
+		t.Fatalf("revoke events built for %v, want exactly the two revoked sessions", repo.announced)
 	}
 }
 

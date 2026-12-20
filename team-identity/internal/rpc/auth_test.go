@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/auditx"
@@ -297,4 +298,94 @@ func TestRequestPasswordReset_TokenHiddenByDefault(t *testing.T) {
 			t.Fatal("expected token when PASSWORD_RESET_EXPOSE_TOKEN is on")
 		}
 	})
+}
+
+func TestRequestPasswordResetUnknownUserSucceedsWithoutToken(t *testing.T) {
+	users := storetest.NewInMemoryUserRepository()
+	h := rpc.NewAuthHandler(newSvc(t, users, storetest.NewInMemorySessionRepository())).WithExposeResetToken(true)
+	before := time.Now().Unix()
+	res, err := h.RequestPasswordReset(context.Background(), &identityv1.RequestPasswordResetRequest{Username: "ghost"})
+	if err != nil {
+		t.Fatalf("err = %v, want success", err)
+	}
+	if res.GetResetToken() != "" {
+		t.Fatal("an unknown username must not receive a token")
+	}
+	if d := res.GetExpiresAt() - before; d < 899 || d > 905 {
+		t.Fatalf("expires_at is %ds ahead, want 900", d)
+	}
+}
+
+func TestRequestPasswordResetEmptyUsernameInvalid(t *testing.T) {
+	h := rpc.NewAuthHandler(newMemSvc(t))
+	for _, name := range []string{"", "   "} {
+		_, err := h.RequestPasswordReset(context.Background(), &identityv1.RequestPasswordResetRequest{Username: name})
+		if status.Code(err) != codes.InvalidArgument {
+			t.Fatalf("username %q: err = %v, want InvalidArgument", name, err)
+		}
+	}
+}
+
+func TestRequestPasswordResetAndResetPasswordHandler(t *testing.T) {
+	h := rpc.NewAuthHandler(newMemSvc(t)).WithExposeResetToken(true)
+	ctx := context.Background()
+	if _, err := h.Register(ctx, &identityv1.RegisterRequest{Username: "rr_user", Password: "initialpassword123", Role: "buyer"}); err != nil {
+		t.Fatal(err)
+	}
+	req, err := h.RequestPasswordReset(ctx, &identityv1.RequestPasswordResetRequest{Username: "rr_user"})
+	if err != nil || req.GetResetToken() == "" {
+		t.Fatalf("request = %v, %v", req, err)
+	}
+	if _, err := h.ResetPassword(ctx, &identityv1.ResetPasswordRequest{Token: req.GetResetToken(), NewPassword: "resetpassword999"}); err != nil {
+		t.Fatalf("reset: %v", err)
+	}
+	if _, err := h.ResetPassword(ctx, &identityv1.ResetPasswordRequest{Token: req.GetResetToken(), NewPassword: "resetpassword000"}); err == nil {
+		t.Fatal("second use of the token must fail")
+	}
+	if _, err := h.Login(ctx, &identityv1.LoginRequest{Username: "rr_user", Password: "resetpassword999"}); err != nil {
+		t.Fatalf("login with the reset password: %v", err)
+	}
+}
+
+func TestChangePasswordRevokesOtherSessionsKeepsCaller(t *testing.T) {
+	users := storetest.NewInMemoryUserRepository()
+	sess := storetest.NewInMemorySessionRepository()
+	users.AttachSessions(sess)
+	h := rpc.NewAuthHandler(newSvc(t, users, sess))
+	ctx := context.Background()
+	reg, err := h.Register(ctx, &identityv1.RegisterRequest{Username: "multi", Password: "password123", Role: "buyer"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	uid := reg.GetResult().GetPrincipal().GetId()
+	b, err := h.Login(ctx, &identityv1.LoginRequest{Username: "multi", Password: "password123"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := h.Login(ctx, &identityv1.LoginRequest{Username: "multi", Password: "password123"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	callerSID := parseSID(t, reg.GetResult().GetToken())
+	if _, err := h.ChangePassword(metadata.NewIncomingContext(withPrincipal(ctx, userPrincipal(uid)), metadata.Pairs("x-principal-sid", callerSID)), &identityv1.ChangePasswordRequest{OldPassword: "password123", NewPassword: "password456"}); err != nil {
+		t.Fatalf("change: %v", err)
+	}
+	for _, other := range []*identityv1.AuthResult{b.GetResult(), c.GetResult()} {
+		_, err := h.RefreshSession(ctx, &identityv1.RefreshSessionRequest{RefreshToken: other.GetRefreshToken()})
+		if status.Code(err) != codes.Unauthenticated {
+			t.Fatalf("refresh of a revoked session = %v, want Unauthenticated", err)
+		}
+	}
+	if _, err := h.RefreshSession(ctx, &identityv1.RefreshSessionRequest{RefreshToken: reg.GetResult().GetRefreshToken()}); err != nil {
+		t.Fatalf("caller session must keep refreshing: %v", err)
+	}
+	n := 0
+	for _, r := range sess.OutboxRows() {
+		if r.EventType == "platform.identity.v1.SessionRevoked" {
+			n++
+		}
+	}
+	if n != 2 {
+		t.Fatalf("SessionRevoked rows = %d, want 2", n)
+	}
 }

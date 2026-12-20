@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
 	identityv1 "github.com/buidangphuc/team-identity/generated/platform/identity/v1"
@@ -65,7 +66,15 @@ func (e *forcedEnv) labelerLogin(t *testing.T, pw string) *identityv1.AuthResult
 
 func (e *forcedEnv) change(t *testing.T, userID, oldPw, newPw string) error {
 	t.Helper()
+	return e.changeFrom(t, "", userID, oldPw, newPw)
+}
+
+func (e *forcedEnv) changeFrom(t *testing.T, sid, userID, oldPw, newPw string) error {
+	t.Helper()
 	ctx := withPrincipal(context.Background(), userPrincipal(e.labID))
+	if sid != "" {
+		ctx = metadata.NewIncomingContext(ctx, metadata.Pairs("x-principal-sid", sid))
+	}
 	_, err := e.h.ChangePassword(ctx, &identityv1.ChangePasswordRequest{UserId: userID, OldPassword: oldPw, NewPassword: newPw})
 	return err
 }
@@ -98,7 +107,7 @@ func TestForcedChange_RefreshDoesNotLiftForcedChange(t *testing.T) { // scenario
 	if !ref.GetResult().GetMustChangePassword() {
 		t.Fatalf("refreshed must_change_password = false, want true")
 	}
-	if err := e.change(t, e.labID, forcedOTP, "brand-new-pw"); err != nil {
+	if err := e.changeFrom(t, parseSID(t, login.GetToken()), e.labID, forcedOTP, "brand-new-pw"); err != nil {
 		t.Fatalf("change: %v", err)
 	}
 	ref2, err := e.h.RefreshSession(ctx, &identityv1.RefreshSessionRequest{RefreshToken: ref.GetResult().GetRefreshToken()})

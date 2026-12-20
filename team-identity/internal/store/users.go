@@ -15,7 +15,9 @@ var (
 	// ErrConflict is returned when a username already exists.
 	ErrConflict = errors.New("username already exists")
 	// ErrTokenNotFound is returned when a reset token lookup misses.
-	ErrTokenNotFound = errors.New("reset token not found")
+	ErrTokenNotFound    = errors.New("reset token not found")
+	ErrTokenAlreadyUsed = errors.New("reset token already used")
+	ErrTokenExpired     = errors.New("reset token expired")
 )
 
 // User is the persistence-layer account.
@@ -94,10 +96,10 @@ type UserRepository interface {
 	CreateRegistered(ctx context.Context, u User, referralCode string, enqueue RegisteredEnqueueFn) (User, error)
 	GetByUsername(ctx context.Context, username string) (User, error)
 	GetByID(ctx context.Context, id string) (User, error)
-	UpdatePassword(ctx context.Context, userID, newPasswordHash string) error
+	UpdatePassword(ctx context.Context, userID, newPasswordHash, keepSessionID string, revoke EnqueueFn) error
+	ResetPassword(ctx context.Context, tokenHash, newPasswordHash string, now time.Time, revoke EnqueueFn) error
 	CreateResetToken(ctx context.Context, token PasswordResetToken) error
 	GetResetToken(ctx context.Context, tokenHash string) (PasswordResetToken, error)
-	MarkResetTokenUsed(ctx context.Context, tokenHash string) error
 }
 
 // ProfileReader is the narrow read port behind GetPublicProfiles. Unknown ids

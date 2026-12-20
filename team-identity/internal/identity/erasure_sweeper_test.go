@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -18,6 +19,7 @@ import (
 	identityv1 "github.com/buidangphuc/team-identity/generated/platform/identity/v1"
 	"github.com/buidangphuc/team-identity/internal/identity"
 	"github.com/buidangphuc/team-identity/internal/store"
+	"github.com/buidangphuc/team-identity/internal/upstream"
 )
 
 const userErasedType = "platform.identity.v1.UserErased"
@@ -38,31 +40,82 @@ type fakeEraser struct {
 	limits  []int
 }
 
-func (f *fakeEraser) EraseDue(_ context.Context, now time.Time, limit int, enqueue store.ErasedEnqueueFn) (store.ErasureResult, error) {
+func (f *fakeEraser) ListDueErasures(_ context.Context, now time.Time, after store.DueCursor, limit int) ([]store.DueErasure, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.limits = append(f.limits, limit)
-	var res store.ErasureResult
+	var due []store.DueErasure
 	for _, u := range f.users {
 		if u.erased || u.eraseAfter.IsZero() || u.eraseAfter.After(now) {
 			continue
 		}
-		if res.Erased+res.Failed >= limit {
-			break
+		if !after.EraseAfter.IsZero() && (u.eraseAfter.Before(after.EraseAfter) || (u.eraseAfter.Equal(after.EraseAfter) && u.id <= after.ID)) {
+			continue
+		}
+		due = append(due, store.DueErasure{ID: u.id, EraseAfter: u.eraseAfter})
+	}
+	sort.Slice(due, func(i, j int) bool {
+		if !due[i].EraseAfter.Equal(due[j].EraseAfter) {
+			return due[i].EraseAfter.Before(due[j].EraseAfter)
+		}
+		return due[i].ID < due[j].ID
+	})
+	if len(due) > limit {
+		due = due[:limit]
+	}
+	return due, nil
+}
+
+func (f *fakeEraser) EraseOne(_ context.Context, id string, now time.Time, _ store.EnqueueFn, enqueue store.ErasedEnqueueFn) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, u := range f.users {
+		if u.id != id {
+			continue
+		}
+		if u.erased || u.eraseAfter.IsZero() || u.eraseAfter.After(now) {
+			return false, nil
 		}
 		if err := f.failFor[u.id]; err != nil {
-			res.Failed++
-			continue
+			return false, err
 		}
 		row, err := enqueue(store.Erasure{UserID: u.id, Roles: u.roles, ErasedAt: now})
 		if err != nil {
-			res.Failed++
-			continue
+			return false, err
 		}
 		u.erased, u.erasedAt, u.row = true, now, row
-		res.Erased++
+		return true, nil
 	}
-	return res, nil
+	return false, nil
+}
+
+type obligationsFake struct {
+	mu      sync.Mutex
+	user    map[string]upstream.UserObligations
+	payout  map[string]upstream.PayoutObligations
+	userErr error
+}
+
+func (o *obligationsFake) UserObligations(_ context.Context, id string) (upstream.UserObligations, error) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.userErr != nil {
+		return upstream.UserObligations{}, o.userErr
+	}
+	return o.user[id], nil
+}
+
+func (o *obligationsFake) PayoutObligations(_ context.Context, id string) (upstream.PayoutObligations, error) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return o.payout[id], nil
+}
+
+func (o *obligationsFake) clear(id string) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	delete(o.user, id)
+	delete(o.payout, id)
 }
 
 func (f *fakeEraser) get(id string) *erasable {
@@ -77,7 +130,7 @@ func (f *fakeEraser) get(id string) *erasable {
 }
 
 func quietSweeper(r identity.ErasureRepository) *identity.ErasureSweeper {
-	return identity.NewErasureSweeper(r, identity.ErasureSweeperConfig{Interval: time.Hour, BatchSize: 100}, slog.New(slog.DiscardHandler))
+	return identity.NewErasureSweeper(r, noObligations{}, identity.ErasureSweeperConfig{Interval: time.Hour, BatchSize: 100}, slog.New(slog.DiscardHandler))
 }
 
 var eraseT0 = time.Date(2026, 11, 20, 12, 0, 0, 0, time.UTC)
@@ -184,7 +237,7 @@ func erasureJSONLogger(buf *bytes.Buffer) *slog.Logger {
 func TestErasureLogsCountsOnly(t *testing.T) {
 	var buf bytes.Buffer
 	repo := &fakeEraser{users: []*erasable{{id: "u-log-1f9e", username: "former-name-xyz", roles: []string{"buyer"}, eraseAfter: eraseT0.Add(-time.Minute)}}}
-	sw := identity.NewErasureSweeper(repo, identity.ErasureSweeperConfig{Interval: time.Hour, BatchSize: 100}, erasureJSONLogger(&buf)).
+	sw := identity.NewErasureSweeper(repo, noObligations{}, identity.ErasureSweeperConfig{Interval: time.Hour, BatchSize: 100}, erasureJSONLogger(&buf)).
 		WithClock(func() time.Time { return eraseT0 })
 	if err := sw.Tick(context.Background()); err != nil {
 		t.Fatal(err)
@@ -214,15 +267,19 @@ func TestErasureLogsCountsOnly(t *testing.T) {
 
 type errEraser struct{ err error }
 
-func (e errEraser) EraseDue(context.Context, time.Time, int, store.ErasedEnqueueFn) (store.ErasureResult, error) {
-	return store.ErasureResult{Failed: 1}, e.err
+func (e errEraser) ListDueErasures(context.Context, time.Time, store.DueCursor, int) ([]store.DueErasure, error) {
+	return nil, e.err
+}
+
+func (e errEraser) EraseOne(context.Context, string, time.Time, store.EnqueueFn, store.ErasedEnqueueFn) (bool, error) {
+	return false, e.err
 }
 
 // Scenario: identity.account-deletion-a-failed-erasure-logs-no-personal-data
 func TestFailedErasureLogsNoPersonalData(t *testing.T) {
 	var buf bytes.Buffer
 	dbErr := fmt.Errorf("update users set username=%q where id=%q: connection reset", "former-name-xyz", "u-fail-77aa")
-	sw := identity.NewErasureSweeper(errEraser{err: dbErr}, identity.ErasureSweeperConfig{Interval: time.Hour, BatchSize: 100}, erasureJSONLogger(&buf))
+	sw := identity.NewErasureSweeper(errEraser{err: dbErr}, noObligations{}, identity.ErasureSweeperConfig{Interval: time.Hour, BatchSize: 100}, erasureJSONLogger(&buf))
 	_ = sw.Tick(context.Background())
 	out := buf.String()
 	if strings.TrimSpace(out) == "" {
@@ -235,5 +292,133 @@ func TestFailedErasureLogsNoPersonalData(t *testing.T) {
 	}
 	if !strings.Contains(out, `"level":"WARN"`) && !strings.Contains(out, `"level":"ERROR"`) {
 		t.Fatalf("failure not logged at warn or error: %s", out)
+	}
+}
+
+func blockedByOrder(ids ...string) *obligationsFake {
+	o := &obligationsFake{user: map[string]upstream.UserObligations{}, payout: map[string]upstream.PayoutObligations{}}
+	for _, id := range ids {
+		o.user[id] = upstream.UserObligations{OpenBuyerOrders: 1}
+	}
+	return o
+}
+
+func sweeperWith(repo identity.ErasureRepository, o identity.ObligationSource, batch int, logger *slog.Logger) *identity.ErasureSweeper {
+	return identity.NewErasureSweeper(repo, o, identity.ErasureSweeperConfig{Interval: time.Hour, BatchSize: batch}, logger).
+		WithClock(func() time.Time { return eraseT0 })
+}
+
+func TestEraserOpenObligationDefersErasure(t *testing.T) {
+	due := eraseT0.Add(-time.Minute)
+	for name, o := range map[string]*obligationsFake{
+		"order": blockedByOrder("u-blocked"),
+		"wallet": {user: map[string]upstream.UserObligations{}, payout: map[string]upstream.PayoutObligations{
+			"u-blocked": {AvailableBalance: 5},
+		}},
+		"payout": {user: map[string]upstream.UserObligations{}, payout: map[string]upstream.PayoutObligations{
+			"u-blocked": {PendingPayouts: 1},
+		}},
+		"return": {user: map[string]upstream.UserObligations{"u-blocked": {OpenReturns: 1}}, payout: map[string]upstream.PayoutObligations{}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			repo := &fakeEraser{users: []*erasable{{id: "u-blocked", roles: []string{"buyer"}, eraseAfter: due}}}
+			res, err := sweeperWith(repo, o, 100, slog.New(slog.DiscardHandler)).SweepOnce(context.Background(), eraseT0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if repo.get("u-blocked").erased || res.Erased != 0 || res.Blocked != 1 {
+				t.Fatalf("erased=%v result=%+v, want deferred", repo.get("u-blocked").erased, res)
+			}
+			if repo.get("u-blocked").row.EventID != "" {
+				t.Fatal("a UserErased row was written for a blocked account")
+			}
+		})
+	}
+}
+
+func TestEraserErasesAfterObligationClears(t *testing.T) {
+	repo := &fakeEraser{users: []*erasable{{id: "u-late", roles: []string{"buyer"}, eraseAfter: eraseT0.Add(-time.Minute)}}}
+	o := blockedByOrder("u-late")
+	sw := sweeperWith(repo, o, 100, slog.New(slog.DiscardHandler))
+	if err := sw.Tick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if repo.get("u-late").erased {
+		t.Fatal("erased while blocked")
+	}
+	o.clear("u-late")
+	if err := sw.Tick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if !repo.get("u-late").erased || repo.get("u-late").row.EventType != userErasedType {
+		t.Fatal("not erased after the obligation cleared")
+	}
+}
+
+func TestEraserObligationSourceErrorFailsClosed(t *testing.T) {
+	repo := &fakeEraser{users: []*erasable{{id: "u-down", roles: []string{"buyer"}, eraseAfter: eraseT0.Add(-time.Minute)}}}
+	o := &obligationsFake{userErr: errors.New("order service unreachable")}
+	sw := sweeperWith(repo, o, 100, slog.New(slog.DiscardHandler))
+	if err := sw.Tick(context.Background()); err != nil {
+		t.Fatalf("Tick must absorb the source error, got %v", err)
+	}
+	if repo.get("u-down").erased {
+		t.Fatal("erased while the obligation source was unreachable")
+	}
+	o.mu.Lock()
+	o.userErr = nil
+	o.mu.Unlock()
+	if err := sw.Tick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if !repo.get("u-down").erased {
+		t.Fatal("request must stay valid and be erased on the next tick")
+	}
+}
+
+func TestEraserBlockedAccountsDoNotStarveOthers(t *testing.T) {
+	var users []*erasable
+	var blocked []string
+	for i := 0; i < 5; i++ {
+		id := fmt.Sprintf("u-b%d", i)
+		blocked = append(blocked, id)
+		users = append(users, &erasable{id: id, roles: []string{"buyer"}, eraseAfter: eraseT0.Add(-time.Hour)})
+	}
+	users = append(users, &erasable{id: "u-free", roles: []string{"buyer"}, eraseAfter: eraseT0.Add(-time.Minute)})
+	repo := &fakeEraser{users: users}
+	res, err := sweeperWith(repo, blockedByOrder(blocked...), 2, slog.New(slog.DiscardHandler)).SweepOnce(context.Background(), eraseT0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !repo.get("u-free").erased || res.Erased != 1 || res.Blocked != 5 {
+		t.Fatalf("free erased=%v result=%+v", repo.get("u-free").erased, res)
+	}
+}
+
+func TestEraserSkipLogCarriesCountOnly(t *testing.T) {
+	var buf bytes.Buffer
+	repo := &fakeEraser{users: []*erasable{{id: "u-skip-77c1", username: "skipped-name", roles: []string{"buyer"}, eraseAfter: eraseT0.Add(-time.Minute)}}}
+	sw := sweeperWith(repo, blockedByOrder("u-skip-77c1"), 100, erasureJSONLogger(&buf))
+	if err := sw.Tick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	out := buf.String()
+	for _, secret := range []string{"u-skip-77c1", "skipped-name", "order", "wallet", "payout", "return"} {
+		if strings.Contains(out, secret) {
+			t.Fatalf("skip log leaks %q: %s", secret, out)
+		}
+	}
+	found := false
+	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
+		var rec map[string]any
+		if json.Unmarshal([]byte(line), &rec) != nil {
+			continue
+		}
+		if n, ok := rec["accounts_deferred"].(float64); ok && n == 1 {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("no accounts_deferred=1 attribute: %s", out)
 	}
 }

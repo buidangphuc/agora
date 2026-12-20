@@ -141,10 +141,12 @@ func build(ctx context.Context, s config.Settings, pub outbox.Publisher) (b *bui
 
 	ttl := time.Duration(s.JWT.TTLSeconds) * time.Second
 	users := store.NewPostgresUserRepository(pool)
+	obligations := upstream.NewObligations(orderConn, paymentConn)
 	deletion := identity.NewAccountDeletionService(identity.AccountDeletionDeps{
 		Users:       deletionRepo{PostgresUserRepository: users, pool: pool},
-		Obligations: upstream.NewObligations(orderConn, paymentConn),
+		Obligations: obligations,
 		Window:      s.AccountDeletion.CancelWindow,
+		SessionTTL:  ttl,
 		Gate:        gate,
 	})
 	sessions := store.NewPostgresSessionRepository(pool)
@@ -217,9 +219,10 @@ func build(ctx context.Context, s config.Settings, pub outbox.Publisher) (b *bui
 	if eraseEvery <= 0 {
 		eraseEvery = s.Retention.SweepInterval
 	}
-	erasure := identity.NewErasureSweeper(users, identity.ErasureSweeperConfig{
-		Interval:  eraseEvery,
-		BatchSize: s.Retention.SweepBatchSize,
+	erasure := identity.NewErasureSweeper(users, obligations, identity.ErasureSweeperConfig{
+		Interval:   eraseEvery,
+		BatchSize:  s.Retention.SweepBatchSize,
+		SessionTTL: ttl,
 	}, logger)
 	erase, err := lifecycle.Every(eraseEvery, erasure.Tick, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
 	if err != nil {

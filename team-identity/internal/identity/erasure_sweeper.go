@@ -17,30 +17,35 @@ import (
 
 const UserErasedEventType = "platform.identity.v1.UserErased"
 
+const obligationCheckTimeout = 10 * time.Second
+
 type ErasureRepository interface {
-	EraseDue(ctx context.Context, now time.Time, limit int, enqueue store.ErasedEnqueueFn) (store.ErasureResult, error)
+	ListDueErasures(ctx context.Context, now time.Time, after store.DueCursor, limit int) ([]store.DueErasure, error)
+	EraseOne(ctx context.Context, id string, now time.Time, revoke store.EnqueueFn, enqueue store.ErasedEnqueueFn) (bool, error)
 }
 
 type ErasureSweeperConfig struct {
-	Interval  time.Duration
-	BatchSize int
+	Interval   time.Duration
+	BatchSize  int
+	SessionTTL time.Duration
 }
 
 type ErasureSweeper struct {
-	repo   ErasureRepository
-	cfg    ErasureSweeperConfig
-	logger *slog.Logger
-	now    func() time.Time
+	repo        ErasureRepository
+	obligations ObligationSource
+	cfg         ErasureSweeperConfig
+	logger      *slog.Logger
+	now         func() time.Time
 }
 
-func NewErasureSweeper(repo ErasureRepository, cfg ErasureSweeperConfig, logger *slog.Logger) *ErasureSweeper {
+func NewErasureSweeper(repo ErasureRepository, obligations ObligationSource, cfg ErasureSweeperConfig, logger *slog.Logger) *ErasureSweeper {
 	if cfg.BatchSize <= 0 {
 		cfg.BatchSize = defaultSweepBatchSize
 	}
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &ErasureSweeper{repo: repo, cfg: cfg, logger: logger, now: time.Now}
+	return &ErasureSweeper{repo: repo, obligations: obligations, cfg: cfg, logger: logger, now: time.Now}
 }
 
 func (s *ErasureSweeper) WithClock(now func() time.Time) *ErasureSweeper {
@@ -76,19 +81,45 @@ func erasedEvent(e store.Erasure) (store.OutboxRow, error) {
 	}, nil
 }
 
+func (s *ErasureSweeper) blocked(ctx context.Context, userID string) bool {
+	cctx, cancel := context.WithTimeout(ctx, obligationCheckTimeout)
+	defer cancel()
+	cats, err := obligationCategories(cctx, s.obligations, userID)
+	return err != nil || len(cats) > 0
+}
+
 func (s *ErasureSweeper) SweepOnce(ctx context.Context, now time.Time) (store.ErasureResult, error) {
 	var total store.ErasureResult
+	var cursor store.DueCursor
+	revoke := sessionRevokedEnqueue("", now, s.cfg.SessionTTL)
 	for {
-		res, err := s.repo.EraseDue(ctx, now, s.cfg.BatchSize, erasedEvent)
-		total.Erased += res.Erased
-		total.Failed += res.Failed
-		total.Skipped += res.Skipped
+		page, err := s.repo.ListDueErasures(ctx, now, cursor, s.cfg.BatchSize)
 		if err != nil {
 			return total, err
 		}
-		if res.Erased+res.Failed < s.cfg.BatchSize || res.Erased == 0 {
+		for _, due := range page {
+			if ctx.Err() != nil {
+				return total, ctx.Err()
+			}
+			if s.blocked(ctx, due.ID) {
+				total.Blocked++
+				continue
+			}
+			erased, err := s.repo.EraseOne(ctx, due.ID, now, revoke, erasedEvent)
+			switch {
+			case err != nil:
+				total.Failed++
+			case erased:
+				total.Erased++
+			default:
+				total.Skipped++
+			}
+		}
+		if len(page) < s.cfg.BatchSize {
 			return total, nil
 		}
+		last := page[len(page)-1]
+		cursor = store.DueCursor{EraseAfter: last.EraseAfter, ID: last.ID}
 	}
 }
 
@@ -102,6 +133,9 @@ func (s *ErasureSweeper) Tick(ctx context.Context) error {
 			"accounts_erased", res.Erased, "accounts_failed", res.Failed)
 	case res.Erased > 0:
 		s.logger.InfoContext(ctx, "account erasure sweep done", "accounts_erased", res.Erased)
+	}
+	if res.Blocked > 0 {
+		s.logger.InfoContext(ctx, "account erasure deferred; will retry", "accounts_deferred", res.Blocked)
 	}
 	return nil
 }

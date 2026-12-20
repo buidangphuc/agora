@@ -43,12 +43,15 @@ func newRefreshToken() (string, error) {
 
 // revokedEvent builds the SessionRevoked outbox row for a session revoked by refresh.
 func (s *AuthService) revokedEvent(ctx context.Context, now time.Time) store.EnqueueFn {
-	requestID := requestIDFromCtx(ctx)
+	return sessionRevokedEnqueue(requestIDFromCtx(ctx), now, s.ttl)
+}
+
+func sessionRevokedEnqueue(requestID string, now time.Time, ttl time.Duration) store.EnqueueFn {
 	return func(revoked store.Session) (store.OutboxRow, error) {
 		eventID := uuid.NewString()
 		principal := &commonv1.Principal{Id: revoked.UserID, Type: commonv1.PrincipalType_PRINCIPAL_TYPE_USER}
 		payload, err := events.BuildSessionRevokedEnvelope(eventID, revoked.ID, revoked.UserID,
-			now.Add(s.ttl), principal, requestID)
+			now.Add(ttl), principal, requestID)
 		if err != nil {
 			return store.OutboxRow{}, err
 		}

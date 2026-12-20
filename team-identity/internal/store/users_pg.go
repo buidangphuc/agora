@@ -153,14 +153,132 @@ func (r *PostgresUserRepository) GetByIDs(ctx context.Context, ids []string) ([]
 }
 
 // UpdatePassword updates user password hash.
-func (r *PostgresUserRepository) UpdatePassword(ctx context.Context, userID, newPasswordHash string) error {
-	const q = `UPDATE users SET password_hash = $2, must_change_password = false WHERE id = $1`
-	res, err := r.pool.Exec(ctx, q, userID, newPasswordHash)
+func (r *PostgresUserRepository) UpdatePassword(ctx context.Context, userID, newPasswordHash, keepSessionID string, revoke EnqueueFn) error {
+	tx, err := r.pool.Begin(ctx)
 	if err != nil {
-		return fmt.Errorf("update password for %q: %w", userID, err)
+		return fmt.Errorf("begin tx: %w", err)
 	}
-	if res.RowsAffected() == 0 {
-		return ErrNotFound
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := lockUser(ctx, tx, userID); err != nil {
+		return err
+	}
+	if err := r.applyPassword(ctx, tx, userID, newPasswordHash, keepSessionID, revoke); err != nil {
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit tx: %w", err)
+	}
+	return nil
+}
+
+func lockUser(ctx context.Context, tx pgx.Tx, userID string) error {
+	var id string
+	if err := tx.QueryRow(ctx, `SELECT id FROM users WHERE id = $1 FOR UPDATE`, userID).Scan(&id); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		return fmt.Errorf("lock user: %w", err)
+	}
+	return nil
+}
+
+func (r *PostgresUserRepository) applyPassword(ctx context.Context, tx pgx.Tx, userID, newPasswordHash, keepSessionID string, revoke EnqueueFn) error {
+	if _, err := tx.Exec(ctx, `UPDATE users SET password_hash = $2, must_change_password = false WHERE id = $1`, userID, newPasswordHash); err != nil {
+		return fmt.Errorf("update password: %w", err)
+	}
+	_, err := r.revokeSessions(ctx, tx, userID, keepSessionID, revoke)
+	return err
+}
+
+func (r *PostgresUserRepository) revokeSessions(ctx context.Context, tx pgx.Tx, userID, keepSessionID string, revoke EnqueueFn) (int, error) {
+	const rev = `UPDATE sessions SET revoked = true, revoked_at = now(), refresh_hash = NULL, prev_refresh_hash = NULL
+		WHERE user_id = $1 AND id <> $2 AND NOT revoked RETURNING ` + sessionColumns
+	rows, err := tx.Query(ctx, rev, userID, keepSessionID)
+	if err != nil {
+		return 0, fmt.Errorf("revoke sessions: %w", err)
+	}
+	var sessions []Session
+	for rows.Next() {
+		var s Session
+		if err := scanSession(rows, &s); err != nil {
+			rows.Close()
+			return 0, fmt.Errorf("scan session: %w", err)
+		}
+		sessions = append(sessions, s)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, fmt.Errorf("revoke sessions: %w", err)
+	}
+	return len(sessions), r.enqueueRevoked(ctx, tx, sessions, revoke)
+}
+
+func (r *PostgresUserRepository) enqueueRevoked(ctx context.Context, tx pgx.Tx, sessions []Session, revoke EnqueueFn) error {
+	sort.Slice(sessions, func(i, j int) bool {
+		if !sessions[i].CreatedAt.Equal(sessions[j].CreatedAt) {
+			return sessions[i].CreatedAt.Before(sessions[j].CreatedAt)
+		}
+		return sessions[i].ID < sessions[j].ID
+	})
+	for _, s := range sessions {
+		row, err := revoke(s)
+		if err != nil {
+			return fmt.Errorf("build revoke event: %w", err)
+		}
+		if err := enqueueTx(ctx, r.ob, tx, row); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (r *PostgresUserRepository) ResetPassword(ctx context.Context, tokenHash, newPasswordHash string, now time.Time, revoke EnqueueFn) error {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var userID string
+	if err := tx.QueryRow(ctx, `SELECT user_id FROM password_reset_tokens WHERE token_hash = $1`, tokenHash).Scan(&userID); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrTokenNotFound
+		}
+		return fmt.Errorf("read reset token: %w", err)
+	}
+	if err := lockUser(ctx, tx, userID); err != nil {
+		if errors.Is(err, ErrNotFound) {
+			return ErrTokenNotFound
+		}
+		return err
+	}
+	var claimed string
+	err = tx.QueryRow(ctx, `UPDATE password_reset_tokens SET used = true
+		WHERE token_hash = $1 AND NOT used AND expires_at >= $2 RETURNING user_id`, tokenHash, now).Scan(&claimed)
+	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return fmt.Errorf("claim reset token: %w", err)
+		}
+		var used bool
+		if err := tx.QueryRow(ctx, `SELECT used FROM password_reset_tokens WHERE token_hash = $1`, tokenHash).Scan(&used); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrTokenNotFound
+			}
+			return fmt.Errorf("read reset token: %w", err)
+		}
+		if used {
+			return ErrTokenAlreadyUsed
+		}
+		return ErrTokenExpired
+	}
+	if _, err := tx.Exec(ctx, `UPDATE password_reset_tokens SET used = true WHERE user_id = $1 AND NOT used`, userID); err != nil {
+		return fmt.Errorf("invalidate other reset tokens: %w", err)
+	}
+	if err := r.applyPassword(ctx, tx, userID, newPasswordHash, "", revoke); err != nil {
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit tx: %w", err)
 	}
 	return nil
 }
@@ -190,19 +308,6 @@ func (r *PostgresUserRepository) GetResetToken(ctx context.Context, tokenHash st
 		return PasswordResetToken{}, fmt.Errorf("get reset token: %w", err)
 	}
 	return out, nil
-}
-
-// MarkResetTokenUsed marks a reset token as used.
-func (r *PostgresUserRepository) MarkResetTokenUsed(ctx context.Context, tokenHash string) error {
-	const q = `UPDATE password_reset_tokens SET used = true WHERE token_hash = $1`
-	res, err := r.pool.Exec(ctx, q, tokenHash)
-	if err != nil {
-		return fmt.Errorf("mark reset token used: %w", err)
-	}
-	if res.RowsAffected() == 0 {
-		return ErrTokenNotFound
-	}
-	return nil
 }
 
 // ListUsers matches id exactly or username by literal prefix (starts_with, so LIKE
