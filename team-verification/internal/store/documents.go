@@ -188,3 +188,33 @@ func (r *PostgresKycRepo) ListDocuments(ctx context.Context, submissionID string
 	}
 	return out, rows.Err()
 }
+
+func (r *PostgresKycRepo) ListAbandonedGrants(ctx context.Context, expiredBefore time.Time, afterKey string, limit int) ([]Grant, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT object_key, user_id, content_type, size_bytes, issued_at, expires_at, used_at
+		FROM kyc_upload_grants
+		WHERE used_at IS NULL AND expires_at < $1 AND object_key > $2
+		ORDER BY object_key
+		LIMIT $3`, expiredBefore, afterKey, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var grants []Grant
+	for rows.Next() {
+		var g Grant
+		if err := rows.Scan(&g.ObjectKey, &g.UserID, &g.ContentType, &g.SizeBytes, &g.IssuedAt, &g.ExpiresAt, &g.UsedAt); err != nil {
+			return nil, err
+		}
+		grants = append(grants, g)
+	}
+	return grants, rows.Err()
+}
+
+func (r *PostgresKycRepo) DeleteAbandonedGrant(ctx context.Context, key string) (bool, error) {
+	tag, err := r.pool.Exec(ctx, `DELETE FROM kyc_upload_grants WHERE object_key = $1 AND used_at IS NULL`, key)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() > 0, nil
+}
