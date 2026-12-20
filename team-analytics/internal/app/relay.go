@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/twmb/franz-go/pkg/kgo"
+
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/consume"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/grpcx"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/healthx"
@@ -93,6 +95,9 @@ func buildRelayWorkers(ctx context.Context, s config.Settings, rc runConfig, sta
 	if hooks.WrapLedger != nil {
 		ledger = hooks.WrapLedger(ledger)
 	}
+	if hooks.WrapMappings != nil {
+		mappings = hooks.WrapMappings(mappings)
+	}
 
 	producer, err := kafkax.NewProducer(s.Kafka.Kafka)
 	if err != nil {
@@ -110,9 +115,10 @@ func buildRelayWorkers(ctx context.Context, s config.Settings, rc runConfig, sta
 		Sender: ga4relay.NewClient(ga4relay.ClientConfig{
 			Endpoint: s.GA4.Endpoint, MeasurementID: s.GA4.MeasurementID, APISecret: s.GA4.APISecret, Logger: logger,
 		}),
-		Now:    time.Now,
-		Logger: logger,
-		KeyFP:  fp,
+		Now:     time.Now,
+		Logger:  logger,
+		KeyFP:   fp,
+		Purgers: purgers,
 	})
 	if hooks.Relay != nil {
 		hooks.Relay(relay)
@@ -138,18 +144,21 @@ func buildRelayWorkers(ctx context.Context, s config.Settings, rc runConfig, sta
 		return nil, fmt.Errorf("relay consumer: %w", err)
 	}
 
-	purge, err := lifecycle.Every(purgeInterval, func(ctx context.Context) error {
-		for _, p := range purgers {
-			n, pErr := p.Purge(ctx)
-			if pErr != nil {
-				return fmt.Errorf("ga4 relay retention purge: %w", pErr)
-			}
-			logger.InfoContext(ctx, "ga4 relay retention purge", "deleted", n)
-		}
-		return nil
-	}, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
+	erasureSpec := events.RelayErasureOptions(s)
+	erasureClient, err := newGroupClient(s, stack, erasureSpec.Group, erasureSpec.Topics, kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()))
 	if err != nil {
 		return nil, err
 	}
-	return []lifecycle.Component{cons, purge}, nil
+	erasureOpts := rc.record(erasureSpec.Options)
+	erasureOpts.KeyFP, erasureOpts.Logger = fp, logger
+	erasureCons, err := consume.NewConsumer(erasureClient, events.NewErasureHandler(ga4relay.NewMappingEraser(mappings), fp, logger), redacting, erasureOpts)
+	if err != nil {
+		return nil, fmt.Errorf("relay erasure consumer: %w", err)
+	}
+
+	purge, err := lifecycle.Every(purgeInterval, relay.PurgeTick, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
+	if err != nil {
+		return nil, err
+	}
+	return []lifecycle.Component{cons, erasureCons, purge}, nil
 }

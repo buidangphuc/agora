@@ -34,6 +34,19 @@ func ErasureOptions(s config.Settings) RecordSpec {
 	}
 }
 
+// RelayErasureOptions is the identity.events consumer wiring of the GA4 relay.
+func RelayErasureOptions(s config.Settings) RecordSpec {
+	return RecordSpec{
+		Topics: []string{s.Erasure.EventsTopic},
+		Group:  s.GA4.RelayErasureConsumerGroup,
+		Options: consume.Options{
+			DLQTopic:       s.GA4.RelayErasureDLQTopic,
+			MaxPollRecords: 1,
+			RetryBudget:    retryBudget,
+		},
+	}
+}
+
 // NewErasureHandler purges the user of a UserErased record; other identity
 // event types are skipped and poison records are dead-lettered.
 func NewErasureHandler(eraser warehouse.UserEraser, fp *kafkax.Fingerprinter, logger *slog.Logger) consume.Handler {

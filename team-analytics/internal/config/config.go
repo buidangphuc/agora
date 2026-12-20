@@ -134,6 +134,9 @@ type GA4 struct {
 	Endpoint           string `env:"GA4_ENDPOINT" default:"https://www.google-analytics.com/mp/collect"`
 	RelayConsumerGroup string `env:"GA4_RELAY_CONSUMER_GROUP" default:"team-analytics.ga4-relay"`
 	RelayDLQTopic      string `env:"GA4_RELAY_DLQ_TOPIC" default:"analytics.ga4-relay.dlq"`
+
+	RelayErasureConsumerGroup string `env:"GA4_RELAY_ERASURE_CONSUMER_GROUP" default:"team-analytics.ga4-relay-erasure" keepempty:"true"`
+	RelayErasureDLQTopic      string `env:"GA4_RELAY_ERASURE_DLQ_TOPIC" default:"identity.events.analytics-relay.dlq" keepempty:"true"`
 }
 
 // Forecast configures the read-only forecast store behind GetDemandForecast.
@@ -227,6 +230,14 @@ func (s Settings) Validate() error {
 		if strings.TrimSpace(s.GA4.Endpoint) == "" || strings.TrimSpace(s.GA4.RelayDLQTopic) == "" ||
 			strings.TrimSpace(s.GA4.RelayConsumerGroup) == "" {
 			return errors.New("GA4_ENDPOINT, GA4_RELAY_DLQ_TOPIC and GA4_RELAY_CONSUMER_GROUP must not be empty when the GA4 relay is enabled")
+		}
+		for key, v := range map[string]string{
+			"GA4_RELAY_ERASURE_CONSUMER_GROUP": s.GA4.RelayErasureConsumerGroup,
+			"GA4_RELAY_ERASURE_DLQ_TOPIC":      s.GA4.RelayErasureDLQTopic,
+		} {
+			if strings.TrimSpace(v) == "" {
+				return fmt.Errorf("%s must not be empty when the GA4 relay is enabled", key)
+			}
 		}
 	}
 	switch s.Warehouse.Driver {
