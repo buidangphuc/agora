@@ -129,6 +129,64 @@ describe("saveListingAction create/update", () => {
   });
 });
 
+describe("saveListingAction stock", () => {
+  it("saveListingAction passes stock delta on update and initial stock on create", async () => {
+    vi.mocked(updateListing).mockResolvedValue({
+      id: "l1",
+      title: "Phone",
+    } as never);
+    await saveListingAction(
+      initial,
+      form({
+        ...validListing,
+        id: "l1",
+        stockDelta: "-2",
+        variantStockDeltas: JSON.stringify([{ variantId: "v1", delta: 4 }]),
+      }),
+    );
+    expect(updateListing).toHaveBeenCalledWith(
+      "l1",
+      expect.objectContaining({
+        stockDelta: -2,
+        variantStockDeltas: [{ variantId: "v1", delta: 4 }],
+      }),
+    );
+
+    vi.mocked(createListing).mockResolvedValue({
+      id: "l2",
+      title: "Phone",
+    } as never);
+    await saveListingAction(initial, form({ ...validListing, stock: "9" }));
+    expect(createListing).toHaveBeenCalledWith(
+      expect.objectContaining({ stock: 9, stockDelta: 0 }),
+    );
+  });
+
+  it("a stock delta refused by the server asks the seller to reload", async () => {
+    vi.mocked(updateListing).mockRejectedValue(
+      new ConnectError("stock below zero", Code.FailedPrecondition),
+    );
+    const res = await saveListingAction(
+      initial,
+      form({ ...validListing, id: "l1", stock: "20", stockDelta: "-9" }),
+    );
+    expect(res.ok).toBe(false);
+    expect(res.message).toBe(
+      "Tồn kho đã thay đổi hoặc đang được giữ cho đơn hàng. Hãy tải lại trang rồi điều chỉnh lại.",
+    );
+  });
+
+  it("a delta that would leave negative stock is blocked before any call", async () => {
+    const res = await saveListingAction(
+      initial,
+      form({ ...validListing, id: "l1", stockDelta: "-4" }),
+    );
+    expect(res.ok).toBe(false);
+    expect(res.fieldErrors?.stockDelta).toBeDefined();
+    expect(updateListing).not.toHaveBeenCalled();
+  });
+});
+
 describe("magicListingAction", () => {
   it("returns the AI result on the shared contract", async () => {
     const result = {

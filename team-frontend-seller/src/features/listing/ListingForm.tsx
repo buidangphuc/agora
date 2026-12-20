@@ -32,7 +32,9 @@ import {
   saveListingAction,
 } from "./actions";
 import {
+  FIELD_MESSAGES,
   type FieldErrors,
+  NEGATIVE_RESULT_MESSAGE,
   type SellField,
   validateListingFields,
 } from "./domain/validation";
@@ -93,6 +95,16 @@ const EAGER_IMAGES = 6;
 
 function toNumber(value: string): number {
   return value.trim() === "" ? Number.NaN : Number(value);
+}
+
+function toDelta(value: string): number {
+  return value.trim() === "" ? 0 : Number(value);
+}
+
+function deltaError(stock: number, delta: number): string | undefined {
+  if (!Number.isInteger(delta)) return FIELD_MESSAGES.stockDelta;
+  if (stock + delta < 0) return NEGATIVE_RESULT_MESSAGE;
+  return undefined;
 }
 
 function Section({
@@ -159,6 +171,11 @@ export function ListingForm({
     })),
   );
   const variants = rows.map((r) => r.value);
+  const [stockDelta, setStockDelta] = useState("");
+  const [variantDeltas, setVariantDeltas] = useState<Record<string, string>>(
+    {},
+  );
+  const [variantDeltaTouched, setVariantDeltaTouched] = useState(false);
   const [touched, setTouched] = useState<Partial<Record<SellField, boolean>>>(
     {},
   );
@@ -170,12 +187,26 @@ export function ListingForm({
   const toast = useToast();
 
   const id = listingId ?? defaults.id ?? "";
+  const isEdit = id !== "";
   const clientErrors = validateListingFields({
     title,
     price: toNumber(price),
     stock: toNumber(stock),
+    stockDelta: isEdit ? toDelta(stockDelta) : undefined,
     categoryId,
   });
+  const existingRows = rows.filter((r) => isEdit && r.value.id);
+  const variantDeltaErrors: Record<string, string> = {};
+  const variantStockDeltas: { variantId: string; delta: number }[] = [];
+  for (const r of existingRows) {
+    const delta = toDelta(variantDeltas[r.key] ?? "");
+    const msg = deltaError(r.value.stock ?? 0, delta);
+    if (msg) variantDeltaErrors[r.key] = msg;
+    else if (delta !== 0) {
+      variantStockDeltas.push({ variantId: r.value.id as string, delta });
+    }
+  }
+  const stockAfter = toNumber(stock) + toDelta(stockDelta);
 
   /** Inline error of a field: client rule once touched, else the server's. */
   function errorOf(field: SellField): string | undefined {
@@ -207,8 +238,18 @@ export function ListingForm({
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (pending || uploading) return;
-    if (Object.keys(clientErrors).length > 0) {
-      setTouched({ title: true, price: true, stock: true, categoryId: true });
+    if (
+      Object.keys(clientErrors).length > 0 ||
+      Object.keys(variantDeltaErrors).length > 0
+    ) {
+      setTouched({
+        title: true,
+        price: true,
+        stock: true,
+        stockDelta: true,
+        categoryId: true,
+      });
+      setVariantDeltaTouched(true);
       return;
     }
     const formData = new FormData(e.currentTarget);
@@ -217,6 +258,22 @@ export function ListingForm({
     const next = ran.value;
     setState(next);
     setEdited({});
+    if (next.ok && id) {
+      setStock(String(stockAfter));
+      setStockDelta("");
+      setRows((prev) =>
+        prev.map((r) => {
+          const delta = toDelta(variantDeltas[r.key] ?? "");
+          if (!r.value.id || delta === 0) return r;
+          return {
+            ...r,
+            value: { ...r.value, stock: (r.value.stock ?? 0) + delta },
+          };
+        }),
+      );
+      setVariantDeltas({});
+      setVariantDeltaTouched(false);
+    }
     if (next.ok) toast.success("Đã lưu");
     else toast.error(next.error ?? next.message);
   }
@@ -298,6 +355,14 @@ export function ListingForm({
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-6">
       <input type="hidden" name="id" value={id} />
+      {isEdit && <input type="hidden" name="stock" value={stock} />}
+      {isEdit && (
+        <input
+          type="hidden"
+          name="variantStockDeltas"
+          value={JSON.stringify(variantStockDeltas)}
+        />
+      )}
       <input type="hidden" name="imageKeys" value={JSON.stringify(imageKeys)} />
       <input
         type="hidden"
@@ -456,21 +521,48 @@ export function ListingForm({
                 onBlur={() => touch("price")}
                 placeholder="VD: 29990000"
               />
-              <Input
-                required
-                label="Kho hàng"
-                error={errorOf("stock")}
-                id="stock"
-                name="stock"
-                type="number"
-                min={0}
-                value={stock}
-                onChange={(e) =>
-                  change("stock", () => setStock(e.target.value))
-                }
-                onBlur={() => touch("stock")}
-                placeholder="VD: 100"
-              />
+              {isEdit ? (
+                <div className="space-y-2">
+                  <p className="text-sm text-text-secondary">
+                    Kho hiện tại: <strong>{stock}</strong>
+                  </p>
+                  <Input
+                    label="Điều chỉnh tồn kho"
+                    error={errorOf("stockDelta")}
+                    id="stockDelta"
+                    name="stockDelta"
+                    type="number"
+                    step={1}
+                    value={stockDelta}
+                    onChange={(e) =>
+                      change("stockDelta", () => setStockDelta(e.target.value))
+                    }
+                    onBlur={() => touch("stockDelta")}
+                    placeholder="VD: 10 hoặc -3"
+                  />
+                  {!clientErrors.stockDelta && (
+                    <p className="text-xs text-text-secondary">
+                      Tồn kho sau khi lưu: {stockAfter}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <Input
+                  required
+                  label="Kho hàng"
+                  error={errorOf("stock")}
+                  id="stock"
+                  name="stock"
+                  type="number"
+                  min={0}
+                  value={stock}
+                  onChange={(e) =>
+                    change("stock", () => setStock(e.target.value))
+                  }
+                  onBlur={() => touch("stock")}
+                  placeholder="VD: 100"
+                />
+              )}
               <Select
                 label="Đơn vị tiền tệ"
                 id="currency"
@@ -515,20 +607,47 @@ export function ListingForm({
                     })
                   }
                 />
-                <Input
-                  label="Kho"
-                  type="number"
-                  min={0}
-                  value={v.stock ?? ""}
-                  onChange={(e) =>
-                    patchVariant(key, {
-                      stock:
-                        e.target.value === ""
-                          ? undefined
-                          : Number(e.target.value),
-                    })
-                  }
-                />
+                {isEdit && v.id ? (
+                  <div className="space-y-2">
+                    <p className="text-sm text-text-secondary">
+                      Kho hiện tại: <strong>{v.stock ?? 0}</strong>
+                    </p>
+                    <Input
+                      label={`Điều chỉnh tồn kho (${v.name})`}
+                      type="number"
+                      step={1}
+                      error={
+                        variantDeltaTouched
+                          ? variantDeltaErrors[key]
+                          : undefined
+                      }
+                      value={variantDeltas[key] ?? ""}
+                      onChange={(e) =>
+                        setVariantDeltas((prev) => ({
+                          ...prev,
+                          [key]: e.target.value,
+                        }))
+                      }
+                      onBlur={() => setVariantDeltaTouched(true)}
+                      placeholder="VD: 5 hoặc -2"
+                    />
+                  </div>
+                ) : (
+                  <Input
+                    label="Kho"
+                    type="number"
+                    min={0}
+                    value={v.stock ?? ""}
+                    onChange={(e) =>
+                      patchVariant(key, {
+                        stock:
+                          e.target.value === ""
+                            ? undefined
+                            : Number(e.target.value),
+                      })
+                    }
+                  />
+                )}
                 <div className="flex items-end sm:col-span-2 xl:col-span-4 xl:justify-end">
                   <Button
                     variant="danger"

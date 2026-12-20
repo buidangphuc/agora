@@ -109,6 +109,10 @@ describe("/seller/[id]/edit", () => {
       await SellerEditPage({ params: Promise.resolve({ id: listing.id }) }),
     );
     expect(screen.getByLabelText(/Tên sản phẩm/)).toHaveValue("Phone");
-    expect(screen.getByLabelText(/Kho hàng/)).toHaveValue(4);
+    expect(screen.queryByLabelText(/Kho hàng/)).not.toBeInTheDocument();
+    expect(screen.getByText("Kho hiện tại:").parentElement).toHaveTextContent(
+      "Kho hiện tại: 4",
+    );
+    expect(screen.getByLabelText(/Điều chỉnh tồn kho$/)).toHaveValue(null);
   });
 });
