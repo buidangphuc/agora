@@ -2994,3 +2994,45 @@ features:
     status: automated
     covered_by: "recommendations/recsys_auto_train.feature::RAT-49 A manifest written by platform-featurestore passes the guard"
     notes: "ai-safety-integrity: e2e written red-first, not yet run live (the orchestrator runs it at the final gate). Unit-verified: platform-recsys tests/test_dataset.py test_featurestore_manifest_as_of_passes_guard, test_stale_featurestore_manifest_is_refused, test_compact_manifest_as_of_still_accepted, test_unparseable_as_of_is_config_error."
+
+  - id: ai.recsys-auto-train.rat-50-a-stale-featurestore-form-manifest-is-refused
+    title: "RAT-50 A stale featurestore-form manifest is refused"
+    persona: buyer
+    priority: P1
+    summary: "RAT-50 A stale featurestore-form manifest is refused (change ai-safety-integrity)"
+    entry_route: /
+    services: [platform-recsys]
+    acceptance:
+      - "When the manifest `as_of` is `2026-10-08T00:00:00Z`, 26 hours before now, and `MAX_DATASET_AGE_MINUTES=1500`"
+      - "Then the job exits 2 naming the age and `MAX_DATASET_AGE_MINUTES`"
+    tags: [ai, unit]
+    status: not-testable
+    notes: "ai-safety-integrity (recsys-auto-train): VERIFIED BY platform-recsys tests/test_dataset.py test_stale_featurestore_manifest_is_refused. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
+
+  - id: ai.recsys-auto-train.rat-51-a-compact-manifest-is-still-accepted
+    title: "RAT-51 A compact manifest is still accepted"
+    persona: buyer
+    priority: P1
+    summary: "RAT-51 A compact manifest is still accepted (change ai-safety-integrity)"
+    entry_route: /
+    services: [platform-recsys]
+    acceptance:
+      - "When the manifest `as_of` is `20261009T120000Z`, 100 minutes before now"
+      - "Then the job proceeds to training"
+    tags: [ai, unit]
+    status: not-testable
+    notes: "ai-safety-integrity (recsys-auto-train): VERIFIED BY platform-recsys tests/test_dataset.py test_compact_manifest_as_of_still_accepted. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
+
+  - id: ai.recsys-auto-train.rat-52-an-unparseable-as-of-is-a-configuration-error
+    title: "RAT-52 An unparseable as_of is a configuration error"
+    persona: buyer
+    priority: P1
+    summary: "RAT-52 An unparseable as_of is a configuration error (change ai-safety-integrity)"
+    entry_route: /
+    services: [platform-recsys]
+    acceptance:
+      - "When the manifest `as_of` is `yesterday` and `MAX_DATASET_AGE_MINUTES=1500`"
+      - "Then the job exits 2 with \"is not a UTC timestamp\" before starting Spark"
+    tags: [ai, unit]
+    status: not-testable
+    notes: "ai-safety-integrity (recsys-auto-train): VERIFIED BY platform-recsys tests/test_dataset.py test_unparseable_as_of_is_config_error. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."

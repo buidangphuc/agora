@@ -7560,3 +7560,17 @@ features:
     status: automated
     covered_by: "auth/password_reset_privacy.feature::Changing the password revokes the other sessions"
     notes: "Unit level: team-identity/internal/rpc/auth_test.go TestChangePasswordRevokesOtherSessionsKeepsCaller."
+
+  - id: identity.auth.a-lookup-failure-is-not-masked-as-success
+    title: "A lookup failure is not masked as success"
+    persona: buyer
+    priority: P1
+    summary: "A lookup failure is not masked as success (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "When the user lookup fails with a database error"
+      - "Then `RequestPasswordReset` returns an error, not success"
+    tags: [identity, unit]
+    status: not-testable
+    notes: "identity-session-integrity (auth): VERIFIED BY team-identity `internal/identity` `TestIssuePasswordReset_LookupErrorReturned`. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
