@@ -23,7 +23,7 @@ services:
         until rpk cluster info -X brokers=redpanda:9092 >/dev/null 2>&1; do
           echo "waiting for redpanda..."; sleep 2;
         done
-        rpk topic create referral.events referral.events.dlq referral.identity.dlq referral.order.dlq payment.events payment.events.dlq order.events order.events.dlq order.events.payment-settlement.dlq chat.events chat.events.dlq promotion.events listing.events listing.events.dlq identity.events identity.events.dlq identity.events.promotion.dlq identity.events.order.dlq identity.events.payment.dlq identity.events.referral.dlq identity.events.engagement.dlq identity.events.chat.dlq identity.events.team-domain.dlq identity.events.notification.dlq referral.events.promotion.dlq analytics.events analytics.events.dlq listing.events.analytics.dlq engagement.events engagement.events.order.dlq engagement.events.analytics.dlq analytics.ga4-relay.dlq search-indexer.listing.events.dlq search-indexer.order.events.dlq search-indexer.engagement.events.dlq identity.events.analytics.dlq identity.events.recsys.dlq identity.events.team-ai.dlq identity.events.team-verification.dlq -X brokers=redpanda:9092 -p 1 -r 1 || true
+        rpk topic create referral.events referral.events.dlq referral.identity.dlq referral.order.dlq payment.events payment.events.dlq order.events order.events.dlq order.events.payment-settlement.dlq chat.events chat.events.dlq promotion.events listing.events listing.events.dlq identity.events identity.events.dlq identity.events.promotion.dlq identity.events.order.dlq identity.events.payment.dlq identity.events.referral.dlq identity.events.engagement.dlq identity.events.chat.dlq identity.events.team-domain.dlq identity.events.notification.dlq referral.events.promotion.dlq analytics.events analytics.events.dlq listing.events.analytics.dlq engagement.events engagement.events.order.dlq engagement.events.analytics.dlq analytics.ga4-relay.dlq search-indexer.listing.events.dlq search-indexer.order.events.dlq search-indexer.engagement.events.dlq identity.events.analytics.dlq identity.events.recsys.dlq identity.events.team-ai.dlq identity.events.team-verification.dlq identity.events.search.dlq -X brokers=redpanda:9092 -p 1 -r 1 || true
         rpk topic list -X brokers=redpanda:9092
 
   minio:
@@ -322,6 +322,8 @@ services:
     # without these the indexer can start before OpenSearch/Redpanda are ready and exit
     restart: unless-stopped
     depends_on:
+      team-search-migrate:
+        condition: service_completed_successfully
       opensearch:
         condition: service_healthy
       redpanda:
@@ -329,8 +331,11 @@ services:
       team-ai:
         condition: service_started
     environment:
+      - DATABASE_URL=postgres://search_svc:search_pass@postgres:5432/search_db?sslmode=disable
       - OPENSEARCH_URL=http://opensearch:9200
       - KAFKA_BROKERS=redpanda:9092
+      - IDENTITY_EVENTS_TOPIC=identity.events
+      - KAFKA_ERASURE_CONSUMER_GROUP=team-search-erasure
       # Tag classification during ingestion (AIService.ClassifyTags, service principal, scope ai.classify).
       # A failed call never blocks ingestion: the listing is indexed with tags_pending.
       - UPSTREAM_AI_ADDR=team-ai-svc:50060

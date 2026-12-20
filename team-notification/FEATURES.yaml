@@ -1649,3 +1649,251 @@ features:
     tags: [user-erasure, notification, unit]
     status: not-testable
     notes: "VERIFIED BY team-notification/internal/events/identity_test.go TestIdentityErasureLogsNoRawUserID. Not producible black box: needs a database fault, a unit-level handler or log capture."
+
+  - id: notification.alerts-baseline.a-restock-after-orders-sold-the-listing-out-alerts
+    title: "A restock after orders sold the listing out alerts"
+    persona: buyer
+    priority: P1
+    summary: "A restock after orders sold the listing out alerts (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-notification]
+    acceptance:
+      - "Given a subscriber to back-in-stock for a listing last seen with stock 5 by `ListingChanged`"
+      - "When `ListingStockChanged` events take its stock to 3 and then 0, and a seller edit then produces `ListingChanged` with stock 10"
+      - "Then the subscriber receives exactly one `NOTIFICATION_TYPE_BACK_IN_STOCK` notification and the last-seen stock is 10"
+    tags: [buyer, notification, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/events` `TestBackInStockFiresAfterOrdersSoldOut`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: notification.alerts-baseline.a-stock-event-that-raises-stock-never-alerts
+    title: "A stock event that raises stock never alerts"
+    persona: buyer
+    priority: P1
+    summary: "A stock event that raises stock never alerts (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-notification]
+    acceptance:
+      - "Given a subscriber and a listing whose last-seen stock is 0"
+      - "When a `ListingStockChanged` with stock 4 (a cancelled order released units) is consumed"
+      - "Then no notification is created and the last-seen stock is 4"
+    tags: [buyer, notification, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/events` `TestStockEventNeverFiresBackInStock`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: notification.alerts-baseline.a-listing-seen-first-through-a-stock-event-keeps-a-baseline
+    title: "A listing seen first through a stock event keeps a baseline"
+    persona: buyer
+    priority: P1
+    summary: "A listing seen first through a stock event keeps a baseline (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-notification]
+    acceptance:
+      - "Given a subscriber and no `listing_last_seen` row for the listing"
+      - "When a `ListingStockChanged` with stock 0 is consumed and then a `ListingChanged` with stock 6"
+      - "Then the subscriber receives one back-in-stock notification"
+    tags: [buyer, notification, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/events` `TestStockEventCreatesBaselineForUnseenListing`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: notification.alerts-baseline.an-unknown-prior-level-does-not-fire
+    title: "An unknown prior level does not fire"
+    persona: buyer
+    priority: P1
+    summary: "An unknown prior level does not fire (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-notification]
+    acceptance:
+      - "When the first event for a listing is a `ListingChanged` with stock 6"
+      - "Then no back-in-stock notification is created"
+    tags: [buyer, notification, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/events` `TestBackInStock_UnknownPrior_DoesNotFire`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: notification.alerts-baseline.a-seller-edit-that-leaves-stock-at-zero-does-not-fire
+    title: "A seller edit that leaves stock at zero does not fire"
+    persona: buyer
+    priority: P1
+    summary: "A seller edit that leaves stock at zero does not fire (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-notification]
+    acceptance:
+      - "Given a listing whose last-seen stock is 0 from a stock event"
+      - "When a `ListingChanged` with a new title and stock 0 is consumed"
+      - "Then no notification is created"
+    tags: [buyer, notification, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/events` `TestBackInStockNotFiredWhenStockStaysZero`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: notification.alerts-baseline.the-baseline-survives-a-restart
+    title: "The baseline survives a restart"
+    persona: buyer
+    priority: P1
+    summary: "The baseline survives a restart (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-notification]
+    acceptance:
+      - "When a stock event takes the last-seen stock to 0, the service restarts, and a `ListingChanged` with stock 5 arrives"
+      - "Then the alert fires once"
+    tags: [buyer, notification, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/events` `TestRestockDetectedAfterRestart`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: notification.alerts-baseline.only-the-listing-s-own-subscribers-are-notified
+    title: "Only the listing's own subscribers are notified"
+    persona: buyer
+    priority: P1
+    summary: "Only the listing's own subscribers are notified (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-notification]
+    acceptance:
+      - "Given user A subscribed to back-in-stock on listing L1 and user B on listing L2"
+      - "When a `ListingChanged` takes L1 from stock 0 to 5"
+      - "Then A receives one notification and B receives none"
+    tags: [buyer, notification, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/events` `TestBackInStockNotifiesOnlySubscribersOfThatListing`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: notification.alerts-baseline.a-stock-event-without-a-listing-id-is-parked
+    title: "A stock event without a listing id is parked"
+    persona: buyer
+    priority: P1
+    summary: "A stock event without a listing id is parked (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-notification]
+    acceptance:
+      - "When a `ListingStockChanged` with an empty `listing_id` is consumed"
+      - "Then the record goes to the DLQ without retry and no row changes"
+    tags: [buyer, notification, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/events` `TestStockEventMissingListingIdIsPermanent`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: notification.alerts-baseline.back-in-stock-is-delivered-end-to-end
+    title: "Back in stock is delivered end to end"
+    persona: buyer
+    priority: P1
+    summary: "Back in stock is delivered end to end (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-notification]
+    acceptance:
+      - "Given a buyer subscribed to back-in-stock on a listing that the seller sold out through orders"
+      - "When the seller restocks the listing through the gateway"
+      - "Then within 30 seconds the buyer's `ListNotifications` holds one back-in-stock notification"
+    tags: [buyer, notification]
+    status: automated
+    covered_by: "notification/alerts.feature::Back in stock after orders sold the listing out"
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): e2e written from the spec, not yet run against a stack; the live run is the final gate."
+
+  - id: notification.unread-badge.read-rows-are-not-counted
+    title: "Read rows are not counted"
+    persona: buyer
+    priority: P1
+    summary: "Read rows are not counted (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-notification]
+    acceptance:
+      - "Given user U1 has 5 notifications of which 3 are read"
+      - "When U1 calls `ListNotifications`"
+      - "Then `total_unread` is 2 and it is the same for page 2"
+    tags: [buyer, notification, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/rpc` `TestListNotificationsTotalUnreadCountsUnreadOnly`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: notification.unread-badge.marking-read-lowers-the-total
+    title: "Marking read lowers the total"
+    persona: buyer
+    priority: P1
+    summary: "Marking read lowers the total (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-notification]
+    acceptance:
+      - "When U1 marks one unread notification read and lists again"
+      - "Then `total_unread` is 1"
+    tags: [buyer, notification, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/rpc` `TestListNotificationsTotalUnreadFollowsMarkAsRead`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: notification.unread-badge.a-user-with-no-unread-rows-reads-zero-and-another-user-s-rows-are-not
+    title: "A user with no unread rows reads zero and another user's rows are not counted"
+    persona: buyer
+    priority: P1
+    summary: "A user with no unread rows reads zero and another user's rows are not counted (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-notification]
+    acceptance:
+      - "Given U1 has only read notifications and U2 has 4 unread"
+      - "When U1 calls `ListNotifications`"
+      - "Then `total_unread` is 0"
+    tags: [buyer, notification, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/rpc` `TestListNotificationsTotalUnreadIsPerUser`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: notification.runtime-integrity.a-created-notification-has-a-full-uuid-id
+    title: "A created notification has a full UUID id"
+    persona: buyer
+    priority: P1
+    summary: "A created notification has a full UUID id (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-notification]
+    acceptance:
+      - "When the consumer creates a notification"
+      - "Then its id matches `^noti_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`"
+    tags: [buyer, notification, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/store` `TestCreateNotificationIdIsFullUUID`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: notification.runtime-integrity.a-subscription-has-a-full-uuid-id
+    title: "A subscription has a full UUID id"
+    persona: buyer
+    priority: P1
+    summary: "A subscription has a full UUID id (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-notification]
+    acceptance:
+      - "When a user subscribes to an alert"
+      - "Then the subscription id matches `^alert_` followed by a full UUID"
+    tags: [buyer, notification, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/store` `TestCreateAlertIdIsFullUUID`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: notification.runtime-integrity.a-large-fan-out-creates-distinct-ids
+    title: "A large fan-out creates distinct ids"
+    persona: buyer
+    priority: P1
+    summary: "A large fan-out creates distinct ids (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-notification]
+    acceptance:
+      - "When a listing event fans out to 2000 subscribers"
+      - "Then 2000 notifications exist with 2000 distinct ids and the event is applied once"
+    tags: [buyer, notification, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/events` `TestFanOutToManySubscribersCreatesDistinctIds_Postgres`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: notification.runtime-integrity.a-caller-supplied-id-is-kept
+    title: "A caller-supplied id is kept"
+    persona: buyer
+    priority: P1
+    summary: "A caller-supplied id is kept (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-notification]
+    acceptance:
+      - "When the store creates a notification whose `id` is `noti_fixed`"
+      - "Then the stored id is `noti_fixed`"
+    tags: [buyer, notification, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/store` `TestCreateNotificationKeepsSuppliedId`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: notification.runtime-integrity.a-colliding-supplied-id-is-refused-and-overwrites-nothing
+    title: "A colliding supplied id is refused and overwrites nothing"
+    persona: buyer
+    priority: P1
+    summary: "A colliding supplied id is refused and overwrites nothing (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-notification]
+    acceptance:
+      - "Given a stored notification with id `noti_fixed`"
+      - "When the store creates another notification with the same id"
+      - "Then the call fails with a unique violation and the first row is unchanged"
+    tags: [buyer, notification, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/store` `TestCreateNotificationDuplicateIdRefused`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."

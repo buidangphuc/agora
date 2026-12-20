@@ -72,7 +72,7 @@ def seller_with_low_stock(world: World, count: int, low: int) -> None:
     s = d2.seed_seller_session(world, listings=count)
     from src.api.services import ListingService
 
-    ListingService(token=s["token"]).update_listing(s["listings"][0]["id"], stock=low)
+    ListingService(token=s["token"]).set_stock(s["listings"][0]["id"], low)
 
 
 @given(parsers.parse("a d2 seller has {count:d} published listings"))

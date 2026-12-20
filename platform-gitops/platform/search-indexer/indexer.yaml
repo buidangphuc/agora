@@ -24,6 +24,8 @@ spec:
             - { name: ENV, value: "local" }
             - { name: KAFKA_LISTING_TOPIC, value: "listing.events" }
             - { name: KAFKA_CONSUMER_GROUP, value: "team-search-indexer" }
+            - { name: IDENTITY_EVENTS_TOPIC, value: "identity.events" }
+            - { name: KAFKA_ERASURE_CONSUMER_GROUP, value: "team-search-erasure" }
             # Index-time embedding via platform-modelserve (fail-open to vector_pending).
             - { name: MODEL_SERVER_URL, value: "http://modelserve-router.marketplace.svc:8100" }
             # Tag classification (AIService.ClassifyTags, scope ai.classify); fail-open to tags_pending.

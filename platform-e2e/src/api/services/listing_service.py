@@ -50,11 +50,33 @@ class ListingService(BaseService):
         return data.get("listing") or {}
 
     def update_listing(self, listing_id: str, **changes: Any) -> dict[str, Any]:
-        """Full-replacement UpdateListing: read the current listing, apply `changes`
-        (proto JSON field names, e.g. `price`, `stock`), write it back. Needs the owner's token."""
+        """UpdateListing echoing the read listing with `changes` applied (proto JSON field
+        names, e.g. `price`). Stock never travels here: the server ignores `Listing.stock`
+        on an update, so `stock=` raises; use `restock` or `set_stock`. Needs the owner's token."""
+        if "stock" in changes:
+            raise ValueError("update_listing cannot change stock; use restock() or set_stock()")
         current = self.get_listing(listing_id)
         current.update(changes)
         data = self.post("/platform.listing.v1.ListingService/UpdateListing", {"listing": current})
+        return data.get("listing") or {}
+
+    def restock(self, listing_id: str, delta: int) -> dict[str, Any]:
+        """UpdateListing with an explicit signed `stockDelta` (owner token)."""
+        current = self.get_listing(listing_id)
+        data = self.post(
+            "/platform.listing.v1.ListingService/UpdateListing",
+            {"listing": current, "stockDelta": delta},
+        )
+        return data.get("listing") or {}
+
+    def set_stock(self, listing_id: str, target: int) -> dict[str, Any]:
+        """Bring the stored stock to `target` by sending the difference from the stock just read."""
+        current = self.get_listing(listing_id)
+        delta = target - int(current.get("stock", 0))
+        data = self.post(
+            "/platform.listing.v1.ListingService/UpdateListing",
+            {"listing": current, "stockDelta": delta},
+        )
         return data.get("listing") or {}
 
     def delete_listing(self, listing_id: str) -> dict[str, Any]:

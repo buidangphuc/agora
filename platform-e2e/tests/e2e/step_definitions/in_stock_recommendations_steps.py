@@ -49,8 +49,14 @@ def _publish(world: World, labels: list[str]) -> dict[str, str]:
 def _sell_out(world: World, label: str) -> None:
     listed = s.listing(world, label)
     current = s.ok_json(s.post(s.LISTING + "GetListing", {"id": listed.id}))["listing"]
-    current["stock"] = 0
-    s.ok_json(s.post(s.LISTING + "UpdateListing", {"listing": current}, s.seller_of(world).token))
+    delta = -int(current.get("stock", 0))
+    s.ok_json(
+        s.post(
+            s.LISTING + "UpdateListing",
+            {"listing": current, "stockDelta": delta},
+            s.seller_of(world).token,
+        )
+    )
     s.wait_stock(world, label, 0)
 
 
