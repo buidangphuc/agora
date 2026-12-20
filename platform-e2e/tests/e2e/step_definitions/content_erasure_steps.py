@@ -707,7 +707,7 @@ def given_thread(oic, name: str, seller: str, listing: str, s2: str) -> None:
             _send(oic, sel, tid, t2)
             theirs.append(t2)
     ch = _sub(oic, "chat")
-    ch[name] = {"tid": tid, "mine": mine, "theirs": theirs, "seller": seller}
+    ch[name] = {"tid": tid, "mine": mine, "theirs": theirs, "seller": seller, "listing": listing}
     _chat_probe(oic, name, seller, tid, mine)
 
 
@@ -852,10 +852,20 @@ def then_thread_unchanged(oic, name: str) -> None:
 @when(parsers.parse('"{x}" calls chat RPCs naming "{name}" and the thread of "{name2}"'))
 def when_x_calls_chat(oic, x: str, name: str, name2: str) -> None:
     actor = _a(oic, x)
-    tid = _sub(oic, "chat")[name2]["tid"]
-    s.post(oic, actor, CHAT, "SendMessage", {"threadId": tid, "content": "xen vao"})
-    s.post(oic, actor, CHAT, "GetThreadMessages", {"threadId": tid})
-    s.post(oic, actor, CHAT, "GetOrCreateThread", {"sellerId": _uid(oic, name)})
+    info = _sub(oic, "chat")[name2]
+    tid = info["tid"]
+    refused = [
+        s.post(oic, actor, CHAT, "SendMessage", {"threadId": tid, "content": "xen vao"}),
+        s.post(oic, actor, CHAT, "GetThreadMessages", {"threadId": tid}),
+        s.post(
+            oic,
+            actor,
+            CHAT,
+            "GetOrCreateThread",
+            {"sellerId": _uid(oic, name), "listingId": _lid(oic, info["listing"])},
+        ),
+    ]
+    assert all(r.status_code != 200 for r in refused), [r.text[:200] for r in refused]
 
 
 # ═════════════════════════ notification ═════════════════════════════════

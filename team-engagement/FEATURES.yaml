@@ -5350,3 +5350,173 @@ features:
     tags: [user-erasure, engagement, unit]
     status: not-testable
     notes: "VERIFIED BY team-engagement/internal/events/identity_test.go TestIdentityErasureLogsNoRawUserID. Not producible black box: needs a database fault, a unit-level handler or log capture."
+
+  - id: engagement.disputes.dispute-escalation-a-stale-investigating-update-does-not-reopen-a-resolved-dispute
+    title: "Dispute escalation: A stale investigating update does not reopen a resolved dispute"
+    persona: admin
+    priority: P1
+    summary: "Dispute escalation: A stale investigating update does not reopen a resolved dispute (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-engagement, team-gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When admin B read a dispute as INVESTIGATING, admin A resolved it with ruling BUYER_FAVOUR, and then B calls ResolveDispute with status INVESTIGATING and a note"
+      - "Then B's call returns `FAILED_PRECONDITION`, the dispute stays RESOLVED with ruling BUYER_FAVOUR and A's resolution note, and exactly 1 DisputeResolved row exists"
+    tags: [engagement, disputes, e2e]
+    status: automated
+    covered_by: "engagement/dispute_stale_update.feature::Dispute escalation: A stale investigating update does not reopen a resolved dispute"
+    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: team-engagement `internal/engagement` `TestResolveDisputeStaleInvestigatingUpdateRefused`; team-engagement `internal/store` `TestUpdateDisputeGuardedOnStatus`"
+
+  - id: engagement.disputes.dispute-escalation-a-guarded-note-update-applies-when-the-status-is-unchanged
+    title: "Dispute escalation: A guarded note update applies when the status is unchanged"
+    persona: admin
+    priority: P1
+    summary: "Dispute escalation: A guarded note update applies when the status is unchanged (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Dispute escalation: A guarded note update applies when the status is unchanged (unit-verified)"
+    tags: [engagement, disputes, unit]
+    status: not-testable
+    notes: "engagement-side-integrity: VERIFIED BY team-engagement `internal/store` `TestUpdateDisputeAppliesWhenStatusMatches`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: engagement.disputes.dispute-escalation-a-guarded-update-on-a-missing-dispute-is-notfound
+    title: "Dispute escalation: A guarded update on a missing dispute is NotFound"
+    persona: admin
+    priority: P1
+    summary: "Dispute escalation: A guarded update on a missing dispute is NotFound (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Dispute escalation: A guarded update on a missing dispute is NotFound (unit-verified)"
+    tags: [engagement, disputes, unit]
+    status: not-testable
+    notes: "engagement-side-integrity: VERIFIED BY team-engagement `internal/store` `TestUpdateDisputeMissingIsNotFound`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: engagement.user-erasure.a-claimant-s-dispute-is-anonymised-and-its-free-text-blanked
+    title: "A claimant's dispute is anonymised and its free text blanked"
+    persona: buyer
+    priority: P1
+    summary: "A claimant's dispute is anonymised and its free text blanked (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-engagement, team-gateway]
+    acceptance:
+      - "When a `UserErased` event is consumed for a buyer who filed one RESOLVED dispute with reason \"Hàng giả\" and two evidence URLs, ruling BUYER_FAVOUR"
+      - "Then the dispute row still exists with status RESOLVED and ruling BUYER_FAVOUR, `claimant_id` is `erased`, `reason` is empty, `evidence_urls` is empty, and `defendant_id` is unchanged"
+    tags: [engagement, user-erasure, e2e]
+    status: automated
+    covered_by: "engagement/dispute_user_erasure.feature::A claimant's dispute is anonymised and its free text blanked"
+    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: team-engagement `internal/store` `TestEraseAnonymisesClaimantDisputeAndBlanksFreeText`"
+
+  - id: engagement.user-erasure.a-defendant-s-id-is-anonymised-and-the-claimant-s-text-stays
+    title: "A defendant's id is anonymised and the claimant's text stays"
+    persona: buyer
+    priority: P1
+    summary: "A defendant's id is anonymised and the claimant's text stays (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-engagement]
+    acceptance:
+      - "A defendant's id is anonymised and the claimant's text stays (unit-verified)"
+    tags: [engagement, user-erasure, unit]
+    status: not-testable
+    notes: "engagement-side-integrity: VERIFIED BY team-engagement `internal/store` `TestEraseAnonymisesDefendantOnly`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: engagement.user-erasure.an-open-dispute-of-the-erased-user-is-kept-open
+    title: "An open dispute of the erased user is kept open"
+    persona: buyer
+    priority: P1
+    summary: "An open dispute of the erased user is kept open (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-engagement, team-gateway]
+    acceptance:
+      - "When a `UserErased` event is consumed for the claimant of an INVESTIGATING dispute"
+      - "Then the dispute is still INVESTIGATING, an admin can still resolve it, and the resolution publishes one `DisputeResolved` fact for the order"
+    tags: [engagement, user-erasure, e2e]
+    status: automated
+    covered_by: "engagement/dispute_user_erasure.feature::An open dispute of the erased user is kept open"
+    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: team-engagement `internal/store` `TestEraseKeepsOpenDisputeResolvable`"
+
+  - id: engagement.user-erasure.other-users-disputes-are-untouched
+    title: "Other users' disputes are untouched"
+    persona: buyer
+    priority: P1
+    summary: "Other users' disputes are untouched (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-engagement]
+    acceptance:
+      - "Other users' disputes are untouched (unit-verified)"
+    tags: [engagement, user-erasure, unit]
+    status: not-testable
+    notes: "engagement-side-integrity: VERIFIED BY team-engagement `internal/store` `TestEraseOtherUsersContentUntouched`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: engagement.user-erasure.a-replay-of-the-dispute-step-changes-nothing
+    title: "A replay of the dispute step changes nothing"
+    persona: buyer
+    priority: P1
+    summary: "A replay of the dispute step changes nothing (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-engagement]
+    acceptance:
+      - "A replay of the dispute step changes nothing (unit-verified)"
+    tags: [engagement, user-erasure, unit]
+    status: not-testable
+    notes: "engagement-side-integrity: VERIFIED BY team-engagement `internal/store` `TestEraseReplayChangesNothing`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: engagement.user-erasure.a-failure-after-the-dispute-step-rolls-the-dispute-step-back
+    title: "A failure after the dispute step rolls the dispute step back"
+    persona: buyer
+    priority: P1
+    summary: "A failure after the dispute step rolls the dispute step back (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-engagement]
+    acceptance:
+      - "A failure after the dispute step rolls the dispute step back (unit-verified)"
+    tags: [engagement, user-erasure, unit]
+    status: not-testable
+    notes: "engagement-side-integrity: VERIFIED BY team-engagement `internal/store` `TestEraseRollsBackOnFailure`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: engagement.qa.engagement-sdk-questions-page-forward-through-every-row
+    title: "Engagement SDK: Questions page forward through every row"
+    persona: buyer
+    priority: P1
+    summary: "Engagement SDK: Questions page forward through every row (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-engagement, team-gateway]
+    acceptance:
+      - "When `ListQuestionsByListing` is called over 250 questions with page size 100, then with the returned cursor, then with that call's returned cursor"
+      - "Then the three pages hold 100, 100 and 50 questions with no row repeated or missing, the first two carry `next_cursor` `100` and `200`, the third carries an empty `next_cursor`, and the total is 250 each time"
+    tags: [engagement, qa, e2e]
+    status: automated
+    covered_by: "engagement/qa_pagination.feature::Engagement SDK: Questions page forward through every row"
+    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: team-engagement `internal/rpc` `TestListQuestionsPagesThroughAllRows`"
+
+  - id: engagement.qa.engagement-sdk-a-question-cursor-at-the-end-returns-an-empty-page
+    title: "Engagement SDK: A question cursor at the end returns an empty page"
+    persona: buyer
+    priority: P1
+    summary: "Engagement SDK: A question cursor at the end returns an empty page (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-engagement]
+    acceptance:
+      - "Engagement SDK: A question cursor at the end returns an empty page (unit-verified)"
+    tags: [engagement, qa, unit]
+    status: not-testable
+    notes: "engagement-side-integrity: VERIFIED BY team-engagement `internal/rpc` `TestListQuestionsCursorAtEndIsEmpty`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: engagement.qa.engagement-sdk-malformed-question-cursor-is-rejected
+    title: "Engagement SDK: Malformed question cursor is rejected"
+    persona: buyer
+    priority: P1
+    summary: "Engagement SDK: Malformed question cursor is rejected (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-engagement]
+    acceptance:
+      - "Engagement SDK: Malformed question cursor is rejected (unit-verified)"
+    tags: [engagement, qa, unit]
+    status: not-testable
+    notes: "engagement-side-integrity: VERIFIED BY team-engagement `internal/rpc` `TestListQuestionsRejectsMalformedCursor`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."

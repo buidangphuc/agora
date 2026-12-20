@@ -1345,3 +1345,141 @@ features:
     tags: [user-erasure, chat, unit]
     status: not-testable
     notes: "VERIFIED BY team-chat/internal/events/identity_test.go TestIdentityErasureLogsNoRawUserIDOrText. Not producible black box: needs a database fault, a unit-level handler or log capture."
+
+  - id: chat.buyer-seller-thread.a-thread-without-a-listing-is-rejected
+    title: "A thread without a listing is rejected"
+    persona: buyer
+    priority: P1
+    summary: "A thread without a listing is rejected (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-chat, team-gateway]
+    acceptance:
+      - "When `GetOrCreateThread` is called with a valid seller id and an empty listing id"
+      - "Then the call returns `InvalidArgument`, the domain client receives no call, and no thread is stored"
+    tags: [chat, thread, e2e]
+    status: automated
+    covered_by: "chat/chat_thread_seller_ownership.feature::A thread without a listing is rejected"
+    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: `team-chat/internal/rpc` `TestGetOrCreateThreadRequiresListingId`"
+
+  - id: chat.buyer-seller-thread.a-missing-domain-address-is-refused
+    title: "A missing domain address is refused"
+    persona: buyer
+    priority: P1
+    summary: "A missing domain address is refused (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-chat]
+    acceptance:
+      - "A missing domain address is refused (unit-verified)"
+    tags: [chat, thread, unit]
+    status: not-testable
+    notes: "engagement-side-integrity: VERIFIED BY `team-chat/internal/config` `TestRequiresUpstreamDomainAddr`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: chat.buyer-seller-thread.the-owner-of-the-listing-is-accepted-as-seller
+    title: "The owner of the listing is accepted as seller"
+    persona: buyer
+    priority: P1
+    summary: "The owner of the listing is accepted as seller (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-chat, team-gateway]
+    acceptance:
+      - "When the buyer calls `GetOrCreateThread` with listing `L1` owned by `S1` and `seller_id` `S1`, twice"
+      - "Then both calls return the same thread whose `seller_id` is `S1`, and the domain received `GetListing` for `L1` with the buyer's principal"
+    tags: [chat, thread, e2e]
+    status: automated
+    covered_by: "chat/chat_thread_seller_ownership.feature::The owner of the listing is accepted as seller"
+    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: `team-chat/internal/rpc` `TestChatHandler_GetOrCreateThread`"
+
+  - id: chat.buyer-seller-thread.another-user-cannot-be-named-as-seller
+    title: "Another user cannot be named as seller"
+    persona: buyer
+    priority: P1
+    summary: "Another user cannot be named as seller (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-chat, team-gateway]
+    acceptance:
+      - "When the buyer calls `GetOrCreateThread` with listing `L1` owned by `S1` and `seller_id` `S2`"
+      - "Then the call returns `InvalidArgument`, no thread row and no outbox row exist, and the message does not contain `S1`"
+    tags: [chat, thread, e2e]
+    status: automated
+    covered_by: "chat/chat_thread_seller_ownership.feature::Another user cannot be named as seller"
+    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: `team-chat/internal/rpc` `TestGetOrCreateThreadRefusesSellerThatDoesNotOwnListing`"
+
+  - id: chat.buyer-seller-thread.an-unknown-or-unpublished-listing-is-notfound
+    title: "An unknown or unpublished listing is NotFound"
+    persona: buyer
+    priority: P1
+    summary: "An unknown or unpublished listing is NotFound (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-chat]
+    acceptance:
+      - "An unknown or unpublished listing is NotFound (unit-verified)"
+    tags: [chat, thread, unit]
+    status: not-testable
+    notes: "engagement-side-integrity: VERIFIED BY `team-chat/internal/rpc` `TestGetOrCreateThreadListingNotFound`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: chat.buyer-seller-thread.a-domain-outage-fails-only-thread-creation
+    title: "A domain outage fails only thread creation"
+    persona: buyer
+    priority: P1
+    summary: "A domain outage fails only thread creation (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-chat]
+    acceptance:
+      - "A domain outage fails only thread creation (unit-verified)"
+    tags: [chat, thread, unit]
+    status: not-testable
+    notes: "engagement-side-integrity: VERIFIED BY `team-chat/internal/rpc` `TestGetOrCreateThreadDomainUnavailable`; `team-chat/internal/app` `TestDomainOutageKeepsReadiness`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: chat.buyer-seller-thread.an-existing-thread-without-a-listing-stays-usable
+    title: "An existing thread without a listing stays usable"
+    persona: buyer
+    priority: P1
+    summary: "An existing thread without a listing stays usable (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-chat]
+    acceptance:
+      - "An existing thread without a listing stays usable (unit-verified)"
+    tags: [chat, thread, unit]
+    status: not-testable
+    notes: "engagement-side-integrity: VERIFIED BY `team-chat/internal/rpc` `TestThreadWithoutListingStaysUsable`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: chat.buyer-seller-thread.content-above-the-cap-is-refused
+    title: "Content above the cap is refused"
+    persona: buyer
+    priority: P1
+    summary: "Content above the cap is refused (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-chat, team-gateway]
+    acceptance:
+      - "When a participant calls `SendMessage` with 4001 runes of content"
+      - "Then the call returns `InvalidArgument` `content too long`, and no message row and no outbox row exist"
+    tags: [chat, thread, e2e]
+    status: automated
+    covered_by: "chat/chat_thread_seller_ownership.feature::Content above the cap is refused"
+    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: `team-chat/internal/rpc` `TestSendMessageRejectsContentOverCap`"
+
+  - id: chat.buyer-seller-thread.content-at-the-cap-is-accepted
+    title: "Content at the cap is accepted"
+    persona: buyer
+    priority: P1
+    summary: "Content at the cap is accepted (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-chat]
+    acceptance:
+      - "Content at the cap is accepted (unit-verified)"
+    tags: [chat, thread, unit]
+    status: not-testable
+    notes: "engagement-side-integrity: VERIFIED BY `team-chat/internal/rpc` `TestSendMessageAcceptsContentAtCap`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: chat.buyer-seller-thread.the-cap-counts-after-the-participant-check
+    title: "The cap counts after the participant check"
+    persona: buyer
+    priority: P1
+    summary: "The cap counts after the participant check (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-chat]
+    acceptance:
+      - "The cap counts after the participant check (unit-verified)"
+    tags: [chat, thread, unit]
+    status: not-testable
+    notes: "engagement-side-integrity: VERIFIED BY `team-chat/internal/rpc` `TestSendMessageOverCapNonParticipantDenied`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."

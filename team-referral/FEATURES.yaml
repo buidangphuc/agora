@@ -1467,3 +1467,110 @@ features:
   tags: [referral, user-erasure, unit]
   status: not-testable
   notes: "VERIFIED BY team-referral/internal/consumer TestIdentityConsumerSkipsUserErased. Not producible black box: needs injected store faults, a database, captured logs or Kafka records the public edge cannot reach."
+
+- id: referral.user-erasure.ref-9-the-void-and-the-code-delete-are-one-transaction
+  title: "REF-9 The void and the code delete are one transaction"
+  persona: buyer
+  priority: P1
+  summary: "REF-9 The void and the code delete are one transaction (change engagement-side-integrity)"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "REF-9 The void and the code delete are one transaction (unit-verified)"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  notes: "engagement-side-integrity: VERIFIED BY team-referral/internal/store TestEraseUserVoidRollsBackWithCodeDelete. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+- id: referral.user-erasure.ref-10-a-released-reward-is-never-changed-by-erasure
+  title: "REF-10 A released reward is never changed by erasure"
+  persona: buyer
+  priority: P1
+  summary: "REF-10 A released reward is never changed by erasure (change engagement-side-integrity)"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "REF-10 A released reward is never changed by erasure (unit-verified)"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  notes: "engagement-side-integrity: VERIFIED BY team-referral/internal/store TestEraseUserKeepsReleasedReward. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+- id: referral.user-erasure.ref-11-another-referrer-s-pending-reward-is-untouched
+  title: "REF-11 Another referrer's pending reward is untouched"
+  persona: buyer
+  priority: P1
+  summary: "REF-11 Another referrer's pending reward is untouched (change engagement-side-integrity)"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "REF-11 Another referrer's pending reward is untouched (unit-verified)"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  notes: "engagement-side-integrity: VERIFIED BY team-referral/internal/store TestEraseUserLeavesOtherPendingRewards. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+- id: referral.rewards.an-order-of-an-erased-referrer-s-referee-creates-no-reward-and-no-retry
+  title: "An order of an erased referrer's referee creates no reward and no retry"
+  persona: buyer
+  priority: P1
+  summary: "An order of an erased referrer's referee creates no reward and no retry (change engagement-side-integrity)"
+  entry_route: /
+  services: [team-referral, team-gateway]
+  acceptance:
+    - "Given the referrer of an `ATTRIBUTED` referral was erased (no code row)"
+    - "When `OrderCompleted` for the referee is consumed"
+    - "Then no reward is created, the referral stays `ATTRIBUTED`, the buyer's completed-order fact is stored, the handler returns success, and nothing is written to the DLQ"
+  tags: [referral, rewards, e2e]
+  status: automated
+  covered_by: "referral/referral_user_erasure_pending.feature::An order of an erased referrer's referee creates no reward and no retry"
+  notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: team-referral/internal/consumer TestOrderCompletedForErasedReferrerIsNoOp"
+
+- id: referral.rewards.a-return-for-an-erased-referrer-s-reward-is-a-no-op
+  title: "A return for an erased referrer's reward is a no-op"
+  persona: buyer
+  priority: P1
+  summary: "A return for an erased referrer's reward is a no-op (change engagement-side-integrity)"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "A return for an erased referrer's reward is a no-op (unit-verified)"
+  tags: [referral, rewards, unit]
+  status: not-testable
+  notes: "engagement-side-integrity: VERIFIED BY team-referral/internal/consumer TestReturnRequestedForErasedReferrerIsNoOp. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+- id: referral.rewards.the-sweeper-voids-a-legacy-pending-reward-of-an-erased-referrer
+  title: "The sweeper voids a legacy pending reward of an erased referrer"
+  persona: buyer
+  priority: P1
+  summary: "The sweeper voids a legacy pending reward of an erased referrer (change engagement-side-integrity)"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "The sweeper voids a legacy pending reward of an erased referrer (unit-verified)"
+  tags: [referral, rewards, unit]
+  status: not-testable
+  notes: "engagement-side-integrity: VERIFIED BY team-referral/internal/referral TestSweepVoidsRewardOfErasedReferrer. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+- id: referral.rewards.a-sweep-of-an-erased-referrer-s-reward-does-not-repeat
+  title: "A sweep of an erased referrer's reward does not repeat"
+  persona: buyer
+  priority: P1
+  summary: "A sweep of an erased referrer's reward does not repeat (change engagement-side-integrity)"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "A sweep of an erased referrer's reward does not repeat (unit-verified)"
+  tags: [referral, rewards, unit]
+  status: not-testable
+  notes: "engagement-side-integrity: VERIFIED BY team-referral/internal/store TestVoidedRewardOfErasedReferrerIsNotReselected. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+- id: referral.rewards.a-referrer-with-a-code-row-is-processed-as-before
+  title: "A referrer with a code row is processed as before"
+  persona: buyer
+  priority: P1
+  summary: "A referrer with a code row is processed as before (change engagement-side-integrity)"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "A referrer with a code row is processed as before (unit-verified)"
+  tags: [referral, rewards, unit]
+  status: not-testable
+  notes: "engagement-side-integrity: VERIFIED BY team-referral/internal/referral TestSweepReleasesDueReward. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."

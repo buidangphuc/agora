@@ -5541,3 +5541,234 @@ features:
     tags: [analytics, experiment-reports, unit]
     status: not-testable
     notes: "analytics-experiment-reports: VERIFIED BY team-analytics/internal/events/tracking_test.go TestTracking_ExperimentExposureEventName. Not verifiable end to end: it needs a stubbed store fault, a repository fixture, a frozen clock or a code-level check that no public-edge call can produce."
+
+  - id: analytics.user-erasure.aue-41-usererased-deletes-the-relay-mapping
+    title: "AUE-41 UserErased deletes the relay mapping"
+    persona: admin
+    priority: P1
+    summary: "AUE-41 UserErased deletes the relay mapping (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-analytics, team-gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When buyer U has a client-id mapping and a `UserErased` for U is consumed by the relay, then an `OrderPaidEvent` for U arrives"
+      - "Then the row of U in `ga4_relay_client_map` is gone, the GA4 mock receives 0 requests, and the rows of other buyers are unchanged"
+    tags: [analytics, user-erasure, e2e]
+    status: automated
+    covered_by: "analytics/ga4_relay_claim.feature::AUE-41 UserErased deletes the relay mapping"
+    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: team-analytics `internal/events` `TestRelayErasureDeletesClientMapRow`; team-analytics `internal/app` `TestRelayErasedBuyerPurchaseSendsNothing`"
+
+  - id: analytics.user-erasure.aue-42-a-replayed-usererased-changes-nothing
+    title: "AUE-42 A replayed UserErased changes nothing"
+    persona: admin
+    priority: P1
+    summary: "AUE-42 A replayed UserErased changes nothing (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-analytics]
+    preconditions:
+      login: admin
+    acceptance:
+      - "AUE-42 A replayed UserErased changes nothing (unit-verified)"
+    tags: [analytics, user-erasure, unit]
+    status: not-testable
+    notes: "engagement-side-integrity: VERIFIED BY team-analytics `internal/events` `TestRelayErasureReplayIsNoOp`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: analytics.user-erasure.aue-43-poison-records-go-to-the-relay-erasure-dlq
+    title: "AUE-43 Poison records go to the relay erasure DLQ"
+    persona: admin
+    priority: P1
+    summary: "AUE-43 Poison records go to the relay erasure DLQ (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-analytics]
+    preconditions:
+      login: admin
+    acceptance:
+      - "AUE-43 Poison records go to the relay erasure DLQ (unit-verified)"
+    tags: [analytics, user-erasure, unit]
+    status: not-testable
+    notes: "engagement-side-integrity: VERIFIED BY team-analytics `internal/events` `TestRelayErasureParksMalformed`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: analytics.user-erasure.aue-44-a-failed-delete-is-retried-and-commits-nothing
+    title: "AUE-44 A failed delete is retried and commits nothing"
+    persona: admin
+    priority: P1
+    summary: "AUE-44 A failed delete is retried and commits nothing (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-analytics]
+    preconditions:
+      login: admin
+    acceptance:
+      - "AUE-44 A failed delete is retried and commits nothing (unit-verified)"
+    tags: [analytics, user-erasure, unit]
+    status: not-testable
+    notes: "engagement-side-integrity: VERIFIED BY team-analytics `internal/events` `TestRelayErasureFailureRetriesWithoutCommit`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: analytics.user-erasure.aue-45-another-event-type-is-skipped
+    title: "AUE-45 Another event type is skipped"
+    persona: admin
+    priority: P1
+    summary: "AUE-45 Another event type is skipped (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-analytics]
+    preconditions:
+      login: admin
+    acceptance:
+      - "AUE-45 Another event type is skipped (unit-verified)"
+    tags: [analytics, user-erasure, unit]
+    status: not-testable
+    notes: "engagement-side-integrity: VERIFIED BY team-analytics `internal/events` `TestRelayErasureSkipsOtherTypes`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: analytics.user-erasure.aue-46-the-erased-id-is-not-logged
+    title: "AUE-46 The erased id is not logged"
+    persona: admin
+    priority: P1
+    summary: "AUE-46 The erased id is not logged (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-analytics]
+    preconditions:
+      login: admin
+    acceptance:
+      - "AUE-46 The erased id is not logged (unit-verified)"
+    tags: [analytics, user-erasure, unit]
+    status: not-testable
+    notes: "engagement-side-integrity: VERIFIED BY team-analytics `internal/events` `TestRelayErasureLogsNoRawUserID`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: analytics.user-erasure.aue-47-an-empty-relay-erasure-setting-refuses-start
+    title: "AUE-47 An empty relay erasure setting refuses start"
+    persona: admin
+    priority: P1
+    summary: "AUE-47 An empty relay erasure setting refuses start (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-analytics]
+    preconditions:
+      login: admin
+    acceptance:
+      - "AUE-47 An empty relay erasure setting refuses start (unit-verified)"
+    tags: [analytics, user-erasure, unit]
+    status: not-testable
+    notes: "engagement-side-integrity: VERIFIED BY team-analytics `internal/config` `TestLoadRejectsEmptyRelayErasureSettings`; team-analytics `internal/config` `TestEnvExampleListsRelayErasureKeys`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: analytics.ga4-relay.the-claim-is-written-before-the-send
+    title: "The claim is written before the send"
+    persona: admin
+    priority: P1
+    summary: "The claim is written before the send (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-analytics]
+    preconditions:
+      login: admin
+    acceptance:
+      - "The claim is written before the send (unit-verified)"
+    tags: [analytics, ga4-relay, unit]
+    status: not-testable
+    notes: "engagement-side-integrity: VERIFIED BY team-analytics `internal/ga4relay` `TestRelayClaimsBeforeSending`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: analytics.ga4-relay.a-ledger-failure-after-the-2xx-does-not-send-twice
+    title: "A ledger failure after the 2xx does not send twice"
+    persona: admin
+    priority: P1
+    summary: "A ledger failure after the 2xx does not send twice (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-analytics]
+    preconditions:
+      login: admin
+    acceptance:
+      - "A ledger failure after the 2xx does not send twice (unit-verified)"
+    tags: [analytics, ga4-relay, unit]
+    status: not-testable
+    notes: "engagement-side-integrity: VERIFIED BY team-analytics `internal/ga4relay` `TestRelayMarkSentFailureNeverResends`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: analytics.ga4-relay.an-order-already-in-the-ledger-is-never-sent
+    title: "An order already in the ledger is never sent"
+    persona: admin
+    priority: P1
+    summary: "An order already in the ledger is never sent (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-analytics, team-gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an `OrderPaidEvent` for `o7` arrives and the ledger already holds a `claimed` row for `o7`, then again with a `sent` row"
+      - "Then the GA4 mock receives 0 requests both times, the offset is committed and `ga4_relay_skipped_total{reason=\"claimed\"}` increases by 1 for the first only"
+    tags: [analytics, ga4-relay, e2e]
+    status: automated
+    covered_by: "analytics/ga4_relay_claim.feature::An order already in the ledger is never sent"
+    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: team-analytics `internal/ga4relay` `TestRelaySkipsOrderAlreadyInLedger`"
+
+  - id: analytics.ga4-relay.a-claim-failure-sends-nothing
+    title: "A claim failure sends nothing"
+    persona: admin
+    priority: P1
+    summary: "A claim failure sends nothing (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-analytics]
+    preconditions:
+      login: admin
+    acceptance:
+      - "A claim failure sends nothing (unit-verified)"
+    tags: [analytics, ga4-relay, unit]
+    status: not-testable
+    notes: "engagement-side-integrity: VERIFIED BY team-analytics `internal/ga4relay` `TestRelayClaimFailureSendsNothing`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: analytics.ga4-relay.a-dead-letter-replay-sends-after-a-definite-failure
+    title: "A dead-letter replay sends after a definite failure"
+    persona: admin
+    priority: P1
+    summary: "A dead-letter replay sends after a definite failure (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-analytics, team-gateway]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the GA4 mock returns 400 for `o9`, the record is dead-lettered, the mock recovers and the dead-letter record is replayed"
+      - "Then the claim of the first attempt was deleted before the record was committed and the replay sends exactly 1 request for `o9`"
+    tags: [analytics, ga4-relay, e2e]
+    status: automated
+    covered_by: "analytics/ga4_relay_claim.feature::A dead-letter replay sends after a definite failure"
+    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: team-analytics `internal/ga4relay` `TestRelayDeadLetterReplaySendsAfterDefiniteFailure`"
+
+  - id: analytics.ga4-relay.a-stuck-claim-raises-the-gauge-and-logs-a-count
+    title: "A stuck claim raises the gauge and logs a count"
+    persona: admin
+    priority: P1
+    summary: "A stuck claim raises the gauge and logs a count (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-analytics]
+    preconditions:
+      login: admin
+    acceptance:
+      - "A stuck claim raises the gauge and logs a count (unit-verified)"
+    tags: [analytics, ga4-relay, unit]
+    status: not-testable
+    notes: "engagement-side-integrity: VERIFIED BY team-analytics `internal/ga4relay` `TestPurgeTickCountsStuckClaims`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: analytics.ga4-relay.a-fresh-claim-is-not-stuck
+    title: "A fresh claim is not stuck"
+    persona: admin
+    priority: P1
+    summary: "A fresh claim is not stuck (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-analytics]
+    preconditions:
+      login: admin
+    acceptance:
+      - "A fresh claim is not stuck (unit-verified)"
+    tags: [analytics, ga4-relay, unit]
+    status: not-testable
+    notes: "engagement-side-integrity: VERIFIED BY team-analytics `internal/ga4relay` `TestPurgeTickIgnoresFreshClaims`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: analytics.ga4-relay.the-gauge-falls-when-a-claim-is-resolved
+    title: "The gauge falls when a claim is resolved"
+    persona: admin
+    priority: P1
+    summary: "The gauge falls when a claim is resolved (change engagement-side-integrity)"
+    entry_route: /
+    services: [team-analytics]
+    preconditions:
+      login: admin
+    acceptance:
+      - "The gauge falls when a claim is resolved (unit-verified)"
+    tags: [analytics, ga4-relay, unit]
+    status: not-testable
+    notes: "engagement-side-integrity: VERIFIED BY team-analytics `internal/ga4relay` `TestStuckClaimGaugeFallsAfterPurge`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
