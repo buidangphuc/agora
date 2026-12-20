@@ -17,6 +17,8 @@
  */
 import { isIP } from "node:net";
 
+import { headers } from "next/headers";
+
 export interface ClientContext {
   ip?: string;
   userAgent?: string;
@@ -56,4 +58,14 @@ export function clientContextFrom(
   if (ua) out.userAgent = ua.slice(0, MAX_UA_LENGTH);
 
   return out;
+}
+
+export async function ambientClientIp(
+  env: Record<string, string | undefined> = process.env,
+): Promise<string | undefined> {
+  try {
+    return clientContextFrom(await headers(), env).ip;
+  } catch {
+    return undefined;
+  }
 }

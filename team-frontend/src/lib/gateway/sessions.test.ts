@@ -44,6 +44,18 @@ vi.mock("@connectrpc/connect-node", () => ({
   }),
 }));
 
+const inbound = vi.hoisted(() => ({
+  headers: null as Record<string, string> | null,
+}));
+
+vi.mock("next/headers", () => ({
+  headers: async () => {
+    if (!inbound.headers) throw new Error("outside a request scope");
+    const h = inbound.headers;
+    return { get: (k: string) => h[k.toLowerCase()] ?? null };
+  },
+}));
+
 vi.mock("./session.js", () => ({ getToken: () => "user-access" }));
 
 import { listLoginHistory, listSessions, revokeSession } from "./sessions";
@@ -52,6 +64,8 @@ const CLIENT = { ip: "203.0.113.9", userAgent: "AgoraTest/2" };
 
 beforeEach(() => {
   seen.calls.length = 0;
+  inbound.headers = null;
+  vi.stubEnv("TRUSTED_PROXY_HOPS", "1");
 });
 
 describe("sessions gateway module", () => {
@@ -68,24 +82,32 @@ describe("sessions gateway module", () => {
     expect(c.headers.get("user-agent")).toBe("AgoraTest/2");
   });
 
-  it("Session client context: revoke another device forwards IP and UA - ListSessions carries neither header", async () => {
+  it("Session client context: revoke another device forwards IP and UA - ListSessions carries the IP but no User-Agent", async () => {
+    inbound.headers = {
+      "x-forwarded-for": "203.0.113.9",
+      "user-agent": "AgoraTest/2",
+    };
     await listSessions();
 
     const c = seen.calls[0];
     if (!c) throw new Error("no gateway call recorded");
     expect(c.method).toBe("ListSessions");
     expect(c.headers.get("authorization")).toBe("bearer user-access");
-    expect(c.headers.has("x-forwarded-for")).toBe(false);
+    expect(c.headers.get("x-forwarded-for")).toBe("203.0.113.9");
     expect(c.headers.has("user-agent")).toBe(false);
   });
 
-  it("Session client context: revoke another device forwards IP and UA - ListLoginHistory carries neither header", async () => {
+  it("Session client context: revoke another device forwards IP and UA - ListLoginHistory carries the IP but no User-Agent", async () => {
+    inbound.headers = {
+      "x-forwarded-for": "203.0.113.9",
+      "user-agent": "AgoraTest/2",
+    };
     await listLoginHistory();
 
     const c = seen.calls[0];
     if (!c) throw new Error("no gateway call recorded");
     expect(c.method).toBe("ListLoginHistory");
-    expect(c.headers.has("x-forwarded-for")).toBe(false);
+    expect(c.headers.get("x-forwarded-for")).toBe("203.0.113.9");
     expect(c.headers.has("user-agent")).toBe(false);
   });
 

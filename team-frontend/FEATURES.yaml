@@ -14896,3 +14896,63 @@ features:
     tags: [ai-surfaces, eval-buyer-feedback, unit]
     status: not-testable
     notes: "eval-buyer-feedback: unit-verified, not producible end to end (browser-only or mock-backend-only behaviour, AGENTS.md 9b). VERIFIED BY `team-frontend/src/features/assistant/AssistantChatView.test.tsx` `vote does not block chat`"
+
+  - id: gateway.client-ip-on-a-public-read-an-anonymous-listing-read-forwards-the-browser-ip
+    title: "Client IP on a public read: an anonymous listing read forwards the browser IP"
+    persona: buyer
+    priority: P2
+    entry_route: "/"
+    services: [team-frontend]
+    acceptance:
+      - "Client IP on a public read: an anonymous listing read forwards the browser IP"
+    tags: [gateway, client-ip, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend/src/lib/gateway/auth.test.ts` `forwards the ambient client IP on every call`"
+
+  - id: gateway.client-ip-on-a-public-read-a-spoofed-leftmost-entry-is-ignored-permission
+    title: "Client IP on a public read: a spoofed leftmost entry is ignored (permission)"
+    persona: buyer
+    priority: P2
+    entry_route: "/"
+    services: [team-frontend]
+    acceptance:
+      - "Client IP on a public read: a spoofed leftmost entry is ignored (permission)"
+    tags: [gateway, client-ip, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend/src/lib/gateway/client-context.test.ts` `ambient client IP ignores the leftmost entry`"
+
+  - id: gateway.client-ip-on-a-public-read-an-explicit-client-context-wins
+    title: "Client IP on a public read: an explicit client context wins"
+    persona: buyer
+    priority: P2
+    entry_route: "/"
+    services: [team-frontend]
+    acceptance:
+      - "Client IP on a public read: an explicit client context wins"
+    tags: [gateway, client-ip, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend/src/lib/gateway/auth.test.ts` `explicit client context takes precedence`"
+
+  - id: gateway.client-ip-on-a-public-read-no-request-scope-boundary
+    title: "Client IP on a public read: no request scope (boundary)"
+    persona: buyer
+    priority: P2
+    entry_route: "/"
+    services: [team-frontend]
+    acceptance:
+      - "Client IP on a public read: no request scope (boundary)"
+    tags: [gateway, client-ip, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend/src/lib/gateway/auth.test.ts` `sends no forwarded-for outside a request`"
+
+  - id: gateway.client-ip-on-a-public-read-an-invalid-or-too-short-chain-is-not-forwarded-error
+    title: "Client IP on a public read: an invalid or too-short chain is not forwarded (error)"
+    persona: buyer
+    priority: P2
+    entry_route: "/"
+    services: [team-frontend]
+    acceptance:
+      - "Client IP on a public read: an invalid or too-short chain is not forwarded (error)"
+    tags: [gateway, client-ip, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend/src/lib/gateway/client-context.test.ts` `ambient client IP omits invalid or short chains`"
