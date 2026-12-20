@@ -62,7 +62,7 @@
 - **THEN** the audit event `listing.admin_update` is written first with metadata `stock_delta` `-2`, and when the audit store is down the call fails `UNAVAILABLE` and the stock is unchanged
 - **VERIFIED BY**: team-domain `internal/rpc` `TestAdminUpdateListingAuditCarriesStockDelta`
 
-#### Scenario: A seller edit reaches search through the delta
+#### Scenario: A seller's stock edit is reflected in search
 - **GIVEN** a published listing whose search stock is 8
 - **WHEN** the seller restocks through the gateway so that the stored stock becomes 50
 - **THEN** within 30 seconds `SearchListings` returns that listing with `stock` 50

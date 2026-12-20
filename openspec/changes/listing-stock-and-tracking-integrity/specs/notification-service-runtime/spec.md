@@ -49,7 +49,7 @@ The listing consumer SHALL store the last-seen stock of a listing from every `Li
 - **THEN** the record goes to the DLQ without retry and no row changes
 - **VERIFIED BY**: team-notification `internal/events` `TestStockEventMissingListingIdIsPermanent`
 
-#### Scenario: Back in stock is delivered end to end
+#### Scenario: Back in stock after orders sold the listing out
 - **GIVEN** a buyer subscribed to back-in-stock on a listing that the seller sold out through orders
 - **WHEN** the seller restocks the listing through the gateway
 - **THEN** within 30 seconds the buyer's `ListNotifications` holds one back-in-stock notification

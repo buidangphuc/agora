@@ -30,3 +30,4 @@ parked on the dead-letter topic (`listing.events.dlq`) at once without retries; 
 
 - **WHEN** a `ListingStockChanged` with an empty `listing_id` is published to `listing.events`
 - **THEN** within 10 seconds that record appears on `listing.events.dlq` and no document changes
+- **VERIFIED BY**: team-search `internal/events` `TestListingEventHandler_MalformedStockEventReturnsError` (empty listing_id is permanent); team-search `internal/app` `TestIndexerParksUndecodableRecordWithoutRetry` (a permanent error is parked on the DLQ without retry)

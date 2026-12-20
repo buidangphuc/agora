@@ -3532,3 +3532,17 @@ features:
     status: automated
     covered_by: "search/search_user_erasure.feature::Saved searches are gone end to end"
     notes: "listing-stock-and-tracking-integrity (search-user-erasure): e2e written from the spec, not yet run against a stack; the live run is the final gate."
+
+  - id: search.stock-read-model.a-stock-event-with-no-listing-id-is-parked-at-once
+    title: "A stock event with no listing id is parked at once"
+    persona: buyer
+    priority: P1
+    summary: "A stock event with no listing id is parked at once (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-search]
+    acceptance:
+      - "When a `ListingStockChanged` with an empty `listing_id` is published to `listing.events`"
+      - "Then within 10 seconds that record appears on the indexer DLQ and no document changes"
+    tags: [buyer, search, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (search-stock-read-model): VERIFIED BY team-search `internal/events` `TestListingEventHandler_MalformedStockEventReturnsError` and `internal/app` `TestIndexerParksUndecodableRecordWithoutRetry`. Not producible end to end through the gateway: needs a raw Kafka publish of a malformed event."

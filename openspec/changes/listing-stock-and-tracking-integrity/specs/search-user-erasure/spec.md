@@ -53,4 +53,4 @@ On `identity.events/UserErased` team-search SHALL delete every `saved_searches` 
 - **GIVEN** a user with a saved search and an erasure completed by identity
 - **WHEN** the `UserErased` event reaches team-search
 - **THEN** within 60 seconds the user's `saved_searches` rows are gone
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/search/search_user_erasure.feature::The user's saved searches are deleted
+- **VERIFIED BY**: platform-e2e/tests/e2e/features/search/search_user_erasure.feature::Saved searches are gone end to end
