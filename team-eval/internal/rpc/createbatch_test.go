@@ -3,8 +3,10 @@ package rpc_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sort"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -500,5 +502,101 @@ func TestCreateBatchTraceWithoutContextCopiesEmptyContext(t *testing.T) {
 	id := create(t, svc, req(2, evalv1.Audience_AUDIENCE_SYNTHETIC))
 	if n := count(t, pool, `SELECT count(*) FROM eval_items WHERE batch_id = $1 AND kind = 'ordinary' AND context = '' AND cards <> 'null'::jsonb`, id); n != 2 {
 		t.Fatalf("items with empty context and cards = %d, want 2", n)
+	}
+}
+
+func usersOf(prefix, user string, n int) []seed {
+	out := make([]seed, 0, n)
+	for i := 0; i < n; i++ {
+		out = append(out, seed{id: fmt.Sprintf("r-%s-%d", prefix, i), feature: "price", user: user})
+	}
+	return out
+}
+
+func eraseOnFirstFetch(lf *fakeLangfuse, pool *pgxpool.Pool, t *testing.T, user string) {
+	var once sync.Once
+	lf.setOnGet(func(string) { once.Do(func() { tombstone(t, pool, user) }) })
+}
+
+func TestCreateBatchSkipsUserErasedAfterDraw(t *testing.T) {
+	seeds := append(usersOf("u", "buyer-u", 5), usersOf("o", "buyer-o", 15)...)
+	svc, pool, lf := env(t, seeds...)
+	eraseOnFirstFetch(lf, pool, t, "buyer-u")
+	id := create(t, svc, req(20, evalv1.Audience_AUDIENCE_REAL))
+	if n := count(t, pool, `SELECT count(*) FROM eval_items WHERE batch_id = $1::uuid AND trace_id LIKE 'r-u-%'`, id); n != 0 {
+		t.Fatalf("items of the erased user = %d, want 0", n)
+	}
+	if r := report(t, svc, id); r.GetSize() != 15 {
+		t.Fatalf("size = %d, want 15", r.GetSize())
+	}
+}
+
+func TestCreateBatchWithoutErasedUsersStoresAll(t *testing.T) {
+	seeds := append(usersOf("u", "buyer-u", 5), usersOf("o", "buyer-o", 15)...)
+	svc, pool, _ := env(t, seeds...)
+	id := create(t, svc, req(20, evalv1.Audience_AUDIENCE_REAL))
+	if r := report(t, svc, id); r.GetSize() != 20 {
+		t.Fatalf("size = %d, want 20", r.GetSize())
+	}
+	if n := count(t, pool, `SELECT count(*) FROM eval_items WHERE batch_id = $1::uuid`, id); n != 20 {
+		t.Fatalf("items = %d, want 20", n)
+	}
+}
+
+func TestCreateBatchKeepsSyntheticAndGold(t *testing.T) {
+	seeds := append(usersOf("u", "buyer-u", 5), synth("price", "one_match", 10)...)
+	gold := seed{id: "s-gold", feature: "stock", scenario: "one_match", synthetic: true, user: "buyer-u"}
+	seeds = append(seeds, gold)
+	svc, pool, lf, locker := envLocked(t, seeds...)
+	if _, err := pool.Exec(context.Background(), `UPDATE eval_trace_snapshots SET gold_verdict = 'pass', gold_criterion = 'relevance' WHERE trace_id = 's-gold'`); err != nil {
+		t.Fatal(err)
+	}
+	eraseOnFirstFetch(lf, pool, t, "buyer-u")
+	r := req(40, evalv1.Audience_AUDIENCE_BOTH, "price")
+	r.GoldRatio = 0.1
+	id := create(t, svc, r)
+	if n := count(t, pool, `SELECT count(*) FROM eval_items WHERE batch_id = $1::uuid AND trace_id LIKE 's-price-%' AND kind = 'ordinary'`, id); n != 10 {
+		t.Fatalf("synthetic items = %d, want 10", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM eval_items WHERE batch_id = $1::uuid AND trace_id = 's-gold' AND kind = 'gold'`, id); n != 1 {
+		t.Fatalf("gold items = %d, want 1", n)
+	}
+	if n := count(t, pool, `SELECT count(*) FROM eval_items WHERE batch_id = $1::uuid AND trace_id LIKE 'r-u-%'`, id); n != 0 {
+		t.Fatalf("items of the erased user = %d, want 0", n)
+	}
+	if got := locker.locked(); len(got) != 1 || got[0] != "buyer-u" {
+		t.Fatalf("locks = %v, want only buyer-u", got)
+	}
+}
+
+func TestCreateBatchSkipsDoublesOfErasedUsers(t *testing.T) {
+	var seeds []seed
+	for _, s := range synth("price", "one_match", 30) {
+		s.user = "buyer-u"
+		seeds = append(seeds, s)
+	}
+	svc, pool, lf := env(t, seeds...)
+	r := doubleReq(10, evalv1.Audience_AUDIENCE_SYNTHETIC, 0.2)
+	first := create(t, svc, r)
+	if n := count(t, pool, `SELECT count(*) FROM eval_items WHERE batch_id = $1::uuid AND kind = 'double'`, first); n == 0 {
+		t.Fatal("control run stored no doubles")
+	}
+	eraseOnFirstFetch(lf, pool, t, "buyer-u")
+	id := create(t, svc, r)
+	if n := count(t, pool, `SELECT count(*) FROM eval_items WHERE batch_id = $1::uuid`, id); n != 0 {
+		t.Fatalf("items of the erased user = %d, want 0", n)
+	}
+}
+
+func TestCreateBatchRequiresAdminBeforeAnyLock(t *testing.T) {
+	svc, pool, _, locker := envLocked(t, usersOf("u", "buyer-u", 5)...)
+	if _, err := svc.CreateBatch(asLabeler(), req(5, evalv1.Audience_AUDIENCE_REAL)); code(err) != codes.PermissionDenied {
+		t.Fatalf("code = %v (%v), want PermissionDenied", code(err), err)
+	}
+	if got := locker.locked(); len(got) != 0 {
+		t.Fatalf("locks = %v, want none", got)
+	}
+	if got := count(t, pool, `SELECT count(*) FROM eval_batches`); got != 0 {
+		t.Fatalf("batch rows = %d, want 0", got)
 	}
 }

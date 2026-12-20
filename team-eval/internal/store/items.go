@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -24,19 +25,45 @@ type Item struct {
 	Synthetic bool
 }
 
-type Store struct{ pool *pgxpool.Pool }
+type IngestLocker interface {
+	LockUserForIngest(ctx context.Context, tx pgx.Tx, userHMAC string) (bool, error)
+}
 
-func New(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
+type pgIngestLocker struct{}
+
+func (pgIngestLocker) LockUserForIngest(ctx context.Context, tx pgx.Tx, userHMAC string) (bool, error) {
+	return LockUserForIngest(ctx, tx, userHMAC)
+}
+
+type Option func(*Store)
+
+func WithIngestLocker(l IngestLocker) Option {
+	return func(s *Store) { s.locker = l }
+}
+
+type Store struct {
+	pool   *pgxpool.Pool
+	locker IngestLocker
+}
+
+func New(pool *pgxpool.Pool, opts ...Option) *Store {
+	s := &Store{pool: pool, locker: pgIngestLocker{}}
+	for _, o := range opts {
+		o(s)
+	}
+	return s
+}
 
 var ErrBatchNotFound = errors.New("batch not found")
 
 type SnapshotTrace struct {
-	TraceID string
-	Tags    []string
+	TraceID  string
+	Tags     []string
+	UserHMAC string
 }
 
 func (s *Store) SnapshotTraces(ctx context.Context) ([]SnapshotTrace, error) {
-	rows, err := s.pool.Query(ctx, `SELECT trace_id, tags FROM eval_trace_snapshots WHERE 'assistant' = ANY(tags)`)
+	rows, err := s.pool.Query(ctx, `SELECT trace_id, tags, user_hmac FROM eval_trace_snapshots WHERE 'assistant' = ANY(tags)`)
 	if err != nil {
 		return nil, err
 	}
@@ -44,7 +71,7 @@ func (s *Store) SnapshotTraces(ctx context.Context) ([]SnapshotTrace, error) {
 	var out []SnapshotTrace
 	for rows.Next() {
 		var t SnapshotTrace
-		if err := rows.Scan(&t.TraceID, &t.Tags); err != nil {
+		if err := rows.Scan(&t.TraceID, &t.Tags, &t.UserHMAC); err != nil {
 			return nil, err
 		}
 		out = append(out, t)
@@ -72,14 +99,38 @@ type NewItem struct {
 	Answer    string
 	Cards     []byte
 	Context   string
+	UserHMAC  string
+}
+
+type BatchResult struct {
+	ID          string
+	ErasedUsers []string
 }
 
 func (s *Store) CreateBatch(ctx context.Context, b NewBatch, items []NewItem) (string, error) {
+	res, err := s.InsertBatch(ctx, b, items)
+	return res.ID, err
+}
+
+func (s *Store) InsertBatch(ctx context.Context, b NewBatch, items []NewItem) (BatchResult, error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
-		return "", err
+		return BatchResult{}, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	erased, err := s.lockUsers(ctx, tx, items)
+	if err != nil {
+		return BatchResult{}, err
+	}
+	if len(erased) > 0 {
+		kept := make([]NewItem, 0, len(items))
+		for _, it := range items {
+			if it.UserHMAC == "" || !slices.Contains(erased, it.UserHMAC) {
+				kept = append(kept, it)
+			}
+		}
+		items = kept
+	}
 	if b.Features == nil {
 		b.Features = []string{}
 	}
@@ -89,7 +140,7 @@ INSERT INTO eval_batches (size, criterion, audience, features, gold_ratio, repea
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING batch_id::text`,
 		b.Size, b.Criterion, b.Audience, b.Features, b.GoldRatio, b.RepeatRatio, b.DoubleRatio, b.CreatedBy).Scan(&id)
 	if err != nil {
-		return "", err
+		return BatchResult{}, err
 	}
 	batch := &pgx.Batch{}
 	for _, it := range items {
@@ -112,16 +163,38 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`, id, it.TraceID, kind, it.Synthetic
 	for range items {
 		if _, err := br.Exec(); err != nil {
 			_ = br.Close()
-			return "", fmt.Errorf("insert item: %w", err)
+			return BatchResult{}, fmt.Errorf("insert item: %w", err)
 		}
 	}
 	if err := br.Close(); err != nil {
-		return "", err
+		return BatchResult{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return "", err
+		return BatchResult{}, err
 	}
-	return id, nil
+	return BatchResult{ID: id, ErasedUsers: erased}, nil
+}
+
+func (s *Store) lockUsers(ctx context.Context, tx pgx.Tx, items []NewItem) ([]string, error) {
+	var users []string
+	for _, it := range items {
+		if it.UserHMAC != "" {
+			users = append(users, it.UserHMAC)
+		}
+	}
+	slices.Sort(users)
+	users = slices.Compact(users)
+	var erased []string
+	for _, u := range users {
+		ok, err := s.locker.LockUserForIngest(ctx, tx, u)
+		if err != nil {
+			return nil, fmt.Errorf("lock user: %w", err)
+		}
+		if !ok {
+			erased = append(erased, u)
+		}
+	}
+	return erased, nil
 }
 
 func (s *Store) BatchItems(ctx context.Context, batchID string, v Viewer) ([]Item, error) {
