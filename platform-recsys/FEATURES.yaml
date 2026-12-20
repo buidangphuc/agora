@@ -2979,3 +2979,18 @@ features:
     tags: [user-erasure, unit]
     status: not-testable
     notes: "analytics-user-erasure: VERIFIED BY platform-recsys/tests/test_erasure.py test_aue23_logs_carry_no_raw_id_and_report_counts. Not producible end to end: needs fault injection, debug logs or internals that no public-edge call can reach."
+
+  - id: recsys.stale-dataset-featurestore-manifest
+    title: "A manifest written by platform-featurestore passes the age guard"
+    persona: guest
+    priority: P1
+    summary: "ai-safety-integrity (recsys-auto-train): the age guard parses the featurestore as_of form and the compact form."
+    entry_route: "/"
+    services: [platform-recsys]
+    acceptance:
+      - "When the newest snapshot's manifest holds as_of in the featurestore form, 100 minutes old, and MAX_DATASET_AGE_MINUTES=1500"
+      - "Then the job proceeds to training"
+    tags: [recsys, recommendations, destructive, ai-safety-integrity]
+    status: automated
+    covered_by: "recommendations/recsys_auto_train.feature::RAT-49 A manifest written by platform-featurestore passes the guard"
+    notes: "ai-safety-integrity: e2e written red-first, not yet run live (the orchestrator runs it at the final gate). Unit-verified: platform-recsys tests/test_dataset.py test_featurestore_manifest_as_of_passes_guard, test_stale_featurestore_manifest_is_refused, test_compact_manifest_as_of_still_accepted, test_unparseable_as_of_is_config_error."

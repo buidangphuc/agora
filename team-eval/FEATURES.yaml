@@ -3020,3 +3020,19 @@ features:
   status: not-testable
   notes: 'Unit-verified, no e2e (needs a forced interleaving between two workers): `team-eval/internal/erasure/ingest_test.go`
     `TestInflightIngestCannotRecreateErasedData`'
+
+- id: eval.batch-erased-user
+  title: "A batch never stores an erased user's items"
+  persona: admin
+  priority: P1
+  summary: "ai-safety-integrity (eval-batches): CreateBatch takes the ingest lock per user and skips erased users' items."
+  entry_route: "/"
+  services: [team-eval]
+  acceptance:
+    - "Given real traces of a user who is erased after the snapshot"
+    - "When an admin creates a batch"
+    - "Then no item of that user is stored and GetBatchReport shows the shortfall"
+  tags: [eval, eval-batches, ai-safety-integrity]
+  status: automated
+  covered_by: "eval/labeling_batches.feature::EB-30 An erasure committed during the fetch leaves no item (A batch never stores an erased user's items)"
+  notes: "ai-safety-integrity: e2e written red-first, not yet run live (the orchestrator runs it at the final gate). Unit-verified: team-eval internal/rpc TestCreateBatchSkipsUserErasedAfterDraw, TestCreateBatchWithoutErasedUsersStoresAll, TestCreateBatchKeepsSyntheticAndGold, TestCreateBatchSkipsDoublesOfErasedUsers, TestCreateBatchRequiresAdminBeforeAnyLock; internal/store TestCreateBatchLockOrdersWithErasure_Postgres, TestCreateBatchLocksDistinctUsersInSortedOrder, TestCreateBatchLockFailureRollsBack_Postgres."

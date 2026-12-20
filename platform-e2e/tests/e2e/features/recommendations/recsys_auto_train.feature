@@ -61,6 +61,14 @@ Feature: The nightly recsys job is gated by the MLflow model registry (recsys-au
     And the serving and previous pointers are unchanged
     And no new generation keys or collections exist
 
+  Scenario: RAT-49 A manifest written by platform-featurestore passes the guard
+    Given the recsys serving state and the recsys registry are reset
+    And a prior generation g1 is published and serving, then the registry is cleared again
+    And a weak champion is seeded for "recsys-als"
+    And the newest dataset snapshot is 100 minutes old
+    When the recsys job runs with MAX_DATASET_AGE_MINUTES set to 1500
+    Then the job exits with code 0
+
   Scenario: RAT-25 A full run leaks no user id
     Given the recsys serving state and the recsys registry are reset
     And a weak champion is seeded for "recsys-als"

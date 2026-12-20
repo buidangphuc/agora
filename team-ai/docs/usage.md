@@ -38,8 +38,8 @@ Auth is the gateway's: the service reads forwarded `x-principal-*` metadata and 
 
 - `GET /healthz`: liveness (always 200 while the process is alive).
 - `GET /readyz`: readiness. 503 when Redis is unreachable or while draining.
-- `GET /metrics`: Prometheus text with `teamai_grpc_requests_total`, the counter KEDA scales on.
-- `POST /api/v1/ai/assistant`, `/magic-listing`, `/chat-copilot`: the same assistants as `AIService`; no principal, the gateway authenticates.
+- `GET /metrics`: Prometheus text with `teamai_grpc_requests_total` (the counter KEDA scales on), the assistant series and `chat_unverified_claim_total`.
+- `POST /api/v1/ai/assistant`, `/magic-listing`, `/chat-copilot`: the same assistants as `AIService`. All three need `Authorization: Bearer <api-key>` and the per-principal rate limit applies; `/magic-listing` and `/chat-copilot` also need scope `listing.write`. `/chat-copilot` refuses a `seller_id` other than the key's subject with 403 before any listing lookup unless the key also holds `admin`.
 - `POST /api/v1/ai/tags/classify`, `/tags/classify-sku-hierarchy`, `GET /api/v1/ai/tags`: tag classification, scope `ai.classify`.
 - `POST /api/v1/ai/tags/explore`, `/tags/promote`: taxonomy curation, scope `admin`.
 - `POST /api/v1/completions`, `POST /api/v1/completions/stream`: completions (see below).
