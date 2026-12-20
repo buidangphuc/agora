@@ -23,7 +23,7 @@ services:
         until rpk cluster info -X brokers=redpanda:9092 >/dev/null 2>&1; do
           echo "waiting for redpanda..."; sleep 2;
         done
-        rpk topic create referral.events referral.events.dlq referral.identity.dlq referral.order.dlq payment.events payment.events.dlq order.events order.events.dlq order.events.payment-settlement.dlq chat.events chat.events.dlq promotion.events listing.events listing.events.dlq identity.events identity.events.dlq identity.events.promotion.dlq identity.events.order.dlq identity.events.payment.dlq identity.events.referral.dlq identity.events.engagement.dlq identity.events.chat.dlq identity.events.team-domain.dlq identity.events.notification.dlq referral.events.promotion.dlq analytics.events analytics.events.dlq listing.events.analytics.dlq engagement.events engagement.events.order.dlq engagement.events.analytics.dlq analytics.ga4-relay.dlq search-indexer.listing.events.dlq search-indexer.order.events.dlq search-indexer.engagement.events.dlq identity.events.analytics.dlq identity.events.recsys.dlq identity.events.team-ai.dlq identity.events.team-verification.dlq identity.events.search.dlq -X brokers=redpanda:9092 -p 1 -r 1 || true
+        rpk topic create referral.events referral.events.dlq referral.identity.dlq referral.order.dlq payment.events payment.events.dlq order.events order.events.dlq order.events.payment-settlement.dlq chat.events chat.events.dlq promotion.events listing.events listing.events.dlq identity.events identity.events.dlq identity.events.promotion.dlq identity.events.order.dlq identity.events.payment.dlq identity.events.referral.dlq identity.events.engagement.dlq identity.events.chat.dlq identity.events.team-domain.dlq identity.events.notification.dlq referral.events.promotion.dlq analytics.events analytics.events.dlq listing.events.analytics.dlq engagement.events engagement.events.order.dlq engagement.events.analytics.dlq analytics.ga4-relay.dlq search-indexer.listing.events.dlq search-indexer.order.events.dlq search-indexer.engagement.events.dlq identity.events.analytics.dlq identity.events.recsys.dlq identity.events.team-ai.dlq identity.events.team-verification.dlq identity.events.search.dlq identity.events.sharing.dlq identity.events.analytics-relay.dlq -X brokers=redpanda:9092 -p 1 -r 1 || true
         rpk topic list -X brokers=redpanda:9092
 
   minio:
@@ -499,8 +499,11 @@ services:
         condition: service_completed_successfully
       redpanda-init:
         condition: service_completed_successfully
+      team-domain:
+        condition: service_started
     environment:
       - DATABASE_URL=postgres://chat_svc:chat_pass@postgres:5432/chat_db?sslmode=disable
+      - UPSTREAM_DOMAIN_ADDR=team-domain-svc:50051
       # chat.events producer: ChatMessage (with recipient_id) feeds team-notification
       - KAFKA_BROKERS=redpanda:9092
       - KAFKA_CHAT_TOPIC=chat.events
@@ -630,8 +633,14 @@ services:
     depends_on:
       team-sharing-migrate:
         condition: service_completed_successfully
+      redpanda-init:
+        condition: service_completed_successfully
     environment:
       - DATABASE_URL=postgres://sharing_svc:sharing_pass@postgres:5432/sharing_db?sslmode=disable
+      - KAFKA_BROKERS=redpanda:9092
+      - IDENTITY_EVENTS_TOPIC=identity.events
+      - KAFKA_ERASURE_CONSUMER_GROUP=team-sharing-erasure
+      - LOG_KEY_FP_SECRET=local-dev-log-key-fp-secret
       - GRPC_PORT=50065
       - ENV=local
       - GRPC_REFLECTION_ENABLED=true
@@ -1073,6 +1082,9 @@ services:
       - DUCKDB_PATH=/data/ga4-relay.duckdb
       - GA4_RELAY_CONSUMER_GROUP=team-analytics.ga4-relay
       - GA4_RELAY_DLQ_TOPIC=analytics.ga4-relay.dlq
+      - IDENTITY_EVENTS_TOPIC=identity.events
+      - GA4_RELAY_ERASURE_CONSUMER_GROUP=team-analytics.ga4-relay-erasure
+      - GA4_RELAY_ERASURE_DLQ_TOPIC=identity.events.analytics-relay.dlq
       - ENV=local
       - GRPC_REFLECTION_ENABLED=true
       - GRPC_PORT=50059
