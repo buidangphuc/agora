@@ -30,14 +30,24 @@ service ListingService {
   // to PUBLISHED; a seller cannot undo a rejection by writing status. A listing
   // that is BANNED or HELD fails with FAILED_PRECONDITION. An admin writing
   // their own listing follows the seller path. Writes are still audited;
-  // PERMISSION_DENIED for non-owners.
+  // PERMISSION_DENIED for non-owners. Stock changes only through the explicit
+  // signed deltas stock_delta and variant_stock_deltas; Listing.stock and
+  // Variant.stock on an existing row are ignored. Variants are matched by id
+  // (name, sku, price and image updated, stock untouched); a variant without an
+  // id is inserted with its initial stock; a variant id that is not the
+  // listing's is INVALID_ARGUMENT; a variant absent from the request is removed
+  // only when it has no active reservation (FAILED_PRECONDITION otherwise).
   rpc UpdateListing(UpdateListingRequest) returns (UpdateListingResponse);
   // DeleteListing removes the caller's own listing (or any, for admin) and emits
   // ListingChanged(DELETED) so read-models drop it. A listing that is BANNED or
   // HELD fails with FAILED_PRECONDITION (an admin writing their own listing
   // follows the seller path); deletes are still audited.
   rpc DeleteListing(DeleteListingRequest) returns (DeleteListingResponse);
-  // GetImageUploadUrl generates a presigned URL to upload a product image.
+  // GetImageUploadUrl generates a presigned URL to upload a product image. The
+  // content type must be image/jpeg, image/png, image/webp or image/gif
+  // (INVALID_ARGUMENT otherwise); the object key extension is derived from the
+  // content type and the client filename extension is ignored; content-type is
+  // a signed header, so storage refuses a PUT with another content type.
   rpc GetImageUploadUrl(GetImageUploadUrlRequest) returns (GetImageUploadUrlResponse);
   // ListCategories returns standard product categories, optionally filtered by parent_id.
   rpc ListCategories(ListCategoriesRequest) returns (ListCategoriesResponse);
@@ -240,7 +250,10 @@ message Variant {
   string name = 3; // e.g. "Xanh Navy / Size L", "128GB / Đen"
   string sku = 4; // e.g. "IP15-128-BLK"
   int64 price = 5; // minor units (override price; if 0, use listing.price)
-  int32 stock = 6; // available inventory count
+  // Available inventory count. On CreateListing it is the initial stock; on
+  // UpdateListing it is the initial stock only of a variant without an id and is
+  // ignored for an existing variant (use VariantStockDelta).
+  int32 stock = 6;
   string image_url = 7; // optional thumbnail
 }
 
@@ -317,7 +330,8 @@ message Listing {
   repeated string image_keys = 8;
   // Category id tagging this listing.
   string category_id = 9;
-  // Stock count for base listing (when no variants).
+  // Stock count for base listing (when no variants). On CreateListing it is the
+  // initial stock; on UpdateListing it is ignored (use stock_delta).
   int32 stock = 10;
   // Product variants (color/size/specs).
   repeated Variant variants = 11;
@@ -400,8 +414,23 @@ message CreateListingResponse {
 }
 
 message UpdateListingRequest {
-  // Full replacement of the listing identified by `listing.id`.
+  // Full replacement of the listing identified by `listing.id`, except stock.
   Listing listing = 1;
+  // Signed change to the base listing stock, applied in the update's
+  // transaction; 0 means no change. A delta that would leave stock below zero
+  // (which includes units held by active reservations) fails the whole update
+  // with FAILED_PRECONDITION; a result above 2147483647 is INVALID_ARGUMENT.
+  int32 stock_delta = 2;
+  // Signed stock changes for existing variants of the listing.
+  repeated VariantStockDelta variant_stock_deltas = 3;
+}
+
+message VariantStockDelta {
+  // Id of an existing variant of the listing; any other id is INVALID_ARGUMENT.
+  string variant_id = 1;
+  // Signed change to the variant stock; 0 is a no-op. Same bounds as
+  // UpdateListingRequest.stock_delta.
+  int32 delta = 2;
 }
 
 message UpdateListingResponse {
