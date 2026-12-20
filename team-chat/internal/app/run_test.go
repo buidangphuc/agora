@@ -36,6 +36,7 @@ import (
 	eventsv1 "github.com/buidangphuc/team-chat/generated/platform/events/v1"
 	"github.com/buidangphuc/team-chat/internal/app"
 	"github.com/buidangphuc/team-chat/internal/config"
+	"github.com/buidangphuc/team-chat/internal/upstream"
 	"github.com/buidangphuc/team-chat/migrations"
 )
 
@@ -85,6 +86,7 @@ type running struct {
 	done   chan struct{}
 	err    error
 	port   int
+	owners *ownerStub
 }
 
 func chatSettings(port int, url string) config.Settings {
@@ -95,8 +97,30 @@ func chatSettings(port int, url string) config.Settings {
 		Kafka:    sdkconfig.Kafka{Brokers: "127.0.0.1:1"},
 		Outbox:   sdkconfig.Outbox{PollInterval: 50 * time.Millisecond, BatchSize: 100, ClaimLock: 60 * time.Second},
 		Events:   config.Events{ChatTopic: "chat.events"},
+		Domain:   config.Domain{Addr: "127.0.0.1:1"},
 		OTel:     config.OTel{ServiceName: "team-chat"},
 	}
+}
+
+type ownerStub struct {
+	mu     sync.Mutex
+	owners map[string]string
+}
+
+func (o *ownerStub) set(listingID, sellerID string) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	o.owners[listingID] = sellerID
+}
+
+func (o *ownerStub) OwnerOf(_ context.Context, listingID string) (string, error) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	owner, ok := o.owners[listingID]
+	if !ok {
+		return "", upstream.ErrListingNotFound
+	}
+	return owner, nil
 }
 
 func migratedURL(t *testing.T) string {
@@ -109,6 +133,17 @@ func migratedURL(t *testing.T) string {
 }
 
 func startWith(t *testing.T, s config.Settings, o app.Options) *running {
+	t.Helper()
+	owners := &ownerStub{owners: map[string]string{}}
+	if o.ListingOwner == nil {
+		o.ListingOwner = owners
+	}
+	r := launch(t, s, o)
+	r.owners = owners
+	return r
+}
+
+func launch(t *testing.T, s config.Settings, o app.Options) *running {
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	r := &running{cancel: cancel, done: make(chan struct{}), port: s.Port}
@@ -168,6 +203,7 @@ func newThread(t *testing.T, r *running, seller, listing string) string {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
+	r.owners.set(listing, seller)
 	res, err := chatv1.NewChatServiceClient(r.conn).GetOrCreateThread(asUser(ctx, "buyer-1"),
 		&chatv1.GetOrCreateThreadRequest{SellerId: seller, ListingId: listing}, grpc.WaitForReady(true))
 	if err != nil {
@@ -430,6 +466,26 @@ func TestKafkaOutageKeepsReadiness(t *testing.T) {
 	}
 	if got := healthStatus(r, "liveness"); got != grpc_health_v1.HealthCheckResponse_SERVING {
 		t.Fatalf("liveness = %v, want SERVING", got)
+	}
+}
+
+func TestDomainOutageKeepsReadiness(t *testing.T) {
+	// scenario: A domain outage fails only thread creation
+	url := migratedURL(t)
+	r := launch(t, chatSettings(testkit.FreePort(t), url), app.Options{NewPublisher: (&switchPublisher{}).factory()})
+	waitServing(t, r)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	_, err := chatv1.NewChatServiceClient(r.conn).GetOrCreateThread(asUser(ctx, "buyer-1"),
+		&chatv1.GetOrCreateThreadRequest{SellerId: "seller-1", ListingId: "listing-1"})
+	if status.Code(err) != codes.Unavailable {
+		t.Fatalf("GetOrCreateThread err = %v, want Unavailable", err)
+	}
+
+	time.Sleep(healthWindow + time.Second)
+	if got := healthStatus(r, ""); got != grpc_health_v1.HealthCheckResponse_SERVING {
+		t.Fatalf("readiness = %v with the domain unreachable, want SERVING", got)
 	}
 }
 

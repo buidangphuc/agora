@@ -18,6 +18,7 @@ import (
 	commonv1 "github.com/buidangphuc/team-chat/generated/platform/common/v1"
 	"github.com/buidangphuc/team-chat/internal/chat"
 	"github.com/buidangphuc/team-chat/internal/store"
+	"github.com/buidangphuc/team-chat/internal/upstream"
 )
 
 const (
@@ -45,6 +46,11 @@ func NewHandler(svc *chat.Service, logger *slog.Logger) (*Handler, error) {
 		grpcx.Rule{Target: chat.ErrEmptySender, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: chat.ErrEmptyContent, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: chat.ErrEmptyThreadID, Code: codes.InvalidArgument},
+		grpcx.Rule{Target: chat.ErrEmptyListing, Code: codes.InvalidArgument},
+		grpcx.Rule{Target: chat.ErrNotListingOwner, Code: codes.InvalidArgument, Message: "seller is not the owner of the listing"},
+		grpcx.Rule{Target: chat.ErrContentTooLong, Code: codes.InvalidArgument, Message: "content too long"},
+		grpcx.Rule{Target: upstream.ErrListingNotFound, Code: codes.NotFound, Message: "listing not found"},
+		grpcx.Rule{Target: upstream.ErrDomainUnavailable, Code: codes.Unavailable, Message: "listing service unavailable"},
 		grpcx.Rule{Target: chat.ErrUnauthorizedChat, Code: codes.PermissionDenied, Message: "unauthorized to access this thread"},
 		grpcx.Rule{Target: store.ErrThreadNotFound, Code: codes.NotFound, Message: "thread not found"},
 	)
@@ -88,6 +94,9 @@ func (h *Handler) GetOrCreateThread(ctx context.Context, req *chatv1.GetOrCreate
 	}
 	if req.GetSellerId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "seller_id is required")
+	}
+	if req.GetListingId() == "" {
+		return nil, status.Error(codes.InvalidArgument, "listing_id is required")
 	}
 	if p.ID == req.GetSellerId() {
 		return nil, status.Error(codes.InvalidArgument, "cannot create chat thread with oneself")

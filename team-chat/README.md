@@ -18,10 +18,10 @@ interceptor is `AuthUnaryInterceptor`, which parses that metadata; no scopes are
 
 | RPC | Authorization rule |
 |---|---|
-| `GetOrCreateThread` | Any authenticated user; the caller becomes `buyer_id`. `seller_id` is required and must differ from the caller (`InvalidArgument`). Unique on `(buyer_id, seller_id, listing_id)`. The thread title is the hard-coded string "Sản phẩm" with an empty image. |
+| `GetOrCreateThread` | Any authenticated user; the caller becomes `buyer_id`. `seller_id` and `listing_id` are required and `seller_id` must differ from the caller (`InvalidArgument`). `seller_id` must equal the owner team-domain reports for the listing (`InvalidArgument` otherwise, without ids in the message); an unknown or invisible listing is `NotFound`, an unreachable domain is `Unavailable`. Checks run in that order, before any store access. Unique on `(buyer_id, seller_id, listing_id)`. The thread title is the hard-coded string "Sản phẩm" with an empty image. |
 | `ListThreads` | Any authenticated user; returns only threads where the caller is buyer or seller. |
 | `GetThreadMessages` | Caller must be the thread's buyer or seller (`PermissionDenied` otherwise, `NotFound` if no thread). |
-| `SendMessage` | Same participant check. Persists the message, updates the thread and enqueues the event. Rich kinds (`MESSAGE_TYPE_LISTING_CARD`, `MESSAGE_TYPE_QUICK_REPLY`) use this same RPC. |
+| `SendMessage` | Same participant check, then `content` is capped at 4000 runes (`InvalidArgument` `content too long`); `payload` is not capped here (the edge bounds the request). Persists the message, updates the thread and enqueues the event. Rich kinds (`MESSAGE_TYPE_LISTING_CARD`, `MESSAGE_TYPE_QUICK_REPLY`) use this same RPC. |
 | `MarkThreadRead` | Same participant check. Resets only the caller's unread counter. |
 | `SearchMessages` | Any authenticated user; `ILIKE` search limited to threads the caller participates in. A blank query returns an empty result. |
 | `ListQuickReplies` | Any authenticated user; `seller_id` may be any seller, and an empty one defaults to the caller. Returns four built-in Vietnamese defaults if the seller has no rows. |
@@ -30,8 +30,11 @@ interceptor is `AuthUnaryInterceptor`, which parses that metadata; no scopes are
 Paging: the service clamps `page_size` to 1..100 (default 20 for `ListThreads`, 50 for messages
 and search); `next_cursor` is the next page number as a string.
 
-Consumes: nothing. There are no upstream RPCs or data dependencies (see Known gaps for
-`UPSTREAM_LISTING_ADDR`).
+Consumes: `platform.listing.v1.ListingService/GetListing` from team-domain (`UPSTREAM_DOMAIN_ADDR`),
+only in `GetOrCreateThread`, forwarding the caller's principal with the SDK's fixed 2 s timeout.
+The client connects lazily and is not a readiness check: a domain outage fails only thread
+creation. Threads stored before the owner check (some with an empty `listing_id`) stay readable
+and writable by their participants.
 
 ## 2. Events
 
@@ -93,6 +96,7 @@ Loaded by the go-sdk config (`internal/config/config.go`); `.env.example` mirror
 | `SHUTDOWN_GRACE`, `SHUTDOWN_DRAIN_DELAY` | Graceful shutdown timings |
 | `ENV`, `LOG_LEVEL`, `LOG_JSON` | Runtime and logging |
 | `DATABASE_URL`, `DB_MAX_CONNS` | Postgres (`chat_db`) |
+| `UPSTREAM_DOMAIN_ADDR` | team-domain gRPC address (required, no default) |
 | `KAFKA_BROKERS` | Comma-separated seeds |
 | `KAFKA_CHAT_TOPIC` | Event topic, default `chat.events` |
 | `IDENTITY_EVENTS_TOPIC` | Erasure source topic, default `identity.events` |
@@ -113,7 +117,7 @@ and `redpanda` services must be available from the compose files:
 docker compose -f docker-compose.services.yaml up -d --build team-chat
 ```
 
-Compose sets `KAFKA_BROKERS`, `DATABASE_URL`, `GRPC_PORT` and `ENV`.
+Compose sets `KAFKA_BROKERS`, `DATABASE_URL`, `GRPC_PORT`, `UPSTREAM_DOMAIN_ADDR` and `ENV`.
 
 Standalone: run `server migrate up` against a reachable `chat_db`, copy `.env.example` to `.env` and
 export it (the binary does not load `.env` itself), then `go run ./cmd/server`. Go and buf are
@@ -159,8 +163,8 @@ lint command is defined here.
 
 ## 9. Known gaps
 
-- `UPSTREAM_LISTING_ADDR` is parsed and used nowhere. The thread's listing title is the
-  hard-coded "Sản phẩm" and the image is empty; no listing lookup happens.
+- The thread's listing title is the hard-coded "Sản phẩm" and the image is empty; the listing
+  lookup reads only the owner.
 - Nothing in this repo writes `quick_replies`, so `ListQuickReplies` returns the built-in
   defaults unless rows are inserted by hand.
 - `ListQuickReplies` lets any authenticated user read any seller's templates (intended so

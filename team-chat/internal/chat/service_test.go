@@ -8,12 +8,13 @@ import (
 
 	"github.com/buidangphuc/team-chat/internal/chat"
 	"github.com/buidangphuc/team-chat/internal/store"
+	"github.com/buidangphuc/team-chat/internal/upstream"
 )
 
 func setupTestService() (*chat.Service, store.ChatRepository) {
 	logger := slog.New(slog.DiscardHandler)
 	repo := newFakeRepo(nil)
-	svc := chat.NewService(repo, logger)
+	svc := chat.NewService(repo, testOwners(), logger)
 	return svc, repo
 }
 
@@ -46,6 +47,24 @@ func TestChatService_GetOrCreateThread(t *testing.T) {
 	_, err = svc.GetOrCreateThread(ctx, "user-1", "user-1", "listing-100", "Shoes", "")
 	if !errors.Is(err, chat.ErrSelfChat) {
 		t.Fatalf("expected ErrSelfChat, got %v", err)
+	}
+
+	// 5. Empty listing
+	_, err = svc.GetOrCreateThread(ctx, "buyer-1", "seller-1", "", "Shoes", "")
+	if !errors.Is(err, chat.ErrEmptyListing) {
+		t.Fatalf("expected ErrEmptyListing, got %v", err)
+	}
+
+	// 6. Seller is not the listing owner
+	_, err = svc.GetOrCreateThread(ctx, "buyer-1", "seller-2", "listing-100", "Shoes", "")
+	if !errors.Is(err, chat.ErrNotListingOwner) {
+		t.Fatalf("expected ErrNotListingOwner, got %v", err)
+	}
+
+	// 7. Unknown listing
+	_, err = svc.GetOrCreateThread(ctx, "buyer-1", "seller-1", "missing", "Shoes", "")
+	if !errors.Is(err, upstream.ErrListingNotFound) {
+		t.Fatalf("expected ErrListingNotFound, got %v", err)
 	}
 }
 
