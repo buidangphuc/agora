@@ -47,7 +47,7 @@
 #### Scenario: Dispute escalation: Concurrent resolutions apply once
 - **WHEN** two admins call ResolveDispute with RESOLVED at the same time on one INVESTIGATING dispute
 - **THEN** exactly 1 call returns OK, the other returns `FAILED_PRECONDITION`, and exactly 1 DisputeResolved row is written
-- **VERIFIED BY**: team-engagement `internal/repository` `TestResolveDisputeCompareAndSetOnce`
+- **VERIFIED BY**: team-engagement `internal/store` `TestResolveDisputeCompareAndSetOnce`
 
 #### Scenario: Dispute escalation: Non-admin cannot rule
 - **WHEN** the claimant, the defendant and an anonymous caller each call ResolveDispute with a ruling
