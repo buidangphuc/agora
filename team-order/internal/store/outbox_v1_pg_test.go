@@ -24,7 +24,7 @@ import (
 
 const (
 	migrationsDir = "../../migrations"
-	lastMigration = 27
+	lastMigration = 28
 	orderTopic    = "order.events"
 )
 

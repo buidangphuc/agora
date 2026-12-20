@@ -50,6 +50,10 @@ type fulPromo struct {
 	releaseIDs []string
 	commitErr  error
 	releaseErr error
+
+	commitRefused  bool
+	releaseRefused bool
+	commitFailFor  map[string]error
 }
 
 func newFulPromo() *fulPromo { return &fulPromo{msPromo: newMsPromo(msCatalog())} }
@@ -58,21 +62,28 @@ func (p *fulPromo) CommitReservation(_ context.Context, in *promotionv1.CommitRe
 	p.cmu.Lock()
 	defer p.cmu.Unlock()
 	p.commitIDs = append(p.commitIDs, in.GetReservationId())
+	if err := p.commitFailFor[in.GetReservationId()]; err != nil {
+		return nil, err
+	}
 	if p.commitErr != nil {
 		return nil, p.commitErr
 	}
-	return &promotionv1.CommitReservationResponse{Committed: true}, nil
+	return &promotionv1.CommitReservationResponse{Committed: !p.commitRefused}, nil
 }
 
 func (p *fulPromo) ReleaseReservation(ctx context.Context, in *promotionv1.ReleaseReservationRequest, o ...grpc.CallOption) (*promotionv1.ReleaseReservationResponse, error) {
 	p.cmu.Lock()
 	p.releaseIDs = append(p.releaseIDs, in.GetReservationId())
-	err := p.releaseErr
+	err, refused := p.releaseErr, p.releaseRefused
 	p.cmu.Unlock()
 	if err != nil {
 		return nil, err
 	}
-	return p.msPromo.ReleaseReservation(ctx, in, o...)
+	resp, rerr := p.msPromo.ReleaseReservation(ctx, in, o...)
+	if rerr == nil && refused {
+		resp = &promotionv1.ReleaseReservationResponse{Released: false}
+	}
+	return resp, rerr
 }
 
 func (p *fulPromo) setErrors(commit, release error) {
@@ -404,22 +415,184 @@ func TestSweepRetriesVoucherSettlementUntilSuccess(t *testing.T) {
 	}
 }
 
-func TestSweepTreatsFailedPreconditionAsSettled(t *testing.T) {
+func TestSweepTreatsRefusedCommitAsSettled(t *testing.T) {
+	t.Run("commit answered committed=false", func(t *testing.T) {
+		r := newSettleRig(t)
+		r.promo.commitRefused = true
+		o := r.place(t, store.OrderStatusShipped, store.CodPaymentMethod)
+		if _, err := r.svc.ConfirmReceipt(context.Background(), o.ID); err != nil {
+			t.Fatal(err)
+		}
+
+		r.svc.SweepLifecycle(context.Background(), time.Now())
+
+		if s := r.get(t, o.ID).VoucherSettleState; s != store.VoucherSettleNone {
+			t.Fatalf("state = %d, want 0 after a refused commit", s)
+		}
+		logs := r.logs.String()
+		if !strings.Contains(logs, "level=WARN") || !strings.Contains(logs, "refused") {
+			t.Fatalf("want a refusal warning, got:\n%s", logs)
+		}
+		if strings.Contains(logs, "buyer_1") {
+			t.Fatalf("the warning must not carry a user id:\n%s", logs)
+		}
+	})
+	t.Run("release answered released=false", func(t *testing.T) {
+		r := newSettleRig(t)
+		r.promo.releaseRefused = true
+		o := r.place(t, store.OrderStatusPending, onlineMethod)
+		if _, err := r.orders.UpdateOrderStatusFrom(context.Background(), o.ID, store.OrderStatusCancelled, []store.OrderStatus{store.OrderStatusPending}, ""); err != nil {
+			t.Fatal(err)
+		}
+
+		r.svc.SweepLifecycle(context.Background(), time.Now())
+
+		if s := r.get(t, o.ID).VoucherSettleState; s != store.VoucherSettleNone {
+			t.Fatalf("state = %d, want 0 after a refused release", s)
+		}
+		if logs := r.logs.String(); !strings.Contains(logs, "level=WARN") || !strings.Contains(logs, "refused") {
+			t.Fatalf("want a refusal warning, got:\n%s", logs)
+		}
+	})
+	t.Run("transport error keeps the marker", func(t *testing.T) {
+		r := newSettleRig(t)
+		r.promo.setErrors(errPromotionDown, nil)
+		o := r.place(t, store.OrderStatusShipped, store.CodPaymentMethod)
+		if _, err := r.svc.ConfirmReceipt(context.Background(), o.ID); err != nil {
+			t.Fatal(err)
+		}
+
+		r.svc.SweepLifecycle(context.Background(), time.Now())
+
+		if s := r.get(t, o.ID).VoucherSettleState; s != store.VoucherSettleCommit {
+			t.Fatalf("state = %d, want the commit still owed", s)
+		}
+	})
+}
+
+func TestSweepSettleAdvancesPastFailingRows(t *testing.T) {
 	r := newSettleRig(t)
-	r.promo.setErrors(nil, status.Error(codes.FailedPrecondition, "already committed"))
-	o := r.place(t, store.OrderStatusPending, onlineMethod)
-	if _, err := r.orders.UpdateOrderStatusFrom(context.Background(), o.ID, store.OrderStatusCancelled, []store.OrderStatus{store.OrderStatusPending}, ""); err != nil {
+	const failing = 105
+	ids := make([]string, 0, failing)
+	fail := map[string]error{}
+	for i := 0; i < failing; i++ {
+		o := r.place(t, store.OrderStatusShipped, store.CodPaymentMethod)
+		if _, err := r.orders.UpdateOrderStatusFrom(context.Background(), o.ID, store.OrderStatusCompleted, []store.OrderStatus{store.OrderStatusShipped}, ""); err != nil {
+			t.Fatal(err)
+		}
+		fail[o.ID] = errPromotionDown
+		ids = append(ids, o.ID)
+	}
+	late := r.place(t, store.OrderStatusShipped, store.CodPaymentMethod)
+	if _, err := r.orders.UpdateOrderStatusFrom(context.Background(), late.ID, store.OrderStatusCompleted, []store.OrderStatus{store.OrderStatusShipped}, ""); err != nil {
 		t.Fatal(err)
 	}
+	r.promo.cmu.Lock()
+	r.promo.commitFailFor = fail
+	r.promo.cmu.Unlock()
 
 	r.svc.SweepLifecycle(context.Background(), time.Now())
 
-	if s := r.get(t, o.ID).VoucherSettleState; s != store.VoucherSettleNone {
-		t.Fatalf("state = %d, want 0 after a refused release", s)
+	if s := r.get(t, late.ID).VoucherSettleState; s != store.VoucherSettleNone {
+		t.Fatalf("the row behind %d failing rows has state %d, want 0", failing, s)
 	}
-	logs := r.logs.String()
-	if !strings.Contains(logs, "level=WARN") || !strings.Contains(logs, o.ID) {
-		t.Fatalf("want a warning naming the order id, got:\n%s", logs)
+	if s := r.get(t, ids[0]).VoucherSettleState; s != store.VoucherSettleCommit {
+		t.Fatalf("a failing row has state %d, want its commit still owed", s)
+	}
+}
+
+func (r *fulRig) sagaOf(t *testing.T, id string) store.Saga {
+	t.Helper()
+	sg, err := r.inner.GetSaga(context.Background(), id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return sg
+}
+
+func TestSweepReleasesVoucherHoldsLeftByCompensation(t *testing.T) {
+	r := newFulRig(t, nil, "")
+	r.promo.bindErr = errPromotionDown
+	r.promo.setErrors(nil, errPromotionDown)
+
+	_, err := r.checkout(shopAndPlatform())
+	if !errors.Is(err, order.ErrPromotionUnavailable) {
+		t.Fatalf("err = %v, want ErrPromotionUnavailable", err)
+	}
+	sagaID := r.sagas.lastSagaID()
+	sg := r.sagaOf(t, sagaID)
+	if len(sg.VoucherHolds) != 2 || sg.Status != store.SagaStatusPending {
+		t.Fatalf("saga after a failed release: holds %v status %v, want 2 recorded holds and PENDING", sg.VoucherHolds, sg.Status)
+	}
+	r.promo.setErrors(nil, nil)
+
+	if _, err := r.svc.SweepExpiredReservations(context.Background(), time.Now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+
+	rel := r.promo.releases()
+	for _, id := range sg.VoucherHolds {
+		if countOf(rel, id) < 2 {
+			t.Fatalf("hold %s releases = %v, want a retry by the sweep after the failed one", id, rel)
+		}
+	}
+	after := r.sagaOf(t, sagaID)
+	if len(after.VoucherHolds) != 0 || after.Status != store.SagaStatusCompensated {
+		t.Fatalf("saga after the sweep: holds %v status %v, want none and COMPENSATED", after.VoucherHolds, after.Status)
+	}
+}
+
+func TestSweepReleasesBoundHoldsOfStaleSagaWithoutOrders(t *testing.T) {
+	r := newFulRig(t, nil, "")
+	ctx := context.Background()
+	sg, _, err := r.inner.CreateSaga(ctx, store.Saga{BuyerID: "buyer_1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.inner.RecordVoucherHolds(ctx, sg.ID, []string{"hold-shop", "platform:" + sg.ID}); err != nil {
+		t.Fatal(err)
+	}
+	r.promo.setErrors(nil, errPromotionDown)
+	if _, err := r.svc.SweepExpiredReservations(ctx, time.Now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.sagaOf(t, sg.ID); got.Status != store.SagaStatusPending || len(got.VoucherHolds) != 2 {
+		t.Fatalf("saga with failing releases: status %v holds %v, want PENDING and both holds kept", got.Status, got.VoucherHolds)
+	}
+	r.promo.setErrors(nil, nil)
+
+	if _, err := r.svc.SweepExpiredReservations(ctx, time.Now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+
+	rel := r.promo.releases()
+	if countOf(rel, "hold-shop") < 1 || countOf(rel, "platform:"+sg.ID) < 1 {
+		t.Fatalf("releases = %v, want both recorded holds", rel)
+	}
+	got := r.sagaOf(t, sg.ID)
+	if got.Status != store.SagaStatusCompensated || len(got.VoucherHolds) != 0 {
+		t.Fatalf("saga after the sweep: status %v holds %v, want COMPENSATED and none", got.Status, got.VoucherHolds)
+	}
+}
+
+func TestSweepKeepsHoldsOfCompletedSaga(t *testing.T) {
+	r := newFulRig(t, nil, "")
+	got, err := r.checkout(shopAndPlatform())
+	if err != nil || len(got) != 2 {
+		t.Fatalf("checkout: %v %d", err, len(got))
+	}
+	sagaID := r.sagas.lastSagaID()
+
+	if _, err := r.svc.SweepExpiredReservations(context.Background(), time.Now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+
+	if rel := r.promo.releases(); len(rel) != 0 {
+		t.Fatalf("releases = %v, want none for a completed checkout", rel)
+	}
+	sg := r.sagaOf(t, sagaID)
+	if sg.Status != store.SagaStatusCompleted || len(sg.VoucherHolds) != 2 {
+		t.Fatalf("saga: status %v holds %v, want COMPLETED with its holds untouched", sg.Status, sg.VoucherHolds)
 	}
 }
 

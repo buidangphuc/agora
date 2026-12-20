@@ -45,11 +45,7 @@ func (s *OrderService) settleVoucher(ctx context.Context, o store.Order) {
 }
 
 func (s *OrderService) clearVoucherSettleState(ctx context.Context, o store.Order) {
-	repo, ok := s.orderRepo.(store.VoucherSettleStore)
-	if !ok {
-		return
-	}
-	if _, err := repo.ClearVoucherSettleState(ctx, o.ID, o.VoucherSettleState); err != nil {
+	if _, err := s.orderRepo.ClearVoucherSettleState(ctx, o.ID, o.VoucherSettleState); err != nil {
 		s.logger.WarnContext(ctx, "failed to clear the voucher settle state",
 			"order_id", o.ID, "err", err)
 	}
@@ -79,40 +75,63 @@ func (s *OrderService) releaseOrderVouchers(ctx context.Context, o store.Order) 
 }
 
 func (s *OrderService) commitVoucherHold(ctx context.Context, reservationID string) error {
-	_, err := s.promo.CommitReservation(ctx, &promotionv1.CommitReservationRequest{ReservationId: reservationID})
-	return s.settledOrErr(ctx, "commit", reservationID, err)
+	resp, err := s.promo.CommitReservation(ctx, &promotionv1.CommitReservationRequest{ReservationId: reservationID})
+	if err != nil {
+		return fmt.Errorf("voucher commit %s: %w", reservationID, err)
+	}
+	if !resp.GetCommitted() {
+		s.logger.WarnContext(ctx, "voucher commit refused; treating the hold as settled", "reservation_id", reservationID)
+	}
+	return nil
 }
 
 func (s *OrderService) releaseVoucherHold(ctx context.Context, reservationID string) error {
-	_, err := s.promo.ReleaseReservation(ctx, &promotionv1.ReleaseReservationRequest{ReservationId: reservationID})
-	return s.settledOrErr(ctx, "release", reservationID, err)
-}
-
-func (s *OrderService) settledOrErr(ctx context.Context, op, reservationID string, err error) error {
-	if err == nil {
-		return nil
+	resp, err := s.promo.ReleaseReservation(ctx, &promotionv1.ReleaseReservationRequest{ReservationId: reservationID})
+	if err != nil {
+		return fmt.Errorf("voucher release %s: %w", reservationID, err)
 	}
-	if status.Code(err) == codes.FailedPrecondition {
-		s.logger.WarnContext(ctx, "voucher "+op+" refused; treating the hold as settled",
-			"reservation_id", reservationID, "err", err)
-		return nil
+	if !resp.GetReleased() {
+		s.logger.WarnContext(ctx, "voucher release refused; treating the hold as settled", "reservation_id", reservationID)
 	}
-	return fmt.Errorf("voucher %s %s: %w", op, reservationID, err)
+	return nil
 }
 
 func (s *OrderService) settleVouchers(ctx context.Context) {
-	repo, ok := s.orderRepo.(store.VoucherSettleStore)
-	if !ok {
-		return
+	var after store.VoucherSettleCursor
+	for ctx.Err() == nil {
+		page, err := s.orderRepo.ListVoucherUnsettled(ctx, after, lifecycleBatch)
+		if err != nil {
+			s.logger.ErrorContext(ctx, "find orders owing a voucher call", "error", err)
+			return
+		}
+		for _, o := range page {
+			s.settleVoucher(ctx, o)
+		}
+		if len(page) < lifecycleBatch {
+			return
+		}
+		last := page[len(page)-1]
+		after = store.VoucherSettleCursor{UpdatedAt: last.UpdatedAt, ID: last.ID}
 	}
-	due, err := repo.ListVoucherUnsettled(ctx, lifecycleBatch)
-	if err != nil {
-		s.logger.ErrorContext(ctx, "find orders owing a voucher call", "error", err)
-		return
+}
+
+func (s *OrderService) releaseRecordedHolds(ctx context.Context, sagaID string, holds []string) bool {
+	if s.promo == nil {
+		return true
 	}
-	for _, o := range due {
-		s.settleVoucher(ctx, o)
+	all := true
+	for _, id := range holds {
+		if err := s.releaseVoucherHold(ctx, id); err != nil {
+			s.logger.WarnContext(ctx, "voucher hold release failed; the sweep retries it", "saga_id", sagaID, "err", err)
+			all = false
+			continue
+		}
+		if err := s.sagaRepo.ClearVoucherHold(ctx, sagaID, id); err != nil {
+			s.logger.WarnContext(ctx, "failed to clear a released voucher hold", "saga_id", sagaID, "err", err)
+			all = false
+		}
 	}
+	return all
 }
 
 type voucherBind struct {

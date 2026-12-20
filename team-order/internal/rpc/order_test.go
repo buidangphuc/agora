@@ -612,3 +612,23 @@ func TestCalculateShippingFeeETAOnTheWire(t *testing.T) {
 		}
 	}
 }
+
+func (m *mockOrderServiceRepo) FindExpired(context.Context, time.Time, int) ([]store.Order, error) {
+	return nil, nil
+}
+
+func (m *mockOrderServiceRepo) ListAutoCompletable(context.Context, time.Time, int) ([]store.Order, error) {
+	return nil, nil
+}
+
+func (m *mockOrderServiceRepo) ListOrdersByCheckout(context.Context, string) ([]store.Order, error) {
+	return nil, nil
+}
+
+func (m *mockOrderServiceRepo) ListVoucherUnsettled(context.Context, store.VoucherSettleCursor, int) ([]store.Order, error) {
+	return nil, nil
+}
+
+func (m *mockOrderServiceRepo) ClearVoucherSettleState(context.Context, string, int32) (bool, error) {
+	return false, nil
+}

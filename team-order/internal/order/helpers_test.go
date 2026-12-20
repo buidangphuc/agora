@@ -2,6 +2,7 @@ package order_test
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"sync"
 	"testing"
@@ -130,8 +131,13 @@ func newSvc(
 	if addrClient == nil {
 		addrClient = idleAddress{}
 	}
-	if sh, ok := orders.(order.OrderShipper); ok {
-		opts = append([]order.OrderServiceOption{order.WithOrderShipper(sh)}, opts...)
+	var sh order.OrderShipper = unwiredShipper{}
+	if wired, ok := orders.(order.OrderShipper); ok {
+		sh = wired
+	}
+	opts = append([]order.OrderServiceOption{order.WithOrderShipper(sh)}, opts...)
+	if pl, ok := orders.(store.OrderPlacer); ok {
+		opts = append([]order.OrderServiceOption{order.WithOrderPlacer(pl)}, opts...)
 	}
 	all := append([]order.OrderServiceOption{
 		order.WithSagaRepository(fake.NewInMemorySagaRepository()),
@@ -164,4 +170,10 @@ func newCart(
 
 func (idlePromotion) BindReservation(context.Context, *promotionv1.BindReservationRequest, ...grpc.CallOption) (*promotionv1.BindReservationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "idle")
+}
+
+type unwiredShipper struct{}
+
+func (unwiredShipper) ShipOrder(context.Context, string, []store.OrderStatus, store.Shipment) (store.Order, store.Shipment, error) {
+	return store.Order{}, store.Shipment{}, errors.New("order shipper not wired in this test")
 }

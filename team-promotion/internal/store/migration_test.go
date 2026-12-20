@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"strings"
 	"testing"
 	"time"
 
@@ -55,8 +56,8 @@ func TestMigrateFromVersion4AppliesOutboxOnly(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT version, dirty FROM schema_migrations`).Scan(&version, &dirty); err != nil {
 		t.Fatalf("read schema_migrations: %v", err)
 	}
-	if version != 12 || dirty {
-		t.Fatalf("schema_migrations = version %d dirty %v, want 12 false", version, dirty)
+	if version != 13 || dirty {
+		t.Fatalf("schema_migrations = version %d dirty %v, want 13 false", version, dirty)
 	}
 	var exists bool
 	if err := pool.QueryRow(ctx, `SELECT to_regclass('`+outboxTable+`') IS NOT NULL`).Scan(&exists); err != nil || !exists {
@@ -437,11 +438,6 @@ func TestReservationOrderBindingColumns(t *testing.T) {
 	if n != 2 {
 		t.Fatalf("rows after up = %d, want 2", n)
 	}
-	var idx bool
-	if err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = current_schema() AND indexname = 'voucher_reservations_live_idx'
-		AND indexdef LIKE '%status%reserved%')`).Scan(&idx); err != nil || !idx {
-		t.Fatalf("partial live-hold index present=%v err=%v, want true", idx, err)
-	}
 	if _, err := pool.Exec(ctx, migrationSQL(t, "0012_reservation_order_binding.down.sql")); err != nil {
 		t.Fatalf("apply 0012 down: %v", err)
 	}
@@ -453,5 +449,42 @@ func TestReservationOrderBindingColumns(t *testing.T) {
 	var count int
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM voucher_reservations`).Scan(&count); err != nil || count != 2 {
 		t.Fatalf("reservations after 0012 down = %d err=%v, want 2", count, err)
+	}
+}
+
+func TestReservationLiveIndexMigrationIsOneConcurrentStatement(t *testing.T) {
+	pool := newPoolUpTo(t, 12)
+	ctx := t.Context()
+	up, down := migrationSQL(t, "0013_reservation_live_idx.up.sql"), migrationSQL(t, "0013_reservation_live_idx.down.sql")
+	for name, body := range map[string]string{"up": up, "down": down} {
+		trimmed := strings.TrimSpace(body)
+		if !strings.Contains(trimmed, "CONCURRENTLY") || strings.Count(trimmed, ";") != 1 {
+			t.Fatalf("0013 %s must be one CONCURRENTLY statement, got %q", name, trimmed)
+		}
+	}
+	exists := func() bool {
+		var ok bool
+		if err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = current_schema() AND indexname = 'voucher_reservations_live_idx'
+			AND indexdef LIKE '%status%reserved%')`).Scan(&ok); err != nil {
+			t.Fatalf("inspect index: %v", err)
+		}
+		return ok
+	}
+	if exists() {
+		t.Fatal("live-hold index present before 0013")
+	}
+	for i := 1; i <= 2; i++ {
+		if _, err := pool.Exec(ctx, up); err != nil {
+			t.Fatalf("apply 0013 up #%d: %v", i, err)
+		}
+		if !exists() {
+			t.Fatalf("partial live-hold index missing after up #%d", i)
+		}
+		if _, err := pool.Exec(ctx, down); err != nil {
+			t.Fatalf("apply 0013 down #%d: %v", i, err)
+		}
+		if exists() {
+			t.Fatalf("index still present after down #%d", i)
+		}
 	}
 }

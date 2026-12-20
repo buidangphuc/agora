@@ -71,7 +71,7 @@ func TestVoucherSettleMarkIgnoresOrdersWithoutVoucher_Postgres(t *testing.T) {
 			t.Fatalf("order %s without a voucher has state %d, want 0", id, s)
 		}
 	}
-	due, err := repo.ListVoucherUnsettled(context.Background(), 10)
+	due, err := repo.ListVoucherUnsettled(context.Background(), store.VoucherSettleCursor{}, 10)
 	if err != nil || len(due) != 0 {
 		t.Fatalf("unsettled = %d (%v), want none", len(due), err)
 	}
@@ -124,9 +124,13 @@ func TestVoucherSettleClearIsCompareAndSet_Postgres(t *testing.T) {
 	b := newOrder(t, repo, 2, "V", "")
 	mustMove(t, repo, b.ID, canc, pend)
 
-	due, err := repo.ListVoucherUnsettled(ctx, 1)
+	due, err := repo.ListVoucherUnsettled(ctx, store.VoucherSettleCursor{}, 1)
 	if err != nil || len(due) != 1 || due[0].ID != a.ID {
 		t.Fatalf("first by updated_at = %+v (%v), want the older order", due, err)
+	}
+	next, err := repo.ListVoucherUnsettled(ctx, store.VoucherSettleCursor{UpdatedAt: due[0].UpdatedAt, ID: due[0].ID}, 1)
+	if err != nil || len(next) != 1 || next[0].ID != b.ID {
+		t.Fatalf("page after the cursor = %+v (%v), want the newer order", next, err)
 	}
 	if ok, err := repo.ClearVoucherSettleState(ctx, a.ID, store.VoucherSettleRelease); err != nil || ok {
 		t.Fatalf("clear with the wrong expected state: %v %v, want false", ok, err)
@@ -137,7 +141,7 @@ func TestVoucherSettleClearIsCompareAndSet_Postgres(t *testing.T) {
 	if ok, err := repo.ClearVoucherSettleState(ctx, a.ID, store.VoucherSettleCommit); err != nil || ok {
 		t.Fatalf("second clear: %v %v, want false", ok, err)
 	}
-	if due, _ := repo.ListVoucherUnsettled(ctx, 10); len(due) != 1 || due[0].ID != b.ID {
+	if due, _ := repo.ListVoucherUnsettled(ctx, store.VoucherSettleCursor{}, 10); len(due) != 1 || due[0].ID != b.ID {
 		t.Fatalf("remaining = %+v, want only the cancelled order", due)
 	}
 }

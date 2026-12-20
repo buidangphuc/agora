@@ -175,6 +175,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		order.WithPaymentReminderBefore(reminderBefore),
 		order.WithSagaRepository(store.NewPostgresSagaRepository(pool)),
 		order.WithOrderShipper(orderRepo),
+		order.WithOrderPlacer(orderRepo),
 		order.WithPromotionClient(clients.Voucher),
 		order.WithOrderFlashSaleClient(clients.Flash))
 	if err != nil {

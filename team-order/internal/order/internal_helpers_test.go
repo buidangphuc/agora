@@ -56,6 +56,7 @@ func internalSvc(t testing.TB, opts ...OrderServiceOption) *OrderService {
 		WithSagaRepository(fake.NewInMemorySagaRepository()),
 		WithPromotionClient(internalIdlePromotion{}),
 		WithOrderFlashSaleClient(internalIdleFlash{}),
+		WithOrderShipper(fake.NewInMemoryOrderRepository()),
 	}, opts...)
 	svc, err := NewOrderService(nil, nil, fake.NewInMemoryReturnRepository(), fake.NewInMemoryShipmentRepository(),
 		upstreamtest.NewDomain(map[string]int32{}), internalIdleAddress{}, nil, all...)

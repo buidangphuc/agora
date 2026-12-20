@@ -100,6 +100,47 @@ func (r *InMemorySagaRepository) UpdateSagaStatus(_ context.Context, id string, 
 	return nil
 }
 
+func (r *InMemorySagaRepository) RecordVoucherHolds(_ context.Context, sagaID string, holdIDs []string) error {
+	r.store.mu.Lock()
+	defer r.store.mu.Unlock()
+	s, ok := r.store.sagas[sagaID]
+	if !ok {
+		return store.ErrSagaNotFound
+	}
+	have := make(map[string]bool, len(s.VoucherHolds))
+	for _, h := range s.VoucherHolds {
+		have[h] = true
+	}
+	holds := append([]string(nil), s.VoucherHolds...)
+	for _, h := range holdIDs {
+		if !have[h] {
+			have[h] = true
+			holds = append(holds, h)
+		}
+	}
+	s.VoucherHolds = holds
+	r.store.sagas[sagaID] = s
+	return nil
+}
+
+func (r *InMemorySagaRepository) ClearVoucherHold(_ context.Context, sagaID, holdID string) error {
+	r.store.mu.Lock()
+	defer r.store.mu.Unlock()
+	s, ok := r.store.sagas[sagaID]
+	if !ok {
+		return store.ErrSagaNotFound
+	}
+	var holds []string
+	for _, h := range s.VoucherHolds {
+		if h != holdID {
+			holds = append(holds, h)
+		}
+	}
+	s.VoucherHolds = holds
+	r.store.sagas[sagaID] = s
+	return nil
+}
+
 func (r *InMemorySagaRepository) CreateReservation(_ context.Context, res store.Reservation) (store.Reservation, error) {
 	r.store.mu.Lock()
 	defer r.store.mu.Unlock()

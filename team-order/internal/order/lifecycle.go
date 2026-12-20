@@ -43,11 +43,7 @@ func (s *OrderService) SweepLifecycle(ctx context.Context, now time.Time) {
 // returns how many it completed; an order that lost a race (confirmed, completed
 // or moved meanwhile) is skipped.
 func (s *OrderService) AutoCompleteShipped(ctx context.Context, now time.Time) (int, error) {
-	finder, ok := s.orderRepo.(store.AutoCompleteFinder)
-	if !ok {
-		return 0, nil
-	}
-	due, err := finder.ListAutoCompletable(ctx, now, lifecycleBatch)
+	due, err := s.orderRepo.ListAutoCompletable(ctx, now, lifecycleBatch)
 	if err != nil {
 		return 0, err
 	}
@@ -72,11 +68,7 @@ func (s *OrderService) AutoCompleteShipped(ctx context.Context, now time.Time) (
 // window has passed. It returns how many it approved; a return the seller answered
 // first is skipped. Refund still goes through UpdateReturnStatus.
 func (s *OrderService) AutoApproveReturns(ctx context.Context, now time.Time) (int, error) {
-	finder, ok := s.returnRepo.(store.AutoApproveFinder)
-	if !ok {
-		return 0, nil
-	}
-	due, err := finder.ListAutoApprovable(ctx, now, lifecycleBatch)
+	due, err := s.returnRepo.ListAutoApprovable(ctx, now, lifecycleBatch)
 	if err != nil {
 		return 0, err
 	}
@@ -95,11 +87,7 @@ func (s *OrderService) AutoApproveReturns(ctx context.Context, now time.Time) (i
 }
 
 func (s *OrderService) expireUnpaid(ctx context.Context, now time.Time) {
-	finder, ok := s.orderRepo.(store.ExpiryFinder)
-	if !ok {
-		return
-	}
-	due, err := finder.FindExpired(ctx, now, lifecycleBatch)
+	due, err := s.orderRepo.FindExpired(ctx, now, lifecycleBatch)
 	if err != nil {
 		s.logger.ErrorContext(ctx, "find expired orders", "error", err)
 		return

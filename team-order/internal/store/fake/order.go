@@ -249,14 +249,18 @@ func (r *InMemoryOrderRepository) updateStatusLocked(id string, to store.OrderSt
 	return o, nil
 }
 
-func (r *InMemoryOrderRepository) ListVoucherUnsettled(_ context.Context, limit int) ([]store.Order, error) {
+func (r *InMemoryOrderRepository) ListVoucherUnsettled(_ context.Context, after store.VoucherSettleCursor, limit int) ([]store.Order, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	var res []store.Order
 	for _, o := range r.orders {
-		if o.VoucherSettleState != store.VoucherSettleNone {
-			res = append(res, o)
+		if o.VoucherSettleState == store.VoucherSettleNone {
+			continue
 		}
+		if o.UpdatedAt.Before(after.UpdatedAt) || (o.UpdatedAt.Equal(after.UpdatedAt) && o.ID <= after.ID) {
+			continue
+		}
+		res = append(res, o)
 	}
 	sort.Slice(res, func(i, j int) bool {
 		if !res[i].UpdatedAt.Equal(res[j].UpdatedAt) {

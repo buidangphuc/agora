@@ -132,13 +132,14 @@ func NewOrderService(
 		{"address client", isNilClient(addrClient)},
 		{"return repository", isNilClient(returnRepo)},
 		{"shipment repository", isNilClient(shipmentRepo)},
+		{"order shipper", s.shipper == nil},
 	} {
 		if dep.isNil {
 			return nil, fmt.Errorf("order service: %s is required", dep.name)
 		}
 	}
 	if s.placer == nil {
-		s.placer = defaultPlacer(orderRepo, s.sagaRepo)
+		s.placer = sequentialPlacer{orders: orderRepo, sagas: s.sagaRepo}
 	}
 	// The in-memory saga store answers "reservations of Cancelled orders" through
 	// the order store (Postgres joins); bind it for local/test wiring.
@@ -460,6 +461,11 @@ func (s *OrderService) runCheckout(
 		return fail(err)
 	}
 
+	if len(voucherReservationIDs) > 0 {
+		if err := s.sagaRepo.RecordVoucherHolds(ctx, saga.ID, voucherReservationIDs); err != nil {
+			return fail(fmt.Errorf("record voucher holds: %w", err))
+		}
+	}
 	if err := s.bindVouchers(ctx, bindingsFor(groups, voucherReservationIDs)); err != nil {
 		return fail(err)
 	}
@@ -722,13 +728,7 @@ func (s *OrderService) releasePlatformVoucherIfCheckoutCancelled(ctx context.Con
 	if claimed.PlatformVoucherCode == "" || claimed.CheckoutID == "" {
 		return nil
 	}
-	lister, ok := s.orderRepo.(interface {
-		ListOrdersByCheckout(ctx context.Context, checkoutID string) ([]store.Order, error)
-	})
-	if !ok {
-		return nil
-	}
-	siblings, err := lister.ListOrdersByCheckout(ctx, claimed.CheckoutID)
+	siblings, err := s.orderRepo.ListOrdersByCheckout(ctx, claimed.CheckoutID)
 	if err != nil {
 		return fmt.Errorf("list orders of checkout %s: %w", claimed.CheckoutID, err)
 	}
@@ -893,12 +893,6 @@ func (s *OrderService) UpdateReturnStatus(ctx context.Context, id string, newSta
 
 // ── Shipment & Logistics Tracking ──
 
-// CreateShipment ships the order and creates its shipment in ONE store
-// transaction: the compare-and-set to Shipped (from Pending for a cash-on-delivery
-// hand-over, or Paid), the shipment with its checkpoints and the OrderShipped
-// outbox row commit together or not at all. An order in any other status is
-// ErrInvalidStatus and gets no shipment; a shipment insert that fails (a duplicate
-// tracking code) leaves the order unshipped.
 func (s *OrderService) CreateShipment(ctx context.Context, orderID, carrier, trackingCode string) (store.Shipment, error) {
 	if orderID == "" {
 		return store.Shipment{}, store.ErrOrderNotFound
@@ -926,9 +920,6 @@ func (s *OrderService) CreateShipment(ctx context.Context, orderID, carrier, tra
 			Description: fmt.Sprintf("Người bán đã bàn giao kiện hàng cho đơn vị vận chuyển %s", carrier),
 			CreatedAt:   now,
 		}},
-	}
-	if s.shipper == nil {
-		return store.Shipment{}, errors.New("order shipper is not configured")
 	}
 	_, created, err := s.shipper.ShipOrder(ctx, orderID, AllowedFrom(store.OrderStatusShipped, ActorSeller), shipment)
 	if err != nil {

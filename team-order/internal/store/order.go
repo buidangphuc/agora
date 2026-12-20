@@ -130,6 +130,11 @@ type OrderRepository interface {
 	// in the same transaction, only if the order is still Pending and unstamped.
 	// Otherwise it returns ErrOrderNotFound or ErrStatusConflict and writes nothing.
 	MarkReminderSent(ctx context.Context, id string, now time.Time) (Order, error)
+	FindExpired(ctx context.Context, now time.Time, limit int) ([]Order, error)
+	ListAutoCompletable(ctx context.Context, now time.Time, limit int) ([]Order, error)
+	ListOrdersByCheckout(ctx context.Context, checkoutID string) ([]Order, error)
+	ListVoucherUnsettled(ctx context.Context, after VoucherSettleCursor, limit int) ([]Order, error)
+	ClearVoucherSettleState(ctx context.Context, id string, expected int32) (bool, error)
 }
 
 // ReminderOutboxBuilder turns an order that has just been stamped as reminded
@@ -246,8 +251,6 @@ type orderRepoConfig struct {
 	autoCompleteAfter, returnWindow, shipByAfter time.Duration
 }
 
-// WithShippedOutbox makes every won move to SHIPPED write an OrderShipped outbox
-// row built by b in the SAME transaction as the status update.
 func WithShippedOutbox(b ShipmentOutboxBuilder) OrderRepoOption {
 	return func(c *orderRepoConfig) { c.shippedOutbox = b }
 }
@@ -826,16 +829,16 @@ const (
 	VoucherSettleRelease int32 = 2
 )
 
-type VoucherSettleStore interface {
-	ListVoucherUnsettled(ctx context.Context, limit int) ([]Order, error)
-	ClearVoucherSettleState(ctx context.Context, id string, expected int32) (bool, error)
+type VoucherSettleCursor struct {
+	UpdatedAt time.Time
+	ID        string
 }
 
-func (r *PostgresOrderRepository) ListVoucherUnsettled(ctx context.Context, limit int) ([]Order, error) {
+func (r *PostgresOrderRepository) ListVoucherUnsettled(ctx context.Context, after VoucherSettleCursor, limit int) ([]Order, error) {
 	const q = `SELECT ` + orderColumns + ` FROM orders
-		WHERE voucher_settle_state <> 0
-		ORDER BY updated_at, id LIMIT $1`
-	rows, err := r.pool.Query(ctx, q, limit)
+		WHERE voucher_settle_state <> 0 AND (updated_at, id) > ($1, $2)
+		ORDER BY updated_at, id LIMIT $3`
+	rows, err := r.pool.Query(ctx, q, after.UpdatedAt, after.ID, limit)
 	if err != nil {
 		return nil, fmt.Errorf("list orders owing a voucher call: %w", err)
 	}
@@ -857,20 +860,6 @@ func (r *PostgresOrderRepository) ClearVoucherSettleState(ctx context.Context, i
 		return false, fmt.Errorf("clear voucher settle state: %w", err)
 	}
 	return tag.RowsAffected() == 1, nil
-}
-
-// ExpiryFinder is implemented by order stores that can list unpaid orders past
-// their payment deadline. FindExpired returns up to limit Pending online-pay
-// orders whose deadline is strictly before now, earliest deadline first.
-type ExpiryFinder interface {
-	FindExpired(ctx context.Context, now time.Time, limit int) ([]Order, error)
-}
-
-// AutoCompleteFinder is implemented by order stores that can list SHIPPED orders
-// whose auto_complete_at has passed and that no return blocks (a PENDING return,
-// or an APPROVED one on an online-paid order), oldest deadline first.
-type AutoCompleteFinder interface {
-	ListAutoCompletable(ctx context.Context, now time.Time, limit int) ([]Order, error)
 }
 
 func (r *PostgresOrderRepository) ListAutoCompletable(ctx context.Context, now time.Time, limit int) ([]Order, error) {

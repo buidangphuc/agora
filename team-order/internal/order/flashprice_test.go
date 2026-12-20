@@ -497,6 +497,7 @@ func TestNewOrderServiceRefusesNilDependencies(t *testing.T) {
 			order.WithSagaRepository(fake.NewInMemorySagaRepository()),
 			order.WithPromotionClient(idlePromotion{}),
 			order.WithOrderFlashSaleClient(idleFlash{}),
+			order.WithOrderShipper(fake.NewInMemoryOrderRepository()),
 		}
 	}
 	build := func(addrClient identityv1.AddressServiceClient, domain upstream.DomainClient, opts ...order.OrderServiceOption) (*order.OrderService, error) {
@@ -556,6 +557,7 @@ func TestNewOrderServiceRefusesNilDependencies(t *testing.T) {
 			dom,
 			[]order.OrderServiceOption{order.WithSagaRepository(nil), order.WithPromotionClient(idlePromotion{}), order.WithOrderFlashSaleClient(idleFlash{})},
 		},
+		{"A missing order shipper is refused at construction", "shipper", idleAddress{}, dom, []order.OrderServiceOption{order.WithSagaRepository(fake.NewInMemorySagaRepository()), order.WithPromotionClient(idlePromotion{}), order.WithOrderFlashSaleClient(idleFlash{})}},
 		{"A nil promotion client is refused at construction: nil listing client", "listing", idleAddress{}, nil, valid()},
 		{"A nil promotion client is refused at construction: nil address client", "address", nil, dom, valid()},
 	} {
