@@ -9,7 +9,7 @@ the renewal sweeper ask team-payment `ChargeSellerFee` to debit the seller walle
 
 ## Contract
 
-Protos live in `proto/` (vendored from `platform-core/proto`, package `platform.promotion.v1`).
+The contract is `platform-core/packages/proto/platform/promotion/v1/promotion.proto`.
 Callers pass identity as gRPC metadata `x-principal-id`, `x-principal-type` (`user`, `service`,
 `anonymous`) and `x-principal-scopes` (comma-separated). The SDK auth interceptor (chained by `grpcx.NewServer`) only parses
 these into a principal; each RPC handler in `internal/rpc` enforces its own rule. `RequirePrincipal` rejects a missing,
@@ -248,10 +248,10 @@ Database tests run against Docker Postgres and never skip; a skip is a gate fail
 
 ## Gotchas
 
-- `generated/` is gitignored (`buf generate`, ADR-0001). A fresh checkout does not compile until
+- `generated/` is gitignored (`buf generate`, ADR-0021). A fresh checkout does not compile until
   `make proto` has run. The Dockerfile does not run `buf`, so image builds need `generated/` present.
-- `proto/` is vendored from `platform-core`. Never edit it here; change `platform-core/proto` and
-  re-vendor.
+- The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
+  also goes in the `paths` of `buf.gen.yaml` and `buf.gen.local.yaml`.
 - `GRPC_PORT` has no code default; the Dockerfile sets `GRPC_PORT=50061`.
 
 ## Flash stock holds

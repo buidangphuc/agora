@@ -262,8 +262,8 @@ versions. This repo has no CI workflow of its own; run `make check` before openi
 - `generated/` is gitignored. Regenerate with `make proto` after a clone or a proto change, and
   never hand-edit it (AGENTS.md rule 4). `buf.gen.local.yaml` uses absolute local plugin paths and
   is not the default.
-- `proto/` is vendored from platform-core (ADR-0001). Never edit it here; change the contract in
-  platform-core, then re-vendor and regenerate.
+- The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
+  also goes in the `paths` of `buf.gen.yaml` and `buf.gen.local.yaml`.
 - `coverage.out` and `coverage.summary` in the repo root are test artifacts, not source.
 - Health: `grpc.health.v1.Health/Check` is served over Connect on the edge port, before auth and
   rate limiting. Overall status (`""`) is SERVING once the JWKS was fetched and the revocation

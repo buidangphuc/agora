@@ -1,13 +1,10 @@
 package rpc_test
 
-// Round-trip guard for the vendored Report contract (openspec change
+// Round-trip guard for the Report contract (openspec change
 // engagement-listing-reports, task 6). Mirrors hidereview_roundtrip_test.go:
-// the vendored proto must equal the platform-core source and the generated
-// Report / enums must keep the contract wire shape.
+// the generated Report / enums must keep the contract wire shape.
 
 import (
-	"bytes"
-	"os"
 	"testing"
 
 	"google.golang.org/protobuf/proto"
@@ -17,22 +14,7 @@ import (
 	engagementv1 "github.com/buidangphuc/team-engagement/generated/platform/engagement/v1"
 )
 
-func TestReportContract_VendoredProtoMatchesSource_Scenario_ReportsVendoredCopyHonest(t *testing.T) {
-	const rel = "platform/engagement/v1/engagement.proto"
-	src, err := os.ReadFile("../../../platform-core/packages/proto/" + rel)
-	if err != nil {
-		t.Fatal(err)
-	}
-	got, err := os.ReadFile("../../proto/" + rel)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.Equal(src, got) {
-		t.Error("team-engagement vendored engagement.proto differs from platform-core source")
-	}
-}
-
-func TestReportContract_FieldNumbers_Scenario_ReportsVendoredCopyHonest(t *testing.T) {
+func TestReportContract_FieldNumbers_Scenario_ReportsContractHonest(t *testing.T) {
 	md := (&engagementv1.Report{}).ProtoReflect().Descriptor()
 	want := map[protoreflect.Name]struct {
 		num  protoreflect.FieldNumber
@@ -55,7 +37,7 @@ func TestReportContract_FieldNumbers_Scenario_ReportsVendoredCopyHonest(t *testi
 	}
 }
 
-func TestReportContract_EnumValues_Scenario_ReportsVendoredCopyHonest(t *testing.T) {
+func TestReportContract_EnumValues_Scenario_ReportsContractHonest(t *testing.T) {
 	st := map[engagementv1.ReportStatus]int32{
 		engagementv1.ReportStatus_REPORT_STATUS_UNSPECIFIED: 0,
 		engagementv1.ReportStatus_REPORT_STATUS_OPEN:        1,
@@ -76,7 +58,7 @@ func TestReportContract_EnumValues_Scenario_ReportsVendoredCopyHonest(t *testing
 	}
 }
 
-func TestReportContract_RoundTrip_Scenario_ReportsVendoredCopyHonest(t *testing.T) {
+func TestReportContract_RoundTrip_Scenario_ReportsContractHonest(t *testing.T) {
 	in := &engagementv1.Report{
 		Id: "r1", TargetType: engagementv1.ReportTargetType_REPORT_TARGET_TYPE_LISTING,
 		TargetId: "l1", ReasonCode: "spam", Note: "n", ReporterId: "u1",
@@ -98,7 +80,7 @@ func TestReportContract_RoundTrip_Scenario_ReportsVendoredCopyHonest(t *testing.
 	}
 }
 
-func TestReportContract_RPCs_Scenario_ReportsVendoredCopyHonest(t *testing.T) {
+func TestReportContract_RPCs_Scenario_ReportsContractHonest(t *testing.T) {
 	svc := engagementv1.File_platform_engagement_v1_engagement_proto.Services().ByName("EngagementService")
 	for name, io := range map[protoreflect.Name][2]protoreflect.Name{
 		"CreateReport":  {"CreateReportRequest", "CreateReportResponse"},

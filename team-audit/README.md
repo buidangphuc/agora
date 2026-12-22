@@ -6,7 +6,7 @@ Go 1.26 (`go.mod`; the Dockerfile builds with `golang:1.26`), module `github.com
 
 ## Contract
 
-Served from `proto/platform/audit/v1/audit.proto` (vendored; see Gotchas): `platform.audit.v1.AuditService`. The principal comes from gateway-forwarded metadata `x-principal-id`, `x-principal-type`, `x-principal-scopes` (`go-sdk` auth via `grpcx`). The `grpcx` auth interceptor only populates the principal; each handler authorizes as its first statement. `RequirePrincipal` rejects a missing, `anonymous` or ANONYMOUS-type principal with `Unauthenticated`.
+Served from `platform-core/packages/proto/platform/audit/v1/audit.proto`: `platform.audit.v1.AuditService`. The principal comes from gateway-forwarded metadata `x-principal-id`, `x-principal-type`, `x-principal-scopes` (`go-sdk` auth via `grpcx`). The `grpcx` auth interceptor only populates the principal; each handler authorizes as its first statement. `RequirePrincipal` rejects a missing, `anonymous` or ANONYMOUS-type principal with `Unauthenticated`.
 
 | RPC | Authorization and behaviour |
 |---|---|
@@ -81,7 +81,8 @@ There is no lint target, no `.github/workflows` and no other CI config here; run
 ## Gotchas
 
 - `generated/` is gitignored (root `.gitignore`) and must be produced with `make proto`. The Dockerfile builds from the local directory, so the image build fails if `generated/` is absent. Never hand-edit it. The first comment line of the `Makefile` says the same.
-- `proto/` is vendored from platform-core. Never edit it here; change the contract in platform-core. Use the root `buf.gen.yaml`, which rewrites `go_package` to this module.
+- The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
+  also goes in the `paths` of `buf.gen.yaml`.
 - Pagination is an offset, so rows written between pages can shift results.
 - Principal metadata is trusted as forwarded; the service is meant to be reachable only through the gateway or from other services.
 - `coverage.out` and `coverage.summary` are gitignored test artifacts.
