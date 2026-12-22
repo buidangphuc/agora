@@ -108,7 +108,14 @@ func (s *OrderService) CreateOrdersFromCart(
 		}
 		saga = sg
 	}
-	return s.runCheckout(ctx, saga, buyerID, shippingAddr, itemsToCheckout, paymentMethod, voucherCode, cfg.vouchers, flash)
+	slots := cfg.vouchers
+	if voucherCode != "" {
+		if slots == nil {
+			slots = &voucherSlots{}
+		}
+		slots.legacyCode = voucherCode
+	}
+	return s.runCheckout(ctx, saga, buyerID, shippingAddr, itemsToCheckout, paymentMethod, slots, flash)
 }
 
 // WithVouchers supplies the per-shop and platform voucher codes of a checkout.
@@ -148,12 +155,10 @@ type sellerGroup struct {
 	orderID  string
 	items    []store.CartItem
 
-	reservations   []store.Reservation
-	flashHolds     []flashHold
-	orderItems     []store.OrderItem
-	itemsSubtotal  int64
-	discountAmount int64
-	voucherCode    string
+	reservations  []store.Reservation
+	flashHolds    []flashHold
+	orderItems    []store.OrderItem
+	itemsSubtotal int64
 }
 
 // groupBySeller splits items by seller (multi-vendor), sorted by seller id so a
@@ -185,8 +190,7 @@ func groupBySeller(items []store.CartItem) []*sellerGroup {
 // runCheckout turns the selected cart items into orders, all of them or none
 // (design D6):
 //
-//	A. reserve every item of every seller group (sorted), plus the voucher hold on
-//	   the first group;
+//	A. reserve every item of every seller group (sorted), then the voucher holds;
 //	B. commit every reservation in team-domain, so its TTL sweep can no longer
 //	   restore the stock of an order about to exist;
 //	C. place every order and bind its reservations in one order_db transaction
@@ -202,7 +206,6 @@ func (s *OrderService) runCheckout(
 	shippingAddr store.Address,
 	items []store.CartItem,
 	paymentMethod int32,
-	voucherCode string,
 	slots *voucherSlots,
 	flash map[string]flashLine,
 ) ([]store.Order, error) {
@@ -212,9 +215,10 @@ func (s *OrderService) runCheckout(
 		paymentMethod = 1 // default COD
 	}
 
-	// voucherReservationID is the voucher hold placed for this checkout (empty until
-	// one is placed). It equals the order id it discounts, so compensation, cancel
-	// and the settle-time commit address the same hold with only the order id.
+	// voucherReservationIDs are the voucher holds placed for this checkout: a shop
+	// voucher under the order id it discounts, the platform voucher under
+	// platform:<saga id>, so compensation, cancel and the settle-time commit address
+	// the same hold.
 	var voucherReservationIDs []string
 	fail := func(cause error) ([]store.Order, error) {
 		s.releaseFlashHolds(ctx, groups)
@@ -223,23 +227,11 @@ func (s *OrderService) runCheckout(
 	}
 
 	// Phase A — reserve every group.
-	for idx, g := range groups {
+	for _, g := range groups {
 		if err := s.reserveGroup(ctx, g, buyerID, saga.ID, expiresAt); err != nil {
 			return fail(err)
 		}
-		// Voucher redemption (W1-T2): once per checkout, on the first seller group.
-		// A declined voucher aborts the checkout (ErrVoucherRejected).
-		if idx == 0 && voucherCode != "" && s.promo != nil {
-			discount, verr := s.reserveVoucher(ctx, g.orderID, voucherCode, buyerID, g.itemsSubtotal, g.sellerID)
-			if verr != nil {
-				return fail(verr)
-			}
-			g.discountAmount = discount
-			g.voucherCode = voucherCode
-			voucherReservationIDs = append(voucherReservationIDs, g.orderID)
-		}
-		// Flash holds follow the stock reservation (and the voucher, which is priced
-		// on the flash subtotal); a refusal compensates all of it.
+		// Flash holds follow the stock reservation; a refusal compensates all of it.
 		if s.orderFlash != nil {
 			for _, it := range g.items {
 				if fl, ok := flash[it.ID]; ok {
@@ -293,7 +285,7 @@ func (s *OrderService) runCheckout(
 
 	quoteInputs := make([]quoteGroupInput, 0, len(groups))
 	for _, g := range groups {
-		qg := quoteGroupInput{sellerID: g.sellerID, itemsSubtotal: g.itemsSubtotal, shopVoucherCode: g.voucherCode, shopDiscount: g.discountAmount}
+		qg := quoteGroupInput{sellerID: g.sellerID, itemsSubtotal: g.itemsSubtotal}
 		if o, ok := resolved.shops[g.sellerID]; ok {
 			qg.shopVoucherCode, qg.shopDiscount = o.code, o.discount
 		}

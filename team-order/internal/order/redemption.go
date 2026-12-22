@@ -28,46 +28,13 @@ type PromotionClient interface {
 // is never silently dropped, and the order is not created at full price.
 var ErrVoucherRejected = errors.New("voucher rejected")
 
-// WithPromotionClient wires the voucher redemption client. When it is left unset
-// (nil), CreateOrdersFromCart ignores voucher_code entirely, so the existing
-// no-voucher checkout flow is unchanged (degrade-open on an unconfigured or
-// unreachable promotion service).
+// WithPromotionClient wires the voucher redemption client. Required.
 func WithPromotionClient(pc PromotionClient) OrderServiceOption {
 	return func(s *OrderService) {
 		if pc != nil {
 			s.promo = pc
 		}
 	}
-}
-
-// reserveVoucher validates a voucher and places a discount hold for this checkout,
-// keyed by the caller-owned reservationID. ValidateAndReserve is idempotent on that
-// id (same id → same discount, quota decremented once). A declined voucher returns
-// ErrVoucherRejected wrapping the promotion reason. Returns the discount in minor
-// units (never negative).
-func (s *OrderService) reserveVoucher(ctx context.Context, reservationID, code, buyerID string, cartSubtotal int64, sellerID string) (int64, error) {
-	resp, err := s.promo.ValidateAndReserve(ctx, &promotionv1.ValidateAndReserveRequest{
-		ReservationId: reservationID,
-		Code:          code,
-		BuyerId:       buyerID,
-		CartSubtotal:  cartSubtotal,
-		SellerId:      sellerID,
-	})
-	if err != nil {
-		return 0, fmt.Errorf("validate voucher %q: %w", code, err)
-	}
-	if !resp.GetValid() {
-		reason := resp.GetReason()
-		if reason == "" {
-			reason = "voucher is not valid"
-		}
-		return 0, fmt.Errorf("%w: %s", ErrVoucherRejected, reason)
-	}
-	discount := resp.GetDiscountAmount()
-	if discount < 0 {
-		discount = 0
-	}
-	return discount, nil
 }
 
 // releaseVoucher returns a discount hold to the promotion service on saga

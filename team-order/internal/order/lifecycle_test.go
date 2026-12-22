@@ -318,8 +318,8 @@ func TestExpiryReleasesVoucherAndFlashOnce(t *testing.T) {
 	r := newExpiryRig(t, "VOUCHER")
 	hold := order.FlashReservationID(r.order.ID, "lst_1", "")
 	r.svc.SweepLifecycle(context.Background(), r.due().Add(time.Second))
-	if len(r.promo.releasedIDs) != 1 || r.promo.releasedIDs[0] != r.order.ID {
-		t.Fatalf("voucher hold must be released once under the order id: %v", r.promo.releasedIDs)
+	if len(r.promo.releasedIDs) != 1 || r.promo.releasedIDs[0] != "platform:"+r.order.CheckoutID {
+		t.Fatalf("voucher hold must be released once under the checkout id: %v", r.promo.releasedIDs)
 	}
 	if got := r.flash.releasedIDs(); len(got) != 1 || got[0] != hold {
 		t.Fatalf("flash hold must be released once: %v, want [%s]", got, hold)
