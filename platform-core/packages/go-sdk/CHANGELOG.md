@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.2.0
+
+- `grpcx.Rule` has optional `Reason` and `Domain`. A matching rule that sets them attaches a `google.rpc.ErrorInfo` detail, so a client can tell causes with the same code apart without reading the message, and logs the wrapped error once at Info (`error rule matched`) with the method, code and reason.
+- `grpcx.NewErrorTable` returns an error for a rule that sets only one of `Reason` and `Domain`.
+
+Upgrade notes:
+
+- No change is needed: a rule without a reason sends the same status as before and logs nothing. `grpcx.Rule` has two new fields at the end, so a rule written without field names no longer compiles; name its fields.
+- Before you give a rule a reason, check that no error wrapping its target has a user id or contact data formatted into it: the full error text is logged.
+
 ## v1.1.1
 
 - `kafkax.Producer` returns from `Publish` and `PublishRecord` at the context deadline, or with `kgo.ErrRecordTimeout` at `RecordDeliveryTimeout`, when a broker hangs or dies mid-request. Before, they blocked until the broker answered, and the outbox relayer kept its row locked for as long. The client keeps the unresolved record until the broker or the delivery timeout settles it, so an abandoned publish no longer cancels records behind it on the partition.
