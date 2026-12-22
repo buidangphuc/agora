@@ -28,6 +28,7 @@ ENTRY = ["team-gateway"]
 TEST_RUNNERS = {"platform-e2e"}
 BASE_REF = "origin/main"
 PROTO_SOURCE = "platform-core/packages/proto"
+FRONTEND_CONTRACT = "fe-platform/packages/contract"
 MAIN_INFRA = ["postgres", "redpanda", "redis"]
 NOT_DEPS = {"TRUSTED_PROXIES", "CORS_ORIGINS", "JAEGER_UI_URL"}
 OPTIONAL_HOSTS = {"otel-collector", "jaeger", "prometheus", "grafana", "kafka-ui"}
@@ -240,7 +241,8 @@ def uses_contract(src, svc):
     contexts = (svc["build"].get("additional_contexts") or {}).values()
     if any(Path(src, c).resolve() == Path(src, PROTO_SOURCE).resolve() for c in contexts):
         return True
-    return (Path(src) / (build_dir(src, svc) or "-") / "buf.gen.yaml").exists()
+    d = build_dir(src, svc) or "-"
+    return d in FRONTEND_ARGS or (Path(src) / d / "buf.gen.yaml").exists()
 
 
 def changed_builders(services, src, files):
@@ -371,7 +373,7 @@ def gen_stubs(src, name):
         modules = Path(src) / "node_modules"
         if not modules.is_dir() or modules.is_symlink():
             run(["npm", "ci", "--no-audit", "--no-fund"], cwd=src)
-        run(["buf", "generate"], cwd=d, env={**os.environ, "PATH": f"{modules}/.bin:{os.environ['PATH']}"})
+        run(["buf", "generate"], cwd=Path(src) / FRONTEND_CONTRACT, env={**os.environ, "PATH": f"{modules}/.bin:{os.environ['PATH']}"})
         return
     gen = d / "buf.gen.yaml"
     if not gen.exists():
