@@ -359,6 +359,12 @@ def test_changed_builders_rebuilds_every_frontend_on_a_shared_workspace_input(tm
     assert ae.changed_builders(services, tmp_path, [path]) == set(_frontends(tmp_path))
 
 
+def test_changed_builders_rebuilds_every_frontend_on_a_contract_change(tmp_path):
+    services = {**_frontends(tmp_path), "team-sharing": {"image": "team-sharing:local", "build": {"context": str(tmp_path / "team-sharing")}}}
+    got = ae.changed_builders(services, tmp_path, ["platform-core/packages/proto/platform/order/v1/order.proto"])
+    assert got == set(_frontends(tmp_path))
+
+
 def test_changed_builders_keeps_app_and_unrelated_platform_changes_narrow(tmp_path):
     services = _frontends(tmp_path)
     assert ae.changed_builders(services, tmp_path, ["team-frontend-seller/src/app/page.tsx"]) == {"team-frontend-seller"}
@@ -378,8 +384,9 @@ def test_gen_stubs_installs_the_workspace_once_at_the_root(monkeypatch, tmp_path
     monkeypatch.setattr(ae, "run", fake_run)
     ae.gen_stubs(tmp_path, "team-frontend")
     ae.gen_stubs(tmp_path, "team-frontend")
+    contract = tmp_path / "fe-platform" / "packages" / "contract"
     assert [(c, d) for c, d, _ in calls] == [
-        (["npm", "ci"], tmp_path), (["buf", "generate"], app), (["buf", "generate"], app)]
+        (["npm", "ci"], tmp_path), (["buf", "generate"], contract), (["buf", "generate"], contract)]
     assert calls[-1][2].split(":")[0] == str(tmp_path / "node_modules" / ".bin")
 
 
