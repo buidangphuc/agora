@@ -127,3 +127,30 @@ def test_an_accepted_run_after_a_refused_one_is_published(dirs, env, redis, recs
     assert set(names.values()) == {"as_of=20261009T130000Z.parquet"}
     assert len(attributes) == 2
     assert redis.get("fs:user_activity:v2:u9") is None
+
+
+def test_a_refused_repeat_keeps_the_accepted_manifest_as_the_baseline(dirs, env, redis, capsys):
+    write(dirs, 10)
+    assert materialize(env, redis, **FIRST) == 0
+    path = dirs[1] / "runs/20261009T120000Z/manifest.json"
+    accepted = path.read_text()
+    write_inputs(dirs[0])
+    assert materialize(env, redis, **FIRST) == 3
+    assert path.read_text() == accepted
+    capsys.readouterr()
+    assert cli.main(["parity"], env, redis) == 3
+    assert "row count refused view=user_activity@v2 rows=0" in capsys.readouterr().out
+    write(dirs, 2)
+    assert materialize(env, redis, **SECOND) == 3
+    assert "row count refused view=user_activity@v2 rows=2 previous=10" in capsys.readouterr().out
+
+
+def test_an_accepted_repeat_clears_the_refusal_beside_its_manifest(dirs, env, redis):
+    write(dirs, 10)
+    assert materialize(env, redis, **FIRST) == 0
+    write_inputs(dirs[0])
+    assert materialize(env, redis, **FIRST) == 3
+    write(dirs, 10)
+    assert materialize(env, redis, **FIRST) == 0
+    assert cli.main(["parity"], env, redis) == 0
+    assert [p.name for p in (dirs[1] / "runs/20261009T120000Z").iterdir()] == ["manifest.json"]
