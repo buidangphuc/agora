@@ -1,7 +1,6 @@
 "use server";
 
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
-import { ConnectError } from "@connectrpc/connect";
 
 import { type ViewAssistantReply, shoppingAssistant } from "@/lib/gateway/ai";
 import { makeClients } from "@/lib/gateway/client";
