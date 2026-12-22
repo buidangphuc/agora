@@ -3178,3 +3178,119 @@ features:
       unit:
         - "platform-recsys/tests/test_dataset.py::test_featurestore_manifest_as_of_passes_guard"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: recsys.a-refused-run-refreshes-the-serving-ttl
+    title: "A refused run refreshes the serving TTL"
+    persona: guest
+    priority: P1
+    summary: "A refused run refreshes the serving TTL"
+    entry_route: /
+    services: [platform-recsys]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the job runs with no governed dataset, or with the registry unreachable, while `recs:v1:serving` names `g2`"
+      - "Then the job exits non-zero with the original error and the keys of `g2` and of the previous generation have a TTL of 172800 s again"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_failures.py::test_refused_run_without_a_dataset_refreshes_the_serving_ttl"
+        - "platform-recsys/tests/test_pipeline_failures.py::test_run_with_the_registry_down_refreshes_the_serving_ttl"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: recsys.a-run-that-fails-during-training-refreshes-the-serving-ttl
+    title: "A run that fails during training refreshes the serving TTL"
+    persona: guest
+    priority: P1
+    summary: "A run that fails during training refreshes the serving TTL"
+    entry_route: /
+    services: [platform-recsys]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the ALS trainer raises while `recs:v1:serving` names `g2`"
+      - "Then the error is raised and the keys of `g2` and of the previous generation have a TTL of 172800 s again"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_failures.py::test_failed_training_refreshes_the_serving_ttl"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: recsys.a-failed-refresh-does-not-hide-the-run-error
+    title: "A failed refresh does not hide the run error"
+    persona: guest
+    priority: P1
+    summary: "A failed refresh does not hide the run error"
+    entry_route: /
+    services: [platform-recsys]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the run is refused and Redis is down"
+      - "Then the error raised is the refusal, not the Redis error"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_failures.py::test_a_failed_refresh_does_not_replace_the_run_error"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: recsys.unreadable-evaluation-timestamps-fail-the-run
+    title: "Unreadable evaluation timestamps fail the run"
+    persona: guest
+    priority: P1
+    summary: "Unreadable evaluation timestamps fail the run"
+    entry_route: /
+    services: [platform-recsys]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When reading the timestamped interactions raises"
+      - "Then the job exits 1, registers no version, publishes nothing and does not report `skipped`"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_failures.py::test_a_timestamp_read_error_is_not_an_empty_holdout"
+        - "platform-recsys/tests/test_pipeline_failures.py::test_a_run_that_cannot_read_its_timestamps_exits_1"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: recsys.a-cleanup-failure-keeps-the-promotion
+    title: "A cleanup failure keeps the promotion"
+    persona: guest
+    priority: P1
+    summary: "A cleanup failure keeps the promotion"
+    entry_route: /
+    services: [platform-recsys]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When Qdrant or Redis fails while older generations are dropped after the switch"
+      - "Then serving names the new generation, its version is tagged `gate.outcome=promoted` and is `champion`, the log names the failed step and the run decision is `promoted`"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_failures.py::test_a_cleanup_failure_after_the_switch_does_not_reject_the_generation"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: recsys.a-failed-prune-still-refreshes-the-kept-generations
+    title: "A failed prune still refreshes the kept generations"
+    persona: guest
+    priority: P1
+    summary: "A failed prune still refreshes the kept generations"
+    entry_route: /
+    services: [platform-recsys]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When deleting an old Qdrant collection fails after the switch"
+      - "Then the previous generation's keys have a TTL of 172800 s again"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_failures.py::test_a_failed_prune_still_refreshes_the_kept_generations"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."

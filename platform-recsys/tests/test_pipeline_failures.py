@@ -1,4 +1,4 @@
-"""A refused or failed run is reported as such and keeps the serving generation alive (RAT-48..RAT-52)."""
+"""A refused or failed run is reported as such and keeps the serving generation alive."""
 
 from __future__ import annotations
 

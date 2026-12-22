@@ -56,8 +56,10 @@ copied from the manifest (`sha256` is the manifest's `file_sha256`), and the run
 | Redis | `recs:v1:user:{user_key}`, `:item:{listing_id}`, `:popular` | Unscoped compatibility copies of the latest generation. Written while `RECS_WRITE_LEGACY_KEYS=true` (default); to be removed in a follow-up release |
 
 All generation and unscoped cache keys carry TTL `RECS_CACHE_TTL_SECONDS` (172800 s); the three
-pointers do not. Every run (promoted or not) refreshes the TTL of the serving and previous generations
-so a rollback never lands on expired keys. Qdrant point id is
+pointers do not. Every run (promoted, rejected, skipped, refused or failed) refreshes the TTL of the serving and previous
+generations, so they do not expire while runs keep failing and a rollback never lands on expired keys. Only a run whose
+settings cannot be parsed does not. Where the job is started by hand (local compose) the served lists expire 48 h after
+the last run: run it again or raise `RECS_CACHE_TTL_SECONDS`. Qdrant point id is
 `uuid5(namespace, source_id)` (`recsys/load/qdrant.py`), pinned by `tests/test_point_id.py`; consumers
 depend on it. After upserting, points whose `model_version` differs from the current one are deleted.
 
@@ -117,7 +119,7 @@ the published version).
 
 | decision | When | Effect |
 |---|---|---|
-| `skipped` | The split yields no test events (no usable holdout) | Nothing registered, gate not consulted, nothing published |
+| `skipped` | The interactions were read and the split yields no test events (no usable holdout); a read error fails the run (exit 1) | Nothing registered, gate not consulted, nothing published |
 | `promoted` | Structural gate passed and: no champion yet (first run bootstraps), or protocol mismatch, or the registry gate passes | Published as a generation (summary adds `serving`, `previous`), then applied as the registry `champion` (the old one becomes `previous`); optional GBDT and two-tower stages |
 | `rejected` | Structural gate fails (`gate: structural`), or the metric gate fails against the same-protocol champion | Candidate recorded as rejected with the reason; the serving generation is untouched, nothing published |
 
@@ -278,6 +280,8 @@ Java is required; the former bitnami/spark base is gone). `pyproject.toml` requi
 - Collection and key names are a contract with `team-ai`; change them on both sides.
 - The registry champion is applied after the publish step: a crash mid-publish leaves serving and the registry
   untouched (the versions stay promotable). See the apply-failure gap in Known gaps for the opposite case.
+- After the pointer switch, a failure while dropping old generations or refreshing TTLs is logged and does not fail the
+  run; the next publish drops what is left.
 - Nothing is published unless the run is `promoted`. After resetting Qdrant/Redis while the registry
   still names a champion, the next run may be rejected or skipped, and nothing forces a publish (`PROMOTION_FORCE` is removed).
 
