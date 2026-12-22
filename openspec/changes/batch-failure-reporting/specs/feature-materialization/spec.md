@@ -2,7 +2,7 @@
 
 ### Requirement: Each run writes an offline snapshot and a manifest
 
-Each run SHALL write one `manifest.json` under `<offline dir>/runs/<as_of>/`. A run whose row counts are accepted SHALL also write one Parquet snapshot per view and version under
+Each run SHALL write one `manifest.json` under `<offline dir>/runs/<as_of>/`, except a refused repeat of an accepted `as_of`: it SHALL leave the accepted `manifest.json` unchanged and write its own manifest as `refused.json` beside it, which the next accepted run of that `as_of` removes. A run whose row counts are accepted SHALL also write one Parquet snapshot per view and version under
 `<offline dir>/<view>/v<version>/as_of=<as_of>.parquet`. A refused run SHALL NOT put any file in a view directory, and the `snapshot` of each view in its manifest SHALL be null. The manifest SHALL record:
 - `as_of`;
 - the row count per view;
@@ -44,7 +44,7 @@ Snapshots of earlier runs SHALL be kept.
 
 ### Requirement: An empty or sharply smaller view fails parity
 
-`materialize` SHALL check the row counts of its manifest, and `python -m featurestore parity` SHALL check those of the latest manifest. Both SHALL exit 3, naming the view, its rows and the previous rows, when:
+`materialize` SHALL check the row counts of its manifest, and `python -m featurestore parity` SHALL check those of the latest manifest, `refused.json` included. Both SHALL exit 3, naming the view, its rows and the previous rows, when:
 - `user_activity` or `item_popularity` (any version) has zero rows;
 - any view has lost more than `FEATURESTORE_MAX_ROW_DROP_PCT` percent (default 50, an integer from 0 to 100) of the rows it had in the previous manifest. A drop of exactly that percentage passes, and 100 turns this check off.
 
@@ -73,6 +73,12 @@ The previous manifest is the one with the greatest `as_of` before the checked ru
 - **WHEN** a run was refused for a sharp drop and the job runs again on the same inputs with a later `AS_OF`
 - **THEN** it exits 3 again
 - **VERIFIED BY**: `platform-featurestore/tests/test_row_counts.py` `test_a_retry_is_not_compared_with_the_refused_run`
+
+#### Scenario: A refused repeat keeps the accepted baseline
+
+- **WHEN** a run with 10 `user_activity` rows is accepted, the same `AS_OF` is run again on an empty export, and a later `AS_OF` has 2 rows
+- **THEN** the repeat exits 3 and leaves the accepted manifest unchanged, `parity` exits 3 until the `AS_OF` is accepted again, and the later run exits 3 naming 10 previous rows
+- **VERIFIED BY**: `platform-featurestore/tests/test_refused_run_visibility.py` `test_a_refused_repeat_keeps_the_accepted_manifest_as_the_baseline`, `platform-featurestore/tests/test_refused_run_visibility.py` `test_an_accepted_repeat_clears_the_refusal_beside_its_manifest`
 
 #### Scenario: A shrunken run that dies is not a baseline
 

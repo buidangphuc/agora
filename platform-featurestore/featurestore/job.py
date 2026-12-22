@@ -61,10 +61,15 @@ def write_snapshot(offline_dir: Path, view: View, as_of: datetime, rows: list[di
 def write_manifest(settings: Settings, manifest: dict) -> None:
     run_dir = settings.offline_dir / "runs" / stamp(settings.as_of)
     run_dir.mkdir(parents=True, exist_ok=True)
-    mp = run_dir / "manifest.json"
-    tmp = mp.with_suffix(".json.tmp")
+    mp, refused = run_dir / parity.MANIFEST, run_dir / parity.REFUSED_REPEAT
+    accepted = not manifest["row_counts_refused"]
+    keep = not accepted and mp.exists() and not json.loads(mp.read_text()).get("row_counts_refused")
+    dest = refused if keep else mp
+    tmp = dest.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(manifest, indent=2))
-    os.replace(tmp, mp)
+    os.replace(tmp, dest)
+    if accepted:
+        refused.unlink(missing_ok=True)
 
 
 def materialize(settings: Settings, views: list[View], r, now: datetime | None = None) -> dict:

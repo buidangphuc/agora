@@ -1076,6 +1076,26 @@ features:
         - "platform-featurestore/tests/test_row_counts.py::test_a_retry_is_not_compared_with_the_refused_run"
     notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
 
+  - id: featurestore.a-refused-repeat-keeps-the-accepted-baseline
+    title: "A refused repeat keeps the accepted baseline"
+    persona: guest
+    priority: P1
+    summary: "A refused repeat keeps the accepted baseline"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a run with 10 `user_activity` rows is accepted, the same `AS_OF` is run again on an empty export, and a later `AS_OF` has 2 rows"
+      - "Then the repeat exits 3 and leaves the accepted manifest unchanged, `parity` exits 3 until the `AS_OF` is accepted again, and the later run exits 3 naming 10 previous rows"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-featurestore/tests/test_refused_run_visibility.py::test_a_refused_repeat_keeps_the_accepted_manifest_as_the_baseline"
+        - "platform-featurestore/tests/test_refused_run_visibility.py::test_an_accepted_repeat_clears_the_refusal_beside_its_manifest"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
   - id: featurestore.a-shrunken-run-that-dies-is-not-a-baseline
     title: "A shrunken run that dies is not a baseline"
     persona: guest
