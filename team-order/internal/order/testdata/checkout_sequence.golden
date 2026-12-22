@@ -1,0 +1,2488 @@
+== vouchers and flash
+cart.get
+listing.get lst_b
+flash.get lst_b
+listing.get lst_a
+flash.get lst_a
+saga.create
+reservation.create U1
+stock.reserve lst_a U1
+reservation.status U1 2
+flash.reserve U2:lst_a:
+reservation.create U3
+stock.reserve lst_b U3
+reservation.status U3 2
+voucher.reserve SHOPA U2 2000 sa
+voucher.reserve PLAT platform:U4 4000
+saga.recordFlash U4 [U2:lst_a:]
+flash.commit U2:lst_a:
+stock.commit U1
+stock.commit U3
+saga.recordVouchers U4 [U2 platform:U4]
+voucher.bind U2 U2
+voucher.bind platform:U4 U2
+orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
+cart.remove [ci_a ci_b]
+=> orders=2 err=<nil> | stored=2 saga=2 vouchers=[U2 platform:U4] flash=[U2:lst_a:] heldVouchers=2
+-- before at 1 cart.get
+=> orders=0 err=get cart: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+-- before at 2 listing.get
+=> orders=0 err=get listing "lst_b" from domain: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+-- before at 3 flash.get
+   listing.get lst_a
+   flash.get lst_a
+   saga.create
+   reservation.create U1
+   stock.reserve lst_a U1
+   reservation.status U1 2
+   flash.reserve U2:lst_a:
+   reservation.create U3
+   stock.reserve lst_b U3
+   reservation.status U3 2
+   voucher.reserve SHOPA U2 2000 sa
+   voucher.reserve PLAT platform:U4 4000
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.commit U2:lst_a:
+   stock.commit U1
+   stock.commit U3
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.bind U2 U2
+   voucher.bind platform:U4 U2
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
+   cart.remove [ci_a ci_b]
+=> orders=2 err=<nil> | stored=2 saga=2 vouchers=[U2 platform:U4] flash=[U2:lst_a:] heldVouchers=2
+-- before at 4 listing.get
+=> orders=0 err=get listing "lst_a" from domain: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+-- before at 5 flash.get
+=> orders=0 err=promotion service unavailable | stored=0 saga=none heldVouchers=0
+-- before at 6 saga.create
+=> orders=0 err=create saga: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+-- before at 7 reservation.create
+   reservation.list U2
+   saga.status U2 3
+=> orders=0 err=persist reservation: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 8 stock.reserve
+   reservation.status U1 5
+   reservation.list U2
+   stock.release U1
+   reservation.status U1 4
+   saga.status U2 3
+=> orders=0 err=insufficient stock for item: A (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 9 reservation.status
+   flash.reserve U2:lst_a:
+   reservation.create U3
+   stock.reserve lst_b U3
+   reservation.status U3 2
+   voucher.reserve SHOPA U2 2000 sa
+   voucher.reserve PLAT platform:U4 4000
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.commit U2:lst_a:
+   stock.commit U1
+   stock.commit U3
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.bind U2 U2
+   voucher.bind platform:U4 U2
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=place orders: item is no longer reserved: reservation U1 | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 10 flash.reserve
+   saga.recordFlash U3 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U3
+   stock.release U1
+   reservation.status U1 4
+   saga.status U3 3
+=> orders=0 err=promotion service unavailable: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 11 reservation.create
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   saga.status U4 3
+=> orders=0 err=persist reservation: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 12 stock.reserve
+   reservation.status U3 5
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=insufficient stock for item: B (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 13 reservation.status
+   voucher.reserve SHOPA U2 2000 sa
+   voucher.reserve PLAT platform:U4 4000
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.commit U2:lst_a:
+   stock.commit U1
+   stock.commit U3
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.bind U2 U2
+   voucher.bind platform:U4 U2
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=place orders: item is no longer reserved: reservation U3 | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 14 voucher.reserve
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2]
+   voucher.release U2
+   saga.clearVoucher U2
+   saga.status U4 3
+=> orders=0 err=promotion service unavailable: validate voucher "SHOPA": rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 15 voucher.reserve
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=promotion service unavailable: validate voucher "PLAT": rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 16 saga.recordFlash
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=record flash holds: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 17 flash.commit
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=promotion service unavailable: commit flash hold U2:lst_a:: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 18 stock.commit
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=commit reservation U1: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 19 stock.commit
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=commit reservation U3: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 20 saga.recordVouchers
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=record voucher holds: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 21 voucher.bind
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=promotion service unavailable: bind voucher hold: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 22 voucher.bind
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=promotion service unavailable: bind voucher hold: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 23 orders.place
+   order.get U2
+   order.get U5
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=place orders: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 24 cart.remove
+=> orders=2 err=<nil> | stored=2 saga=2 vouchers=[U2 platform:U4] flash=[U2:lst_a:] heldVouchers=2
+-- after at 1 cart.get
+=> orders=0 err=get cart: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+-- after at 2 listing.get
+=> orders=0 err=get listing "lst_b" from domain: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+-- after at 3 flash.get
+   listing.get lst_a
+   flash.get lst_a
+   saga.create
+   reservation.create U1
+   stock.reserve lst_a U1
+   reservation.status U1 2
+   flash.reserve U2:lst_a:
+   reservation.create U3
+   stock.reserve lst_b U3
+   reservation.status U3 2
+   voucher.reserve SHOPA U2 2000 sa
+   voucher.reserve PLAT platform:U4 4000
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.commit U2:lst_a:
+   stock.commit U1
+   stock.commit U3
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.bind U2 U2
+   voucher.bind platform:U4 U2
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
+   cart.remove [ci_a ci_b]
+=> orders=2 err=<nil> | stored=2 saga=2 vouchers=[U2 platform:U4] flash=[U2:lst_a:] heldVouchers=2
+-- after at 4 listing.get
+=> orders=0 err=get listing "lst_a" from domain: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+-- after at 5 flash.get
+=> orders=0 err=promotion service unavailable | stored=0 saga=none heldVouchers=0
+-- after at 6 saga.create
+=> orders=0 err=create saga: rpc error: code = Unavailable desc = boom | stored=0 saga=1 vouchers=[] flash=[] heldVouchers=0
+-- after at 7 reservation.create
+   reservation.list U2
+   stock.release U1
+   reservation.status U1 4
+   saga.status U2 3
+=> orders=0 err=persist reservation: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- after at 8 stock.reserve
+   reservation.status U1 5
+   reservation.list U2
+   stock.release U1
+   reservation.status U1 4
+   saga.status U2 3
+=> orders=0 err=insufficient stock for item: A (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- after at 9 reservation.status
+   flash.reserve U2:lst_a:
+   reservation.create U3
+   stock.reserve lst_b U3
+   reservation.status U3 2
+   voucher.reserve SHOPA U2 2000 sa
+   voucher.reserve PLAT platform:U4 4000
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.commit U2:lst_a:
+   stock.commit U1
+   stock.commit U3
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.bind U2 U2
+   voucher.bind platform:U4 U2
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
+   cart.remove [ci_a ci_b]
+=> orders=2 err=<nil> | stored=2 saga=2 vouchers=[U2 platform:U4] flash=[U2:lst_a:] heldVouchers=2
+-- after at 10 flash.reserve
+   saga.recordFlash U3 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U3
+   stock.release U1
+   reservation.status U1 4
+   saga.status U3 3
+=> orders=0 err=promotion service unavailable: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- after at 11 reservation.create
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=persist reservation: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- after at 12 stock.reserve
+   reservation.status U3 5
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=insufficient stock for item: B (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- after at 13 reservation.status
+   voucher.reserve SHOPA U2 2000 sa
+   voucher.reserve PLAT platform:U4 4000
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.commit U2:lst_a:
+   stock.commit U1
+   stock.commit U3
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.bind U2 U2
+   voucher.bind platform:U4 U2
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
+   cart.remove [ci_a ci_b]
+=> orders=2 err=<nil> | stored=2 saga=2 vouchers=[U2 platform:U4] flash=[U2:lst_a:] heldVouchers=2
+-- after at 14 voucher.reserve
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2]
+   voucher.release U2
+   saga.clearVoucher U2
+   saga.status U4 3
+=> orders=0 err=promotion service unavailable: validate voucher "SHOPA": rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- after at 15 voucher.reserve
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=promotion service unavailable: validate voucher "PLAT": rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- after at 16 saga.recordFlash
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=record flash holds: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- after at 17 flash.commit
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=promotion service unavailable: commit flash hold U2:lst_a:: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- after at 18 stock.commit
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=commit reservation U1: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- after at 19 stock.commit
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=commit reservation U3: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- after at 20 saga.recordVouchers
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=record voucher holds: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- after at 21 voucher.bind
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=promotion service unavailable: bind voucher hold: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- after at 22 voucher.bind
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=promotion service unavailable: bind voucher hold: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- after at 23 orders.place
+   order.get U2
+   order.get U5
+   cart.remove [ci_a ci_b]
+=> orders=2 err=<nil> | stored=2 saga=2 vouchers=[U2 platform:U4] flash=[U2:lst_a:] heldVouchers=2
+-- after at 24 cart.remove
+=> orders=2 err=<nil> | stored=2 saga=2 vouchers=[U2 platform:U4] flash=[U2:lst_a:] heldVouchers=2
+-- refuse at 1 cart.get
+=> orders=0 err=get cart: rpc error: code = FailedPrecondition desc = boom | stored=0 saga=none heldVouchers=0
+-- refuse at 2 listing.get
+=> orders=0 err=get listing "lst_b" from domain: rpc error: code = FailedPrecondition desc = boom | stored=0 saga=none heldVouchers=0
+-- refuse at 3 flash.get
+   listing.get lst_a
+   flash.get lst_a
+   saga.create
+   reservation.create U1
+   stock.reserve lst_a U1
+   reservation.status U1 2
+   flash.reserve U2:lst_a:
+   reservation.create U3
+   stock.reserve lst_b U3
+   reservation.status U3 2
+   voucher.reserve SHOPA U2 2000 sa
+   voucher.reserve PLAT platform:U4 4000
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.commit U2:lst_a:
+   stock.commit U1
+   stock.commit U3
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.bind U2 U2
+   voucher.bind platform:U4 U2
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
+   cart.remove [ci_a ci_b]
+=> orders=2 err=<nil> | stored=2 saga=2 vouchers=[U2 platform:U4] flash=[U2:lst_a:] heldVouchers=2
+-- refuse at 4 listing.get
+=> orders=0 err=get listing "lst_a" from domain: rpc error: code = FailedPrecondition desc = boom | stored=0 saga=none heldVouchers=0
+-- refuse at 5 flash.get
+=> orders=0 err=promotion service unavailable | stored=0 saga=none heldVouchers=0
+-- refuse at 6 saga.create
+=> orders=0 err=create saga: rpc error: code = FailedPrecondition desc = boom | stored=0 saga=none heldVouchers=0
+-- refuse at 7 reservation.create
+   reservation.list U2
+   saga.status U2 3
+=> orders=0 err=persist reservation: rpc error: code = FailedPrecondition desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- refuse at 8 stock.reserve
+   reservation.status U1 6
+   reservation.list U2
+   saga.status U2 3
+=> orders=0 err=insufficient stock for item: A (rpc error: code = FailedPrecondition desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- refuse at 9 reservation.status
+   flash.reserve U2:lst_a:
+   reservation.create U3
+   stock.reserve lst_b U3
+   reservation.status U3 2
+   voucher.reserve SHOPA U2 2000 sa
+   voucher.reserve PLAT platform:U4 4000
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.commit U2:lst_a:
+   stock.commit U1
+   stock.commit U3
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.bind U2 U2
+   voucher.bind platform:U4 U2
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=place orders: item is no longer reserved: reservation U1 | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- refuse at 10 flash.reserve
+   saga.recordFlash U3 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U3
+   stock.release U1
+   reservation.status U1 4
+   saga.status U3 3
+=> orders=0 err=promotion service unavailable: rpc error: code = FailedPrecondition desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- refuse at 11 reservation.create
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   saga.status U4 3
+=> orders=0 err=persist reservation: rpc error: code = FailedPrecondition desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- refuse at 12 stock.reserve
+   reservation.status U3 6
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   saga.status U4 3
+=> orders=0 err=insufficient stock for item: B (rpc error: code = FailedPrecondition desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- refuse at 13 reservation.status
+   voucher.reserve SHOPA U2 2000 sa
+   voucher.reserve PLAT platform:U4 4000
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.commit U2:lst_a:
+   stock.commit U1
+   stock.commit U3
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.bind U2 U2
+   voucher.bind platform:U4 U2
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=place orders: item is no longer reserved: reservation U3 | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- refuse at 14 voucher.reserve
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2]
+   voucher.release U2
+   saga.clearVoucher U2
+   saga.status U4 3
+=> orders=0 err=promotion service unavailable: validate voucher "SHOPA": rpc error: code = FailedPrecondition desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- refuse at 15 voucher.reserve
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=promotion service unavailable: validate voucher "PLAT": rpc error: code = FailedPrecondition desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- refuse at 16 saga.recordFlash
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=record flash holds: rpc error: code = FailedPrecondition desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- refuse at 17 flash.commit
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=promotion service unavailable: commit flash hold U2:lst_a:: rpc error: code = FailedPrecondition desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- refuse at 18 stock.commit
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=item is no longer reserved: listing lst_a | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- refuse at 19 stock.commit
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=item is no longer reserved: listing lst_b | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- refuse at 20 saga.recordVouchers
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=record voucher holds: rpc error: code = FailedPrecondition desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- refuse at 21 voucher.bind
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=voucher rejected: voucher hold cannot be bound: rpc error: code = FailedPrecondition desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- refuse at 22 voucher.bind
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=voucher rejected: voucher hold cannot be bound: rpc error: code = FailedPrecondition desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- refuse at 23 orders.place
+   order.get U2
+   order.get U5
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=place orders: rpc error: code = FailedPrecondition desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- refuse at 24 cart.remove
+=> orders=2 err=<nil> | stored=2 saga=2 vouchers=[U2 platform:U4] flash=[U2:lst_a:] heldVouchers=2
+-- cancel at 1 cart.get
+=> orders=0 err=get cart: context canceled | stored=0 saga=none heldVouchers=0
+-- cancel at 2 listing.get
+=> orders=0 err=get listing "lst_b" from domain: context canceled | stored=0 saga=none heldVouchers=0
+-- cancel at 3 flash.get
+   listing.get lst_a ctx=context canceled
+   flash.get lst_a ctx=context canceled
+   saga.create ctx=context canceled
+   reservation.create U1 ctx=context canceled
+   stock.reserve lst_a U1 ctx=context canceled
+   reservation.status U1 2 ctx=context canceled
+   flash.reserve U2:lst_a: ctx=context canceled
+   reservation.create U3 ctx=context canceled
+   stock.reserve lst_b U3 ctx=context canceled
+   reservation.status U3 2 ctx=context canceled
+   voucher.reserve SHOPA U2 2000 sa ctx=context canceled
+   voucher.reserve PLAT platform:U4 4000 ctx=context canceled
+   saga.recordFlash U4 [U2:lst_a:] ctx=context canceled
+   flash.commit U2:lst_a: ctx=context canceled
+   stock.commit U1 ctx=context canceled
+   stock.commit U3 ctx=context canceled
+   saga.recordVouchers U4 [U2 platform:U4] ctx=context canceled
+   voucher.bind U2 U2 ctx=context canceled
+   voucher.bind platform:U4 U2 ctx=context canceled
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000] ctx=context canceled
+   cart.remove [ci_a ci_b]
+=> orders=2 err=<nil> | stored=2 saga=2 vouchers=[U2 platform:U4] flash=[U2:lst_a:] heldVouchers=2
+-- cancel at 4 listing.get
+=> orders=0 err=get listing "lst_a" from domain: context canceled | stored=0 saga=none heldVouchers=0
+-- cancel at 5 flash.get
+=> orders=0 err=promotion service unavailable | stored=0 saga=none heldVouchers=0
+-- cancel at 6 saga.create
+=> orders=0 err=create saga: context canceled | stored=0 saga=none heldVouchers=0
+-- cancel at 7 reservation.create
+   reservation.list U2
+   saga.status U2 3
+=> orders=0 err=persist reservation: context canceled | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 8 stock.reserve
+   reservation.status U1 5
+   reservation.list U2
+   stock.release U1
+   reservation.status U1 4
+   saga.status U2 3
+=> orders=0 err=insufficient stock for item: A (context canceled) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 9 reservation.status
+   flash.reserve U2:lst_a: ctx=context canceled
+   reservation.create U3 ctx=context canceled
+   stock.reserve lst_b U3 ctx=context canceled
+   reservation.status U3 2 ctx=context canceled
+   voucher.reserve SHOPA U2 2000 sa ctx=context canceled
+   voucher.reserve PLAT platform:U4 4000 ctx=context canceled
+   saga.recordFlash U4 [U2:lst_a:] ctx=context canceled
+   flash.commit U2:lst_a: ctx=context canceled
+   stock.commit U1 ctx=context canceled
+   stock.commit U3 ctx=context canceled
+   saga.recordVouchers U4 [U2 platform:U4] ctx=context canceled
+   voucher.bind U2 U2 ctx=context canceled
+   voucher.bind platform:U4 U2 ctx=context canceled
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000] ctx=context canceled
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=place orders: item is no longer reserved: reservation U1 | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 10 flash.reserve
+   saga.recordFlash U3 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U3
+   stock.release U1
+   reservation.status U1 4
+   saga.status U3 3
+=> orders=0 err=promotion service unavailable: context canceled | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 11 reservation.create
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   saga.status U4 3
+=> orders=0 err=persist reservation: context canceled | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 12 stock.reserve
+   reservation.status U3 5
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=insufficient stock for item: B (context canceled) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 13 reservation.status
+   voucher.reserve SHOPA U2 2000 sa ctx=context canceled
+   voucher.reserve PLAT platform:U4 4000 ctx=context canceled
+   saga.recordFlash U4 [U2:lst_a:] ctx=context canceled
+   flash.commit U2:lst_a: ctx=context canceled
+   stock.commit U1 ctx=context canceled
+   stock.commit U3 ctx=context canceled
+   saga.recordVouchers U4 [U2 platform:U4] ctx=context canceled
+   voucher.bind U2 U2 ctx=context canceled
+   voucher.bind platform:U4 U2 ctx=context canceled
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000] ctx=context canceled
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=place orders: item is no longer reserved: reservation U3 | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 14 voucher.reserve
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2]
+   voucher.release U2
+   saga.clearVoucher U2
+   saga.status U4 3
+=> orders=0 err=promotion service unavailable: validate voucher "SHOPA": context canceled | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 15 voucher.reserve
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=promotion service unavailable: validate voucher "PLAT": context canceled | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 16 saga.recordFlash
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=record flash holds: context canceled | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 17 flash.commit
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=promotion service unavailable: commit flash hold U2:lst_a:: context canceled | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 18 stock.commit
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=commit reservation U1: context canceled | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 19 stock.commit
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=commit reservation U3: context canceled | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 20 saga.recordVouchers
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=record voucher holds: context canceled | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 21 voucher.bind
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=promotion service unavailable: bind voucher hold: context canceled | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 22 voucher.bind
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=promotion service unavailable: bind voucher hold: context canceled | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 23 orders.place
+   order.get U2
+   order.get U5
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2 platform:U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=place orders: context canceled | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 24 cart.remove
+=> orders=2 err=<nil> | stored=2 saga=2 vouchers=[U2 platform:U4] flash=[U2:lst_a:] heldVouchers=2
+-- panic at 1 cart.get
+=> panic=boom | stored=0 saga=none heldVouchers=0
+-- panic at 2 listing.get
+=> panic=boom | stored=0 saga=none heldVouchers=0
+-- panic at 3 flash.get
+=> panic=boom | stored=0 saga=none heldVouchers=0
+-- panic at 4 listing.get
+=> panic=boom | stored=0 saga=none heldVouchers=0
+-- panic at 5 flash.get
+=> panic=boom | stored=0 saga=none heldVouchers=0
+-- panic at 6 saga.create
+=> panic=boom | stored=0 saga=none heldVouchers=0
+-- panic at 7 reservation.create
+=> panic=boom | stored=0 saga=1 vouchers=[] flash=[] heldVouchers=0
+-- panic at 8 stock.reserve
+=> panic=boom | stored=0 saga=1 vouchers=[] flash=[] heldVouchers=0
+-- panic at 9 reservation.status
+=> panic=boom | stored=0 saga=1 vouchers=[] flash=[] heldVouchers=0
+-- panic at 10 flash.reserve
+=> panic=boom | stored=0 saga=1 vouchers=[] flash=[] heldVouchers=0
+-- panic at 11 reservation.create
+=> panic=boom | stored=0 saga=1 vouchers=[] flash=[] heldVouchers=0
+-- panic at 12 stock.reserve
+=> panic=boom | stored=0 saga=1 vouchers=[] flash=[] heldVouchers=0
+-- panic at 13 reservation.status
+=> panic=boom | stored=0 saga=1 vouchers=[] flash=[] heldVouchers=0
+-- panic at 14 voucher.reserve
+=> panic=boom | stored=0 saga=1 vouchers=[] flash=[] heldVouchers=0
+-- panic at 15 voucher.reserve
+=> panic=boom | stored=0 saga=1 vouchers=[] flash=[] heldVouchers=1
+-- panic at 16 saga.recordFlash
+=> panic=boom | stored=0 saga=1 vouchers=[] flash=[] heldVouchers=2
+-- panic at 17 flash.commit
+=> panic=boom | stored=0 saga=1 vouchers=[] flash=[U2:lst_a:] heldVouchers=2
+-- panic at 18 stock.commit
+=> panic=boom | stored=0 saga=1 vouchers=[] flash=[U2:lst_a:] heldVouchers=2
+-- panic at 19 stock.commit
+=> panic=boom | stored=0 saga=1 vouchers=[] flash=[U2:lst_a:] heldVouchers=2
+-- panic at 20 saga.recordVouchers
+=> panic=boom | stored=0 saga=1 vouchers=[] flash=[U2:lst_a:] heldVouchers=2
+-- panic at 21 voucher.bind
+=> panic=boom | stored=0 saga=1 vouchers=[U2 platform:U4] flash=[U2:lst_a:] heldVouchers=2
+-- panic at 22 voucher.bind
+=> panic=boom | stored=0 saga=1 vouchers=[U2 platform:U4] flash=[U2:lst_a:] heldVouchers=2
+-- panic at 23 orders.place
+=> panic=boom | stored=0 saga=1 vouchers=[U2 platform:U4] flash=[U2:lst_a:] heldVouchers=2
+-- panic at 24 cart.remove
+=> panic=boom | stored=2 saga=2 vouchers=[U2 platform:U4] flash=[U2:lst_a:] heldVouchers=2
+== vouchers and flash, reservation lost at placement
+cart.get
+listing.get lst_b
+flash.get lst_b
+listing.get lst_a
+flash.get lst_a
+saga.create
+reservation.create U1
+stock.reserve lst_a U1
+reservation.status U1 2
+flash.reserve U2:lst_a:
+reservation.create U3
+stock.reserve lst_b U3
+reservation.status U3 2
+voucher.reserve SHOPA U2 2000 sa
+voucher.reserve PLAT platform:U4 4000
+saga.recordFlash U4 [U2:lst_a:]
+flash.commit U2:lst_a:
+stock.commit U1
+stock.commit U3
+saga.recordVouchers U4 [U2 platform:U4]
+voucher.bind U2 U2
+voucher.bind platform:U4 U2
+orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
+saga.recordFlash U4 [U2:lst_a:]
+flash.release U2:lst_a:
+saga.clearFlash U2:lst_a:
+reservation.list U4
+stock.release U1
+reservation.status U1 4
+stock.release U3
+reservation.status U3 4
+saga.recordVouchers U4 [U2 platform:U4]
+voucher.release U2
+saga.clearVoucher U2
+voucher.release platform:U4
+saga.clearVoucher platform:U4
+saga.status U4 3
+=> orders=0 err=place orders: x: item is no longer reserved | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+== vouchers and flash, partial placement
+cart.get
+listing.get lst_b
+flash.get lst_b
+listing.get lst_a
+flash.get lst_a
+saga.create
+reservation.create U1
+stock.reserve lst_a U1
+reservation.status U1 2
+flash.reserve U2:lst_a:
+reservation.create U3
+stock.reserve lst_b U3
+reservation.status U3 2
+voucher.reserve SHOPA U2 2000 sa
+voucher.reserve PLAT platform:U4 4000
+saga.recordFlash U4 [U2:lst_a:]
+flash.commit U2:lst_a:
+stock.commit U1
+stock.commit U3
+saga.recordVouchers U4 [U2 platform:U4]
+voucher.bind U2 U2
+voucher.bind platform:U4 U2
+orders.place U4 [U2 sa->buyer_1 status=1 total=21000 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher=SHOPA disc=1000 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=2 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=24h0m0s reservations=[U3] items=1xlst_b@2000]
+order.get U2
+order.get U5
+=> orders=0 err=order placement outcome unknown: commit ack lost | stored=1 saga=1 vouchers=[U2 platform:U4] flash=[U2:lst_a:] heldVouchers=2
+== no voucher
+cart.get
+listing.get lst_b
+flash.get lst_b
+listing.get lst_a
+flash.get lst_a
+saga.create
+reservation.create U1
+stock.reserve lst_a U1
+reservation.status U1 2
+flash.reserve U2:lst_a:
+reservation.create U3
+stock.reserve lst_b U3
+reservation.status U3 2
+saga.recordFlash U4 [U2:lst_a:]
+flash.commit U2:lst_a:
+stock.commit U1
+stock.commit U3
+orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
+cart.remove [ci_a ci_b]
+=> orders=2 err=<nil> | stored=2 saga=2 vouchers=[] flash=[U2:lst_a:] heldVouchers=0
+-- before at 1 cart.get
+=> orders=0 err=get cart: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+-- before at 2 listing.get
+=> orders=0 err=get listing "lst_b" from domain: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+-- before at 3 flash.get
+   listing.get lst_a
+   flash.get lst_a
+   saga.create
+   reservation.create U1
+   stock.reserve lst_a U1
+   reservation.status U1 2
+   flash.reserve U2:lst_a:
+   reservation.create U3
+   stock.reserve lst_b U3
+   reservation.status U3 2
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.commit U2:lst_a:
+   stock.commit U1
+   stock.commit U3
+   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
+   cart.remove [ci_a ci_b]
+=> orders=2 err=<nil> | stored=2 saga=2 vouchers=[] flash=[U2:lst_a:] heldVouchers=0
+-- before at 4 listing.get
+=> orders=0 err=get listing "lst_a" from domain: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+-- before at 5 flash.get
+=> orders=0 err=promotion service unavailable | stored=0 saga=none heldVouchers=0
+-- before at 6 saga.create
+=> orders=0 err=create saga: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+-- before at 7 reservation.create
+   reservation.list U2
+   saga.status U2 3
+=> orders=0 err=persist reservation: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 8 stock.reserve
+   reservation.status U1 5
+   reservation.list U2
+   stock.release U1
+   reservation.status U1 4
+   saga.status U2 3
+=> orders=0 err=insufficient stock for item: A (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 9 reservation.status
+   flash.reserve U2:lst_a:
+   reservation.create U3
+   stock.reserve lst_b U3
+   reservation.status U3 2
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.commit U2:lst_a:
+   stock.commit U1
+   stock.commit U3
+   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=place orders: item is no longer reserved: reservation U1 | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 10 flash.reserve
+   saga.recordFlash U3 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U3
+   stock.release U1
+   reservation.status U1 4
+   saga.status U3 3
+=> orders=0 err=promotion service unavailable: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 11 reservation.create
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   saga.status U4 3
+=> orders=0 err=persist reservation: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 12 stock.reserve
+   reservation.status U3 5
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=insufficient stock for item: B (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 13 reservation.status
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.commit U2:lst_a:
+   stock.commit U1
+   stock.commit U3
+   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=place orders: item is no longer reserved: reservation U3 | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 14 saga.recordFlash
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=record flash holds: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 15 flash.commit
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=promotion service unavailable: commit flash hold U2:lst_a:: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 16 stock.commit
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=commit reservation U1: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 17 stock.commit
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=commit reservation U3: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 18 orders.place
+   order.get U2
+   order.get U5
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=place orders: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 19 cart.remove
+=> orders=2 err=<nil> | stored=2 saga=2 vouchers=[] flash=[U2:lst_a:] heldVouchers=0
+== voucher code
+cart.get
+listing.get lst_b
+flash.get lst_b
+listing.get lst_a
+flash.get lst_a
+saga.create
+reservation.create U1
+stock.reserve lst_a U1
+reservation.status U1 2
+flash.reserve U2:lst_a:
+reservation.create U3
+stock.reserve lst_b U3
+reservation.status U3 2
+voucher.reserve PLAT platform:U4 4000
+saga.recordFlash U4 [U2:lst_a:]
+flash.commit U2:lst_a:
+stock.commit U1
+stock.commit U3
+saga.recordVouchers U4 [platform:U4]
+voucher.bind platform:U4 U2
+orders.place U4 [U2 sa->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
+cart.remove [ci_a ci_b]
+=> orders=2 err=<nil> | stored=2 saga=2 vouchers=[platform:U4] flash=[U2:lst_a:] heldVouchers=1
+-- before at 1 cart.get
+=> orders=0 err=get cart: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+-- before at 2 listing.get
+=> orders=0 err=get listing "lst_b" from domain: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+-- before at 3 flash.get
+   listing.get lst_a
+   flash.get lst_a
+   saga.create
+   reservation.create U1
+   stock.reserve lst_a U1
+   reservation.status U1 2
+   flash.reserve U2:lst_a:
+   reservation.create U3
+   stock.reserve lst_b U3
+   reservation.status U3 2
+   voucher.reserve PLAT platform:U4 4000
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.commit U2:lst_a:
+   stock.commit U1
+   stock.commit U3
+   saga.recordVouchers U4 [platform:U4]
+   voucher.bind platform:U4 U2
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
+   cart.remove [ci_a ci_b]
+=> orders=2 err=<nil> | stored=2 saga=2 vouchers=[platform:U4] flash=[U2:lst_a:] heldVouchers=1
+-- before at 4 listing.get
+=> orders=0 err=get listing "lst_a" from domain: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+-- before at 5 flash.get
+=> orders=0 err=promotion service unavailable | stored=0 saga=none heldVouchers=0
+-- before at 6 saga.create
+=> orders=0 err=create saga: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+-- before at 7 reservation.create
+   reservation.list U2
+   saga.status U2 3
+=> orders=0 err=persist reservation: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 8 stock.reserve
+   reservation.status U1 5
+   reservation.list U2
+   stock.release U1
+   reservation.status U1 4
+   saga.status U2 3
+=> orders=0 err=insufficient stock for item: A (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 9 reservation.status
+   flash.reserve U2:lst_a:
+   reservation.create U3
+   stock.reserve lst_b U3
+   reservation.status U3 2
+   voucher.reserve PLAT platform:U4 4000
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.commit U2:lst_a:
+   stock.commit U1
+   stock.commit U3
+   saga.recordVouchers U4 [platform:U4]
+   voucher.bind platform:U4 U2
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [platform:U4]
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=place orders: item is no longer reserved: reservation U1 | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 10 flash.reserve
+   saga.recordFlash U3 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U3
+   stock.release U1
+   reservation.status U1 4
+   saga.status U3 3
+=> orders=0 err=promotion service unavailable: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 11 reservation.create
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   saga.status U4 3
+=> orders=0 err=persist reservation: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 12 stock.reserve
+   reservation.status U3 5
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=insufficient stock for item: B (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 13 reservation.status
+   voucher.reserve PLAT platform:U4 4000
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.commit U2:lst_a:
+   stock.commit U1
+   stock.commit U3
+   saga.recordVouchers U4 [platform:U4]
+   voucher.bind platform:U4 U2
+   orders.place U4 [U2 sa->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=21500 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=500 platform=PLAT/500 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [platform:U4]
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=place orders: item is no longer reserved: reservation U3 | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 14 voucher.reserve
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [platform:U4]
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=promotion service unavailable: validate voucher "PLAT": rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 15 saga.recordFlash
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [platform:U4]
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=record flash holds: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 16 flash.commit
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [platform:U4]
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=promotion service unavailable: commit flash hold U2:lst_a:: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 17 stock.commit
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [platform:U4]
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=commit reservation U1: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 18 stock.commit
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [platform:U4]
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=commit reservation U3: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 19 saga.recordVouchers
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [platform:U4]
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=record voucher holds: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 20 voucher.bind
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [platform:U4]
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=promotion service unavailable: bind voucher hold: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 21 orders.place
+   order.get U2
+   order.get U5
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [platform:U4]
+   voucher.release platform:U4
+   saga.clearVoucher platform:U4
+   saga.status U4 3
+=> orders=0 err=place orders: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 22 cart.remove
+=> orders=2 err=<nil> | stored=2 saga=2 vouchers=[platform:U4] flash=[U2:lst_a:] heldVouchers=1
+== voucher code of a shop
+cart.get
+listing.get lst_b
+flash.get lst_b
+listing.get lst_a
+flash.get lst_a
+saga.create
+reservation.create U1
+stock.reserve lst_a U1
+reservation.status U1 2
+flash.reserve U2:lst_a:
+reservation.create U3
+stock.reserve lst_b U3
+reservation.status U3 2
+voucher.reserve SHOPA platform:U4 4000
+saga.recordFlash U4 [U2:lst_a:]
+flash.release U2:lst_a:
+saga.clearFlash U2:lst_a:
+reservation.list U4
+stock.release U1
+reservation.status U1 4
+stock.release U3
+reservation.status U3 4
+saga.status U4 3
+=> orders=0 err=voucher rejected: voucher belongs to another shop | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+== refused vouchers
+cart.get
+listing.get lst_b
+flash.get lst_b
+listing.get lst_a
+flash.get lst_a
+saga.create
+reservation.create U1
+stock.reserve lst_a U1
+reservation.status U1 2
+flash.reserve U2:lst_a:
+reservation.create U3
+stock.reserve lst_b U3
+reservation.status U3 2
+voucher.reserve SHOPA U2 2000 sa
+voucher.reserve NOPE U4 2000 sb
+voucher.reserve NOPE3 platform:U5 4000
+saga.recordFlash U5 [U2:lst_a:]
+flash.release U2:lst_a:
+saga.clearFlash U2:lst_a:
+reservation.list U5
+stock.release U1
+reservation.status U1 4
+stock.release U3
+reservation.status U3 4
+saga.recordVouchers U5 [U2]
+voucher.release U2
+saga.clearVoucher U2
+saga.status U5 3
+=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 1 cart.get
+=> orders=0 err=get cart: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+-- before at 2 listing.get
+=> orders=0 err=get listing "lst_b" from domain: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+-- before at 3 flash.get
+   listing.get lst_a
+   flash.get lst_a
+   saga.create
+   reservation.create U1
+   stock.reserve lst_a U1
+   reservation.status U1 2
+   flash.reserve U2:lst_a:
+   reservation.create U3
+   stock.reserve lst_b U3
+   reservation.status U3 2
+   voucher.reserve SHOPA U2 2000 sa
+   voucher.reserve NOPE U4 2000 sb
+   voucher.reserve NOPE3 platform:U5 4000
+   saga.recordFlash U5 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U5
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U5 [U2]
+   voucher.release U2
+   saga.clearVoucher U2
+   saga.status U5 3
+=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 4 listing.get
+=> orders=0 err=get listing "lst_a" from domain: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+-- before at 5 flash.get
+=> orders=0 err=promotion service unavailable | stored=0 saga=none heldVouchers=0
+-- before at 6 saga.create
+=> orders=0 err=create saga: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+-- before at 7 reservation.create
+   reservation.list U2
+   saga.status U2 3
+=> orders=0 err=persist reservation: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 8 stock.reserve
+   reservation.status U1 5
+   reservation.list U2
+   stock.release U1
+   reservation.status U1 4
+   saga.status U2 3
+=> orders=0 err=insufficient stock for item: A (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 9 reservation.status
+   flash.reserve U2:lst_a:
+   reservation.create U3
+   stock.reserve lst_b U3
+   reservation.status U3 2
+   voucher.reserve SHOPA U2 2000 sa
+   voucher.reserve NOPE U4 2000 sb
+   voucher.reserve NOPE3 platform:U5 4000
+   saga.recordFlash U5 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U5
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U5 [U2]
+   voucher.release U2
+   saga.clearVoucher U2
+   saga.status U5 3
+=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 10 flash.reserve
+   saga.recordFlash U3 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U3
+   stock.release U1
+   reservation.status U1 4
+   saga.status U3 3
+=> orders=0 err=promotion service unavailable: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 11 reservation.create
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   saga.status U4 3
+=> orders=0 err=persist reservation: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 12 stock.reserve
+   reservation.status U3 5
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=insufficient stock for item: B (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 13 reservation.status
+   voucher.reserve SHOPA U2 2000 sa
+   voucher.reserve NOPE U4 2000 sb
+   voucher.reserve NOPE3 platform:U5 4000
+   saga.recordFlash U5 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U5
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U5 [U2]
+   voucher.release U2
+   saga.clearVoucher U2
+   saga.status U5 3
+=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 14 voucher.reserve
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U4 [U2]
+   voucher.release U2
+   saga.clearVoucher U2
+   saga.status U4 3
+=> orders=0 err=promotion service unavailable: validate voucher "SHOPA": rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 15 voucher.reserve
+   saga.recordFlash U5 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U5
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U5 [U2 U4]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release U4
+   saga.clearVoucher U4
+   saga.status U5 3
+=> orders=0 err=promotion service unavailable: validate voucher "NOPE": rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 16 voucher.reserve
+   saga.recordFlash U5 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U5
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U5 [U2 platform:U5]
+   voucher.release U2
+   saga.clearVoucher U2
+   voucher.release platform:U5
+   saga.clearVoucher platform:U5
+   saga.status U5 3
+=> orders=0 err=promotion service unavailable: validate voucher "NOPE3": rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 17 saga.recordFlash
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U5
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U5 [U2]
+   voucher.release U2
+   saga.clearVoucher U2
+   saga.status U5 3
+=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 18 flash.release
+   reservation.list U5
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U5 [U2]
+   voucher.release U2
+   saga.clearVoucher U2
+=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=1 vouchers=[] flash=[U2:lst_a:] heldVouchers=0
+-- before at 19 saga.clearFlash
+   reservation.list U5
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U5 [U2]
+   voucher.release U2
+   saga.clearVoucher U2
+=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=1 vouchers=[] flash=[U2:lst_a:] heldVouchers=0
+-- before at 20 reservation.list
+   saga.recordVouchers U5 [U2]
+   voucher.release U2
+   saga.clearVoucher U2
+   saga.status U5 3
+=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 21 stock.release
+   reservation.status U1 5
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U5 [U2]
+   voucher.release U2
+   saga.clearVoucher U2
+   saga.status U5 3
+=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 22 reservation.status
+   stock.release U3
+   reservation.status U3 4
+   saga.recordVouchers U5 [U2]
+   voucher.release U2
+   saga.clearVoucher U2
+   saga.status U5 3
+=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 23 stock.release
+   reservation.status U3 5
+   saga.recordVouchers U5 [U2]
+   voucher.release U2
+   saga.clearVoucher U2
+   saga.status U5 3
+=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 24 reservation.status
+   saga.recordVouchers U5 [U2]
+   voucher.release U2
+   saga.clearVoucher U2
+   saga.status U5 3
+=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 25 saga.recordVouchers
+   voucher.release U2
+   saga.clearVoucher U2
+   saga.status U5 3
+=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 26 voucher.release
+=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=1 vouchers=[U2] flash=[] heldVouchers=1
+-- before at 27 saga.clearVoucher
+=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=1 vouchers=[U2] flash=[] heldVouchers=0
+-- before at 28 saga.status
+=> orders=0 err=voucher rejected: voucher not found | stored=0 saga=1 vouchers=[] flash=[] heldVouchers=0
+== keyed
+saga.create key-1
+cart.get
+listing.get lst_b
+flash.get lst_b
+listing.get lst_a
+flash.get lst_a
+reservation.create U1
+stock.reserve lst_a U1
+reservation.status U1 2
+flash.reserve U2:lst_a:
+reservation.create U3
+stock.reserve lst_b U3
+reservation.status U3 2
+saga.recordFlash U4 [U2:lst_a:]
+flash.commit U2:lst_a:
+stock.commit U1
+stock.commit U3
+orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
+cart.remove [ci_a ci_b]
+=> orders=2 err=<nil> | stored=2 saga=2 vouchers=[] flash=[U2:lst_a:] heldVouchers=0
+-- before at 1 saga.create
+=> orders=0 err=create saga: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+-- before at 2 cart.get
+   saga.status U1 4
+=> orders=0 err=get cart: rpc error: code = Unavailable desc = boom | stored=0 saga=4 vouchers=[] flash=[] heldVouchers=0
+-- before at 3 listing.get
+   saga.status U1 4
+=> orders=0 err=get listing "lst_b" from domain: rpc error: code = Unavailable desc = boom | stored=0 saga=4 vouchers=[] flash=[] heldVouchers=0
+-- before at 4 flash.get
+   listing.get lst_a
+   flash.get lst_a
+   reservation.create U1
+   stock.reserve lst_a U1
+   reservation.status U1 2
+   flash.reserve U2:lst_a:
+   reservation.create U3
+   stock.reserve lst_b U3
+   reservation.status U3 2
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.commit U2:lst_a:
+   stock.commit U1
+   stock.commit U3
+   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
+   cart.remove [ci_a ci_b]
+=> orders=2 err=<nil> | stored=2 saga=2 vouchers=[] flash=[U2:lst_a:] heldVouchers=0
+-- before at 5 listing.get
+   saga.status U1 4
+=> orders=0 err=get listing "lst_a" from domain: rpc error: code = Unavailable desc = boom | stored=0 saga=4 vouchers=[] flash=[] heldVouchers=0
+-- before at 6 flash.get
+   saga.status U1 4
+=> orders=0 err=promotion service unavailable | stored=0 saga=4 vouchers=[] flash=[] heldVouchers=0
+-- before at 7 reservation.create
+   reservation.list U2
+   saga.status U2 3
+=> orders=0 err=persist reservation: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 8 stock.reserve
+   reservation.status U1 5
+   reservation.list U2
+   stock.release U1
+   reservation.status U1 4
+   saga.status U2 3
+=> orders=0 err=insufficient stock for item: A (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 9 reservation.status
+   flash.reserve U2:lst_a:
+   reservation.create U3
+   stock.reserve lst_b U3
+   reservation.status U3 2
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.commit U2:lst_a:
+   stock.commit U1
+   stock.commit U3
+   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=place orders: item is no longer reserved: reservation U1 | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 10 flash.reserve
+   saga.recordFlash U3 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U3
+   stock.release U1
+   reservation.status U1 4
+   saga.status U3 3
+=> orders=0 err=promotion service unavailable: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 11 reservation.create
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   saga.status U4 3
+=> orders=0 err=persist reservation: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 12 stock.reserve
+   reservation.status U3 5
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=insufficient stock for item: B (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 13 reservation.status
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.commit U2:lst_a:
+   stock.commit U1
+   stock.commit U3
+   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000]
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=place orders: item is no longer reserved: reservation U3 | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 14 saga.recordFlash
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=record flash holds: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 15 flash.commit
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=promotion service unavailable: commit flash hold U2:lst_a:: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 16 stock.commit
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=commit reservation U1: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 17 stock.commit
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=commit reservation U3: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 18 orders.place
+   order.get U2
+   order.get U5
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=place orders: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- before at 19 cart.remove
+=> orders=2 err=<nil> | stored=2 saga=2 vouchers=[] flash=[U2:lst_a:] heldVouchers=0
+-- cancel at 1 saga.create
+=> orders=0 err=create saga: context canceled | stored=0 saga=none heldVouchers=0
+-- cancel at 2 cart.get
+   saga.status U1 4
+=> orders=0 err=get cart: context canceled | stored=0 saga=4 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 3 listing.get
+   saga.status U1 4
+=> orders=0 err=get listing "lst_b" from domain: context canceled | stored=0 saga=4 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 4 flash.get
+   listing.get lst_a ctx=context canceled
+   flash.get lst_a ctx=context canceled
+   reservation.create U1 ctx=context canceled
+   stock.reserve lst_a U1 ctx=context canceled
+   reservation.status U1 2 ctx=context canceled
+   flash.reserve U2:lst_a: ctx=context canceled
+   reservation.create U3 ctx=context canceled
+   stock.reserve lst_b U3 ctx=context canceled
+   reservation.status U3 2 ctx=context canceled
+   saga.recordFlash U4 [U2:lst_a:] ctx=context canceled
+   flash.commit U2:lst_a: ctx=context canceled
+   stock.commit U1 ctx=context canceled
+   stock.commit U3 ctx=context canceled
+   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000] ctx=context canceled
+   cart.remove [ci_a ci_b]
+=> orders=2 err=<nil> | stored=2 saga=2 vouchers=[] flash=[U2:lst_a:] heldVouchers=0
+-- cancel at 5 listing.get
+   saga.status U1 4
+=> orders=0 err=get listing "lst_a" from domain: context canceled | stored=0 saga=4 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 6 flash.get
+   saga.status U1 4
+=> orders=0 err=promotion service unavailable | stored=0 saga=4 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 7 reservation.create
+   reservation.list U2
+   saga.status U2 3
+=> orders=0 err=persist reservation: context canceled | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 8 stock.reserve
+   reservation.status U1 5
+   reservation.list U2
+   stock.release U1
+   reservation.status U1 4
+   saga.status U2 3
+=> orders=0 err=insufficient stock for item: A (context canceled) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 9 reservation.status
+   flash.reserve U2:lst_a: ctx=context canceled
+   reservation.create U3 ctx=context canceled
+   stock.reserve lst_b U3 ctx=context canceled
+   reservation.status U3 2 ctx=context canceled
+   saga.recordFlash U4 [U2:lst_a:] ctx=context canceled
+   flash.commit U2:lst_a: ctx=context canceled
+   stock.commit U1 ctx=context canceled
+   stock.commit U3 ctx=context canceled
+   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000] ctx=context canceled
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=place orders: item is no longer reserved: reservation U1 | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 10 flash.reserve
+   saga.recordFlash U3 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U3
+   stock.release U1
+   reservation.status U1 4
+   saga.status U3 3
+=> orders=0 err=promotion service unavailable: context canceled | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 11 reservation.create
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   saga.status U4 3
+=> orders=0 err=persist reservation: context canceled | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 12 stock.reserve
+   reservation.status U3 5
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=insufficient stock for item: B (context canceled) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 13 reservation.status
+   saga.recordFlash U4 [U2:lst_a:] ctx=context canceled
+   flash.commit U2:lst_a: ctx=context canceled
+   stock.commit U1 ctx=context canceled
+   stock.commit U3 ctx=context canceled
+   orders.place U4 [U2 sa->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U1] items=2xlst_a@1000] [U5 sb->buyer_1 status=1 total=22000 sub=2000 ship=20000 pm=1 cur=VND city=Hà Nội voucher= disc=0 platform=/0 checkout=U4 deadline=0s reservations=[U3] items=1xlst_b@2000] ctx=context canceled
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=place orders: item is no longer reserved: reservation U3 | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 14 saga.recordFlash
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=record flash holds: context canceled | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 15 flash.commit
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=promotion service unavailable: commit flash hold U2:lst_a:: context canceled | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 16 stock.commit
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=commit reservation U1: context canceled | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 17 stock.commit
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=commit reservation U3: context canceled | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 18 orders.place
+   order.get U2
+   order.get U5
+   saga.recordFlash U4 [U2:lst_a:]
+   flash.release U2:lst_a:
+   saga.clearFlash U2:lst_a:
+   reservation.list U4
+   stock.release U1
+   reservation.status U1 4
+   stock.release U3
+   reservation.status U3 4
+   saga.status U4 3
+=> orders=0 err=place orders: context canceled | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+-- cancel at 19 cart.remove
+=> orders=2 err=<nil> | stored=2 saga=2 vouchers=[] flash=[U2:lst_a:] heldVouchers=0
+== keyed, nothing selected
+saga.create key-1
+cart.get
+saga.status U1 4
+=> orders=0 err=cart is empty | stored=0 saga=4 vouchers=[] flash=[] heldVouchers=0
+== keyed, own listing
+saga.create key-1
+cart.get
+saga.status U1 4
+=> orders=0 err=cannot buy your own listing | stored=0 saga=4 vouchers=[] flash=[] heldVouchers=0
+== keyed, price changed
+saga.create key-1
+cart.get
+listing.get lst_b
+flash.get lst_b
+listing.get lst_a
+flash.get lst_a
+cart.reprice ci_a 900
+saga.status U1 4
+=> orders=0 err=price changed | stored=0 saga=4 vouchers=[] flash=[] heldVouchers=0
+== nothing selected
+cart.get
+=> orders=0 err=cart is empty | stored=0 saga=none heldVouchers=0
+== own listing
+cart.get
+=> orders=0 err=cannot buy your own listing | stored=0 saga=none heldVouchers=0
+== price changed
+cart.get
+listing.get lst_b
+flash.get lst_b
+listing.get lst_a
+flash.get lst_a
+cart.reprice ci_a 900
+=> orders=0 err=price changed | stored=0 saga=none heldVouchers=0
+== preview
+cart.get
+listing.get lst_b
+flash.get lst_b
+listing.get lst_a
+flash.get lst_a
+address.list
+voucher.reserve SHOPA preview:buyer_1:U1 2000 sa
+voucher.reserve PLAT preview:buyer_1:U2 4000
+voucher.release preview:buyer_1:U1
+voucher.release preview:buyer_1:U2
+=> groups=2 total=42500 discount=1500 err=<nil> | stored=0 saga=none heldVouchers=0
+-- before at 1 cart.get
+=> groups=0 total=0 discount=0 err=get cart: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+-- before at 2 listing.get
+=> groups=0 total=0 discount=0 err=get listing "lst_b" from domain: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+-- before at 3 flash.get
+   listing.get lst_a
+   flash.get lst_a
+   address.list
+   voucher.reserve SHOPA preview:buyer_1:U1 2000 sa
+   voucher.reserve PLAT preview:buyer_1:U2 4000
+   voucher.release preview:buyer_1:U1
+   voucher.release preview:buyer_1:U2
+=> groups=2 total=42500 discount=1500 err=<nil> | stored=0 saga=none heldVouchers=0
+-- before at 4 listing.get
+=> groups=0 total=0 discount=0 err=get listing "lst_a" from domain: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+-- before at 5 flash.get
+=> groups=0 total=0 discount=0 err=promotion service unavailable | stored=0 saga=none heldVouchers=0
+-- before at 6 address.list
+=> groups=0 total=0 discount=0 err=address service unavailable; please retry | stored=0 saga=none heldVouchers=0
+-- before at 7 voucher.reserve
+   voucher.release preview:buyer_1:U1
+=> groups=0 total=0 discount=0 err=promotion service unavailable: validate voucher "SHOPA": rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+-- before at 8 voucher.reserve
+   voucher.release preview:buyer_1:U1
+   voucher.release preview:buyer_1:U2
+=> groups=0 total=0 discount=0 err=promotion service unavailable: validate voucher "PLAT": rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+-- before at 9 voucher.release
+   voucher.release preview:buyer_1:U2
+=> groups=2 total=42500 discount=1500 err=<nil> | stored=0 saga=none heldVouchers=1
+-- before at 10 voucher.release
+=> groups=2 total=42500 discount=1500 err=<nil> | stored=0 saga=none heldVouchers=1
+-- cancel at 1 cart.get
+=> groups=0 total=0 discount=0 err=get cart: context canceled | stored=0 saga=none heldVouchers=0
+-- cancel at 2 listing.get
+=> groups=0 total=0 discount=0 err=get listing "lst_b" from domain: context canceled | stored=0 saga=none heldVouchers=0
+-- cancel at 3 flash.get
+   listing.get lst_a ctx=context canceled
+   flash.get lst_a ctx=context canceled
+   address.list ctx=context canceled
+   voucher.reserve SHOPA preview:buyer_1:U1 2000 sa ctx=context canceled
+   voucher.reserve PLAT preview:buyer_1:U2 4000 ctx=context canceled
+   voucher.release preview:buyer_1:U1
+   voucher.release preview:buyer_1:U2
+=> groups=2 total=42500 discount=1500 err=<nil> | stored=0 saga=none heldVouchers=0
+-- cancel at 4 listing.get
+=> groups=0 total=0 discount=0 err=get listing "lst_a" from domain: context canceled | stored=0 saga=none heldVouchers=0
+-- cancel at 5 flash.get
+=> groups=0 total=0 discount=0 err=promotion service unavailable | stored=0 saga=none heldVouchers=0
+-- cancel at 6 address.list
+=> groups=0 total=0 discount=0 err=address service unavailable; please retry | stored=0 saga=none heldVouchers=0
+-- cancel at 7 voucher.reserve
+   voucher.release preview:buyer_1:U1
+=> groups=0 total=0 discount=0 err=promotion service unavailable: validate voucher "SHOPA": context canceled | stored=0 saga=none heldVouchers=0
+-- cancel at 8 voucher.reserve
+   voucher.release preview:buyer_1:U1
+   voucher.release preview:buyer_1:U2
+=> groups=0 total=0 discount=0 err=promotion service unavailable: validate voucher "PLAT": context canceled | stored=0 saga=none heldVouchers=0
+-- cancel at 9 voucher.release
+   voucher.release preview:buyer_1:U2
+=> groups=2 total=42500 discount=1500 err=<nil> | stored=0 saga=none heldVouchers=1
+-- cancel at 10 voucher.release
+=> groups=2 total=42500 discount=1500 err=<nil> | stored=0 saga=none heldVouchers=1
+== preview, nothing selected
+cart.get
+=> groups=0 total=0 discount=0 err=cart is empty | stored=0 saga=none heldVouchers=0
+== preview, own listing
+cart.get
+=> groups=0 total=0 discount=0 err=cannot buy your own listing | stored=0 saga=none heldVouchers=0
+== preview, price changed
+cart.get
+listing.get lst_b
+flash.get lst_b
+listing.get lst_a
+flash.get lst_a
+cart.reprice ci_a 900
+=> groups=0 total=0 discount=0 err=price changed | stored=0 saga=none heldVouchers=0
