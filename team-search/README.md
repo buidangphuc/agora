@@ -279,7 +279,7 @@ Docker build uses `golang:1.26`.
 - `EMBEDDING_DIM` is inert (the mapping and `.env.example` agree on 384 only by convention).
 - `RunSavedSearch` ignores `search_mode`, the engine and the reranker: it calls the lexical index search directly.
 - Root compose runs a `modelserve-router` but does not set `MODEL_SERVER_URL` for team-search (see Run locally).
-- In hybrid mode `Total` is the larger of the lexical total and the fused count (an estimate; `internal/retrieval/engine.go:282`).
+- In hybrid mode `Total` is the larger of the lexical total and the fused count (an estimate; `internal/retrieval/hybrid.go:177`).
 - `platform-gitops/platform/infra/redpanda.yaml:108` does not create `search-indexer.listing.events.dlq`, `search-indexer.order.events.dlq` or `search-indexer.engagement.events.dlq`; only compose `redpanda-init` does (`docker-compose.services.yaml:26`).
 
 ## References
