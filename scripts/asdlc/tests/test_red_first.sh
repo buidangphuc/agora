@@ -245,8 +245,30 @@ if command -v node >/dev/null; then
   echo "$OUT" | sed 's/^/    /'
   [ $RC -eq 0 ] && echo "$OUT" | grep -q "red@base=yes" && echo "$OUT" | grep -q "green@head=yes" &&
     ok "(s) hoisted node_modules, workspace packages and generated contract from each worktree" || bad "(s) expected exit 0 got $RC"
+
+  new_repo "$T/t"
+  printf 'node_modules/\n' > .gitignore
+  mkdir -p fe/packages/ui/src node_modules/.bin
+  printf '{"name":"root","private":true,"workspaces":["fe","fe/packages/*"]}\n' > package.json
+  printf '{"name":"fe","private":true}\n' > fe/package.json
+  printf 'export default {};\n' > fe/vitest.config.mjs
+  printf '{"name":"@x/ui","type":"module"}\n' > fe/packages/ui/package.json
+  printf 'export const one = 1;\n' > fe/packages/ui/src/ui.mjs
+  commit "workspace base"
+  git branch -f main
+  printf '#!/bin/sh\n[ -f vitest.config.mjs ] || { echo "no config in $PWD"; exit 1; }\ncp "$2" "$2.mjs" && node "$2.mjs"\n' > node_modules/.bin/vitest
+  chmod +x node_modules/.bin/vitest
+  printf 'import * as ui from "./ui.mjs";\nif (ui.two !== 2) process.exit(1);\n' > fe/packages/ui/src/x.test.ts
+  printf 'import * as ui from "./ui.mjs";\nif (ui.one !== 1) process.exit(1);\n' > fe/packages/ui/src/late.test.ts
+  commit "ts tests"
+  printf 'export const one = 1;\nexport const two = 2;\n' > fe/packages/ui/src/ui.mjs; commit "ui impl"
+  OUT=$("$RF" 2>&1); RC=$?
+  echo "$OUT" | sed 's/^/    /'
+  [ $RC -eq 1 ] && echo "$OUT" | grep "ui/src/x.test.ts" | grep -q "red@base=yes *green@head=yes" &&
+    echo "$OUT" | grep "ui/src/late.test.ts" | grep -q "green at base" &&
+    ok "(t) a package test runs from the directory of the vitest config above it" || bad "(t) expected x OK and late green at base, got $RC"
 else
-  echo "SKIP (s): no node"
+  echo "SKIP (s)(t): no node"
 fi
 
 REAL=""
