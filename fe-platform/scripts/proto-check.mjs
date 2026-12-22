@@ -60,9 +60,7 @@ if (isMain(import.meta.url)) {
   for (const p of problems) console.log(p);
   console.log(`\nproto check: ${problems.length} problem(s)`);
   if (problems.length > 0) {
-    console.log(
-      "fix: npm run proto",
-    );
+    console.log("fix: npm run proto");
   }
   process.exit(problems.length > 0 ? 1 : 0);
 }
