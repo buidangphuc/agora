@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
@@ -110,6 +111,20 @@ func TestPayoutGateNonVerifiedStatusesRefused(t *testing.T) {
 			g := dialGate(t, startVerification(t, rec))
 			wantCode(t, g.Require(context.Background(), "seller-1"), codes.FailedPrecondition, "seller verification required")
 		})
+	}
+}
+
+func TestPayoutGateRefusalCarriesItsReason(t *testing.T) {
+	rec := &recordingVerification{status: verificationv1.VerificationStatus_VERIFICATION_STATUS_PENDING}
+	g := dialGate(t, startVerification(t, rec))
+	var got []string
+	for _, d := range status.Convert(g.Require(context.Background(), "seller-1")).Details() {
+		if info, ok := d.(*errdetails.ErrorInfo); ok {
+			got = append(got, info.GetDomain()+"/"+info.GetReason())
+		}
+	}
+	if len(got) != 1 || got[0] != "team-payment/SELLER_VERIFICATION_REQUIRED" {
+		t.Fatalf("error info = %v, want one team-payment/SELLER_VERIFICATION_REQUIRED", got)
 	}
 }
 

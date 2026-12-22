@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -130,6 +131,33 @@ func TestRefundAfterPayoutTakesBalanceNegative(t *testing.T) {
 	bal, _ := f.h.GetWalletBalance(seller, &paymentv1.GetWalletBalanceRequest{})
 	if bal.GetBalance() != -200000 {
 		t.Fatalf("balance = %d, want -200000", bal.GetBalance())
+	}
+}
+
+func TestPayoutRefusalsCarryTheirReason(t *testing.T) {
+	f := newLedgerFixture(t, 7*24*time.Hour)
+	f.payAndCredit(t)
+	seller := userCtx("seller-L")
+	for _, tc := range []struct {
+		amount int64
+		want   string
+	}{
+		{amount: 100000, want: "FUNDS_ON_HOLD"},
+		{amount: 500001, want: "INSUFFICIENT_BALANCE"},
+	} {
+		_, wallet := f.h.RequestWalletPayout(seller, &paymentv1.RequestWalletPayoutRequest{Amount: tc.amount, IdempotencyKey: "k-" + tc.want})
+		_, bank := f.h.RequestPayout(seller, &paymentv1.RequestPayoutRequest{IdempotencyKey: "b-" + tc.want, Amount: tc.amount, BankCode: "VCB", AccountNumber: "1", AccountName: "A"})
+		for name, err := range map[string]error{"RequestWalletPayout": wallet, "RequestPayout": bank} {
+			var got []string
+			for _, d := range status.Convert(err).Details() {
+				if info, ok := d.(*errdetails.ErrorInfo); ok {
+					got = append(got, info.GetDomain()+"/"+info.GetReason())
+				}
+			}
+			if len(got) != 1 || got[0] != "team-payment/"+tc.want {
+				t.Errorf("%s of %d: error info = %v, want one team-payment/%s", name, tc.amount, got, tc.want)
+			}
+		}
 	}
 }
 
