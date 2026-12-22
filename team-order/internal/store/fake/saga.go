@@ -101,6 +101,17 @@ func (r *InMemorySagaRepository) UpdateSagaStatus(_ context.Context, id string, 
 	return nil
 }
 
+func (r *InMemorySagaRepository) FreeIdempotencyKey(_ context.Context, id string) error {
+	r.store.mu.Lock()
+	defer r.store.mu.Unlock()
+	if s, ok := r.store.sagas[id]; ok && s.Status == store.SagaStatusPending {
+		s.IdempotencyKey = ""
+		s.UpdatedAt = time.Now()
+		r.store.sagas[id] = s
+	}
+	return nil
+}
+
 func (r *InMemorySagaRepository) RecordVoucherHolds(_ context.Context, sagaID string, holdIDs []string) error {
 	return r.updateSaga(sagaID, func(s *store.Saga) { s.VoucherHolds = unionHolds(s.VoucherHolds, holdIDs) })
 }

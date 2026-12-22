@@ -257,21 +257,26 @@ func flashHoldIDs(groups []*sellerGroup) []string {
 	return ids
 }
 
+type flashReleaseOutcome struct {
+	settled  bool
+	recorded bool
+}
+
 // releaseFlashHolds releases every flash hold of a failed attempt on a fresh
-// context. It reports whether none is still owed; an owed hold stays recorded on
-// the saga for the sweep.
-func (s *OrderService) releaseFlashHolds(ctx context.Context, sagaID string, groups []*sellerGroup) bool {
+// context. An owed hold stays recorded on the saga for the sweep.
+func (s *OrderService) releaseFlashHolds(ctx context.Context, sagaID string, groups []*sellerGroup) flashReleaseOutcome {
 	ids := flashHoldIDs(groups)
 	if len(ids) == 0 {
-		return true
+		return flashReleaseOutcome{settled: true, recorded: true}
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.releaseCfg.timeout)
 	defer cancel()
-	if err := s.sagaRepo.RecordFlashHolds(ctx, sagaID, ids); err != nil {
+	err := s.sagaRepo.RecordFlashHolds(ctx, sagaID, ids)
+	if err != nil {
 		s.logger.ErrorContext(ctx, "failed to record flash holds before releasing them",
 			"saga_id", sagaID, "err", err)
 	}
-	return s.releaseRecordedFlashHolds(ctx, sagaID, ids)
+	return flashReleaseOutcome{settled: s.releaseRecordedFlashHolds(ctx, sagaID, ids), recorded: err == nil}
 }
 
 func (s *OrderService) releaseRecordedFlashHolds(ctx context.Context, sagaID string, ids []string) bool {

@@ -237,9 +237,10 @@ func (s *OrderService) commitDomainReservations(ctx context.Context, reservation
 // failAndCompensate undoes a checkout attempt that placed no order: it releases
 // every reservation of the saga that holds (or may hold) stock, by its id, the
 // voucher holds, and marks the saga COMPENSATED. A saga that still owes a voucher
-// or flash release (flashReleased false) stays PENDING for the sweep. It reads the durable reservation
-// set and runs on a fresh background context (AD3).
-func (s *OrderService) failAndCompensate(ctx context.Context, sagaID string, flashReleased bool, voucherReservationIDs ...string) {
+// or flash release stays PENDING for the sweep, but frees its idempotency key when
+// every owed release is recorded on it. It reads the durable reservation set and
+// runs on a fresh background context (AD3).
+func (s *OrderService) failAndCompensate(ctx context.Context, sagaID string, keyed bool, flash flashReleaseOutcome, voucherReservationIDs ...string) {
 	bg, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.releaseCfg.timeout)
 	defer cancel()
 	all, err := s.sagaRepo.ListReservationsBySaga(bg, sagaID)
@@ -248,17 +249,28 @@ func (s *OrderService) failAndCompensate(ctx context.Context, sagaID string, fla
 			"saga_id", sagaID, "err", err)
 	}
 	s.compensate(ctx, all)
+	recorded := err == nil && flash.recorded
 	if len(voucherReservationIDs) > 0 {
 		if rerr := s.sagaRepo.RecordVoucherHolds(bg, sagaID, voucherReservationIDs); rerr != nil {
+			recorded = false
 			s.logger.ErrorContext(bg, "failed to record voucher holds before releasing them",
 				"saga_id", sagaID, "err", rerr)
 		}
 	}
-	if !s.releaseRecordedHolds(bg, sagaID, voucherReservationIDs) || !flashReleased {
+	settled := s.releaseRecordedHolds(bg, sagaID, voucherReservationIDs) && flash.settled
+	end, cancelEnd := context.WithTimeout(context.WithoutCancel(ctx), s.releaseCfg.timeout)
+	defer cancelEnd()
+	if !settled {
+		if keyed && recorded {
+			if kerr := s.sagaRepo.FreeIdempotencyKey(end, sagaID); kerr != nil {
+				s.logger.ErrorContext(end, "failed to free the idempotency key of a failed checkout",
+					"saga_id", sagaID, "err", kerr)
+			}
+		}
 		return
 	}
-	if uerr := s.sagaRepo.UpdateSagaStatus(bg, sagaID, store.SagaStatusCompensated); uerr != nil {
-		s.logger.ErrorContext(bg, "failed to mark saga compensated",
+	if uerr := s.sagaRepo.UpdateSagaStatus(end, sagaID, store.SagaStatusCompensated); uerr != nil {
+		s.logger.ErrorContext(end, "failed to mark saga compensated",
 			"saga_id", sagaID, "err", uerr)
 	}
 }

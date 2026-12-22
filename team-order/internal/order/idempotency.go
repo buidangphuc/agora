@@ -50,7 +50,8 @@ func WithIdempotencyKey(key string) CheckoutOption {
 // COMPLETED saga returns the orders it placed (found through its reservations)
 // and re-attempts the cart clear; anything else is still running (or crashed and
 // awaits the sweep): ErrCheckoutInProgress. A compensated saga never matches,
-// because compensation frees the key.
+// because compensation frees the key, even while a recorded voucher or flash
+// release is still owed.
 func (s *OrderService) replayCheckout(ctx context.Context, buyerID string, sg store.Saga) ([]store.Order, error) {
 	if sg.Status != store.SagaStatusCompleted {
 		s.logger.InfoContext(ctx, "checkout with this idempotency key has not finished; asking the client to retry",

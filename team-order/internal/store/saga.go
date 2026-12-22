@@ -88,6 +88,7 @@ type SagaRepository interface {
 	CreateSaga(ctx context.Context, s Saga) (saga Saga, created bool, err error)
 	GetSaga(ctx context.Context, id string) (Saga, error)
 	UpdateSagaStatus(ctx context.Context, id string, status SagaStatus) error
+	FreeIdempotencyKey(ctx context.Context, id string) error
 
 	CreateReservation(ctx context.Context, r Reservation) (Reservation, error)
 	GetReservation(ctx context.Context, id string) (Reservation, error)
@@ -221,6 +222,14 @@ func (r *PostgresSagaRepository) UpdateSagaStatus(ctx context.Context, id string
 		WHERE id = $1`
 	if _, err := r.pool.Exec(ctx, q, id, int32(status)); err != nil {
 		return fmt.Errorf("update saga status: %w", err)
+	}
+	return nil
+}
+
+func (r *PostgresSagaRepository) FreeIdempotencyKey(ctx context.Context, id string) error {
+	const q = `UPDATE order_sagas SET idempotency_key = NULL, updated_at = now() WHERE id = $1 AND status = $2`
+	if _, err := r.pool.Exec(ctx, q, id, int32(SagaStatusPending)); err != nil {
+		return fmt.Errorf("free idempotency key: %w", err)
 	}
 	return nil
 }

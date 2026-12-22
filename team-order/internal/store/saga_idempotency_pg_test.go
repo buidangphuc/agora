@@ -38,6 +38,21 @@ func runSagaKeyContract(t *testing.T, repo store.SagaRepository) {
 	if got, _ := repo.GetSaga(ctx, second.ID); got.IdempotencyKey != "" {
 		t.Fatalf("compensation must clear the key, got %q", got.IdempotencyKey)
 	}
+	owing, _, _ := repo.CreateSaga(ctx, store.Saga{BuyerID: other, IdempotencyKey: uid("k3")})
+	if err := repo.RecordFlashHolds(ctx, owing.ID, []string{"f1"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{owing.ID, first.ID, second.ID} {
+		if err := repo.FreeIdempotencyKey(ctx, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got, _ := repo.GetSaga(ctx, owing.ID); got.IdempotencyKey != "" || got.Status != store.SagaStatusPending || len(got.FlashHolds) != 1 {
+		t.Fatalf("a pending saga frees its key and keeps its holds: %+v", got)
+	}
+	if got, _ := repo.GetSaga(ctx, first.ID); got.IdempotencyKey != key || got.Status != store.SagaStatusCompleted {
+		t.Fatalf("a completed saga never loses its key: %+v", got)
+	}
 	// Two unkeyed sagas never collide.
 	for i := 0; i < 2; i++ {
 		if _, created, err := repo.CreateSaga(ctx, store.Saga{BuyerID: buyer}); err != nil || !created {
