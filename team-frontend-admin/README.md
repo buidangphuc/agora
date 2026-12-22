@@ -79,7 +79,7 @@ CI: `.github/workflows/team-frontend-admin-ci.yml` (`npm run proto`, `check`, `b
 ## 4. Spec and verification
 
 - OpenSpec changes `team-frontend-admin-app`, `team-frontend-admin-vouchers`, `team-frontend-admin-campaigns`, `team-frontend-layout-admin-ops`, `team-frontend-layout-admin-promo`, `eval-admin-labeling-ui`.
-- Feature manifest: `FEATURES.yaml` in this directory (211 entries moved from `team-frontend/FEATURES.yaml`: every entry routed under `/admin` or verified by a test in this app, plus the dispute-cases browser scenarios). Gate: `make -C platform-e2e features-check`.
+- Feature manifest: `FEATURES.yaml` in this directory (345 entries, `grep -c '^  - id:' FEATURES.yaml`: those moved from `team-frontend/FEATURES.yaml`, every entry routed under `/admin` or verified by a test in this app, plus the dispute-cases browser scenarios). Gate: `make -C platform-e2e features-check`.
 - E2E: admin page objects set `base_url_setting = "admin_base_url"` (`ADMIN_BASE_URL`, default `http://localhost:3002`) and seed the `admin_session` cookie (`tests/e2e/flows/auth_flow.py`).
 
 ## 5. Known gaps
