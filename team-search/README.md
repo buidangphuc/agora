@@ -96,12 +96,12 @@ principal `service-team-search`, scope `ai.classify`, 2 s deadline; empty = no c
 | Direction | Topic | Type | Key |
 |---|---|---|---|
 | Consumes | `listing.events` (`KAFKA_LISTING_TOPIC`), group `team-search-indexer` | `platform.events.v1.EventEnvelope` wrapping `ListingChanged`, `ListingBaseInfoChanged`, `ListingPricingChanged`, `ListingStockChanged`, `ListingStatusChanged`; other types are ignored | not used by the handler |
-| Consumes | `order.events` (`KAFKA_ORDER_TOPIC`), same group | `EventEnvelope` wrapping `platform.order.v1.ListingSalesChanged` (absolute `sold_count`, version = `changed_at` in ns); a malformed event is retried then parked on the DLQ | not used by the handler |
-| Consumes | `engagement.events` (`KAFKA_ENGAGEMENT_TOPIC`), same group | `EventEnvelope` wrapping `platform.engagement.v1.ListingRatingChanged` (absolute `average_rating` 0..5 and `review_count`, version = `changed_at` in ns); a malformed event is retried then parked on the DLQ | not used by the handler |
+| Consumes | `order.events` (`KAFKA_ORDER_TOPIC`), same group | `EventEnvelope` wrapping `platform.order.v1.ListingSalesChanged` (absolute `sold_count`, version = `changed_at` in ns); a malformed event is parked on the DLQ at once | not used by the handler |
+| Consumes | `engagement.events` (`KAFKA_ENGAGEMENT_TOPIC`), same group | `EventEnvelope` wrapping `platform.engagement.v1.ListingRatingChanged` (absolute `average_rating` 0..5 and `review_count`, version = `changed_at` in ns); a malformed event is parked on the DLQ at once | not used by the handler |
 | Consumes | `identity.events` (`IDENTITY_EVENTS_TOPIC`), group `team-search-erasure` (`KAFKA_ERASURE_CONSUMER_GROUP`) | `EventEnvelope` wrapping `platform.identity.v1.UserErased`; deletes every `saved_searches` row of the user in one statement (a replay deletes nothing more); other types are ignored; an undecodable envelope or an empty `user_id` is parked at once; the user id is logged only as a keyed fingerprint | not used by the handler |
 | Produces | `identity.events.search.dlq` | the original erasure record, parked at once (malformed) or after the 25 s retry budget (store failure) | original key |
-| Produces | `search-indexer.order.events.dlq`, `search-indexer.engagement.events.dlq` | the original record, parked after retries are exhausted | original key |
-| Produces | `search-indexer.listing.events.dlq` (`search-indexer.` + topic + `.dlq`) | the original record, parked after retries are exhausted | original key |
+| Produces | `search-indexer.order.events.dlq`, `search-indexer.engagement.events.dlq` | the original record, parked at once (malformed) or after the 25 s retry budget (index failure) | original key |
+| Produces | `search-indexer.listing.events.dlq` (`search-indexer.` + topic + `.dlq`) | the original record, parked at once (malformed) or after the 25 s retry budget (index failure) | original key |
 
 Handling (`internal/events/listing.go`):
 
@@ -126,8 +126,12 @@ Handling (`internal/events/listing.go`):
   arrives after a newer update).
 - `ListingStockChanged`: sets `stock` / `stock_version` when newer than `stock_version`
   (independent of the document version); never creates a document. An empty id, a negative stock
-  or a missing `occurred_at` is an error, so the record is retried and parked on the DLQ. A payload that cannot be decoded, or an event with an empty listing id (listing, stock, sales and rating handlers), is `consume.Permanent` and parked at once without retries.
+  or a missing `occurred_at` is malformed.
   Variants are ignored (base stock only).
+- A malformed event is `consume.Permanent` and parked on the DLQ at once without retries: a payload that cannot be
+  decoded, an empty listing id (listing, stock, sales and rating handlers), a negative `stock`, `sold_count` or
+  `review_count`, an `average_rating` outside 0..5, a stock event without `occurred_at`, or a sales or rating event
+  without `changed_at`.
 - `ListingBaseInfoChanged`: partial update of title, description, category, seller, status, and
   re-embed; delete on `CHANGE_TYPE_DELETED`.
 - `ListingPricingChanged`: partial update of `price` (promotional price if on sale) and `currency`.

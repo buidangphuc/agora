@@ -27,8 +27,9 @@ _LIST = TypeAdapter(list[str | _Entry])
 class RedisServingCache:
     """Reads the producers' precomputed lists of the serving generation (decoded responses).
 
-    The serving pointer is memoised for 5 s. Every read is fail-open: a Redis error, a
-    missing key or a malformed value is a miss, so a cache problem never fails a request.
+    The serving pointer is memoised for 5 s, and a pointer read error keeps the last known
+    generation. Every other read is fail-open: a Redis error, a missing key or a malformed
+    value is a miss, so a cache problem never fails a request.
     """
 
     def __init__(
@@ -45,9 +46,14 @@ class RedisServingCache:
         self._pointer_ttl_s = pointer_ttl_s
         self._pointer: str | None = None
         self._pointer_at: float | None = None
+        self._pointer_stale = False
+
+    @property
+    def generation_stale(self) -> bool:
+        return self._pointer_stale
 
     async def serving_generation(self) -> str | None:
-        """The serving generation, memoised; a Redis error counts as absent."""
+        """The serving generation, memoised; a Redis error keeps the last known one."""
         now = self._clock()
         if (
             self._pointer_at is not None
@@ -55,23 +61,25 @@ class RedisServingCache:
         ):
             return self._pointer
         try:
-            pointer = await self._redis.get(self._keys.serving) or None
+            self._pointer = await self._redis.get(self._keys.serving) or None
+            self._pointer_stale = False
         except Exception as exc:
-            logger.warning("recs.cache.serving_pointer_failed err={}", exc)
-            pointer = None
-        self._pointer = pointer
+            logger.warning(
+                "recs.cache.serving_pointer_failed err={}", type(exc).__name__
+            )
+            self._pointer_stale = True
         self._pointer_at = now
-        return pointer
+        return self._pointer
 
     async def user_candidates(
         self, user_id: str, generation: str | None
     ) -> list[Candidate]:
         if not user_id:
             return []
-        return await self._read(self._keys.user(user_id, generation))
+        return await self._read("user", self._keys.user(user_id, generation))
 
     async def popular_candidates(self, generation: str | None) -> list[Candidate]:
-        return await self._read(self._keys.popular(generation))
+        return await self._read("popular", self._keys.popular(generation))
 
     async def model_version(self, generation: str | None) -> str | None:
         """The serving generation names the model; the legacy key serves older producers."""
@@ -80,29 +88,34 @@ class RedisServingCache:
         try:
             return await self._redis.get(self._keys.model_version) or None
         except Exception as exc:
-            logger.warning("recs.cache.get_model_version_failed err={}", exc)
+            logger.warning(
+                "recs.cache.get_model_version_failed err={}", type(exc).__name__
+            )
             return None
 
     async def ranker_artifact(self, generation: str) -> str | None:
-        key = self._keys.ranker(generation)
         try:
-            return await self._redis.get(key) or None
+            return await self._redis.get(self._keys.ranker(generation)) or None
         except Exception as exc:
-            logger.warning("recs.cache.read_failed key={} err={}", key, exc)
+            logger.warning(
+                "recs.cache.read_failed kind=ranker err={}", type(exc).__name__
+            )
             return None
 
-    async def _read(self, key: str) -> list[Candidate]:
+    async def _read(self, kind: str, key: str) -> list[Candidate]:
         try:
             raw = await self._redis.get(key)
         except Exception as exc:
-            logger.warning("recs.cache.read_failed key={} err={}", key, exc)
+            logger.warning(
+                "recs.cache.read_failed kind={} err={}", kind, type(exc).__name__
+            )
             return []
         if not raw:
             return []
         try:
             entries = _LIST.validate_json(raw)
         except ValidationError:
-            logger.warning("recs.cache.malformed key={}", key)
+            logger.warning("recs.cache.malformed kind={}", kind)
             return []
         return _candidates(entries)
 

@@ -236,6 +236,51 @@ async def test_an_unreachable_redis_is_an_empty_ok_result() -> None:
     assert result.fallback
 
 
+class _FlakyRedis:
+    def __init__(self, redis: Any) -> None:
+        self._redis = redis
+        self.down = False
+
+    async def get(self, key: str) -> Any:
+        if self.down:
+            raise ConnectionError("down")
+        return await self._redis.get(key)
+
+
+async def _known_generation_then_outage(source: Source) -> RecommendationService:
+    fake = aioredis.FakeRedis(decode_responses=True)
+    await fake.set("recs:v1:serving", "g1")
+    await fake.set("recs:v1:gen:g1:popular", _visible("p1"))
+    redis = _FlakyRedis(fake)
+    clock = Clock()
+    service = _service(source, redis, clock=clock, model_version="serving-fallback")
+    before = await service.recommend(RecommendationQuery(user_id="u1"))
+    assert before.model_version == "g1"
+    redis.down = True
+    clock.now += 5.1
+    return service
+
+
+async def test_an_outage_after_a_known_generation_reports_the_serving_fallback() -> (
+    None
+):
+    service = await _known_generation_then_outage(Source())
+    result = await service.recommend(RecommendationQuery(user_id="u1"))
+    assert result.items == []
+    assert result.fallback
+    assert result.model_version == "serving-fallback"
+    assert result.tier == "serving-fallback"
+
+
+async def test_similar_items_stay_on_the_last_known_generation_in_an_outage() -> None:
+    source = Source({"seed": [Candidate("l1", 0.9, visible=True)]})
+    service = await _known_generation_then_outage(source)
+    result = await service.recommend(RecommendationQuery(seed_listing_id="seed"))
+    assert _ids(result) == ["l1"]
+    assert source.calls[-1] == ("seed", "g1")
+    assert result.model_version == "g1"
+
+
 async def test_the_serving_fallback_model_version_follows_the_generation() -> None:
     redis = aioredis.FakeRedis(decode_responses=True)
     await redis.set("recs:v1:serving", "g4")

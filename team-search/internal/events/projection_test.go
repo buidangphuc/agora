@@ -66,10 +66,10 @@ func TestSalesHandler_BR7_BR7a_MalformedEventReturnsErrorAndIsNotApplied(t *test
 			idx := &mockIndex{}
 			err := events.NewListingSalesHandler(idx)(context.Background(), rec(envelopeAt(t, salesType, msg, changedAt)))
 			if err == nil {
-				t.Fatal("expected an error so consume retries and parks the record on the DLQ")
+				t.Fatal("expected an error so consume parks the record on the DLQ")
 			}
-			if want := msg.GetListingId() == ""; isPermanent(err) != want {
-				t.Errorf("permanent = %v, want %v (empty listing id is parked at once, other defects are retried)", isPermanent(err), want)
+			if !isPermanent(err) {
+				t.Errorf("err = %v, want a consume.Permanent error (parked at once, never retried)", err)
 			}
 			if len(idx.salesCalls) != 0 {
 				t.Errorf("malformed event applied: %+v", idx.salesCalls)
@@ -153,10 +153,10 @@ func TestRatingHandler_BR7_BR7a_MalformedEventReturnsErrorAndIsNotApplied(t *tes
 			idx := &mockIndex{}
 			err := events.NewListingRatingHandler(idx)(context.Background(), rec(envelopeAt(t, ratingType, msg, changedAt)))
 			if err == nil {
-				t.Fatal("expected an error so consume retries and parks the record on the DLQ")
+				t.Fatal("expected an error so consume parks the record on the DLQ")
 			}
-			if want := msg.GetListingId() == ""; isPermanent(err) != want {
-				t.Errorf("permanent = %v, want %v (empty listing id is parked at once, other defects are retried)", isPermanent(err), want)
+			if !isPermanent(err) {
+				t.Errorf("err = %v, want a consume.Permanent error (parked at once, never retried)", err)
 			}
 			if len(idx.ratingCalls) != 0 {
 				t.Errorf("malformed event applied: %+v", idx.ratingCalls)
