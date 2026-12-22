@@ -2,7 +2,6 @@ package order
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/google/uuid"
@@ -42,20 +41,8 @@ func (s *OrderService) PreviewCheckout(ctx context.Context, buyerID, addressID s
 	for _, opt := range opts {
 		opt(&cfg)
 	}
-	cartItems, err := s.cartRepo.GetCart(ctx, buyerID)
+	items, _, err := s.selectForCheckout(ctx, buyerID, itemIDs)
 	if err != nil {
-		return nil, fmt.Errorf("get cart: %w", err)
-	}
-	items := selectItems(cartItems, itemIDs)
-	if len(items) == 0 {
-		return nil, ErrEmptyCart
-	}
-	for _, it := range items {
-		if it.SellerID != "" && it.SellerID == buyerID {
-			return nil, ErrSelfPurchase
-		}
-	}
-	if _, err := s.precheckPrices(ctx, buyerID, items); err != nil {
 		return nil, err
 	}
 	addr, quoted, err := s.resolvePreviewAddress(ctx, addressID)

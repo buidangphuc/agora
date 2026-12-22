@@ -77,27 +77,9 @@ func (s *OrderService) CreateOrdersFromCart(
 		return nil, cause
 	}
 
-	cartItems, err := s.cartRepo.GetCart(ctx, buyerID)
+	itemsToCheckout, flash, err := s.selectForCheckout(ctx, buyerID, targetItemIDs)
 	if err != nil {
-		return abandon(fmt.Errorf("get cart: %w", err))
-	}
-	itemsToCheckout := selectItems(cartItems, targetItemIDs)
-	if len(itemsToCheckout) == 0 {
-		return abandon(ErrEmptyCart)
-	}
-
-	// A buyer may not buy their own listing: reject the whole checkout before any
-	// stock or voucher is reserved.
-	for _, it := range itemsToCheckout {
-		if it.SellerID != "" && it.SellerID == buyerID {
-			return abandon(ErrSelfPurchase)
-		}
-	}
-
-	// Price pre-check (before any saga/stock/voucher): see precheckPrices.
-	flash, perr := s.precheckPrices(ctx, buyerID, itemsToCheckout)
-	if perr != nil {
-		return abandon(perr)
+		return abandon(err)
 	}
 
 	if !keyed {
@@ -128,6 +110,30 @@ func (s *OrderService) CreateOrdersFromCart(
 		expiresAt:     time.Now().Add(s.reservationTTL),
 		groups:        groupBySeller(itemsToCheckout),
 	})
+}
+
+func (s *OrderService) selectForCheckout(ctx context.Context, buyerID string, itemIDs []string) ([]store.CartItem, map[string]flashLine, error) {
+	cartItems, err := s.cartRepo.GetCart(ctx, buyerID)
+	if err != nil {
+		return nil, nil, fmt.Errorf("get cart: %w", err)
+	}
+	items := selectItems(cartItems, itemIDs)
+	if len(items) == 0 {
+		return nil, nil, ErrEmptyCart
+	}
+	// A buyer may not buy their own listing: reject the whole checkout before any
+	// stock or voucher is reserved.
+	for _, it := range items {
+		if it.SellerID != "" && it.SellerID == buyerID {
+			return nil, nil, ErrSelfPurchase
+		}
+	}
+	// Price pre-check (before any saga/stock/voucher): see precheckPrices.
+	flash, err := s.precheckPrices(ctx, buyerID, items)
+	if err != nil {
+		return nil, nil, err
+	}
+	return items, flash, nil
 }
 
 // WithVouchers supplies the per-shop and platform voucher codes of a checkout.
