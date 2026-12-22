@@ -75,7 +75,7 @@ Behaviour of `SearchListings`:
 - Facets (`categories`, `sellers`, `price_ranges`) are computed over the filtered lexical set (in hybrid,
   over the fused candidate set when it differs from the lexical set, via `FacetsForIDs`; the hybrid
   total is the fused count, not the k-NN leg's k);
-  see `facetAggs` in `internal/index/opensearch.go` for buckets. `ratings` holds the cumulative buckets `4` and `3`
+  see `facetAggs` in `internal/index/facets.go` for buckets. `ratings` holds the cumulative buckets `4` and `3`
   (listings with `rating_avg` >= 4 and >= 3, zero counts included); it ignores `min_rating` but applies the other filters.
   It is an empty list when the index returns no aggregation.
   In semantic and hybrid modes the ratings buckets count the filtered corpus without the text query, because k-NN legs carry no text predicate; lexical applies the query.
@@ -141,7 +141,7 @@ Handling (`internal/events/listing.go`):
 
 - OpenSearch index `listings` (`OPENSEARCH_INDEX`), owned by this service and rebuildable by
   replaying the topic. `EnsureIndex` creates it at startup in both binaries; the mapping
-  (including the 384-dimension `knn_vector`, lucene HNSW, cosine) is in `internal/index/opensearch.go`.
+  (including the 384-dimension `knn_vector`, lucene HNSW, cosine) is in `internal/index/mapping.go`.
 - Postgres `search_db`, table `saved_searches` (`id`, `user_id`, `query`, `filters` JSONB,
   `created_at`; index on `(user_id, created_at DESC)`), from `migrations/0001_saved_searches.{up,down}.sql`.
 - Migrations are not applied by the service. In root compose, the `team-search-migrate`
