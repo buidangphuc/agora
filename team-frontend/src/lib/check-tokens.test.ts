@@ -16,6 +16,10 @@ import { describe, expect, it } from "vitest";
 import { scanSource, scanTree } from "@fe-platform/checks/tokens";
 
 const script = join(__dirname, "../../scripts/check-tokens.mjs");
+const adapters = join(
+  __dirname,
+  "../../../fe-platform/packages/ui/src/adapters",
+);
 const run = (file: string) =>
   spawnSync(process.execPath, [file], { encoding: "utf8" });
 
@@ -105,6 +109,10 @@ describe("token lint gate", () => {
     const result = run(script);
     expect(result.stdout).toContain("token lint: 0 violation(s)");
     expect(result.status).toBe(0);
+  });
+
+  it("finds no violation in the shared UI facades", () => {
+    expect(scanTree(adapters)).toEqual([]);
   });
 
   it("exits non-zero and names file, line and token for a new arbitrary value", () => {

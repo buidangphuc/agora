@@ -4,6 +4,10 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const SRC = join(__dirname, "..");
+const ADAPTERS = join(
+  __dirname,
+  "../../../fe-platform/packages/ui/src/adapters",
+);
 const HELPER = join("domain", "dateTime.ts");
 const DATE_FORMATTING =
   /toLocaleDateString|toLocaleTimeString|DateTimeFormat|new Date\([^;]*?\)\s*\.toLocaleString|toISOString\(\)\s*\.slice|7 \* 60 \* 60 \* 1000/;
@@ -20,7 +24,7 @@ function sources(dir: string): string[] {
 
 describe("date formatting", () => {
   it("lives only in the shared Vietnam-time helper", () => {
-    const offenders = sources(SRC)
+    const offenders = [...sources(SRC), ...sources(ADAPTERS)]
       .filter((f) => DATE_FORMATTING.test(readFileSync(f, "utf8")))
       .map((f) => relative(SRC, f))
       .filter((f) => f !== HELPER);

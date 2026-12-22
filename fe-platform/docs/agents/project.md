@@ -46,7 +46,7 @@ Backend gaps the template works around honestly are listed in `docs/gaps.md`; ch
 
 ## How the apps use the packages
 
-The three apps and these packages are one npm workspace (ADR-0009). The apps depend on `@fe-platform/*` with the range `*` and import the source, so a change here is live in all of them: run each app's `npm run check` too. Guards in `scripts/`: `workspace.test.mjs` (one lockfile, one React, links), `app-css.test.mjs` (shared classes reach each app's CSS), `patch-next.test.mjs`. `scripts/patch-next.mjs` patches the shared `next` and runs before `dev` and `build` of each app.
+The three apps and these packages are one npm workspace (ADR-0009). The apps depend on `@fe-platform/*` with the range `*` and import the source, so a change here is live in all of them: run each app's `npm run check` too. Guards in `scripts/`: `workspace.test.mjs` (one lockfile, one React, links), `app-css.test.mjs` (shared classes reach each app's CSS), `patch-next.test.mjs`, and in the apps: `team-frontend-admin/tailwind.config.test.ts` (admin imports no adapter its content list leaves out) and the buyer source scans for palette classes, directives, date formatting and token lint, which also read `packages/ui/src/adapters`. `scripts/patch-next.mjs` patches the shared `next` and runs before `dev` and `build` of each app.
 
 `@fe-platform/checks` (the boundary checker and its `fe-checks` binary, ADR-0008) is delivered the same way; apps list it as a dev dependency and run `fe-checks boundaries` in `npm run check`.
 
