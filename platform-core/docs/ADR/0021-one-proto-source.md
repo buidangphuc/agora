@@ -6,7 +6,7 @@
 
 ADR-0001 made every consumer vendor the proto module pinned at a tag, so that an agent could clone one repository without
 the others. That premise is false: all units live in one repository, and no `proto/v*` tag was ever made. In practice 20 units
-committed plain copies. Measured on 2026-12-22: 222 copies, 21 of them older than the source, and copies edited in 35 of
+committed plain copies. Measured on 2026-12-22: 223 copies, 21 of them older than the source, and copies edited in 35 of
 176 merged changes. The copy checks only compared the files that each change had listed.
 
 ## Decision

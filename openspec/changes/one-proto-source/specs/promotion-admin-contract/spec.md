@@ -14,6 +14,11 @@ Every unit whose `buf.gen.yaml` lists `platform/promotion/v1` SHALL generate cod
 - **THEN** every run exits 0 and the generated `FlashSaleService` exposes `listCampaigns`, `cancelCampaign` and `updateCampaign`
 - **VERIFIED BY**: `platform-core/packages/proto/consumer_codegen_test.sh` check `promotion-builds`
 
+#### Scenario: A promotion consumer without the generated RPCs is rejected
+- **WHEN** the generated code of a consumer that lists `platform/promotion/v1` lacks `UpdateVoucher`
+- **THEN** the codegen check fails and names the unit and `UpdateVoucher`
+- **VERIFIED BY**: `platform-core/packages/proto/consumer_codegen_test.sh` check `promotion-builds: missing symbol rejected`
+
 ## REMOVED Requirements
 
 ### Requirement: Audit catalogue copies are re-vendored

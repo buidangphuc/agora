@@ -75,4 +75,19 @@ exposes promotion-builds promotion go.mod generated DeactivateVoucher UpdateVouc
 exposes promotion-builds promotion package.json src/generated listCampaigns cancelCampaign updateCampaign
 exposes identity-builds identity go.mod generated CreateHandoffCode RedeemHandoffCode PeekHandoffCode BecomeSeller
 exposes identity-builds identity package.json src/generated createHandoffCode redeemHandoffCode peekHandoffCode becomeSeller
+exposes reviewhidden-builds engagement go.mod generated ReviewHidden
+
+rejects() {
+  local check="$1" dom="$2" sym="$3" out
+  mkdir -p "$tmp/$dom/team-a/generated/platform/$dom/v1"
+  touch "$tmp/$dom/team-a/go.mod"
+  echo "      - ../platform-core/packages/proto/platform/$dom/v1" > "$tmp/$dom/team-a/buf.gen.yaml"
+  echo "type Other struct{}" > "$tmp/$dom/team-a/generated/platform/$dom/v1/$dom.pb.go"
+  out="$(ROOT="$tmp/$dom"; exposes "$check" "$dom" go.mod generated "$sym")"
+  if [ "$out" = "FAIL $check: team-a lacks $sym" ]; then echo "ok   $check: missing symbol rejected"
+  else echo "FAIL $check: missing symbol not rejected by name: $out"; fail=1; fi
+}
+rejects promotion-builds promotion UpdateVoucher
+rejects identity-builds identity BecomeSeller
+rejects reviewhidden-builds engagement ReviewHidden
 exit $fail

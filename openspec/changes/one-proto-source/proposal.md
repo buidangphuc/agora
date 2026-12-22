@@ -1,6 +1,6 @@
 ## Why
 
-The contract lives in `platform-core/packages/proto`, but 20 units commit their own copy of it: 222 files, 21 of them
+The contract lives in `platform-core/packages/proto`, but 20 units commit their own copy of it: 223 files, 21 of them
 older than the source. Every contract change repeats the same edit in up to 19 units, and the copy checks only cover the
 files somebody listed. All units are in one repository, so the reason for the copies in ADR-0001 (separate clones) is gone.
 

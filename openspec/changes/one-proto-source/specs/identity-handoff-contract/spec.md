@@ -9,6 +9,11 @@ Every unit whose `buf.gen.yaml` lists `platform/identity/v1` SHALL generate code
 - **THEN** every command exits 0 and the generated `AuthService` client exposes `CreateHandoffCode`, `RedeemHandoffCode`, `PeekHandoffCode` and `BecomeSeller`
 - **VERIFIED BY**: `platform-core/packages/proto/consumer_codegen_test.sh` check `identity-builds`
 
+#### Scenario: An identity consumer without the generated RPCs is rejected
+- **WHEN** the generated code of a consumer that lists `platform/identity/v1` lacks `BecomeSeller`
+- **THEN** the codegen check fails and names the unit and `BecomeSeller`
+- **VERIFIED BY**: `platform-core/packages/proto/consumer_codegen_test.sh` check `identity-builds: missing symbol rejected`
+
 ## MODIFIED Requirements
 
 ### Requirement: Lint and compatibility gates pass

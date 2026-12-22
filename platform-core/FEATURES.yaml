@@ -13405,3 +13405,63 @@ features:
     tags: [proto-single-source, unit]
     status: not-testable
     notes: "one-proto-source: VERIFIED BY scripts/asdlc/tests/test_agora_env.py test_changed_builders_rebuilds_proto_consumers_on_contract_change. Repository rule, not producible end to end."
+
+  - id: protosource.promotion-missing
+    title: "A promotion consumer without the generated RPCs is rejected"
+    persona: guest
+    priority: P2
+    summary: "A promotion consumer without the generated RPCs is rejected"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A promotion consumer without the generated RPCs is rejected (unit-verified)"
+    tags: [proto-single-source, unit]
+    status: not-testable
+    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/consumer_codegen_test.sh check promotion-builds missing symbol rejected. Repository rule, not producible end to end."
+
+  - id: protosource.identity-missing
+    title: "An identity consumer without the generated RPCs is rejected"
+    persona: guest
+    priority: P2
+    summary: "An identity consumer without the generated RPCs is rejected"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "An identity consumer without the generated RPCs is rejected (unit-verified)"
+    tags: [proto-single-source, unit]
+    status: not-testable
+    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/consumer_codegen_test.sh check identity-builds missing symbol rejected. Repository rule, not producible end to end."
+
+  - id: protosource.reviewhidden-missing
+    title: "Hardening contract: A consumer without the generated ReviewHidden is rejected"
+    persona: guest
+    priority: P2
+    summary: "Hardening contract: A consumer without the generated ReviewHidden is rejected"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Hardening contract: A consumer without the generated ReviewHidden is rejected (unit-verified)"
+    tags: [proto-single-source, unit]
+    status: not-testable
+    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/consumer_codegen_test.sh check reviewhidden-builds missing symbol rejected. Repository rule, not producible end to end."
+
+  - id: protosource.team-ai-missing
+    title: "team-ai codegen without the contract fails"
+    persona: guest
+    priority: P2
+    summary: "team-ai codegen without the contract fails"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "team-ai codegen without the contract fails (unit-verified)"
+    tags: [proto-single-source, unit]
+    status: not-testable
+    notes: "one-proto-source: VERIFIED BY team-ai/tests/unit/test_gen_proto.py test_codegen_without_the_contract_fails. Repository rule, not producible end to end."

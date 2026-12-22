@@ -41,3 +41,8 @@ context `contract`. A change of the contract SHALL make the feature environment 
 - **WHEN** a file under `platform-core/packages/proto` changes
 - **THEN** the feature environment rebuilds each service that has a `buf.gen.yaml` and each service whose image takes the contract as a build context, and no other service
 - **VERIFIED BY**: `scripts/asdlc/tests/test_agora_env.py` `test_changed_builders_rebuilds_proto_consumers_on_contract_change`
+
+#### Scenario: team-ai codegen without the contract fails
+- **WHEN** `scripts/gen_proto.py` runs where the contract directory holds no `.proto` file
+- **THEN** it exits non-zero and names the directory, so an image build without the `contract` context does not succeed
+- **VERIFIED BY**: `team-ai/tests/unit/test_gen_proto.py` `test_codegen_without_the_contract_fails`
