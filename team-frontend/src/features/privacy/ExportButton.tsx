@@ -3,7 +3,7 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/Button";
+import { Button } from "@fe-platform/ui/adapters/Button";
 import { exportDataAction } from "./actions";
 
 export function ExportButton() {

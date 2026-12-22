@@ -1,9 +1,9 @@
-import { Card } from "@/components/ui/Card";
-import { Link } from "@/components/ui/Link";
-import { Progress } from "@/components/ui/Progress";
-import { Tag } from "@/components/ui/Tag";
 import { formatPrice } from "@/components/ui/format";
 import { DiscountType, type ViewVoucher } from "@/lib/gateway/promotion";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Progress } from "@fe-platform/ui/adapters/Progress";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
 
 function title(v: ViewVoucher): string {
   if (v.discountType === DiscountType.PERCENT) {

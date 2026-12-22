@@ -1,7 +1,7 @@
 import React from "react";
 
-import { Image } from "@/components/ui/Image";
 import { getImageUrl } from "@/lib/media";
+import { Image } from "@fe-platform/ui/adapters/Image";
 
 /** 1:1 item thumbnail in a fixed 64px box (80px from sm); the fallback placeholder keeps the box. */
 export function OrderItemThumb({

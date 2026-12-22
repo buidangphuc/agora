@@ -2,16 +2,16 @@
 
 import { type FormEvent, useState } from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Badge, type BadgeVariant } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { Modal } from "@/components/ui/Modal";
 import { formatPrice } from "@/components/ui/format";
 import { toVnDateTimeLocal } from "@/domain/dateTime";
 import { formatCampaignTime } from "@/features/admin/domain/campaignForm";
 import type { CampaignStatusName, CampaignView } from "@/lib/gateway/campaigns";
 import { useAsyncAction } from "@fe-platform/ui";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Badge, type BadgeVariant } from "@fe-platform/ui/adapters/Badge";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Input } from "@fe-platform/ui/adapters/Input";
+import { Modal } from "@fe-platform/ui/adapters/Modal";
 
 import { cancelCampaignAction, updateCampaignAction } from "./actions";
 import {

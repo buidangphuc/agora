@@ -10,7 +10,7 @@ import { SellerOrdersTable } from "./SellerOrdersTable";
 vi.mock("@/features/order/actions", () => ({
   updateOrderStatusAction: vi.fn(),
 }));
-vi.mock("@/components/ui/ToastProvider", () => ({
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn() }),
 }));
 

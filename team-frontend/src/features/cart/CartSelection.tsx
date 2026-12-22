@@ -8,11 +8,11 @@ import {
   useState,
 } from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
-import { Checkbox } from "@/components/ui/Checkbox";
-import { Link } from "@/components/ui/Link";
 import { OrderSummary } from "@/features/order/OrderSummary";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Checkbox } from "@fe-platform/ui/adapters/Checkbox";
+import { Link } from "@fe-platform/ui/adapters/Link";
 import { resolveSelection, selectionHref } from "./domain/selection";
 
 export interface SelectionLine {

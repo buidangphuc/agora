@@ -3,14 +3,14 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
+import type { ViewAddress } from "@/lib/gateway/addresses";
 import {
   Button,
   type ButtonProps,
   type ButtonVariant,
-} from "@/components/ui/Button";
-import { Modal } from "@/components/ui/Modal";
-import { useToast } from "@/components/ui/ToastProvider";
-import type { ViewAddress } from "@/lib/gateway/addresses";
+} from "@fe-platform/ui/adapters/Button";
+import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { AddressModal } from "./AddressModal";
 import { deleteAddressAction, setDefaultAddressAction } from "./actions";
 

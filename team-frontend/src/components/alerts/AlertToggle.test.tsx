@@ -13,7 +13,9 @@ vi.mock("@/features/notification/actions", () => ({
   subscribeAlertAction,
   unsubscribeAlertAction,
 }));
-vi.mock("@/components/ui/ToastProvider", () => ({ useToast: () => toast }));
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
+  useToast: () => toast,
+}));
 
 import { AlertSubscriptions } from "@/features/notification/AlertSubscriptions";
 import { AlertType } from "@/generated/platform/notification/v1/notification_pb.js";

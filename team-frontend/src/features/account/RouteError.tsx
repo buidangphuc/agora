@@ -1,8 +1,8 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
-import { Result } from "@/components/ui/Result";
 import { useRouteRetry } from "@/lib/useRouteRetry";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Result } from "@fe-platform/ui/adapters/Result";
 
 /**
  * Route-level failure for the account screens: an error Result whose retry

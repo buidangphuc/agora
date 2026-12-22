@@ -1,7 +1,7 @@
 import Link from "next/link";
 
-import { focusRing } from "@/components/ui/focus";
 import type { ViewCategory } from "@/lib/gateway/listings";
+import { focusRing } from "@fe-platform/ui/adapters/focus";
 
 export type CategoryBarVariant = "grid" | "pills";
 

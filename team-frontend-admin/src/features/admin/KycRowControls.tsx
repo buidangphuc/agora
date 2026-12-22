@@ -3,9 +3,9 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/Button";
-import { useToast } from "@/components/ui/ToastProvider";
 import type { KycSubmissionView } from "@/lib/gateway/kyc";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 
 import { KycRejectDialog } from "./KycRejectDialog";
 import { reviewKycAction } from "./kycActions";

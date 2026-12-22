@@ -1,5 +1,5 @@
-import { Card } from "@/components/ui/Card";
-import { Skeleton } from "@/components/ui/Skeleton";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Skeleton } from "@fe-platform/ui/adapters/Skeleton";
 
 const ROWS = ["a", "b", "c"];
 

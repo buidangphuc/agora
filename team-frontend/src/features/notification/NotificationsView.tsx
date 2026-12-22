@@ -1,17 +1,17 @@
 import Link from "next/link";
 
-import { Card } from "@/components/ui/Card";
-import { Empty } from "@/components/ui/Empty";
-import { Pagination } from "@/components/ui/Pagination";
-import { Tabs } from "@/components/ui/Tabs";
-import { Tag } from "@/components/ui/Tag";
-import { focusRing } from "@/components/ui/focus";
 import { sellerAppUrl } from "@/domain/apps";
 import { PAGE_SIZE, paginate } from "@/features/account/domain/pagination";
 import type {
   ViewNotification,
   ViewNotificationPrefs,
 } from "@/lib/gateway/notification";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Empty } from "@fe-platform/ui/adapters/Empty";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
+import { Tabs } from "@fe-platform/ui/adapters/Tabs";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
+import { focusRing } from "@fe-platform/ui/adapters/focus";
 import {
   type AlertSubscriptionRow,
   AlertSubscriptions,

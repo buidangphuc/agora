@@ -1,7 +1,7 @@
-import { Avatar } from "@/components/ui/Avatar";
-import { Link } from "@/components/ui/Link";
-import { Tag } from "@/components/ui/Tag";
 import { buyerAppUrl } from "@/lib/apps";
+import { Avatar } from "@fe-platform/ui/adapters/Avatar";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
 
 export interface SellerShopInfo {
   sellerId: string;

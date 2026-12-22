@@ -1,4 +1,4 @@
-import { Link } from "@/components/ui/Link";
+import { Link } from "@fe-platform/ui/adapters/Link";
 import type { ReactNode } from "react";
 
 type Variant = "primary" | "outline" | "ghost";

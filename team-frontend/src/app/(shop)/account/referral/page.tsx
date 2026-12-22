@@ -1,10 +1,5 @@
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 
-import { Badge } from "@/components/ui/Badge";
-import { Card, CardContent, CardHeader } from "@/components/ui/Card";
-import { Descriptions } from "@/components/ui/Descriptions";
-import { Statistic } from "@/components/ui/Statistic";
-import { Timeline } from "@/components/ui/Timeline";
 import { formatXu } from "@/components/ui/format";
 import { AccountShell } from "@/features/account/AccountShell";
 import { CopyCodeButton } from "@/features/account/referral/CopyCodeButton";
@@ -13,6 +8,11 @@ import { RedeemReferralForm } from "@/features/account/referral/RedeemReferralFo
 import { ShareInviteButton } from "@/features/account/referral/ShareInviteButton";
 import { getMyReferral, listReferralRewards } from "@/lib/gateway/referral";
 import { getPrincipal } from "@/lib/gateway/session";
+import { Badge } from "@fe-platform/ui/adapters/Badge";
+import { Card, CardContent, CardHeader } from "@fe-platform/ui/adapters/Card";
+import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
+import { Statistic } from "@fe-platform/ui/adapters/Statistic";
+import { Timeline } from "@fe-platform/ui/adapters/Timeline";
 
 export const dynamic = "force-dynamic";
 

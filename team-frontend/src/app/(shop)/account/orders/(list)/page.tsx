@@ -1,8 +1,6 @@
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import Link from "next/link";
 
-import { Alert } from "@/components/ui/Alert";
-import { Pagination } from "@/components/ui/Pagination";
 import { RetryButton } from "@/features/account/RetryButton";
 import { OrderList } from "@/features/order/OrderList";
 import { OrderStatusTabs, ordersHref } from "@/features/order/OrderStatusTabs";
@@ -13,6 +11,8 @@ import {
 import { listBuyerOrdersResult } from "@/lib/gateway/orders";
 import { getPrincipal } from "@/lib/gateway/session";
 import { batchGetShopNames } from "@/lib/gateway/shops";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 
 export const dynamic = "force-dynamic";
 

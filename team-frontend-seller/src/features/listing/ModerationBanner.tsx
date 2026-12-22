@@ -1,5 +1,5 @@
-import { Alert } from "@/components/ui/Alert";
 import type { ViewModeration } from "@/lib/gateway/listings";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
 
 import { reasonLabel } from "./domain/reasonLabels";
 

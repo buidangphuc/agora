@@ -4,9 +4,9 @@ import { useAsyncAction } from "@fe-platform/ui";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
-import { Checkbox } from "@/components/ui/Checkbox";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Checkbox } from "@fe-platform/ui/adapters/Checkbox";
 
 import { validateKycFiles } from "../domain/verificationStatus";
 import { createKycUploadUrlAction, submitKycAction } from "./actions";

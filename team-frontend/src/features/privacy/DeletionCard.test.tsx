@@ -21,7 +21,7 @@ vi.mock("./actions", () => ({
   requestDeletionAction: h.request,
   cancelDeletionAction: h.cancel,
 }));
-vi.mock("@/components/ui/ToastProvider", () => ({
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({
     success: h.toastSuccess,
     error: vi.fn(),

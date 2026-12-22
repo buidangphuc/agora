@@ -4,11 +4,11 @@ import { useAsyncAction } from "@fe-platform/ui";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 
-import { Button, type ButtonVariant } from "@/components/ui/Button";
-import { Modal } from "@/components/ui/Modal";
-import { Select } from "@/components/ui/Select";
-import { useToast } from "@/components/ui/ToastProvider";
 import { ReviewModal } from "@/features/review/ReviewModal";
+import { Button, type ButtonVariant } from "@fe-platform/ui/adapters/Button";
+import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { Select } from "@fe-platform/ui/adapters/Select";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { ReturnRequestModal } from "./ReturnRequestModal";
 import { useReturnState } from "./ReturnState";
 import { cancelOrderAction, reorderAction } from "./actions";

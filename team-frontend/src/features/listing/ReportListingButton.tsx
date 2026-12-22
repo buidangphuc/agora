@@ -3,13 +3,13 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { useId, useState } from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
-import { Link } from "@/components/ui/Link";
-import { Modal } from "@/components/ui/Modal";
-import { Select } from "@/components/ui/Select";
-import { useToast } from "@/components/ui/ToastProvider";
 import { loginPath } from "@/features/auth/domain/returnUrlShared";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { Select } from "@fe-platform/ui/adapters/Select";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 
 import { reportListingAction } from "./reportActions";
 

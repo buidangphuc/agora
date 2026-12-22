@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { Button } from "@/components/ui/Button";
+import { Button } from "@fe-platform/ui/adapters/Button";
 
 const TRENDING_KEYWORDS = [
   "iPhone 15 Pro Max",

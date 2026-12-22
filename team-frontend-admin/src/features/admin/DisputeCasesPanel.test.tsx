@@ -20,7 +20,7 @@ vi.mock("@/features/dispute/actions", () => ({
   resolveDisputeAction: vi.fn(),
   createDisputeAction: vi.fn(),
 }));
-vi.mock("@/components/ui/ToastProvider", () => ({
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }),
 }));
 

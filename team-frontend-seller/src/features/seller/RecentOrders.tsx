@@ -1,10 +1,15 @@
-import { Alert } from "@/components/ui/Alert";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Empty } from "@/components/ui/Empty";
-import { Link } from "@/components/ui/Link";
-import { PriceTag } from "@/components/ui/PriceTag";
-import { Table, type TableColumn } from "@/components/ui/Table";
 import type { ViewOrder } from "@/lib/gateway/orders";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@fe-platform/ui/adapters/Card";
+import { Empty } from "@fe-platform/ui/adapters/Empty";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { PriceTag } from "@fe-platform/ui/adapters/PriceTag";
+import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 import { LinkButton } from "./LinkButton";
 import { OrderStatusTag } from "./StatusTag";
 

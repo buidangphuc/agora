@@ -13,7 +13,9 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh }),
 }));
 const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
-vi.mock("@/components/ui/ToastProvider", () => ({ useToast: () => toast }));
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
+  useToast: () => toast,
+}));
 
 beforeEach(() => vi.clearAllMocks());
 

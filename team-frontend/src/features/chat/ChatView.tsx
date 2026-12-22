@@ -3,8 +3,8 @@
 import NextLink from "next/link";
 import type { FormEvent, RefObject } from "react";
 
-import { Link } from "@/components/ui/Link";
 import type { ViewChatMessage, ViewChatThread } from "@/lib/gateway/chat";
+import { Link } from "@fe-platform/ui/adapters/Link";
 import { isListingCardMessage } from "./domain/messages";
 
 export function ChatView({

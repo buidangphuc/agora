@@ -3,13 +3,13 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/Button";
-import { Card, CardContent, CardHeader } from "@/components/ui/Card";
-import { Empty } from "@/components/ui/Empty";
-import { Link } from "@/components/ui/Link";
-import { Tag } from "@/components/ui/Tag";
-import { useToast } from "@/components/ui/ToastProvider";
 import { AlertType } from "@/generated/platform/notification/v1/notification_pb.js";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Card, CardContent, CardHeader } from "@fe-platform/ui/adapters/Card";
+import { Empty } from "@fe-platform/ui/adapters/Empty";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { removeAlertSubscriptionAction } from "./actions";
 
 export interface AlertSubscriptionRow {

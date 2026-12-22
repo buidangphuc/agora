@@ -1,9 +1,3 @@
-import { Alert } from "@/components/ui/Alert";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Empty } from "@/components/ui/Empty";
-import { PriceTag } from "@/components/ui/PriceTag";
-import { Progress } from "@/components/ui/Progress";
-import { Table, type TableColumn } from "@/components/ui/Table";
 import { formatPrice } from "@/components/ui/format";
 import type {
   ViewDayRevenue,
@@ -11,6 +5,17 @@ import type {
   ViewSellerFunnel,
   ViewTopSku,
 } from "@/lib/gateway/analytics";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@fe-platform/ui/adapters/Card";
+import { Empty } from "@fe-platform/ui/adapters/Empty";
+import { PriceTag } from "@fe-platform/ui/adapters/PriceTag";
+import { Progress } from "@fe-platform/ui/adapters/Progress";
+import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 import { ForecastCard, type ForecastItem } from "./ForecastCard";
 import { KpiRow } from "./KpiRow";
 import { LinkButton } from "./LinkButton";

@@ -3,9 +3,9 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { useEffect, useState } from "react";
 
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { Modal } from "@/components/ui/Modal";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Input } from "@fe-platform/ui/adapters/Input";
+import { Modal } from "@fe-platform/ui/adapters/Modal";
 import { requestDeletionAction } from "./actions";
 
 export function DeleteAccountModal({

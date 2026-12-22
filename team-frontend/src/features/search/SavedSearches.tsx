@@ -4,11 +4,11 @@ import { useAsyncAction } from "@fe-platform/ui";
 import NextLink from "next/link";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { useToast } from "@/components/ui/ToastProvider";
-import { focusRing } from "@/components/ui/focus";
 import type { ViewSavedSearch } from "@/lib/gateway/search";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
+import { focusRing } from "@fe-platform/ui/adapters/focus";
 import { deleteSavedSearchAction, saveSearchAction } from "./actions";
 
 /**

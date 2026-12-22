@@ -29,7 +29,7 @@ vi.mock("./kycActions", () => ({
   reviewKycAction: vi.fn(),
   viewKycDocumentAction: vi.fn(),
 }));
-vi.mock("@/components/ui/ToastProvider", () => ({
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn() }),
 }));
 vi.mock("next/navigation", () => ({

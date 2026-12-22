@@ -24,7 +24,9 @@ vi.mock("next/navigation", () => ({
   notFound: vi.fn(),
   useRouter: () => ({ refresh }),
 }));
-vi.mock("@/components/ui/ToastProvider", () => ({ useToast: () => toast }));
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
+  useToast: () => toast,
+}));
 vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn() }));
 vi.mock("@/lib/gateway/sessions", () => ({
   listSessions: vi.fn(),

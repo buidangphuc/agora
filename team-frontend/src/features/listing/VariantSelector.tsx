@@ -3,8 +3,8 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useId } from "react";
 
-import { Tag } from "@/components/ui/Tag";
 import { usePurchase } from "@/features/cart/PurchaseContext";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { shouldWriteVariantToUrl } from "./domain/pdp";
 
 /**

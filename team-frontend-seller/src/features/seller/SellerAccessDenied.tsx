@@ -1,5 +1,5 @@
-import { Result } from "@/components/ui/Result";
 import { buyerAppUrl } from "@/lib/apps";
+import { Result } from "@fe-platform/ui/adapters/Result";
 
 import { SellerLogoutButton } from "./SellerLogoutButton";
 

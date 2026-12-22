@@ -10,7 +10,9 @@ const toast = vi.hoisted(() => ({
   error: vi.fn(),
   info: vi.fn(),
 }));
-vi.mock("@/components/ui/ToastProvider", () => ({ useToast: () => toast }));
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
+  useToast: () => toast,
+}));
 vi.mock("./actions", () => ({
   createAddressAction: vi.fn(),
   updateAddressAction: vi.fn(),

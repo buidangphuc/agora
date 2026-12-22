@@ -2,7 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 
-import { Stepper } from "@/components/ui/Stepper";
+import { Stepper } from "@fe-platform/ui/adapters/Stepper";
 import { useCheckoutPending } from "./CheckoutPending";
 import {
   CHECKOUT_STEPS,

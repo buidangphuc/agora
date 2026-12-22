@@ -92,17 +92,19 @@ const platformTokens = plugin(({ addBase, addUtilities }) => {
   });
 });
 
+const content = [
+  "./src/**/*.{js,ts,jsx,tsx,mdx}",
+  "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
+  "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
+  "./src/features/**/*.{js,ts,jsx,tsx,mdx}",
+  "../fe-platform/packages/ui/src/**/*.{ts,tsx}",
+  "!../fe-platform/packages/ui/src/**/*.test.{ts,tsx}",
+  "!../fe-platform/packages/ui/src/{states,props.typecheck}.tsx",
+  "../fe-platform/packages/tokens/src/tokens.mjs",
+];
+
 const config: Config = {
-  content: [
-    "./src/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/features/**/*.{js,ts,jsx,tsx,mdx}",
-    "../fe-platform/packages/ui/src/**/*.{ts,tsx}",
-    "!../fe-platform/packages/ui/src/**/*.test.{ts,tsx}",
-    "!../fe-platform/packages/ui/src/{states,props.typecheck}.tsx",
-    "../fe-platform/packages/tokens/src/tokens.mjs",
-  ],
+  content,
   theme: {
     fontSize,
     extend: {
@@ -192,3 +194,15 @@ const config: Config = {
   plugins: [platformTokens],
 };
 export default config;
+
+export function withoutAdapters(names: string[]): Config {
+  return {
+    ...config,
+    content: [
+      ...content,
+      ...names.map(
+        (name) => `!../fe-platform/packages/ui/src/adapters/${name}.{ts,tsx}`,
+      ),
+    ],
+  };
+}

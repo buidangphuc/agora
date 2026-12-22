@@ -3,13 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { Modal } from "@/components/ui/Modal";
 import { toVnDateTimeLocal } from "@/domain/dateTime";
 import type { VoucherView } from "@/lib/gateway/vouchers";
 import { useAsyncAction } from "@fe-platform/ui";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Input } from "@fe-platform/ui/adapters/Input";
+import { Modal } from "@fe-platform/ui/adapters/Modal";
 
 import { deactivateVoucherAction, updateVoucherAction } from "./actions";
 import {

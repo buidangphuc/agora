@@ -1,7 +1,7 @@
 "use client";
 
-import { Link } from "@/components/ui/Link";
 import type { AiProvenance } from "@/lib/analytics/ai";
+import { Link } from "@fe-platform/ui/adapters/Link";
 
 export interface ProductCard {
   listing_id: string;

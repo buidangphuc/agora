@@ -1,5 +1,5 @@
 import { LinkButton } from "@/components/LinkButton";
-import { Result } from "@/components/ui/Result";
+import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const GATEWAY_DENIED =
   "Gateway từ chối quyền admin cho phiên đăng nhập này.";

@@ -6219,7 +6219,7 @@ features:
       - "Then one error toast reads \"Đã có lỗi xảy ra. Vui lòng thử lại.\" and shows no detail of the error"
     tags: [frontend-action-errors, unit]
     status: not-testable
-    notes: "vietnam-time-and-frontend-guards (frontend-action-errors): VERIFIED BY `team-frontend-seller/src/components/ui/ToastProvider.test.tsx` `shows a generic error toast when an action throws`. Unit level; no e2e scenario."
+    notes: "vietnam-time-and-frontend-guards (frontend-action-errors): VERIFIED BY `fe-platform/packages/ui/src/adapters/ToastProvider.test.tsx` `shows a generic error toast when an action throws`. Unit level; no e2e scenario."
 
   - id: frontend-framing-policy.framing-a-seller-framing-source-other-than-none-is-not-configured
     title: "Framing: A seller framing source other than none is not configured"

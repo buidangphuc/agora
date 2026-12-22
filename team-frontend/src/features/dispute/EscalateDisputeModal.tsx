@@ -3,11 +3,11 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import React, { useState } from "react";
 
-import { Button } from "@/components/ui/Button";
-import { FormItem } from "@/components/ui/FormItem";
-import { Modal } from "@/components/ui/Modal";
-import { useToast } from "@/components/ui/ToastProvider";
 import type { ViewDispute } from "@/lib/gateway/disputes";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { FormItem } from "@fe-platform/ui/adapters/FormItem";
+import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { createDisputeAction } from "./actions";
 
 const MAX_REASON = 1000;

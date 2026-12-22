@@ -25,7 +25,9 @@ vi.mock("./actions", () => ({
   refundReturnAction: vi.fn(),
 }));
 const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
-vi.mock("@/components/ui/ToastProvider", () => ({ useToast: () => toast }));
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
+  useToast: () => toast,
+}));
 
 const TEXT: Record<number, string> = {
   [ReturnStatus.PENDING]: "Chờ duyệt",

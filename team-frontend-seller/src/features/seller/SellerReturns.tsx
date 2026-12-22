@@ -3,17 +3,17 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import React, { useState } from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
-import { Descriptions } from "@/components/ui/Descriptions";
-import { Empty } from "@/components/ui/Empty";
-import { Modal } from "@/components/ui/Modal";
-import { useToast } from "@/components/ui/ToastProvider";
 import { OrderStatusBadge } from "@/features/order/OrderStatusBadge";
 import { ReturnStatus } from "@/generated/platform/order/v1/order_pb.js";
 import type { ActionResult } from "@/lib/action-result";
 import type { ViewOrderReturn } from "@/lib/gateway/orders";
 import type { ViewPaymentTransaction } from "@/lib/gateway/payment";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
+import { Empty } from "@fe-platform/ui/adapters/Empty";
+import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import {
   approveReturnAction,
   refundReturnAction,

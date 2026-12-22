@@ -1,9 +1,5 @@
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 
-import { Alert } from "@/components/ui/Alert";
-import { Card } from "@/components/ui/Card";
-import { Empty } from "@/components/ui/Empty";
-import { Tabs } from "@/components/ui/Tabs";
 import { BulkShipBar } from "@/features/seller/BulkShipBar";
 import { BulkShipSelectionProvider } from "@/features/seller/BulkShipSelection";
 import { LinkButton } from "@/features/seller/LinkButton";
@@ -27,6 +23,10 @@ import {
   listSellerOrdersPage,
 } from "@/lib/gateway/orders";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Empty } from "@fe-platform/ui/adapters/Empty";
+import { Tabs } from "@fe-platform/ui/adapters/Tabs";
 
 export const dynamic = "force-dynamic";
 

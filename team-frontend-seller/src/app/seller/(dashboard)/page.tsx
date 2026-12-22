@@ -2,7 +2,6 @@ import { Suspense } from "react";
 
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 
-import { Alert } from "@/components/ui/Alert";
 import { GettingStartedCard } from "@/features/seller/GettingStartedCard";
 import { KpiRow } from "@/features/seller/KpiRow";
 import { LinkButton } from "@/features/seller/LinkButton";
@@ -25,6 +24,7 @@ import { getStorefront, listMyListings } from "@/lib/gateway/listings";
 import { type ViewOrder, listSellerOrdersPage } from "@/lib/gateway/orders";
 import { listMyCampaigns, listMyShopVouchers } from "@/lib/gateway/promotion";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
 
 export const dynamic = "force-dynamic";
 

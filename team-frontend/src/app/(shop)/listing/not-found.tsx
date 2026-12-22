@@ -1,5 +1,5 @@
-import { Link } from "@/components/ui/Link";
-import { Result } from "@/components/ui/Result";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Result } from "@fe-platform/ui/adapters/Result";
 
 /** An unknown listing id (gateway NotFound): a product-specific 404 with a way out. */
 export default function ListingNotFound() {

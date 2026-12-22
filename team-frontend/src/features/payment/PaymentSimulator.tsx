@@ -3,12 +3,17 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/Button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Link } from "@/components/ui/Link";
-import { Result } from "@/components/ui/Result";
-import { useToast } from "@/components/ui/ToastProvider";
 import { processMockPaymentAction } from "@/features/order/actions";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@fe-platform/ui/adapters/Card";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Result } from "@fe-platform/ui/adapters/Result";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 
 export type SimulatorPhase = "idle" | "success" | "failed";
 

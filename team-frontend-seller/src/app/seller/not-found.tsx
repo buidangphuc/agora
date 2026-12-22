@@ -1,5 +1,5 @@
-import { Result } from "@/components/ui/Result";
 import { LinkButton } from "@/features/seller/LinkButton";
+import { Result } from "@fe-platform/ui/adapters/Result";
 
 export default function SellerNotFound() {
   return (

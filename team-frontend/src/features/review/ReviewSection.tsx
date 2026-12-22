@@ -1,15 +1,15 @@
 import { Suspense } from "react";
 
-import { Card } from "@/components/ui/Card";
-import { Progress } from "@/components/ui/Progress";
 import { Rate } from "@/components/ui/Rate";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { starCount } from "@/features/listing/domain/pdp";
 import type {
   ViewRatingSummary,
   ViewReview,
   ViewReviewsPage,
 } from "@/lib/gateway/reviews";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Progress } from "@fe-platform/ui/adapters/Progress";
+import { Skeleton } from "@fe-platform/ui/adapters/Skeleton";
 import { AiReviewSummary } from "./AiReviewSummary";
 import { ReviewList } from "./ReviewList";
 import { ReviewOrdersHint } from "./ReviewOrdersHint";

@@ -1,4 +1,3 @@
-import { Alert } from "@/components/ui/Alert";
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { LinkButton } from "@/features/seller/LinkButton";
 import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
@@ -9,6 +8,7 @@ import {
   type ViewVerificationStatus,
   getVerificationStatus,
 } from "@/lib/gateway/verification";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
 
 export const dynamic = "force-dynamic";
 

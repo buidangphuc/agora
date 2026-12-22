@@ -5,11 +5,11 @@ import { useState } from "react";
 import { formatVnSeconds } from "@/domain/dateTime";
 import type { ReviewItemView } from "@/lib/gateway/eval";
 
-import { Card } from "@/components/ui/Card";
-import { Empty } from "@/components/ui/Empty";
-import { Link } from "@/components/ui/Link";
-import { Table, type TableColumn } from "@/components/ui/Table";
 import { formatPrice } from "@/components/ui/format";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Empty } from "@fe-platform/ui/adapters/Empty";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 import { ModerationRowControls } from "./ModerationRowControls";
 import { ReviewItemControls } from "./ReviewItemControls";

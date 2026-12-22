@@ -40,7 +40,7 @@ vi.mock("@/features/seller/actions", () => ({
   rejectReturnAction: vi.fn(),
   refundReturnAction: vi.fn(),
 }));
-vi.mock("@/components/ui/ToastProvider", () => ({
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }),
 }));
 

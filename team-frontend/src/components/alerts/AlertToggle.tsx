@@ -2,13 +2,13 @@
 
 import { useState, useTransition } from "react";
 
-import { useToast } from "@/components/ui/ToastProvider";
 import {
   subscribeAlertAction,
   unsubscribeAlertAction,
 } from "@/features/notification/actions";
 import { AlertType } from "@/generated/platform/notification/v1/notification_pb.js";
 import { trackEcommerce } from "@/lib/analytics";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 
 /**
  * "Notify me" toggles on the listing page: price-drop and back-in-stock.

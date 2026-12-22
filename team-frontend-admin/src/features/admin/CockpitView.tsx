@@ -2,11 +2,11 @@
 
 import React from "react";
 
-import { Badge, type BadgeVariant } from "@/components/ui/Badge";
-import { Card, CardFooter, CardHeader } from "@/components/ui/Card";
-import { Link } from "@/components/ui/Link";
-import { Table } from "@/components/ui/Table";
 import { formatVnClock } from "@/domain/dateTime";
+import { Badge, type BadgeVariant } from "@fe-platform/ui/adapters/Badge";
+import { Card, CardFooter, CardHeader } from "@fe-platform/ui/adapters/Card";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Table } from "@fe-platform/ui/adapters/Table";
 
 import {
   type TrackingQuality,

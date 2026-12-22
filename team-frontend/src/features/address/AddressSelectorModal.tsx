@@ -3,15 +3,20 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { Button } from "@/components/ui/Button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Descriptions } from "@/components/ui/Descriptions";
-import { Empty } from "@/components/ui/Empty";
-import { Modal } from "@/components/ui/Modal";
-import { Radio } from "@/components/ui/Radio";
-import { Tag } from "@/components/ui/Tag";
-import { useToast } from "@/components/ui/ToastProvider";
 import type { ViewAddress } from "@/lib/gateway/addresses";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@fe-platform/ui/adapters/Card";
+import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
+import { Empty } from "@fe-platform/ui/adapters/Empty";
+import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { Radio } from "@fe-platform/ui/adapters/Radio";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { AddressModal } from "./AddressModal";
 import { formatAddress } from "./domain/formatAddress";
 

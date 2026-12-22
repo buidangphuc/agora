@@ -1,5 +1,5 @@
-import { Tag, type TagColor } from "@/components/ui/Tag";
 import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
+import { Tag, type TagColor } from "@fe-platform/ui/adapters/Tag";
 
 const LISTING: Record<string, { color: TagColor; text: string }> = {
   published: { color: "success", text: "Đang bán" },

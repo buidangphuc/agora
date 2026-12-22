@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 
 import { LinkButton } from "@/components/LinkButton";
-import { Card } from "@/components/ui/Card";
-import { Result } from "@/components/ui/Result";
 import { ModerationQueueView } from "@/features/admin/ModerationQueueView";
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { listReviewItems } from "@/lib/gateway/eval";
 import { listModerationQueue } from "@/lib/gateway/moderation";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {
   title: "Hàng chờ kiểm duyệt",

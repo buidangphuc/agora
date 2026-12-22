@@ -1,10 +1,10 @@
-import type { StepItem } from "@/components/ui/Stepper";
 import {
   CancelReason,
   OrderStatus,
 } from "@/generated/platform/order/v1/order_pb.js";
 import { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
 import type { ViewOrder } from "@/lib/gateway/orders";
+import type { StepItem } from "@fe-platform/ui/adapters/Stepper";
 import { canPayAgain, canReturn } from "./lifecycle";
 
 /** Cancel on the detail is offered while the order is pending or paid. */

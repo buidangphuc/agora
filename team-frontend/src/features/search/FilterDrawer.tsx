@@ -3,9 +3,9 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { Drawer } from "@/components/ui/Drawer";
+import { Badge } from "@fe-platform/ui/adapters/Badge";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Drawer } from "@fe-platform/ui/adapters/Drawer";
 
 /**
  * Mobile filter container (below 1024px): a "Bộ lọc" button with the active

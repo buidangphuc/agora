@@ -34,7 +34,7 @@ vi.mock("@/features/seller/verification/actions", () => ({
   createKycUploadUrlAction: vi.fn(),
   submitKycAction: vi.fn(),
 }));
-vi.mock("@/components/ui/ToastProvider", () => ({
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn() }),
 }));
 

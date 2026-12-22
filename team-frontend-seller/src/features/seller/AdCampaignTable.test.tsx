@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({
 }));
 const toastSuccess = vi.fn();
 const toastError = vi.fn();
-vi.mock("@/components/ui/ToastProvider", () => ({
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({ success: toastSuccess, error: toastError }),
 }));
 

@@ -1,4 +1,4 @@
-import { Alert } from "@/components/ui/Alert";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { LinkButton } from "./LinkButton";
 
 export function WalletVerificationNotice() {

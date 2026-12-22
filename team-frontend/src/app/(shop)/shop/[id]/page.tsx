@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 
-import { Tag } from "@/components/ui/Tag";
 import { parseSort } from "@/features/listing/domain/pdp";
 import { BundleCard } from "@/features/shop/BundleCard";
 import { ShopStorefrontView } from "@/features/shop/ShopStorefrontView";
@@ -11,6 +10,7 @@ import { searchListings } from "@/lib/gateway/search";
 import { getPrincipal } from "@/lib/gateway/session";
 import { getPublicBadges } from "@/lib/gateway/verification";
 import { pageMetadata } from "@/lib/seo";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
 
 import { loadStorefront } from "./data";
 

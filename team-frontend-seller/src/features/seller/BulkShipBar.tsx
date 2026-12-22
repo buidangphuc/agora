@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
-import { Button } from "@/components/ui/Button";
 import type { ViewOrder } from "@/lib/gateway/orders";
+import { Button } from "@fe-platform/ui/adapters/Button";
 import { BulkShipModal } from "./BulkShipModal";
 import { useBulkShipSelection } from "./BulkShipSelection";
 import { BULK_SHIP_MAX } from "./domain/bulkShip";

@@ -1,9 +1,14 @@
-import { Alert } from "@/components/ui/Alert";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Descriptions } from "@/components/ui/Descriptions";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { formatPrice } from "@/components/ui/format";
 import type { ViewOrderSettlement } from "@/lib/gateway/payment";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@fe-platform/ui/adapters/Card";
+import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
+import { Skeleton } from "@fe-platform/ui/adapters/Skeleton";
 
 const TITLE = "Đối soát thanh toán";
 

@@ -3,9 +3,9 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { type FormEvent, useState } from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Input } from "@fe-platform/ui/adapters/Input";
 
 import { createLabelerAction } from "./labelerActions";
 

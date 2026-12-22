@@ -1,10 +1,10 @@
 "use client";
 
-import { Card } from "@/components/ui/Card";
-import { Link } from "@/components/ui/Link";
-import { Table, type TableColumn } from "@/components/ui/Table";
 import { formatVnSeconds } from "@/domain/dateTime";
 import type { KycSubmissionView } from "@/lib/gateway/kyc";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 import { KycDocuments } from "./KycDocuments";
 import { KycRowControls } from "./KycRowControls";

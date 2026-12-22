@@ -1,5 +1,5 @@
-import { Card } from "@/components/ui/Card";
-import { Descriptions } from "@/components/ui/Descriptions";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 import { SelectedSku, SelectedStock } from "./SelectedSku";
 
 /**

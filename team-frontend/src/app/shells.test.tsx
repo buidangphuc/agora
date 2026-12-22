@@ -3,7 +3,7 @@ import React from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { NotFoundResult } from "@/components/shell/NotFoundResult";
-import { PageSkeleton } from "@/components/ui/PageSkeleton";
+import { PageSkeleton } from "@fe-platform/ui/adapters/PageSkeleton";
 
 import ErrorPage from "./error";
 

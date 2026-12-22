@@ -2,14 +2,14 @@
 
 import React, { useState } from "react";
 
-import { Button } from "@/components/ui/Button";
-import { Descriptions } from "@/components/ui/Descriptions";
-import { Empty } from "@/components/ui/Empty";
 import { EscalateDisputeModal } from "@/features/dispute/EscalateDisputeModal";
 import { OrderDisputeList } from "@/features/dispute/OrderDisputeList";
 import { isOpenDispute } from "@/features/dispute/domain/allowedActions";
 import type { ViewDispute } from "@/lib/gateway/disputes";
 import type { ViewOrderReturn } from "@/lib/gateway/orders";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
+import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { ReturnRequestModal } from "./ReturnRequestModal";
 import { useReturnState } from "./ReturnState";

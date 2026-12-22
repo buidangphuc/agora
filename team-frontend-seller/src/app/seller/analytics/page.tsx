@@ -1,6 +1,5 @@
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 
-import { Tabs } from "@/components/ui/Tabs";
 import { AnalyticsView } from "@/features/seller/AnalyticsView";
 import type { ForecastItem } from "@/features/seller/ForecastCard";
 import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
@@ -16,6 +15,7 @@ import {
   getSellerFunnel,
 } from "@/lib/gateway/analytics";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
+import { Tabs } from "@fe-platform/ui/adapters/Tabs";
 
 export const dynamic = "force-dynamic";
 

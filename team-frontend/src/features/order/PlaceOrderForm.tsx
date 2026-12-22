@@ -4,10 +4,6 @@ import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
-import { Link } from "@/components/ui/Link";
-import { useToast } from "@/components/ui/ToastProvider";
 import { CheckoutVoucherScope } from "@/generated/platform/order/v1/order_pb.js";
 import type { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
 import { type EcommerceItem, trackEcommerce } from "@/lib/analytics";
@@ -15,6 +11,10 @@ import type {
   ConfirmedAddressInput,
   ViewVoucherQuote,
 } from "@/lib/gateway/orders";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { useCheckoutPending } from "./CheckoutPending";
 import { checkoutAction } from "./actions";
 

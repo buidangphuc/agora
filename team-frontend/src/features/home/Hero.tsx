@@ -1,7 +1,7 @@
 import NextLink from "next/link";
 
-import { Link } from "@/components/ui/Link";
-import { focusRing } from "@/components/ui/focus";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { focusRing } from "@fe-platform/ui/adapters/focus";
 
 /**
  * Home hero: one primary call to action and one quiet secondary link. No

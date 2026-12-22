@@ -3,13 +3,13 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import React, { useState } from "react";
 
-import { Button } from "@/components/ui/Button";
-import { FormItem } from "@/components/ui/FormItem";
-import { Input } from "@/components/ui/Input";
-import { Modal } from "@/components/ui/Modal";
-import { Select } from "@/components/ui/Select";
-import { useToast } from "@/components/ui/ToastProvider";
 import type { ViewOrderReturn } from "@/lib/gateway/orders";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { FormItem } from "@fe-platform/ui/adapters/FormItem";
+import { Input } from "@fe-platform/ui/adapters/Input";
+import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { Select } from "@fe-platform/ui/adapters/Select";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { createReturnRequestAction } from "./actions";
 
 export const RETURN_REASONS = [

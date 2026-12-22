@@ -5,8 +5,6 @@ import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/Button";
-import { Link } from "@/components/ui/Link";
 import { formatVnSeconds } from "@/domain/dateTime";
 import { resolveDisputeAction } from "@/features/dispute/actions";
 import {
@@ -15,6 +13,8 @@ import {
   needsRuling,
 } from "@/features/dispute/domain/allowedActions";
 import type { DisputeRulingName, ViewDispute } from "@/lib/gateway/disputes";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Link } from "@fe-platform/ui/adapters/Link";
 
 export type DisputeFilter = "open" | "investigating" | "resolved" | "rejected";
 

@@ -25,7 +25,9 @@ vi.mock("./actions", () => ({
 }));
 vi.mock("@/features/review/ReviewModal", () => ({ ReviewModal: () => null }));
 const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
-vi.mock("@/components/ui/ToastProvider", () => ({ useToast: () => toast }));
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
+  useToast: () => toast,
+}));
 
 function view(order = makeOrder("order-1234-abcd")) {
   return (

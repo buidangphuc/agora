@@ -3,14 +3,14 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { type FormEvent, useState } from "react";
 
-import { Button } from "@/components/ui/Button";
-import { Card, CardContent, CardHeader } from "@/components/ui/Card";
-import { Checkbox } from "@/components/ui/Checkbox";
-import { FormItem } from "@/components/ui/FormItem";
-import { Select } from "@/components/ui/Select";
-import { useToast } from "@/components/ui/ToastProvider";
 import { DigestFrequency } from "@/generated/platform/notification/v1/notification_pb.js";
 import type { ViewNotificationPrefs } from "@/lib/gateway/notification";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Card, CardContent, CardHeader } from "@fe-platform/ui/adapters/Card";
+import { Checkbox } from "@fe-platform/ui/adapters/Checkbox";
+import { FormItem } from "@fe-platform/ui/adapters/FormItem";
+import { Select } from "@fe-platform/ui/adapters/Select";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { updateNotificationPrefsAction } from "./actions";
 
 // Notification categories the user can toggle. Keyed by a stable string the

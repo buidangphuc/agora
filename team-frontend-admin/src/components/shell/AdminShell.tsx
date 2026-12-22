@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
-import { Button } from "@/components/ui/Button";
-import { Link } from "@/components/ui/Link";
 import { logoutAction } from "@/features/auth/actions";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Link } from "@fe-platform/ui/adapters/Link";
 
 import { visibleNav } from "./nav";
 

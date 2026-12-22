@@ -3,7 +3,7 @@ import "./globals.css";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { ToastProvider } from "@/components/ui/ToastProvider";
+import { ToastProvider } from "@fe-platform/ui/adapters/ToastProvider";
 
 export const metadata: Metadata = {
   title: { default: "Quản trị sàn | Agora", template: "%s | Agora" },

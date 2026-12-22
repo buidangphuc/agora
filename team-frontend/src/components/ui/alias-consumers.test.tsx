@@ -2,8 +2,8 @@ import { render, screen } from "@testing-library/react";
 import React from "react";
 import { describe, expect, it } from "vitest";
 
-import { Button } from "./Button";
-import { PriceTag } from "./PriceTag";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { PriceTag } from "@fe-platform/ui/adapters/PriceTag";
 
 // The alias-override scenario (ui-design-tokens): overriding --color-action-primary
 // restyles these two with no component change, which holds only while they read

@@ -1,12 +1,6 @@
-import { Link } from "@/components/ui/Link";
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
+import { Link } from "@fe-platform/ui/adapters/Link";
 
-import { Badge } from "@/components/ui/Badge";
-import { Breadcrumb } from "@/components/ui/Breadcrumb";
-import { Card } from "@/components/ui/Card";
-import { Empty } from "@/components/ui/Empty";
-import { Pagination } from "@/components/ui/Pagination";
-import { Result } from "@/components/ui/Result";
 import { LinkButton } from "@/features/account/LinkButton";
 import { parsePage } from "@/features/account/domain/pagination";
 import { CollectionsManager } from "@/features/engagement/CollectionsManager";
@@ -18,6 +12,12 @@ import {
 } from "@/lib/gateway/engagement";
 import { type ViewListing, getListing } from "@/lib/gateway/listings";
 import { getPrincipal } from "@/lib/gateway/session";
+import { Badge } from "@fe-platform/ui/adapters/Badge";
+import { Breadcrumb } from "@fe-platform/ui/adapters/Breadcrumb";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Empty } from "@fe-platform/ui/adapters/Empty";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
+import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const dynamic = "force-dynamic";
 

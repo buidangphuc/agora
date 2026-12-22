@@ -1,12 +1,12 @@
-import { Alert } from "@/components/ui/Alert";
+import type { ListingPage } from "@/lib/gateway/listings";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
 import {
   Card,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/Card";
-import { Empty } from "@/components/ui/Empty";
-import type { ListingPage } from "@/lib/gateway/listings";
+} from "@fe-platform/ui/adapters/Card";
+import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { LinkButton } from "./LinkButton";
 import { ProductTable } from "./ProductTable";
 import { SellerFilterBar } from "./SellerFilterBar";

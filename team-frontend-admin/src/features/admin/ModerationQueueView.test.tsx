@@ -27,7 +27,7 @@ import { resolveReviewItemAction } from "./reviewItemActions";
 
 vi.mock("./moderationActions", () => ({ moderateListingAction: vi.fn() }));
 vi.mock("./reviewItemActions", () => ({ resolveReviewItemAction: vi.fn() }));
-vi.mock("@/components/ui/ToastProvider", () => ({
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn() }),
 }));
 

@@ -1,6 +1,6 @@
-import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { CategoryBar } from "@/features/listing/CategoryBar";
 import { listCategories } from "@/lib/gateway/listings";
+import { Card, CardHeader, CardTitle } from "@fe-platform/ui/adapters/Card";
 
 /** Category tiles; renders nothing when the categories call fails or is empty. */
 export async function CategoryGridBlock() {

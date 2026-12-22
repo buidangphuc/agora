@@ -1,9 +1,9 @@
 "use client";
 
-import { Card } from "@/components/ui/Card";
-import { Empty } from "@/components/ui/Empty";
 import { randomId } from "@/lib/analytics/dispatcher";
 import type { ViewListing } from "@/lib/gateway/listings";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { useState } from "react";
 import { ListingCard } from "./ListingCard";
 import { LISTING_GRID_CLASS } from "./domain/gridClass";

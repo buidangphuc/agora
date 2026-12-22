@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
 
-import { Avatar } from "@/components/ui/Avatar";
-import { Card } from "@/components/ui/Card";
-import { Image } from "@/components/ui/Image";
-import { Link } from "@/components/ui/Link";
-import { Statistic } from "@/components/ui/Statistic";
 import { ShopRatingSummary } from "@/features/review/ShopRatingSummary";
 import type { ViewStorefront } from "@/lib/gateway/listings";
 import type { ViewShopRatingSummary } from "@/lib/gateway/reviews";
 import { shopLabel } from "@/lib/gateway/shops";
+import { Avatar } from "@fe-platform/ui/adapters/Avatar";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Image } from "@fe-platform/ui/adapters/Image";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Statistic } from "@fe-platform/ui/adapters/Statistic";
 import { resolveShopTheme } from "./domain/shopTheme";
 
 /**

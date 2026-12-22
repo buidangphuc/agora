@@ -2,9 +2,9 @@
 
 import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 
-import { Image } from "@/components/ui/Image";
 import { useOptionalPurchase } from "@/features/cart/PurchaseContext";
 import { getImageUrl } from "@/lib/media";
+import { Image } from "@fe-platform/ui/adapters/Image";
 
 const SWIPE_PX = 40;
 
