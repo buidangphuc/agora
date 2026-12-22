@@ -122,7 +122,8 @@ service at boot. Run `server migrate up` (the `team-identity-migrate` job in the
 this) before the service starts; standalone use `make migrate`. A dirty `schema_migrations` state
 fails the subcommand and needs manual repair.
 
-Deploy order: run `migrate up` first, then roll out the service. Migration `0019` requeues outbox rows
+Deploy order: `REFRESH_TOKEN_HMAC_SECRET` must be in `team-identity-env` first (on an existing cluster `vault-config` syncs before
+this service, `platform-gitops/docs/runbooks/refresh-token-key-rollout.md`), then run `migrate up`, then roll out the service. Migration `0019` requeues outbox rows
 that earlier versions parked as `failed`. To requeue parked rows again by hand:
 
 ```sql

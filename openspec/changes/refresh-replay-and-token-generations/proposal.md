@@ -26,7 +26,7 @@ Two defects in the refresh path of team-identity, recorded as R1 and G19 in `pla
 ## Impact
 
 - `team-identity` (service, store, config, one additive migration), compose, Vault seed, the vendored identity proto copies, `fe-platform/packages/api-client` generated comment and its vendored tarballs, two `platform-e2e` scenarios.
-- Deploy: the key must exist in `svc/team-identity/config` before the new version starts, and `migrate up` runs first. Sessions from before the deploy keep working.
+- Deploy: the key must exist in `svc/team-identity/config` before the new version starts, and `migrate up` runs first. On an existing cluster `vault-config` is synced and the ExternalSecret refreshed before the image is published (`platform-gitops/docs/runbooks/refresh-token-key-rollout.md`); otherwise the new pods crash-loop until the hourly refresh. Sessions from before the deploy keep working.
 - Rollback: revert the code and leave the table.
 
 ## Non-functional requirements

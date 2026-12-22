@@ -19,5 +19,10 @@ Edge only: `team-gateway` (canary Rollout) and `team-frontend` in namespace `mar
 ## Tagging rules
 Image tag = short commit sha (12 hex) for every service, identical in one release. `local` keeps its content-hash tags from `make -C deploy images`.
 
+## Before publishing: order rules
+Sync waves do not order separate Applications on an existing cluster. Check these runbooks before `gitops-push`:
+- a new required secret (team-identity `REFRESH_TOKEN_HMAC_SECRET`): `vault-config` first, then the service image, `platform-gitops/docs/runbooks/refresh-token-key-rollout.md`
+- the first outbox rollout of a service: `platform-gitops/docs/runbooks/outbox-first-rollout.md`
+
 ## Runbooks
 `docs/runbooks/<service>.md` (generated: `python3 docs/runbooks/gen_runbooks.py`), `rollback.md` (drill + Drill log), `alerts.md`. Agent: `.claude/agents/incident-triager.md` (read-only). Skill: `.claude/skills/release/SKILL.md`.
