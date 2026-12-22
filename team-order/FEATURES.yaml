@@ -8899,15 +8899,16 @@ features:
     title: "Fulfilment: UpdateOrderStatus cannot ship an unpaid online-pay order"
     persona: seller
     priority: P1
-    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    summary: "Scenario of change order-fulfilment-integrity."
     entry_route: /
     services: [team-order]
     acceptance:
       - "When the seller or an admin calls `UpdateOrderStatus` to `Shipped` on a `Pending` order with an online payment method"
       - "Then the call fails with `failed_precondition`, the order is still `Pending` and no `OrderShipped` row exists"
-    tags: [order, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-order `internal/order` `TestUpdateOrderStatusShippedPendingOnlineRefused`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+    tags: [order]
+    status: automated
+    covered_by: "order/fulfilment_integrity.feature::Fulfilment: UpdateOrderStatus cannot ship an unpaid online-pay order"
+    notes: "VERIFIED BY team-order `internal/order` `TestUpdateOrderStatusShippedPendingOnlineRefused`."
   - id: order.ofi-a-shipment-is-refused-for-an-order-already-shipp
     title: "Fulfilment: A shipment is refused for an order already shipped through UpdateOrderStatus"
     persona: seller
@@ -8951,15 +8952,16 @@ features:
     title: "Fulfilment: An unpaid online-pay order cannot be shipped"
     persona: seller
     priority: P1
-    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    summary: "Scenario of change order-fulfilment-integrity."
     entry_route: /
     services: [team-order]
     acceptance:
       - "When the seller calls `CreateShipment` for a `Pending` order whose payment method is an online method"
       - "Then the call fails with `failed_precondition`, the order is still `Pending` and no shipment exists for it"
-    tags: [order, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-order `internal/order` `TestCreateShipment_PendingOnlineOrderRefused`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+    tags: [order]
+    status: automated
+    covered_by: "order/fulfilment_integrity.feature::Fulfilment: An unpaid online-pay order cannot be shipped"
+    notes: "VERIFIED BY team-order `internal/order` `TestCreateShipment_PendingOnlineOrderRefused`."
   - id: order.ofi-the-cod-rule-is-decided-inside-the-compare-and-s
     title: "Fulfilment: The COD rule is decided inside the compare-and-set write"
     persona: buyer
@@ -8977,15 +8979,16 @@ features:
     title: "Fulfilment: A duplicate tracking code leaves the order unshipped"
     persona: seller
     priority: P1
-    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    summary: "Scenario of change order-fulfilment-integrity."
     entry_route: /
     services: [team-order]
     acceptance:
       - "When the seller calls `CreateShipment` with a `tracking_code` that already belongs to another shipment, for their `Paid` order"
       - "Then the call fails, the order is still `Paid`, no shipment row and no `OrderShipped` outbox row exists for it, and a retry with a fresh code ships it"
-    tags: [order, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-order `internal/order` `TestCreateShipment_DuplicateTrackingCodeLeavesOrderUnshipped_Postgres`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+    tags: [order]
+    status: automated
+    covered_by: "order/fulfilment_integrity.feature::Fulfilment: A duplicate tracking code leaves the order unshipped"
+    notes: "VERIFIED BY team-order `internal/order` `TestCreateShipment_DuplicateTrackingCodeLeavesOrderUnshipped_Postgres`."
   - id: order.ofi-status-shipment-checkpoints-and-outbox-row-commi
     title: "Fulfilment: Status, shipment, checkpoints and outbox row commit together"
     persona: seller
@@ -9081,15 +9084,16 @@ features:
     title: "Fulfilment: The buyer confirming a COD order commits its voucher"
     persona: buyer
     priority: P1
-    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    summary: "Scenario of change order-fulfilment-integrity."
     entry_route: /
     services: [team-order]
     acceptance:
       - "When the buyer calls `ConfirmReceipt` for a `Shipped` COD order that holds a shop voucher and a platform voucher"
       - "Then the order is `Completed` and `CommitReservation` is called once with the order id and once with `platform:<checkout id>`"
-    tags: [order, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-order `internal/order` `TestConfirmReceiptCommitsCODVouchers`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+    tags: [order]
+    status: automated
+    covered_by: "order/fulfilment_integrity.feature::Fulfilment: The buyer confirming a COD order commits its voucher"
+    notes: "VERIFIED BY team-order `internal/order` `TestConfirmReceiptCommitsCODVouchers`."
   - id: order.ofi-the-seller-completing-a-cod-order-commits-its-vo
     title: "Fulfilment: The seller completing a COD order commits its voucher"
     persona: seller
@@ -9376,3 +9380,59 @@ features:
     tags: [order, unit]
     status: not-testable
     notes: "VERIFIED BY team-order `internal/order` `TestIdempotentReplayDoesNotBindAgain`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
+
+  - id: order.order-multishop-checkout.fulfilment-a-failed-release-at-compensation-is-retried-by-the-sweep
+    title: "Fulfilment: A failed release at compensation is retried by the sweep"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a bind failure triggers compensation and `ReleaseReservation` fails for the shop hold"
+      - "Then the saga row still records that hold, and the next lifecycle sweep calls `ReleaseReservation` for it and clears it once the call succeeds"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestSweepReleasesVoucherHoldsLeftByCompensation`. Service-level only, no e2e scenario."
+
+  - id: order.order-multishop-checkout.fulfilment-a-checkout-that-stopped-after-binding-has-its-holds-release
+    title: "Fulfilment: A checkout that stopped after binding has its holds released"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a saga recorded and bound its voucher holds and no order row exists for it after the stale-saga window"
+      - "Then the lifecycle sweep releases every recorded hold and the saga ends compensated only after all of them are released"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestSweepReleasesBoundHoldsOfStaleSagaWithoutOrders`. Service-level only, no e2e scenario."
+
+  - id: order.order-multishop-checkout.fulfilment-a-completed-checkout-keeps-its-holds
+    title: "Fulfilment: A completed checkout keeps its holds"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a checkout placed its orders"
+      - "Then no recorded hold of that saga is released by the sweep"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestSweepKeepsHoldsOfCompletedSaga`. Service-level only, no e2e scenario."
+
+  - id: order.order-multishop-checkout.fulfilment-a-refused-commit-clears-the-marker-with-a-warning
+    title: "Fulfilment: A refused commit clears the marker with a warning"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change order-fulfilment-integrity."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When the sweep commits an order's voucher and promotion answers `committed=false`"
+      - "Then the order's `voucher_settle_state` is 0 and a warning is logged"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestSweepTreatsRefusedCommitAsSettled`. Service-level only, no e2e scenario."

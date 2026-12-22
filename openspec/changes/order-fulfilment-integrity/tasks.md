@@ -46,4 +46,4 @@ Runs after packets 1 to 3. Owns: `team-order/migrations/0027_*` (and its migrati
 
 ## e2e track (not a packet of this change; for the e2e author)
 
-- [ ] E.1 Add scenarios in `platform-e2e/tests/e2e/features/order/`: duplicate tracking code leaves the order unshipped; unpaid online order cannot be shipped through `CreateShipment` or `UpdateOrderStatus`; COD order completed commits its voucher (quota seen from a second buyer); bind and sweep failure paths are unit-test only (no promotion fault hook)
+- [x] E.1 Add scenarios in `platform-e2e/tests/e2e/features/order/`: duplicate tracking code leaves the order unshipped; unpaid online order cannot be shipped through `CreateShipment` or `UpdateOrderStatus`; COD order completed commits its voucher (quota seen from a second buyer); bind and sweep failure paths are unit-test only (no promotion fault hook)

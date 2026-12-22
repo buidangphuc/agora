@@ -19,7 +19,7 @@ Owns: `team-promotion/internal/voucher/**`, `team-promotion/internal/rpc/voucher
 
 E2E track:
 
-- [ ] 1.9 platform-e2e: preview leaves no hold and does not consume a per-user limit of 1 (`security/promotion_access.feature` `A buyer previews a voucher under their own namespace`); a quota-1 voucher cannot be held by two buyers at once; the saga scenario `A voucher checkout still completes through the saga` still commits once. Depends on packet 0 and `order-fulfilment-integrity` for the bind call
+- [x] 1.9 platform-e2e: preview leaves no hold and does not consume a per-user limit of 1 (`security/promotion_access.feature` `A buyer previews a voucher under their own namespace`); a quota-1 voucher cannot be held by two buyers at once; the saga scenario `A voucher checkout still completes through the saga` still commits once. Depends on packet 0 and `order-fulfilment-integrity` for the bind call
 
 ## 2. Flash-sale cancelled campaigns
 
@@ -31,4 +31,4 @@ Owns: `team-promotion/internal/flashsale/**`, `team-promotion/internal/rpc/flash
 
 E2E track:
 
-- [ ] 2.4 platform-e2e: `Cancelling an active campaign keeps held and sold units` also asserts `GetActiveFlashSale` returns `active=false` after the cancel. README and FEATURES lines for this packet are written by packet 1 (single owner of both files)
+- [x] 2.4 platform-e2e: `Cancelling an active campaign keeps held and sold units` also asserts `GetActiveFlashSale` returns `active=false` after the cancel. README and FEATURES lines for this packet are written by packet 1 (single owner of both files)

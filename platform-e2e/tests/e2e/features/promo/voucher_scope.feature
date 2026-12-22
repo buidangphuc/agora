@@ -48,7 +48,7 @@ Feature: ValidateAndReserve reports the voucher scope and its shop
     And a platform voucher with minimum spend 0
     When the buyer reserves the platform voucher under their own preview namespace
     Then the reserve is valid with scope "VOUCHER_SCOPE_PLATFORM" and no seller
-    And the hold is bound to the buyer id of the principal
+    And no hold exists for the buyer's preview reservation
 
   Scenario: A buyer outside the preview namespace is denied
     Given a registered voucher buyer

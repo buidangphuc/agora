@@ -7,7 +7,7 @@ Every active-campaign read SHALL exclude a campaign whose `cancelled_at` is set:
 #### Scenario: Cancel removes the campaign from the active read
 - **WHEN** an admin cancels an active campaign and anyone calls `GetActiveFlashSale` for its listing
 - **THEN** the response has `active=false`
-- **VERIFIED BY**: team-promotion `internal/flashsale` `TestCancelledCampaignNotActive`; platform-e2e `features/promo/promotion_admin_campaigns.feature` `Cancelling an active campaign keeps held and sold units`
+- **VERIFIED BY**: team-promotion `internal/flashsale` `TestCancelledCampaignNotActive`; platform-e2e `features/promo/promotion_admin_campaigns.feature` `Cancel stops new holds, keeps existing holds and sold`
 
 #### Scenario: Cancelled campaigns are not listed as active
 - **WHEN** one active and one cancelled campaign are in window and `ListActiveCampaigns` is called
