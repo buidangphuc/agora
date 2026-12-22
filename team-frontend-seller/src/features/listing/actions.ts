@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { type ViewMagicListing, magicListing } from "@/lib/gateway/ai";
 import {
+  type ViewVariant,
   createListing,
   deleteListing,
   getImageUploadUrl,
@@ -23,6 +24,7 @@ export interface SellState {
   /** Server-side validation errors keyed by the form field they belong to. */
   fieldErrors?: FieldErrors;
   id?: string;
+  variants?: ViewVariant[];
   upgradeUrl?: string;
 }
 
@@ -145,13 +147,14 @@ export async function saveListingAction(
       revalidatePath("/");
       revalidatePath("/seller");
       revalidatePath(`/listing/${id}`);
-      if (listing.status === "pending_review") {
-        return { ok: true, message: PENDING_MESSAGE, id: listing.id };
-      }
       return {
         ok: true,
-        message: `✓ Đã cập nhật thành công "${listing.title}"!`,
+        message:
+          listing.status === "pending_review"
+            ? PENDING_MESSAGE
+            : `✓ Đã cập nhật thành công "${listing.title}"!`,
         id: listing.id,
+        variants: listing.variants,
       };
     }
 

@@ -562,6 +562,71 @@ describe("ListingForm stock adjust", () => {
     expect(screen.getByLabelText(/Điều chỉnh tồn kho$/)).toHaveValue(-2);
   });
 
+  const variant = (id: string, name: string, stock: number) => ({
+    id,
+    listingId: "l1",
+    name,
+    sku: "",
+    price: 5,
+    stock,
+    imageUrl: "",
+  });
+
+  it("a second save sends the server id of a variant added by the first", async () => {
+    vi.mocked(saveListingAction).mockResolvedValue({
+      ok: true,
+      message: "ok",
+      id: "l1",
+      variants: [variant("v1", "Red", 2), variant("v2", "Blue", 4)],
+    });
+    renderEdit();
+    fireEvent.click(screen.getByRole("button", { name: "Thêm phân loại" }));
+    fireEvent.change(screen.getAllByLabelText(/^Tên phân loại/)[1], {
+      target: { value: "Blue" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Kho$/), {
+      target: { value: "4" },
+    });
+    submitEdit();
+    await screen.findByLabelText(/Điều chỉnh tồn kho \(Blue\)/);
+    submitEdit();
+    await waitFor(() => expect(saveListingAction).toHaveBeenCalledTimes(2));
+    const sent = vi
+      .mocked(saveListingAction)
+      .mock.calls.map((c) =>
+        JSON.parse(String((c[1] as FormData).get("variants"))).map(
+          (v: { id?: string; name: string }) => [v.id, v.name],
+        ),
+      );
+    expect(sent).toEqual([
+      [
+        ["v1", "Red"],
+        [undefined, "Blue"],
+      ],
+      [
+        ["v1", "Red"],
+        ["v2", "Blue"],
+      ],
+    ]);
+  });
+
+  it("a save keeps an unnamed new row so the seller can finish it", async () => {
+    vi.mocked(saveListingAction).mockResolvedValue({
+      ok: true,
+      message: "ok",
+      id: "l1",
+      variants: [variant("v1", "Red", 9)],
+    });
+    renderEdit();
+    fireEvent.click(screen.getByRole("button", { name: "Thêm phân loại" }));
+    fireEvent.change(screen.getByLabelText(/^Kho$/), {
+      target: { value: "4" },
+    });
+    submitEdit();
+    await screen.findByText("9");
+    expect(screen.getByLabelText(/^Kho$/)).toHaveValue(4);
+  });
+
   it("a new variant row keeps an initial stock field", () => {
     renderEdit();
     fireEvent.click(screen.getByRole("button", { name: "Thêm phân loại" }));

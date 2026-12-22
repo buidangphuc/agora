@@ -115,6 +115,26 @@ describe("saveListingAction create/update", () => {
     expect(res).toMatchObject({ ok: true, id: "l1" });
   });
 
+  it("returns the saved variants with their server ids", async () => {
+    const variants = [
+      { id: "v1", name: "Red", stock: 2 },
+      { id: "v2", name: "Blue", stock: 4 },
+    ];
+    for (const status of ["published", "pending_review"]) {
+      vi.mocked(updateListing).mockResolvedValue({
+        id: "l1",
+        title: "Phone",
+        status,
+        variants,
+      } as never);
+      const res = await saveListingAction(
+        initial,
+        form({ ...validListing, id: "l1" }),
+      );
+      expect(res.variants).toEqual(variants);
+    }
+  });
+
   it("maps a PermissionDenied ConnectError to a friendly message", async () => {
     vi.mocked(createListing).mockRejectedValue(
       new ConnectError("nope", Code.PermissionDenied),
