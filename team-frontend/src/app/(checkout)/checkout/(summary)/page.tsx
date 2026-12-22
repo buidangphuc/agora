@@ -1,9 +1,7 @@
-import { Link } from "@/components/ui/Link";
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
+import { Link } from "@fe-platform/ui/adapters/Link";
 import { redirect } from "next/navigation";
 
-import { Button } from "@/components/ui/Button";
-import { Result } from "@/components/ui/Result";
 import { BeginCheckoutBeacon } from "@/features/order/BeginCheckoutBeacon";
 import {
   AddressStep,
@@ -33,6 +31,8 @@ import {
   listVouchers,
 } from "@/lib/gateway/promotion";
 import { getPrincipal } from "@/lib/gateway/session";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const dynamic = "force-dynamic";
 

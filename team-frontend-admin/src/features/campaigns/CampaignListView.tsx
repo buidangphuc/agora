@@ -1,10 +1,10 @@
-import { Alert } from "@/components/ui/Alert";
-import { Card } from "@/components/ui/Card";
-import { Link } from "@/components/ui/Link";
 import type {
   CampaignFilterStatus,
   CampaignView,
 } from "@/lib/gateway/campaigns";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Link } from "@fe-platform/ui/adapters/Link";
 
 import { CampaignRow } from "./CampaignRow";
 

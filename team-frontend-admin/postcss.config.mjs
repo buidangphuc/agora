@@ -1,3 +1,1 @@
-export default {
-  plugins: { tailwindcss: {}, autoprefixer: {} },
-};
+export { default } from "@fe-platform/config/postcss";

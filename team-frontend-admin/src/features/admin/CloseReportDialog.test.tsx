@@ -21,7 +21,7 @@ import { closeReportAction } from "./reportActions";
 
 vi.mock("./reportActions", () => ({ closeReportAction: vi.fn() }));
 const toastSuccess = vi.fn();
-vi.mock("@/components/ui/ToastProvider", () => ({
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({ success: toastSuccess, error: vi.fn() }),
 }));
 

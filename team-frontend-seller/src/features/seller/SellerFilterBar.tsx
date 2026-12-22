@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { Input } from "@/components/ui/Input";
-import { Select, type SelectOption } from "@/components/ui/Select";
+import { Input } from "@fe-platform/ui/adapters/Input";
+import { Select, type SelectOption } from "@fe-platform/ui/adapters/Select";
 import { buildListHref } from "./domain/listParams";
 
 export const FILTER_DEBOUNCE_MS = 300;

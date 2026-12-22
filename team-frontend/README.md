@@ -37,7 +37,7 @@ Generated services in use (`src/generated/platform/*`, from `platform-core/packa
 
 `/login` takes `?next=<path>` (the seller app's links) or `?returnUrl=`, both checked by `safeReturnUrl`; `next` wins.
 
-Dates and times are always shown in `Asia/Ho_Chi_Minh` through `src/domain/dateTime.ts`; `src/domain/dateTimeUsage.test.ts` fails when another file formats a date. A server action that throws inside `useAsyncAction` is logged in the browser console and shown as one generic error toast (`AsyncActionProvider` in `src/components/ui/ToastProvider.tsx`).
+Dates and times are always shown in `Asia/Ho_Chi_Minh` through `src/domain/dateTime.ts`; `src/domain/dateTimeUsage.test.ts` fails when another file formats a date. A server action that throws inside `useAsyncAction` is logged in the browser console and shown as one generic error toast (`AsyncActionProvider` in `@fe-platform/ui/adapters/ToastProvider`).
 
 Errors of server actions: `buyerOrderError` (`src/features/order/refusals.ts`) picks the text of a team-order refusal by its `ErrorInfo` reason (`src/lib/action-error.ts`); every error without its own text shows `GENERIC_ERROR_MESSAGE` (`src/lib/action-result.ts`), never the backend message. Two error texts still come from the backend: the account deletion blocker and the referral refusal. The `reason` of a refused voucher preview is not an error and is shown as team-promotion or team-order wrote it (mostly English), except `inactive`.
 
@@ -115,14 +115,14 @@ npm run dev          # http://localhost:3000
 | `npm run proto` | `buf generate` from `platform-core/packages/proto` into `src/generated/` |
 | `npm run dev` / `build` / `start` | Next dev server / production build / serve the build |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm test` | `vitest run` (jsdom, `vitest.setup.ts`) |
+| `npm test` | `vitest run` (jsdom; base config and setup from `@fe-platform/config`) |
 | `npm run check` | **PR gate**: `biome check .` + `tsc --noEmit` + `node scripts/check-tokens.mjs` + `vitest run` |
 
 `UI_SYSTEM_DESIGN.md` section 7 requires `npm run check` on every PR touching this repo. The tests need Node >= 22.12 (vitest 5, jsdom 26, the versions `fe-platform` uses); CI and the Dockerfile use node 22.
 
 ### UI system
 
-Three tiers, documented in `platform-core/docs/UI_SYSTEM_DESIGN.md`: primitives in `tailwind.config.ts` (primary `#ee4d2d`), semantic aliases (`bg-action-primary`, `text-text-primary`, ...) in `tailwind.config.ts` backed by CSS variables in `src/app/globals.css`, and components in `src/components/ui/`. `scripts/check-tokens.mjs` fails on raw hex, `rgb()/hsl()` literals, arbitrary Tailwind values (`text-[9px]`) and literal inline-style colours in `src/**/*.tsx` (excluding `src/generated`); exempt a line with a `tokens-allow: <reason>` comment. Browse components at `/dev/ui` (dev only). Shell chrome (header, disclaimer banner, floating chat) is `src/components/shell/ConsumerShell.tsx`; `FloatingChatBubble` and `ToastProvider` are in `src/components/ui/`.
+Three tiers, documented in `platform-core/docs/UI_SYSTEM_DESIGN.md`: primitives in `@fe-platform/config/tailwind`, which `tailwind.config.ts` re-exports (primary `#ee4d2d`), semantic aliases (`bg-action-primary`, `text-text-primary`, ...) in the same config, backed by CSS variables in `src/app/globals.css`, and components in `@fe-platform/ui/adapters/*` (shared with the other apps) and `src/components/ui/`. `scripts/check-tokens.mjs` (`@fe-platform/checks/tokens`) fails on raw hex, `rgb()/hsl()` literals, arbitrary Tailwind values (`text-[9px]`) and literal inline-style colours in `src/**/*.tsx` (excluding `src/generated`); exempt a line with a `tokens-allow: <reason>` comment. Browse components at `/dev/ui` (dev only). Shell chrome (header, disclaimer banner, floating chat) is `src/components/shell/ConsumerShell.tsx`; `FloatingChatBubble` is in `src/components/ui/`, `ToastProvider` in `@fe-platform/ui/adapters`.
 
 ## 7. Spec and verification
 
@@ -159,4 +159,4 @@ Three tiers, documented in `platform-core/docs/UI_SYSTEM_DESIGN.md`: primitives 
 
 ## 11. Shared platform packages
 
-`@fe-platform/tokens`, `ui`, `api-client`, `session` and `checks` are packages of the npm workspace at the repository root (`fe-platform/docs/ADR/0009-one-npm-workspace.md`): a change in `fe-platform/packages/` is used here at once, with nothing to pack or copy. There is one `package-lock.json`, at the root. The image builds from the repository root (`docker build -f team-frontend/Dockerfile .`, after `npm run proto`); `Dockerfile.dockerignore` is its allow-list. `dev` and `build` first run `fe-platform/scripts/patch-next.mjs`, which patches the shared `next`. Most components in `src/components/ui/` are facades over `@fe-platform/ui` (`Modal` wraps its Dialog, `ToastProvider` its Toast) and keep their props, roles and `data-testid`s; the tailwind colours come from `@fe-platform/tokens`.
+`@fe-platform/tokens`, `ui`, `api-client`, `session`, `checks` and `config` are packages of the npm workspace at the repository root (`fe-platform/docs/ADR/0009-one-npm-workspace.md`): a change in `fe-platform/packages/` is used here at once, with nothing to pack or copy. There is one `package-lock.json`, at the root. The image builds from the repository root (`docker build -f team-frontend/Dockerfile .`, after `npm run proto`); `Dockerfile.dockerignore` is its allow-list. `dev` and `build` first run `fe-platform/scripts/patch-next.mjs`, which patches the shared `next`. The components of `@fe-platform/ui/adapters/*` are facades over `@fe-platform/ui` (`Modal` wraps its Dialog, `ToastProvider` its Toast) and keep their props, roles and `data-testid`s; the tailwind colours come from `@fe-platform/tokens`.

@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Input } from "@fe-platform/ui/adapters/Input";
 
 /** Validation of the custom price range; returns the message for the max field. */
 export function priceRangeError(min: string, max: string): string | undefined {

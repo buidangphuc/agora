@@ -35,7 +35,7 @@ vi.mock("@/features/listing/actions", () => ({
   getUploadUrlAction: vi.fn(),
 }));
 vi.mock("@/lib/analytics/ai", () => ({ trackAiInteraction: vi.fn() }));
-vi.mock("@/components/ui/ToastProvider", () => ({
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn() }),
 }));
 

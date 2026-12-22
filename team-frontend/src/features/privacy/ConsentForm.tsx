@@ -3,11 +3,11 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { useEffect, useState } from "react";
 
-import { Button } from "@/components/ui/Button";
-import { Checkbox } from "@/components/ui/Checkbox";
-import { useToast } from "@/components/ui/ToastProvider";
 import { readConsent, writeConsent } from "@/lib/consent/consent";
 import type { ConsentEntry } from "@/lib/gateway/privacy";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Checkbox } from "@fe-platform/ui/adapters/Checkbox";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { useRouter } from "next/navigation";
 import { saveConsentAction } from "./actions";
 

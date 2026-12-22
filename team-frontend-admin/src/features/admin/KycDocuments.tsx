@@ -3,9 +3,9 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/Button";
 import { formatVnSeconds } from "@/domain/dateTime";
 import type { KycSubmissionView } from "@/lib/gateway/kyc";
+import { Button } from "@fe-platform/ui/adapters/Button";
 
 import { viewKycDocumentAction } from "./kycActions";
 

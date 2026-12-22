@@ -6,15 +6,20 @@ import {
   mkdtempSync,
   realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { scanSource, scanTree } from "../../scripts/check-tokens.mjs";
+import { scanSource, scanTree } from "@fe-platform/checks/tokens";
 
 const script = join(__dirname, "../../scripts/check-tokens.mjs");
+const adapters = join(
+  __dirname,
+  "../../../fe-platform/packages/ui/src/adapters",
+);
 const run = (file: string) =>
   spawnSync(process.execPath, [file], { encoding: "utf8" });
 
@@ -106,12 +111,20 @@ describe("token lint gate", () => {
     expect(result.status).toBe(0);
   });
 
+  it("finds no violation in the shared UI facades", () => {
+    expect(scanTree(adapters)).toEqual([]);
+  });
+
   it("exits non-zero and names file, line and token for a new arbitrary value", () => {
     const root = realpathSync(mkdtempSync(join(tmpdir(), "token-lint-")));
     try {
       mkdirSync(join(root, "scripts"));
       mkdirSync(join(root, "src"));
       cpSync(script, join(root, "scripts/check-tokens.mjs"));
+      symlinkSync(
+        join(__dirname, "../../../node_modules"),
+        join(root, "node_modules"),
+      );
       writeFileSync(
         join(root, "src/Bad.tsx"),
         'export const Bad = () => <p className="text-[9px]">x</p>;\n',

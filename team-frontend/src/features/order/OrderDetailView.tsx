@@ -1,17 +1,17 @@
 import React from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Breadcrumb } from "@/components/ui/Breadcrumb";
-import { Card } from "@/components/ui/Card";
-import { Descriptions } from "@/components/ui/Descriptions";
-import { Link } from "@/components/ui/Link";
-import { PriceTag } from "@/components/ui/PriceTag";
-import { Stepper } from "@/components/ui/Stepper";
-import { Table, type TableColumn } from "@/components/ui/Table";
 import { formatPrice } from "@/components/ui/format";
 import { formatDateTime } from "@/domain/dateTime";
 import type { ViewDispute } from "@/lib/gateway/disputes";
 import type { ViewOrder, ViewOrderItem } from "@/lib/gateway/orders";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Breadcrumb } from "@fe-platform/ui/adapters/Breadcrumb";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { PriceTag } from "@fe-platform/ui/adapters/PriceTag";
+import { Stepper } from "@fe-platform/ui/adapters/Stepper";
+import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 import { ConfirmReceiptButton } from "./ConfirmReceiptButton";
 import { OrderActions, ReviewButton } from "./OrderActionButtons";
 import { OrderDetailTabs } from "./OrderDetailTabs";

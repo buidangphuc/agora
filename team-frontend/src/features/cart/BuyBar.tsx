@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
-import { PriceTag } from "@/components/ui/PriceTag";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { PriceTag } from "@fe-platform/ui/adapters/PriceTag";
 import { usePurchase } from "./PurchaseContext";
 
 /**

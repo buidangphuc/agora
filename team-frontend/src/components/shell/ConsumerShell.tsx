@@ -2,7 +2,6 @@ import NextLink from "next/link";
 import type { ReactNode } from "react";
 
 import { FloatingChatBubble } from "@/components/ui/FloatingChatBubble";
-import { Link } from "@/components/ui/Link";
 import { logoutAction } from "@/features/auth/actions";
 import { CookieSettingsLink } from "@/features/consent/ConsentBanner";
 import { SellerChannelLink } from "@/features/handoff/SellerChannelLink";
@@ -11,6 +10,7 @@ import { OPERATOR_FIELDS } from "@/features/legal/operator";
 import { SearchBar } from "@/features/search/SearchBar";
 import { getCart } from "@/lib/gateway/cart";
 import { getPrincipal } from "@/lib/gateway/session";
+import { Link } from "@fe-platform/ui/adapters/Link";
 
 async function AuthNav() {
   const principal = getPrincipal();

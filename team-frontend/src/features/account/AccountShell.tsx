@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { type ReactNode, Suspense } from "react";
 
-import { Breadcrumb } from "@/components/ui/Breadcrumb";
-import { focusRing } from "@/components/ui/focus";
 import { WelcomePanel } from "@/features/welcome/WelcomePanel";
+import { Breadcrumb } from "@fe-platform/ui/adapters/Breadcrumb";
+import { focusRing } from "@fe-platform/ui/adapters/focus";
 
 export type AccountMenuKey =
   | "addresses"

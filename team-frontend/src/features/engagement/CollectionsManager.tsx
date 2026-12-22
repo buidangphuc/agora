@@ -3,13 +3,13 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { type FormEvent, useState } from "react";
 
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { Card, CardContent, CardHeader } from "@/components/ui/Card";
-import { Input } from "@/components/ui/Input";
-import { Link } from "@/components/ui/Link";
-import { useToast } from "@/components/ui/ToastProvider";
 import type { ViewCollection } from "@/lib/gateway/engagement";
+import { Badge } from "@fe-platform/ui/adapters/Badge";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Card, CardContent, CardHeader } from "@fe-platform/ui/adapters/Card";
+import { Input } from "@fe-platform/ui/adapters/Input";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { createCollectionResultAction } from "./actions";
 
 /**

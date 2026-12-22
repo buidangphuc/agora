@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ToastProvider } from "@/components/ui/ToastProvider";
 import { setupUser } from "@/test/user";
+import { ToastProvider } from "@fe-platform/ui/adapters/ToastProvider";
 import { ReviewHideButton } from "./ReviewHideButton";
 import { hideReviewAction } from "./actions";
 

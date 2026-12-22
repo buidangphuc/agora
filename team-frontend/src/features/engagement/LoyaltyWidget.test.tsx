@@ -8,7 +8,9 @@ const { trackEcommerce, checkInAction, toast } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/analytics", () => ({ trackEcommerce }));
 vi.mock("./actions", () => ({ checkInAction }));
-vi.mock("@/components/ui/ToastProvider", () => ({ useToast: () => toast }));
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
+  useToast: () => toast,
+}));
 
 import { LoyaltyWidget } from "./LoyaltyWidget";
 

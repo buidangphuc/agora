@@ -1,10 +1,11 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
 const SRC_DIR = dirname(fileURLToPath(import.meta.url));
+const ADAPTERS = join(SRC_DIR, "../../fe-platform/packages/ui/src/adapters");
 
 function sourceFiles(dir: string): string[] {
   const out: string[] = [];
@@ -44,12 +45,12 @@ function directiveProblems(source: string): string[] {
 describe("use client / use server directives", () => {
   it("[Directives stay real directives] no source file has a wrapped or misplaced directive", () => {
     const offenders: string[] = [];
-    for (const file of sourceFiles(SRC_DIR)) {
+    for (const file of [...sourceFiles(SRC_DIR), ...sourceFiles(ADAPTERS)]) {
       if (/\.test\.(ts|tsx)$/.test(file)) continue;
       const text = readFileSync(file, "utf8");
       if (!/use (client|server)/.test(text)) continue;
       for (const p of directiveProblems(text))
-        offenders.push(`${file.slice(SRC_DIR.length)}: ${p}`);
+        offenders.push(`${relative(SRC_DIR, file)}: ${p}`);
     }
     expect(offenders).toEqual([]);
   });

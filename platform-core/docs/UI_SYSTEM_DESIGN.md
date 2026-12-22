@@ -46,7 +46,10 @@ Tokens are named design decisions stored as platform-neutral values, following t
 └────────────────────────────────────────────────────────┘
 ```
 
-### A. Tier 1 - Core Tokens (`tailwind.config.ts`)
+### A. Tier 1 - Core Tokens (`fe-platform/packages/config/src/tailwind.ts`)
+
+Each app's `tailwind.config.ts` re-exports this one file.
+
 The only place raw values live.
 - **Primary Scale (Agora Brand)**:
   - `50: #fff5f2`, `100: #ffe8e1`, `200: #ffd4c7`, `300: #ffb5a0`, `400: #ff8566`
@@ -104,7 +107,8 @@ Redefining a variable restyles every consumer (a later dark mode is one block). 
 `var(...)`, so Tailwind opacity modifiers (`bg-action-primary/50`) do not apply to them; use a Tier 1 scale for that.
 
 ### C. Tier 3 - Component Tokens
-Class maps inside `src/components/ui/*` (for example the `Button` variant map), referencing Tier 2 only.
+Class maps in `@fe-platform/tokens` and inside the components of `fe-platform/packages/ui` (the app facades are in `src/adapters/`)
+and of an app's own `src/components/ui/*`, referencing Tier 2 only.
 
 ### D. Mapping to Ant Design's token model
 Ant Design 5 derives Seed to Map to Alias to Component tokens through CSS-in-JS. We keep the same shape on
@@ -112,15 +116,15 @@ Tailwind without depending on `antd`:
 
 | Ant Design | Agora |
 |---|---|
-| Seed token (`colorPrimary`, `borderRadius`, `fontSize`, `sizeUnit`) | Tier 1 in `tailwind.config.ts` |
+| Seed token (`colorPrimary`, `borderRadius`, `fontSize`, `sizeUnit`) | Tier 1 in `fe-platform/packages/config/src/tailwind.ts` |
 | Map token (`colorPrimaryBg`, `colorPrimaryHover`, ...) | Tier 1 scales 50-950 (pre-derived, not computed) |
 | Alias token (`colorText`, `colorBgContainer`, `colorBorderSecondary`, ...) | Tier 2 CSS variables |
-| Component token (`Button.primaryColor`, ...) | Tier 3 class maps in `src/components/ui/*` |
+| Component token (`Button.primaryColor`, ...) | Tier 3 class maps in `fe-platform/packages/ui` and an app's own `src/components/ui/*` |
 | Layout `Grid` (24 columns) / `Space` | Tailwind grid + `gap-*` on the 4px scale |
 | Exception 403/404/500 | `src/app/not-found.tsx`, `src/app/error.tsx` |
 | Skeleton | Per-route `loading.tsx`, e.g. `team-frontend/src/app/(shop)/cart/loading.tsx` |
 
-Enforcement: `npm run check` runs `scripts/check-tokens.mjs`, which rejects raw hex, `rgb()`/`hsl()`, arbitrary
+Enforcement: `npm run check` runs `scripts/check-tokens.mjs` (a thin caller of `@fe-platform/checks/tokens`), which rejects raw hex, `rgb()`/`hsl()`, arbitrary
 `utility-[...]` values and inline style colours in `src/**/*.tsx`; `// tokens-allow: <reason>` exempts one line.
 
 ---
@@ -227,9 +231,9 @@ To avoid heavy `@ant-design` runtime dependencies while adopting its full enterp
 | `Search / Card List` | High-density product discovery grid | `ListingGrid` + `ListingCard` (1:1 image, preline hover) |
 | `Filter Table / Buckets` | Faceted search with count indicators | `FilterSidebar` + `SortBar` |
 | `Step Form` | Multi-step transaction wizard | `Stepper` (Horizontal Checkout: Address → Ship → Pay → Confirm) |
-| `Descriptions` | Structured Key-Value specs & metadata | `src/components/ui/Descriptions.tsx` |
-| `Result` | Post-action state (Order Success, Payment Fail) | `src/components/ui/Result.tsx` |
-| `Statistic` | Executive KPI cards with trends & prefixes | `src/components/ui/Statistic.tsx` |
+| `Descriptions` | Structured Key-Value specs & metadata | `@fe-platform/ui/adapters/Descriptions` |
+| `Result` | Post-action state (Order Success, Payment Fail) | `@fe-platform/ui/adapters/Result` |
+| `Statistic` | Executive KPI cards with trends & prefixes | `@fe-platform/ui/adapters/Statistic` |
 | `Timeline / Steps` | Sequential shipment & Saga checkpoints | `OrderTimeline.tsx` (Vertical Stepper) |
 | `Workplace Dashboard` | Merchant center overview & fast actions | `team-frontend/src/app/(shop)/seller/(dashboard)/page.tsx` + `SellerLayout` (`seller/layout.tsx`) |
 
@@ -238,9 +242,9 @@ To avoid heavy `@ant-design` runtime dependencies while adopting its full enterp
 ## 7. Governance & Contribution Workflow
 
 1. **New Component Rule**:
-   - Before building a new ad-hoc UI element, check `src/components/ui/`.
-   - If a visual pattern is used in 3 or more places ("Three-uses rule"), it must be extracted into `src/components/ui/` with typed variants and sizes.
+   - Before building a new ad-hoc UI element, check `@fe-platform/ui/adapters/*` and the app's `src/components/ui/`.
+   - If a visual pattern is used in 3 or more places ("Three-uses rule"), it must be extracted into `src/components/ui/`, or into `fe-platform/packages/ui/src/adapters/` when a second app needs it, with typed variants and sizes.
 2. **Token Modification Rule**:
-   - Any new color, spacing, or radius must be declared in `tailwind.config.ts`. No raw arbitrary brackets like `bg-[#abc]`.
+   - Any new color, spacing, or radius must be declared in `fe-platform/packages/config/src/tailwind.ts`. No raw arbitrary brackets like `bg-[#abc]`.
 3. **Verification Gate**:
    - `npm run check` (Biome linting + `tsc --noEmit` + Vitest) must pass on every PR touching `team-frontend`.

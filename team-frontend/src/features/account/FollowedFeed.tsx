@@ -1,10 +1,10 @@
 import Link from "next/link";
 
-import { Card } from "@/components/ui/Card";
-import { Empty } from "@/components/ui/Empty";
-import { focusRing } from "@/components/ui/focus";
 import { range } from "@/components/ui/range";
 import { searchListings } from "@/lib/gateway/search";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Empty } from "@fe-platform/ui/adapters/Empty";
+import { focusRing } from "@fe-platform/ui/adapters/focus";
 
 const FEED_LIMIT = 24;
 const ROW_HEIGHT = "h-12";

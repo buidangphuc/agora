@@ -1,11 +1,11 @@
 import React from "react";
 
-import { Badge } from "@/components/ui/Badge";
-import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Descriptions } from "@/components/ui/Descriptions";
-import { Empty } from "@/components/ui/Empty";
-import { Table, type TableColumn } from "@/components/ui/Table";
 import { formatVnSeconds } from "@/domain/dateTime";
+import { Badge } from "@fe-platform/ui/adapters/Badge";
+import { Card, CardHeader, CardTitle } from "@fe-platform/ui/adapters/Card";
+import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
+import { Empty } from "@fe-platform/ui/adapters/Empty";
+import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
 // The `tracking_quality` section of GET /api/admin/metrics (team-analytics
 // GetTrackingQualityReport over the last 24h, via the gateway). Null means

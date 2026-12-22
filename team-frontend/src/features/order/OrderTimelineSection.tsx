@@ -1,8 +1,8 @@
 import React from "react";
 
-import { Card } from "@/components/ui/Card";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { getSagaState, getShipmentTracking } from "@/lib/gateway/orders";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Skeleton } from "@fe-platform/ui/adapters/Skeleton";
 import { OrderTimeline } from "./OrderTimeline";
 
 /** Fetches shipment and saga in parallel, then renders the timeline. */

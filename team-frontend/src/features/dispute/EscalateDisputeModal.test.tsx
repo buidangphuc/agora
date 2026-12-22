@@ -13,7 +13,9 @@ vi.mock("./actions", () => ({
   resolveDisputeAction: vi.fn(),
 }));
 const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
-vi.mock("@/components/ui/ToastProvider", () => ({ useToast: () => toast }));
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
+  useToast: () => toast,
+}));
 
 // Contract under test (implementer creates EscalateDisputeModal.tsx):
 //   <EscalateDisputeModal isOpen onClose orderId sellerId returnId

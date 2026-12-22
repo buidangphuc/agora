@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Tabs } from "@/components/ui/Tabs";
+import { Tabs } from "@fe-platform/ui/adapters/Tabs";
 import {
   ORDER_STATUS_TABS,
   type OrderStatusKey,

@@ -4,8 +4,8 @@ import { useAsyncAction } from "@fe-platform/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/Button";
 import type { BlindTaskView } from "@/lib/gateway/eval";
+import { Button } from "@fe-platform/ui/adapters/Button";
 
 import { submitLabelAction } from "./labelActions";
 

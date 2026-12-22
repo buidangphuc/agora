@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react";
 
-import { useToast } from "@/components/ui/ToastProvider";
 import type { ViewCollection } from "@/lib/gateway/engagement";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { addToCollectionAction, createCollectionAction } from "./actions";
 
 /**

@@ -1,6 +1,6 @@
-import { Badge } from "@/components/ui/Badge";
 import { ListingCard } from "@/features/listing/ListingCard";
 import { LISTING_GRID_CLASS } from "@/features/listing/domain/gridClass";
+import { Badge } from "@fe-platform/ui/adapters/Badge";
 
 import { SponsoredClickGuard } from "./SponsoredClickGuard";
 import type { SponsoredItem } from "./data";

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
-import { Button } from "@/components/ui/Button";
+import { Button } from "@fe-platform/ui/adapters/Button";
 
 /** "Thử lại" action for an inline error Alert: re-runs the route's server reads. */
 export function RetryButton() {

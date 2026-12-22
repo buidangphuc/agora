@@ -3,10 +3,10 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { type FormEvent, useState } from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
-import { Card, CardContent } from "@/components/ui/Card";
-import { Input } from "@/components/ui/Input";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Card, CardContent } from "@fe-platform/ui/adapters/Card";
+import { Input } from "@fe-platform/ui/adapters/Input";
 
 import { changePasswordAction } from "./changePasswordActions";
 

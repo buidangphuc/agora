@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
-import { Select, type SelectOption } from "@/components/ui/Select";
+import { Select, type SelectOption } from "@fe-platform/ui/adapters/Select";
 
 /**
  * Sort `Select` (a client leaf: choosing an option navigates). `hrefs` maps each

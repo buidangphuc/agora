@@ -1,9 +1,9 @@
 import Link from "next/link";
 
-import { Card } from "@/components/ui/Card";
-import { focusRing } from "@/components/ui/focus";
 import type { ViewCategory } from "@/lib/gateway/listings";
 import type { ViewAttributeFacet, ViewFacets } from "@/lib/gateway/search";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { focusRing } from "@fe-platform/ui/adapters/focus";
 import { FilterDrawer } from "./FilterDrawer";
 import { PriceRangeForm } from "./PriceRangeForm";
 import {

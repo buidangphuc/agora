@@ -12,7 +12,9 @@ const toast = vi.hoisted(() => ({
   info: vi.fn(),
   showToast: vi.fn(),
 }));
-vi.mock("@/components/ui/ToastProvider", () => ({ useToast: () => toast }));
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
+  useToast: () => toast,
+}));
 vi.mock("./actions", () => ({
   updateCartItemAction: vi.fn(),
   removeFromCartAction: vi.fn(),

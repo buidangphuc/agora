@@ -2,12 +2,6 @@ import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { Avatar } from "@/components/ui/Avatar";
-import { Card } from "@/components/ui/Card";
-import { Empty } from "@/components/ui/Empty";
-import { Statistic } from "@/components/ui/Statistic";
-import { Tabs } from "@/components/ui/Tabs";
-import { focusRing } from "@/components/ui/focus";
 import { AccountShell } from "@/features/account/AccountShell";
 import {
   FollowedFeed,
@@ -17,6 +11,12 @@ import { LinkButton } from "@/features/account/LinkButton";
 import { listFollowedSellers } from "@/lib/gateway/engagement";
 import { getPrincipal } from "@/lib/gateway/session";
 import { shopLabel } from "@/lib/gateway/shops";
+import { Avatar } from "@fe-platform/ui/adapters/Avatar";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Empty } from "@fe-platform/ui/adapters/Empty";
+import { Statistic } from "@fe-platform/ui/adapters/Statistic";
+import { Tabs } from "@fe-platform/ui/adapters/Tabs";
+import { focusRing } from "@fe-platform/ui/adapters/focus";
 
 export const dynamic = "force-dynamic";
 

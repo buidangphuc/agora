@@ -3,8 +3,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { AlertToggle } from "@/components/alerts/AlertToggle";
-import { Breadcrumb } from "@/components/ui/Breadcrumb";
-import { Card } from "@/components/ui/Card";
 import { Rate } from "@/components/ui/Rate";
 import { BuyBar } from "@/features/cart/BuyBar";
 import { PurchaseProvider } from "@/features/cart/PurchaseContext";
@@ -48,6 +46,8 @@ import {
 import { getPrincipal } from "@/lib/gateway/session";
 import { getImageUrl } from "@/lib/media";
 import { pageMetadata } from "@/lib/seo";
+import { Breadcrumb } from "@fe-platform/ui/adapters/Breadcrumb";
+import { Card } from "@fe-platform/ui/adapters/Card";
 
 import { loadListing } from "./data";
 

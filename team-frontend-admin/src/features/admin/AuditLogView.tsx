@@ -1,5 +1,5 @@
-import { Link } from "@/components/ui/Link";
 import { formatVnSeconds } from "@/domain/dateTime";
+import { Link } from "@fe-platform/ui/adapters/Link";
 import type { AuditParams } from "./domain/auditFilters";
 
 export interface AuditEventRow {

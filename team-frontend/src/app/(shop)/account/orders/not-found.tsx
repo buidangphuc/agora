@@ -1,5 +1,5 @@
-import { Link } from "@/components/ui/Link";
-import { Result } from "@/components/ui/Result";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Result } from "@fe-platform/ui/adapters/Result";
 
 export default function OrderNotFound() {
   return (

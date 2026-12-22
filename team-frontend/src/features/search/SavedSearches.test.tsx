@@ -14,7 +14,9 @@ vi.mock("./actions", () => ({
   saveSearchAction: save,
   deleteSavedSearchAction: del,
 }));
-vi.mock("@/components/ui/ToastProvider", () => ({ useToast: () => toast }));
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
+  useToast: () => toast,
+}));
 
 import { SavedSearches } from "./SavedSearches";
 

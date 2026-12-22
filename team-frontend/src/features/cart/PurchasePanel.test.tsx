@@ -1,10 +1,10 @@
 import { act, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ToastProvider } from "@/components/ui/ToastProvider";
 import { trackEcommerce } from "@/lib/analytics";
 import type { ViewVariant } from "@/lib/gateway/listings";
 import { setupUser } from "@/test/user";
+import { ToastProvider } from "@fe-platform/ui/adapters/ToastProvider";
 import { BuyBar } from "./BuyBar";
 import { type PurchaseListing, PurchaseProvider } from "./PurchaseContext";
 import { PurchasePanel } from "./PurchasePanel";

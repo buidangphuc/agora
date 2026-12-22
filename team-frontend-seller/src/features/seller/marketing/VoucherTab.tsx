@@ -4,14 +4,19 @@ import { useAsyncAction } from "@fe-platform/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Empty } from "@/components/ui/Empty";
-import { Tag } from "@/components/ui/Tag";
 import { formatDate } from "@/domain/dateTime";
 import { DiscountType } from "@/generated/platform/promotion/v1/promotion_pb.js";
 import type { MyVoucherRow } from "@/lib/gateway/promotion";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@fe-platform/ui/adapters/Card";
+import { Empty } from "@fe-platform/ui/adapters/Empty";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { deactivateShopVoucherAction } from "../actions";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { ShopVoucherForm } from "./ShopVoucherForm";

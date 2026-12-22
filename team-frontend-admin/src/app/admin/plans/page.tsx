@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 
 import { LinkButton } from "@/components/LinkButton";
-import { Result } from "@/components/ui/Result";
 import { PlansView } from "@/features/admin/PlansView";
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { listPlans } from "@/lib/gateway/campaigns";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {
   title: "Gói đăng ký người bán",

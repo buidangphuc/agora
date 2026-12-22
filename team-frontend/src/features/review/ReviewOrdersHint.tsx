@@ -1,4 +1,4 @@
-import { Link } from "@/components/ui/Link";
+import { Link } from "@fe-platform/ui/adapters/Link";
 
 /** Reviews are written from a completed order, so point viewers there. */
 export function ReviewOrdersHint() {

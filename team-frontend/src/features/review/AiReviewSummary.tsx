@@ -1,7 +1,7 @@
-import { Card } from "@/components/ui/Card";
-import { Tag } from "@/components/ui/Tag";
 import { type ViewReviewSummary, summarizeReviews } from "@/lib/gateway/ai";
 import type { ViewReview } from "@/lib/gateway/reviews";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { AiReviewSummaryShown } from "./AiReviewSummaryShown";
 
 /** The AI summary card. Presentational. */

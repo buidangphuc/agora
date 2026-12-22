@@ -3,12 +3,17 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { FormItem } from "@/components/ui/FormItem";
-import { Input } from "@/components/ui/Input";
-import { useToast } from "@/components/ui/ToastProvider";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@fe-platform/ui/adapters/Card";
+import { FormItem } from "@fe-platform/ui/adapters/FormItem";
+import { Input } from "@fe-platform/ui/adapters/Input";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { ListingPicker } from "./ListingPicker";
 import { createAdCampaignAction } from "./actions";
 

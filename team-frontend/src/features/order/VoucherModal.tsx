@@ -3,15 +3,15 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { Input } from "@/components/ui/Input";
-import { Tag } from "@/components/ui/Tag";
 import { formatPrice } from "@/components/ui/format";
 import { CheckoutVoucherScope } from "@/generated/platform/order/v1/order_pb.js";
 import { trackEcommerce } from "@/lib/analytics";
 import type { ViewCheckoutGroup, ViewVoucherQuote } from "@/lib/gateway/orders";
 import type { ViewVoucher } from "@/lib/gateway/promotion";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Input } from "@fe-platform/ui/adapters/Input";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { type CheckoutState, checkoutHref } from "./domain/checkoutParams";
 
 function amount(n: number): string {

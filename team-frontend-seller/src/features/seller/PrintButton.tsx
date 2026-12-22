@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
+import { Button } from "@fe-platform/ui/adapters/Button";
 
 /** Prints the page; the print rules hide everything but the packing slip. */
 export function PrintButton({ label = "In phiếu" }: { label?: string }) {

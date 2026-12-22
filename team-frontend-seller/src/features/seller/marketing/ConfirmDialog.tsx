@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
-import { Modal } from "@/components/ui/Modal";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Modal } from "@fe-platform/ui/adapters/Modal";
 
 export function ConfirmDialog({
   open,

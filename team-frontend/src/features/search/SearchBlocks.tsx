@@ -1,16 +1,16 @@
 import { redirect } from "next/navigation";
 
-import { Alert } from "@/components/ui/Alert";
-import { Card } from "@/components/ui/Card";
-import { Empty } from "@/components/ui/Empty";
-import { Link } from "@/components/ui/Link";
-import { Pagination } from "@/components/ui/Pagination";
 import { SponsoredSlots } from "@/features/ads/SponsoredSlots";
 import { loadSponsored } from "@/features/ads/data";
 import { dedupe } from "@/features/ads/domain/dedupe";
 import { ListingGrid } from "@/features/listing/ListingGrid";
 import { EMPTY_FACETS } from "@/lib/gateway/search";
 import { batchGetShopNames, shopLabel } from "@/lib/gateway/shops";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Empty } from "@fe-platform/ui/adapters/Empty";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 import { ActiveFilters } from "./ActiveFilters";
 import { CompactPagination } from "./CompactPagination";
 import { FilterSidebar } from "./FilterSidebar";

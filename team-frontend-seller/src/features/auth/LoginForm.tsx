@@ -2,11 +2,11 @@
 
 import { useActionState } from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Card, CardContent } from "@/components/ui/Card";
-import { Input } from "@/components/ui/Input";
-import { Link } from "@/components/ui/Link";
 import { buyerAppUrl } from "@/lib/apps";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Card, CardContent } from "@fe-platform/ui/adapters/Card";
+import { Input } from "@fe-platform/ui/adapters/Input";
+import { Link } from "@fe-platform/ui/adapters/Link";
 
 import { AuthSubmitButton } from "./AuthSubmitButton";
 import { type AuthState, loginAction } from "./actions";

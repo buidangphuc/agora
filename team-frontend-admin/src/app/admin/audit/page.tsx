@@ -2,7 +2,6 @@ import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import type { Metadata } from "next";
 
 import { LinkButton } from "@/components/LinkButton";
-import { Result } from "@/components/ui/Result";
 import { AuditLogView } from "@/features/admin/AuditLogView";
 import {
   type SearchParams,
@@ -10,6 +9,7 @@ import {
 } from "@/features/admin/domain/auditFilters";
 import { queryAuditLog } from "@/lib/gateway/audit";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {
   title: "Nhật ký kiểm toán",

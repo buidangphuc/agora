@@ -1,10 +1,10 @@
 import React from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Empty } from "@/components/ui/Empty";
-import { Timeline, type TimelineItem } from "@/components/ui/Timeline";
 import type { Tone } from "@/components/ui/tones";
 import type { ViewSagaStep, ViewShipment } from "@/lib/gateway/orders";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Empty } from "@fe-platform/ui/adapters/Empty";
+import { Timeline, type TimelineItem } from "@fe-platform/ui/adapters/Timeline";
 import { ReorderButton } from "./OrderActionButtons";
 
 function sagaTone(status: string): Tone {

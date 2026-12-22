@@ -3,28 +3,28 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { useEffect, useRef, useState } from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
+import { getImageUrl } from "@/domain/media";
+import { LinkButton } from "@/features/seller/LinkButton";
+import { trackAiInteraction } from "@/lib/analytics/ai";
+import { buyerAppUrl } from "@/lib/apps";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Button } from "@fe-platform/ui/adapters/Button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/Card";
-import { FormItem } from "@/components/ui/FormItem";
-import { Image } from "@/components/ui/Image";
-import { Input } from "@/components/ui/Input";
-import { Link } from "@/components/ui/Link";
-import { RadioGroup } from "@/components/ui/Radio";
-import { Result } from "@/components/ui/Result";
-import { Select } from "@/components/ui/Select";
-import { Tag } from "@/components/ui/Tag";
-import { useToast } from "@/components/ui/ToastProvider";
-import { getImageUrl } from "@/domain/media";
-import { LinkButton } from "@/features/seller/LinkButton";
-import { trackAiInteraction } from "@/lib/analytics/ai";
-import { buyerAppUrl } from "@/lib/apps";
+} from "@fe-platform/ui/adapters/Card";
+import { FormItem } from "@fe-platform/ui/adapters/FormItem";
+import { Image } from "@fe-platform/ui/adapters/Image";
+import { Input } from "@fe-platform/ui/adapters/Input";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { RadioGroup } from "@fe-platform/ui/adapters/Radio";
+import { Result } from "@fe-platform/ui/adapters/Result";
+import { Select } from "@fe-platform/ui/adapters/Select";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { MagicListingAssist } from "./MagicListingAssist";
 import {
   type SellState,

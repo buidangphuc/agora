@@ -1,8 +1,8 @@
 "use client";
 
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
 import { useRouteRetry } from "@/lib/useRouteRetry";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Button } from "@fe-platform/ui/adapters/Button";
 
 /** Route error boundary for the order list: an Alert with a retry action. */
 export default function OrdersError({

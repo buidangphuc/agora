@@ -27,7 +27,7 @@ import { moderateListingAction } from "./moderationActions";
 
 vi.mock("./moderationActions", () => ({ moderateListingAction: vi.fn() }));
 vi.mock("./reportActions", () => ({ closeReportAction: vi.fn() }));
-vi.mock("@/components/ui/ToastProvider", () => ({
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn() }),
 }));
 

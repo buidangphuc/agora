@@ -1,7 +1,7 @@
-import { Card, CardContent } from "@/components/ui/Card";
-import { Empty } from "@/components/ui/Empty";
-import { Tag } from "@/components/ui/Tag";
 import type { ViewAddress } from "@/lib/gateway/addresses";
+import { Card, CardContent } from "@fe-platform/ui/adapters/Card";
+import { Empty } from "@fe-platform/ui/adapters/Empty";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { AddAddressButton, AddressActions } from "./AddressActions";
 
 function fullAddress(addr: ViewAddress): string {

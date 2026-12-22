@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import NextLink from "next/link";
 import type { ReactNode } from "react";
 
-import { Link } from "@/components/ui/Link";
 import { CheckoutPendingProvider } from "@/features/order/CheckoutPending";
 import { CheckoutStepper } from "@/features/order/CheckoutStepper";
 import { isCheckoutEnabled } from "@/lib/flags";
+import { Link } from "@fe-platform/ui/adapters/Link";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },

@@ -1,11 +1,11 @@
-import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Image } from "@/components/ui/Image";
-import { Link } from "@/components/ui/Link";
-import { PriceTag } from "@/components/ui/PriceTag";
-import { Tag } from "@/components/ui/Tag";
 import { formatPrice } from "@/components/ui/format";
 import { shopLabel } from "@/lib/gateway/shops";
 import { getImageUrl } from "@/lib/media";
+import { Card, CardHeader, CardTitle } from "@fe-platform/ui/adapters/Card";
+import { Image } from "@fe-platform/ui/adapters/Image";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { PriceTag } from "@fe-platform/ui/adapters/PriceTag";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { CartQuantityControl } from "./CartQuantityControl";
 import { LineCheckbox, ShopCheckbox } from "./CartSelection";
 import { type ShopGroup, isComboLine } from "./domain/groupByShop";

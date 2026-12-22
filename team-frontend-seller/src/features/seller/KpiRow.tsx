@@ -1,4 +1,4 @@
-import { Statistic } from "@/components/ui/Statistic";
+import { Statistic } from "@fe-platform/ui/adapters/Statistic";
 
 export interface KpiCell {
   key: string;

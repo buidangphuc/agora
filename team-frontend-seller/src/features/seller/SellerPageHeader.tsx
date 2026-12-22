@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 
-import { Breadcrumb, type BreadcrumbItem } from "@/components/ui/Breadcrumb";
+import {
+  Breadcrumb,
+  type BreadcrumbItem,
+} from "@fe-platform/ui/adapters/Breadcrumb";
 
 /**
  * Page header of every seller page (Ant Pro PageContainer): Breadcrumb

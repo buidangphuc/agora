@@ -10,7 +10,6 @@ import {
   useState,
 } from "react";
 
-import { useToast } from "@/components/ui/ToastProvider";
 import { loginPath } from "@/features/auth/domain/returnUrlShared";
 import {
   type ResolvedVariant,
@@ -18,6 +17,7 @@ import {
 } from "@/features/listing/domain/pdp";
 import { trackEcommerce } from "@/lib/analytics";
 import type { ViewVariant } from "@/lib/gateway/listings";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { addToCartAction } from "./actions";
 
 /** The plain (client-safe) slice of a listing the purchase UI needs. */

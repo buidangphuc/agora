@@ -1,8 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ToastProvider } from "@/components/ui/ToastProvider";
 import { listQuestionsByListing } from "@/lib/gateway/engagement";
+import { ToastProvider } from "@fe-platform/ui/adapters/ToastProvider";
 import { QuestionList } from "./QuestionList";
 
 vi.mock("./actions", () => ({

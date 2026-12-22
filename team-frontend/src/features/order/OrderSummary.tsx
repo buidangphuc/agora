@@ -1,10 +1,15 @@
 import type { ReactNode } from "react";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Descriptions } from "@/components/ui/Descriptions";
-import { PriceTag } from "@/components/ui/PriceTag";
-import { Tag } from "@/components/ui/Tag";
 import { formatPrice } from "@/components/ui/format";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@fe-platform/ui/adapters/Card";
+import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
+import { PriceTag } from "@fe-platform/ui/adapters/PriceTag";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { MobileSummaryBar } from "./MobileSummaryBar";
 import type { ShippingFee } from "./domain/shippingCopy";
 

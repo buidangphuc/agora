@@ -3,10 +3,10 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
-import { Result } from "@/components/ui/Result";
 import { buyerAppUrl } from "@/lib/apps";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Result } from "@fe-platform/ui/adapters/Result";
 
 import { SellerAccessDenied } from "./SellerAccessDenied";
 import { SellerLogoutButton } from "./SellerLogoutButton";

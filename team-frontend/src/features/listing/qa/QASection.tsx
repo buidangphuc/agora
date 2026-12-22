@@ -1,9 +1,9 @@
-import { Link } from "@/components/ui/Link";
 import { loginPath } from "@/features/auth/domain/returnUrlShared";
+import { Link } from "@fe-platform/ui/adapters/Link";
 import { Suspense } from "react";
 
-import { Card } from "@/components/ui/Card";
-import { Skeleton } from "@/components/ui/Skeleton";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Skeleton } from "@fe-platform/ui/adapters/Skeleton";
 import { QAAskForm } from "./QAAskForm";
 import { QuestionList } from "./QuestionList";
 

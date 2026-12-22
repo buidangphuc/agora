@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
-import { Button } from "@/components/ui/Button";
 import { formatVnSeconds } from "@/domain/dateTime";
+import { Button } from "@fe-platform/ui/adapters/Button";
 
 import { CloseReportDialog } from "./CloseReportDialog";
 import { ModerateDialog } from "./ModerateDialog";

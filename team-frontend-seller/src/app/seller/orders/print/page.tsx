@@ -1,4 +1,3 @@
-import { Alert } from "@/components/ui/Alert";
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { OrderDetailView } from "@/features/seller/OrderDetailView";
 import { PrintButton } from "@/features/seller/PrintButton";
@@ -7,6 +6,7 @@ import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { parseIds, runPool } from "@/features/seller/domain/bulkShip";
 import { type ViewOrder, getOrder } from "@/lib/gateway/orders";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
 
 import { isOwnedBy } from "../[id]/data";
 

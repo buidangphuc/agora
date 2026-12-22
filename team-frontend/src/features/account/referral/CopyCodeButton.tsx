@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
-import { useToast } from "@/components/ui/ToastProvider";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 
 /** Copy the referral code to the clipboard. */
 export function CopyCodeButton({ code }: { code: string }) {

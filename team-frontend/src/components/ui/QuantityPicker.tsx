@@ -1,7 +1,7 @@
 "use client";
 
+import { focusRing } from "@fe-platform/ui/adapters/focus";
 import React, { useId, useRef, useState } from "react";
-import { focusRing } from "./focus";
 
 export interface QuantityPickerProps {
   /** Controlled value. */

@@ -8,7 +8,9 @@ const { trackEcommerce, createShareLinkAction, toast } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/analytics", () => ({ trackEcommerce }));
 vi.mock("./actions", () => ({ createShareLinkAction }));
-vi.mock("@/components/ui/ToastProvider", () => ({ useToast: () => toast }));
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
+  useToast: () => toast,
+}));
 
 import { ShareButton } from "./ShareButton";
 

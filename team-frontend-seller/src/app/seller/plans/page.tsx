@@ -1,10 +1,5 @@
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
-import { Card, CardContent } from "@/components/ui/Card";
-import { Empty } from "@/components/ui/Empty";
-import { Tag } from "@/components/ui/Tag";
 import { formatPrice } from "@/components/ui/format";
 import { CancelSubscriptionButton } from "@/features/seller/CancelSubscriptionButton";
 import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
@@ -16,6 +11,11 @@ import {
   listPlans,
 } from "@/lib/gateway/promotion";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Card, CardContent } from "@fe-platform/ui/adapters/Card";
+import { Empty } from "@fe-platform/ui/adapters/Empty";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
 
 export const dynamic = "force-dynamic";
 

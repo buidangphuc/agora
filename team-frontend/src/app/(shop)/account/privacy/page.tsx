@@ -1,6 +1,3 @@
-import { Alert } from "@/components/ui/Alert";
-import { Card, CardContent, CardHeader } from "@/components/ui/Card";
-import { Pagination } from "@/components/ui/Pagination";
 import { AccountShell } from "@/features/account/AccountShell";
 import { RetryButton } from "@/features/account/RetryButton";
 import {
@@ -16,6 +13,9 @@ import { DeletionCard } from "@/features/privacy/DeletionCard";
 import { ExportButton } from "@/features/privacy/ExportButton";
 import { getDeletionStatus, listConsents } from "@/lib/gateway/privacy";
 import { getPrincipal } from "@/lib/gateway/session";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Card, CardContent, CardHeader } from "@fe-platform/ui/adapters/Card";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";

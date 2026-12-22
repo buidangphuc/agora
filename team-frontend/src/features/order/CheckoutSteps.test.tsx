@@ -7,7 +7,7 @@ import type { ViewCheckoutGroup, ViewVoucherQuote } from "@/lib/gateway/orders";
 import { PaymentStep } from "./CheckoutSteps";
 import type { CheckoutState } from "./domain/checkoutParams";
 
-vi.mock("@/components/ui/ToastProvider", () => ({
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({
     success: vi.fn(),
     error: vi.fn(),

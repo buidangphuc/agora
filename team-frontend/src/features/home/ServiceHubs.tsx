@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { focusRing } from "@/components/ui/focus";
+import { focusRing } from "@fe-platform/ui/adapters/focus";
 
 /** Shortcuts to routes that exist; every tile shares one neutral surface. */
 const HUBS = [

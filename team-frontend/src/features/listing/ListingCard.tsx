@@ -1,13 +1,13 @@
-import { Card } from "@/components/ui/Card";
-import { Image } from "@/components/ui/Image";
-import { PriceTag } from "@/components/ui/PriceTag";
 import { Rate } from "@/components/ui/Rate";
-import { Tag } from "@/components/ui/Tag";
 import { FavoriteButton } from "@/features/engagement/FavoriteButton";
 import { TrackImpression } from "@/features/tracking/TrackImpression";
 import { TrackLink } from "@/features/tracking/TrackLink";
 import type { ViewListing } from "@/lib/gateway/listings";
 import { getImageUrl } from "@/lib/media";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Image } from "@fe-platform/ui/adapters/Image";
+import { PriceTag } from "@fe-platform/ui/adapters/PriceTag";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { EAGER_IMAGE_COUNT } from "./domain/gridClass";
 
 /** Real review aggregate of a listing, when the gateway provides one. */

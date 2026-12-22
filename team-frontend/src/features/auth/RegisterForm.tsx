@@ -2,10 +2,10 @@
 
 import { type RefObject, useActionState } from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Input } from "@/components/ui/Input";
-import { Link } from "@/components/ui/Link";
-import { Select } from "@/components/ui/Select";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Input } from "@fe-platform/ui/adapters/Input";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Select } from "@fe-platform/ui/adapters/Select";
 import { AuthSwitch } from "./AuthPanel";
 import { AuthSubmitButton } from "./AuthSubmitButton";
 import { type AuthState, registerAction } from "./actions";

@@ -3,13 +3,13 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Button, type ButtonVariant } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { Modal } from "@/components/ui/Modal";
-import { useToast } from "@/components/ui/ToastProvider";
 import { updateOrderStatusAction } from "@/features/order/actions";
 import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Button, type ButtonVariant } from "@fe-platform/ui/adapters/Button";
+import { Input } from "@fe-platform/ui/adapters/Input";
+import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 
 /**
  * "Xác nhận gửi" / "Bàn giao vận chuyển": moves one order to SHIPPED through

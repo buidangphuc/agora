@@ -1,6 +1,6 @@
-import { Link } from "@/components/ui/Link";
-import { Pagination } from "@/components/ui/Pagination";
-import { focusRing } from "@/components/ui/focus";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
+import { focusRing } from "@fe-platform/ui/adapters/focus";
 
 const compactOff =
   "inline-flex h-9 items-center rounded-lg border border-border-subtle bg-surface-card px-3 text-sm text-text-disabled opacity-50 pointer-events-none";

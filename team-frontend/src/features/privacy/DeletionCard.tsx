@@ -4,10 +4,10 @@ import { useAsyncAction } from "@fe-platform/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/Button";
-import { useToast } from "@/components/ui/ToastProvider";
 import { formatDate, formatTime } from "@/domain/dateTime";
 import type { DeletionStatus } from "@/lib/gateway/privacy";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { DeleteAccountModal } from "./DeleteAccountModal";
 import { cancelDeletionAction } from "./actions";
 

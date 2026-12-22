@@ -1,8 +1,8 @@
-import { Card } from "@/components/ui/Card";
-import { Empty } from "@/components/ui/Empty";
-import { Link } from "@/components/ui/Link";
-import { Tabs } from "@/components/ui/Tabs";
 import type { ViewVoucher } from "@/lib/gateway/promotion";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Empty } from "@fe-platform/ui/adapters/Empty";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Tabs } from "@fe-platform/ui/adapters/Tabs";
 import { VoucherCard } from "./VoucherCard";
 import {
   VOUCHER_TABS,

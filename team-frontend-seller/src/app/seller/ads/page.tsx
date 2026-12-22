@@ -1,7 +1,5 @@
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 
-import { Alert } from "@/components/ui/Alert";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { AdCampaignForm } from "@/features/seller/AdCampaignForm";
 import { AdCampaignTable } from "@/features/seller/AdCampaignTable";
 import { LinkButton } from "@/features/seller/LinkButton";
@@ -16,6 +14,13 @@ import {
 import { getListing } from "@/lib/gateway/listings";
 import { listMyAdCampaigns } from "@/lib/gateway/promotion";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@fe-platform/ui/adapters/Card";
 
 export const dynamic = "force-dynamic";
 

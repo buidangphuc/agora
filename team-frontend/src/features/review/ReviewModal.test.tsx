@@ -1,8 +1,8 @@
 import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ToastProvider } from "@/components/ui/ToastProvider";
 import { setupUser } from "@/test/user";
+import { ToastProvider } from "@fe-platform/ui/adapters/ToastProvider";
 import { ReviewModal } from "./ReviewModal";
 import { createReviewAction } from "./actions";
 

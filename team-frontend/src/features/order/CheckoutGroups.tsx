@@ -1,9 +1,9 @@
-import { PriceTag } from "@/components/ui/PriceTag";
-import { Tag } from "@/components/ui/Tag";
 import { formatPrice } from "@/components/ui/format";
 import type { ViewCartItem } from "@/lib/gateway/cart";
 import type { ViewCheckoutGroup } from "@/lib/gateway/orders";
 import { shopLabel } from "@/lib/gateway/shops";
+import { PriceTag } from "@fe-platform/ui/adapters/PriceTag";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { formatDeliveryDate } from "./domain/deliveryDate";
 
 function Row({
