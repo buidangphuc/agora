@@ -13,6 +13,7 @@ import (
 
 const (
 	payoutPending    = 1
+	payoutProcessing = 2
 	payoutCompleted  = 3
 	payoutRejected   = 4
 	obligationWindow = 7 * 24 * time.Hour
@@ -93,6 +94,50 @@ func TestPayoutObligationsBalances(t *testing.T) {
 		got := obligations(t, pool, "S")
 		if got.Available != 100000 || got.Held != 0 || got.Pending != 0 {
 			t.Fatalf("PAY-5 got %+v, want available 100000 held 0 pending 0", got)
+		}
+	})
+
+	t.Run("PAY-6 a processing payout still counts as pending", func(t *testing.T) {
+		pool := migratedPool(t)
+		ledgerRow(t, pool, "c-1", "S", store.LedgerTypeOrderSettlement, 500000, store.LedgerStatusCompleted, "pay-1", 30*24*time.Hour)
+		payoutRow(t, pool, "p-1", "S", 50000, store.LedgerStatusPending, payoutProcessing)
+		if got := obligations(t, pool, "S"); got.Pending != 1 {
+			t.Fatalf("PAY-6 pending = %d, want 1", got.Pending)
+		}
+	})
+}
+
+func TestPayoutObligationsStopCountingResolvedPayouts(t *testing.T) {
+	t.Run("completed", func(t *testing.T) {
+		pool := payoutPool(t)
+		p1 := mustRequestPayout(t, pool, "k-1", 50000)
+		mustRequestPayout(t, pool, "k-2", 50000)
+		if got := obligations(t, pool, payoutSeller); got.Pending != 2 {
+			t.Fatalf("pending before resolve = %d, want 2", got.Pending)
+		}
+		if _, err := resolvePayout(pool, p1.ID, store.PayoutStatusCompleted); err != nil {
+			t.Fatal(err)
+		}
+		if got := obligations(t, pool, payoutSeller); got.Pending != 1 {
+			t.Fatalf("pending after COMPLETED = %d, want 1", got.Pending)
+		}
+	})
+
+	t.Run("rejected returns the money", func(t *testing.T) {
+		pool := migratedPool(t)
+		applyMigrations(t, pool, 21, 21)
+		ledgerRow(t, pool, "c-1", payoutSeller, store.LedgerTypeOrderSettlement, 300000, store.LedgerStatusCompleted, "pay-1", 30*24*time.Hour)
+		p := mustRequestPayout(t, pool, "k-1", 200000)
+		before := obligations(t, pool, payoutSeller)
+		if before.Pending != 1 || before.Available != 100000 {
+			t.Fatalf("before reject: %+v, want pending 1 available 100000", before)
+		}
+		if _, err := resolvePayout(pool, p.ID, store.PayoutStatusRejected); err != nil {
+			t.Fatal(err)
+		}
+		after := obligations(t, pool, payoutSeller)
+		if after.Pending != 0 || after.Available != 300000 {
+			t.Fatalf("after reject: %+v, want pending 0 available 300000", after)
 		}
 	})
 }

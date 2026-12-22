@@ -208,6 +208,7 @@ func TestCreateOrders_CompensationReleasesVoucher(t *testing.T) {
 	if len(promo.committedIDs) != 0 {
 		t.Fatalf("no voucher should be committed on a failed saga, got %d", len(promo.committedIDs))
 	}
+	t.Run("a voucher resolution error", resolutionErrorReleasesHolds)
 }
 
 // A single-seller checkout with several items validates/reserves the voucher
@@ -239,4 +240,8 @@ func TestCreateOrders_SingleSeller_ValidatesVoucherOnce(t *testing.T) {
 	if orders[0].DiscountAmount != 30000 {
 		t.Fatalf("expected discount applied once (30000), got %d", orders[0].DiscountAmount)
 	}
+}
+
+func (f *fakePromotion) BindReservation(_ context.Context, _ *promotionv1.BindReservationRequest, _ ...grpc.CallOption) (*promotionv1.BindReservationResponse, error) {
+	return &promotionv1.BindReservationResponse{Bound: true}, nil
 }

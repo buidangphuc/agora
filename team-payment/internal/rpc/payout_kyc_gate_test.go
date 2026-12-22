@@ -2,6 +2,8 @@ package rpc_test
 
 import (
 	"context"
+	"fmt"
+	"sync/atomic"
 	"testing"
 
 	"google.golang.org/grpc/codes"
@@ -17,6 +19,7 @@ type kycFixture struct {
 	h interface {
 		RequestPayout(context.Context, *paymentv1.RequestPayoutRequest) (*paymentv1.RequestPayoutResponse, error)
 		RequestWalletPayout(context.Context, *paymentv1.RequestWalletPayoutRequest) (*paymentv1.RequestWalletPayoutResponse, error)
+		ResolvePayout(context.Context, *paymentv1.ResolvePayoutRequest) (*paymentv1.ResolvePayoutResponse, error)
 		ListPayoutHistory(context.Context, *paymentv1.ListPayoutHistoryRequest) (*paymentv1.ListPayoutHistoryResponse, error)
 	}
 	st   *stores
@@ -43,8 +46,12 @@ func sellerCtx(id string) context.Context {
 	return principalCtx(id, auth.TypeUser, "seller", "listing.write")
 }
 
+var payoutKeySeq atomic.Int64
+
+func nextPayoutKey() string { return fmt.Sprintf("kyc-%d", payoutKeySeq.Add(1)) }
+
 func bankReq(seller string, amount int64) *paymentv1.RequestPayoutRequest {
-	return &paymentv1.RequestPayoutRequest{SellerId: seller, Amount: amount, BankCode: "VCB", AccountNumber: "1", AccountName: "A"}
+	return &paymentv1.RequestPayoutRequest{SellerId: seller, Amount: amount, BankCode: "VCB", AccountNumber: "1", AccountName: "A", IdempotencyKey: nextPayoutKey()}
 }
 
 func (f kycFixture) assertUntouched(t *testing.T, seller string, wantBalance int64) {
@@ -78,11 +85,11 @@ func TestPayoutKycGate_InvalidAmountIsRejectedBeforeTheGate(t *testing.T) {
 	if status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("bank amount 0: %v", err)
 	}
-	_, err = f.h.RequestWalletPayout(sellerCtx("seller-1"), &paymentv1.RequestWalletPayoutRequest{SellerId: "seller-1", Amount: 0})
+	_, err = f.h.RequestWalletPayout(sellerCtx("seller-1"), &paymentv1.RequestWalletPayoutRequest{SellerId: "seller-1", Amount: 0, IdempotencyKey: "k-81"})
 	if status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("wallet amount 0: %v", err)
 	}
-	_, err = f.h.RequestPayout(sellerCtx("seller-1"), &paymentv1.RequestPayoutRequest{SellerId: "seller-1", Amount: 10})
+	_, err = f.h.RequestPayout(sellerCtx("seller-1"), &paymentv1.RequestPayoutRequest{SellerId: "seller-1", Amount: 10, IdempotencyKey: nextPayoutKey()})
 	if status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("missing bank fields: %v", err)
 	}
@@ -98,7 +105,7 @@ func TestPayoutKycGate_AnotherSellersWalletIsDeniedBeforeTheGate(t *testing.T) {
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("bank: %v", err)
 	}
-	_, err = f.h.RequestWalletPayout(buyer, &paymentv1.RequestWalletPayoutRequest{SellerId: "seller-1", Amount: 1000})
+	_, err = f.h.RequestWalletPayout(buyer, &paymentv1.RequestWalletPayoutRequest{SellerId: "seller-1", Amount: 1000, IdempotencyKey: "k-101"})
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("wallet: %v", err)
 	}
@@ -111,7 +118,7 @@ func TestPayoutKycGate_AnotherSellersWalletIsDeniedBeforeTheGate(t *testing.T) {
 func TestPayoutKycGate_MissingListingWriteScopeIsDeniedBeforeTheGate(t *testing.T) {
 	f := newKycFixture(t, "seller-1")
 	noScope := principalCtx("seller-1", auth.TypeUser, "buyer")
-	_, err := f.h.RequestWalletPayout(noScope, &paymentv1.RequestWalletPayoutRequest{Amount: 1000})
+	_, err := f.h.RequestWalletPayout(noScope, &paymentv1.RequestWalletPayoutRequest{Amount: 1000, IdempotencyKey: "k-114"})
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("wallet: %v", err)
 	}
@@ -137,7 +144,7 @@ func TestPayoutKycGate_StatusComesFromThePrincipalNotTheRequest(t *testing.T) {
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("bank: %v", err)
 	}
-	_, err = f.h.RequestWalletPayout(ctx, &paymentv1.RequestWalletPayoutRequest{SellerId: "seller-v", Amount: 1000})
+	_, err = f.h.RequestWalletPayout(ctx, &paymentv1.RequestWalletPayoutRequest{SellerId: "seller-v", Amount: 1000, IdempotencyKey: "k-140"})
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("wallet: %v", err)
 	}
@@ -159,7 +166,7 @@ func TestPayoutKycGate_SellerWhoLosesVerificationIsRefusedOnTheNextCall(t *testi
 	if status.Code(err) != codes.FailedPrecondition || status.Convert(err).Message() != "seller verification required" {
 		t.Fatalf("second bank payout: %v", err)
 	}
-	_, err = f.h.RequestWalletPayout(ctx, &paymentv1.RequestWalletPayoutRequest{Amount: 100_000})
+	_, err = f.h.RequestWalletPayout(ctx, &paymentv1.RequestWalletPayoutRequest{Amount: 100_000, IdempotencyKey: "k-162"})
 	if status.Code(err) != codes.FailedPrecondition {
 		t.Fatalf("wallet payout: %v", err)
 	}
@@ -192,7 +199,7 @@ func TestPayoutKycGate_VerifiedSellerRequestsABankPayout(t *testing.T) {
 func TestPayoutKycGate_VerifiedSellerRequestsAWalletPayout(t *testing.T) {
 	f := newKycFixture(t, "seller-1")
 	ctx := sellerCtx("seller-1")
-	res, err := f.h.RequestWalletPayout(ctx, &paymentv1.RequestWalletPayoutRequest{Amount: 250_000})
+	res, err := f.h.RequestWalletPayout(ctx, &paymentv1.RequestWalletPayoutRequest{Amount: 250_000, IdempotencyKey: "k-195"})
 	if err != nil || res.GetEntry().GetAmount() != -250_000 || res.GetEntry().GetStatus() != store.LedgerStatusPending {
 		t.Fatalf("entry: %v %v", res, err)
 	}
@@ -209,7 +216,7 @@ func TestPayoutKycGate_GateRecoversAfterTheOutage(t *testing.T) {
 	if status.Code(err) != codes.Unavailable {
 		t.Fatalf("during outage: %v", err)
 	}
-	_, err = f.h.RequestWalletPayout(ctx, &paymentv1.RequestWalletPayoutRequest{Amount: 100_000})
+	_, err = f.h.RequestWalletPayout(ctx, &paymentv1.RequestWalletPayoutRequest{Amount: 100_000, IdempotencyKey: "k-212"})
 	if status.Code(err) != codes.Unavailable {
 		t.Fatalf("wallet during outage: %v", err)
 	}

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"google.golang.org/grpc/codes"
@@ -25,12 +26,19 @@ var (
 	// ErrOrderServiceUnavailable: team-order could not be reached to resolve the order.
 	ErrOrderServiceUnavailable = errors.New("order service unavailable")
 	ErrInvalidOrderState       = errors.New("order is not in pending state")
+	ErrOrderNotAwaitingPayment = errors.New("order is not awaiting payment")
 	ErrNotOrderBuyer           = errors.New("caller is not the buyer of this order")
 	ErrTransactionNotFound     = store.ErrTransactionNotFound
 	ErrPayoutNotFound          = store.ErrPayoutNotFound
 	ErrInsufficientBalance     = store.ErrInsufficientBalance
 	ErrInvalidAmount           = store.ErrInvalidAmount
+	ErrInvalidPayoutKey        = errors.New("idempotency_key is required: 1-64 characters of [A-Za-z0-9._:-]")
+	ErrPayoutNotResolvable     = store.ErrPayoutNotResolvable
+	ErrInvalidPayoutOutcome    = store.ErrInvalidPayoutOutcome
+	ErrResolutionReasonTooLong = errors.New("reason must be at most 200 characters")
 	ErrFeeReferenceConflict    = store.ErrFeeReferenceConflict
+	ErrPayoutKeyConflict       = store.ErrPayoutKeyConflict
+	ErrPayoutEntryMissing      = store.ErrPayoutEntryMissing
 	ErrInvalidRefund           = errors.New("cannot refund unpaid or already refunded transaction")
 	// ErrPaymentRefunded: a (partially) refunded payment can never be paid again;
 	// re-settling it would reopen it to further refunds of money already returned.
@@ -162,10 +170,13 @@ func (s *Service) CreatePayment(
 	}
 
 	// 2. Check if a transaction already exists for this order
+	paymentURL := fmt.Sprintf("/checkout/pay/%s", orderID)
 	existing, err := s.paymentRepo.GetTransactionByOrderID(ctx, orderID)
-	if err == nil {
-		paymentURL := fmt.Sprintf("/checkout/pay/%s", orderID)
+	switch {
+	case err == nil:
 		return existing, paymentURL, nil
+	case !errors.Is(err, store.ErrTransactionNotFound):
+		return store.PaymentTransaction{}, "", fmt.Errorf("lookup transaction: %w", err)
 	}
 
 	// 3. Create a new pending transaction
@@ -183,7 +194,6 @@ func (s *Service) CreatePayment(
 		return store.PaymentTransaction{}, "", fmt.Errorf("create transaction: %w", err)
 	}
 
-	paymentURL := fmt.Sprintf("/checkout/pay/%s", orderID)
 	return saved, paymentURL, nil
 }
 
@@ -270,6 +280,12 @@ func (s *Service) ProcessMockPayment(
 				return store.PaymentTransaction{}, false, "", err
 			}
 			return store.PaymentTransaction{}, false, "", ErrPaymentCancelled
+		}
+		if resp.GetOrder().GetStatus() != orderv1.OrderStatus_ORDER_STATUS_PENDING {
+			if paid, ok, msg, rerr := s.lostSettleRace(ctx, tx.ID); rerr == nil && ok {
+				return paid, true, msg, nil
+			}
+			return store.PaymentTransaction{}, false, "", ErrOrderNotAwaitingPayment
 		}
 		providerRef := outcome.ProviderReference
 
@@ -488,10 +504,10 @@ func (s *Service) GetSellerWallet(ctx context.Context, sellerID string) (store.S
 	}, nil
 }
 
-// RequestPayout debits the wallet ledger through the same atomic AppendDebit as
-// RequestWalletPayout (balance check + debit under the per-seller lock), then records
-// the bank details in payout_requests linked to the ledger entry. A payout can never
-// exceed the ledger balance (ErrInsufficientBalance).
+const maxResolutionReason = 200
+
+func ValidPayoutKey(key string) bool { return ValidRefundID(key) }
+
 func (s *Service) RequestPayout(
 	ctx context.Context,
 	sellerID string,
@@ -499,9 +515,13 @@ func (s *Service) RequestPayout(
 	bankCode string,
 	accountNumber string,
 	accountName string,
+	idempotencyKey string,
 ) (store.PayoutRequest, error) {
 	if sellerID == "" {
 		return store.PayoutRequest{}, errors.New("seller id is required")
+	}
+	if !ValidPayoutKey(idempotencyKey) {
+		return store.PayoutRequest{}, ErrInvalidPayoutKey
 	}
 	if amount <= 0 {
 		return store.PayoutRequest{}, ErrInvalidAmount
@@ -512,37 +532,36 @@ func (s *Service) RequestPayout(
 	if s.walletRepo == nil {
 		return store.PayoutRequest{}, errors.New("wallet repository not configured")
 	}
-
-	// 1. Atomic balance check + debit on the ledger.
-	entry, err := s.RequestWalletPayout(ctx, sellerID, amount)
-	if err != nil {
-		return store.PayoutRequest{}, err
+	if s.ledgerRepo == nil {
+		return store.PayoutRequest{}, ErrLedgerNotConfigured
 	}
-
-	// 2. Record the bank details, linked to the ledger debit.
-	savedPayout, err := s.walletRepo.CreatePayoutRequest(ctx, store.PayoutRequest{
-		SellerID:      sellerID,
-		Amount:        amount,
-		BankCode:      bankCode,
-		AccountNumber: accountNumber,
-		AccountName:   accountName,
-		Status:        store.PayoutStatusPending,
-		LedgerEntryID: entry.ID,
+	return s.walletRepo.RequestPayoutTx(ctx, store.Holdback{Window: s.holdWindow, Now: s.now()}, store.PayoutRequest{
+		SellerID:       sellerID,
+		Amount:         amount,
+		BankCode:       bankCode,
+		AccountNumber:  accountNumber,
+		AccountName:    accountName,
+		IdempotencyKey: idempotencyKey,
 	})
-	if err != nil {
-		// The ledger is append-only: undo the debit with a compensating credit.
-		if _, rbErr := s.ledgerRepo.AppendEntry(ctx, store.LedgerEntry{
-			SellerID: sellerID,
-			Type:     store.LedgerTypePayout,
-			Amount:   amount,
-			Status:   store.LedgerStatusRejected,
-		}); rbErr != nil {
-			s.logger.ErrorContext(ctx, "payout compensation failed", "ledger_entry_id", entry.ID, "err", rbErr)
-		}
-		return store.PayoutRequest{}, fmt.Errorf("create payout request: %w", err)
-	}
+}
 
-	return savedPayout, nil
+func (s *Service) ResolvePayout(ctx context.Context, payoutID string, outcome store.PayoutStatus, reason string, resolver string) (store.PayoutRequest, error) {
+	if payoutID == "" {
+		return store.PayoutRequest{}, ErrPayoutNotFound
+	}
+	if outcome != store.PayoutStatusCompleted && outcome != store.PayoutStatusRejected {
+		return store.PayoutRequest{}, ErrInvalidPayoutOutcome
+	}
+	if utf8.RuneCountInString(reason) > maxResolutionReason {
+		return store.PayoutRequest{}, ErrResolutionReasonTooLong
+	}
+	if s.walletRepo == nil {
+		return store.PayoutRequest{}, errors.New("wallet repository not configured")
+	}
+	if s.ledgerRepo == nil {
+		return store.PayoutRequest{}, ErrLedgerNotConfigured
+	}
+	return s.walletRepo.ResolvePayoutTx(ctx, payoutID, outcome, reason, resolver)
 }
 
 func (s *Service) ListPayoutHistory(ctx context.Context, sellerID string) ([]store.PayoutRequest, error) {

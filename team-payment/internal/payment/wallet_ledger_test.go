@@ -3,7 +3,9 @@ package payment_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -60,7 +62,7 @@ func TestWalletService_RequestWalletPayout_PendingDebit(t *testing.T) {
 		t.Fatalf("CreditWallet failed: %v", err)
 	}
 
-	entry, err := svc.RequestWalletPayout(ctx, "seller-1", 400000)
+	entry, err := svc.RequestWalletPayoutOnce(ctx, "seller-1", "k-400", 400000)
 	if err != nil {
 		t.Fatalf("RequestWalletPayout failed: %v", err)
 	}
@@ -84,12 +86,12 @@ func TestWalletService_RequestWalletPayout_PendingDebit(t *testing.T) {
 	}
 
 	// Edge: payout exceeding balance is rejected, no entry recorded.
-	if _, err := svc.RequestWalletPayout(ctx, "seller-1", 999999999); !errors.Is(err, store.ErrInsufficientBalance) {
+	if _, err := svc.RequestWalletPayoutOnce(ctx, "seller-1", "k-big", 999999999); !errors.Is(err, store.ErrInsufficientBalance) {
 		t.Errorf("want ErrInsufficientBalance, got %v", err)
 	}
 
 	// Edge: non-positive amount rejected.
-	if _, err := svc.RequestWalletPayout(ctx, "seller-1", 0); !errors.Is(err, store.ErrInvalidAmount) {
+	if _, err := svc.RequestWalletPayoutOnce(ctx, "seller-1", "k-zero", 0); !errors.Is(err, store.ErrInvalidAmount) {
 		t.Errorf("want ErrInvalidAmount, got %v", err)
 	}
 }
@@ -201,10 +203,10 @@ func TestWalletService_ConcurrentPayoutsDoNotOverdraw(t *testing.T) {
 	start := make(chan struct{})
 	for i := 0; i < workers; i++ {
 		wg.Add(1)
-		go func() {
+		go func(i int) {
 			defer wg.Done()
 			<-start
-			_, err := svc.RequestWalletPayout(ctx, "seller-1", 100)
+			_, err := svc.RequestWalletPayoutOnce(ctx, "seller-1", fmt.Sprintf("k-conc-%d", i), 100)
 			switch {
 			case err == nil:
 				ok.Add(1)
@@ -213,7 +215,7 @@ func TestWalletService_ConcurrentPayoutsDoNotOverdraw(t *testing.T) {
 			default:
 				t.Errorf("unexpected error: %v", err)
 			}
-		}()
+		}(i)
 	}
 	close(start)
 	wg.Wait()
@@ -227,5 +229,145 @@ func TestWalletService_ConcurrentPayoutsDoNotOverdraw(t *testing.T) {
 	}
 	if balance != 0 {
 		t.Fatalf("balance = %d, want 0 (never negative)", balance)
+	}
+}
+
+func TestRequestWalletPayoutOnce_FirstCallDebits(t *testing.T) {
+	ctx := context.Background()
+	svc, _ := newLedgerService()
+	if _, err := svc.CreditWallet(ctx, "seller-1", 1000000, store.LedgerTypeOrderSettlement); err != nil {
+		t.Fatalf("CreditWallet: %v", err)
+	}
+
+	entry, err := svc.RequestWalletPayoutOnce(ctx, "seller-1", "key-1", 400000)
+	if err != nil {
+		t.Fatalf("RequestWalletPayoutOnce: %v", err)
+	}
+	if entry.Type != store.LedgerTypePayout || entry.Status != store.LedgerStatusPending || entry.Amount != -400000 {
+		t.Fatalf("entry = %+v, want PENDING PAYOUT -400000", entry)
+	}
+	if balance, _ := svc.GetWalletBalance(ctx, "seller-1"); balance != 600000 {
+		t.Fatalf("balance = %d, want 600000", balance)
+	}
+}
+
+func TestRequestWalletPayoutOnce_ReplayDebitsOnce(t *testing.T) {
+	ctx := context.Background()
+	svc, _ := newLedgerService()
+	if _, err := svc.CreditWallet(ctx, "seller-1", 1000000, store.LedgerTypeOrderSettlement); err != nil {
+		t.Fatalf("CreditWallet: %v", err)
+	}
+
+	first, err := svc.RequestWalletPayoutOnce(ctx, "seller-1", "key-1", 400000)
+	if err != nil {
+		t.Fatalf("first: %v", err)
+	}
+	second, err := svc.RequestWalletPayoutOnce(ctx, "seller-1", "key-1", 400000)
+	if err != nil {
+		t.Fatalf("replay: %v", err)
+	}
+	if second.ID != first.ID {
+		t.Fatalf("replay entry id = %s, want first entry %s", second.ID, first.ID)
+	}
+	if balance, _ := svc.GetWalletBalance(ctx, "seller-1"); balance != 600000 {
+		t.Fatalf("balance = %d, want 600000 (debited once)", balance)
+	}
+
+	other, err := svc.RequestWalletPayoutOnce(ctx, "seller-1", "key-2", 100000)
+	if err != nil || other.ID == first.ID {
+		t.Fatalf("a new key must debit again: %v %+v", err, other)
+	}
+	if balance, _ := svc.GetWalletBalance(ctx, "seller-1"); balance != 500000 {
+		t.Fatalf("balance = %d, want 500000", balance)
+	}
+
+	if _, err := svc.RequestWalletPayoutOnce(ctx, "seller-1", "key-1", 1); !errors.Is(err, store.ErrFeeReferenceConflict) {
+		t.Fatalf("same key, other amount: want ErrFeeReferenceConflict, got %v", err)
+	}
+}
+
+func TestRequestWalletPayoutOnce_KeyScopedPerSeller(t *testing.T) {
+	ctx := context.Background()
+	svc, _ := newLedgerService()
+	for _, seller := range []string{"seller-a", "seller-b"} {
+		if _, err := svc.CreditWallet(ctx, seller, 1000, store.LedgerTypeOrderSettlement); err != nil {
+			t.Fatalf("CreditWallet: %v", err)
+		}
+	}
+	a, err := svc.RequestWalletPayoutOnce(ctx, "seller-a", "shared-key", 100)
+	if err != nil {
+		t.Fatalf("seller-a: %v", err)
+	}
+	b, err := svc.RequestWalletPayoutOnce(ctx, "seller-b", "shared-key", 100)
+	if err != nil {
+		t.Fatalf("seller-b: %v", err)
+	}
+	if a.ID == b.ID || b.SellerID != "seller-b" {
+		t.Fatalf("one key must not collapse two sellers: %+v %+v", a, b)
+	}
+}
+
+func TestRequestWalletPayoutOnce_RejectsBadKey(t *testing.T) {
+	ctx := context.Background()
+	svc, _ := newLedgerService()
+	if _, err := svc.CreditWallet(ctx, "seller-1", 1000, store.LedgerTypeOrderSettlement); err != nil {
+		t.Fatalf("CreditWallet: %v", err)
+	}
+	for _, key := range []string{"", "has space", "bad/slash", "café", strings.Repeat("a", 65)} {
+		if _, err := svc.RequestWalletPayoutOnce(ctx, "seller-1", key, 100); !errors.Is(err, payment.ErrInvalidWalletPayoutKey) {
+			t.Errorf("key %q: want ErrInvalidWalletPayoutKey, got %v", key, err)
+		}
+	}
+	if balance, _ := svc.GetWalletBalance(ctx, "seller-1"); balance != 1000 {
+		t.Fatalf("balance = %d, want 1000 (nothing debited)", balance)
+	}
+	if _, err := svc.RequestWalletPayoutOnce(ctx, "seller-1", strings.Repeat("a", 64), 100); err != nil {
+		t.Fatalf("64-char key must be accepted: %v", err)
+	}
+}
+
+func TestRequestWalletPayoutOnce_ConcurrentSameKeyPostgres(t *testing.T) {
+	ctx := context.Background()
+	pool := migratedPool(t)
+	ledger := store.NewPostgresLedgerRepository(pool)
+	svc := newSvc(nil, nil, nil, slog.New(slog.DiscardHandler), withLedger(ledger))
+	if _, err := ledger.AppendEntry(ctx, store.LedgerEntry{
+		SellerID: "seller-race", Type: store.LedgerTypeOrderSettlement, Amount: 1000,
+		Status: store.LedgerStatusCompleted, ReferenceID: "tx-seed",
+	}); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+
+	const workers = 20
+	ids := make(chan string, workers)
+	var wg sync.WaitGroup
+	start := make(chan struct{})
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			entry, err := svc.RequestWalletPayoutOnce(ctx, "seller-race", "same-key", 100)
+			if err != nil {
+				t.Errorf("RequestWalletPayoutOnce: %v", err)
+				return
+			}
+			ids <- entry.ID
+		}()
+	}
+	close(start)
+	wg.Wait()
+	close(ids)
+
+	distinct := map[string]bool{}
+	for id := range ids {
+		distinct[id] = true
+	}
+	if len(distinct) != 1 {
+		t.Fatalf("distinct entry ids = %d, want 1", len(distinct))
+	}
+	balance, err := ledger.Balance(ctx, "seller-race")
+	if err != nil || balance != 900 {
+		t.Fatalf("balance = %d (%v), want 900 (debited once)", balance, err)
 	}
 }

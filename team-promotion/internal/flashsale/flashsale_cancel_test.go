@@ -47,6 +47,9 @@ func (r *cancelRepo) Cancel(ctx context.Context, id string, now time.Time) (time
 		return time.Time{}, store.ErrCampaignEnded
 	}
 	r.state.at[id] = now
+	if err := r.MarkCancelled(id, now); err != nil {
+		return time.Time{}, err
+	}
 	return now, nil
 }
 
@@ -362,5 +365,78 @@ func TestCancelCampaignRacesReserve(t *testing.T) {
 	ok, reason, err := e.svc.ReserveFlashSaleStock(t.Context(), "final", c.ID, c.ListingID, "", 1, c.SalePrice)
 	if err != nil || ok || reason != "not_active" {
 		t.Fatalf("reserve after everything = %v %q %v, want false not_active", ok, reason, err)
+	}
+}
+
+func TestCancelledCampaignNotActive(t *testing.T) {
+	e := newCancelEnv(t)
+	c := e.seedActive(t, 10, 0)
+	ctx := t.Context()
+
+	if _, ok, err := e.svc.GetActiveFlashSale(ctx, c.ListingID); err != nil || !ok {
+		t.Fatalf("before cancel: ok=%v err=%v, want active", ok, err)
+	}
+	if _, err := e.svc.CancelCampaign(ctx, c.ID, "admin-1"); err != nil {
+		t.Fatalf("CancelCampaign: %v", err)
+	}
+	if _, ok, err := e.svc.GetActiveFlashSale(ctx, c.ListingID); err != nil || ok {
+		t.Fatalf("after cancel: ok=%v err=%v, want not active", ok, err)
+	}
+}
+
+func TestListActiveExcludesCancelled(t *testing.T) {
+	e := newCancelEnv(t)
+	live := e.seedActive(t, 10, 0)
+	gone, err := e.repo.Create(t.Context(), store.FlashSaleCampaign{
+		ListingID: "l2", SalePrice: 90000, StockCap: 10, StartsAt: svcT0.Add(-time.Hour), EndsAt: svcT0.Add(24 * time.Hour),
+	}, noEvent)
+	if err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	if _, err := e.svc.CancelCampaign(t.Context(), gone.ID, "admin-1"); err != nil {
+		t.Fatalf("CancelCampaign: %v", err)
+	}
+	items, _, err := e.svc.ListActiveCampaigns(t.Context(), "", 50)
+	if err != nil {
+		t.Fatalf("ListActiveCampaigns: %v", err)
+	}
+	if len(items) != 1 || items[0].ID != live.ID {
+		t.Fatalf("active list = %+v, want only %s", items, live.ID)
+	}
+}
+
+func TestCancelledAndActiveSameListing(t *testing.T) {
+	e := newCancelEnv(t)
+	older := e.seed(t, 10, 0, svcT0.Add(-2*time.Hour), svcT0.Add(24*time.Hour))
+	newer := e.seed(t, 10, 0, svcT0.Add(-time.Hour), svcT0.Add(24*time.Hour))
+	if _, err := e.svc.CancelCampaign(t.Context(), newer.ID, "admin-1"); err != nil {
+		t.Fatalf("CancelCampaign: %v", err)
+	}
+	got, ok, err := e.svc.GetActiveFlashSale(t.Context(), "l1")
+	if err != nil || !ok || got.ID != older.ID {
+		t.Fatalf("active = %q ok=%v err=%v, want %s", got.ID, ok, err, older.ID)
+	}
+}
+
+func TestCancelKeepsHoldsCommittable(t *testing.T) {
+	e := newCancelEnv(t)
+	c := e.seedActive(t, 10, 0)
+	ctx := t.Context()
+
+	if ok, _, err := e.svc.ReserveFlashSaleStock(ctx, "held-1", c.ID, c.ListingID, "", 1, c.SalePrice); err != nil || !ok {
+		t.Fatalf("reserve: %v %v", ok, err)
+	}
+	if _, err := e.svc.CancelCampaign(ctx, c.ID, "admin-1"); err != nil {
+		t.Fatalf("CancelCampaign: %v", err)
+	}
+	if committed, err := e.svc.CommitFlashSaleStock(ctx, "held-1"); err != nil || !committed {
+		t.Fatalf("commit = %v, %v, want true", committed, err)
+	}
+	got, err := e.repo.GetByID(ctx, c.ID)
+	if err != nil || got.StockSold != 1 {
+		t.Fatalf("stock_sold = %d err=%v, want 1", got.StockSold, err)
+	}
+	if _, ok, err := e.svc.GetActiveFlashSale(ctx, c.ListingID); err != nil || ok {
+		t.Fatalf("active after cancel+commit: ok=%v err=%v, want false", ok, err)
 	}
 }

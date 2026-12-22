@@ -48,12 +48,12 @@ func TestWalletRPCAccess(t *testing.T) {
 	writes := map[string]func(ctx context.Context, seller string) error{
 		"RequestPayout": func(ctx context.Context, s string) error {
 			_, err := h.RequestPayout(ctx, &paymentv1.RequestPayoutRequest{
-				SellerId: s, Amount: 1000, BankCode: "VCB", AccountNumber: "1", AccountName: "A",
+				IdempotencyKey: "k-1", SellerId: s, Amount: 1000, BankCode: "VCB", AccountNumber: "1", AccountName: "A",
 			})
 			return err
 		},
 		"RequestWalletPayout": func(ctx context.Context, s string) error {
-			_, err := h.RequestWalletPayout(ctx, &paymentv1.RequestWalletPayoutRequest{SellerId: s, Amount: 1000})
+			_, err := h.RequestWalletPayout(ctx, &paymentv1.RequestWalletPayoutRequest{SellerId: s, Amount: 1000, IdempotencyKey: "k-56"})
 			return err
 		},
 	}
@@ -101,11 +101,11 @@ func TestPayoutRequiresListingWrite(t *testing.T) {
 	}
 	user := auth.TypeUser
 	buyer := principalCtx("buyer-1", user, "payment:read", "payment:write")
-	_, err := h.RequestWalletPayout(buyer, &paymentv1.RequestWalletPayoutRequest{Amount: 1000})
+	_, err := h.RequestWalletPayout(buyer, &paymentv1.RequestWalletPayoutRequest{Amount: 1000, IdempotencyKey: "k-104"})
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("RequestWalletPayout: want PermissionDenied, got %v", err)
 	}
-	_, err = h.RequestPayout(buyer, &paymentv1.RequestPayoutRequest{Amount: 1000, BankCode: "VCB", AccountNumber: "1", AccountName: "A"})
+	_, err = h.RequestPayout(buyer, &paymentv1.RequestPayoutRequest{IdempotencyKey: "k-2", Amount: 1000, BankCode: "VCB", AccountNumber: "1", AccountName: "A"})
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("RequestPayout: want PermissionDenied, got %v", err)
 	}
@@ -114,7 +114,7 @@ func TestPayoutRequiresListingWrite(t *testing.T) {
 		t.Fatalf("no payout may be recorded: %v %v", hist, err)
 	}
 	seller := principalCtx("buyer-1", user, "listing.write")
-	if _, err := h.RequestWalletPayout(seller, &paymentv1.RequestWalletPayoutRequest{Amount: 1000}); err != nil {
+	if _, err := h.RequestWalletPayout(seller, &paymentv1.RequestWalletPayoutRequest{Amount: 1000, IdempotencyKey: "k-117"}); err != nil {
 		t.Fatalf("seller payout: %v", err)
 	}
 }

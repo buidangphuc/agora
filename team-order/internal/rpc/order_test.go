@@ -330,18 +330,11 @@ func TestOrderHandler_RMA(t *testing.T) {
 }
 
 func TestOrderHandler_Shipment(t *testing.T) {
-	orderRepo := &mockOrderServiceRepo{
-		orders: map[string]store.Order{
-			"ord_ship": {
-				ID:          "ord_ship",
-				BuyerID:     "buyer_1",
-				SellerID:    "seller_1",
-				TotalAmount: 250000,
-				Status:      store.OrderStatusPaid,
-			},
-		},
-	}
 	shipmentRepo := fake.NewInMemoryShipmentRepository()
+	orderRepo := fake.NewInMemoryOrderRepositoryWith(shipmentRepo)
+	if _, err := orderRepo.CreateOrder(context.Background(), store.Order{ID: "ord_ship", BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 250000, Status: store.OrderStatusPaid}); err != nil {
+		t.Fatal(err)
+	}
 	svc := newSvc(t, orderRepo, nil, nil, shipmentRepo, nil, nil, nil)
 	h := newHandler(t, svc, nil, nil, withAudit(&fakeAudit{}))
 
@@ -618,4 +611,24 @@ func TestCalculateShippingFeeETAOnTheWire(t *testing.T) {
 			t.Errorf("%s: at = %v, want %v", c.city, res.GetEstimatedDeliveryAt(), want)
 		}
 	}
+}
+
+func (m *mockOrderServiceRepo) FindExpired(context.Context, time.Time, int) ([]store.Order, error) {
+	return nil, nil
+}
+
+func (m *mockOrderServiceRepo) ListAutoCompletable(context.Context, time.Time, int) ([]store.Order, error) {
+	return nil, nil
+}
+
+func (m *mockOrderServiceRepo) ListOrdersByCheckout(context.Context, string) ([]store.Order, error) {
+	return nil, nil
+}
+
+func (m *mockOrderServiceRepo) ListVoucherUnsettled(context.Context, store.VoucherSettleCursor, int) ([]store.Order, error) {
+	return nil, nil
+}
+
+func (m *mockOrderServiceRepo) ClearVoucherSettleState(context.Context, string, int32) (bool, error) {
+	return false, nil
 }

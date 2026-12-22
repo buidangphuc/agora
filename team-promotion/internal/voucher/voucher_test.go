@@ -109,7 +109,7 @@ func assertAuditUnavailable(t *testing.T, err error) {
 func newVoucherSvc(t *testing.T) (*Service, *storefake.InMemoryVoucherRepository, *eventLog) {
 	t.Helper()
 	vrepo := storefake.NewInMemoryVoucherRepository()
-	rrepo := storefake.NewInMemoryReservationRepository()
+	rrepo := storefake.NewInMemoryReservationRepositoryWithVouchers(vrepo)
 	events := &eventLog{}
 	svc := New(vrepo, rrepo, auditx.NewGate(&recordingAuditWriter{}, nil), events.build, nil)
 	return svc, vrepo, events
@@ -381,7 +381,8 @@ func newAuditedVoucherSvc(t *testing.T, w auditx.Writer, log *callLog) (*Service
 	t.Helper()
 	mem := storefake.NewInMemoryVoucherRepository()
 	events := &eventLog{}
-	svc := New(orderedVoucherRepo{mem, log}, storefake.NewInMemoryReservationRepository(), auditx.NewGate(w, nil), events.build, nil)
+	ordered := orderedVoucherRepo{mem, log}
+	svc := New(ordered, storefake.NewInMemoryReservationRepositoryWithVouchers(ordered), auditx.NewGate(w, nil), events.build, nil)
 	return svc, mem, events
 }
 
@@ -631,7 +632,7 @@ func (r scopeVoucherRepo) GetByID(ctx context.Context, id string) (store.Voucher
 func newScopeSvc(t *testing.T, getByIDErr error) (*Service, *storefake.InMemoryReservationRepository) {
 	t.Helper()
 	vrepo := scopeVoucherRepo{VoucherRepository: storefake.NewInMemoryVoucherRepository(), getByIDErr: getByIDErr}
-	rrepo := storefake.NewInMemoryReservationRepository()
+	rrepo := storefake.NewInMemoryReservationRepositoryWithVouchers(vrepo)
 	svc := New(vrepo, rrepo, auditx.NewGate(&recordingAuditWriter{}, nil), (&eventLog{}).build, nil)
 	return svc, rrepo
 }
@@ -888,7 +889,7 @@ func seedListedVouchers(t *testing.T, seller string, n int) *Service {
 			t.Fatalf("seed voucher %d: %v", i, err)
 		}
 	}
-	return New(repo, storefake.NewInMemoryReservationRepository(), auditx.NewGate(&recordingAuditWriter{}, nil), (&eventLog{}).build, nil)
+	return New(repo, storefake.NewInMemoryReservationRepositoryWithVouchers(repo), auditx.NewGate(&recordingAuditWriter{}, nil), (&eventLog{}).build, nil)
 }
 
 func codesOf(vs []store.Voucher) []string {

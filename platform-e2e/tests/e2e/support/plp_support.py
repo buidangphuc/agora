@@ -228,9 +228,17 @@ def ensure_verified(w: OicWorld, seller: Actor) -> None:
     verify_seller(seller.token)
 
 
-def wallet_payout(w: OicWorld, seller: Actor, amount: int) -> httpx.Response:
+def wallet_payout(
+    w: OicWorld, seller: Actor, amount: int, idempotency_key: str | None = None
+) -> httpx.Response:
     ensure_verified(w, seller)
-    return post(w, seller, PAYMENT, "RequestWalletPayout", {"amount": amount})
+    return post(
+        w,
+        seller,
+        PAYMENT,
+        "RequestWalletPayout",
+        {"amount": amount, "idempotencyKey": idempotency_key or uuid.uuid4().hex},
+    )
 
 
 def bank_payout(w: OicWorld, seller: Actor, amount: int) -> httpx.Response:
@@ -241,6 +249,7 @@ def bank_payout(w: OicWorld, seller: Actor, amount: int) -> httpx.Response:
         PAYMENT,
         "RequestPayout",
         {
+            "idempotencyKey": uuid.uuid4().hex,
             "amount": amount,
             "bankCode": "VCB",
             "accountNumber": "0123456789",

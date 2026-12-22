@@ -202,8 +202,8 @@ type orderRig struct {
 
 func newOrderRig(t *testing.T, w *fakeAudit) orderRig {
 	t.Helper()
-	orders := fake.NewInMemoryOrderRepository()
 	ships := fake.NewInMemoryShipmentRepository()
+	orders := fake.NewInMemoryOrderRepositoryWith(ships)
 	for _, o := range []store.Order{
 		{ID: "ord_p", BuyerID: "buyer_1", SellerID: "sa", Status: store.OrderStatusPaid},
 		{ID: "ord_pending", BuyerID: "buyer_1", SellerID: "sa", Status: store.OrderStatusCancelled},

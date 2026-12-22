@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/buidangphuc/team-payment/internal/store"
 )
 
@@ -202,6 +204,26 @@ func TestHold_ZeroWindowDisables(t *testing.T) {
 		creditAt(t, s, "s", "o1", 500000, now)
 		if err := payout(s, "s", 500000, now, 0); err != nil {
 			t.Fatalf("window 0 must not hold: %v", err)
+		}
+	})
+}
+
+func TestHeldCredits_PlatformVoucherClawbackReducesHeldAmount(t *testing.T) {
+	eachCommissionBackend(t, func(t *testing.T, s stores, _ *pgxpool.Pool) {
+		now := time.Now()
+		creditAt(t, s, "seller", "o-old", 300000, now.Add(-window-time.Hour))
+		tx, _ := settle(t, s, "o-new", "seller", 320000, withBreakdown(0, 10000, 0))
+		if _, err := rpcRefund(context.Background(), s, tx.ID, "r1", 320000); err != nil {
+			t.Fatalf("refund: %v", err)
+		}
+		if err := payout(s, "seller", 300000, now.Add(time.Minute), window); err != nil {
+			t.Fatalf("first payout: %v", err)
+		}
+		if err := payout(s, "seller", 1, now.Add(time.Minute), window); !errors.Is(err, store.ErrInsufficientBalance) {
+			t.Fatalf("second payout: want ErrInsufficientBalance, got %v", err)
+		}
+		if _, bal := ledgerOf(t, s, "seller"); bal != 0 {
+			t.Fatalf("balance %d, want 0", bal)
 		}
 	})
 }

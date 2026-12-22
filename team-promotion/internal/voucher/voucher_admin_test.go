@@ -59,7 +59,7 @@ func newAdminEnv(t *testing.T) *adminEnv {
 	mem := storefake.NewInMemoryVoucherRepository()
 	rep := &adminRepo{VoucherRepository: mem, log: log}
 	events := &eventLog{}
-	svc := New(rep, storefake.NewInMemoryReservationRepository(), auditx.NewGate(w, nil), events.build, nil)
+	svc := New(rep, storefake.NewInMemoryReservationRepositoryWithVouchers(rep), auditx.NewGate(w, nil), events.build, nil)
 	svc.nowFn = func() time.Time { return adminNow }
 	return &adminEnv{svc: svc, mem: mem, rep: rep, w: w, log: log}
 }

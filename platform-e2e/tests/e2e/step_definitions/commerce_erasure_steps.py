@@ -320,6 +320,7 @@ def given_payout_seller(oic, name: str, count: int) -> None:
                 s.PAYMENT,
                 "RequestPayout",
                 {
+                    "idempotencyKey": uuid.uuid4().hex,
                     "amount": PAYOUT,
                     "bankCode": "VCB",
                     "accountNumber": BANK_ACCOUNT,

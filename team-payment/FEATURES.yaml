@@ -5076,3 +5076,940 @@ features:
     status: automated
     covered_by: "payment/psc_commission.feature::A redelivered cancellation books no second reversal"
     notes: "Change payment-settlement-commission (idempotent reversal on a replayed cancellation; no spec scenario of its own). @destructive: serial lane only. green in the initiative e2e run on env monetization (2026-11-15)."
+
+  - id: payment.pmi-one-open-transaction-per-order
+    title: "Opening a payment transaction for one order"
+    persona: buyer
+    priority: P1
+    summary: "Opening a payment transaction for one order (change payment-money-integrity)."
+    entry_route: /
+    services: [team-payment]
+    api:
+      exercised: [payment.v1.CreatePayment]
+    acceptance:
+      - "Concurrent CreatePayment calls leave one transaction"
+      - "A repeated CreatePayment returns the existing transaction"
+      - "A lookup failure is returned and nothing is inserted"
+      - "The store refuses a second open transaction for one order"
+      - "A cancelled transaction does not block a new one"
+      - "A user who is not the order's buyer cannot open a transaction"
+      - "The unique index migration is its own concurrent single-statement file"
+    tags: [fintech, monetization, unit]
+    status: not-testable
+    notes: "Change payment-money-integrity; migration 0020 partial unique index on payment_transactions(order_id) where status <> CANCELLED. VERIFIED BY team-payment tests `TestCreatePaymentConcurrentCallsLeaveOneTransaction`, `TestService_CreatePayment`, `TestCreatePaymentLookupErrorIsReturnedAndInsertsNothing`, `TestMigration0020_StoreRefusesSecondOpenTransactionForOneOrder`, `TestMigration0020_CancelledTransactionDoesNotBlockANewOne`, `TestCreatePaymentNotOrderBuyerDeniedWritesNothing`, `TestMigration0020_IndexAppliesUpDownUp`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
+
+  - id: payment.pmi-settle-only-a-pending-order
+    title: "Settling a payment requires the order to be pending"
+    persona: buyer
+    priority: P1
+    summary: "Settling a payment requires the order to be pending (change payment-money-integrity)."
+    entry_route: /
+    services: [team-payment]
+    api:
+      exercised: [payment.v1.ProcessMockPayment]
+    acceptance:
+      - "Settle on an order that is no longer pending is refused and leaves the transaction"
+      - "Settle on an already paid order's stray transaction is refused"
+      - "A pending order still settles"
+    tags: [fintech, monetization, unit]
+    status: not-testable
+    notes: "Change payment-money-integrity. VERIFIED BY team-payment tests `TestProcessMockPaymentRefusesNonPendingOrder`, `TestProcessMockPaymentRefusesStrayTransactionOfPaidOrder`, `TestProcessMockPaymentSettlesPendingOrder`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
+
+  - id: payment.pmi-payout-request-is-one-transaction
+    title: "A bank payout request is one store transaction"
+    persona: seller
+    priority: P1
+    summary: "A bank payout request is one store transaction (change payment-money-integrity)."
+    entry_route: /
+    services: [team-payment]
+    api:
+      exercised: [payment.v1.RequestPayout]
+    acceptance:
+      - "A failed payout row insert leaves no debit and no compensating row"
+      - "A successful request writes the debit and the row together"
+      - "A refused payout writes nothing"
+      - "Concurrent payout requests cannot overdraw"
+    tags: [fintech, monetization, unit]
+    status: not-testable
+    notes: "Change payment-money-integrity; the compensating-credit path is removed. VERIFIED BY team-payment tests `TestRequestPayoutTxRollsBackDebitWhenInsertFails`, `TestService_RequestPayout`, `TestRequestPayoutRefusalWritesNothing`, `TestRequestPayoutTxConcurrentRequestsCannotOverdraw`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
+
+  - id: payment.pmi-payout-request-is-idempotent-on-its-key
+    title: "A bank payout request is idempotent on its key"
+    persona: seller
+    priority: P1
+    summary: "A bank payout request is idempotent on its key (change payment-money-integrity)."
+    entry_route: /
+    services: [team-payment]
+    api:
+      exercised: [payment.v1.RequestPayout]
+    acceptance:
+      - "A repeated key debits once and returns the first payout"
+      - "Eight concurrent calls with one key debit once"
+      - "A replay after the balance dropped still returns the first payout"
+      - "Different keys make different payouts"
+      - "A missing or malformed key is rejected before anything is read"
+      - "Another seller reusing a key gets its own payout and cannot read the first"
+    tags: [fintech, monetization, unit]
+    status: not-testable
+    notes: "Change payment-money-integrity; idempotency_key is required (1-64 of [A-Za-z0-9._:-]), debit keyed on seller and key, migration 0021 column, migration 0023 unique index (seller_id, idempotency_key); the same key with another amount is ALREADY_EXISTS. Decision R10: RequestWalletPayout requires the same key with the same format and replay rule. VERIFIED BY team-payment tests `TestRequestPayoutRepeatedKeyDebitsOnce`, `TestRequestPayoutTxConcurrentSameKeyDebitsOnce`, `TestRequestPayoutReplayAfterBalanceDropReturnsFirst`, `TestRequestPayoutDifferentKeysDebitTwice`, `TestRequestPayoutRejectsMissingOrMalformedKey`, `TestRequestPayoutKeyIsScopedPerSeller`, `TestRequestPayoutSameKeyOtherAmountIsRefused`, `TestRequestPayoutTxSameKeyOtherAmountIsConflict`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
+
+  - id: payment.pmi-resolve-payout
+    title: "An administrator or service resolves a pending payout"
+    persona: admin
+    priority: P1
+    summary: "An administrator or service resolves a pending payout (change payment-money-integrity)."
+    entry_route: /
+    services: [team-payment]
+    api:
+      exercised: [payment.v1.ResolvePayout, payment.v1.GetPayoutObligations]
+    acceptance:
+      - "Completing a payout moves the row and the ledger entry out of PENDING"
+      - "Rejecting a payout returns the amount in the same transaction"
+      - "A failure while returning the amount leaves the payout PENDING"
+      - "Resolving twice with the same outcome is a no-op"
+      - "Resolving with the other outcome is refused"
+      - "Concurrent opposite resolves leave exactly one outcome"
+      - "An unknown payout is not found and an invalid outcome is rejected"
+      - "A seller cannot resolve their own payout"
+      - "An anonymous caller is refused"
+      - "A payout in PROCESSING is not resolvable"
+      - "A completed payout is no longer pending"
+      - "A rejected payout is no longer pending and its money is available again"
+      - "A PROCESSING payout still counts"
+    tags: [fintech, monetization, unit]
+    status: not-testable
+    notes: "Change payment-money-integrity; admin or a service with payment:write; migration 0021 resolution_reason, resolved_at and resolved_by (resolver fingerprint); the resolve is audited; REJECTED without a PENDING entry is FAILED_PRECONDITION. VERIFIED BY team-payment tests `TestResolvePayoutCompletedMovesRowAndLedgerEntry`, `TestResolvePayoutRejectedReturnsAmountAtomically`, `TestResolvePayoutRolledBackWhenReversalFails`, `TestResolvePayoutSameOutcomeTwiceIsNoop`, `TestResolvePayoutOtherOutcomeIsRefused`, `TestResolvePayoutConcurrentOppositeOutcomes`, `TestResolvePayoutUnknownAndInvalid`, `TestResolvePayoutRefusesSellerAndUnscopedService`, `TestResolvePayoutAnonymousRefused`, `TestResolvePayoutProcessingIsRefused`, `TestPayoutObligationsStopCountingResolvedPayouts`, `TestPayoutObligationsBalances`, `TestResolvePayoutRejectedWithoutPendingEntryIsRefused`, `TestResolvePayoutIsAuditedWithResolver`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
+
+  - id: payment.pmi-platform-voucher-clawback
+    title: "A refund claws back the platform voucher share"
+    persona: seller
+    priority: P1
+    summary: "A refund claws back the platform voucher share (change payment-money-integrity)."
+    entry_route: /
+    services: [team-payment]
+    api:
+      exercised: [payment.v1.RefundPayment, payment.v1.ListLedgerEntries, payment.v1.GetOrderSettlement]
+    acceptance:
+      - "A 40% refund claws back 40% of the platform voucher"
+      - "A full refund claws back exactly the share"
+      - "Cancelling a paid order claws back the whole share once"
+      - "Cumulative rounding never exceeds the share"
+      - "A payment without a platform voucher gets no clawback"
+      - "A refund that landed before the credit still gets its clawback"
+      - "A replayed refund writes no second clawback"
+      - "Concurrent refunds never claw back more than the share"
+      - "A refund by a seller who is not the order's seller claws back nothing"
+      - "A clawback is listed with its own type"
+      - "Another seller does not see the clawback"
+      - "The store refuses a second clawback for one refund"
+      - "The store refuses a clawback that is not negative"
+      - "The store refuses a clawback without a reference"
+      - "The migration keeps existing ledger rows valid"
+      - "The net of a fully refunded voucher order is zero"
+      - "An order without a platform voucher reports zero clawback"
+      - "A refund of a held voucher sale also reduces its held amount by the clawback"
+    tags: [fintech, monetization, unit]
+    status: not-testable
+    notes: "Change payment-money-integrity; ledger type PLATFORM_VOUCHER_CLAWBACK (migration 0022), GetOrderSettlementResponse.platform_voucher_clawback. VERIFIED BY team-payment tests `TestClawback_PartialRefundClawsBackProportionally`, `TestClawback_FullRefundClawsBackExactlyTheShare`, `TestClawback_CancellingPaidOrderClawsBackWholeShare`, `TestClawback_CumulativeNeverExceedsShareAndEndsExact`, `TestClawback_NoShareOrZeroAmountWritesNothing`, `TestClawback_RefundBeforeCreditStillGetsItsClawback`, `TestClawback_ReplayedRefundWritesNoSecondClawback`, `TestClawback_ConcurrentRefundsNeverExceedTheShare`, `TestRefundPaymentOtherSellerWritesNoClawback`, `TestListLedgerEntriesReportsClawbackType`, `TestListLedgerEntriesOtherSellerDenied`, `TestMigration0022_StoreRefusesSecondClawbackForOneRefund`, `TestMigration0022_StoreRefusesClawbackThatIsNotNegative`, `TestMigration0022_StoreRefusesClawbackWithoutReference`, `TestMigration0022_ExistingLedgerRowsSurviveUpDownUp`, `TestGetOrderSettlement_NetIncludesPlatformVoucherClawback`, `TestGetOrderSettlement_NoVoucherReportsZeroClawback`, `TestHeldCredits_PlatformVoucherClawbackReducesHeldAmount`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
+
+  - id: payment.payment-payout-obligations.a-completed-payout-is-no-longer-pending
+    title: "A completed payout is no longer pending"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "Given seller S has 2 PENDING payouts"
+      - "When one is resolved COMPLETED"
+      - "Then `GetPayoutObligations` for S reports `pending_payouts` 1"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestPayoutObligationsStopCountingResolvedPayouts`. Service-level only, no e2e scenario."
+
+  - id: payment.payment-payout-obligations.a-rejected-payout-is-no-longer-pending-and-its-money-is-available-agai
+    title: "A rejected payout is no longer pending and its money is available again"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "Given seller S with a 200000 PENDING payout and a remaining available balance of 100000 outside the hold window"
+      - "When the payout is resolved REJECTED"
+      - "Then `pending_payouts` is 0 and `available_balance` is 300000"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestPayoutObligationsStopCountingResolvedPayouts`. Service-level only, no e2e scenario."
+
+  - id: payment.payment-payout-obligations.a-processing-payout-still-counts
+    title: "A PROCESSING payout still counts"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "Given seller S has a payout in PROCESSING"
+      - "When the service calls `GetPayoutObligations` for S"
+      - "Then `pending_payouts` is 1"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestPayoutObligationsBalances`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-commission.the-net-of-a-fully-refunded-voucher-order-is-zero
+    title: "The net of a fully refunded voucher order is zero"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When an order paid 320000 with a platform voucher of 10000 (credited 330000) is refunded in full and the seller calls it"
+      - "Then net is 0, `refund_deducted` is 320000 and `platform_voucher_clawback` is 10000"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/rpc` `TestGetOrderSettlement_NetIncludesPlatformVoucherClawback`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-commission.an-order-without-a-platform-voucher-reports-zero-clawback
+    title: "An order without a platform voucher reports zero clawback"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When the seller calls it for an order paid with no platform voucher and refunded in part"
+      - "Then `platform_voucher_clawback` is 0"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/rpc` `TestGetOrderSettlement_NoVoucherReportsZeroClawback`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.a-refund-of-a-held-voucher-sale-also-reduces-its-held-amount-by-the-cl
+    title: "A refund of a held voucher sale also reduces its held amount by the clawback"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a seller has a 300000 credit older than the hold window and a recent 330000 credit (payment 320000, platform voucher 10000, no commission), the recent sale is refunded in full (deduction -320000, clawback -10000), and the seller requests a wallet payout of 300000 and then one of 1"
+      - "Then the first payout is accepted"
+      - "And the second fails with `FAILED_PRECONDITION` `insufficient wallet balance` because nothing of the recent sale is held and the balance is 0"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestHeldCredits_PlatformVoucherClawbackReducesHeldAmount`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.a-failed-payout-row-insert-leaves-no-debit-and-no-compensating-row
+    title: "A failed payout row insert leaves no debit and no compensating row"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When the payout-request insert step of `RequestPayout` fails after the ledger debit statement ran"
+      - "Then the call returns an error, the seller's ledger has 0 `PAYOUT` entries (no debit, no `REJECTED` reversal) and `payout_requests` has 0 rows for the seller"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestRequestPayoutTxRollsBackDebitWhenInsertFails` (Postgres integration). Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.a-successful-request-writes-the-debit-and-the-row-together
+    title: "A successful request writes the debit and the row together"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a VERIFIED seller with 500000 withdrawable requests a bank payout of 200000"
+      - "Then the ledger has exactly one PENDING `PAYOUT` entry of -200000, `payout_requests` has one PENDING row of 200000 linked to it by `ledger_entry_id`, and the balance is 300000"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/payment` `TestService_RequestPayout`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.a-refused-payout-writes-nothing
+    title: "A refused payout writes nothing"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When the amount is above the balance, or above the withdrawable amount"
+      - "Then the call fails with `FAILED_PRECONDITION` (`insufficient wallet balance` or the hold message), and the ledger and `payout_requests` are unchanged"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/payment` `TestRequestPayoutRefusalWritesNothing`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.concurrent-payout-requests-cannot-overdraw
+    title: "Concurrent payout requests cannot overdraw"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a seller with 100000 withdrawable sends eight concurrent `RequestPayout` calls of 40000, each with its own idempotency key"
+      - "Then exactly two succeed, six fail with `FAILED_PRECONDITION`, and the ledger and `payout_requests` each hold exactly two payout rows"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestRequestPayoutTxConcurrentRequestsCannotOverdraw` (Postgres integration). Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.a-repeated-key-debits-once-and-returns-the-first-payout
+    title: "A repeated key debits once and returns the first payout"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a seller sends `RequestPayout` of 200000 with key \"k-1\" twice"
+      - "Then both calls return the same payout id, the ledger has exactly one `PAYOUT` entry of -200000 and the balance is reduced once"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/payment` `TestRequestPayoutRepeatedKeyDebitsOnce`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.eight-concurrent-calls-with-one-key-debit-once
+    title: "Eight concurrent calls with one key debit once"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a seller sends eight concurrent `RequestPayout` calls with the same key"
+      - "Then every call returns the same payout id and exactly one `PAYOUT` entry and one `payout_requests` row exist"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestRequestPayoutTxConcurrentSameKeyDebitsOnce` (Postgres integration). Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.a-replay-after-the-balance-dropped-still-returns-the-first-payout
+    title: "A replay after the balance dropped still returns the first payout"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When the seller repeats key \"k-1\" after the balance fell below the amount"
+      - "Then the call returns the first payout with no refusal and writes nothing"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/payment` `TestRequestPayoutReplayAfterBalanceDropReturnsFirst`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.a-repeated-key-with-another-amount-is-refused
+    title: "A repeated key with another amount is refused"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a seller sends `RequestPayout` of 200000 with key \"k-1\", then 300000 with key \"k-1\""
+      - "Then the second call fails with `ALREADY_EXISTS`, exactly one payout and one `PAYOUT` entry of -200000 exist"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/payment` `TestRequestPayoutSameKeyOtherAmountIsRefused`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.different-keys-make-different-payouts
+    title: "Different keys make different payouts"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a seller sends two `RequestPayout` calls of 100000 with keys \"k-1\" and \"k-2\""
+      - "Then two payouts and two debits exist"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/payment` `TestRequestPayoutDifferentKeysDebitTwice`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.a-missing-or-malformed-key-is-rejected-before-anything-is-read
+    title: "A missing or malformed key is rejected before anything is read"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a seller calls `RequestPayout` with an empty key, or a key of 65 characters, or a key containing a space"
+      - "Then each call fails with `INVALID_ARGUMENT`, `GetVerificationStatus` is not called and the ledger and `payout_requests` are unchanged"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/rpc` `TestRequestPayoutRejectsMissingOrMalformedKey`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.another-seller-reusing-a-key-gets-its-own-payout-and-cannot-read-the-f
+    title: "Another seller reusing a key gets its own payout and cannot read the first"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When seller B calls `RequestPayout` with the key seller A already used"
+      - "Then B receives a new payout owned by B, A's payout is unchanged, and a user who is not the `seller_id` still gets `PERMISSION_DENIED`"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/payment` `TestRequestPayoutKeyIsScopedPerSeller`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.completing-a-payout-moves-the-row-and-the-ledger-entry-out-of-pending
+    title: "Completing a payout moves the row and the ledger entry out of PENDING"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When an admin resolves a PENDING payout of 200000 with outcome COMPLETED"
+      - "Then the payout reads COMPLETED, its `PAYOUT` ledger entry reads COMPLETED, the balance is unchanged and `GetPayoutObligations.pending_payouts` for the seller drops by 1"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestResolvePayoutCompletedMovesRowAndLedgerEntry`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.rejecting-a-payout-returns-the-amount-in-the-same-transaction
+    title: "Rejecting a payout returns the amount in the same transaction"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a service principal resolves a PENDING payout of 200000 with outcome REJECTED and a reason"
+      - "Then the payout reads REJECTED, the original `PAYOUT` entry reads REJECTED, exactly one `PAYOUT` entry of +200000 with status REJECTED and reference `payout-reject:<payout_id>` exists, and the balance is back to its value before the request"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestResolvePayoutRejectedReturnsAmountAtomically`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.a-failure-while-returning-the-amount-leaves-the-payout-pending
+    title: "A failure while returning the amount leaves the payout PENDING"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When the reversal insert of a REJECTED resolve fails"
+      - "Then the call returns an error and the payout row and its ledger entry still read PENDING"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestResolvePayoutRolledBackWhenReversalFails`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.resolving-twice-with-the-same-outcome-is-a-no-op
+    title: "Resolving twice with the same outcome is a no-op"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When the same payout is resolved REJECTED twice"
+      - "Then the second call succeeds, exactly one reversal entry exists and the balance was restored once"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestResolvePayoutSameOutcomeTwiceIsNoop`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.resolving-with-the-other-outcome-is-refused
+    title: "Resolving with the other outcome is refused"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a payout already COMPLETED is resolved REJECTED, and a payout already REJECTED is resolved COMPLETED"
+      - "Then each call fails with `FAILED_PRECONDITION` and nothing changes"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestResolvePayoutOtherOutcomeIsRefused`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.concurrent-opposite-resolves-leave-exactly-one-outcome
+    title: "Concurrent opposite resolves leave exactly one outcome"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a COMPLETED and a REJECTED resolve of one payout run concurrently, repeated 50 times"
+      - "Then in every run exactly one succeeds, the other fails with `FAILED_PRECONDITION`, and the ledger is consistent with the winner (never both a COMPLETED entry and a reversal)"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestResolvePayoutConcurrentOppositeOutcomes` (Postgres integration). Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.an-unknown-payout-is-not-found-and-an-invalid-outcome-is-rejected
+    title: "An unknown payout is not found and an invalid outcome is rejected"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When ResolvePayout is called for an unknown payout id, and in another call with outcome unspecified"
+      - "Then the calls fail with `NOT_FOUND` and `INVALID_ARGUMENT`"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/rpc` `TestResolvePayoutUnknownAndInvalid`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.a-seller-cannot-resolve-their-own-payout
+    title: "A seller cannot resolve their own payout"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When the seller who owns a PENDING payout calls ResolvePayout with outcome REJECTED, and in another call a SERVICE principal without `payment:write` calls it"
+      - "Then both calls fail with `PERMISSION_DENIED` and the payout still reads PENDING"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/rpc` `TestResolvePayoutRefusesSellerAndUnscopedService`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.a-payout-in-processing-is-not-resolvable
+    title: "A payout in PROCESSING is not resolvable"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When an admin resolves a payout whose status is PROCESSING"
+      - "Then the call fails with `FAILED_PRECONDITION` and nothing changes"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestResolvePayoutProcessingIsRefused`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.rejecting-a-payout-without-a-pending-ledger-entry-is-refused
+    title: "Rejecting a payout without a pending ledger entry is refused"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a PENDING payout whose `ledger_entry_id` is empty or points at no PENDING `PAYOUT` entry is resolved REJECTED"
+      - "Then the call fails with `FAILED_PRECONDITION`, no reversal entry exists and the payout still reads PENDING"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestResolvePayoutRejectedWithoutPendingEntryIsRefused`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.a-resolve-is-audited-and-records-its-resolver
+    title: "A resolve is audited and records its resolver"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When an admin resolves a PENDING payout with outcome COMPLETED"
+      - "Then one audit event for the resolve is recorded through the audit gate and the payout row carries the admin's fingerprint"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/rpc` `TestResolvePayoutIsAuditedWithResolver`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.a-first-wallet-payout-debits-once
+    title: "A first wallet payout debits once"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a seller sends `RequestWalletPayout` of 400000 with key \"key-1\""
+      - "Then the call returns a PENDING `PAYOUT` entry of -400000 and the balance is reduced by 400000"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/payment` `TestRequestWalletPayoutOnce_FirstCallDebits`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.a-repeated-wallet-payout-key-returns-the-first-entry
+    title: "A repeated wallet payout key returns the first entry"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When the seller sends `RequestWalletPayout` of 250000 with key \"submit-1\" twice"
+      - "Then both calls return the same ledger entry id and the balance is reduced once"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/payment` `TestRequestWalletPayoutOnce_ReplayDebitsOnce`, team-payment `internal/rpc` `TestWalletPayoutHandler_ReplayReturnsFirstEntry`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.a-missing-or-malformed-wallet-payout-key-is-rejected-before-anything-i
+    title: "A missing or malformed wallet payout key is rejected before anything is read"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a seller calls `RequestWalletPayout` with an empty key, a key of 65 characters, or a key containing a space or a slash"
+      - "Then each call fails with `INVALID_ARGUMENT` and the ledger is unchanged"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/rpc` `TestWalletPayoutHandler_RejectsMissingOrMalformedKey`, team-payment `internal/payment` `TestRequestWalletPayoutOnce_RejectsBadKey`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.twenty-concurrent-wallet-payouts-with-one-key-debit-once
+    title: "Twenty concurrent wallet payouts with one key debit once"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a seller sends twenty concurrent `RequestWalletPayout` calls with the same key"
+      - "Then every call returns the same ledger entry id and exactly one `PAYOUT` entry exists"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/payment` `TestRequestWalletPayoutOnce_ConcurrentSameKeyPostgres` (Postgres integration). Service-level only, no e2e scenario."
+
+  - id: payment.seller-payout-holdback.another-seller-reusing-a-wallet-payout-key-gets-its-own-entry
+    title: "Another seller reusing a wallet payout key gets its own entry"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When seller B calls `RequestWalletPayout` with the key seller A already used"
+      - "Then B receives a new entry owned by B and A's entry is unchanged"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/payment` `TestRequestWalletPayoutOnce_KeyScopedPerSeller`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-refund-deduction.a-40-refund-claws-back-40-of-the-platform-voucher
+    title: "A 40% refund claws back 40% of the platform voucher"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a credited payment of 320000 with a platform voucher share of 10000 is refunded 128000"
+      - "Then the ledger has a `REFUND_DEDUCTION` of -128000 and a `PLATFORM_VOUCHER_CLAWBACK` of -4000 referencing the same refund key"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestClawback_PartialRefundClawsBackProportionally`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-refund-deduction.a-full-refund-claws-back-exactly-the-share
+    title: "A full refund claws back exactly the share"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When the same payment is then refunded the remaining 192000"
+      - "Then a second clawback of -6000 is booked, the clawbacks total -10000 and the order's deductions plus clawbacks equal minus the credit of 330000"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestClawback_FullRefundClawsBackExactlyTheShare`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-refund-deduction.cancelling-a-paid-order-claws-back-the-whole-share-once
+    title: "Cancelling a paid order claws back the whole share once"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a credited order with a platform voucher share of 10000 is cancelled from `Paid` and the `OrderCancelled` event is applied twice"
+      - "Then exactly one `PLATFORM_VOUCHER_CLAWBACK` of -10000 referencing `cancel:<order_id>` exists"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestClawback_CancellingPaidOrderClawsBackWholeShare`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-refund-deduction.cumulative-rounding-never-exceeds-the-share
+    title: "Cumulative rounding never exceeds the share"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a payment of 320000 with a share of 10000 is refunded in 320 refunds of 1000"
+      - "Then the clawbacks sum to exactly 10000 after the last refund and no prefix has booked more than `round_half_up(10000 x refunded / 320000)`"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestClawback_CumulativeNeverExceedsShareAndEndsExact`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-refund-deduction.a-payment-without-a-platform-voucher-gets-no-clawback
+    title: "A payment without a platform voucher gets no clawback"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a payment credited without a platform voucher is refunded in part, and a voucher payment is refunded 1 VND"
+      - "Then each writes its `REFUND_DEDUCTION` and no `PLATFORM_VOUCHER_CLAWBACK` entry"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestClawback_NoShareOrZeroAmountWritesNothing`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-refund-deduction.a-refund-that-landed-before-the-credit-still-gets-its-clawback
+    title: "A refund that landed before the credit still gets its clawback"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a refund of 128000 is recorded for the 320000 voucher payment before the credit is written, and the credit is then written"
+      - "Then the ledger has the credit, the deduction of -128000 and a clawback of -4000, once each"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestClawback_RefundBeforeCreditStillGetsItsClawback`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-refund-deduction.a-replayed-refund-writes-no-second-clawback
+    title: "A replayed refund writes no second clawback"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When the refund of an already applied refund key is replayed"
+      - "Then the ledger entries and the balance are unchanged"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestClawback_ReplayedRefundWritesNoSecondClawback`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-refund-deduction.concurrent-refunds-never-claw-back-more-than-the-share
+    title: "Concurrent refunds never claw back more than the share"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When eight concurrent refunds of 1/8 of the credited voucher payment, each with its own refund key, are applied"
+      - "Then the clawbacks sum to exactly 10000 and the payment reads `REFUNDED`"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestClawback_ConcurrentRefundsNeverExceedTheShare`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-refund-deduction.a-refund-by-a-seller-who-is-not-the-order-s-seller-claws-back-nothing
+    title: "A refund by a seller who is not the order's seller claws back nothing"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When another seller calls `RefundPayment` for the voucher payment"
+      - "Then the call fails with `PERMISSION_DENIED` and the ledger has no new `REFUND_DEDUCTION` or `PLATFORM_VOUCHER_CLAWBACK`"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/rpc` `TestRefundPaymentOtherSellerWritesNoClawback`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-refund-deduction.a-clawback-is-listed-with-its-own-type
+    title: "A clawback is listed with its own type"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a refunded voucher order's seller calls `ListLedgerEntries`"
+      - "Then the page holds one entry of type `WALLET_TRANSACTION_TYPE_PLATFORM_VOUCHER_CLAWBACK` with amount -4000 and the refund key as `reference_id`"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/rpc` `TestListLedgerEntriesReportsClawbackType`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-refund-deduction.another-seller-does-not-see-the-clawback
+    title: "Another seller does not see the clawback"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a different seller calls `ListLedgerEntries` with the first seller's id"
+      - "Then the call fails with `PERMISSION_DENIED`"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/rpc` `TestListLedgerEntriesOtherSellerDenied`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-refund-deduction.the-store-refuses-a-second-clawback-for-one-refund
+    title: "The store refuses a second clawback for one refund"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a second `PLATFORM_VOUCHER_CLAWBACK` row with an already used reference is inserted directly"
+      - "Then the insert fails with SQLSTATE 23505 and the seller's balance is unchanged"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestMigration0022_StoreRefusesSecondClawbackForOneRefund`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-refund-deduction.the-store-refuses-a-clawback-that-is-not-negative
+    title: "The store refuses a clawback that is not negative"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a `PLATFORM_VOUCHER_CLAWBACK` row of +1 with a fresh reference is inserted directly"
+      - "Then the insert fails with SQLSTATE 23514"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestMigration0022_StoreRefusesClawbackThatIsNotNegative`. Service-level only, no e2e scenario."
+
+  - id: payment.seller-refund-deduction.the-store-refuses-a-clawback-without-a-reference
+    title: "The store refuses a clawback without a reference"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a `PLATFORM_VOUCHER_CLAWBACK` row of -1 without a reference is inserted directly"
+      - "Then the insert fails with SQLSTATE 23514"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestMigration0022_StoreRefusesClawbackWithoutReference`. Service-level only, no e2e scenario."
+
+  - id: payment.unpaid-order-payment.settle-on-an-order-that-is-no-longer-pending-is-refused-and-leaves-the
+    title: "Settle on an order that is no longer pending is refused and leaves the transaction"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When the buyer calls ProcessMockPayment with simulate_success=true on PENDING transaction \"P-7\" whose order team-order GetOrder reports SHIPPED"
+      - "Then the call returns `FAILED_PRECONDITION` `order is not awaiting payment`, \"P-7\" still reads `PAYMENT_STATUS_PENDING` and no `PaymentSettled` outbox row is written"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/payment` `TestProcessMockPaymentRefusesNonPendingOrder`. Service-level only, no e2e scenario."
+
+  - id: payment.unpaid-order-payment.settle-on-an-already-paid-order-s-stray-transaction-is-refused
+    title: "Settle on an already paid order's stray transaction is refused"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When the buyer calls ProcessMockPayment with simulate_success=true on a FAILED transaction whose order GetOrder reports PAID (the order was paid through another transaction)"
+      - "Then the call returns `FAILED_PRECONDITION`, the transaction still reads `PAYMENT_STATUS_FAILED` and no `PaymentSettled` outbox row is written"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/payment` `TestProcessMockPaymentRefusesStrayTransactionOfPaidOrder`. Service-level only, no e2e scenario."
+
+  - id: payment.unpaid-order-payment.a-pending-order-still-settles
+    title: "A pending order still settles"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When the buyer calls ProcessMockPayment with simulate_success=true on a PENDING transaction whose order GetOrder reports PENDING"
+      - "Then the transaction reads PAID and exactly one `PaymentSettled` outbox row is written"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/payment` `TestProcessMockPaymentSettlesPendingOrder`. Service-level only, no e2e scenario."
+
+  - id: payment.unpaid-order-payment.concurrent-createpayment-calls-leave-one-transaction
+    title: "Concurrent CreatePayment calls leave one transaction"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When the buyer of PENDING order \"O-10\" sends eight concurrent CreatePayment calls"
+      - "Then every call succeeds with the same payment id and exactly one transaction row exists for \"O-10\""
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/payment` `TestCreatePaymentConcurrentCallsLeaveOneTransaction` (Postgres integration). Service-level only, no e2e scenario."
+
+  - id: payment.unpaid-order-payment.a-repeated-createpayment-returns-the-existing-transaction
+    title: "A repeated CreatePayment returns the existing transaction"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When the buyer calls CreatePayment twice for the same PENDING order"
+      - "Then both calls return the same payment id and URL `/checkout/pay/<order_id>` and the store holds 1 transaction"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/payment` `TestService_CreatePayment`. Service-level only, no e2e scenario."
+
+  - id: payment.unpaid-order-payment.a-lookup-failure-is-returned-and-nothing-is-inserted
+    title: "A lookup failure is returned and nothing is inserted"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When the lookup of the order's transaction fails with a database error other than `ErrTransactionNotFound`"
+      - "Then CreatePayment returns that error (not `FAILED_PRECONDITION`, not a created transaction) and the store holds 0 new rows"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/payment` `TestCreatePaymentLookupErrorIsReturnedAndInsertsNothing`. Service-level only, no e2e scenario."
+
+  - id: payment.unpaid-order-payment.the-store-refuses-a-second-open-transaction-for-one-order
+    title: "The store refuses a second open transaction for one order"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a second transaction row with status PENDING, PAID, FAILED, PARTIALLY_REFUNDED or REFUNDED is inserted directly for an order that already has one of those"
+      - "Then the insert fails with SQLSTATE 23505"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestMigration0020_StoreRefusesSecondOpenTransactionForOneOrder`. Service-level only, no e2e scenario."
+
+  - id: payment.unpaid-order-payment.a-cancelled-transaction-does-not-block-a-new-one
+    title: "A cancelled transaction does not block a new one"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When an order's only transaction is CANCELLED and a new PENDING transaction is inserted for it"
+      - "Then the insert succeeds"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestMigration0020_CancelledTransactionDoesNotBlockANewOne`. Service-level only, no e2e scenario."
+
+  - id: payment.unpaid-order-payment.a-user-who-is-not-the-order-s-buyer-cannot-open-a-transaction
+    title: "A user who is not the order's buyer cannot open a transaction"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a user other than the order's buyer calls CreatePayment for a PENDING order"
+      - "Then the call fails with `PERMISSION_DENIED` and the store holds 0 rows for the order"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/payment` `TestCreatePaymentNotOrderBuyerDeniedWritesNothing`. Service-level only, no e2e scenario."
+
+  - id: payment.unpaid-order-payment.the-unique-index-migration-is-its-own-concurrent-single-statement-file
+    title: "The unique index migration is its own concurrent single-statement file"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change payment-money-integrity."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When migrations 0001..0020 are applied to a database holding orders with at most one non-cancelled transaction, rolled back and applied again"
+      - "Then each run succeeds and the index `payment_transactions_open_order_uidx` exists after the apply"
+    tags: [fintech, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestMigration0020_IndexAppliesUpDownUp`. Service-level only, no e2e scenario."

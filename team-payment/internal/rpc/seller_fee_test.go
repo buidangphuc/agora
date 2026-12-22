@@ -220,7 +220,7 @@ func TestChargeSellerFee(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if _, err := e.h.RequestWalletPayout(feeSellerCtx(base), &paymentv1.RequestWalletPayoutRequest{Amount: 101000}); err != nil {
+				if _, err := e.h.RequestWalletPayout(feeSellerCtx(base), &paymentv1.RequestWalletPayoutRequest{Amount: 101000, IdempotencyKey: "k-223"}); err != nil {
 					t.Fatalf("payout: %v", err)
 				}
 				if got := e.balance(base, t); got != 0 {
@@ -347,11 +347,11 @@ func TestChargeSellerFeeConcurrentWithPayout(t *testing.T) {
 					_, err := e.h.ChargeSellerFee(ctx, feeReq(100000, fmt.Sprintf("sub:conc:%d", i)))
 					record(err)
 				}(i)
-				go func() {
+				go func(i int) {
 					defer wg.Done()
-					_, err := e.h.RequestWalletPayout(feeSellerCtx(base), &paymentv1.RequestWalletPayoutRequest{Amount: 100000})
+					_, err := e.h.RequestWalletPayout(feeSellerCtx(base), &paymentv1.RequestWalletPayoutRequest{Amount: 100000, IdempotencyKey: fmt.Sprintf("k-conc-%d", i)})
 					record(err)
-				}()
+				}(i)
 			}
 			wg.Wait()
 

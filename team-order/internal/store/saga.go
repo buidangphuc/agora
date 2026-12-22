@@ -56,6 +56,7 @@ type Saga struct {
 	// buyer while set; compensation clears it so the key can be reused.
 	IdempotencyKey string
 	Status         SagaStatus
+	VoucherHolds   []string
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 }
@@ -109,6 +110,8 @@ type SagaRepository interface {
 	// FindStalePendingSagas returns sagas still PENDING that were created at or
 	// before createdBefore (a checkout attempt that crashed or never finished).
 	FindStalePendingSagas(ctx context.Context, createdBefore time.Time, limit int) ([]Saga, error)
+	RecordVoucherHolds(ctx context.Context, sagaID string, holdIDs []string) error
+	ClearVoucherHold(ctx context.Context, sagaID, holdID string) error
 }
 
 // OrderReader is the slice of an order store the in-memory saga repository needs
@@ -185,11 +188,11 @@ func (r *PostgresSagaRepository) CreateSaga(ctx context.Context, s Saga) (Saga, 
 	return Saga{}, false, fmt.Errorf("idempotency key contended for buyer %q; retry", s.BuyerID)
 }
 
-const sagaColumns = `id, buyer_id, COALESCE(idempotency_key, ''), status, created_at, updated_at`
+const sagaColumns = `id, buyer_id, COALESCE(idempotency_key, ''), status, voucher_holds, created_at, updated_at`
 
 func scanSaga(row pgx.Row, s *Saga) error {
 	var statusInt int32
-	if err := row.Scan(&s.ID, &s.BuyerID, &s.IdempotencyKey, &statusInt, &s.CreatedAt, &s.UpdatedAt); err != nil {
+	if err := row.Scan(&s.ID, &s.BuyerID, &s.IdempotencyKey, &statusInt, &s.VoucherHolds, &s.CreatedAt, &s.UpdatedAt); err != nil {
 		return err
 	}
 	s.Status = SagaStatus(statusInt)
@@ -215,6 +218,32 @@ func (r *PostgresSagaRepository) UpdateSagaStatus(ctx context.Context, id string
 		WHERE id = $1`
 	if _, err := r.pool.Exec(ctx, q, id, int32(status)); err != nil {
 		return fmt.Errorf("update saga status: %w", err)
+	}
+	return nil
+}
+
+func (r *PostgresSagaRepository) RecordVoucherHolds(ctx context.Context, sagaID string, holdIDs []string) error {
+	const q = `UPDATE order_sagas SET updated_at = now(),
+		voucher_holds = ARRAY(SELECT DISTINCT h FROM unnest(voucher_holds || $2::text[]) AS h ORDER BY h)
+		WHERE id = $1`
+	ct, err := r.pool.Exec(ctx, q, sagaID, holdIDs)
+	if err != nil {
+		return fmt.Errorf("record voucher holds: %w", err)
+	}
+	if ct.RowsAffected() == 0 {
+		return ErrSagaNotFound
+	}
+	return nil
+}
+
+func (r *PostgresSagaRepository) ClearVoucherHold(ctx context.Context, sagaID, holdID string) error {
+	const q = `UPDATE order_sagas SET voucher_holds = array_remove(voucher_holds, $2) WHERE id = $1`
+	ct, err := r.pool.Exec(ctx, q, sagaID, holdID)
+	if err != nil {
+		return fmt.Errorf("clear voucher hold: %w", err)
+	}
+	if ct.RowsAffected() == 0 {
+		return ErrSagaNotFound
 	}
 	return nil
 }
@@ -323,9 +352,9 @@ func (r *PostgresSagaRepository) FindReleasable(ctx context.Context, now time.Ti
 		limit = 100
 	}
 	const q = `SELECT ` + reservationColumns + ` FROM order_reservations
-		WHERE status IN ($1, $2) AND expires_at <= $3
-		ORDER BY expires_at ASC LIMIT $4`
-	rows, err := r.pool.Query(ctx, q, int32(ReservationStatusReserved), int32(ReservationStatusReleaseFailed), now, limit)
+		WHERE status IN ($1, $2, $3) AND expires_at <= $4
+		ORDER BY expires_at ASC LIMIT $5`
+	rows, err := r.pool.Query(ctx, q, int32(ReservationStatusPending), int32(ReservationStatusReserved), int32(ReservationStatusReleaseFailed), now, limit)
 	if err != nil {
 		return nil, fmt.Errorf("find releasable reservations: %w", err)
 	}

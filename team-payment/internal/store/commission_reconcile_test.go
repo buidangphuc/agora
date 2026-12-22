@@ -108,7 +108,7 @@ func TestReconcile_LedgerReconcilesAfterAnyOrderOfEvents(t *testing.T) {
 					for _, r := range o.refunds {
 						refunded += r
 					}
-					want := credited - commission - refunded + bigTarget(commission, refunded, o.paid-o.platform)
+					want := credited - commission - refunded + bigTarget(commission, refunded, o.paid-o.platform) - bigTarget(o.platform, refunded, o.paid-o.platform)
 					if got := netByOrder[o.id]; got != want {
 						t.Fatalf("order %s net %d, want %d", o.id, got, want)
 					}

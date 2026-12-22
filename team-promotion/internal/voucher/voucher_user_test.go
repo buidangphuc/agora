@@ -70,7 +70,7 @@ type userEnv struct {
 func newUserEnv(t *testing.T) *userEnv {
 	t.Helper()
 	vrepo := storefake.NewInMemoryVoucherRepository()
-	rrepo := storefake.NewInMemoryReservationRepository()
+	rrepo := storefake.NewInMemoryReservationRepositoryWithVouchers(vrepo)
 	orders := &fakeOrders{}
 	svc := New(vrepo, rrepo, auditx.NewGate(&recordingAuditWriter{}, nil), (&eventLog{}).build, nil).WithOrderClient(orders)
 	clock := userT0
@@ -233,7 +233,7 @@ func TestCommittedHoldCountsPastExpiry(t *testing.T) {
 
 func TestZeroPerUserLimitUnchanged(t *testing.T) {
 	vrepo := storefake.NewInMemoryVoucherRepository()
-	rrepo := &countingReservations{ReservationRepository: storefake.NewInMemoryReservationRepository()}
+	rrepo := &countingReservations{ReservationRepository: storefake.NewInMemoryReservationRepositoryWithVouchers(vrepo)}
 	orders := &fakeOrders{}
 	svc := New(vrepo, rrepo, auditx.NewGate(&recordingAuditWriter{}, nil), (&eventLog{}).build, nil).WithOrderClient(orders)
 	svc.nowFn = func() time.Time { return userT0 }

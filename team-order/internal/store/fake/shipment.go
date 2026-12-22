@@ -17,7 +17,7 @@ type InMemoryShipmentRepository struct {
 	checkpoints map[string][]store.ShipmentCheckpoint
 }
 
-func NewInMemoryShipmentRepository(_ ...store.ShipmentRepoOption) *InMemoryShipmentRepository {
+func NewInMemoryShipmentRepository() *InMemoryShipmentRepository {
 	return &InMemoryShipmentRepository{
 		shipments:   make(map[string]store.Shipment),
 		checkpoints: make(map[string][]store.ShipmentCheckpoint),
@@ -27,7 +27,19 @@ func NewInMemoryShipmentRepository(_ ...store.ShipmentRepoOption) *InMemoryShipm
 func (r *InMemoryShipmentRepository) CreateShipment(_ context.Context, s store.Shipment) (store.Shipment, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	return r.insertLocked(s), nil
+}
 
+func (r *InMemoryShipmentRepository) hasTrackingCodeLocked(code string) bool {
+	for _, existing := range r.shipments {
+		if existing.TrackingCode == code {
+			return true
+		}
+	}
+	return false
+}
+
+func (r *InMemoryShipmentRepository) insertLocked(s store.Shipment) store.Shipment {
 	if s.ID == "" {
 		s.ID = uuid.NewString()
 	}
@@ -51,7 +63,7 @@ func (r *InMemoryShipmentRepository) CreateShipment(_ context.Context, s store.S
 
 	r.shipments[s.ID] = s
 	r.checkpoints[s.ID] = append([]store.ShipmentCheckpoint{}, s.Checkpoints...)
-	return s, nil
+	return s
 }
 
 func (r *InMemoryShipmentRepository) GetShipment(_ context.Context, id string) (store.Shipment, error) {

@@ -43,8 +43,13 @@ var (
 	ErrAddressUnavailable = errors.New("address service unavailable; please retry")
 )
 
+type OrderShipper interface {
+	ShipOrder(ctx context.Context, orderID string, allowedFrom []store.OrderStatus, s store.Shipment) (store.Order, store.Shipment, error)
+}
+
 type OrderService struct {
 	orderRepo    store.OrderRepository
+	shipper      OrderShipper
 	cartRepo     store.CartRepository
 	returnRepo   store.ReturnRepository
 	shipmentRepo store.ShipmentRepository
@@ -76,6 +81,10 @@ type OrderService struct {
 // WithClock replaces the service's wall clock (used by the return-window gate).
 func WithClock(now func() time.Time) OrderServiceOption {
 	return func(s *OrderService) { s.now = now }
+}
+
+func WithOrderShipper(sh OrderShipper) OrderServiceOption {
+	return func(s *OrderService) { s.shipper = sh }
 }
 
 // WithPaymentDeadline sets the unpaid-order deadline applied to every non-COD
@@ -123,13 +132,14 @@ func NewOrderService(
 		{"address client", isNilClient(addrClient)},
 		{"return repository", isNilClient(returnRepo)},
 		{"shipment repository", isNilClient(shipmentRepo)},
+		{"order shipper", s.shipper == nil},
 	} {
 		if dep.isNil {
 			return nil, fmt.Errorf("order service: %s is required", dep.name)
 		}
 	}
 	if s.placer == nil {
-		s.placer = defaultPlacer(orderRepo, s.sagaRepo)
+		s.placer = sequentialPlacer{orders: orderRepo, sagas: s.sagaRepo}
 	}
 	// The in-memory saga store answers "reservations of Cancelled orders" through
 	// the order store (Postgres joins); bind it for local/test wiring.
@@ -404,14 +414,7 @@ func (s *OrderService) runCheckout(
 				return ""
 			},
 		})
-		for _, o := range resolved.shops {
-			if o.valid {
-				voucherReservationIDs = append(voucherReservationIDs, o.reservationID)
-			}
-		}
-		if resolved.platform.valid {
-			voucherReservationIDs = append(voucherReservationIDs, resolved.platform.reservationID)
-		}
+		voucherReservationIDs = append(voucherReservationIDs, resolved.holds...)
 		if verr != nil {
 			return fail(verr)
 		}
@@ -455,6 +458,15 @@ func (s *OrderService) runCheckout(
 		all = append(all, g.reservations...)
 	}
 	if err := s.commitDomainReservations(ctx, all); err != nil {
+		return fail(err)
+	}
+
+	if len(voucherReservationIDs) > 0 {
+		if err := s.sagaRepo.RecordVoucherHolds(ctx, saga.ID, voucherReservationIDs); err != nil {
+			return fail(fmt.Errorf("record voucher holds: %w", err))
+		}
+	}
+	if err := s.bindVouchers(ctx, bindingsFor(groups, voucherReservationIDs)); err != nil {
 		return fail(err)
 	}
 
@@ -627,6 +639,9 @@ func (s *OrderService) UpdateOrderStatus(ctx context.Context, id string, actor A
 	if errors.Is(err, store.ErrStatusConflict) {
 		return store.Order{}, fmt.Errorf("%w: order cannot move to %v from its current status", ErrInvalidStatus, to)
 	}
+	if err == nil && to == store.OrderStatusCompleted {
+		s.settleVoucherInline(ctx, updated)
+	}
 	return updated, err
 }
 
@@ -641,6 +656,9 @@ func (s *OrderService) ConfirmReceipt(ctx context.Context, id string) (store.Ord
 		store.WithCompletedBy(int32(orderv1.CompletedBy_COMPLETED_BY_BUYER)))
 	if errors.Is(err, store.ErrStatusConflict) {
 		return store.Order{}, fmt.Errorf("%w: order is not shipped", ErrInvalidStatus)
+	}
+	if err == nil {
+		s.settleVoucherInline(ctx, updated)
 	}
 	return updated, err
 }
@@ -701,36 +719,25 @@ func (s *OrderService) CancelOrderWithReason(ctx context.Context, id string, rea
 			"order_id", claimed.ID, "err", rerr)
 		pending = true
 	}
-	if claimed.VoucherCode != "" {
-		s.releaseVoucher(bg, claimed.ID) // the hold id is the order id
-	}
+	s.settleVoucher(bg, claimed)
 	s.releaseOrderFlashHolds(ctx, claimed)
-	s.releasePlatformVoucherIfCheckoutCancelled(bg, claimed)
 	return CancelResult{Order: claimed, ReleasePending: pending}, nil
 }
 
-func (s *OrderService) releasePlatformVoucherIfCheckoutCancelled(ctx context.Context, claimed store.Order) {
+func (s *OrderService) releasePlatformVoucherIfCheckoutCancelled(ctx context.Context, claimed store.Order) error {
 	if claimed.PlatformVoucherCode == "" || claimed.CheckoutID == "" {
-		return
+		return nil
 	}
-	lister, ok := s.orderRepo.(interface {
-		ListOrdersByCheckout(ctx context.Context, checkoutID string) ([]store.Order, error)
-	})
-	if !ok {
-		return
-	}
-	siblings, err := lister.ListOrdersByCheckout(ctx, claimed.CheckoutID)
+	siblings, err := s.orderRepo.ListOrdersByCheckout(ctx, claimed.CheckoutID)
 	if err != nil {
-		s.logger.WarnContext(ctx, "platform voucher release skipped: cannot list checkout orders",
-			"checkout_id", claimed.CheckoutID, "err", err)
-		return
+		return fmt.Errorf("list orders of checkout %s: %w", claimed.CheckoutID, err)
 	}
 	for _, o := range siblings {
 		if o.Status != store.OrderStatusCancelled || o.PaidAt != nil {
-			return
+			return nil
 		}
 	}
-	s.releaseVoucher(ctx, "platform:"+claimed.CheckoutID)
+	return s.releaseVoucherHold(ctx, platformHoldPrefix+claimed.CheckoutID)
 }
 
 // releaseOrderReservations releases every reservation of the order that still
@@ -886,12 +893,6 @@ func (s *OrderService) UpdateReturnStatus(ctx context.Context, id string, newSta
 
 // ── Shipment & Logistics Tracking ──
 
-// CreateShipment claims Shipped FIRST with the compare-and-set write (from Pending
-// for a cash-on-delivery hand-over, or Paid) and creates the shipment, with its
-// OrderShipped outbox row, only if that claim won (design D12). An order in any
-// other status is ErrInvalidStatus and gets no shipment. A shipment insert that
-// fails after a won claim is returned (INTERNAL) and logged for a manual fix; a
-// retry then conflicts because the order is already Shipped.
 func (s *OrderService) CreateShipment(ctx context.Context, orderID, carrier, trackingCode string) (store.Shipment, error) {
 	if orderID == "" {
 		return store.Shipment{}, store.ErrOrderNotFound
@@ -907,19 +908,6 @@ func (s *OrderService) CreateShipment(ctx context.Context, orderID, carrier, tra
 		trackingCode = fmt.Sprintf("%s-VN-%s-%d", strings.ToUpper(carrier), strings.ToUpper(orderShort), time.Now().Unix()%1000000)
 	}
 
-	order, err := s.orderRepo.UpdateOrderStatusFrom(ctx, orderID, store.OrderStatusShipped,
-		AllowedFrom(store.OrderStatusShipped, ActorSeller), trackingCode)
-	if err != nil {
-		if errors.Is(err, store.ErrStatusConflict) {
-			msg := "order cannot be shipped in its current status"
-			if cur, gerr := s.orderRepo.GetOrder(ctx, orderID); gerr == nil {
-				msg = fmt.Sprintf("order in status %v cannot be shipped", cur.Status)
-			}
-			return store.Shipment{}, fmt.Errorf("%w: %s", ErrInvalidStatus, msg)
-		}
-		return store.Shipment{}, err
-	}
-
 	now := time.Now()
 	shipment := store.Shipment{
 		OrderID:      orderID,
@@ -932,13 +920,16 @@ func (s *OrderService) CreateShipment(ctx context.Context, orderID, carrier, tra
 			Description: fmt.Sprintf("Người bán đã bàn giao kiện hàng cho đơn vị vận chuyển %s", carrier),
 			CreatedAt:   now,
 		}},
-		BuyerID:  order.BuyerID,
-		SellerID: order.SellerID,
 	}
-	created, err := s.shipmentRepo.CreateShipment(ctx, shipment)
+	_, created, err := s.shipper.ShipOrder(ctx, orderID, AllowedFrom(store.OrderStatusShipped, ActorSeller), shipment)
 	if err != nil {
-		s.logger.ErrorContext(ctx, "order marked Shipped but its shipment could not be created; fix by hand",
-			"order_id", orderID, "tracking_code", trackingCode, "err", err)
+		if errors.Is(err, store.ErrStatusConflict) {
+			msg := "order cannot be shipped in its current status"
+			if cur, gerr := s.orderRepo.GetOrder(ctx, orderID); gerr == nil {
+				msg = fmt.Sprintf("order in status %v cannot be shipped", cur.Status)
+			}
+			return store.Shipment{}, fmt.Errorf("%w: %s", ErrInvalidStatus, msg)
+		}
 		return store.Shipment{}, fmt.Errorf("create shipment: %w", err)
 	}
 
@@ -1070,13 +1061,8 @@ func (s *OrderService) PreviewCheckout(ctx context.Context, buyerID, addressID s
 			shopReservationID:     func(string) string { return prefix + uuid.NewString() },
 		})
 		rel := context.WithoutCancel(ctx)
-		for _, o := range resolved.shops {
-			if o.valid {
-				s.releaseVoucher(rel, o.reservationID)
-			}
-		}
-		if resolved.platform.valid {
-			s.releaseVoucher(rel, resolved.platform.reservationID)
+		for _, id := range resolved.holds {
+			s.releaseVoucher(rel, id)
 		}
 		if err != nil {
 			return nil, err

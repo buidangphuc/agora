@@ -55,6 +55,16 @@ enum WalletTransactionType {
   WALLET_TRANSACTION_TYPE_SUBSCRIPTION_FEE = 6;
   // Reserved: not written in v1. A later change books ad spend from the campaign counter.
   WALLET_TRANSACTION_TYPE_AD_SPEND = 7;
+  // Returns the platform-funded share of a voucher discount to the platform when an order is
+  // refunded or cancelled after payment. One entry per refund key.
+  WALLET_TRANSACTION_TYPE_PLATFORM_VOUCHER_CLAWBACK = 8;
+}
+
+// How an admin or service resolves a PENDING payout.
+enum PayoutOutcome {
+  PAYOUT_OUTCOME_UNSPECIFIED = 0;
+  PAYOUT_OUTCOME_COMPLETED = 1;
+  PAYOUT_OUTCOME_REJECTED = 2;
 }
 
 // PaymentSettled is emitted on Kafka topic "payment.events" (key = order_id),
@@ -142,9 +152,13 @@ message GetOrderSettlementResponse {
   int64 commission = 3;
   int64 commission_reversed = 4;
   int64 refund_deducted = 5;
-  // net = credited - commission + commission_reversed - refund_deducted.
+  // net = credited - commission + commission_reversed - refund_deducted
+  // - platform_voucher_clawback.
   int64 net = 6;
   int32 commission_rate_bps = 7;
+  // Total platform voucher share clawed back from the seller over all refunds of the order.
+  // Positive integer VND or 0.
+  int64 platform_voucher_clawback = 8;
 }
 
 message ChargeSellerFeeRequest {
@@ -171,7 +185,16 @@ service PaymentService {
   // verification status is VERIFIED; otherwise FAILED_PRECONDITION. When the
   // verification service cannot be reached the call fails closed with
   // UNAVAILABLE.
+  // Requires RequestPayoutRequest.idempotency_key. A repeated key returns the first payout and
+  // debits the seller once.
   rpc RequestPayout(RequestPayoutRequest) returns (RequestPayoutResponse);
+  // ResolvePayout moves a PENDING payout to COMPLETED or REJECTED. Admin principal, or a service
+  // principal holding scope `payment:write`; any other principal gets PERMISSION_DENIED. NOT
+  // routed at the gateway. REJECTED returns the amount to the seller balance in the same
+  // transaction. Only a PENDING payout can be resolved: a second resolve with the same outcome
+  // returns the payout unchanged, with the other outcome it fails with FAILED_PRECONDITION. An
+  // unknown payout is NOT_FOUND and an unspecified outcome is INVALID_ARGUMENT.
+  rpc ResolvePayout(ResolvePayoutRequest) returns (ResolvePayoutResponse);
   rpc ListPayoutHistory(ListPayoutHistoryRequest) returns (ListPayoutHistoryResponse);
   rpc RefundPayment(RefundPaymentRequest) returns (RefundPaymentResponse);
 
@@ -249,6 +272,9 @@ message ListLedgerEntriesResponse {
 message RequestWalletPayoutRequest {
   string seller_id = 1;
   int64 amount = 2; // minor units
+  // Required. Idempotency key of this wallet payout: 1-64 chars of [A-Za-z0-9._:-]. A repeated
+  // key returns the first ledger entry and debits the seller once.
+  string idempotency_key = 3;
 }
 
 message RequestWalletPayoutResponse {
@@ -299,9 +325,22 @@ message RequestPayoutRequest {
   string bank_code = 3;
   string account_number = 4;
   string account_name = 5;
+  // Required. Idempotency key of this payout: 1-64 chars of [A-Za-z0-9._:-]. A repeated key
+  // returns the first payout and debits the seller once.
+  string idempotency_key = 6;
 }
 
 message RequestPayoutResponse {
+  PayoutRequest payout = 1;
+}
+
+message ResolvePayoutRequest {
+  string payout_id = 1;
+  PayoutOutcome outcome = 2;
+  string reason = 3;
+}
+
+message ResolvePayoutResponse {
   PayoutRequest payout = 1;
 }
 

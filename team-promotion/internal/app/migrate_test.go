@@ -34,8 +34,8 @@ func TestMigrateUpMigratesEmptyDatabase(t *testing.T) {
 		}
 	}
 	v, dirty := schemaVersion(t, url)
-	if dirty || v != 11 || v != embeddedMigrationCount(t) {
-		t.Fatalf("schema version = %d dirty=%v, want 11 clean", v, dirty)
+	if dirty || v != embeddedMigrationCount(t) {
+		t.Fatalf("schema version = %d dirty=%v, want %d clean", v, dirty, embeddedMigrationCount(t))
 	}
 }
 
@@ -48,8 +48,8 @@ func TestMigrateUpTwiceIsNoop(t *testing.T) {
 			t.Fatalf("migrate up run %d: %v", i, err)
 		}
 	}
-	if v, dirty := schemaVersion(t, url); dirty || v != 11 {
-		t.Fatalf("schema version = %d dirty=%v, want 11 clean", v, dirty)
+	if v, dirty := schemaVersion(t, url); dirty || v != embeddedMigrationCount(t) {
+		t.Fatalf("schema version = %d dirty=%v, want %d clean", v, dirty, embeddedMigrationCount(t))
 	}
 }
 

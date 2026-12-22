@@ -26,7 +26,7 @@ Erasure is not an RPC: a user is erased only by the `UserErased` event on `ident
 | `VoucherService/ListMyVouchers` | Any signed-in principal, no scope; `Unauthenticated` for anonymous. The caller's own usable vouchers (active, started, not expired, not used up), soonest expiry first, at most 50. |
 | `VoucherService/DeactivateVoucher` | Scope `admin`. Writes a `voucher.deactivate` audit event first (fail-closed, `Unavailable` with `ErrorInfo` `promotion.platform/AUDIT_UNAVAILABLE`), then sets `active = false`; idempotent (keeps the first `deactivated_at`). An inactive voucher is refused by `ValidateAndReserve` (`internal/voucher/voucher.go:350`). |
 | `VoucherService/UpdateVoucher` | Scope `admin`. Only `ends_at` (must be in the future and after `starts_at`), `quota` (positive, never lowered, not on an unlimited voucher), `per_user_limit` (0..1000) and `new_user_only` change; the last two are `InvalidArgument` on a `VOUCHER_KIND_NEW_USER` voucher, and `owner_user_id` and `kind` are server-owned; nothing to change is `InvalidArgument`, an inactive voucher `FailedPrecondition`. Audited as `voucher.update` (fail-closed) (`internal/voucher/voucher.go:173`). |
-| `VoucherService/ValidateAndReserve`, `CommitReservation`, `ReleaseReservation` | `Commit`/`Release`: SERVICE principal holding `promotion.reserve` only (user/admin tokens are `PermissionDenied`). `ValidateAndReserve` is dual-mode: a SERVICE principal with `promotion.reserve` is trusted (request `buyer_id`/`seller_id` honoured); any other authenticated principal gets `buyer_id` forced to its own id and `reservation_id` must start `preview:<its id>:` (else `PermissionDenied`), so a preview hold can never be committed. |
+| `VoucherService/ValidateAndReserve`, `CommitReservation`, `ReleaseReservation`, `BindReservation` | `Commit`/`Release`/`Bind`: SERVICE principal holding `promotion.reserve` only (user/admin tokens are `PermissionDenied`, anonymous is `Unauthenticated`). `ValidateAndReserve` is dual-mode: a SERVICE principal with `promotion.reserve` is trusted (request `buyer_id`/`seller_id` honoured) and takes a real hold; any other authenticated principal gets `buyer_id` forced to its own id and `reservation_id` must start `preview:<its id>:` (else `PermissionDenied`), and the call is validate-only: it returns the discount and writes no hold, so nothing counts toward quota or the per-user limit. `BindReservation(reservation_id, order_id)` makes a live hold order-bound (`bound=true`); empty or over-128-character ids are `InvalidArgument`, an unknown id is `NotFound`, a released, expired-unbound, committed-unbound or other-order-bound hold is `FailedPrecondition`, and the same order again is `bound=true`. It does not look the order up (`internal/rpc/voucher.go`, `internal/voucher/voucher.go`). |
 | `FlashSaleService/ListMyCampaigns` | Requires `listing.write` (not `admin`); lists only campaigns whose `seller_id` is the caller's id, optional status filter, paged. Campaigns with an empty `seller_id` are never listed. |
 | `FlashSaleService/CancelMyCampaign` | Requires `listing.write`. Only a scheduled campaign owned by the caller can be cancelled; an unknown or foreign id is `NotFound`-like denial, a started campaign is refused, a repeat cancel is idempotent. Not audited. |
 | `VoucherService/ListMyShopVouchers` | Requires `listing.write`. Lists the caller's SHOP vouchers in every state (inactive included); user-bound and platform vouchers never appear. |
@@ -34,7 +34,7 @@ Erasure is not an RPC: a user is erased only by the `UserErased` event on `ident
 | `FlashSaleService/CreateCampaign` | Principal required plus `listing.write` or `admin`. Non-admins must own the listing: team-domain `GetListing` (as the caller) must return `seller_id` equal to the caller id. Foreign listing is `PermissionDenied`, unknown listing `InvalidArgument`, lookup failure or `UPSTREAM_DOMAIN_ADDR` unset is `Unavailable` (fails closed, `ErrorInfo` `promotion.platform/LISTING_UNAVAILABLE`). `sale_price` and `stock_cap` must be positive, `ends_at` after `starts_at` and in the future, and `sale_price` below the listing price. Admins must send an `idempotency_key` (8-64 of `[A-Za-z0-9_-]`): a replay with the same payload returns the first campaign, a different payload is `AlreadyExists`; the admin path now also looks the listing up (no owner check) (`internal/flashsale/flashsale.go`, `internal/rpc/flashsale.go`). |
 | `FlashSaleService/GetActiveFlashSale`, `ListActiveCampaigns`, `GetFlashSaleStock` | None (public reads). `ListActiveCampaigns` sets `flash_sale_disabled` when the kill-switch is off. |
 | `FlashSaleService/ListCampaigns` | Scope `admin`. Every campaign, newest first, optional `statuses` filter (`SCHEDULED`, `ACTIVE`, `ENDED`, `CANCELLED`, derived from the window and `cancelled_at`), offset cursor; also returns `flash_sale_disabled` (`internal/flashsale/flashsale_list.go:66`). |
-| `FlashSaleService/CancelCampaign` | Scope `admin`. Scheduled or active only (ended is `FailedPrecondition`, unknown `NotFound`); audited as `campaign.cancel` (fail-closed); sets `cancelled_at`, after which reserve refuses the campaign (`internal/flashsale/flashsale_cancel.go:21`). |
+| `FlashSaleService/CancelCampaign` | Scope `admin`. Scheduled or active only (ended is `FailedPrecondition`, unknown `NotFound`); audited as `campaign.cancel` (fail-closed); sets `cancelled_at`, after which reserve refuses the campaign and `GetActiveFlashSale` and `ListActiveCampaigns` no longer return it (`internal/flashsale/flashsale_cancel.go:21`). |
 | `FlashSaleService/UpdateCampaign` | Scope `admin`. Scheduled campaigns only (`FailedPrecondition` otherwise); same price, stock cap and window checks as create, price checked against the listing; audited as `campaign.update` (fail-closed) (`internal/flashsale/flashsale_update.go:33`). |
 | `FlashSaleService/ReserveFlashSaleStock`, `CommitFlashSaleStock`, `ReleaseFlashSaleStock` | SERVICE principal holding `promotion.reserve` only (user/admin tokens are `PermissionDenied`); see [Flash stock holds](#flash-stock-holds). |
 | `SubscriptionService/ListPlans` | None. |
@@ -57,13 +57,21 @@ It also reads the principal metadata and depends on Postgres, Kafka and Flipt (b
 
 Redemption flow: `ValidateAndReserve` is idempotent on `reservation_id` (a retry returns the
 original hold; a released hold returns `valid=false`). It validates the time window, `min_spend`,
-quota (`used < quota`) and, for shop vouchers, that the voucher `seller_id` equals the request
-`seller_id`, then stores the discount. `CommitReservation` marks the hold committed and increments
-`vouchers.used` once. `ReleaseReservation` frees an uncommitted hold. Discount: percent =
+quota and, for shop vouchers, that the voucher `seller_id` equals the request `seller_id`, then stores
+the discount. Quota is enforced at reserve: for `quota > 0` the hold insert runs in one transaction under
+a per-voucher advisory lock and is refused with `voucher quota exhausted` when `used` plus the live holds
+is at least `quota` (live = `reserved` and either order-bound or unexpired); `quota = 0` is unlimited and
+takes no quota lock. `BindReservation` makes a hold order-bound: it stops expiring by time and counts
+toward quota and the per-user limit until committed or released. `CommitReservation` and
+`ReleaseReservation` are each one transaction with a conditional `UPDATE ... WHERE status = 'reserved'`;
+`vouchers.used` moves by 1 only when commit changed a row (a repeat commit is `committed=true` with no
+second increment, commit of a released or unknown hold is `false`, commit accepts a bound hold at any age
+and refuses an unbound hold past `expires_at`, release works in both states and a committed hold is not
+releasable). Discount: percent =
 `subtotal*value/100` capped by `max_discount` (when > 0); fixed = `value`; always clamped to
 `[0, subtotal]`.
 
-Per-user rules: after the idempotent-replay check, `ValidateAndReserve` refuses with `valid=false` and reason `VOUCHER_NOT_ELIGIBLE` when the voucher has an owner other than the buyer, or when `new_user_only` is set and the buyer has a completed order; and with `VOUCHER_PER_USER_LIMIT` when `per_user_limit > 0` and the buyer already has that many committed or unexpired reserved holds. The per-user count and the hold insert share one transaction under an advisory lock per (voucher, buyer). These run before the global quota check. A hold expires `VOUCHER_RESERVATION_TTL` after it is created (`voucher_reservations.expires_at`) and then stops counting; committed holds always count. An unavailable `HasCompletedOrder` is gRPC `UNAVAILABLE`; no hold is made.
+Per-user rules: after the idempotent-replay check, `ValidateAndReserve` refuses with `valid=false` and reason `VOUCHER_NOT_ELIGIBLE` when the voucher has an owner other than the buyer, or when `new_user_only` is set and the buyer has a completed order; and with `VOUCHER_PER_USER_LIMIT` when `per_user_limit > 0` and the buyer already has that many committed or unexpired reserved holds. The per-user count, the quota check and the hold insert share one transaction under the per-voucher advisory lock, so concurrent reserves are serialised (vouchers with `quota = 0` and `per_user_limit = 0` take no lock). The per-user check runs before the quota check. An unbound hold expires `VOUCHER_RESERVATION_TTL` after it is created (`voucher_reservations.expires_at`) and then stops counting; committed and order-bound holds always count. An unavailable `HasCompletedOrder` is gRPC `UNAVAILABLE`; no hold is made.
 
 Renewal: the renewal sweeper (`internal/consumer/renewal.go`, every minute, 500 rows per pass) takes active subscriptions whose `current_period_end` has passed, under the same per-seller lock. `auto_renew` off sets the row `cancelled` (FREE). Otherwise it charges the pending plan (or the current one) once per period with key `sub:<id>:<period_seq+1>:<plan_id>` and starts a new term; insufficient balance sets the row `expired` (FREE) at once, other payment errors are retried until `SUBSCRIPTION_RENEWAL_RETRY_WINDOW` after `current_period_end` and then expire it. Gauge `subscription_renewals_overdue` counts rows still due after a pass.
 
@@ -128,6 +136,8 @@ Own database `promotion_db` (user `promotion_svc`). Migrations in `internal/stor
 | `0009_campaign_seller` | adds `flash_sale_campaigns.seller_id` (default `''`) and a partial index on it |
 | `0010_ad_serving` | adds `ad_campaigns.spent`, `impressions`, `clicks`, `category_id`; sets active campaigns with bid below 500 or budget below the bid to `ENDED`; `ad_impressions` (PK `token`, `campaign_id`, `listing_id`, `expires_at`, `clicked_at`); indexes `ad_impressions_campaign_idx`, `ad_campaigns_serving_idx` |
 | `0011_plan_billing` | adds `subscription_plans.term_days` (default 30, CHECK > 0) and sets PRO 199000 / PREMIUM 499000; adds `seller_subscriptions.current_period_start`, `current_period_end`, `auto_renew`, `pending_plan_id`, `period_seq` and index `seller_subscriptions_due_idx`; existing active paid rows get one free term with `auto_renew` on |
+| `0012_reservation_order_binding` | adds `voucher_reservations.order_id` (text, default `''`) and `bound_at` (nullable); existing rows stay unbound |
+| `0013_reservation_live_idx` | partial index `voucher_reservations_live_idx` on `(voucher_id)` where `status = 'reserved'` (`CREATE INDEX CONCURRENTLY`, one statement) |
 
 Migrations are embedded in `internal/store/migrations` and applied by `server migrate up` (the
 `team-promotion-migrate` one-shot container in the root compose runs it; it needs only `ENV` and
@@ -178,7 +188,7 @@ Startup fails when a required key is missing or invalid.
 | `NEW_USER_VOUCHER_TTL` | `336h` | validity of an issued new-user voucher, must be > 0 |
 | `NEW_USER_VERDICT_TIMEOUT` | `30m` | wait for a referral verdict before issuing the welcome voucher |
 | `NEW_USER_VERDICT_SWEEP_INTERVAL` | `1m` | sweeper period |
-| `VOUCHER_RESERVATION_TTL` | `15m` | lifetime of a reserved hold for per-user counting |
+| `VOUCHER_RESERVATION_TTL` | `15m` | lifetime of an unbound reserved hold for quota and per-user counting; an order-bound hold does not expire |
 
 The only flag is `flash-sale-enabled` (fail-open, default true). Switched off, it makes
 `GetActiveFlashSale` and `ListActiveCampaigns` return nothing; `ListActiveCampaigns` and `ListCampaigns` report it in `flash_sale_disabled`.
@@ -227,8 +237,8 @@ Database tests run against Docker Postgres and never skip; a skip is a gate fail
 
 ## Spec and verification
 
-- `FEATURES.yaml` declares 497 features: 178 `automated` (each with a `covered_by` scenario, mostly in
-  `platform-e2e/tests/e2e/features/promo/` and `security/promotion_access.feature`), 317 `not-testable` and 2 `planned` (`grep -c '^  - id:'` and `grep -c 'status: <s>'` on `FEATURES.yaml`).
+- `FEATURES.yaml` declares 548 features: 182 `automated` (each with a `covered_by` scenario, mostly in
+  `platform-e2e/tests/e2e/features/promo/` and `security/promotion_access.feature`), 364 `not-testable` and 2 `planned` (`grep -c '^  - id:'` and `grep -c 'status: <s>'` on `FEATURES.yaml`).
 - Verify coverage with `make -C platform-e2e features-check` and, per change,
   `make -C platform-e2e spec-check CHANGE=<id>`.
 - Behaviour changes go through OpenSpec (`openspec/changes/<id>`) per the root README's ASDLC.
@@ -248,6 +258,7 @@ Database tests run against Docker Postgres and never skip; a skip is a gate fail
 `service` principal with the `promotion.reserve` scope (users, even with the scope, are
 `PERMISSION_DENIED`).
 
+- A cancelled campaign is not active: `GetActiveFlashSale` returns `active=false` for it, `ListActiveCampaigns` omits it, and a non-cancelled campaign on the same listing is still returned. Holds taken before the cancel still commit and release.
 - Reserve holds units under a lock on the campaign row; a hold expires 15 minutes after reserve.
   It is idempotent on `reservation_id` and refuses with `not_active`, `price_changed` or
   `insufficient_stock` (checked in that order).
@@ -259,8 +270,7 @@ Database tests run against Docker Postgres and never skip; a skip is a gate fail
 ## Known gaps
 
 - **`ListVouchers` and `GetVoucher` are public**, including by arbitrary `seller_id`.
-- **Quota counts commits only.** Outstanding (`reserved`) holds are not counted against `quota`, so
-  concurrent reservations can exceed it before commits land.
+- **Old preview rows remain.** Holds written by user previews before `0012` stay in `voucher_reservations` until a purge job exists; new previews write nothing.
 - **No event on redemption or release.** `VoucherChanged` fires only on create, not when `used` changes.
 - **No event on admin changes.** `DeactivateVoucher`, `UpdateVoucher`, `CancelCampaign` and `UpdateCampaign` write audit events but no `VoucherChanged`/`FlashSaleChanged` outbox row (`internal/voucher/voucher.go:150`, `internal/flashsale/flashsale_cancel.go:21`).
 - The `flash-sale-enabled` kill-switch only gates reads; it does not block `CreateCampaign`.

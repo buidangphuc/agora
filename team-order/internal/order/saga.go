@@ -91,16 +91,6 @@ func WithOrderPlacer(p store.OrderPlacer) OrderServiceOption {
 	}
 }
 
-// defaultPlacer picks the atomic placer of the wired stores: the Postgres order
-// repository places in one transaction. Any other order store (a test double)
-// gets the non-atomic sequential fallback.
-func defaultPlacer(orders store.OrderRepository, sagas store.SagaRepository) store.OrderPlacer {
-	if p, ok := orders.(store.OrderPlacer); ok {
-		return p
-	}
-	return sequentialPlacer{orders: orders, sagas: sagas}
-}
-
 // sequentialPlacer is NOT atomic: CreateOrder per order, then bind and complete.
 // It exists only so order-store test doubles keep working.
 type sequentialPlacer struct {
@@ -257,8 +247,14 @@ func (s *OrderService) failAndCompensate(ctx context.Context, sagaID string, vou
 			"saga_id", sagaID, "err", err)
 	}
 	s.compensate(ctx, all)
-	for _, id := range voucherReservationIDs {
-		s.releaseVoucher(bg, id)
+	if len(voucherReservationIDs) > 0 {
+		if rerr := s.sagaRepo.RecordVoucherHolds(bg, sagaID, voucherReservationIDs); rerr != nil {
+			s.logger.ErrorContext(bg, "failed to record voucher holds before releasing them",
+				"saga_id", sagaID, "err", rerr)
+		}
+	}
+	if !s.releaseRecordedHolds(bg, sagaID, voucherReservationIDs) {
+		return
 	}
 	if uerr := s.sagaRepo.UpdateSagaStatus(bg, sagaID, store.SagaStatusCompensated); uerr != nil {
 		s.logger.ErrorContext(bg, "failed to mark saga compensated",
@@ -307,7 +303,7 @@ func (s *OrderService) reconcilePlacement(ctx context.Context, placed []store.Pl
 // parked RELEASE_FAILED) on a fresh background context with its own deadline
 // (AD3). A release that keeps failing is parked RELEASE_FAILED for the sweep.
 func (s *OrderService) compensate(ctx context.Context, reservations []store.Reservation) {
-	s.releaseAll(ctx, reservations, store.ReservationStatusReserved, store.ReservationStatusReleaseFailed)
+	s.releaseAll(ctx, reservations, store.ReservationStatusPending, store.ReservationStatusReserved, store.ReservationStatusReleaseFailed)
 }
 
 // releaseHeld releases reservations of Cancelled orders (COMMITTED, or parked
@@ -454,7 +450,7 @@ func (s *OrderService) settleStalePendingSagas(ctx context.Context, now time.Tim
 			switch {
 			case res.OrderID != "":
 				placed = true
-			case res.Status == store.ReservationStatusReserved || res.Status == store.ReservationStatusReleaseFailed:
+			case res.Status == store.ReservationStatusPending || res.Status == store.ReservationStatusReserved || res.Status == store.ReservationStatusReleaseFailed:
 				holding = append(holding, res)
 			}
 		}
@@ -463,7 +459,7 @@ func (s *OrderService) settleStalePendingSagas(ctx context.Context, now time.Tim
 			next = store.SagaStatusCompleted
 		} else {
 			s.compensate(ctx, holding)
-			settled := true
+			settled := s.releaseRecordedHolds(ctx, sg.ID, sg.VoucherHolds)
 			for _, res := range holding {
 				if got, gerr := s.sagaRepo.GetReservation(ctx, res.ID); gerr != nil || got.Status != store.ReservationStatusReleased {
 					settled = false

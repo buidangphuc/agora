@@ -29,7 +29,7 @@ func newCancelFixture(t *testing.T) cancelFixture {
 	p := fake.NewInMemoryPaymentRepository()
 	w := fake.NewInMemoryTxWriter(p)
 	oc := &mockOrderClient{orders: map[string]*orderv1.Order{}}
-	svc := newSvc(p, fake.NewInMemoryWalletRepository(), oc,
+	svc := newSvc(p, fake.NewInMemoryWalletRepository(fake.NewInMemoryLedgerRepository()), oc,
 		slog.New(slog.DiscardHandler),
 		withWriter(w),
 		withSettlement(fake.NewInMemorySettlementLedger(p, fake.NewInMemoryLedgerRepository())))
@@ -100,7 +100,7 @@ func TestSettleLosingToVoidIsRefused(t *testing.T) {
 	w := fake.NewInMemoryTxWriter(inner)
 	oc := &mockOrderClient{orders: map[string]*orderv1.Order{"o1": {Id: "o1", Status: orderv1.OrderStatus_ORDER_STATUS_PENDING}}}
 	repo := &staleReadRepo{InMemoryPaymentRepository: inner}
-	svc := newSvc(repo, fake.NewInMemoryWalletRepository(), oc,
+	svc := newSvc(repo, fake.NewInMemoryWalletRepository(fake.NewInMemoryLedgerRepository()), oc,
 		slog.New(slog.DiscardHandler), withWriter(w))
 	if _, err := inner.CreateTransaction(ctx, store.PaymentTransaction{ID: "p1", OrderID: "o1", BuyerID: "b", Amount: 1000, Status: store.PaymentStatusPending}); err != nil {
 		t.Fatal(err)
@@ -228,7 +228,7 @@ func TestVoidLosingToSettleRefunds(t *testing.T) {
 	ctx := context.Background()
 	inner := fake.NewInMemoryPaymentRepository()
 	repo := &settleBeforeVoidRepo{InMemoryPaymentRepository: inner}
-	svc := newSvc(repo, fake.NewInMemoryWalletRepository(), &mockOrderClient{},
+	svc := newSvc(repo, fake.NewInMemoryWalletRepository(fake.NewInMemoryLedgerRepository()), &mockOrderClient{},
 		slog.New(slog.DiscardHandler),
 		withSettlement(fake.NewInMemorySettlementLedger(inner, fake.NewInMemoryLedgerRepository())))
 	if _, err := inner.CreateTransaction(ctx, store.PaymentTransaction{ID: "p1", OrderID: "o1", BuyerID: "b", Amount: 500000, Status: store.PaymentStatusPending}); err != nil {
@@ -374,4 +374,58 @@ func TestSettleAndCancelRaceConverges(t *testing.T) {
 			t.Fatal(err)
 		}
 	})
+}
+
+func TestProcessMockPaymentRefusesNonPendingOrder(t *testing.T) {
+	ctx := context.Background()
+	for _, st := range []orderv1.OrderStatus{
+		orderv1.OrderStatus_ORDER_STATUS_PAID,
+		orderv1.OrderStatus_ORDER_STATUS_SHIPPED,
+		orderv1.OrderStatus_ORDER_STATUS_COMPLETED,
+		orderv1.OrderStatus_ORDER_STATUS_UNSPECIFIED,
+	} {
+		f := newCancelFixture(t)
+		f.order("o7", st)
+		f.tx(ctx, t, "P-7", "o7", 1000, store.PaymentStatusPending)
+		_, _, _, err := f.svc.ProcessMockPayment(ctx, "P-7", true)
+		if !errors.Is(err, payment.ErrOrderNotAwaitingPayment) {
+			t.Fatalf("order %v: %v, want ErrOrderNotAwaitingPayment", st, err)
+		}
+		if err.Error() != "order is not awaiting payment" {
+			t.Fatalf("order %v: message %q", st, err.Error())
+		}
+		got, _ := f.payments.GetTransaction(ctx, "P-7")
+		if got.Status != store.PaymentStatusPending || len(f.writer.Rows()) != 0 {
+			t.Fatalf("order %v: status %v rows %d, want PENDING and 0", st, got.Status, len(f.writer.Rows()))
+		}
+	}
+}
+
+func TestProcessMockPaymentRefusesStrayTransactionOfPaidOrder(t *testing.T) {
+	ctx := context.Background()
+	f := newCancelFixture(t)
+	f.order("o8", orderv1.OrderStatus_ORDER_STATUS_PAID)
+	f.tx(ctx, t, "P-8", "o8", 1000, store.PaymentStatusFailed)
+	_, _, _, err := f.svc.ProcessMockPayment(ctx, "P-8", true)
+	if !errors.Is(err, payment.ErrOrderNotAwaitingPayment) {
+		t.Fatalf("got %v, want ErrOrderNotAwaitingPayment", err)
+	}
+	got, _ := f.payments.GetTransaction(ctx, "P-8")
+	if got.Status != store.PaymentStatusFailed || len(f.writer.Rows()) != 0 {
+		t.Fatalf("status %v rows %d, want FAILED and 0", got.Status, len(f.writer.Rows()))
+	}
+}
+
+func TestProcessMockPaymentSettlesPendingOrder(t *testing.T) {
+	ctx := context.Background()
+	f := newCancelFixture(t)
+	f.order("o9", orderv1.OrderStatus_ORDER_STATUS_PENDING)
+	f.tx(ctx, t, "P-9", "o9", 1000, store.PaymentStatusPending)
+	got, ok, _, err := f.svc.ProcessMockPayment(ctx, "P-9", true)
+	if err != nil || !ok || got.Status != store.PaymentStatusPaid {
+		t.Fatalf("settle: %+v ok=%v err=%v", got, ok, err)
+	}
+	if n := len(f.writer.Rows()); n != 1 {
+		t.Fatalf("%d outbox rows, want 1", n)
+	}
 }

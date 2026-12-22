@@ -58,7 +58,7 @@ features:
     persona: buyer
     priority: P0
     summary: >-
-      A user ValidateAndReserve with reservation_id preview:<own id>:<code> succeeds as a preview.
+      A user ValidateAndReserve with reservation_id preview:<own id>:<code> succeeds as a validate-only preview: it writes no hold and consumes no quota or per-user limit.
     entry_route: /
     services: [team-promotion, team-gateway]
     preconditions:
@@ -69,9 +69,52 @@ features:
       - Given a logged-in buyer
       - When the buyer calls ValidateAndReserve with reservation_id preview:<own id>:<code>
       - Then the call succeeds and the discount is computed for that buyer
+      - And no reservation is written, so a per-user limit of 1 is still available to the buyer
     tags: [promotion, authz]
     status: automated
     covered_by: "security/promotion_access.feature::A buyer previews a voucher under their own namespace"
+
+  - id: promotion.live-holds-count-toward-quota
+    title: Live holds count toward the quota
+    persona: buyer
+    priority: P0
+    summary: >-
+      A live voucher hold of an open order takes a quota slot, so another buyer is refused until the order is cancelled.
+    entry_route: /
+    services: [team-promotion, team-order, team-gateway]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [order.v1.CreateOrder, promotion.v1.GetVoucher]
+    acceptance:
+      - Given a platform voucher with a quota of 1 and a Pending order of one buyer placed with it
+      - When another buyer checks out with the voucher
+      - Then the checkout is refused while the voucher is used 0 times
+      - And the checkout succeeds after the first order is cancelled
+    tags: [promotion]
+    status: automated
+    covered_by: "order/fulfilment_integrity.feature::Live holds count toward the quota"
+
+  - id: promotion.preview-never-counts-toward-per-user-limit
+    title: A preview never counts toward the per-user limit
+    persona: buyer
+    priority: P0
+    summary: >-
+      Buyer previews of a voucher with a per-user limit of 1 write no hold, so the buyer can still redeem it once.
+    entry_route: /
+    services: [team-promotion, team-order, team-gateway]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [promotion.v1.ValidateAndReserve, order.v1.CreateOrder]
+    acceptance:
+      - Given a voucher with a per-user limit of 1
+      - "When the buyer previews it twice under preview:<own id>:<code>"
+      - Then both previews return the discount and no hold exists
+      - And the buyer redeems it in a paid order
+    tags: [promotion]
+    status: automated
+    covered_by: "security/promotion_access.feature::A preview never counts toward the per-user limit"
 
   - id: promotion.buyer-cannot-reserve-outside-preview
     title: A buyer cannot hold a reservation outside the preview namespace
@@ -88,7 +131,7 @@ features:
     acceptance:
       - Given a logged-in buyer
       - "When the buyer calls ValidateAndReserve with a reservation_id outside preview:<own id>:"
-      - Then the gateway answers HTTP 403
+      - Then the gateway answers HTTP 403 and no hold exists
     tags: [promotion, authz]
     status: automated
     covered_by: "security/promotion_access.feature::A buyer cannot hold a reservation outside the preview namespace"
@@ -4247,6 +4290,7 @@ features:
       - "Then the new reserve is refused with reason \"not_active\""
       - "And the commit of the held unit succeeds"
       - "And the campaign shows status \"CAMPAIGN_STATUS_CANCELLED\" and stock_sold 3"
+      - "And GetActiveFlashSale for the listing returns active false"
     tags: [promotion, admin]
     status: automated
     covered_by: "promo/promotion_admin_campaigns.feature::Cancel stops new holds, keeps existing holds and sold"
@@ -8030,3 +8074,549 @@ features:
     status: automated
     covered_by: "promotion/seller_erasure_monetization.feature::An erased seller's ads stop serving"
     notes: "promotion-seller-erasure-monetization: e2e in promotion/seller_erasure_monetization.feature."
+
+  - id: promotion.flash-sale-admin.cancel-removes-the-campaign-from-the-active-read
+    title: "Cancel removes the campaign from the active read"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When an admin cancels an active campaign and anyone calls `GetActiveFlashSale` for its listing"
+      - "Then the response has `active=false`"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-promotion `internal/flashsale` `TestCancelledCampaignNotActive`; platform-e2e `features/promo/promotion_admin_campaigns.feature` `Cancel stops new holds, keeps existing holds and sold`. Service-level only, no e2e scenario."
+
+  - id: promotion.flash-sale-admin.cancelled-campaigns-are-not-listed-as-active
+    title: "Cancelled campaigns are not listed as active"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When one active and one cancelled campaign are in window and `ListActiveCampaigns` is called"
+      - "Then only the active campaign is returned"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-promotion `internal/flashsale` `TestListActiveExcludesCancelled`; Postgres `team-promotion/internal/store` `TestActiveQueriesExcludeCancelled`. Service-level only, no e2e scenario."
+
+  - id: promotion.flash-sale-admin.a-non-cancelled-campaign-on-the-same-listing-is-still-returned
+    title: "A non-cancelled campaign on the same listing is still returned"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When a listing has a cancelled and an active campaign in window"
+      - "Then `GetActiveFlashSale` returns the active one"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-promotion `internal/flashsale` `TestCancelledAndActiveSameListing`. Service-level only, no e2e scenario."
+
+  - id: promotion.flash-sale-admin.a-hold-taken-before-the-cancel-still-settles
+    title: "A hold taken before the cancel still settles"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When a campaign is cancelled with one held unit, then `CommitFlashSaleStock` is called for the hold"
+      - "Then the commit succeeds and `stock_sold` increases by 1 while `GetActiveFlashSale` stays `active=false`"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-promotion `internal/flashsale` `TestCancelKeepsHoldsCommittable`. Service-level only, no e2e scenario."
+
+  - id: promotion.flash-sale-admin.reserve-on-a-cancelled-campaign-stays-refused
+    title: "Reserve on a cancelled campaign stays refused"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When `ReserveFlashSaleStock` is called for a cancelled campaign"
+      - "Then it returns reserved=false with reason `not_active`"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-promotion `internal/store` `TestCancelRacesReserve`. Service-level only, no e2e scenario."
+
+  - id: promotion.promotion-access-control.a-user-or-admin-token-cannot-bind-a-reservation
+    title: "A user or admin token cannot bind a reservation"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When a principal of type `user` with scope `promotion.reserve`, and an admin principal, each call `BindReservation` for an existing hold"
+      - "Then both calls return `PermissionDenied` and the hold stays unbound"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-promotion `internal/rpc` `TestBindReservationRequiresServicePrincipal`. Service-level only, no e2e scenario."
+
+  - id: promotion.promotion-access-control.an-anonymous-caller-cannot-bind-a-reservation
+    title: "An anonymous caller cannot bind a reservation"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When a call with no principal invokes `BindReservation`"
+      - "Then the call returns `Unauthenticated`"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-promotion `internal/rpc` `TestBindReservationRequiresServicePrincipal`. Service-level only, no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.negative-quota-is-refused
+    title: "Negative quota is refused"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When an admin calls `CreateVoucher` with `quota = -1`, and again with 0 and with 1"
+      - "Then the first fails `INVALID_ARGUMENT` naming `quota` and writes no row and no audit entry; 0 (unlimited) and 1 are created"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-promotion `internal/voucher` `TestCreateVoucherRefusesNegativeQuota`. Service-level only, no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.percent-outside-1-to-100-is-refused
+    title: "Percent outside 1 to 100 is refused"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When an admin creates a percent voucher with `discount_value` 0, 101, then 1 and 100"
+      - "Then 0 and 101 fail `INVALID_ARGUMENT` and create nothing; 1 and 100 are created"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-promotion `internal/voucher` `TestCreateVoucherPercentBounds`. Service-level only, no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.unspecified-discount-type-is-refused
+    title: "Unspecified discount type is refused"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When an admin calls `CreateVoucher` with `discount_type` unspecified"
+      - "Then the call fails `INVALID_ARGUMENT` naming `discount_type` and creates nothing"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-promotion `internal/voucher` `TestCreateVoucherRefusesUnspecifiedDiscountType`. Service-level only, no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.end-not-after-start-is-refused
+    title: "End not after start is refused"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When an admin calls `CreateVoucher` with `ends_at` one second before `starts_at`, with `ends_at` equal to `starts_at`, and with `ends_at` one second after"
+      - "Then the first two fail `INVALID_ARGUMENT` naming `ends_at` and create nothing; the third is created"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-promotion `internal/voucher` `TestCreateVoucherEndsNotAfterStartsRefused`. Service-level only, no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.non-positive-discount-value-is-refused
+    title: "Non-positive discount value is refused"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When an admin calls `CreateVoucher` with a fixed discount and `discount_value` 0, then -1, then 1"
+      - "Then 0 and -1 fail `INVALID_ARGUMENT` naming `discount_value` and create nothing; 1 is created"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-promotion `internal/voucher` `TestCreateVoucherRefusesNonPositiveDiscountValue`. Service-level only, no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.negative-minimum-spend-is-refused
+    title: "Negative minimum spend is refused"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When an admin calls `CreateVoucher` with `min_spend = -1`, and again with 0"
+      - "Then the first fails `INVALID_ARGUMENT` naming `min_spend`; 0 is created"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-promotion `internal/voucher` `TestCreateVoucherRefusesNegativeMinSpend`. Service-level only, no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.a-buyer-gets-permissiondenied-before-validation
+    title: "A buyer gets PermissionDenied before validation"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When a principal without `listing.write` or admin scope calls `CreateVoucher` with `quota = -1`"
+      - "Then the call fails `PERMISSION_DENIED`"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-promotion `internal/rpc` `TestPerUserFieldsKeepAuthz`. Service-level only, no e2e scenario."
+
+  - id: promotion.promotion-service-runtime.bindreservation-needs-a-service-principal-with-the-reserve-scope
+    title: "BindReservation needs a service principal with the reserve scope"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When a service principal holding only `listing.read` calls `BindReservation`"
+      - "Then the call returns `PermissionDenied` and the hold stays unbound"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-promotion `internal/rpc` `TestBindReservationRequiresServicePrincipal`. Service-level only, no e2e scenario."
+
+  - id: promotion.voucher-per-user-limits.an-order-bound-hold-keeps-counting-toward-the-per-user-limit
+    title: "An order-bound hold keeps counting toward the per-user limit"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When buyer B holds r1 on a `per_user_limit = 1` voucher, the order service binds r1, the clock passes `expires_at`, and B reserves with r2"
+      - "Then r2 returns `valid=false` with reason `VOUCHER_PER_USER_LIMIT`; after `ReleaseReservation` of r1, a reserve with r3 is valid"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY unit `team-promotion/internal/voucher` `TestBoundHoldCountsPastExpiry`. Service-level only, no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.concurrent-commits-increment-once
+    title: "Concurrent commits increment once"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When 10 `CommitReservation` calls for the same reserved hold run concurrently"
+      - "Then all 10 return `committed=true` and `used` is exactly 1"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY Postgres `team-promotion/internal/voucher/voucher_concurrency_test.go` `TestConcurrentCommitIncrementsOnce`; unit `team-promotion/internal/voucher` `TestCommitIdempotentAndRelease`. Service-level only, no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.commit-racing-release-has-one-winner
+    title: "Commit racing release has one winner"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When `CommitReservation` and `ReleaseReservation` run concurrently for one reserved hold, repeated 50 times"
+      - "Then in every run the final status is `committed` with `used` 1, or `released` with `used` 0, and the call that lost returns `false`"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY Postgres `team-promotion/internal/voucher/voucher_concurrency_test.go` `TestCommitReleaseRaceHasOneWinner`. Service-level only, no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.a-failed-increment-rolls-the-commit-back
+    title: "A failed increment rolls the commit back"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When the `used` increment fails inside `CommitReservation`"
+      - "Then the call returns an error and the hold is still `reserved`"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY unit `team-promotion/internal/voucher` `TestCommitRollsBackWhenIncrementFails`. Service-level only, no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.release-of-a-committed-hold-is-refused
+    title: "Release of a committed hold is refused"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When `ReleaseReservation` is called for a committed hold"
+      - "Then it returns `released=false` and the hold stays committed with `used` unchanged"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY unit `team-promotion/internal/voucher` `TestReleaseFreesHold`. Service-level only, no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.commit-of-a-released-or-unknown-hold-is-refused
+    title: "Commit of a released or unknown hold is refused"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When `CommitReservation` is called for a released hold and for an id that never existed"
+      - "Then both return `committed=false` and `used` is unchanged"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY unit `team-promotion/internal/voucher` `TestCommitIdempotentAndRelease`. Service-level only, no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.parallel-reserves-cannot-exceed-the-quota
+    title: "Parallel reserves cannot exceed the quota"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When 20 concurrent `ValidateAndReserve` calls with distinct reservation ids and distinct buyers run on a voucher with quota 5 and used 0"
+      - "Then exactly 5 are valid, 15 return `valid=false` with reason `voucher quota exhausted`, and `used` is still 0 until commits arrive"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY Postgres `team-promotion/internal/voucher/voucher_concurrency_test.go` `TestQuotaRaceAtReserve`. Service-level only, no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.an-expired-unbound-hold-frees-quota-and-an-order-bound-hold-does-not
+    title: "An expired unbound hold frees quota and an order-bound hold does not"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When a voucher with quota 1 has a hold whose `expires_at` has passed, and a second voucher with quota 1 has an order-bound hold past the same age"
+      - "Then a reserve on the first voucher is valid and a reserve on the second returns `valid=false` with reason `voucher quota exhausted`"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY unit `team-promotion/internal/voucher` `TestExpiredHoldFreesQuota`, `TestBoundHoldKeepsQuota`. Service-level only, no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.quota-zero-is-unlimited
+    title: "Quota zero is unlimited"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When a voucher with quota 0 receives 50 reserves from distinct buyers"
+      - "Then all 50 are valid and no quota lock is taken"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY unit `team-promotion/internal/voucher` `TestZeroQuotaUnlimited`. Service-level only, no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.idempotent-replay-is-not-re-counted
+    title: "Idempotent replay is not re-counted"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When a reservation id that already holds a voucher is replayed while the voucher is at quota"
+      - "Then the replay returns the original result and the live-hold count is unchanged"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY unit `team-promotion/internal/voucher` `TestValidateAndReserveIdempotent`. Service-level only, no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.binding-a-live-hold
+    title: "Binding a live hold"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When the order service binds a reserved hold with 1 s left before `expires_at`"
+      - "Then the call returns `bound=true` and the stored hold has that `order_id` and a non-null `bound_at`"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY unit `team-promotion/internal/voucher` `TestBindReservationBindsLiveHold`. Service-level only, no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.binding-is-idempotent
+    title: "Binding is idempotent"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When the same `BindReservation(r1, o1)` is sent twice"
+      - "Then both return `bound=true` and the hold is unchanged after the second"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY unit `team-promotion/internal/voucher` `TestBindReservationIdempotent`. Service-level only, no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.a-hold-already-expired-at-bind-time-is-refused
+    title: "A hold already expired at bind time is refused"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When `BindReservation` is called for an unbound hold at or after its `expires_at`"
+      - "Then the call returns `FAILED_PRECONDITION` and the hold stays unbound"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY unit `team-promotion/internal/voucher` `TestBindReservationRefusesExpiredHold`. Service-level only, no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.unknown-released-and-conflicting-binds-are-refused
+    title: "Unknown, released and conflicting binds are refused"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When `BindReservation` is called for an unknown id, for a released hold, for a hold bound to another order, and with an empty `order_id`"
+      - "Then the calls return `NOT_FOUND`, `FAILED_PRECONDITION`, `FAILED_PRECONDITION` and `INVALID_ARGUMENT` and no row changes"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY unit `team-promotion/internal/rpc/voucher_bind_test.go` `TestBindReservationErrors`. Service-level only, no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.binding-needs-no-order-row
+    title: "Binding needs no order row"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When `BindReservation(r1, o-new)` is called while no order `o-new` exists anywhere"
+      - "Then the call returns `bound=true` and no other service is called"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY unit `team-promotion/internal/voucher` `TestBindReservationDoesNotNeedOrder`. Service-level only, no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.a-committed-hold-bound-to-the-same-order-returns-bound
+    title: "A committed hold bound to the same order returns bound"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When a hold bound to `o1` is committed and `BindReservation(r1, o1)` is sent again, then `BindReservation(r1, o2)`"
+      - "Then the first returns `bound=true`, the second `FAILED_PRECONDITION`"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY unit `team-promotion/internal/voucher` `TestBindReservationCommittedSameOrder`. Service-level only, no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.a-non-service-caller-cannot-bind
+    title: "A non-service caller cannot bind"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When a user principal calls `BindReservation`"
+      - "Then the call returns `PermissionDenied`"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-promotion `internal/rpc` `TestBindReservationRequiresServicePrincipal`. Service-level only, no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.a-bound-hold-commits-long-after-its-ttl
+    title: "A bound hold commits long after its TTL"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When a hold is bound, the clock advances 24 h past `expires_at`, and `CommitReservation` is called"
+      - "Then it returns `committed=true` and `used` increases by 1"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY unit `team-promotion/internal/voucher` `TestCommitAcceptsBoundHoldPastExpiry`. Service-level only, no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.an-unbound-expired-hold-cannot-be-committed
+    title: "An unbound expired hold cannot be committed"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When an unbound hold is past `expires_at` and `CommitReservation` is called"
+      - "Then it returns `committed=false`, the hold stays `reserved` and `used` is unchanged"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY unit `team-promotion/internal/voucher` `TestCommitRefusesExpiredUnboundHold`. Service-level only, no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.a-bound-hold-can-be-released-and-then-frees-its-quota
+    title: "A bound hold can be released and then frees its quota"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When a bound, uncommitted hold on a quota 1, `per_user_limit` 1 voucher is released and the same buyer reserves again"
+      - "Then release returns `released=true`, the hold is `released`, and the reserve is valid (quota and per-user count freed)"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY unit `team-promotion/internal/voucher` `TestReleaseFreesBoundHoldQuota`. Service-level only, no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.a-buyer-preview-leaves-no-trace
+    title: "A buyer preview leaves no trace"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When user `buyer-1` calls `ValidateAndReserve` with `preview:buyer-1:SALE10` on a valid quota 1 voucher 5 times"
+      - "Then every call returns `valid=true` with the same discount, no row exists in `voucher_reservations`, and a later service reserve on the voucher is valid"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-promotion `internal/rpc` `TestValidateAndReservePreviewWritesNothing`; platform-e2e `security/promotion_access.feature` `A buyer previews a voucher under their own namespace`. Service-level only, no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.a-preview-of-an-exhausted-voucher-is-refused
+    title: "A preview of an exhausted voucher is refused"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When user `buyer-1` previews a voucher whose `used` plus live holds equals quota"
+      - "Then the call returns `valid=false` with reason `voucher quota exhausted` and no row is written"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY unit `team-promotion/internal/voucher` `TestPreviewReportsQuotaExhausted`. Service-level only, no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.a-service-principal-still-takes-a-real-hold-under-a-preview-id
+    title: "A service principal still takes a real hold under a preview id"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When a service principal with `promotion.reserve` calls `ValidateAndReserve` with `preview:b1:x`"
+      - "Then a hold exists for that id"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-promotion `internal/rpc` `TestValidateAndReserveHandlerEchoesScope`. Service-level only, no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.a-buyer-cannot-preview-in-another-namespace
+    title: "A buyer cannot preview in another namespace"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change promotion-quota-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When user `buyer-1` calls with `preview:buyer-2:x`"
+      - "Then the call returns `PermissionDenied`"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-promotion `internal/rpc` `TestValidateAndReservePreviewNamespaceDenied`. Service-level only, no e2e scenario."

@@ -196,6 +196,7 @@ func (h *VoucherHandler) ValidateAndReserve(ctx context.Context, req *promotionv
 		return nil, err
 	}
 	buyerID := req.GetBuyerId()
+	preview := p.Type != auth.TypeService
 	if p.Type == auth.TypeService {
 		if _, err := requireService(ctx, scopePromoReserve); err != nil {
 			return nil, err
@@ -209,7 +210,12 @@ func (h *VoucherHandler) ValidateAndReserve(ctx context.Context, req *promotionv
 	if req.GetReservationId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "reservation_id is required")
 	}
-	res, err := h.svc.ValidateAndReserve(ctx, req.GetReservationId(), req.GetCode(), buyerID, req.GetCartSubtotal(), req.GetSellerId())
+	var res voucher.ReserveResult
+	if preview {
+		res, err = h.svc.Preview(ctx, req.GetCode(), buyerID, req.GetCartSubtotal(), req.GetSellerId())
+	} else {
+		res, err = h.svc.ValidateAndReserve(ctx, req.GetReservationId(), req.GetCode(), buyerID, req.GetCartSubtotal(), req.GetSellerId())
+	}
 	if err != nil {
 		return nil, fail(ctx, h.logger, err)
 	}
@@ -249,4 +255,28 @@ func (h *VoucherHandler) ReleaseReservation(ctx context.Context, req *promotionv
 		return nil, fail(ctx, h.logger, err)
 	}
 	return &promotionv1.ReleaseReservationResponse{Released: released}, nil
+}
+
+const maxBindIDLen = 128
+
+func (h *VoucherHandler) BindReservation(ctx context.Context, req *promotionv1.BindReservationRequest) (*promotionv1.BindReservationResponse, error) {
+	if _, err := requireService(ctx, scopePromoReserve); err != nil {
+		return nil, err
+	}
+	if req.GetReservationId() == "" || req.GetOrderId() == "" {
+		return nil, status.Error(codes.InvalidArgument, "reservation_id and order_id are required")
+	}
+	if len(req.GetReservationId()) > maxBindIDLen || len(req.GetOrderId()) > maxBindIDLen {
+		return nil, status.Error(codes.InvalidArgument, "reservation_id and order_id must be at most 128 characters")
+	}
+	bound, err := h.svc.BindReservation(ctx, req.GetReservationId(), req.GetOrderId())
+	switch {
+	case errors.Is(err, store.ErrReservationNotFound):
+		return nil, status.Error(codes.NotFound, "reservation not found")
+	case errors.Is(err, store.ErrReservationNotBindable):
+		return nil, status.Error(codes.FailedPrecondition, "reservation cannot be bound")
+	case err != nil:
+		return nil, fail(ctx, h.logger, err)
+	}
+	return &promotionv1.BindReservationResponse{Bound: bound}, nil
 }

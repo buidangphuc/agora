@@ -284,6 +284,22 @@ def anon_cancels(world: World) -> None:
     _record(world, ac.gw(None, "CancelCampaign", {"campaignId": st["campaign"]}))
 
 
+def _flash_active(world: World) -> bool:
+    resp = ac.gw(None, "GetActiveFlashSale", {"listingId": _x(world)["listing"]})
+    assert resp.status_code == 200, f"GetActiveFlashSale {resp.status_code}: {resp.text}"
+    return bool(resp.json().get("active"))
+
+
+@given("the listing reads an active flash sale")
+def listing_flash_active(world: World) -> None:
+    assert _flash_active(world)
+
+
+@then("the listing reads no active flash sale")
+def listing_flash_inactive(world: World) -> None:
+    assert not _flash_active(world)
+
+
 @when(parsers.parse("a buyer tries to reserve {qty:d} unit of the campaign"))
 def buyer_reserves(world: World, qty: int) -> None:
     st = _x(world)

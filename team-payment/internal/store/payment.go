@@ -119,9 +119,14 @@ func (r *PostgresPaymentRepository) CreateTransaction(ctx context.Context, t Pay
 	t.UpdatedAt = time.Now()
 
 	const q = `INSERT INTO payment_transactions (id, order_id, buyer_id, amount, currency, method, status, provider_reference, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`
-	if _, err := r.pool.Exec(ctx, q, t.ID, t.OrderID, t.BuyerID, t.Amount, t.Currency, int32(t.Method), int32(t.Status), t.ProviderReference, t.CreatedAt, t.UpdatedAt); err != nil {
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+		ON CONFLICT DO NOTHING`
+	tag, err := r.pool.Exec(ctx, q, t.ID, t.OrderID, t.BuyerID, t.Amount, t.Currency, int32(t.Method), int32(t.Status), t.ProviderReference, t.CreatedAt, t.UpdatedAt)
+	if err != nil {
 		return PaymentTransaction{}, fmt.Errorf("insert payment tx: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return r.GetTransactionByOrderID(ctx, t.OrderID)
 	}
 	return t, nil
 }
@@ -139,7 +144,7 @@ func (r *PostgresPaymentRepository) GetTransaction(ctx context.Context, id strin
 }
 
 func (r *PostgresPaymentRepository) GetTransactionByOrderID(ctx context.Context, orderID string) (PaymentTransaction, error) {
-	const q = `SELECT ` + txColumns + ` FROM payment_transactions WHERE order_id = $1 ORDER BY created_at DESC LIMIT 1`
+	const q = `SELECT ` + txColumns + ` FROM payment_transactions WHERE order_id = $1 ORDER BY (status = 6), created_at DESC LIMIT 1`
 	var t PaymentTransaction
 	if err := scanTransaction(r.pool.QueryRow(ctx, q, orderID), &t); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {

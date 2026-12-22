@@ -18,13 +18,19 @@ type InMemoryOrderRepository struct {
 	mu           sync.RWMutex
 	orders       map[string]store.Order
 	returnSource store.ReturnRepository
+	ships        *InMemoryShipmentRepository
 
 	autoCompleteAfter, returnWindow, shipByAfter time.Duration
 }
 
 func NewInMemoryOrderRepository(opts ...store.OrderRepoOption) *InMemoryOrderRepository {
+	return NewInMemoryOrderRepositoryWith(NewInMemoryShipmentRepository(), opts...)
+}
+
+func NewInMemoryOrderRepositoryWith(ships *InMemoryShipmentRepository, opts ...store.OrderRepoOption) *InMemoryOrderRepository {
 	cfg := store.ResolveOrderOptions(opts...)
 	return &InMemoryOrderRepository{
+		ships:             ships,
 		orders:            make(map[string]store.Order),
 		autoCompleteAfter: cfg.AutoCompleteAfter, returnWindow: cfg.ReturnWindow, shipByAfter: cfg.ShipByAfter,
 	}
@@ -164,9 +170,28 @@ func (r *InMemoryOrderRepository) ListOrdersByCheckout(_ context.Context, checko
 }
 
 func (r *InMemoryOrderRepository) UpdateOrderStatusFrom(_ context.Context, id string, to store.OrderStatus, allowedFrom []store.OrderStatus, trackingNumber string, opts ...store.StatusOption) (store.Order, error) {
-	cfg := store.ResolveStatusOptions(opts...)
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	return r.updateStatusLocked(id, to, allowedFrom, trackingNumber, store.ResolveStatusOptions(opts...))
+}
+
+func (r *InMemoryOrderRepository) ShipOrder(_ context.Context, id string, allowedFrom []store.OrderStatus, s store.Shipment) (store.Order, store.Shipment, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.ships.mu.Lock()
+	defer r.ships.mu.Unlock()
+	if r.ships.hasTrackingCodeLocked(s.TrackingCode) {
+		return store.Order{}, store.Shipment{}, store.ErrDuplicateTrackingCode
+	}
+	o, err := r.updateStatusLocked(id, store.OrderStatusShipped, allowedFrom, s.TrackingCode, store.ResolveStatusOptions())
+	if err != nil {
+		return store.Order{}, store.Shipment{}, err
+	}
+	s.OrderID, s.BuyerID, s.SellerID = o.ID, o.BuyerID, o.SellerID
+	return o, r.ships.insertLocked(s), nil
+}
+
+func (r *InMemoryOrderRepository) updateStatusLocked(id string, to store.OrderStatus, allowedFrom []store.OrderStatus, trackingNumber string, cfg store.StatusSettings) (store.Order, error) {
 	o, ok := r.orders[id]
 	if !ok {
 		return store.Order{}, store.ErrOrderNotFound
@@ -181,6 +206,10 @@ func (r *InMemoryOrderRepository) UpdateOrderStatusFrom(_ context.Context, id st
 	if !allowed {
 		return store.Order{}, store.ErrStatusConflict
 	}
+	if to == store.OrderStatusShipped && o.Status == store.OrderStatusPending && o.PaymentMethod != store.CodPaymentMethod && o.PaymentMethod != 0 {
+		return store.Order{}, store.ErrStatusConflict
+	}
+	priorPaidAt := o.PaidAt
 	o.Status = to
 	if trackingNumber != "" {
 		o.TrackingNumber = trackingNumber
@@ -206,8 +235,55 @@ func (r *InMemoryOrderRepository) UpdateOrderStatusFrom(_ context.Context, id st
 		o.ReturnWindowEndsAt = store.StampAfter(completedAt, r.returnWindow)
 		o.CompletedBy = cfg.CompletedBy
 	}
+	if o.VoucherCode != "" || o.PlatformVoucherCode != "" {
+		switch {
+		case to == store.OrderStatusPaid:
+			o.VoucherSettleState = store.VoucherSettleCommit
+		case to == store.OrderStatusCompleted && (o.PaymentMethod == store.CodPaymentMethod || o.PaymentMethod == 0):
+			o.VoucherSettleState = store.VoucherSettleCommit
+		case to == store.OrderStatusCancelled && priorPaidAt == nil:
+			o.VoucherSettleState = store.VoucherSettleRelease
+		}
+	}
 	r.orders[id] = o
 	return o, nil
+}
+
+func (r *InMemoryOrderRepository) ListVoucherUnsettled(_ context.Context, after store.VoucherSettleCursor, limit int) ([]store.Order, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	var res []store.Order
+	for _, o := range r.orders {
+		if o.VoucherSettleState == store.VoucherSettleNone {
+			continue
+		}
+		if o.UpdatedAt.Before(after.UpdatedAt) || (o.UpdatedAt.Equal(after.UpdatedAt) && o.ID <= after.ID) {
+			continue
+		}
+		res = append(res, o)
+	}
+	sort.Slice(res, func(i, j int) bool {
+		if !res[i].UpdatedAt.Equal(res[j].UpdatedAt) {
+			return res[i].UpdatedAt.Before(res[j].UpdatedAt)
+		}
+		return res[i].ID < res[j].ID
+	})
+	if limit > 0 && len(res) > limit {
+		res = res[:limit]
+	}
+	return res, nil
+}
+
+func (r *InMemoryOrderRepository) ClearVoucherSettleState(_ context.Context, id string, expected int32) (bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	o, ok := r.orders[id]
+	if !ok || o.VoucherSettleState != expected {
+		return false, nil
+	}
+	o.VoucherSettleState = store.VoucherSettleNone
+	r.orders[id] = o
+	return true, nil
 }
 
 // SetReturnSource lets the in-memory order store evaluate the blocking-return

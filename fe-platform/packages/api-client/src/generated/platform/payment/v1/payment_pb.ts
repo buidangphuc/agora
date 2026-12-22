@@ -242,6 +242,14 @@ export enum WalletTransactionType {
    * @generated from enum value: WALLET_TRANSACTION_TYPE_AD_SPEND = 7;
    */
   AD_SPEND = 7,
+
+  /**
+   * Returns the platform-funded share of a voucher discount to the platform when an order is
+   * refunded or cancelled after payment. One entry per refund key.
+   *
+   * @generated from enum value: WALLET_TRANSACTION_TYPE_PLATFORM_VOUCHER_CLAWBACK = 8;
+   */
+  PLATFORM_VOUCHER_CLAWBACK = 8,
 }
 // Retrieve enum metadata with: proto3.getEnumType(WalletTransactionType)
 proto3.util.setEnumType(WalletTransactionType, "platform.payment.v1.WalletTransactionType", [
@@ -253,6 +261,35 @@ proto3.util.setEnumType(WalletTransactionType, "platform.payment.v1.WalletTransa
   { no: 5, name: "WALLET_TRANSACTION_TYPE_COMMISSION_REVERSAL" },
   { no: 6, name: "WALLET_TRANSACTION_TYPE_SUBSCRIPTION_FEE" },
   { no: 7, name: "WALLET_TRANSACTION_TYPE_AD_SPEND" },
+  { no: 8, name: "WALLET_TRANSACTION_TYPE_PLATFORM_VOUCHER_CLAWBACK" },
+]);
+
+/**
+ * How an admin or service resolves a PENDING payout.
+ *
+ * @generated from enum platform.payment.v1.PayoutOutcome
+ */
+export enum PayoutOutcome {
+  /**
+   * @generated from enum value: PAYOUT_OUTCOME_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: PAYOUT_OUTCOME_COMPLETED = 1;
+   */
+  COMPLETED = 1,
+
+  /**
+   * @generated from enum value: PAYOUT_OUTCOME_REJECTED = 2;
+   */
+  REJECTED = 2,
+}
+// Retrieve enum metadata with: proto3.getEnumType(PayoutOutcome)
+proto3.util.setEnumType(PayoutOutcome, "platform.payment.v1.PayoutOutcome", [
+  { no: 0, name: "PAYOUT_OUTCOME_UNSPECIFIED" },
+  { no: 1, name: "PAYOUT_OUTCOME_COMPLETED" },
+  { no: 2, name: "PAYOUT_OUTCOME_REJECTED" },
 ]);
 
 /**
@@ -811,7 +848,8 @@ export class GetOrderSettlementResponse extends Message<GetOrderSettlementRespon
   refundDeducted = protoInt64.zero;
 
   /**
-   * net = credited - commission + commission_reversed - refund_deducted.
+   * net = credited - commission + commission_reversed - refund_deducted
+   * - platform_voucher_clawback.
    *
    * @generated from field: int64 net = 6;
    */
@@ -821,6 +859,14 @@ export class GetOrderSettlementResponse extends Message<GetOrderSettlementRespon
    * @generated from field: int32 commission_rate_bps = 7;
    */
   commissionRateBps = 0;
+
+  /**
+   * Total platform voucher share clawed back from the seller over all refunds of the order.
+   * Positive integer VND or 0.
+   *
+   * @generated from field: int64 platform_voucher_clawback = 8;
+   */
+  platformVoucherClawback = protoInt64.zero;
 
   constructor(data?: PartialMessage<GetOrderSettlementResponse>) {
     super();
@@ -837,6 +883,7 @@ export class GetOrderSettlementResponse extends Message<GetOrderSettlementRespon
     { no: 5, name: "refund_deducted", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
     { no: 6, name: "net", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
     { no: 7, name: "commission_rate_bps", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 8, name: "platform_voucher_clawback", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetOrderSettlementResponse {
@@ -1308,6 +1355,14 @@ export class RequestWalletPayoutRequest extends Message<RequestWalletPayoutReque
    */
   amount = protoInt64.zero;
 
+  /**
+   * Required. Idempotency key of this wallet payout: 1-64 chars of [A-Za-z0-9._:-]. A repeated
+   * key returns the first ledger entry and debits the seller once.
+   *
+   * @generated from field: string idempotency_key = 3;
+   */
+  idempotencyKey = "";
+
   constructor(data?: PartialMessage<RequestWalletPayoutRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1318,6 +1373,7 @@ export class RequestWalletPayoutRequest extends Message<RequestWalletPayoutReque
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "seller_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 2, name: "amount", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 3, name: "idempotency_key", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RequestWalletPayoutRequest {
@@ -1739,6 +1795,14 @@ export class RequestPayoutRequest extends Message<RequestPayoutRequest> {
    */
   accountName = "";
 
+  /**
+   * Required. Idempotency key of this payout: 1-64 chars of [A-Za-z0-9._:-]. A repeated key
+   * returns the first payout and debits the seller once.
+   *
+   * @generated from field: string idempotency_key = 6;
+   */
+  idempotencyKey = "";
+
   constructor(data?: PartialMessage<RequestPayoutRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -1752,6 +1816,7 @@ export class RequestPayoutRequest extends Message<RequestPayoutRequest> {
     { no: 3, name: "bank_code", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 4, name: "account_number", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 5, name: "account_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "idempotency_key", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RequestPayoutRequest {
@@ -1805,6 +1870,92 @@ export class RequestPayoutResponse extends Message<RequestPayoutResponse> {
 
   static equals(a: RequestPayoutResponse | PlainMessage<RequestPayoutResponse> | undefined, b: RequestPayoutResponse | PlainMessage<RequestPayoutResponse> | undefined): boolean {
     return proto3.util.equals(RequestPayoutResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message platform.payment.v1.ResolvePayoutRequest
+ */
+export class ResolvePayoutRequest extends Message<ResolvePayoutRequest> {
+  /**
+   * @generated from field: string payout_id = 1;
+   */
+  payoutId = "";
+
+  /**
+   * @generated from field: platform.payment.v1.PayoutOutcome outcome = 2;
+   */
+  outcome = PayoutOutcome.UNSPECIFIED;
+
+  /**
+   * @generated from field: string reason = 3;
+   */
+  reason = "";
+
+  constructor(data?: PartialMessage<ResolvePayoutRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "platform.payment.v1.ResolvePayoutRequest";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "payout_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "outcome", kind: "enum", T: proto3.getEnumType(PayoutOutcome) },
+    { no: 3, name: "reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ResolvePayoutRequest {
+    return new ResolvePayoutRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ResolvePayoutRequest {
+    return new ResolvePayoutRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ResolvePayoutRequest {
+    return new ResolvePayoutRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ResolvePayoutRequest | PlainMessage<ResolvePayoutRequest> | undefined, b: ResolvePayoutRequest | PlainMessage<ResolvePayoutRequest> | undefined): boolean {
+    return proto3.util.equals(ResolvePayoutRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message platform.payment.v1.ResolvePayoutResponse
+ */
+export class ResolvePayoutResponse extends Message<ResolvePayoutResponse> {
+  /**
+   * @generated from field: platform.payment.v1.PayoutRequest payout = 1;
+   */
+  payout?: PayoutRequest;
+
+  constructor(data?: PartialMessage<ResolvePayoutResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "platform.payment.v1.ResolvePayoutResponse";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "payout", kind: "message", T: PayoutRequest },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ResolvePayoutResponse {
+    return new ResolvePayoutResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ResolvePayoutResponse {
+    return new ResolvePayoutResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ResolvePayoutResponse {
+    return new ResolvePayoutResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: ResolvePayoutResponse | PlainMessage<ResolvePayoutResponse> | undefined, b: ResolvePayoutResponse | PlainMessage<ResolvePayoutResponse> | undefined): boolean {
+    return proto3.util.equals(ResolvePayoutResponse, a, b);
   }
 }
 

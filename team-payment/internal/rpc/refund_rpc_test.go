@@ -12,6 +12,7 @@ import (
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/auth"
 	orderv1 "github.com/buidangphuc/team-payment/generated/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/team-payment/generated/platform/payment/v1"
+	"github.com/buidangphuc/team-payment/internal/payment"
 	"github.com/buidangphuc/team-payment/internal/store"
 )
 
@@ -192,5 +193,29 @@ func TestRefundExceedsRemainderIsFailedPrecondition(t *testing.T) {
 	got, _ := f.h.GetPayment(seller, &paymentv1.GetPaymentRequest{Id: tx.GetId()})
 	if got.GetTransaction().GetRefundedAmount() != 0 || len(got.GetTransaction().GetRefunds()) != 0 {
 		t.Fatalf("a refused refund wrote something: %v", got)
+	}
+}
+
+func TestRefundPaymentOtherSellerWritesNoClawback(t *testing.T) {
+	f := newLedgerFixture(t, 0)
+	buyer := userCtx("buyer-L")
+	created, err := f.h.CreatePayment(buyer, &paymentv1.CreatePaymentRequest{OrderId: "order-L", Method: paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_CARD})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.h.ProcessMockPayment(buyer, &paymentv1.ProcessMockPaymentRequest{TransactionId: created.GetTransaction().GetId(), SimulateSuccess: true}); err != nil {
+		t.Fatal(err)
+	}
+	b := payment.Breakdown{ItemsSubtotal: 500000, PlatformDiscount: 10000}
+	if err := f.svc.CreditSettlementWithBreakdown(context.Background(), "order-L", "seller-L", 500000, b); err != nil {
+		t.Fatal(err)
+	}
+	_, err = f.h.RefundPayment(userCtx("seller-X"), refundReq(created.GetTransaction().GetId(), "R1", 100000))
+	if status.Code(err) != codes.PermissionDenied {
+		t.Fatalf("want PermissionDenied, got %v", err)
+	}
+	got := entriesOf(t, f, "seller-L")
+	if len(got[store.LedgerTypeRefundDeduction]) != 0 || len(got[store.LedgerTypePlatformVoucherClawback]) != 0 {
+		t.Fatalf("a refused refund wrote %+v", got)
 	}
 }

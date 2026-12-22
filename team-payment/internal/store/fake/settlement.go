@@ -127,6 +127,9 @@ func (s *InMemorySettlementLedger) OrderSettlement(_ context.Context, orderID st
 		if d, ok := s.ledger.byReferenceLocked(store.LedgerTypeCommissionReversal, r.ID); ok {
 			v.CommissionReversed += d.Amount
 		}
+		if d, ok := s.ledger.byReferenceLocked(store.LedgerTypePlatformVoucherClawback, r.ID); ok {
+			v.PlatformVoucherClawback += -d.Amount
+		}
 	}
 	return v, nil
 }
@@ -162,6 +165,7 @@ func (s *InMemorySettlementLedger) CreditSettlement(_ context.Context, orderID, 
 	}
 	commission := s.commissionLocked(t.ID)
 	res := store.CreditResult{Transaction: t, Credit: credit, Credited: credited}
+	share := credit.Amount - t.Amount
 	var cumulative int64
 	for _, r := range s.refunds.list(t.ID) {
 		if r.Amount <= 0 {
@@ -173,9 +177,15 @@ func (s *InMemorySettlementLedger) CreditSettlement(_ context.Context, orderID, 
 		}
 		res.Deducted = res.Deducted || deducted
 		prev := store.ReversalTarget(commission, cumulative, t.Amount)
+		prevClaw := store.ClawbackTarget(share, cumulative, t.Amount)
 		cumulative += r.Amount
 		if delta := store.ReversalTarget(commission, cumulative, t.Amount) - prev; delta > 0 {
 			if _, _, err := s.ledger.appendOnceLocked(store.ReversalEntry(credit.SellerID, r.ID, delta)); err != nil {
+				return store.CreditResult{}, err
+			}
+		}
+		if delta := store.ClawbackTarget(share, cumulative, t.Amount) - prevClaw; delta > 0 {
+			if _, _, err := s.ledger.appendOnceLocked(store.ClawbackEntry(credit.SellerID, r.ID, delta)); err != nil {
 				return store.CreditResult{}, err
 			}
 		}
@@ -247,6 +257,22 @@ func (s *InMemorySettlementLedger) ApplyRefund(_ context.Context, req store.Refu
 			}
 			if delta := store.ReversalTarget(commission, t.RefundedAmount, t.Amount) - reversed; delta > 0 {
 				if _, _, err := s.ledger.appendOnceLocked(store.ReversalEntry(credit.SellerID, r.ID, delta)); err != nil {
+					return store.RefundResult{}, err
+				}
+			}
+		}
+		if share := credit.Amount - t.Amount; share > 0 {
+			var clawed int64
+			for _, e := range s.ledger.entries {
+				if e.Type != store.LedgerTypePlatformVoucherClawback {
+					continue
+				}
+				if pid, ok := s.refunds.paymentOf(e.ReferenceID); ok && pid == t.ID {
+					clawed += -e.Amount
+				}
+			}
+			if delta := store.ClawbackTarget(share, t.RefundedAmount, t.Amount) - clawed; delta > 0 {
+				if _, _, err := s.ledger.appendOnceLocked(store.ClawbackEntry(credit.SellerID, r.ID, delta)); err != nil {
 					return store.RefundResult{}, err
 				}
 			}

@@ -53,9 +53,17 @@ func NewHandler(svc *payment.Service, gate *auditx.Gate, payoutGate PayoutGate, 
 		grpcx.Rule{Target: payment.ErrInvalidOrderState, Code: codes.FailedPrecondition},
 		grpcx.Rule{Target: payment.ErrPaymentRefunded, Code: codes.FailedPrecondition},
 		grpcx.Rule{Target: payment.ErrPaymentCancelled, Code: codes.FailedPrecondition},
+		grpcx.Rule{Target: payment.ErrOrderNotAwaitingPayment, Code: codes.FailedPrecondition, Message: "order is not awaiting payment"},
+		grpcx.Rule{Target: payment.ErrPayoutNotFound, Code: codes.NotFound, Message: "payout not found"},
+		grpcx.Rule{Target: payment.ErrPayoutNotResolvable, Code: codes.FailedPrecondition, Message: "payout is not pending"},
+		grpcx.Rule{Target: payment.ErrInvalidPayoutOutcome, Code: codes.InvalidArgument, Message: "outcome must be COMPLETED or REJECTED"},
+		grpcx.Rule{Target: payment.ErrResolutionReasonTooLong, Code: codes.InvalidArgument, Message: "reason must be at most 200 characters"},
+		grpcx.Rule{Target: payment.ErrInvalidPayoutKey, Code: codes.InvalidArgument, Message: payment.ErrInvalidPayoutKey.Error()},
 		grpcx.Rule{Target: payment.ErrOrderServiceUnavailable, Code: codes.Unavailable},
 		grpcx.Rule{Target: payment.ErrInsufficientBalance, Code: codes.FailedPrecondition, Message: "insufficient wallet balance"},
 		grpcx.Rule{Target: payment.ErrInvalidAmount, Code: codes.InvalidArgument},
+		grpcx.Rule{Target: payment.ErrPayoutKeyConflict, Code: codes.AlreadyExists, Message: "idempotency_key was already used with a different amount"},
+		grpcx.Rule{Target: payment.ErrPayoutEntryMissing, Code: codes.FailedPrecondition, Message: "payout has no pending ledger entry"},
 		grpcx.Rule{Target: payment.ErrFeeReferenceConflict, Code: codes.AlreadyExists, Message: "reference_id was already used with a different amount"},
 		grpcx.Rule{Target: payment.ErrExceedsRemainder, Code: codes.FailedPrecondition, Message: "refund amount exceeds the refundable remainder"},
 		grpcx.Rule{Target: payment.ErrInvalidRefund, Code: codes.FailedPrecondition},
@@ -247,13 +255,16 @@ func (h *Handler) RequestPayout(ctx context.Context, req *paymentv1.RequestPayou
 	if req.GetAmount() <= 0 {
 		return nil, status.Error(codes.InvalidArgument, "amount must be positive")
 	}
+	if !payment.ValidPayoutKey(req.GetIdempotencyKey()) {
+		return nil, status.Error(codes.InvalidArgument, payment.ErrInvalidPayoutKey.Error())
+	}
 	if req.GetBankCode() == "" || req.GetAccountNumber() == "" || req.GetAccountName() == "" {
 		return nil, status.Error(codes.InvalidArgument, "bank_code, account_number, and account_name are required")
 	}
 	if err := h.payout.Require(ctx, sellerID); err != nil {
 		return nil, err
 	}
-	payout, err := h.svc.RequestPayout(ctx, sellerID, req.GetAmount(), req.GetBankCode(), req.GetAccountNumber(), req.GetAccountName())
+	payout, err := h.svc.RequestPayout(ctx, sellerID, req.GetAmount(), req.GetBankCode(), req.GetAccountNumber(), req.GetAccountName(), req.GetIdempotencyKey())
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}

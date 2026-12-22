@@ -304,3 +304,23 @@ func (*fakeOrderRepo) FindReminderDue(context.Context, time.Time, time.Duration,
 func (*fakeOrderRepo) MarkReminderSent(context.Context, string, time.Time) (store.Order, error) {
 	return store.Order{}, nil
 }
+
+func (*fakeOrderRepo) FindExpired(context.Context, time.Time, int) ([]store.Order, error) {
+	return nil, nil
+}
+
+func (*fakeOrderRepo) ListAutoCompletable(context.Context, time.Time, int) ([]store.Order, error) {
+	return nil, nil
+}
+
+func (*fakeOrderRepo) ListOrdersByCheckout(context.Context, string) ([]store.Order, error) {
+	return nil, nil
+}
+
+func (*fakeOrderRepo) ListVoucherUnsettled(context.Context, store.VoucherSettleCursor, int) ([]store.Order, error) {
+	return nil, nil
+}
+
+func (*fakeOrderRepo) ClearVoucherSettleState(context.Context, string, int32) (bool, error) {
+	return false, nil
+}

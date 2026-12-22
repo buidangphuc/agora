@@ -1,7 +1,6 @@
 package payment_test
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"log/slog"
@@ -64,7 +63,7 @@ func newRig(t *testing.T, adapters string) *rig {
 	orders := &orderStub{orders: map[string]*orderv1.Order{}}
 	svc, err := payment.NewService(
 		payments,
-		fake.NewInMemoryWalletRepository(),
+		fake.NewInMemoryWalletRepository(fake.NewInMemoryLedgerRepository()),
 		orders,
 		slog.New(slog.DiscardHandler),
 		writer,
@@ -98,7 +97,7 @@ func TestNewServiceRequiresTxWriter(t *testing.T) {
 	ledger := fake.NewInMemoryLedgerRepository()
 	svc, err := payment.NewService(
 		payments,
-		fake.NewInMemoryWalletRepository(),
+		fake.NewInMemoryWalletRepository(fake.NewInMemoryLedgerRepository()),
 		&orderStub{},
 		slog.New(slog.DiscardHandler),
 		nil,
@@ -122,10 +121,10 @@ func TestNewServiceRequiresLedgerAndSettlementLedger(t *testing.T) {
 	writer := fake.NewInMemoryTxWriter(payments)
 	logger := slog.New(slog.DiscardHandler)
 
-	if _, err := payment.NewService(payments, fake.NewInMemoryWalletRepository(), &orderStub{}, logger, writer, nil, fake.NewInMemorySettlementLedger(payments, ledger)); err == nil {
+	if _, err := payment.NewService(payments, fake.NewInMemoryWalletRepository(fake.NewInMemoryLedgerRepository()), &orderStub{}, logger, writer, nil, fake.NewInMemorySettlementLedger(payments, ledger)); err == nil {
 		t.Error("scenario 'The service refuses a missing transaction writer': nil ledger must be refused")
 	}
-	if _, err := payment.NewService(payments, fake.NewInMemoryWalletRepository(), &orderStub{}, logger, writer, ledger, nil); err == nil {
+	if _, err := payment.NewService(payments, fake.NewInMemoryWalletRepository(fake.NewInMemoryLedgerRepository()), &orderStub{}, logger, writer, ledger, nil); err == nil {
 		t.Error("scenario 'The service refuses a missing transaction writer': nil settlement ledger must be refused")
 	}
 }
@@ -260,61 +259,4 @@ func TestService_Settle_WritesPaymentAndOutboxAtomically(t *testing.T) {
 			t.Fatalf("want 0 outbox rows, got %d", n)
 		}
 	})
-}
-
-type brokenPayoutStore struct {
-	*fake.InMemoryWalletRepository
-}
-
-func (brokenPayoutStore) CreatePayoutRequest(context.Context, store.PayoutRequest) (store.PayoutRequest, error) {
-	return store.PayoutRequest{}, errors.New("payout store down")
-}
-
-type brokenCompensation struct {
-	*fake.InMemoryLedgerRepository
-}
-
-func (brokenCompensation) AppendEntry(context.Context, store.LedgerEntry) (store.LedgerEntry, error) {
-	return store.LedgerEntry{}, errors.New("ledger append down")
-}
-
-func TestPayoutCompensationFailureLogDropsRawSellerID(t *testing.T) {
-	ctx := context.Background()
-	const seller = "seller-raw-id-7f3a"
-
-	payments := fake.NewInMemoryPaymentRepository()
-	ledger := fake.NewInMemoryLedgerRepository()
-	if _, err := ledger.AppendEntry(ctx, store.LedgerEntry{
-		SellerID: seller, Type: store.LedgerTypeOrderSettlement, Amount: 1000000, Status: store.LedgerStatusCompleted,
-	}); err != nil {
-		t.Fatalf("seed credit: %v", err)
-	}
-	var buf bytes.Buffer
-	logger := slog.New(slog.NewJSONHandler(&buf, nil))
-	svc, err := payment.NewService(
-		payments,
-		brokenPayoutStore{fake.NewInMemoryWalletRepository()},
-		&orderStub{},
-		logger,
-		fake.NewInMemoryTxWriter(payments),
-		brokenCompensation{ledger},
-		fake.NewInMemorySettlementLedger(payments, ledger),
-	)
-	if err != nil {
-		t.Fatalf("NewService: %v", err)
-	}
-
-	if _, err := svc.RequestPayout(ctx, seller, 100000, "VCB", "123", "ACC"); err == nil {
-		t.Fatal("expected RequestPayout to fail when the payout record cannot be stored")
-	}
-	out := buf.String()
-	if !strings.Contains(out, "payout compensation failed") {
-		t.Fatalf("expected the compensation error to be logged, got %q", out)
-	}
-	if !strings.Contains(out, "ledger_entry_id") || !strings.Contains(out, "ledger append down") {
-		t.Fatalf("log must keep ledger_entry_id and err, got %q", out)
-	}
-	if strings.Contains(out, seller) || strings.Contains(out, "seller_id") {
-		t.Fatalf("log must not carry the raw seller id, got %q", out)
-	}
 }

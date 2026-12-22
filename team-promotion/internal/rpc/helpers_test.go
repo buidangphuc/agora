@@ -131,7 +131,7 @@ func startRig(t *testing.T, o rigOpts) *rig {
 		o.vouchers = storefake.NewInMemoryVoucherRepository()
 	}
 	if o.reservations == nil {
-		o.reservations = storefake.NewInMemoryReservationRepository()
+		o.reservations = storefake.NewInMemoryReservationRepositoryWithVouchers(o.vouchers)
 	}
 	if o.voucherEvent == nil {
 		o.voucherEvent = noVoucherEvent

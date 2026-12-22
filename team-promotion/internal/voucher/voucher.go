@@ -35,6 +35,7 @@ const (
 	defaultHoldTTL    = 15 * time.Minute
 	ReasonNotEligible = "VOUCHER_NOT_ELIGIBLE"
 	ReasonPerUser     = "VOUCHER_PER_USER_LIMIT"
+	ReasonQuota       = "voucher quota exhausted"
 )
 
 const grpcCodeUnavailable int32 = 14
@@ -131,6 +132,28 @@ func checkPerUserLimit(n int32) error {
 	return nil
 }
 
+func checkTerms(p CreateVoucherParams) error {
+	if p.Quota < 0 {
+		return fmt.Errorf("%w: quota must not be negative", ErrInvalidVoucher)
+	}
+	if p.DiscountType != discountTypePercent && p.DiscountType != discountTypeFixed {
+		return fmt.Errorf("%w: discount_type is required", ErrInvalidVoucher)
+	}
+	if p.DiscountValue <= 0 {
+		return fmt.Errorf("%w: discount_value must be positive", ErrInvalidVoucher)
+	}
+	if p.DiscountType == discountTypePercent && p.DiscountValue > 100 {
+		return fmt.Errorf("%w: discount_value of a percent discount must be between 1 and 100", ErrInvalidVoucher)
+	}
+	if p.MinSpend < 0 {
+		return fmt.Errorf("%w: min_spend must not be negative", ErrInvalidVoucher)
+	}
+	if !p.StartsAt.IsZero() && !p.EndsAt.IsZero() && !p.EndsAt.After(p.StartsAt) {
+		return fmt.Errorf("%w: ends_at must be after starts_at", ErrInvalidVoucher)
+	}
+	return nil
+}
+
 func addPerUserMeta(meta map[string]string, hasLimit bool, limit int32, newUserOnly bool) {
 	if hasLimit {
 		meta["per_user_limit"] = strconv.FormatInt(int64(limit), 10)
@@ -145,6 +168,9 @@ func (s *Service) CreateVoucher(ctx context.Context, p CreateVoucherParams) (sto
 		return store.Voucher{}, ErrInvalidVoucher
 	}
 	if err := checkPerUserLimit(p.PerUserLimit); err != nil {
+		return store.Voucher{}, err
+	}
+	if err := checkTerms(p); err != nil {
 		return store.Voucher{}, err
 	}
 	if _, err := s.vouchers.GetByCode(ctx, strings.TrimSpace(p.Code)); err == nil {
@@ -461,48 +487,15 @@ func (s *Service) ValidateAndReserve(ctx context.Context, reservationID, code, b
 		return ReserveResult{}, err
 	}
 
-	if strings.TrimSpace(code) == "" {
-		return ReserveResult{Valid: false, Reason: "voucher code is required"}, nil
-	}
-
-	voucher, err := s.vouchers.GetByCode(ctx, code)
-	if err != nil {
-		if errors.Is(err, store.ErrVoucherNotFound) {
-			return ReserveResult{Valid: false, Reason: "voucher code not found"}, nil
+	voucher, now, refusal, err := s.check(ctx, code, buyerID, cartSubtotal, sellerID)
+	if err != nil || refusal != nil {
+		if refusal != nil {
+			return *refusal, nil
 		}
 		return ReserveResult{}, err
 	}
-
-	now := s.nowFn()
 	refuse := func(reason string) (ReserveResult, error) {
 		return ReserveResult{Valid: false, Reason: reason, Scope: voucher.Scope, SellerID: voucher.SellerID}, nil
-	}
-	if voucher.OwnerUserID != "" && voucher.OwnerUserID != buyerID {
-		return refuse(ReasonNotEligible)
-	}
-	if reason, ok := validateWindow(voucher, cartSubtotal, now); !ok {
-		return refuse(reason)
-	}
-	if voucher.PerUserLimit > 0 {
-		n, err := s.reservations.CountActiveByBuyer(ctx, voucher.ID, buyerID, now)
-		if err != nil {
-			return ReserveResult{}, err
-		}
-		if n >= int(voucher.PerUserLimit) {
-			return refuse(ReasonPerUser)
-		}
-	}
-	if voucher.NewUserOnly {
-		has, err := s.buyerHasCompletedOrder(ctx, buyerID)
-		if err != nil {
-			return ReserveResult{}, err
-		}
-		if has {
-			return refuse(ReasonNotEligible)
-		}
-	}
-	if reason, ok := validateRemaining(voucher, sellerID); !ok {
-		return refuse(reason)
 	}
 
 	hold := store.Reservation{
@@ -514,10 +507,13 @@ func (s *Service) ValidateAndReserve(ctx context.Context, reservationID, code, b
 		ExpiresAt:      now.Add(s.holdTTL),
 	}
 	var stored store.Reservation
-	if voucher.PerUserLimit > 0 {
-		stored, _, err = s.reservations.CreateWithinLimit(ctx, hold, int(voucher.PerUserLimit), now)
-		if errors.Is(err, store.ErrPerUserLimit) {
+	if voucher.PerUserLimit > 0 || voucher.Quota > 0 {
+		stored, _, err = s.reservations.CreateGuarded(ctx, hold, store.ReserveGuard{PerUserLimit: int(voucher.PerUserLimit), Quota: voucher.Quota}, now)
+		switch {
+		case errors.Is(err, store.ErrPerUserLimit):
 			return refuse(ReasonPerUser)
+		case errors.Is(err, store.ErrQuotaExhausted):
+			return refuse(ReasonQuota)
 		}
 	} else {
 		stored, _, err = s.reservations.Create(ctx, hold)
@@ -526,6 +522,73 @@ func (s *Service) ValidateAndReserve(ctx context.Context, reservationID, code, b
 		return ReserveResult{}, err
 	}
 	return ReserveResult{Valid: true, DiscountAmount: stored.DiscountAmount, VoucherID: stored.VoucherID, Scope: voucher.Scope, SellerID: voucher.SellerID}, nil
+}
+
+func (s *Service) Preview(ctx context.Context, code, buyerID string, cartSubtotal int64, sellerID string) (ReserveResult, error) {
+	voucher, now, refusal, err := s.check(ctx, code, buyerID, cartSubtotal, sellerID)
+	if err != nil {
+		return ReserveResult{}, err
+	}
+	if refusal != nil {
+		return *refusal, nil
+	}
+	if voucher.Quota > 0 {
+		live, err := s.reservations.CountLive(ctx, voucher.ID, now)
+		if err != nil {
+			return ReserveResult{}, err
+		}
+		if voucher.Used+int64(live) >= voucher.Quota {
+			return ReserveResult{Valid: false, Reason: ReasonQuota, Scope: voucher.Scope, SellerID: voucher.SellerID}, nil
+		}
+	}
+	return ReserveResult{Valid: true, DiscountAmount: computeDiscount(voucher, cartSubtotal), VoucherID: voucher.ID, Scope: voucher.Scope, SellerID: voucher.SellerID}, nil
+}
+
+func (s *Service) check(ctx context.Context, code, buyerID string, cartSubtotal int64, sellerID string) (store.Voucher, time.Time, *ReserveResult, error) {
+	if strings.TrimSpace(code) == "" {
+		return store.Voucher{}, time.Time{}, &ReserveResult{Valid: false, Reason: "voucher code is required"}, nil
+	}
+
+	voucher, err := s.vouchers.GetByCode(ctx, code)
+	if err != nil {
+		if errors.Is(err, store.ErrVoucherNotFound) {
+			return store.Voucher{}, time.Time{}, &ReserveResult{Valid: false, Reason: "voucher code not found"}, nil
+		}
+		return store.Voucher{}, time.Time{}, nil, err
+	}
+
+	now := s.nowFn()
+	refuse := func(reason string) (store.Voucher, time.Time, *ReserveResult, error) {
+		return voucher, now, &ReserveResult{Valid: false, Reason: reason, Scope: voucher.Scope, SellerID: voucher.SellerID}, nil
+	}
+	if voucher.OwnerUserID != "" && voucher.OwnerUserID != buyerID {
+		return refuse(ReasonNotEligible)
+	}
+	if reason, ok := validateWindow(voucher, cartSubtotal, now); !ok {
+		return refuse(reason)
+	}
+	if voucher.PerUserLimit > 0 {
+		n, err := s.reservations.CountActiveByBuyer(ctx, voucher.ID, buyerID, now)
+		if err != nil {
+			return store.Voucher{}, time.Time{}, nil, err
+		}
+		if n >= int(voucher.PerUserLimit) {
+			return refuse(ReasonPerUser)
+		}
+	}
+	if voucher.NewUserOnly {
+		has, err := s.buyerHasCompletedOrder(ctx, buyerID)
+		if err != nil {
+			return store.Voucher{}, time.Time{}, nil, err
+		}
+		if has {
+			return refuse(ReasonNotEligible)
+		}
+	}
+	if reason, ok := validateRemaining(voucher, sellerID); !ok {
+		return refuse(reason)
+	}
+	return voucher, now, nil, nil
 }
 
 func (s *Service) buyerHasCompletedOrder(ctx context.Context, buyerID string) (bool, error) {
@@ -557,7 +620,7 @@ func validateWindow(v store.Voucher, subtotal int64, now time.Time) (string, boo
 
 func validateRemaining(v store.Voucher, sellerID string) (string, bool) {
 	if v.Quota > 0 && v.Used >= v.Quota {
-		return "voucher quota exhausted", false
+		return ReasonQuota, false
 	}
 	if v.Scope == voucherScopeShop && v.SellerID != "" && v.SellerID != sellerID {
 		return "voucher not valid for this seller", false
@@ -596,45 +659,17 @@ func computeDiscount(v store.Voucher, subtotal int64) int64 {
 // no-op that still reports committed=true. Returns false if the hold was released
 // or never existed.
 func (s *Service) CommitReservation(ctx context.Context, reservationID string) (bool, error) {
-	res, err := s.reservations.GetByReservationID(ctx, reservationID)
-	if err != nil {
-		if errors.Is(err, store.ErrReservationNotFound) {
-			return false, nil
-		}
-		return false, err
-	}
-	switch res.Status {
-	case store.ReservationCommitted:
-		return true, nil // idempotent: already finalized
-	case store.ReservationReleased:
-		return false, nil // cannot commit a freed hold
-	}
-	if err := s.reservations.UpdateStatus(ctx, reservationID, store.ReservationCommitted); err != nil {
-		return false, err
-	}
-	if err := s.vouchers.IncrementUsed(ctx, res.VoucherID, 1); err != nil {
-		return false, err
-	}
-	return true, nil
+	return s.reservations.Commit(ctx, reservationID, s.nowFn())
 }
 
 // ReleaseReservation frees a hold. Idempotent — releasing an already-released hold
 // still reports released=true. A committed hold cannot be released (returns false).
 func (s *Service) ReleaseReservation(ctx context.Context, reservationID string) (bool, error) {
-	res, err := s.reservations.GetByReservationID(ctx, reservationID)
-	if err != nil {
-		if errors.Is(err, store.ErrReservationNotFound) {
-			return false, nil
-		}
-		return false, err
-	}
-	switch res.Status {
-	case store.ReservationReleased:
-		return true, nil // idempotent
-	case store.ReservationCommitted:
-		return false, nil // finalized holds are never released
-	}
-	if err := s.reservations.UpdateStatus(ctx, reservationID, store.ReservationReleased); err != nil {
+	return s.reservations.Release(ctx, reservationID)
+}
+
+func (s *Service) BindReservation(ctx context.Context, reservationID, orderID string) (bool, error) {
+	if err := s.reservations.Bind(ctx, reservationID, orderID, s.nowFn()); err != nil {
 		return false, err
 	}
 	return true, nil

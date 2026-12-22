@@ -36,6 +36,10 @@ func (c servicePromotionClient) ValidateAndReserve(ctx context.Context, req *pro
 	return c.VoucherServiceClient.ValidateAndReserve(sdkupstream.WithServicePrincipal(ctx, servicePrincipalID, promotionScope), req, opts...)
 }
 
+func (c servicePromotionClient) BindReservation(ctx context.Context, req *promotionv1.BindReservationRequest, opts ...grpc.CallOption) (*promotionv1.BindReservationResponse, error) {
+	return c.VoucherServiceClient.BindReservation(sdkupstream.WithServicePrincipal(ctx, servicePrincipalID, promotionScope), req, opts...)
+}
+
 func (c servicePromotionClient) CommitReservation(ctx context.Context, req *promotionv1.CommitReservationRequest, opts ...grpc.CallOption) (*promotionv1.CommitReservationResponse, error) {
 	return c.VoucherServiceClient.CommitReservation(sdkupstream.WithServicePrincipal(ctx, servicePrincipalID, promotionScope), req, opts...)
 }

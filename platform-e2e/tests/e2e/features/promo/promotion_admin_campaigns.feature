@@ -42,8 +42,10 @@ Feature: Admin lists, cancels and edits flash-sale campaigns, and creates them s
     And a seller with a published listing for the campaign admin checks
     And an active campaign on the listing with stock cap 10
     And 2 units of the campaign are sold and 1 unit is held
+    And the listing reads an active flash sale
     When the admin cancels the campaign successfully
-    And a buyer tries to reserve 1 unit of the campaign
+    Then the listing reads no active flash sale
+    When a buyer tries to reserve 1 unit of the campaign
     And the held unit is committed
     Then the new reserve is refused with reason "not_active"
     And the commit of the held unit succeeds

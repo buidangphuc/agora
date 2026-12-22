@@ -3,6 +3,7 @@ package payment_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"sync"
 	"sync/atomic"
@@ -51,7 +52,7 @@ func (m *mockOrderClient) UpdateOrderStatus(_ context.Context, req *orderv1.Upda
 func setupService() (*payment.Service, *fake.InMemoryPaymentRepository, *fake.InMemoryWalletRepository, *mockOrderClient) {
 	logger := slog.New(slog.DiscardHandler)
 	paymentRepo := fake.NewInMemoryPaymentRepository()
-	walletRepo := fake.NewInMemoryWalletRepository()
+	walletRepo := fake.NewInMemoryWalletRepository(fake.NewInMemoryLedgerRepository())
 	orderClient := &mockOrderClient{
 		orders: make(map[string]*orderv1.Order),
 	}
@@ -64,8 +65,8 @@ func setupService() (*payment.Service, *fake.InMemoryPaymentRepository, *fake.In
 // ledger (the single source of truth for seller money).
 func setupWalletService() (*payment.Service, *fake.InMemoryWalletRepository, *fake.InMemoryLedgerRepository) {
 	logger := slog.New(slog.DiscardHandler)
-	walletRepo := fake.NewInMemoryWalletRepository()
 	ledger := fake.NewInMemoryLedgerRepository()
+	walletRepo := fake.NewInMemoryWalletRepository(ledger)
 	svc := newSvc(fake.NewInMemoryPaymentRepository(), walletRepo, &mockOrderClient{orders: map[string]*orderv1.Order{}}, logger, withLedger(ledger))
 	return svc, walletRepo, ledger
 }
@@ -175,7 +176,7 @@ func TestService_CreatePayment(t *testing.T) {
 	})
 
 	t.Run("idempotent return existing transaction", func(t *testing.T) {
-		svc, _, _, orderClient := setupService()
+		svc, repo, _, orderClient := setupService()
 		orderClient.orders["order-1"] = &orderv1.Order{
 			Id:          "order-1",
 			BuyerId:     "buyer-1",
@@ -184,17 +185,23 @@ func TestService_CreatePayment(t *testing.T) {
 			Status:      orderv1.OrderStatus_ORDER_STATUS_PENDING,
 		}
 
-		tx1, _, err := svc.CreatePayment(ctx, "order-1", "buyer-1", store.PaymentMethodMockMoMo)
+		tx1, url1, err := svc.CreatePayment(ctx, "order-1", "buyer-1", store.PaymentMethodMockMoMo)
 		if err != nil {
 			t.Fatalf("first CreatePayment failed: %v", err)
 		}
 
-		tx2, _, err := svc.CreatePayment(ctx, "order-1", "buyer-1", store.PaymentMethodMockMoMo)
+		tx2, url2, err := svc.CreatePayment(ctx, "order-1", "buyer-1", store.PaymentMethodMockMoMo)
 		if err != nil {
 			t.Fatalf("second CreatePayment failed: %v", err)
 		}
 		if tx1.ID != tx2.ID {
 			t.Fatalf("expected same transaction ID %s, got %s", tx1.ID, tx2.ID)
+		}
+		if url1 != "/checkout/pay/order-1" || url2 != url1 {
+			t.Fatalf("payment URLs %q and %q, want /checkout/pay/order-1 twice", url1, url2)
+		}
+		if n := len(repo.OrderTransactions("order-1")); n != 1 {
+			t.Fatalf("store holds %d transactions for order-1, want 1", n)
 		}
 	})
 }
@@ -444,7 +451,7 @@ func TestService_GetSellerWallet(t *testing.T) {
 		credit(ctx, t, ledger, "seller-existing", 1500000)
 		credit(ctx, t, ledger, "seller-existing", 250000)
 		credit(ctx, t, ledger, "other-seller", 999)
-		if _, err := svc.RequestWalletPayout(ctx, "seller-existing", 100000); err != nil {
+		if _, err := svc.RequestWalletPayoutOnce(ctx, "seller-existing", "k-exist", 100000); err != nil {
 			t.Fatalf("payout: %v", err)
 		}
 
@@ -473,7 +480,7 @@ func TestService_RequestPayout(t *testing.T) {
 		svc, walletRepo, ledger := setupWalletService()
 		credit(ctx, t, ledger, "seller-payout-1", 1000000)
 
-		payout, err := svc.RequestPayout(ctx, "seller-payout-1", 400000, "VCB", "1234567890", "NGUYEN VAN A")
+		payout, err := svc.RequestPayout(ctx, "seller-payout-1", 400000, "VCB", "1234567890", "NGUYEN VAN A", "k-1")
 		if err != nil {
 			t.Fatalf("RequestPayout failed: %v", err)
 		}
@@ -506,7 +513,7 @@ func TestService_RequestPayout(t *testing.T) {
 		svc, walletRepo, ledger := setupWalletService()
 		credit(ctx, t, ledger, "seller-payout-2", 100000)
 
-		_, err := svc.RequestPayout(ctx, "seller-payout-2", 500000, "VCB", "1234567890", "NGUYEN VAN A")
+		_, err := svc.RequestPayout(ctx, "seller-payout-2", 500000, "VCB", "1234567890", "NGUYEN VAN A", "k-2")
 		if !errors.Is(err, store.ErrInsufficientBalance) {
 			t.Fatalf("expected ErrInsufficientBalance, got %v", err)
 		}
@@ -520,7 +527,7 @@ func TestService_RequestPayout(t *testing.T) {
 
 	t.Run("seller who never earned anything cannot pay out", func(t *testing.T) {
 		svc, _, _ := setupWalletService()
-		_, err := svc.RequestPayout(ctx, "seller-broke", 1, "VCB", "1234567890", "NGUYEN VAN A")
+		_, err := svc.RequestPayout(ctx, "seller-broke", 1, "VCB", "1234567890", "NGUYEN VAN A", "k-3")
 		if !errors.Is(err, store.ErrInsufficientBalance) {
 			t.Fatalf("expected ErrInsufficientBalance, got %v", err)
 		}
@@ -539,9 +546,9 @@ func TestService_RequestPayout(t *testing.T) {
 				defer wg.Done()
 				var err error
 				if i%2 == 0 {
-					_, err = svc.RequestPayout(ctx, "seller-race", 100, "VCB", "123", "ACC")
+					_, err = svc.RequestPayout(ctx, "seller-race", 100, "VCB", "123", "ACC", fmt.Sprintf("k-race-%d", i))
 				} else {
-					_, err = svc.RequestWalletPayout(ctx, "seller-race", 100)
+					_, err = svc.RequestWalletPayoutOnce(ctx, "seller-race", fmt.Sprintf("k-race-w-%d", i), 100)
 				}
 				if err == nil {
 					atomic.AddInt32(&ok, 1)
@@ -559,11 +566,11 @@ func TestService_RequestPayout(t *testing.T) {
 
 	t.Run("invalid amount error", func(t *testing.T) {
 		svc, _, _ := setupWalletService()
-		_, err := svc.RequestPayout(ctx, "seller-payout-3", 0, "VCB", "1234567890", "NGUYEN VAN A")
+		_, err := svc.RequestPayout(ctx, "seller-payout-3", 0, "VCB", "1234567890", "NGUYEN VAN A", "k-5")
 		if !errors.Is(err, payment.ErrInvalidAmount) {
 			t.Fatalf("expected ErrInvalidAmount for 0 amount, got %v", err)
 		}
-		_, err = svc.RequestPayout(ctx, "seller-payout-3", -50000, "VCB", "1234567890", "NGUYEN VAN A")
+		_, err = svc.RequestPayout(ctx, "seller-payout-3", -50000, "VCB", "1234567890", "NGUYEN VAN A", "k-6")
 		if !errors.Is(err, payment.ErrInvalidAmount) {
 			t.Fatalf("expected ErrInvalidAmount for negative amount, got %v", err)
 		}
@@ -573,7 +580,7 @@ func TestService_RequestPayout(t *testing.T) {
 		svc, _, ledger := setupWalletService()
 		credit(ctx, t, ledger, "seller-payout-4", 1000000)
 		for _, c := range [][3]string{{"", "1", "A"}, {"VCB", "", "A"}, {"VCB", "1", ""}} {
-			if _, err := svc.RequestPayout(ctx, "seller-payout-4", 100000, c[0], c[1], c[2]); err == nil {
+			if _, err := svc.RequestPayout(ctx, "seller-payout-4", 100000, c[0], c[1], c[2], "k-7"); err == nil {
 				t.Fatalf("expected error for %v", c)
 			}
 		}
@@ -584,7 +591,7 @@ func TestService_RequestPayout(t *testing.T) {
 
 	t.Run("missing seller id error", func(t *testing.T) {
 		svc, _, _ := setupWalletService()
-		if _, err := svc.RequestPayout(ctx, "", 100000, "VCB", "1234567890", "NGUYEN VAN A"); err == nil {
+		if _, err := svc.RequestPayout(ctx, "", 100000, "VCB", "1234567890", "NGUYEN VAN A", "k-8"); err == nil {
 			t.Fatal("expected error for empty seller id")
 		}
 	})
@@ -597,10 +604,10 @@ func TestService_ListPayoutHistory(t *testing.T) {
 		svc, _, ledger := setupWalletService()
 		credit(ctx, t, ledger, "seller-hist", 2000000)
 
-		if _, err := svc.RequestPayout(ctx, "seller-hist", 300000, "VCB", "111", "ACC 1"); err != nil {
+		if _, err := svc.RequestPayout(ctx, "seller-hist", 300000, "VCB", "111", "ACC 1", "k-9"); err != nil {
 			t.Fatalf("payout 1 failed: %v", err)
 		}
-		if _, err := svc.RequestPayout(ctx, "seller-hist", 500000, "TCB", "222", "ACC 2"); err != nil {
+		if _, err := svc.RequestPayout(ctx, "seller-hist", 500000, "TCB", "222", "ACC 2", "k-10"); err != nil {
 			t.Fatalf("payout 2 failed: %v", err)
 		}
 		history, err := svc.ListPayoutHistory(ctx, "seller-hist")
@@ -665,10 +672,153 @@ func TestService_OrderSellerID_UnreachableOrderServiceIsNotNotFound(t *testing.T
 		{codes.DeadlineExceeded, payment.ErrOrderServiceUnavailable},
 		{codes.NotFound, payment.ErrOrderNotFound},
 	} {
-		svc := newSvc(fake.NewInMemoryPaymentRepository(), fake.NewInMemoryWalletRepository(),
+		svc := newSvc(fake.NewInMemoryPaymentRepository(), fake.NewInMemoryWalletRepository(fake.NewInMemoryLedgerRepository()),
 			&mockOrderClient{err: status.Error(c.code, "x")}, slog.New(slog.DiscardHandler))
 		if _, err := svc.OrderSellerID(context.Background(), "o1"); !errors.Is(err, c.want) {
 			t.Fatalf("%v: %v, want %v", c.code, err, c.want)
 		}
+	}
+}
+
+type lookupFailsRepo struct {
+	*fake.InMemoryPaymentRepository
+	err error
+}
+
+func (r lookupFailsRepo) GetTransactionByOrderID(context.Context, string) (store.PaymentTransaction, error) {
+	return store.PaymentTransaction{}, r.err
+}
+
+func TestCreatePaymentLookupErrorIsReturnedAndInsertsNothing(t *testing.T) {
+	ctx := context.Background()
+	inner := fake.NewInMemoryPaymentRepository()
+	lookupErr := errors.New("connection reset")
+	oc := &mockOrderClient{orders: map[string]*orderv1.Order{"o-1": {
+		Id: "o-1", BuyerId: "buyer-1", TotalAmount: 1000, Status: orderv1.OrderStatus_ORDER_STATUS_PENDING,
+	}}}
+	svc := newSvc(lookupFailsRepo{inner, lookupErr}, nil, oc, nil)
+
+	_, _, err := svc.CreatePayment(ctx, "o-1", "buyer-1", store.PaymentMethodMockMoMo)
+	if !errors.Is(err, lookupErr) {
+		t.Fatalf("got %v, want the lookup error", err)
+	}
+	if errors.Is(err, payment.ErrInvalidOrderState) {
+		t.Fatalf("lookup failure must not read as a precondition failure: %v", err)
+	}
+	if _, err := inner.GetTransactionByOrderID(ctx, "o-1"); !errors.Is(err, store.ErrTransactionNotFound) {
+		t.Fatalf("a transaction was inserted after a lookup failure: %v", err)
+	}
+}
+
+func TestCreatePaymentNotOrderBuyerDeniedWritesNothing(t *testing.T) {
+	ctx := context.Background()
+	svc, repo, _, orderClient := setupService()
+	orderClient.orders["o-1"] = &orderv1.Order{Id: "o-1", BuyerId: "buyer-1", TotalAmount: 1000, Status: orderv1.OrderStatus_ORDER_STATUS_PENDING}
+
+	if _, _, err := svc.CreatePayment(ctx, "o-1", "intruder", store.PaymentMethodMockMoMo); !errors.Is(err, payment.ErrNotOrderBuyer) {
+		t.Fatalf("got %v, want ErrNotOrderBuyer", err)
+	}
+	if _, err := repo.GetTransactionByOrderID(ctx, "o-1"); !errors.Is(err, store.ErrTransactionNotFound) {
+		t.Fatalf("a transaction exists for a non-buyer: %v", err)
+	}
+}
+
+type lookupBarrierRepo struct {
+	store.PaymentRepository
+	arrived *sync.WaitGroup
+}
+
+func (r lookupBarrierRepo) GetTransactionByOrderID(ctx context.Context, orderID string) (store.PaymentTransaction, error) {
+	tx, err := r.PaymentRepository.GetTransactionByOrderID(ctx, orderID)
+	r.arrived.Done()
+	r.arrived.Wait()
+	return tx, err
+}
+
+func TestCreatePaymentConcurrentCallsLeaveOneTransaction(t *testing.T) {
+	ctx := context.Background()
+	pool := migratedPool(t)
+	oc := &mockOrderClient{orders: map[string]*orderv1.Order{"O-10": {
+		Id: "O-10", BuyerId: "buyer-1", TotalAmount: 200000, Currency: "VND", Status: orderv1.OrderStatus_ORDER_STATUS_PENDING,
+	}}}
+	const workers = 8
+	var arrived sync.WaitGroup
+	arrived.Add(workers)
+	svc := newSvc(lookupBarrierRepo{store.NewPostgresPaymentRepository(pool), &arrived}, store.NewPostgresWalletRepository(pool), oc, nil,
+		withWriter(store.NewPgTxWriter(pool, outboxStore(t, pool))),
+		withLedger(store.NewPostgresLedgerRepository(pool)),
+		withSettlement(store.NewPostgresSettlementLedger(pool)))
+
+	ids := make([]string, workers)
+	errs := make([]error, workers)
+	var wg sync.WaitGroup
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			tx, _, err := svc.CreatePayment(ctx, "O-10", "buyer-1", store.PaymentMethodMockMoMo)
+			ids[i], errs[i] = tx.ID, err
+		}(i)
+	}
+	wg.Wait()
+	for i := range ids {
+		if errs[i] != nil {
+			t.Fatalf("call %d: %v", i, errs[i])
+		}
+		if ids[i] == "" || ids[i] != ids[0] {
+			t.Fatalf("call %d returned payment %q, want %q", i, ids[i], ids[0])
+		}
+	}
+	var n int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM payment_transactions WHERE order_id = 'O-10'`).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("order O-10 holds %d transactions (err=%v), want 1", n, err)
+	}
+}
+
+type staleFirstReadRepo struct {
+	*fake.InMemoryPaymentRepository
+	stale store.PaymentTransaction
+	reads int
+}
+
+func (r *staleFirstReadRepo) GetTransaction(ctx context.Context, id string) (store.PaymentTransaction, error) {
+	r.reads++
+	if r.reads == 1 {
+		return r.stale, nil
+	}
+	return r.InMemoryPaymentRepository.GetTransaction(ctx, id)
+}
+
+func TestProcessMockPaymentLosingToAConcurrentSettleAnswersSuccess(t *testing.T) {
+	ctx := context.Background()
+	inner := fake.NewInMemoryPaymentRepository()
+	paid, err := inner.CreateTransaction(ctx, store.PaymentTransaction{
+		ID: "tx-race", OrderID: "o-race", BuyerID: "b", Amount: 1000, Status: store.PaymentStatusPaid,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stale := paid
+	stale.Status = store.PaymentStatusPending
+	oc := &mockOrderClient{orders: map[string]*orderv1.Order{"o-race": {
+		Id: "o-race", BuyerId: "b", TotalAmount: 1000, Status: orderv1.OrderStatus_ORDER_STATUS_PAID,
+	}}}
+	svc := newSvc(&staleFirstReadRepo{InMemoryPaymentRepository: inner, stale: stale}, nil, oc, nil)
+
+	got, success, _, err := svc.ProcessMockPayment(ctx, "tx-race", true)
+	if err != nil || !success || got.Status != store.PaymentStatusPaid {
+		t.Fatalf("got status=%v success=%v err=%v, want the settled payment reported as success", got.Status, success, err)
+	}
+}
+
+func TestProcessMockPaymentOfAPendingPaymentOnANonPendingOrderIsRefused(t *testing.T) {
+	ctx := context.Background()
+	svc, repo, _, oc := setupService()
+	if _, err := repo.CreateTransaction(ctx, store.PaymentTransaction{ID: "tx-np", OrderID: "o-np", BuyerID: "b", Amount: 1000, Status: store.PaymentStatusPending}); err != nil {
+		t.Fatal(err)
+	}
+	oc.orders["o-np"] = &orderv1.Order{Id: "o-np", BuyerId: "b", TotalAmount: 1000, Status: orderv1.OrderStatus_ORDER_STATUS_SHIPPED}
+	if _, _, _, err := svc.ProcessMockPayment(ctx, "tx-np", true); !errors.Is(err, payment.ErrOrderNotAwaitingPayment) {
+		t.Fatalf("got %v, want ErrOrderNotAwaitingPayment", err)
 	}
 }

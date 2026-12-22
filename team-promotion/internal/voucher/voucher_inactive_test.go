@@ -19,7 +19,7 @@ func newInactiveEnv(t *testing.T) *inactiveEnv {
 	w := &recordingAuditWriter{log: log}
 	mem := storefake.NewInMemoryVoucherRepository()
 	rep := &adminRepo{VoucherRepository: mem, log: log}
-	rrepo := storefake.NewInMemoryReservationRepository()
+	rrepo := storefake.NewInMemoryReservationRepositoryWithVouchers(rep)
 	events := &eventLog{}
 	svc := New(rep, rrepo, auditx.NewGate(w, nil), events.build, nil)
 	svc.nowFn = func() time.Time { return adminNow }

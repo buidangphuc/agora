@@ -39,6 +39,7 @@ type DB interface {
 type OrderStore interface {
 	GetOrder(ctx context.Context, id string) (store.Order, error)
 	UpdateOrderStatusFrom(ctx context.Context, id string, to store.OrderStatus, allowedFrom []store.OrderStatus, trackingNumber string, opts ...store.StatusOption) (store.Order, error)
+	ClearVoucherSettleState(ctx context.Context, id string, expected int32) (bool, error)
 }
 
 type VoucherCommitter interface {
@@ -156,5 +157,16 @@ func (h *PaymentHandler) apply(ctx context.Context, settled *paymentv1.PaymentSe
 		h.logger.InfoContext(ctx, "committed platform voucher reservation on settle",
 			"order_id", paid.ID, "checkout_id", paid.CheckoutID)
 	}
+	h.clearSettled(ctx, paid)
 	return nil
+}
+
+func (h *PaymentHandler) clearSettled(ctx context.Context, paid store.Order) {
+	if h.promo == nil || paid.PaidAt == nil || paid.VoucherSettleState != store.VoucherSettleCommit {
+		return
+	}
+	if _, err := h.orders.ClearVoucherSettleState(ctx, paid.ID, paid.VoucherSettleState); err != nil {
+		h.logger.WarnContext(ctx, "failed to clear the voucher settle state",
+			"order_id", paid.ID, "err", err)
+	}
 }

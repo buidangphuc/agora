@@ -55,12 +55,13 @@ const PAYOUT_VERIFY_RETRY =
 export async function requestWalletPayoutAction(
   sellerId: string,
   amount: number,
+  idempotencyKey: string,
 ): Promise<ActionResult> {
   if (!Number.isFinite(amount) || amount <= 0) {
     return fail("Số tiền rút phải lớn hơn 0.");
   }
   try {
-    await requestWalletPayout(sellerId, amount);
+    await requestWalletPayout(sellerId, amount, idempotencyKey);
   } catch (err: unknown) {
     if (err instanceof ConnectError) {
       if (err.code === Code.FailedPrecondition) {

@@ -230,12 +230,10 @@ def empty_refused(world: World, reason: str) -> None:
     _refused_no_scope(world, "empty", reason)
 
 
-@then("the hold is bound to the buyer id of the principal")
-def hold_bound_to_principal(world: World) -> None:
-    st = _x(world)
-    rows = vs.reservation_rows(st["vs_rids"]["first"])
-    assert len(rows) == 1, rows
-    assert rows[0][1] == st["vs_buyer_id"], rows
+@then("no hold exists for the buyer's preview reservation")
+def no_preview_reservation(world: World) -> None:
+    rid = _x(world)["vs_rids"]["first"]
+    assert vs.reservation_rows(rid) == [], vs.reservation_rows(rid)
 
 
 @then(parsers.parse('the reserve under their own namespace is valid with scope "{scope}"'))

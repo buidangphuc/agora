@@ -1,0 +1,2 @@
+ALTER TABLE voucher_reservations ADD COLUMN IF NOT EXISTS order_id TEXT NOT NULL DEFAULT '';
+ALTER TABLE voucher_reservations ADD COLUMN IF NOT EXISTS bound_at TIMESTAMPTZ;

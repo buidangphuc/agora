@@ -53,12 +53,6 @@ type OrderReturn struct {
 	AutoApproveAt *time.Time
 }
 
-// AutoApproveFinder is implemented by return stores that can list PENDING returns
-// whose auto_approve_at has passed: up to limit rows, oldest deadline first.
-type AutoApproveFinder interface {
-	ListAutoApprovable(ctx context.Context, now time.Time, limit int) ([]OrderReturn, error)
-}
-
 type ReturnRepository interface {
 	// CreateReturn inserts a return without the per-order cap (fixtures only; the
 	// service uses CreateReturnCapped).
@@ -83,6 +77,7 @@ type ReturnRepository interface {
 	// otherwise. A won APPROVED -> REFUNDED writes the ReturnRefunded outbox row
 	// (WithReturnOutbox) in the same transaction; nothing else writes one.
 	TransitionReturn(ctx context.Context, id string, from, to ReturnStatus) (OrderReturn, error)
+	ListAutoApprovable(ctx context.Context, now time.Time, limit int) ([]OrderReturn, error)
 }
 
 // ReturnOutboxBuilder turns a return that has just won APPROVED -> REFUNDED into

@@ -99,3 +99,78 @@ func TestUpdateOrderStatusFrom_Postgres(t *testing.T) {
 		t.Fatal("orders_status_check must reject status 9")
 	}
 }
+
+func shippedRow(s store.Shipment) (outbox.Row, error) {
+	return outbox.Row{
+		EventID: "shipped-" + s.ID, AggregateType: "Order", AggregateID: s.OrderID,
+		EventType: "platform.order.v1.OrderShipped", Payload: []byte("env"),
+	}, nil
+}
+
+func TestUpdateOrderStatusFrom_PendingToShippedRequiresCOD_Postgres(t *testing.T) {
+	ctx := context.Background()
+	pool := pgPool(t)
+	repo := store.NewPostgresOrderRepository(pool, newOutbox(t, pool))
+	create := func(method int32, st store.OrderStatus) store.Order {
+		o, err := repo.CreateOrder(ctx, store.Order{BuyerID: "b", SellerID: "s", TotalAmount: 10, PaymentMethod: method, Status: st})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return o
+	}
+	shipFrom := []store.OrderStatus{store.OrderStatusPending, store.OrderStatusPaid}
+
+	online := create(2, store.OrderStatusPending)
+	if _, err := repo.UpdateOrderStatusFrom(ctx, online.ID, store.OrderStatusShipped, shipFrom, "TRK-"+online.ID); !errors.Is(err, store.ErrStatusConflict) {
+		t.Fatalf("online-pay Pending order: want ErrStatusConflict, got %v", err)
+	}
+	if got, _ := repo.GetOrder(ctx, online.ID); got.Status != store.OrderStatusPending || got.TrackingNumber != "" || got.ShippedAt != nil {
+		t.Fatalf("a refused write must leave the row unchanged: %+v", got)
+	}
+
+	for name, method := range map[string]int32{"cod": store.CodPaymentMethod, "legacy zero": 0} {
+		o := create(method, store.OrderStatusPending)
+		got, err := repo.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, shipFrom, "TRK-"+o.ID)
+		if err != nil || got.Status != store.OrderStatusShipped {
+			t.Fatalf("%s Pending order must ship: %v %+v", name, err, got)
+		}
+	}
+
+	paidOnline := create(2, store.OrderStatusPaid)
+	if got, err := repo.UpdateOrderStatusFrom(ctx, paidOnline.ID, store.OrderStatusShipped, shipFrom, "TRK-"+paidOnline.ID); err != nil || got.Status != store.OrderStatusShipped {
+		t.Fatalf("paid online order must ship: %v %+v", err, got)
+	}
+}
+
+func TestUpdateOrderStatusShippedWritesOutboxRowNoShipment_Postgres(t *testing.T) {
+	ctx := context.Background()
+	pool := pgPool(t)
+	repo := store.NewPostgresOrderRepository(pool, newOutbox(t, pool), store.WithShippedOutbox(shippedRow))
+	o, err := repo.CreateOrder(ctx, store.Order{BuyerID: "b", SellerID: "s", TotalAmount: 10, PaymentMethod: 2, Status: store.OrderStatusPaid})
+	if err != nil {
+		t.Fatal(err)
+	}
+	count := func(q string) int {
+		var n int
+		if err := pool.QueryRow(ctx, q, o.ID).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	shipped, err := repo.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPaid}, "TRK-"+o.ID)
+	if err != nil || shipped.Status != store.OrderStatusShipped {
+		t.Fatalf("ship: %v %+v", err, shipped)
+	}
+	if n := count(`SELECT count(*) FROM order_outbox_events WHERE aggregate_id = $1 AND event_type = 'platform.order.v1.OrderShipped'`); n != 1 {
+		t.Fatalf("want exactly one OrderShipped row, got %d", n)
+	}
+	if n := count(`SELECT count(*) FROM shipments WHERE order_id = $1`); n != 0 {
+		t.Fatalf("want no shipment row, got %d", n)
+	}
+	if _, err := repo.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusShipped, []store.OrderStatus{store.OrderStatusPaid}, "TRK-2"); !errors.Is(err, store.ErrStatusConflict) {
+		t.Fatalf("second ship: want ErrStatusConflict, got %v", err)
+	}
+	if n := count(`SELECT count(*) FROM order_outbox_events WHERE aggregate_id = $1 AND event_type = 'platform.order.v1.OrderShipped'`); n != 1 {
+		t.Fatalf("a losing write must not emit, got %d rows", n)
+	}
+}
