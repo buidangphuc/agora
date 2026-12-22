@@ -129,64 +129,78 @@ func (r *PostgresOrderRepository) updateStatusTx(ctx context.Context, tx pgx.Tx,
 	}
 	o.Items = items
 
-	// Domain-fact event (ADR-0013): the order.events row commits or rolls back with
-	// the status change. Only Pending -> Paid reaches here with to == Paid, so it is
-	// written once per order.
-	if to == OrderStatusPaid && r.paidOutbox != nil {
-		row, err := r.paidOutbox(o)
-		if err != nil {
-			return Order{}, fmt.Errorf("build order paid outbox row: %w", err)
-		}
-		if err := r.outbox.EnqueueTx(ctx, tx, row); err != nil {
-			return Order{}, err
-		}
-	}
-	// Only the caller that won the claim reaches here, so an order is cancelled
-	// (and its OrderCancelled fact written) at most once.
-	if to == OrderStatusCancelled && r.cancelledOutbox != nil {
-		row, err := r.cancelledOutbox(o)
-		if err != nil {
-			return Order{}, fmt.Errorf("build order cancelled outbox row: %w", err)
-		}
-		if err := r.outbox.EnqueueTx(ctx, tx, row); err != nil {
-			return Order{}, err
-		}
-	}
-	if r.listingSalesOutbox != nil {
-		switch to {
-		case OrderStatusPaid:
-			if err := countOrderSales(ctx, tx, r.outbox, r.listingSalesOutbox, o.ID); err != nil {
-				return Order{}, err
-			}
-		case OrderStatusCancelled:
-			if err := reverseOrderSales(ctx, tx, r.outbox, r.listingSalesOutbox, o.ID); err != nil {
-				return Order{}, err
-			}
-		}
-	}
-	if to == OrderStatusCompleted && r.listingSalesOutbox != nil && o.PaymentMethod == CodPaymentMethod {
-		if err := countOrderSalesAs(ctx, tx, r.outbox, r.listingSalesOutbox, o.ID, "completed"); err != nil {
-			return Order{}, err
-		}
-	}
-	if to == OrderStatusCompleted {
-		o.CompletedBy = cfg.completedBy
-		if r.completedOutbox != nil {
-			row, err := r.completedOutbox(o)
-			if err != nil {
-				return Order{}, fmt.Errorf("build order completed outbox row: %w", err)
-			}
-			if err := r.outbox.EnqueueTx(ctx, tx, row); err != nil {
-				return Order{}, err
-			}
-		}
-	}
-	if to == OrderStatusShipped {
-		if err := r.writeShipped(ctx, tx, o, ship); err != nil {
-			return Order{}, err
-		}
+	if err := r.writeStatusEffects(ctx, tx, &o, cfg, ship); err != nil {
+		return Order{}, err
 	}
 	return o, nil
+}
+
+func (r *PostgresOrderRepository) writeStatusEffects(ctx context.Context, tx pgx.Tx, o *Order, cfg statusConfig, ship *Shipment) error {
+	switch o.Status {
+	case OrderStatusPaid:
+		return r.writePaid(ctx, tx, *o)
+	case OrderStatusCancelled:
+		return r.writeCancelled(ctx, tx, *o)
+	case OrderStatusCompleted:
+		o.CompletedBy = cfg.completedBy
+		return r.writeCompleted(ctx, tx, *o)
+	case OrderStatusShipped:
+		return r.writeShipped(ctx, tx, *o, ship)
+	}
+	return nil
+}
+
+func (r *PostgresOrderRepository) writePaid(ctx context.Context, tx pgx.Tx, o Order) error {
+	// Domain-fact event (ADR-0013): the order.events row commits or rolls back with
+	// the status change. Only Pending -> Paid reaches here, so it is
+	// written once per order.
+	if r.paidOutbox != nil {
+		row, err := r.paidOutbox(o)
+		if err != nil {
+			return fmt.Errorf("build order paid outbox row: %w", err)
+		}
+		if err := r.outbox.EnqueueTx(ctx, tx, row); err != nil {
+			return err
+		}
+	}
+	if r.listingSalesOutbox == nil {
+		return nil
+	}
+	return countOrderSales(ctx, tx, r.outbox, r.listingSalesOutbox, o.ID)
+}
+
+func (r *PostgresOrderRepository) writeCancelled(ctx context.Context, tx pgx.Tx, o Order) error {
+	// Only the caller that won the claim reaches here, so an order is cancelled
+	// (and its OrderCancelled fact written) at most once.
+	if r.cancelledOutbox != nil {
+		row, err := r.cancelledOutbox(o)
+		if err != nil {
+			return fmt.Errorf("build order cancelled outbox row: %w", err)
+		}
+		if err := r.outbox.EnqueueTx(ctx, tx, row); err != nil {
+			return err
+		}
+	}
+	if r.listingSalesOutbox == nil {
+		return nil
+	}
+	return reverseOrderSales(ctx, tx, r.outbox, r.listingSalesOutbox, o.ID)
+}
+
+func (r *PostgresOrderRepository) writeCompleted(ctx context.Context, tx pgx.Tx, o Order) error {
+	if r.listingSalesOutbox != nil && o.PaymentMethod == CodPaymentMethod {
+		if err := countOrderSalesAs(ctx, tx, r.outbox, r.listingSalesOutbox, o.ID, "completed"); err != nil {
+			return err
+		}
+	}
+	if r.completedOutbox == nil {
+		return nil
+	}
+	row, err := r.completedOutbox(o)
+	if err != nil {
+		return fmt.Errorf("build order completed outbox row: %w", err)
+	}
+	return r.outbox.EnqueueTx(ctx, tx, row)
 }
 
 func (r *PostgresOrderRepository) writeShipped(ctx context.Context, tx pgx.Tx, o Order, ship *Shipment) error {

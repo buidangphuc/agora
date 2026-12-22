@@ -3,6 +3,7 @@ package events_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -17,6 +18,7 @@ import (
 	eventsv1 "github.com/buidangphuc/team-order/generated/platform/events/v1"
 	orderv1 "github.com/buidangphuc/team-order/generated/platform/order/v1"
 	"github.com/buidangphuc/team-order/internal/events"
+	"github.com/buidangphuc/team-order/internal/order"
 	"github.com/buidangphuc/team-order/internal/store"
 )
 
@@ -652,4 +654,39 @@ func TestDisputeOrderMismatchPermanent(t *testing.T) {
 
 	mustPermanent(t, e.handle(buyerFavour("evt-1", "r-1", "o-2")))
 	e.wantNothingMoved("r-1", store.ReturnStatusRejected)
+}
+
+func TestDisputeMovesAreInTheReturnTable(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		from       store.ReturnStatus
+		moves      [][2]store.ReturnStatus
+		reapproves int
+	}{
+		{"pending", store.ReturnStatusPending, [][2]store.ReturnStatus{
+			{store.ReturnStatusPending, store.ReturnStatusApproved},
+			{store.ReturnStatusApproved, store.ReturnStatusRefunded},
+		}, 0},
+		{"approved", store.ReturnStatusApproved, [][2]store.ReturnStatus{{store.ReturnStatusApproved, store.ReturnStatusRefunded}}, 0},
+		{"rejected", store.ReturnStatusRejected, [][2]store.ReturnStatus{{store.ReturnStatusApproved, store.ReturnStatusRefunded}}, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := newDEnv(t)
+			e.order("o-1", true)
+			e.ret("r-1", "o-1", 1000, tc.from)
+			mustOK(t, e.handle(buyerFavour("evt-1", "r-1", "o-1")))
+			if !slices.Equal(e.returns.transitions, tc.moves) || e.returns.reapproves != tc.reapproves {
+				t.Fatalf("moves %v and %d reapprovals, want %v and %d", e.returns.transitions, e.returns.reapproves, tc.moves, tc.reapproves)
+			}
+			moves := tc.moves
+			if tc.reapproves > 0 {
+				moves = append(moves, [2]store.ReturnStatus{store.ReturnStatusRejected, store.ReturnStatusApproved})
+			}
+			for _, m := range moves {
+				if err := order.CheckReturnTransition(m[0], m[1], order.ActorDispute); err != nil {
+					t.Error(err)
+				}
+			}
+		})
+	}
 }
