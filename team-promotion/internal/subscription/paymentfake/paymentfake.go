@@ -3,6 +3,9 @@ package paymentfake
 import (
 	"context"
 	"sync"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type Call struct {
@@ -17,6 +20,7 @@ type Charger struct {
 	ledger map[string]Call
 	err    error
 	onCall func()
+	lose   bool
 }
 
 func New() *Charger {
@@ -27,6 +31,12 @@ func (c *Charger) SetError(err error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.err = err
+}
+
+func (c *Charger) LoseNextReply() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.lose = true
 }
 
 func (c *Charger) OnCall(fn func()) {
@@ -46,10 +56,17 @@ func (c *Charger) ChargeSellerFee(_ context.Context, sellerID string, amount int
 	if c.err != nil {
 		return false, c.err
 	}
-	if _, seen := c.ledger[referenceID]; seen {
+	if booked, seen := c.ledger[referenceID]; seen {
+		if booked.Amount != amount || booked.SellerID != sellerID {
+			return false, status.Error(codes.Unavailable, "payment service call failed")
+		}
 		return false, nil
 	}
 	c.ledger[referenceID] = call
+	if c.lose {
+		c.lose = false
+		return false, status.Error(codes.Unavailable, "reply lost")
+	}
 	return true, nil
 }
 
