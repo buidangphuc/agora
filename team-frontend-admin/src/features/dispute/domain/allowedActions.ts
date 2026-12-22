@@ -16,7 +16,3 @@ export function allowedDisputeActions(d: ViewDispute): DisputeAction[] {
 export function needsRuling(d: ViewDispute): boolean {
   return d.returnId !== "";
 }
-
-export function isOpenDispute(d: ViewDispute): boolean {
-  return d.status === "OPEN" || d.status === "INVESTIGATING";
-}

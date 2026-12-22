@@ -15,7 +15,6 @@ vi.mock("@/lib/gateway/kyc", () => ({
 vi.mock("@/lib/gateway/session", () => ({
   getPrincipal: vi.fn(),
   getToken: vi.fn(),
-  hasScope: vi.fn(),
 }));
 vi.mock("@/features/auth/guardPath", () => ({
   redirectGuestToLogin: vi.fn(() => {
