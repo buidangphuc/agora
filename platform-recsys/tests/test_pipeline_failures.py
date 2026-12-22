@@ -8,10 +8,16 @@ pytest.importorskip("pyspark")
 
 from recsys import registry_client  # noqa: E402
 from recsys.config import ConfigError  # noqa: E402
-from recsys.pipeline import run  # noqa: E402
+from recsys.pipeline import evaluate_generation, run  # noqa: E402
 from tests.dataset_fixture import write_dataset  # noqa: E402
 from tests.fakes import FakeQdrantClient, FakeRedis  # noqa: E402
-from tests.pipeline_fixture import als_rows, requires_spark, run_main, settings  # noqa: E402
+from tests.pipeline_fixture import (
+    als_rows,
+    registered_models,
+    requires_spark,
+    run_main,
+    settings,
+)  # noqa: E402
 
 GENERATION_KEYS = [
     "recs:v1:gen:g2:popular",
@@ -88,3 +94,31 @@ def test_a_failed_refresh_does_not_replace_the_run_error(tmp_path, reg):
             redis_client=_serving_redis(Down),
             qdrant_client=FakeQdrantClient(),
         )
+
+
+class _UnreadableTimestamps:
+    def collect(self):
+        raise RuntimeError("cannot resolve last_occurred_at")
+
+
+def test_a_timestamp_read_error_is_not_an_empty_holdout(tmp_path, reg, monkeypatch):
+    # RAT-50
+    monkeypatch.setattr("recsys.pipeline.timestamped_interactions", lambda _events: _UnreadableTimestamps())
+
+    with pytest.raises(RuntimeError, match="cannot resolve last_occurred_at"):
+        evaluate_generation(object(), settings(tmp_path, "g3", reg))
+
+
+@requires_spark
+def test_a_run_that_cannot_read_its_timestamps_exits_1(tmp_path, reg, monkeypatch):
+    # RAT-50
+    write_dataset(tmp_path, als_rows())
+    monkeypatch.setattr("recsys.pipeline.timestamped_interactions", lambda _events: _UnreadableTimestamps())
+    r = _serving_redis()
+    cfg = settings(tmp_path, "g3", reg)
+
+    assert run_main(monkeypatch, cfg, r, FakeQdrantClient()) == 1
+
+    assert "recsys-als" not in registered_models(reg)
+    assert r.store["recs:v1:serving"] == "g2"
+    assert _ttls(r) == {cfg.cache_ttl_seconds}
