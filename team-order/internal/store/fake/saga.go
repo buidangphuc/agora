@@ -3,6 +3,7 @@ package fake
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sort"
 	"sync"
 	"time"
@@ -101,44 +102,45 @@ func (r *InMemorySagaRepository) UpdateSagaStatus(_ context.Context, id string, 
 }
 
 func (r *InMemorySagaRepository) RecordVoucherHolds(_ context.Context, sagaID string, holdIDs []string) error {
-	r.store.mu.Lock()
-	defer r.store.mu.Unlock()
-	s, ok := r.store.sagas[sagaID]
-	if !ok {
-		return store.ErrSagaNotFound
-	}
-	have := make(map[string]bool, len(s.VoucherHolds))
-	for _, h := range s.VoucherHolds {
-		have[h] = true
-	}
-	holds := append([]string(nil), s.VoucherHolds...)
-	for _, h := range holdIDs {
-		if !have[h] {
-			have[h] = true
-			holds = append(holds, h)
-		}
-	}
-	s.VoucherHolds = holds
-	r.store.sagas[sagaID] = s
-	return nil
+	return r.updateSaga(sagaID, func(s *store.Saga) { s.VoucherHolds = unionHolds(s.VoucherHolds, holdIDs) })
 }
 
 func (r *InMemorySagaRepository) ClearVoucherHold(_ context.Context, sagaID, holdID string) error {
+	return r.updateSaga(sagaID, func(s *store.Saga) { s.VoucherHolds = withoutHold(s.VoucherHolds, holdID) })
+}
+
+func (r *InMemorySagaRepository) RecordFlashHolds(_ context.Context, sagaID string, holdIDs []string) error {
+	return r.updateSaga(sagaID, func(s *store.Saga) { s.FlashHolds = unionHolds(s.FlashHolds, holdIDs) })
+}
+
+func (r *InMemorySagaRepository) ClearFlashHold(_ context.Context, sagaID, holdID string) error {
+	return r.updateSaga(sagaID, func(s *store.Saga) { s.FlashHolds = withoutHold(s.FlashHolds, holdID) })
+}
+
+func (r *InMemorySagaRepository) updateSaga(id string, change func(*store.Saga)) error {
 	r.store.mu.Lock()
 	defer r.store.mu.Unlock()
-	s, ok := r.store.sagas[sagaID]
+	s, ok := r.store.sagas[id]
 	if !ok {
 		return store.ErrSagaNotFound
 	}
-	var holds []string
-	for _, h := range s.VoucherHolds {
-		if h != holdID {
-			holds = append(holds, h)
+	change(&s)
+	r.store.sagas[id] = s
+	return nil
+}
+
+func unionHolds(holds, added []string) []string {
+	out := slices.Clone(holds)
+	for _, h := range added {
+		if !slices.Contains(out, h) {
+			out = append(out, h)
 		}
 	}
-	s.VoucherHolds = holds
-	r.store.sagas[sagaID] = s
-	return nil
+	return out
+}
+
+func withoutHold(holds []string, id string) []string {
+	return slices.DeleteFunc(slices.Clone(holds), func(h string) bool { return h == id })
 }
 
 func (r *InMemorySagaRepository) CreateReservation(_ context.Context, res store.Reservation) (store.Reservation, error) {

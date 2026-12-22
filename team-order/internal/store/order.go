@@ -134,6 +134,8 @@ type OrderRepository interface {
 	ListOrdersByCheckout(ctx context.Context, checkoutID string) ([]Order, error)
 	ListVoucherUnsettled(ctx context.Context, after VoucherSettleCursor, limit int) ([]Order, error)
 	ClearVoucherSettleState(ctx context.Context, id string, expected int32) (bool, error)
+	ListFlashReleaseOwed(ctx context.Context, cancelledBefore time.Time, after FlashReleaseCursor, limit int) ([]Order, error)
+	ClearFlashReleaseOwed(ctx context.Context, id string) error
 }
 
 // ReminderOutboxBuilder turns an order that has just been stamped as reminded

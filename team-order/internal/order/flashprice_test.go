@@ -637,8 +637,8 @@ func TestCheckoutRefusedFlashHoldPriceChangedReleasesAll(t *testing.T) {
 	if !contains(r.flash.releasedIDs(), ids[0]) {
 		t.Errorf("first flash hold %q not released: %v", ids[0], r.flash.releasedIDs())
 	}
-	if len(r.promo.releasedIDs) != 1 {
-		t.Errorf("voucher hold releases = %v, want 1", r.promo.releasedIDs)
+	if n := r.promo.reserveCount(); n != 0 {
+		t.Errorf("voucher holds = %d, want none: vouchers are held after the flash holds", n)
 	}
 	r.assertAllDomainReleased(t, 2)
 	regular := map[string]int64{"lst_1": 500000, "lst_2": 200000}

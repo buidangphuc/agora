@@ -157,8 +157,8 @@ func TestCancel_ReleasesTheVoucherOnceAndToleratesItsFailure(t *testing.T) {
 	if _, err := r.svc.CancelOrder(context.Background(), o.ID); !errors.Is(err, order.ErrInvalidStatus) {
 		t.Fatalf("second cancel: %v", err)
 	}
-	if len(r.promo.releasedIDs) != 1 || r.promo.releasedIDs[0] != o.ID {
-		t.Fatalf("voucher hold must be released once under the order id: %v", r.promo.releasedIDs)
+	if len(r.promo.releasedIDs) != 1 || r.promo.releasedIDs[0] != "platform:"+o.CheckoutID {
+		t.Fatalf("voucher hold must be released once under the checkout id: %v", r.promo.releasedIDs)
 	}
 
 	r2, o2 := newCancelRig(t, "VOUCHER")

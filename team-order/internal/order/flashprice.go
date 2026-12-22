@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"time"
 
 	"google.golang.org/grpc"
 
@@ -246,30 +247,61 @@ func (s *OrderService) commitFlashHolds(ctx context.Context, groups []*sellerGro
 	return nil
 }
 
-// releaseFlashHolds releases every recorded hold, best effort, on a fresh context.
-func (s *OrderService) releaseFlashHolds(ctx context.Context, groups []*sellerGroup) {
-	if s.orderFlash == nil {
-		return
+func flashHoldIDs(groups []*sellerGroup) []string {
+	var ids []string
+	for _, g := range groups {
+		for _, h := range g.flashHolds {
+			ids = append(ids, h.reservationID)
+		}
+	}
+	return ids
+}
+
+// releaseFlashHolds releases every flash hold of a failed attempt on a fresh
+// context. It reports whether none is still owed; an owed hold stays recorded on
+// the saga for the sweep.
+func (s *OrderService) releaseFlashHolds(ctx context.Context, sagaID string, groups []*sellerGroup) bool {
+	ids := flashHoldIDs(groups)
+	if len(ids) == 0 {
+		return true
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.releaseCfg.timeout)
 	defer cancel()
-	for _, g := range groups {
-		for _, h := range g.flashHolds {
-			if _, err := s.orderFlash.ReleaseFlashSaleStock(ctx, &promotionv1.ReleaseFlashSaleStockRequest{ReservationId: h.reservationID}); err != nil {
-				s.logger.ErrorContext(ctx, "flash hold release failed",
-					"reservation_id", h.reservationID, "err", err)
-			}
+	if err := s.sagaRepo.RecordFlashHolds(ctx, sagaID, ids); err != nil {
+		s.logger.ErrorContext(ctx, "failed to record flash holds before releasing them",
+			"saga_id", sagaID, "err", err)
+	}
+	return s.releaseRecordedFlashHolds(ctx, sagaID, ids)
+}
+
+func (s *OrderService) releaseRecordedFlashHolds(ctx context.Context, sagaID string, ids []string) bool {
+	all := true
+	for _, id := range ids {
+		if err := s.releaseFlashHold(ctx, id); err != nil {
+			s.logger.ErrorContext(ctx, "flash hold release failed; the sweep retries it",
+				"reservation_id", id, "saga_id", sagaID, "err", err)
+			all = false
+			continue
+		}
+		if err := s.sagaRepo.ClearFlashHold(ctx, sagaID, id); err != nil {
+			s.logger.ErrorContext(ctx, "failed to clear a released flash hold", "saga_id", sagaID, "err", err)
+			all = false
 		}
 	}
+	return all
+}
+
+func (s *OrderService) releaseFlashHold(ctx context.Context, id string) error {
+	_, err := s.orderFlash.ReleaseFlashSaleStock(ctx, &promotionv1.ReleaseFlashSaleStockRequest{ReservationId: id})
+	return err
 }
 
 // releaseOrderFlashHolds releases the flash hold of every item of a cancelled
-// order (best effort: a failure is logged and never fails the cancel; releasing a
-// hold that never existed is a no-op in team-promotion).
+// order (a failure is logged and never fails the cancel; releasing a hold that
+// never existed is a no-op in team-promotion). The claim marked the order as owing
+// the release; the mark is cleared only when every release succeeded, otherwise
+// the reservation sweep repeats it.
 func (s *OrderService) releaseOrderFlashHolds(ctx context.Context, order store.Order) {
-	if s.orderFlash == nil {
-		return
-	}
 	// Its own deadline, like releaseFlashHolds: a stock release that used up the
 	// shared inline budget must not starve these calls.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.releaseCfg.timeout)
@@ -284,11 +316,38 @@ func (s *OrderService) releaseOrderFlashHolds(ctx context.Context, order store.O
 		}
 		items = full.Items
 	}
+	settled := true
 	for _, it := range items {
 		id := FlashReservationID(order.ID, it.ListingID, it.VariantID)
-		if _, err := s.orderFlash.ReleaseFlashSaleStock(ctx, &promotionv1.ReleaseFlashSaleStockRequest{ReservationId: id}); err != nil {
-			s.logger.ErrorContext(ctx, "flash hold release failed on cancel",
+		if err := s.releaseFlashHold(ctx, id); err != nil {
+			s.logger.ErrorContext(ctx, "flash hold release failed on cancel; the sweep retries it",
 				"reservation_id", id, "err", err)
+			settled = false
 		}
+	}
+	if !settled {
+		return
+	}
+	if err := s.orderRepo.ClearFlashReleaseOwed(ctx, order.ID); err != nil {
+		s.logger.ErrorContext(ctx, "failed to clear the flash release mark", "order_id", order.ID, "err", err)
+	}
+}
+
+func (s *OrderService) settleOwedFlashReleases(ctx context.Context, cancelledBefore time.Time) {
+	var after store.FlashReleaseCursor
+	for ctx.Err() == nil {
+		page, err := s.orderRepo.ListFlashReleaseOwed(ctx, cancelledBefore, after, lifecycleBatch)
+		if err != nil {
+			s.logger.ErrorContext(ctx, "find cancelled orders owing a flash release", "err", err)
+			return
+		}
+		for _, o := range page {
+			s.releaseOrderFlashHolds(ctx, o)
+		}
+		if len(page) < lifecycleBatch {
+			return
+		}
+		last := page[len(page)-1]
+		after = store.FlashReleaseCursor{UpdatedAt: last.UpdatedAt, ID: last.ID}
 	}
 }

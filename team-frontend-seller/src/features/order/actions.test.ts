@@ -131,6 +131,20 @@ describe("bulkShipOrdersAction", () => {
     expect(JSON.stringify(res)).not.toContain("dial tcp");
   });
 
+  it("duplicate tracking number is explained per row", async () => {
+    vi.mocked(updateOrderStatus).mockImplementation(async (id) => {
+      if (id === "o2")
+        throw new ConnectError("tracking code", Code.AlreadyExists);
+      return {} as never;
+    });
+    const res = await bulkShipOrdersAction(items(3));
+    expect(results(res).map((r) => [r.ok, r.error])).toEqual([
+      [true, undefined],
+      [false, "Mã vận đơn đã được dùng cho đơn khác"],
+      [true, undefined],
+    ]);
+  });
+
   it("51 ids rejected without calls", async () => {
     const res = await bulkShipOrdersAction(items(51));
     expect(res).toEqual({ ok: false, error: "Chọn tối đa 50 đơn" });

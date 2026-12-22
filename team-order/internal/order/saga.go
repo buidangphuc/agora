@@ -236,9 +236,10 @@ func (s *OrderService) commitDomainReservations(ctx context.Context, reservation
 
 // failAndCompensate undoes a checkout attempt that placed no order: it releases
 // every reservation of the saga that holds (or may hold) stock, by its id, the
-// voucher hold, and marks the saga COMPENSATED. It reads the durable reservation
+// voucher holds, and marks the saga COMPENSATED. A saga that still owes a voucher
+// or flash release (flashReleased false) stays PENDING for the sweep. It reads the durable reservation
 // set and runs on a fresh background context (AD3).
-func (s *OrderService) failAndCompensate(ctx context.Context, sagaID string, voucherReservationIDs ...string) {
+func (s *OrderService) failAndCompensate(ctx context.Context, sagaID string, flashReleased bool, voucherReservationIDs ...string) {
 	bg, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.releaseCfg.timeout)
 	defer cancel()
 	all, err := s.sagaRepo.ListReservationsBySaga(bg, sagaID)
@@ -253,7 +254,7 @@ func (s *OrderService) failAndCompensate(ctx context.Context, sagaID string, vou
 				"saga_id", sagaID, "err", rerr)
 		}
 	}
-	if !s.releaseRecordedHolds(bg, sagaID, voucherReservationIDs) {
+	if !s.releaseRecordedHolds(bg, sagaID, voucherReservationIDs) || !flashReleased {
 		return
 	}
 	if uerr := s.sagaRepo.UpdateSagaStatus(bg, sagaID, store.SagaStatusCompensated); uerr != nil {
@@ -392,7 +393,9 @@ func (s *OrderService) releaseReservationWithRetry(ctx context.Context, res stor
 //     RELEASE_FAILED) — a cancel that crashed between its claim and its release, or
 //     whose release failed. Only orders cancelled at least one release timeout ago,
 //     so the sweep never races a cancel still releasing;
-//  3. settles checkout attempts still PENDING a full TTL after they started.
+//  3. settles checkout attempts still PENDING a full TTL after they started;
+//  4. repeats the flash releases that Cancelled orders still owe, under the same
+//     one-release-timeout guard.
 //
 // A COMPLETED attempt's reservations (COMMITTED, live order) are never touched.
 // Release is idempotent on reservation_id, so the sweep is safe to repeat. It
@@ -423,13 +426,15 @@ func (s *OrderService) SweepExpiredReservations(ctx context.Context, now time.Ti
 	s.releaseHeld(ctx, heldOnly)
 	released := s.countReleased(ctx, all) - before
 	s.settleStalePendingSagas(ctx, now)
+	s.settleOwedFlashReleases(ctx, now.Add(-s.releaseCfg.timeout))
 	return released, nil
 }
 
 // settleStalePendingSagas compensates checkout attempts still PENDING a full
 // reservation TTL after they started (a crash): their held reservations are
-// released, then the saga is marked COMPENSATED, which frees its idempotency key.
-// A saga that still holds stock after the release is left for the next tick. A
+// released with its recorded voucher and flash holds, then the saga is marked
+// COMPENSATED, which frees its idempotency key. A saga that still holds anything
+// after the release is left for the next tick. A
 // saga whose reservations are bound to an order (only possible with a non-atomic
 // placer) is marked COMPLETED instead.
 func (s *OrderService) settleStalePendingSagas(ctx context.Context, now time.Time) {
@@ -460,6 +465,7 @@ func (s *OrderService) settleStalePendingSagas(ctx context.Context, now time.Tim
 		} else {
 			s.compensate(ctx, holding)
 			settled := s.releaseRecordedHolds(ctx, sg.ID, sg.VoucherHolds)
+			settled = s.releaseRecordedFlashHolds(ctx, sg.ID, sg.FlashHolds) && settled
 			for _, res := range holding {
 				if got, gerr := s.sagaRepo.GetReservation(ctx, res.ID); gerr != nil || got.Status != store.ReservationStatusReleased {
 					settled = false

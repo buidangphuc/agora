@@ -1,0 +1,1 @@
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS flash_release_owed BOOLEAN NOT NULL DEFAULT false;

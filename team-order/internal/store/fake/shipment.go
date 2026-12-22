@@ -31,6 +31,9 @@ func (r *InMemoryShipmentRepository) CreateShipment(_ context.Context, s store.S
 }
 
 func (r *InMemoryShipmentRepository) hasTrackingCodeLocked(code string) bool {
+	if code == "" {
+		return false
+	}
 	for _, existing := range r.shipments {
 		if existing.TrackingCode == code {
 			return true

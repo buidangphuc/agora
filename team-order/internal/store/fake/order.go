@@ -17,6 +17,7 @@ import (
 type InMemoryOrderRepository struct {
 	mu           sync.RWMutex
 	orders       map[string]store.Order
+	flashOwed    map[string]bool
 	returnSource store.ReturnRepository
 	ships        *InMemoryShipmentRepository
 
@@ -32,6 +33,7 @@ func NewInMemoryOrderRepositoryWith(ships *InMemoryShipmentRepository, opts ...s
 	return &InMemoryOrderRepository{
 		ships:             ships,
 		orders:            make(map[string]store.Order),
+		flashOwed:         make(map[string]bool),
 		autoCompleteAfter: cfg.AutoCompleteAfter, returnWindow: cfg.ReturnWindow, shipByAfter: cfg.ShipByAfter,
 	}
 }
@@ -217,6 +219,7 @@ func (r *InMemoryOrderRepository) updateStatusLocked(id string, to store.OrderSt
 	o.UpdatedAt = time.Now()
 	if to == store.OrderStatusCancelled {
 		o.CancelReason = cfg.CancelReason
+		r.flashOwed[id] = true
 	}
 	if to == store.OrderStatusPaid {
 		paidAt := o.UpdatedAt
@@ -284,6 +287,36 @@ func (r *InMemoryOrderRepository) ClearVoucherSettleState(_ context.Context, id 
 	o.VoucherSettleState = store.VoucherSettleNone
 	r.orders[id] = o
 	return true, nil
+}
+
+func (r *InMemoryOrderRepository) ListFlashReleaseOwed(_ context.Context, cancelledBefore time.Time, after store.FlashReleaseCursor, limit int) ([]store.Order, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	var res []store.Order
+	for id := range r.flashOwed {
+		o := r.orders[id]
+		if o.UpdatedAt.After(cancelledBefore) || o.UpdatedAt.Before(after.UpdatedAt) || (o.UpdatedAt.Equal(after.UpdatedAt) && o.ID <= after.ID) {
+			continue
+		}
+		res = append(res, o)
+	}
+	sort.Slice(res, func(i, j int) bool {
+		if !res[i].UpdatedAt.Equal(res[j].UpdatedAt) {
+			return res[i].UpdatedAt.Before(res[j].UpdatedAt)
+		}
+		return res[i].ID < res[j].ID
+	})
+	if limit > 0 && len(res) > limit {
+		res = res[:limit]
+	}
+	return res, nil
+}
+
+func (r *InMemoryOrderRepository) ClearFlashReleaseOwed(_ context.Context, id string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	delete(r.flashOwed, id)
+	return nil
 }
 
 // SetReturnSource lets the in-memory order store evaluate the blocking-return

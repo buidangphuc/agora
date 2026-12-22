@@ -9307,7 +9307,7 @@ features:
     services: [team-order]
     acceptance:
       - "When the seller calls `UpdateOrderStatus` to `Shipped` on their `Pending` COD order"
-      - "Then the order is `Shipped` and one `OrderShipped` outbox row exists for it"
+      - "Then the order is `Shipped`, one `OrderShipped` outbox row exists for it and one shipment without a carrier exists for it"
     tags: [order, unit]
     status: not-testable
     notes: "VERIFIED BY team-order `internal/order` `TestUpdateOrderStatusShipsCODFromPending`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
@@ -9336,7 +9336,7 @@ features:
     services: [team-order]
     acceptance:
       - "When the seller calls `CreateShipment` for an order already `Shipped` through `UpdateOrderStatus`"
-      - "Then the call fails with `failed_precondition`, no shipment row exists and the order has exactly one `OrderShipped` outbox row"
+      - "Then the call fails with `failed_precondition`, the first shipment is unchanged and the order has exactly one `OrderShipped` outbox row"
     tags: [order, unit]
     status: not-testable
     notes: "VERIFIED BY team-order `internal/order` `TestCreateShipmentAfterUpdateOrderStatusShippedRefused`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
@@ -9983,3 +9983,201 @@ features:
     tags: [buyer, order, unit]
     status: not-testable
     notes: "listing-stock-and-tracking-integrity (order-service-runtime): VERIFIED BY team-order `internal/rpc` `TestGetShipmentTrackingAnonymousUnauthenticated`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: order.omc-createorder-books-voucher-code-as-the-platform-voucher
+    title: "Multishop checkout: CreateOrder books voucher_code as the platform voucher"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-hold-recovery."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a buyer calls CreateOrder with only `voucher_code` naming a platform voucher, for items of 6000 from one shop and 4000 from another and a discount of 1000"
+      - "Then promotion is asked once with `cart_subtotal` 10000, the orders carry platform discounts of 600 and 400 with `platform_voucher_code` set, and both have an empty `voucher_code`"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/rpc` `TestCreateOrderVoucherCodeIsThePlatformVoucher`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order.omc-createorder-refuses-a-shop-code-in-voucher-code
+    title: "Multishop checkout: CreateOrder refuses a shop code in voucher_code"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-hold-recovery."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a buyer calls CreateOrder with a shop voucher in `voucher_code`"
+      - "Then the call fails with `FAILED_PRECONDITION`, no order exists and no voucher hold is left"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/rpc` `TestCreateOrderVoucherCodeRefusesAShopVoucher`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order.omc-a-lost-voucher-reply-leaves-no-hold
+    title: "Multishop checkout: A lost voucher reply leaves no hold"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-hold-recovery."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When promotion takes the hold for `voucher_code` but its reply is lost"
+      - "Then CreateOrder fails with `UNAVAILABLE`, no order exists and the hold is released"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/rpc` `TestCreateOrderVoucherCodeLostReplyReleasesTheHold`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order.adv-a-crash-after-the-flash-commit-is-recovered-by-the-sweep
+    title: "Advertised price: A crash after the flash commit is recovered by the sweep"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-hold-recovery."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When team-order stops after `CommitFlashSaleStock` succeeded and before the orders are placed, and the sweep runs after the reservation TTL"
+      - "Then every committed flash hold of the attempt is released and the saga is COMPENSATED"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestSweepReleasesFlashHoldsCommittedByACrashedCheckout`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order.adv-a-crash-on-the-first-flash-commit-is-recovered-by-the-sweep
+    title: "Advertised price: A crash on the first flash commit is recovered by the sweep"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-hold-recovery."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When team-order stops right after the first of two `CommitFlashSaleStock` calls, and the sweep runs after the reservation TTL"
+      - "Then both flash holds, recorded before the first commit, are released and the saga is COMPENSATED"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestSweepReleasesAFlashHoldWhenCheckoutCrashesOnTheFirstCommit`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order.adv-a-failed-flash-release-keeps-the-attempt-pending
+    title: "Advertised price: A failed flash release keeps the attempt pending"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-hold-recovery."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a checkout with two flash holds fails and the release of one of them fails until team-promotion is back"
+      - "Then the saga stays PENDING, each sweep retries only the owed hold, and the saga is COMPENSATED after that release succeeds"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestFailedFlashReleaseKeepsTheSagaPendingUntilTheSweepReleasesIt`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order.adv-the-sweep-keeps-the-flash-units-of-a-placed-order
+    title: "Advertised price: The sweep keeps the flash units of a placed order"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-hold-recovery."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When the sweep runs a day after a flash-priced order was placed"
+      - "Then no `ReleaseFlashSaleStock` call is made for it"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestSweepNeverReleasesFlashHoldsOfAPlacedOrder`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order.adv-a-flash-release-that-failed-during-cancel-is-retried
+    title: "Advertised price: A flash release that failed during cancel is retried"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-hold-recovery."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When `ReleaseFlashSaleStock` fails during CancelOrder and succeeds on a later sweep"
+      - "Then that sweep releases the hold and later sweeps make no further call for the order"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestSweepRetriesAFlashReleaseThatFailedDuringCancel`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order.adv-a-cancel-that-crashed-before-its-flash-release-is-recovered
+    title: "Advertised price: A cancel that crashed before its flash release is recovered"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-hold-recovery."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When team-order stops between the claim to Cancelled and the flash release"
+      - "Then a sweep within the release timeout makes no call and a later sweep releases every item's hold once"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestSweepReleasesFlashHoldsOfACancelThatCrashed`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order.ols-a-partial-refund-keeps-the-sold-count
+    title: "A partial refund keeps the sold count"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-shipment-and-partial-refund."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "Given a PAID order O with 2 units of L, total 120 with 20 shipping, and two APPROVED returns of 60 and 40"
+      - "When the return of 60 moves to REFUNDED, and then the return of 40"
+      - "Then `sold_count` for L is unchanged and no `ListingSalesChanged` row is written after the first, and it drops by 2 after the second"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY `team-order/internal/store/listing_sales_partial_refund_test.go` `TestListingSales_PartialRefundKeepsTheCountUntilTheGoodsAreRefunded`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order.ols-concurrent-partial-refunds-subtract-once
+    title: "Concurrent partial refunds subtract once"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-shipment-and-partial-refund."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "Given a PAID order O with 2 units of L whose two APPROVED returns together cover its goods"
+      - "When both returns move to REFUNDED at the same time"
+      - "Then `sold_count` for L drops by 2 exactly once"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY `team-order/internal/store/listing_sales_partial_refund_test.go` `TestListingSales_ConcurrentPartialRefundsReverseTheCountOnce`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order.ofi-shipping-without-a-tracking-code-stores-none
+    title: "Fulfilment: Shipping without a tracking code stores none"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change order-shipment-and-partial-refund."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When the seller ships two `Paid` orders without a tracking code, one through `CreateShipment` and one through `UpdateOrderStatus`"
+      - "Then both orders are `Shipped`, each has a shipment, and no shipment or order has a tracking code"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestShippingWithoutATrackingCodeNeverInventsOne`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order.ofi-createshipment-without-a-carrier-uses-the-default
+    title: "Fulfilment: CreateShipment without a carrier uses the default"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change order-shipment-and-partial-refund."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When the seller calls `CreateShipment` without a carrier for their `Paid` order"
+      - "Then the shipment's carrier is `SPX` and its first checkpoint names it"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestCreateShipmentWithoutACarrierUsesTheDefault`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order.ofi-the-tracking-code-is-optional-in-the-database
+    title: "Fulfilment: The tracking code is optional in the database"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change order-shipment-and-partial-refund."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When migration 0032 runs on a database with one shipment"
+      - "Then shipments without a tracking code can be stored, a second shipment with an existing code is rejected, and no shipment was added for a shipped order"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `migrations` `TestShipmentTrackingCodeOptionalMigrationUpAndDown`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
