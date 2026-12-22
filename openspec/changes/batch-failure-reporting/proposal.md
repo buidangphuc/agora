@@ -44,3 +44,15 @@ Stopping the online write of a refused run; retrying failed cleanup steps (the n
 
 No new data. Manifests gain a boolean and the threshold; the new log lines and refusal lines hold view names, counts and error class names,
 never a user id.
+
+## Non-functional requirements
+
+- Reliability: a refused or failed run leaves the serving generation readable for its full lifetime; the refusal is visible as a non-zero exit code.
+- Performance: the drop check compares row counts already in the two manifests, so it adds no query over the data.
+- Operability: the drop threshold is one setting, `FEATURESTORE_MAX_ROW_DROP_PCT`, documented in the README.
+
+## Threat model
+
+- No new endpoint, credential or personal data. The jobs read and write the same Redis, Qdrant and object storage as before.
+- Log lines name the run, view and generation, never a user id.
+- An operator who sets the threshold to 100 accepts a shrunken export; the setting is read from the job's own environment only.
