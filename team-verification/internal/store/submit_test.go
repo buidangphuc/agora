@@ -185,6 +185,13 @@ func TestSubmitWithDocumentsFailureAtEachStepStoresNothing(t *testing.T) {
 			if !errors.As(err, &pgErr) || pgErr.Code != tc.code || got != nil {
 				t.Fatalf("got = %+v, %v, want SQLSTATE %s", got, err, tc.code)
 			}
+			where := "kyc submit step " + tc.name + ": "
+			if tc.name == "commit" {
+				where = "commit kyc submit: "
+			}
+			if !strings.HasPrefix(err.Error(), where) {
+				t.Errorf("err = %q, want prefix %q", err, where)
+			}
 			want := slices.Clone(full[:tc.ran])
 			if tc.name != "commit" {
 				want = append(want, "rollback")
