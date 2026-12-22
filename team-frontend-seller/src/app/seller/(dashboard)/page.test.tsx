@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -106,7 +107,10 @@ function givenOrders(
 }
 
 async function renderPage(searchParams: Record<string, string> = {}) {
-  render(await SellerPage({ searchParams: Promise.resolve(searchParams) }));
+  const ui = await SellerPage({ searchParams: Promise.resolve(searchParams) });
+  await act(async () => {
+    render(ui);
+  });
 }
 
 beforeEach(() => {
