@@ -13,7 +13,7 @@ Feature: Payouts draw only on proceeds outside the refund window
     When the seller requests a wallet payout of 100000
     Then the call fails with "failed_precondition"
     And the seller's ledger has no PAYOUT entry
-    And both GetWalletBalance and GetSellerWallet return 500000
+    And both GetWalletBalance and GetSellerWallet return 475000
 
   # @destructive: waits the hold window out (needs payment-ledger.override.yaml). Serial lane only.
   @destructive
@@ -21,8 +21,8 @@ Feature: Payouts draw only on proceeds outside the refund window
     Given a seller with a listing "L" whose order pays 500000
     And a buyer "b1"
     And "b1" has paid an order of "L" whose credit has aged past the hold window
-    When the seller requests a wallet payout of 500000
-    Then the payout is accepted with a PENDING PAYOUT entry of -500000
+    When the seller requests a wallet payout of 475000
+    Then the payout is accepted with a PENDING PAYOUT entry of -475000
     And the seller's balance is 0
 
   # @destructive: waits the hold window out (needs payment-ledger.override.yaml). Serial lane only.
@@ -32,8 +32,8 @@ Feature: Payouts draw only on proceeds outside the refund window
     And a buyer "b1"
     And "b1" has paid an order of "L3" whose credit has aged past the hold window
     And "b1" has paid an order of "L5" and the seller is credited
-    When the seller requests a wallet payout of 300000
-    Then the payout is accepted with a PENDING PAYOUT entry of -300000
+    When the seller requests a wallet payout of 286750
+    Then the payout is accepted with a PENDING PAYOUT entry of -286750
     When the seller requests a wallet payout of 1
     Then the call fails with "failed_precondition" because the amount is held
 
@@ -55,7 +55,7 @@ Feature: Payouts draw only on proceeds outside the refund window
     And "b1" has paid an order of "L5" and the seller is credited
     When the seller sends 8 concurrent wallet payouts of 40000
     Then exactly 2 of the calls succeed and the others fail with "failed_precondition"
-    And the seller's balance is 520000
+    And the seller's balance is 491750
 
   # @destructive: waits the hold window out (needs payment-ledger.override.yaml). Serial lane only.
   @destructive
@@ -65,8 +65,8 @@ Feature: Payouts draw only on proceeds outside the refund window
     And "b1" has paid an order of "L3" whose credit has aged past the hold window
     And "b1" has paid an order of "L5" and the seller is credited
     When the seller refunds 500000 of the payment of the order of "L5"
-    And the seller requests a wallet payout of 300000
-    Then the payout is accepted with a PENDING PAYOUT entry of -300000
+    And the seller requests a wallet payout of 286750
+    Then the payout is accepted with a PENDING PAYOUT entry of -286750
 
   # @destructive: waits the hold window out (needs payment-ledger.override.yaml). Serial lane only.
   @destructive
@@ -75,10 +75,10 @@ Feature: Payouts draw only on proceeds outside the refund window
     And a buyer "b1"
     And "b1" has paid an order of "L" whose credit has aged past the hold window
     And the seller refunds 200000 of the payment
-    When the seller requests a wallet payout of 300001
+    When the seller requests a wallet payout of 285001
     Then the call fails with "failed_precondition" and the message "insufficient wallet balance"
-    When the seller requests a wallet payout of 300000
-    Then the payout is accepted with a PENDING PAYOUT entry of -300000
+    When the seller requests a wallet payout of 285000
+    Then the payout is accepted with a PENDING PAYOUT entry of -285000
 
   # @destructive: waits the hold window out (needs payment-ledger.override.yaml). Serial lane only.
   # (payment-refund-model / seller-payout-holdback: a deduction belongs to the payment through its refund)
@@ -90,8 +90,8 @@ Feature: Payouts draw only on proceeds outside the refund window
     And "b1" has paid an order of "L5" and the seller is credited
     When the seller refunds 200000 of the payment of the order of "L5"
     And the seller refunds 100000 of the payment of the order of "L5"
-    And the seller requests a wallet payout of 300000
-    Then the payout is accepted with a PENDING PAYOUT entry of -300000
+    And the seller requests a wallet payout of 286750
+    Then the payout is accepted with a PENDING PAYOUT entry of -286750
     When the seller requests a wallet payout of 1
     Then the call fails with "failed_precondition" because the amount is held
 

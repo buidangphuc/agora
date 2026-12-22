@@ -14,7 +14,7 @@ Feature: A refund comes out of the credited seller's wallet exactly once
     Then the payment read by "b1" reads PARTIALLY_REFUNDED with a refunded amount of 200000
     And within the settle window the seller has exactly 1 REFUND_DEDUCTION entry of -200000
     And each REFUND_DEDUCTION entry references the refund it deducts
-    And the seller's balance is 300000
+    And the seller's balance is 285000
 
   Scenario: A second refund of the same payment deducts its own amount
     Given a seller with a listing "L" whose order pays 500000
@@ -57,7 +57,7 @@ Feature: A refund comes out of the credited seller's wallet exactly once
     And the payment read by "b1" is CANCELLED
     When a sentinel order of the seller is credited
     Then the seller's ledger has no entry of 500000 or -500000
-    And the seller's balance equals the amounts of the credited orders
+    And the seller's balance equals the amounts of the credited orders less commission
 
   Scenario: A refund issued right after payment ends with one credit and one deduction
     Given a seller with a listing "L" whose order pays 500000
@@ -87,11 +87,11 @@ Feature: A refund comes out of the credited seller's wallet exactly once
     Given a seller with a listing "L" whose order pays 500000
     And a buyer "b1"
     And "b1" has paid an order of "L" whose credit has aged past the hold window
-    And the seller requests a wallet payout of 500000
+    And the seller requests a wallet payout of 475000
     When the seller refunds 200000 of the payment with a fresh refund id
     Then the call succeeds
     And the seller has exactly 1 REFUND_DEDUCTION entry of -200000
-    And the seller's balance is -200000
+    And the seller's balance is -190000
 
   Scenario: Cancelling a credited paid order refunds the buyer and deducts the seller
     Given a seller with a listing "L" whose order pays 500000

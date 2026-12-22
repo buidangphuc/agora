@@ -282,6 +282,7 @@ def requests_bank_payout(plp, amount):
 @any_step(parsers.parse("the seller sends {n:d} concurrent wallet payouts of {amount:d}"))
 def concurrent_payouts(plp, n, amount):
     seller = _seller(plp)
+    p.ensure_verified(plp, seller)
     plp.data["race"] = race([lambda: p.wallet_payout(plp, seller, amount) for _ in range(n)])
 
 
@@ -385,11 +386,16 @@ def ledger_has_no_entry(plp, amounts):
     p.quiet(plp, check)
 
 
-@then(parsers.parse("the seller's ledger holds only {n:d} ORDER_SETTLEMENT entries"))
+@then(parsers.parse("the seller's ledger holds only {n:d} ORDER_SETTLEMENT entries and their commission"))
 def ledger_holds_only(plp, n):
     entries = p.ledger(plp, _seller(plp))
-    kinds = [e["type"] for e in entries]
-    assert kinds == [p.SETTLEMENT] * n, f"ledger is not {n} settlement credits only: {entries}"
+    refs = {
+        kind: sorted(e["referenceId"] for e in entries if e["type"] == kind)
+        for kind in (p.SETTLEMENT, "COMMISSION")
+    }
+    assert len(refs[p.SETTLEMENT]) == n, f"ledger has not {n} settlement credits: {entries}"
+    assert refs["COMMISSION"] == refs[p.SETTLEMENT], f"commission does not match: {entries}"
+    assert len(entries) == 2 * n, f"ledger holds other entries: {entries}"
 
 
 @then("the seller's ledger has no PAYOUT entry")
@@ -414,9 +420,9 @@ def balance_grew(plp, amount):
     p.wait_balance(plp, _seller(plp), plp.data["balance0"] + amount)
 
 
-@then("the seller's balance equals the amounts of the credited orders")
+@then("the seller's balance equals the amounts of the credited orders less commission")
 def balance_equals_credited(plp):
-    p.wait_balance(plp, _seller(plp), sum(plp.data["credited"]))
+    p.wait_balance(plp, _seller(plp), sum(p.net_of_commission(c) for c in plp.data["credited"]))
 
 
 @then(parsers.parse("both GetWalletBalance and GetSellerWallet return {amount:d}"))

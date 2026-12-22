@@ -38,7 +38,7 @@ Feature: Payouts require a VERIFIED seller
     When the seller requests a bank payout of 100000
     Then the call fails with "failed_precondition" and the message "seller verification required"
     And the seller's payout history is empty
-    And the seller's balance is 500000
+    And the seller's balance is 475000
 
   Scenario: Seller with a pending submission is refused
     Given a seller with a listing "L" whose order pays 500000
@@ -56,7 +56,7 @@ Feature: Payouts require a VERIFIED seller
     And the seller has a REJECTED verification submission
     When the seller requests a bank payout of 100000
     Then the call fails with "failed_precondition" and the message "seller verification required"
-    And the seller's balance is 500000
+    And the seller's balance is 475000
 
   # @destructive: waits the hold window out (needs payment-ledger.override.yaml). Serial lane only.
   @destructive

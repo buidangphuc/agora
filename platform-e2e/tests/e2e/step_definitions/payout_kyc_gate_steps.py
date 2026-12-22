@@ -8,8 +8,11 @@ helpers is switched off (`manual_kyc`). team-verification is stopped and started
 
 from __future__ import annotations
 
+import os
+import subprocess
 import time
 import uuid
+from pathlib import Path
 
 import httpx
 import pytest
@@ -24,6 +27,9 @@ from tests.e2e.support import plp_support as p
 from tests.e2e.support.oic_order_support import Actor, code_of, post
 
 REFUSAL = "seller verification required"
+SEED_SCRIPT = Path(__file__).resolve().parents[4] / "platform-core/tools/seed-marketplace.sh"
+SEEDED_SHOP = "shop_thanhly"
+SEEDED_SHOP_PASSWORD = "pass123"
 
 
 def _manual(plp) -> None:
@@ -192,16 +198,32 @@ def startup_refused_naming(plp, key):
 def seed_has_run(plp):
     from src.utils import get_test_data_manager
 
-    seller = get_test_data_manager().get_user_by_role("seller")
+    admin = get_test_data_manager().get_user_by_role("admin")
+    proc = subprocess.run(
+        ["bash", str(SEED_SCRIPT)],
+        env={
+            **os.environ,
+            "GATEWAY_URL": plp.gateway,
+            "PER_SHOP": "1",
+            "ADMIN_USERNAME": admin.username,
+            "ADMIN_PASSWORD": admin.password,
+        },
+        capture_output=True,
+        text=True,
+        timeout=180,
+    )
+    assert (
+        proc.returncode == 0
+    ), f"marketplace seed failed: {proc.stdout[-500:]} {proc.stderr[-500:]}"
     resp = httpx.post(
         f"{plp.gateway}/platform.identity.v1.AuthService/Login",
-        json={"username": seller.username, "password": seller.password},
+        json={"username": SEEDED_SHOP, "password": SEEDED_SHOP_PASSWORD},
         timeout=45,
     )
     assert resp.status_code == 200, f"seeded seller login failed: {resp.text[:300]}"
     token = (resp.json().get("result") or {}).get("token", "")
     assert token, "seeded seller login returned no token"
-    plp.actors["seeded"] = Actor(seller.username, token, "seller", p.o._sub(token))
+    plp.actors["seeded"] = Actor(SEEDED_SHOP, token, "seller", p.o._sub(token))
 
 
 @when(parsers.parse("the seeded shop seller requests a wallet payout of {amount:d}"))
