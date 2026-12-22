@@ -173,7 +173,7 @@ Task store: River (Postgres-backed) or RabbitMQ (ADR-0002) for background tasks.
 
 - Config, logging, tracing, auth, health, lifecycle and Postgres behave the same in every service. A panic no longer kills a process. Health shows database loss.
 - `auth.HasScope` no longer treats `admin` as a wildcard. Any admin policy is explicit service code.
-- Services stay independent. A single repo clone builds without the others.
+- Services stay independent. A single repo clone builds without the others. (No longer true for codegen: ADR-0021.)
 - Cost: each service carries a copy of the SDK and must re-sync on upgrade. The drift check that compares the copy with its tag comes in phase 7.
 - Cost: migration is one service at a time. Until a service migrates it keeps its own copy of this code.
 - Revisit if we go remote: a private Go module proxy could replace vendoring without changing the tag scheme.

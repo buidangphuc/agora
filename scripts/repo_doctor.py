@@ -7,7 +7,9 @@ collisions, and services missing the codegen/FEATURES wiring. Pure filesystem +
 text, no Go/buf/docker needed, so it runs anywhere with PyYAML and in CI.
 
 It also holds the workspace to platform-core/docs/contexts.yaml (ADR-0020): every
-unit has a place in the map, and every synchronous call between units is declared.
+unit has a place in the map, and every synchronous call between units is declared. It
+fails on a .proto outside platform-core/packages/proto and on codegen that reads
+its input anywhere else (ADR-0021).
 
 It is deliberately NARROW. Dynamic drift (spec↔e2e, contract breaking, build) is
 owned by existing gates — the repo-doctor SKILL orchestrates those; this script
@@ -20,6 +22,8 @@ Exit: 0 = no ERRORs (WARNs allowed), 1 = at least one ERROR (drift that breaks r
 """
 
 import argparse
+import fnmatch
+import os
 import re
 import sys
 from pathlib import Path
@@ -33,6 +37,7 @@ except ImportError:
 COMPOSE = "docker-compose.services.yaml"
 AGENTS = "AGENTS.md"
 CONTEXTS = "platform-core/docs/contexts.yaml"
+PROTO_SOURCE = "platform-core/packages/proto"
 UNIT_PREFIXES = ("team-", "platform-", "fe-")
 
 errors: list[str] = []
@@ -137,6 +142,31 @@ def code_text(sd: Path) -> str:
             continue
         chunks.append(f.read_text(encoding="utf-8", errors="ignore"))
     return "\n".join(chunks)
+
+
+def unit_files(root: Path, pattern: str) -> list[Path]:
+    found = []
+    for unit in sorted(p for p in root.iterdir() if p.is_dir() and p.name.startswith(UNIT_PREFIXES)):
+        for folder, subdirs, names in os.walk(unit):
+            subdirs[:] = sorted(d for d in subdirs if d not in SKIP_DIRS)
+            found += [Path(folder) / n for n in sorted(names) if fnmatch.fnmatch(n, pattern)]
+    return found
+
+
+def check_one_proto_source(root: Path) -> None:
+    source = root / PROTO_SOURCE
+    for f in unit_files(root, "*.proto"):
+        if source not in f.parents:
+            err(f"{f.relative_to(root)} is a second copy of the contract: {PROTO_SOURCE} is the only source (ADR-0021).")
+    if yaml is None:
+        return
+    for f in unit_files(root, "buf.gen*.yaml"):
+        if f.is_relative_to(root / "platform-core"):
+            continue
+        inputs = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("inputs") or []
+        folders = [(f.parent / str(i.get("directory", ""))).resolve() for i in inputs]
+        if not folders or any(folder != source for folder in folders):
+            err(f"{f.relative_to(root)} must read its input from {PROTO_SOURCE} and nowhere else (ADR-0021).")
 
 
 def load_context_map(root: Path) -> ContextMap | None:
@@ -329,16 +359,19 @@ def main() -> int:
                 f"{d}/ has no FEATURES.yaml — spec↔e2e gate can't track its capabilities."
             )
         has_bufgen = (sd / "buf.gen.yaml").exists()
-        has_out = (sd / "generated").exists() or (sd / "proto-vendor").exists()
+        has_out = (sd / "generated").exists()
         if has_bufgen and not has_out:
             warn(
-                f"{d}/ has buf.gen.yaml but no generated/ or proto-vendor/ — codegen not run (contract drift)."
+                f"{d}/ has buf.gen.yaml but no generated/ — codegen not run (contract drift)."
             )
 
     # D. Documented env vars must be used by the code.
     for p in sorted(root.iterdir()):
         if p.is_dir() and p.name.startswith(("team-", "platform-")):
             check_documented_env(p, p.name)
+
+    # E. The contract has one source, and codegen reads it there.
+    check_one_proto_source(root)
 
     if yaml is None:
         err(f"PyYAML is not installed, so {CONTEXTS} was not checked: use platform-e2e/.venv/bin/python.")
