@@ -159,6 +159,16 @@ describe("redeemReferralAction refusal and success", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/account/referral");
   });
 
+  it("tells the buyer that an unknown code does not exist, by code and not by message", async () => {
+    vi.mocked(redeemReferral).mockRejectedValue(
+      new ConnectError("referral code not found", Code.NotFound),
+    );
+    await expect(redeemReferralAction("NOT-A-REAL-CODE")).resolves.toEqual({
+      ok: false,
+      error: "Mã giới thiệu không tồn tại.",
+    });
+  });
+
   it("S25 a guest refusal is returned as the generic message", async () => {
     vi.mocked(redeemReferral).mockRejectedValue(
       new ConnectError("authentication required", Code.Unauthenticated),
