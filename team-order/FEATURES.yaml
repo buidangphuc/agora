@@ -10122,7 +10122,7 @@ features:
       - "Then the flash-priced order is marked as owing its release and the regular-priced one is not"
     tags: [order, unit]
     status: not-testable
-    notes: "VERIFIED BY team-order `internal/order` `TestCancelMarksOnlyOrdersThatTookAFlashHold`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+    notes: "VERIFIED BY team-order `internal/order` `TestCancelMarksOnlyOrdersThatTookAFlashHold`, team-order `internal/store` `TestCancelMarksOwedByTheFlashHoldWrittenAtPlacement`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
 
   - id: order.adv-owed-flash-releases-run-one-batch-per-tick
     title: "Advertised price: Owed flash releases run one batch per tick"
@@ -10220,7 +10220,7 @@ features:
       - "Then the retry places its orders and the failed attempt keeps its recorded voucher holds"
     tags: [order, unit]
     status: not-testable
-    notes: "VERIFIED BY team-order `internal/order` `TestKeyedRetryRunsWhileAVoucherReleaseIsStillOwed`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+    notes: "VERIFIED BY team-order `internal/order` `TestKeyedRetryRunsWhileAVoucherReleaseIsStillOwed`, team-order `internal/order` `TestKeyedRetryRunsAfterAStockReleaseUsedUpItsBudget`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
 
   - id: order.key-concurrent-retries-during-a-sweep-place-one-order
     title: "Checkout key: Concurrent retries during a sweep place one order"

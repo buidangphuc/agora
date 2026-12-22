@@ -155,7 +155,7 @@ Before `commitDomainReservations` runs, `runCheckout` SHALL store the reservatio
 #### Scenario: Advertised price: Only orders with a flash hold owe a release
 - **WHEN** a placed flash-priced order and a placed regular-priced order are cancelled and team-order stops before any release
 - **THEN** the flash-priced order is marked as owing its release and the regular-priced one is not
-- **VERIFIED BY**: team-order `internal/order` `TestCancelMarksOnlyOrdersThatTookAFlashHold`
+- **VERIFIED BY**: team-order `internal/order` `TestCancelMarksOnlyOrdersThatTookAFlashHold`, team-order `internal/store` `TestCancelMarksOwedByTheFlashHoldWrittenAtPlacement`
 
 #### Scenario: Advertised price: Owed flash releases run one batch per tick
 - **WHEN** 103 cancelled orders owe a flash release and the flash release sweep ticks twice

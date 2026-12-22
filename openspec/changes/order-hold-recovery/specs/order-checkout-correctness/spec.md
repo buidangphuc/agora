@@ -50,7 +50,7 @@ checkout every time.
 
 - **WHEN** a keyed checkout fails, its voucher releases fail, and the buyer retries with the same key
 - **THEN** the retry places its orders and the failed attempt keeps its recorded voucher holds
-- **VERIFIED BY**: team-order `internal/order` `TestKeyedRetryRunsWhileAVoucherReleaseIsStillOwed`
+- **VERIFIED BY**: team-order `internal/order` `TestKeyedRetryRunsWhileAVoucherReleaseIsStillOwed`, team-order `internal/order` `TestKeyedRetryRunsAfterAStockReleaseUsedUpItsBudget`
 
 #### Scenario: Checkout key: Concurrent retries during a sweep place one order
 
