@@ -330,6 +330,27 @@ func TestOrderCompletedNotifiesBuyer(t *testing.T) {
 	}
 }
 
+func TestOrderDatesAreShownInVietnamTime(t *testing.T) {
+	pool := newDB(t)
+	h := events.NewOrderHandler(pool, nil)
+	lateUTC := timestamppb.New(time.Date(2026, 1, 1, 18, 30, 0, 0, time.UTC))
+
+	due := reminder()
+	due.PaymentDueAt = lateUTC
+	mustDeliver(t, h, envelopeOf(t, "e1", orderReminderType, due))
+	if b := one(t, pool, "B1").GetBody(); !strings.Contains(b, "01:30 02/01/2026") {
+		t.Errorf("payment deadline body = %q, want 01:30 02/01/2026", b)
+	}
+
+	done := completed("O2", orderv1.CompletedBy_COMPLETED_BY_SYSTEM)
+	done.BuyerId = "B2"
+	done.ReturnWindowEndsAt = lateUTC
+	mustDeliver(t, h, envelopeOf(t, "e2", orderDoneType, done))
+	if b := one(t, pool, "B2").GetBody(); !strings.Contains(b, "02/01/2026") {
+		t.Errorf("return deadline body = %q, want 02/01/2026", b)
+	}
+}
+
 func TestOrderCompletedAnyActorNotifiesBuyerOnly(t *testing.T) {
 	pool := newDB(t)
 	h := events.NewOrderHandler(pool, nil)
