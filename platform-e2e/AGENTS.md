@@ -21,7 +21,7 @@ Architecture is ported from `bds-qa-e2e-web`; this file is the local contract.
 
 1. **Locator priority**: `get_by_role` → `get_by_label` → `get_by_placeholder` →
    `get_by_text` → `get_by_test_id` → CSS `locator` (last resort). No XPath.
-   (The app currently ships **no `data-testid`** — prefer role/label/`#id`/VN text.)
+   Many controls carry a `data-testid`, but role, label, `#id` and VN text still come first.
 2. **No fixed sleeps** — never `page.wait_for_timeout()`. Use `expect(...)`,
    `wait_for_url`, `wait_for_load_state`, locator auto-waiting.
 3. **No assertions in page objects/components** — only in step definitions.

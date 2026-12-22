@@ -16,7 +16,7 @@ platform-core for the contract.
 ## Inputs to confirm with the user
 - **name** (e.g. `wishlist`) → repo `team-wishlist`, Go module
   `github.com/buidangphuc/team-wishlist`.
-- **gRPC port** — next free `:5005x` (see the port table in `AGENTS.md` §2; don't
+- **gRPC port** — next free port after the highest one in use (see the port table in `AGENTS.md` §2; don't
   collide).
 - **proto package** — `platform/<name>/v1` (must already exist or be added in
   platform-core via the `proto-change` skill first).
@@ -40,13 +40,13 @@ platform-core for the contract.
      `github.com/buidangphuc/team-<name>`.
    - Pin the proto submodule under `proto-vendor/` at a tag (see
      `proto-vendor/README.md`), then `make proto && go mod tidy`.
-   - `cp .env.example .env`; set the service's `:5005x` port (next free in
+   - `cp .env.example .env`; set the service's port (next free in
      `AGENTS.md` §2 — don't collide) and OTEL/DB env.
    → verify: `grep -rn "your-org/team-service" team-<name>` returns nothing;
      `generated/` populated; `make check` (gofmt, vet, test) green.
 
 2. **Replace the seed RPC with your contract.** The template ships a
-   `platform.listing.v1.ListingService` stub. Swap in your service's proto package
+   `team.v1.Listing` stub. Swap in your service's proto package
    `platform/<name>/v1` (add it in platform-core first via the `proto-change`
    skill if it doesn't exist). Keep the layering: `handler` (wire adapter) →
    `service` (logic) → `repository` (storage port). Never hand-edit `generated/`
@@ -54,7 +54,7 @@ platform-core for the contract.
    → verify: handlers implement the generated server; `make check` green.
 
 3. **Scope-gate every RPC.** Each RPC that mutates or exposes protected data gets
-   `interceptor.RequireScopes(...)`. The template's auth interceptor already
+   `auth.RequireScopes(...)` from the go-sdk. The template's auth interceptor already
    resolves the forwarded principal — trust `x-principal-*`, never verify the JWT
    here (only the gateway does, `AGENTS.md` §4).
    → verify: `auth-scope-reviewer` subagent reports CLEAN.
@@ -65,7 +65,7 @@ platform-core for the contract.
    → verify: migrations apply; no other service's connection string appears.
 
 5. **Register in the stack.** Add the service to `docker-compose.services.yaml`
-   (its `:5005x` port + env, and its DB if it owns one).
+   (its port + env, and its DB if it owns one).
    → verify: `docker compose -f docker-compose.services.yaml config` is valid.
 
 6. **FEATURES.yaml + gateway route.** Add the capability to
@@ -73,9 +73,9 @@ platform-core for the contract.
    (gateway orchestrates + sets deadlines, holds no business logic — §3 rule 2).
    → verify: `contract-boundary-reviewer` subagent reports CLEAN.
 
-7. **Smoke test.** Keep the template's server test shape (health + reflection are
+7. **Smoke test.** The template ships no tests (health + reflection are
    pre-wired); add a per-RPC test modeled on
-   `team-payment/internal/grpcserver/server_test.go`.
+   `team-payment/internal/rpc/server_test.go`.
    → verify: `make check` / `go test ./...` green.
 
 ## Then

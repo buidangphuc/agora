@@ -1,7 +1,7 @@
 ---
 name: spec-dispatch
 description: Orchestrate parallel implementation of an approved OpenSpec change. Fans out the code track (per affected repo) and the e2e track (spec-to-e2e) concurrently, then runs the convergence gate before archiving. Use when a change is proposed and you want to build it with maximum parallelism across repos and the test platform.
-allowed-tools: Task, Bash, Read, Edit, Write, Glob, Grep
+allowed-tools: Agent, Bash, Read, Edit, Write, Glob, Grep
 license: MIT
 compatibility: Requires openspec CLI, the local stack running, and platform-e2e set up.
 metadata:
@@ -21,11 +21,11 @@ This is where OpenSpec's isolation pays off: disjoint surfaces → no conflicts.
 ## Orchestration
 1. **Read the change**: `openspec show <change-id>`; list affected repos (from
    proposal `services:` / spec capability) and the e2e scenarios.
-2. **Fan out (parallel subagents)** — one Task per disjoint unit, run in the same batch:
+2. **Fan out (parallel subagents)** — one Agent call per disjoint unit, run in the same batch:
    - Code track: one subagent per affected repo. Each implements ONLY its repo's
      tasks, obeying root `AGENTS.md` (gateway-only edge, proto is source of truth,
-     per-service DB, right broker). Use worktree isolation when repos are edited
-     concurrently. Prefer `/opsx:apply` semantics inside each repo subagent.
+     per-service DB, right broker). Use one sibling worktree per subagent
+     (`git worktree add ../agora-<change-id>-<repo> -b <change-id>/<repo>`) when repos are edited concurrently. Prefer `/opsx:apply` semantics inside each repo subagent.
      - Contract change? A proto edit is a platform-core PR that affects everyone —
        do it FIRST and serially, then fan out the consumers.
    - E2e track: one subagent running the `spec-to-e2e` skill for this change.

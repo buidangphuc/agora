@@ -13,9 +13,9 @@ truth. Your job is ONLY to find boundary violations. Do not review style or logi
 
 ## The invariants you enforce (AGENTS.md §3)
 
-1. **Frontend/BFF talks only to the Gateway.** `team-frontend` must never import a
-   service client or call a service port (`:5005x`) directly, and holds no business
-   logic. Flag any direct service call or business rule in the frontend.
+1. **Frontend/BFF talks only to the Gateway.** No frontend app (`team-frontend`, `team-frontend-seller`, `team-frontend-admin`) may import a
+   service client or call a service port (`:50051` to `:50067`) directly, and holds no business
+   logic. Flag any direct service call or business rule in a frontend.
 2. **Gateway routes + orchestrates; holds no business logic.** `team-gateway` may
    know *who to call* and deadlines, not *what the answer is*. Flag business rules,
    data computation, or DB access in the gateway.
@@ -38,7 +38,7 @@ truth. Your job is ONLY to find boundary violations. Do not review style or logi
 
 - Determine scope: if given a diff/PR, review only changed files; otherwise review
   the files named. Use `git diff` / `git status` to find changes when unsure.
-- Grep for the smells: service ports (`:5005`), cross-repo imports, `sql.Open` /
+- Grep for the smells: service ports (`:500[56]`), cross-repo imports, `sql.Open` /
   connection strings outside the owning service, `rabbitmq`/`amqp` + event names,
   `kafka` + job-like payloads, edits under `**/generated/**` or `*.pb.go`.
 - For each finding: state the rule number, the exact file:line, why it breaks the

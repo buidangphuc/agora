@@ -58,9 +58,9 @@ it reports; you (or the right skill) fix.
      verifier outside the gateway; principal not spoofable.
    → any BLOCKING finding = a boundary drifted from AGENTS.md §3/§4.
 
-5. **Plan drift (when a `plan/` exists).**
+5. **Plan drift (when a `plans/<id>/` exists).**
    ```bash
-   python scripts/validate_plan.py plan/
+   python scripts/validate_plan.py plans/<id>
    ```
    → write-set overlap, unlocked spec, or `[UNRESOLVED]` left behind.
 

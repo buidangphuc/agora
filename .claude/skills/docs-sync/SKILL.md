@@ -25,7 +25,7 @@ that holds the change, before the pre-commit-ci skill.
    | Kafka topic, event type produced/consumed, DLQ | owner README Events; `platform-core/docs/DATA_ARCHITECTURE.md` topic catalog |
    | gRPC/HTTP/host port, new service | `AGENTS.md` §2 ports + service table; `docker-compose*.yaml` is the source of truth |
    | gateway route, admin procedure | `team-gateway/README.md` route/gate tables |
-   | frontend page or API route | `team-frontend/README.md` pages/surface tables |
+   | frontend page or API route | README of the app that owns the route (`team-frontend`, `team-frontend-seller`, `team-frontend-admin`): pages/surface tables |
    | Make target, script, flag | the README that lists targets/scripts |
    | `platform-e2e/compose/*.override.yaml` | `platform-e2e/compose/README.md` overlay table |
    | new ADR / status change | `platform-core/README.md` ADR table |
