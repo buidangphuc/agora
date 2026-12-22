@@ -170,7 +170,7 @@ func (s *OrderService) ListSellerOrders(ctx context.Context, sellerID string, f 
 // UpdateOrderStatus RPC by an actor class (the handler resolves it: the order's
 // seller, or an admin acting as seller). Cancelling is never possible here (it
 // goes through CancelOrder so stock is released). Shipping creates the shipment
-// like CreateShipment, with the default carrier. A target the class may never
+// like CreateShipment, with no carrier: the caller names none. A target the class may never
 // request is ErrActorForbidden; a permitted target from the wrong status is
 // ErrInvalidStatus, decided by the compare-and-set write itself.
 func (s *OrderService) UpdateOrderStatus(ctx context.Context, id string, actor Actor, to store.OrderStatus, trackingNumber string) (store.Order, error) {

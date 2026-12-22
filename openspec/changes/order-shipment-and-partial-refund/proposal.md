@@ -7,7 +7,7 @@ return, however small, removed all units of the order from the listings' sold co
 ## What Changes
 
 - `UpdateOrderStatus` to Shipped goes through the same transaction as `CreateShipment` and creates the shipment with the
-  default carrier and the optional tracking number.
+  optional tracking number and no carrier, because the seller app never asks for one. `CreateShipment` keeps its default.
 - The tracking code is optional (migration 0032 makes `shipments.tracking_code` nullable) and unique only when present.
   No number is invented. A number already in use is `ALREADY_EXISTS`; the bulk ship result explains it on its row.
 - The sold count is reversed once the refunded returns of an order reach its total without shipping, summed under the
@@ -41,6 +41,13 @@ a carrier in the seller app.
 - Status, shipment, checkpoint and `OrderShipped` still commit in one transaction.
 - Refunds of one order are serialised by its row lock; the lock is taken before the return row, in the same order as
   creating and re-approving a return.
+
+## Rollout and rollback
+
+- Code older than migration 0032 cannot read a shipment without a tracking code: `GetShipmentTracking` and
+  `UpdateShipmentStatus` return `INTERNAL` for it. Old replicas hit this for new rows during a rolling deploy.
+- Reverting the code therefore also needs migration 0032 down, or at least its `UPDATE` that fills the NULL codes, run
+  once no new replica is left. Leaving the data as it is breaks tracking for those orders.
 
 ## Data classification
 

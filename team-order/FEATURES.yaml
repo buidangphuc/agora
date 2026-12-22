@@ -9307,7 +9307,7 @@ features:
     services: [team-order]
     acceptance:
       - "When the seller calls `UpdateOrderStatus` to `Shipped` on their `Pending` COD order"
-      - "Then the order is `Shipped`, one `OrderShipped` outbox row exists for it and one shipment exists for it"
+      - "Then the order is `Shipped`, one `OrderShipped` outbox row exists for it and one shipment without a carrier exists for it"
     tags: [order, unit]
     status: not-testable
     notes: "VERIFIED BY team-order `internal/order` `TestUpdateOrderStatusShipsCODFromPending`. Not producible black box: needs fault injection on the promotion or domain upstream, a seeded database or the sweep clock."
@@ -10040,6 +10040,20 @@ features:
     status: not-testable
     notes: "VERIFIED BY team-order `internal/order` `TestSweepReleasesFlashHoldsCommittedByACrashedCheckout`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
 
+  - id: order.adv-a-crash-on-the-first-flash-commit-is-recovered-by-the-sweep
+    title: "Advertised price: A crash on the first flash commit is recovered by the sweep"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-hold-recovery."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When team-order stops right after the first of two `CommitFlashSaleStock` calls, and the sweep runs after the reservation TTL"
+      - "Then both flash holds, recorded before the first commit, are released and the saga is COMPENSATED"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestSweepReleasesAFlashHoldWhenCheckoutCrashesOnTheFirstCommit`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
   - id: order.adv-a-failed-flash-release-keeps-the-attempt-pending
     title: "Advertised price: A failed flash release keeps the attempt pending"
     persona: buyer
@@ -10139,6 +10153,20 @@ features:
     tags: [order, unit]
     status: not-testable
     notes: "VERIFIED BY team-order `internal/order` `TestShippingWithoutATrackingCodeNeverInventsOne`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order.ofi-createshipment-without-a-carrier-uses-the-default
+    title: "Fulfilment: CreateShipment without a carrier uses the default"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change order-shipment-and-partial-refund."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When the seller calls `CreateShipment` without a carrier for their `Paid` order"
+      - "Then the shipment's carrier is `SPX` and its first checkpoint names it"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestCreateShipmentWithoutACarrierUsesTheDefault`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
 
   - id: order.ofi-the-tracking-code-is-optional-in-the-database
     title: "Fulfilment: The tracking code is optional in the database"

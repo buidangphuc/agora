@@ -18,6 +18,9 @@ func (s *OrderService) CreateShipment(ctx context.Context, orderID, carrier, tra
 	if orderID == "" {
 		return store.Shipment{}, store.ErrOrderNotFound
 	}
+	if carrier == "" {
+		carrier = defaultCarrier
+	}
 	_, created, err := s.shipOrder(ctx, orderID, carrier, trackingCode, AllowedFrom(store.OrderStatusShipped, ActorSeller))
 	if err != nil {
 		if errors.Is(err, store.ErrStatusConflict) {
@@ -33,9 +36,6 @@ func (s *OrderService) CreateShipment(ctx context.Context, orderID, carrier, tra
 }
 
 func (s *OrderService) shipOrder(ctx context.Context, orderID, carrier, trackingCode string, from []store.OrderStatus) (store.Order, store.Shipment, error) {
-	if carrier == "" {
-		carrier = defaultCarrier
-	}
 	now := time.Now()
 	shipped, created, err := s.shipper.ShipOrder(ctx, orderID, from, store.Shipment{
 		OrderID:      orderID,
@@ -45,7 +45,7 @@ func (s *OrderService) shipOrder(ctx context.Context, orderID, carrier, tracking
 		Checkpoints: []store.ShipmentCheckpoint{{
 			Timestamp:   now,
 			Location:    "Trung tâm phân loại & Bưu cục tiếp nhận",
-			Description: fmt.Sprintf("Người bán đã bàn giao kiện hàng cho đơn vị vận chuyển %s", carrier),
+			Description: strings.TrimSpace("Người bán đã bàn giao kiện hàng cho đơn vị vận chuyển " + carrier),
 			CreatedAt:   now,
 		}},
 	})
