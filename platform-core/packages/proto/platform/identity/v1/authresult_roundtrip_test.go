@@ -175,16 +175,16 @@ func TestRefreshSession_DocComment_Scenarios_ErrorContractAndGrace(t *testing.T)
 	}
 	for _, w := range []string{
 		"unauthenticated", "unknown", "expired", "revoked", "reused", "empty", "malformed",
-		"public", "not retried", "revoke", "same sid", "refresh_token", "grace",
+		"public", "not retried", "revoke", "same sid", "refresh_token", "grace", "same successor", "older than the previous one",
 	} {
 		if !strings.Contains(c, w) {
 			t.Errorf("doc comment missing %q", w)
 		}
 	}
-	if !regexp.MustCompile(`10 ?s`).MatchString(c) {
-		t.Error("doc comment must state the 10 s grace window")
+	if !regexp.MustCompile(`60 ?s`).MatchString(c) {
+		t.Error("doc comment must state the 60 s grace window")
 	}
 	if !strings.Contains(c, "inclusive") {
-		t.Error("doc comment must state the 10 s bound is inclusive")
+		t.Error("doc comment must state the 60 s bound is inclusive")
 	}
 }
