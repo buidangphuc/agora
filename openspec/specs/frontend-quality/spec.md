@@ -31,7 +31,7 @@ line of development.
 
 - **WHEN** a developer runs `npm run check` on the branch after this change
 - **THEN** Biome, `tsc --noEmit`, the token lint and Vitest all pass and the command exits 0
-- **VERIFIED BY**: `fe-platform/scripts/token-lint.test.mjs` `flags arbitrary values and reports the line and token`
+- **VERIFIED BY**: `team-frontend/src/lib/check-tokens.test.ts` `flags arbitrary values and reports the line and token`
 
 ### Requirement: Server Actions and gateway wrappers are unit-tested
 
