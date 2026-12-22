@@ -221,8 +221,8 @@ func (s *OrderService) runCheckout(
 	// the same hold.
 	var voucherReservationIDs []string
 	fail := func(cause error) ([]store.Order, error) {
-		s.releaseFlashHolds(ctx, groups)
-		s.failAndCompensate(ctx, saga.ID, voucherReservationIDs...)
+		flashReleased := s.releaseFlashHolds(ctx, saga.ID, groups)
+		s.failAndCompensate(ctx, saga.ID, flashReleased, voucherReservationIDs...)
 		return nil, cause
 	}
 
@@ -299,7 +299,14 @@ func (s *OrderService) runCheckout(
 
 	// Phase B — make every reservation permanent in team-domain before any order
 	// row exists.
-	// Flash holds are committed first: a failure here leaves no domain commit to undo.
+	// Flash holds are recorded on the saga before the first commit: a committed hold
+	// never expires in team-promotion, so the sweep must be able to find it. They are
+	// committed first: a failure here leaves no domain commit to undo.
+	if ids := flashHoldIDs(groups); len(ids) > 0 {
+		if err := s.sagaRepo.RecordFlashHolds(ctx, saga.ID, ids); err != nil {
+			return fail(fmt.Errorf("record flash holds: %w", err))
+		}
+	}
 	if err := s.commitFlashHolds(ctx, groups); err != nil {
 		return fail(err)
 	}

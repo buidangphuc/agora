@@ -236,9 +236,10 @@ func (s *OrderService) commitDomainReservations(ctx context.Context, reservation
 
 // failAndCompensate undoes a checkout attempt that placed no order: it releases
 // every reservation of the saga that holds (or may hold) stock, by its id, the
-// voucher hold, and marks the saga COMPENSATED. It reads the durable reservation
+// voucher holds, and marks the saga COMPENSATED. A saga that still owes a voucher
+// or flash release (flashReleased false) stays PENDING for the sweep. It reads the durable reservation
 // set and runs on a fresh background context (AD3).
-func (s *OrderService) failAndCompensate(ctx context.Context, sagaID string, voucherReservationIDs ...string) {
+func (s *OrderService) failAndCompensate(ctx context.Context, sagaID string, flashReleased bool, voucherReservationIDs ...string) {
 	bg, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.releaseCfg.timeout)
 	defer cancel()
 	all, err := s.sagaRepo.ListReservationsBySaga(bg, sagaID)
@@ -253,7 +254,7 @@ func (s *OrderService) failAndCompensate(ctx context.Context, sagaID string, vou
 				"saga_id", sagaID, "err", rerr)
 		}
 	}
-	if !s.releaseRecordedHolds(bg, sagaID, voucherReservationIDs) {
+	if !s.releaseRecordedHolds(bg, sagaID, voucherReservationIDs) || !flashReleased {
 		return
 	}
 	if uerr := s.sagaRepo.UpdateSagaStatus(bg, sagaID, store.SagaStatusCompensated); uerr != nil {
@@ -428,8 +429,9 @@ func (s *OrderService) SweepExpiredReservations(ctx context.Context, now time.Ti
 
 // settleStalePendingSagas compensates checkout attempts still PENDING a full
 // reservation TTL after they started (a crash): their held reservations are
-// released, then the saga is marked COMPENSATED, which frees its idempotency key.
-// A saga that still holds stock after the release is left for the next tick. A
+// released with its recorded voucher and flash holds, then the saga is marked
+// COMPENSATED, which frees its idempotency key. A saga that still holds anything
+// after the release is left for the next tick. A
 // saga whose reservations are bound to an order (only possible with a non-atomic
 // placer) is marked COMPLETED instead.
 func (s *OrderService) settleStalePendingSagas(ctx context.Context, now time.Time) {
@@ -460,6 +462,7 @@ func (s *OrderService) settleStalePendingSagas(ctx context.Context, now time.Tim
 		} else {
 			s.compensate(ctx, holding)
 			settled := s.releaseRecordedHolds(ctx, sg.ID, sg.VoucherHolds)
+			settled = s.releaseRecordedFlashHolds(ctx, sg.ID, sg.FlashHolds) && settled
 			for _, res := range holding {
 				if got, gerr := s.sagaRepo.GetReservation(ctx, res.ID); gerr != nil || got.Status != store.ReservationStatusReleased {
 					settled = false

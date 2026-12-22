@@ -246,21 +246,53 @@ func (s *OrderService) commitFlashHolds(ctx context.Context, groups []*sellerGro
 	return nil
 }
 
-// releaseFlashHolds releases every recorded hold, best effort, on a fresh context.
-func (s *OrderService) releaseFlashHolds(ctx context.Context, groups []*sellerGroup) {
-	if s.orderFlash == nil {
-		return
+func flashHoldIDs(groups []*sellerGroup) []string {
+	var ids []string
+	for _, g := range groups {
+		for _, h := range g.flashHolds {
+			ids = append(ids, h.reservationID)
+		}
+	}
+	return ids
+}
+
+// releaseFlashHolds releases every flash hold of a failed attempt on a fresh
+// context. It reports whether none is still owed; an owed hold stays recorded on
+// the saga for the sweep.
+func (s *OrderService) releaseFlashHolds(ctx context.Context, sagaID string, groups []*sellerGroup) bool {
+	ids := flashHoldIDs(groups)
+	if len(ids) == 0 {
+		return true
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.releaseCfg.timeout)
 	defer cancel()
-	for _, g := range groups {
-		for _, h := range g.flashHolds {
-			if _, err := s.orderFlash.ReleaseFlashSaleStock(ctx, &promotionv1.ReleaseFlashSaleStockRequest{ReservationId: h.reservationID}); err != nil {
-				s.logger.ErrorContext(ctx, "flash hold release failed",
-					"reservation_id", h.reservationID, "err", err)
-			}
+	if err := s.sagaRepo.RecordFlashHolds(ctx, sagaID, ids); err != nil {
+		s.logger.ErrorContext(ctx, "failed to record flash holds before releasing them",
+			"saga_id", sagaID, "err", err)
+	}
+	return s.releaseRecordedFlashHolds(ctx, sagaID, ids)
+}
+
+func (s *OrderService) releaseRecordedFlashHolds(ctx context.Context, sagaID string, ids []string) bool {
+	all := true
+	for _, id := range ids {
+		if err := s.releaseFlashHold(ctx, id); err != nil {
+			s.logger.ErrorContext(ctx, "flash hold release failed; the sweep retries it",
+				"reservation_id", id, "saga_id", sagaID, "err", err)
+			all = false
+			continue
+		}
+		if err := s.sagaRepo.ClearFlashHold(ctx, sagaID, id); err != nil {
+			s.logger.ErrorContext(ctx, "failed to clear a released flash hold", "saga_id", sagaID, "err", err)
+			all = false
 		}
 	}
+	return all
+}
+
+func (s *OrderService) releaseFlashHold(ctx context.Context, id string) error {
+	_, err := s.orderFlash.ReleaseFlashSaleStock(ctx, &promotionv1.ReleaseFlashSaleStockRequest{ReservationId: id})
+	return err
 }
 
 // releaseOrderFlashHolds releases the flash hold of every item of a cancelled
