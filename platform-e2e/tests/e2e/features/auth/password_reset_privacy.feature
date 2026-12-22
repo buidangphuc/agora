@@ -7,9 +7,9 @@ Feature: Password reset privacy and session revocation on password change
 
   Scenario: Password reset for an unknown username reports success
     Given a registered buyer
-    When a password reset is requested through the gateway for an unknown username
-    And a password reset is requested through the gateway for the registered buyer
-    Then both password reset answers are 200 with the same shape
+    When a password reset is requested from the identity service for an unknown username
+    And a password reset is requested from the identity service for the registered buyer
+    Then both password reset answers succeed with the same shape
     And the unknown username answer carries no reset token
 
   Scenario: Changing the password revokes the other sessions

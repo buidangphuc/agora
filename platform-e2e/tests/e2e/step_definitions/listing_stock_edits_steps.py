@@ -2,15 +2,23 @@
 
 from __future__ import annotations
 
+import json
+import os
 import time
 import uuid
+from pathlib import Path
 
 from pytest_bdd import given, parsers, then, when
 
 from tests.e2e.support import oic_order_support as s
+from tests.e2e.support import plp_stack as stack
 
 DRAFT = "LISTING_STATUS_DRAFT"
 RETRY_S = 30.0
+PROTO_DIR = Path(__file__).resolve().parents[4] / "team-domain" / "proto"
+LISTING_PROTO = "platform/listing/v1/listing.proto"
+DOMAIN_ADDR = os.getenv("STOCK_DOMAIN_ADDR", "team-domain-svc:50051")
+GRPCURL_IMAGE = os.getenv("FLASH_HOLD_GRPCURL_IMAGE", "fullstorydev/grpcurl:latest")
 
 
 def _actor(w: s.OicWorld, name: str) -> s.Actor:
@@ -28,6 +36,18 @@ def _read(w: s.OicWorld, listing: str, actor: s.Actor | None = None) -> dict:
 
 def _update(w: s.OicWorld, seller: str, body: dict) -> None:
     w.responses["last"] = s.post(w, _actor(w, seller), s.LISTING, "UpdateListing", body)
+
+
+def _order_service_call(method: str, body: dict) -> None:
+    proc = stack.docker(
+        "run", "--rm", "--network", stack.stack_network(), "-v", f"{PROTO_DIR}:/proto:ro",
+        GRPCURL_IMAGE, "-plaintext", "-import-path", "/proto", "-proto", LISTING_PROTO,
+        "-H", "x-principal-id: service-team-order", "-H", "x-principal-type: service",
+        "-H", "x-principal-scopes: listing.write", "-d", json.dumps(body), DOMAIN_ADDR,
+        f"{s.LISTING.lstrip('/')}/{method}",
+        check=False, timeout=120,
+    )  # fmt: skip
+    assert proc.returncode == 0, f"{method}: {proc.stderr or proc.stdout}"
 
 
 def _without_variant(w: s.OicWorld, listing: str, variant: str) -> dict:
@@ -75,25 +95,6 @@ def given_listing_with_variants(oic, name, listing, a, b, stock):
     assert set(oic.data["variants"]) == {a, b}, stored
 
 
-@given(parsers.parse('"{buyer}" has {qty:d} of the variant "{variant}" of "{listing}" in the cart'))
-def given_variant_in_cart(oic, buyer, qty, variant, listing):
-    b = _actor(oic, buyer)
-    s.ok(s.post(oic, b, s.CART, "ClearCart", {}))
-    s.ok(
-        s.post(
-            oic,
-            b,
-            s.CART,
-            "AddToCart",
-            {
-                "listingId": _listing_id(oic, listing),
-                "variantId": oic.data["variants"][variant],
-                "quantity": qty,
-            },
-        )
-    )
-
-
 @when(
     parsers.parse(
         '"{seller}" edits the title of "{listing}" while sending the stale stock {stock:d}'
@@ -120,13 +121,26 @@ def when_remove_variant(oic, seller, listing, variant):
     _update(oic, seller, _without_variant(oic, listing, variant))
 
 
-@when(parsers.parse('"{buyer}" cancels the order of that checkout'))
-def when_cancel_checkout(oic, buyer):
-    b = _actor(oic, buyer)
-    pending = [o for o in s.buyer_orders(oic, b) if o.get("status") == s.PENDING]
-    assert pending, "the buyer has no pending order to cancel"
-    for order in pending:
-        s.ok(s.post(oic, b, s.ORDER, "CancelOrder", {"id": order["id"]}))
+@when(
+    parsers.parse(
+        'the order service reserves {qty:d} of the variant "{variant}" of "{listing}" '
+        "without committing"
+    )
+)
+def when_reserve_uncommitted(oic, qty, variant, listing):
+    body = {
+        "listingId": _listing_id(oic, listing),
+        "variantId": oic.data["variants"][variant],
+        "quantity": qty,
+        "reservationId": str(uuid.uuid4()),
+    }
+    _order_service_call("ReserveStock", body)
+    oic.data["hold"] = body
+
+
+@when("the order service releases that reservation")
+def when_release_reservation(oic):
+    _order_service_call("ReleaseStock", oic.data["hold"])
 
 
 @when(

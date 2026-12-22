@@ -743,7 +743,7 @@ def team_ai_kept(aue_world, name):
     if want:
         assert want in present, f"{want} was deleted"
     else:
-        assert len(present) == len(_ai_keys(w, _uid(w, name))), present
+        assert len(present) == len(_ai_keys(aue_world, _uid(aue_world, name))), present
 
 
 @then("the team-ai erasure consumer group has no lag")

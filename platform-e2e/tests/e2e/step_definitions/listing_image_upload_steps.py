@@ -65,7 +65,7 @@ def then_no_object(oic):
     public_url = oic.data["grant"].get("publicUrl", "")
     assert public_url, oic.data["grant"]
     got = kyc.http_get(public_url)
-    assert got.status_code != 200, f"an object exists under the key: HTTP {got.status_code}"
+    assert got.status_code == 404, f"expected no object under the key, got HTTP {got.status_code}"
 
 
 @then(parsers.parse('each request fails with "{code}" and returns no upload URL'))

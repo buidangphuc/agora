@@ -7,6 +7,7 @@ the DisputeResolved scan on engagement.events and the UserErased producer.
 
 from __future__ import annotations
 
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 
 from pytest_bdd import given, parsers, then, when
@@ -89,13 +90,16 @@ def dint_race(oic: OicWorld, name: str, ruling: str, n: int) -> None:
     admin = d.admin(oic)
     dispute_id = _did(oic, name)
 
-    def stale() -> int:
+    def stale() -> str:
         body = {
             "disputeId": dispute_id,
             "status": d.INVESTIGATING,
             "resolution": STALE_NOTE,
         }
-        return post(oic, admin, d.ENGAGEMENT, "ResolveDispute", body).status_code
+        resp = post(oic, admin, d.ENGAGEMENT, "ResolveDispute", body)
+        if resp.status_code == 200:
+            return "ok"
+        return f"{o.code_of(resp)}: {resp.json().get('message', '')}"
 
     def resolve() -> int:
         return d.resolve(oic, admin, dispute_id, d.RESOLVED, f"DISPUTE_RULING_{ruling}").status_code
@@ -105,8 +109,8 @@ def dint_race(oic: OicWorld, name: str, ruling: str, n: int) -> None:
         resolving = pool.submit(resolve)
         futures += [pool.submit(stale) for _ in range(n - n // 2)]
         assert resolving.result() == 200
-        for f in futures:
-            f.result()
+        outcomes = Counter(f.result() for f in futures)
+    print(f"stale update outcomes: {dict(outcomes)}")
 
 
 @when(parsers.parse("a UserErased event for the dispute buyer is consumed by engagement"))

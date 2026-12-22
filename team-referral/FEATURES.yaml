@@ -1359,7 +1359,7 @@ features:
   acceptance:
     - "Given user U has a referral code, a `referral_accounts` row, a `referral_buyer_orders` row, 2 referral attributions as referrer and 3 reward rows totalling 150 coins"
     - "When a `UserErased` event for U is consumed"
-    - "Then U's code, account and first-order rows are gone, and the 2 attributions and the 3 reward rows (ids, amounts, status) are unchanged"
+    - "Then U's code, account and first-order rows are gone, the 2 attributions are unchanged, a `PENDING` reward becomes `VOID`, and the 3 reward rows keep their ids and amounts"
   tags: [order, user-erasure]
   status: automated
   covered_by: "referral/user_erasure.feature::REF-1 Code, account and first-order rows are deleted and the ledger is kept"

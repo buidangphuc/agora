@@ -13,6 +13,7 @@ import uuid
 
 from pytest_bdd import given, parsers, then, when
 
+from tests.e2e.step_definitions import referral_erasure_pending_steps as rep
 from tests.e2e.step_definitions import referral_reward_steps as rr
 from tests.e2e.support import erasure_events_support as ev
 from tests.e2e.support import new_user_voucher_support as nuv
@@ -456,11 +457,13 @@ def given_inviter_with_reward(oic, name: str, ref: str) -> None:
     )
 
 
-@then(parsers.parse('the rewards of "{name}" are still listed with the same ids and amounts'))
+@then(parsers.parse('the rewards of "{name}" are still stored with the same ids and amounts'))
 def then_rewards_kept(oic, name: str) -> None:
     before = _d(oic)["rewards"][name]
-    after = rr._rewards(oic, name)
-    assert [(r["id"], r["amount"]) for r in before] == [(r["id"], r["amount"]) for r in after]
+    after = rep._stored(oic, name)
+    assert sorted((r["id"], int(r["amount"])) for r in before) == sorted(
+        (rid, amount) for rid, _, amount in after
+    )
 
 
 @when(
