@@ -239,7 +239,7 @@ The measured recurring costs are then gone. Run the full e2e suite and decide th
 
 | Item | Why not now |
 |---|---|
-| Merge `team-sharing` into `team-referral` | Saves 2 containers; moves a table and a route. Looked at again in D4 |
+| Merge `team-sharing` into `team-referral` | Saves 2 containers; moves a table and a route. Done in D4 |
 | Mobile app | No product decision. Contract, tokens, mappers and validation can be shared; screens are rewritten. 6 to 8% of buyer and seller code runs unchanged on React Native. First step would be a trial of login, refresh and one listing page |
 | H8: one request id across the frontend, gateway and team-ai | Debugging value; do it after B8 |
 | G9: a seller in debt can delete the account | Needs a contract field; do it after B7. Payout approval screen needs a product decision |
@@ -259,8 +259,8 @@ Bug 12 deserves a second look (decision 7).
 
 ## 5a. Track D: directories by context (next round)
 
-Approved by the owner on 2026-12-23 as the round after tracks A to C. It starts only when the three track PRs are merged and no other
-branch is open. Goal: a directory name says what the code does, and a library bump happens in one place. It does not reduce coupling;
+Approved by the owner on 2026-12-23 as the round after tracks A to C. It is built on top of `next/integration` once the e2e run is triaged and
+the three draft PRs are open; no other branch may be open. Goal: a directory name says what the code does, and a library bump happens in one place. It does not reduce coupling;
 section 3 still holds.
 
 Target:
@@ -282,8 +282,12 @@ infra/                               compose, gitops, deploy
 e2e/  docs/  openspec/  tools/
 ```
 
-Unchanged on purpose: compose service names, images, Kubernetes names, databases, topics, consumer groups and metric names keep `team-*`.
-Consumer groups hold offsets and databases hold data, so renaming them is a migration without a benefit.
+Nothing runs in production and there is no real data (owner, 2026-12-23), so this track needs no compatibility layer:
+
+- `team-*` disappears everywhere: directories, compose services, images, Kubernetes names, consumer groups, service names in logs and
+  metrics, Go module paths. One name per unit, the same in all places. Topics are already named by domain and stay.
+- Local databases, topics and volumes are recreated and reseeded instead of migrated. No old binary has to run beside a new one.
+- What still holds: every gate and test, the audit-first rule, one database per service, and no real money movement.
 
 **D1. Tools read units from the map (M).** `scripts`, `platform-e2e/scripts`, `scripts/devenv`, CI, `asdlc.config.yaml`
 - `platform-core/docs/contexts.yaml` gains the path of every unit. Every tool that scans top-level directories or `team-*` reads it instead:
@@ -297,7 +301,8 @@ Consumer groups hold offsets and databases hold data, so renaming them is a migr
 1. `apps/` and `packages/web/` (about 2,700 path references).
 2. `contexts/`, smallest first: audit, community, messaging, payment, ordering, identity, catalog, ai, growth, analytics (about 4,500).
 3. `edge/`, `contracts/`, `packages/go/`, `infra/`, `e2e/`, `tools/`. Count these references first; they were not measured.
-- The script reads old and new paths from the map, uses `git mv`, and rewrites references. `openspec/changes/archive` and finished `plans/`
+4. The remaining `team-*` names: compose services, images, Kubernetes names, consumer groups, service names, e2e container variables.
+- The script reads old and new names from the map, uses `git mv`, and rewrites references. `openspec/changes/archive` and finished `plans/`
   stay as history; open OpenSpec changes are landed or rewritten first.
 - Verify per PR: D1 counts equal, all gates, unit suites of the moved units, their image builds, e2e smoke. Full e2e once at the end.
 - Rollback: revert that PR.
@@ -310,9 +315,14 @@ Consumer groups hold offsets and databases hold data, so renaming them is a migr
 - Pilot with `audit` and `order`, including both images and build times, and stop if images grow or builds slow down noticeably.
 - Needs all services on compatible versions; they already share Go 1.26 and the main libraries.
 
-**D4. Review the service count (S, decision only).** After a few weeks of use, look again at merging `sharing` into `referral` with the rule of ADR-0020.
+**D4. Merge `sharing` into `referral` (M).** With no data to keep, the move costs one migration file and one route. It fails the split test of ADR-0020:
+no scope, scaling, fault or security reason of its own. The sharing RPC package stays, so clients do not change. No other merge: money, audit and KYC
+keep their boundaries.
 
-Order: D1, D2, D3, D4. D3 can be dropped without losing D1 and D2.
+**D5. Squash the migrations (S per service).** One initial schema per service replaces the history, checked by comparing the resulting schema with the old one.
+Last chance to do this cheaply is before the first production deploy.
+
+Order: D1, D4, D2, D3, D5. D4 goes before the move so there is one unit less to move. D3 can be dropped without losing the rest.
 
 ## 6. How each PR is run
 
