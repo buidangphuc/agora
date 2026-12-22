@@ -13,7 +13,7 @@ import os
 import time
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime
 
 import pytest
 from pytest_bdd import then, when
@@ -140,58 +140,3 @@ def positive_row(rgd):
         s.impression,
         1,
     ), row
-
-
-@when(
-    "the buyer adds another listing of that row to the cart with the same impressionId, the export "
-    "cycle completes, and the dataset job runs"
-)
-def carted_row(rgd):
-    _build_real(rgd)
-
-
-@then("rank_training@v1 has a row for that listing with label 2")
-def strong_positive_row(rgd):
-    s = rgd.data["shared"]
-    row = rgd.data["rows"].get(s.carted)
-    assert row and row["label"] == 2, rgd.data["rows"]
-
-
-@when("a third listing of that row is never clicked")
-def ignored_row(rgd):
-    _build_real(rgd)
-
-
-@then("rank_training@v1 has a row for it with label 0 and the row's position")
-def negative_row(rgd):
-    s = rgd.data["shared"]
-    row = rgd.data["rows"].get(s.ignored)
-    assert row and (row["label"], row["position"]) == (0, 3), rgd.data["rows"]
-    assert {r["position"] for r in rgd.data["rows"].values()} == {1, 2, 3}
-
-
-@when(
-    "the events hold one impression before AS_OF and one after it, and the dataset job runs with that AS_OF"
-)
-def as_of_events(rgd):
-    tag = uuid.uuid4().hex[:8]
-    before, after = f"rgd-before-{tag}", f"rgd-after-{tag}"
-    rgd.data["ids"] = (before, after)
-    events = [
-        {"type": "impression", "listing": f"l-{before}", "user": "rgd-user", "impression": before,
-         "position": 1, "at": _naive(AS_OF_NAIVE - timedelta(hours=2))},
-        {"type": "impression", "listing": f"l-{after}", "user": "rgd-user", "impression": after,
-         "position": 1, "at": _naive(AS_OF_NAIVE + timedelta(hours=2))},
-    ]  # fmt: skip
-    inputs = flow.make_inputs(events)
-    rgd.inputs.append(inputs)
-    r = flow.run_dataset(rgd.offline, as_of=AS_OF, inputs=inputs)
-    assert r.exit_code == 0, r.output[-3000:]
-    rgd.data["rows"] = flow.dataset_rows(rgd.offline, [before, after])
-
-
-@then("rank_training@v1 has a row for the first and none for the second")
-def as_of_rows(rgd):
-    before, after = rgd.data["ids"]
-    got = rgd.data["rows"]
-    assert got["found"] and {r["impression_id"] for r in got["rows"]} == {before}, got

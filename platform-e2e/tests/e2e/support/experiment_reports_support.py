@@ -49,9 +49,7 @@ def post_beacons(beacons: list[dict[str, Any]], token: str | None = None) -> Non
     if token:
         headers["Authorization"] = f"bearer {token}"
         headers["Cookie"] = f"session={token}"
-    resp = httpx.post(
-        f"{tii.gateway_url()}/api/track", json=beacons, headers=headers, timeout=15
-    )
+    resp = httpx.post(f"{tii.gateway_url()}/api/track", json=beacons, headers=headers, timeout=15)
     assert resp.status_code == 202, (resp.status_code, resp.text[:300])
     assert resp.json().get("accepted") == len(beacons), resp.text[:300]
 
@@ -74,21 +72,16 @@ def exposure(flag: str, variant: str, anonymous_id: str | None = None) -> dict[s
     return beacon("experiment_exposure", **extra)
 
 
-def ai_event(surface: str, action: str, model_version: str) -> dict[str, Any]:
-    return beacon(
-        "ai_interaction",
-        anonymousId=unique("anon"),
-        modelVersion=model_version,
-        properties={"surface": surface, "action": action},
-    )
-
-
 def call(path: str, body: dict[str, Any], token: str | None) -> httpx.Response:
     return pe.post_json(path, body, token, timeout=30)
 
 
 def readout_body(flag: str, days: int = 1) -> dict[str, Any]:
-    return {"flag": flag, "from": iso(now() - timedelta(days=days)), "to": iso(now() + timedelta(minutes=5))}
+    return {
+        "flag": flag,
+        "from": iso(now() - timedelta(days=days)),
+        "to": iso(now() + timedelta(minutes=5)),
+    }
 
 
 def ai_body(days: int = 1) -> dict[str, Any]:
@@ -120,20 +113,6 @@ def poll(
             return last
         time.sleep(2.0)
     raise AssertionError(f"{what}: never satisfied within {timeout_s:.0f}s, last={last!r}")
-
-
-def variant_row(report: dict[str, Any], variant: str) -> dict[str, Any]:
-    for row in report.get("variants", []):
-        if row.get("variant") == variant:
-            return row
-    return {}
-
-
-def ai_row(report: dict[str, Any], surface: str, model_version: str) -> dict[str, Any]:
-    for row in report.get("rows", []):
-        if row.get("surface") == surface and row.get("modelVersion") == model_version:
-            return row
-    return {}
 
 
 def num(row: dict[str, Any], key: str) -> int:

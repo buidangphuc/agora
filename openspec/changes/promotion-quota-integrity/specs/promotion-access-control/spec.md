@@ -11,13 +11,13 @@ id>:`, otherwise the call SHALL fail with `permission_denied`. An anonymous call
 
 - **WHEN** a logged-in buyer calls `ValidateAndReserve` through the gateway with `reservation_id` `preview:<own id>:<code>`
 - **THEN** the call succeeds, the discount is computed for that buyer and no `voucher_reservations` row exists for that id
-- **VERIFIED BY**: team-promotion `internal/rpc` `TestValidateAndReservePreviewWritesNothing`; platform-e2e `security/promotion_access.feature` `A buyer previews a voucher under their own namespace`
+- **VERIFIED BY**: team-promotion `internal/rpc` `TestValidateAndReservePreviewWritesNothing`; `team-promotion/internal/rpc/voucher_bind_test.go` `TestValidateAndReservePreviewWritesNothing`
 
 #### Scenario: A buyer cannot hold a reservation outside the preview namespace
 
 - **WHEN** a logged-in buyer calls `ValidateAndReserve` through the gateway with a `reservation_id` that does not start with `preview:<own id>:`
 - **THEN** the gateway answers HTTP 403 and no row exists
-- **VERIFIED BY**: team-promotion `internal/rpc` `TestValidateAndReservePreviewNamespaceDenied`; platform-e2e `security/promotion_access.feature` `A buyer cannot hold a reservation outside the preview namespace`
+- **VERIFIED BY**: team-promotion `internal/rpc` `TestValidateAndReservePreviewNamespaceDenied`; `team-promotion/internal/rpc/voucher_scope_test.go` `TestValidateAndReservePreviewNamespaceDenied`, `team-promotion/internal/rpc/voucher_scope_test.go` `TestValidateAndReserveAnonymousUnauthenticated`
 
 #### Scenario: A voucher checkout still completes through the saga
 

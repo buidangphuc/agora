@@ -200,14 +200,6 @@ def dlq_records(contains: str, timeout_s: float = 20.0) -> list[bytes]:
     return found
 
 
-def consumer_groups() -> set[str]:
-    from confluent_kafka.admin import AdminClient
-
-    admin = AdminClient({"bootstrap.servers": get_settings().kafka_brokers})
-    res = admin.list_consumer_groups().result(timeout=15)
-    return {g.group_id for g in res.valid}
-
-
 # ── GA4 MP mock ──────────────────────────────────────────────────────────
 class Ga4Mock:
     """Records MP requests; replies per order id from a script of statuses.

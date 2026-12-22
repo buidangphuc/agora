@@ -14,14 +14,17 @@ refused with `UNAUTHENTICATED` before any arm is evaluated, and SHALL export no 
 #### Scenario: The same buyer keeps the same arm
 - **WHEN** one buyer calls `ShoppingAssistant` 20 times against a 50/50 flag
 - **THEN** all 20 traces SHALL record the same `arm`
+- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_arm_assigner.py` `test_same_buyer_keeps_the_same_arm_sticky_arm`
 
 #### Scenario: Traces never hold the raw principal id
 - **WHEN** one buyer calls `ShoppingAssistant` 20 times against a 50/50 flag
 - **THEN** none of the 20 traces SHALL contain the raw principal id
+- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_assistant_trace_export_sdk.py` `test_export_trace_reaches_the_installed_langfuse_sdk_with_tags_and_metadata`
 
 #### Scenario: Arms split across buyers
 - **WHEN** 400 distinct buyers call `ShoppingAssistant` against a 50/50 flag
 - **THEN** each arm SHALL receive between 35% and 65% of the traces
+- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_arm_assigner.py` `test_arms_split_across_buyers_split`
 
 #### Scenario: Flipt down runs control
 - **WHEN** the Flipt endpoint is unavailable
@@ -38,14 +41,17 @@ refused with `UNAUTHENTICATED` before any arm is evaluated, and SHALL export no 
 #### Scenario: A direct call without a principal is refused
 - **WHEN** `ShoppingAssistant` is called directly over gRPC with no forwarded principal
 - **THEN** the RPC SHALL fail with status `UNAUTHENTICATED`
+- **VERIFIED BY**: `team-ai/tests/unit/transport/test_ai_synthetic_principal.py` `test_missing_principal_is_never_synthetic`
 
 #### Scenario: A direct call without a principal leaves no trace
 - **WHEN** `ShoppingAssistant` is called directly over gRPC with no forwarded principal
 - **THEN** no trace SHALL be exported for that call
+- **VERIFIED BY**: `team-ai/tests/unit/transport/test_ai_synthetic_principal.py` `test_missing_principal_is_never_synthetic`
 
 #### Scenario: A client cannot choose the arm
 - **WHEN** a buyer sends a request header `x-arm: treatment`
 - **THEN** the recorded `arm` SHALL equal the Flipt result for that buyer
+- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_arm_assigner.py` `test_client_cannot_choose_the_arm_by_input`
 
 ### Requirement: An arm can vary the prompt version, model target, guard config or retrieval parameters
 
@@ -67,35 +73,44 @@ attachment, run control values and set `arm_status` to `unassigned`.
 #### Scenario: A prompt version override selects that prompt
 - **WHEN** the variant attachment is `{"prompt_version":3}` and Langfuse is enabled
 - **THEN** the system prompt SHALL be fetched with version 3
+- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_arm_assigner.py` `test_prompt_version_override_is_passed_to_the_llm_call_selects_that_prompt`, `team-ai/tests/unit/modules/test_llm_prompt.py` `test_system_prompt_fetches_the_requested_version`
 
 #### Scenario: A prompt version override is recorded
 - **WHEN** the variant attachment is `{"prompt_version":3}` and Langfuse is enabled
 - **THEN** `arm_overrides` SHALL list `prompt_version`
+- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_arm_assigner.py` `test_prompt_version_override_selects_that_prompt`
 
 #### Scenario: A guard override changes the mode
 - **WHEN** the attachment is `{"guard_config":{"price":{"mode":"flag","safe_answer":"x"}}}` and the question is about price
 - **THEN** the reply SHALL be returned without waiting for the judge
+- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_arm_assigner.py` `test_guard_override_changes_the_mode_to_flag`
 
 #### Scenario: A retrieval override bounds the cards
 - **WHEN** the attachment is `{"retrieval":{"max_cards":2}}` and the search finds 5 listings
 - **THEN** the response SHALL hold exactly 2 `product_cards`
+- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_arm_assigner.py` `test_retrieval_override_bounds_the_cards`
 
 #### Scenario: An out-of-range attachment is ignored
 - **WHEN** the attachment is `{"retrieval":{"max_cards":50}}`
 - **THEN** the response SHALL follow control values
+- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_arm_assigner.py` `test_out_of_range_attachment_service_follows_control_and_stays_ok`
 
 #### Scenario: An out-of-range attachment does not fail the RPC
 - **WHEN** the attachment is `{"retrieval":{"max_cards":50}}`
 - **THEN** the RPC status SHALL be OK
+- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_arm_assigner.py` `test_out_of_range_attachment_service_follows_control_and_stays_ok`
 
 #### Scenario: An out-of-range attachment is marked unassigned
 - **WHEN** the attachment is `{"retrieval":{"max_cards":50}}`
 - **THEN** `arm_status` SHALL be `unassigned`
+- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_arm_assigner.py` `test_out_of_range_attachment_service_follows_control_and_stays_ok`
 
 #### Scenario: A control arm sends no overrides
 - **WHEN** the variant has no attachment
 - **THEN** `arm_overrides` SHALL be empty
+- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_arm_assigner.py` `test_no_attachment_service_uses_control_values_and_empty_overrides`
 
 #### Scenario: A control arm uses control values
 - **WHEN** the variant has no attachment
 - **THEN** the control prompt, model, guard config and retrieval SHALL apply
+- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_arm_assigner.py` `test_no_override_sends_no_target_or_version_to_the_llm_control_values`

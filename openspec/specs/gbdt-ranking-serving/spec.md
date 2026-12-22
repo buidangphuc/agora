@@ -25,6 +25,7 @@ SHALL rank with the built-in fixed weights, never fail or degrade the request, a
 
 - **WHEN** the artifact's `features` differ from `RANKING_FEATURES`
 - **THEN** the fixed weights rank the request, `explain.ranker_source` is `fixed` with `ranker_fallback` `feature_mismatch`, and the request is served
+- **VERIFIED BY**: `team-ai/tests/unit/modules/recommendation/test_artifact.py` `test_a_rejected_artifact_means_no_model`
 
 #### Scenario: A generation switch reloads the model
 

@@ -74,7 +74,7 @@ There is no lint target, no `.github/workflows` and no other CI config here; run
 
 ## Spec and verification
 
-- `FEATURES.yaml` lists the audit features; their e2e coverage is in `platform-e2e/tests/e2e/features/security/audit_access.feature` and `security/audit_query_filters.feature`.
+- `FEATURES.yaml` lists the audit features; their e2e coverage is in `platform-e2e/tests/e2e/features/security/audit_query_filters.feature`.
 - Verify from the repo root: `make -C platform-e2e features-check` and `make -C platform-e2e spec-check CHANGE=<id>` (every scenario of an OpenSpec change is green).
 - Changes go through OpenSpec (`openspec/changes/<id>` at the repo root): propose, implement code and e2e together, verify, archive. See the root `README.md` (ASDLC).
 

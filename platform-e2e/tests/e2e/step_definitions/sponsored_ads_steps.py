@@ -1,4 +1,4 @@
-"""Steps for ads/sponsored_serving.feature and ads/sponsored_click.feature (change promotion-ads-serving).
+"""Steps for ads/sponsored_click.feature (change promotion-ads-serving).
 
 Black box through the gateway (Connect JSON); campaign state is read through ListMyAdCampaigns.
 """

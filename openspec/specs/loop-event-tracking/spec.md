@@ -64,12 +64,12 @@ On success `registerAction` SHALL set the cookie `agora_auth_evt=sign_up` and `l
 #### Scenario: Loop events: logging in emits one login event and a reload does not repeat it
 - **WHEN** an existing buyer logs in on `/login`, lands on `/`, and then reloads the page twice
 - **THEN** exactly one `EVENT_TYPE_LOGIN` event with `properties.method = "password"` and the buyer's principal is on `analytics.events` for that session, and the `agora_auth_evt` cookie is absent after the first landing
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/tracking/loop_events.feature` `Loop events: logging in emits one login event and a reload does not repeat it`
+- **VERIFIED BY**: `team-frontend/src/features/auth/AuthEventBeacon.test.tsx` `fires once and deletes the cookie`
 
 #### Scenario: Loop events: failed login and duplicate registration emit nothing
 - **WHEN** a visitor submits a wrong password on `/login`, and another visitor registers a username that already exists
 - **THEN** both pages show their error, no `agora_auth_evt` cookie exists, and zero `EVENT_TYPE_LOGIN` and zero `EVENT_TYPE_SIGN_UP` events for that session are on `analytics.events` after 10 s
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/tracking/loop_events.feature` `Loop events: failed login and duplicate registration emit nothing`
+- **VERIFIED BY**: `team-frontend/src/features/auth/actions.test.ts` `failures never set the event cookie`
 
 ### Requirement: Favorite, share and follow events fire only after server success
 
@@ -114,22 +114,22 @@ Note: creating the link counts as the first copy.
 #### Scenario: Loop events: un-favoriting emits nothing
 - **WHEN** a buyer who has just favorited a listing clicks the heart again to remove it
 - **THEN** the total count of `EVENT_TYPE_FAVORITE` events for that listing and session on `analytics.events` stays 1 after 10 s
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/tracking/loop_events.feature` `Loop events: un-favoriting emits nothing`
+- **VERIFIED BY**: `team-frontend/src/features/engagement/FavoriteButton.test.tsx` `tracks nothing on failure or removal: un-favoriting`
 
 #### Scenario: Loop events: sharing emits one share event per copy
 - **WHEN** a signed-in buyer clicks "Chia sẻ" on a listing page and then clicks "Sao chép liên kết" once
 - **THEN** exactly 2 `EVENT_TYPE_SHARE` events with that listing id and `properties.method = "copy_link"` are on `analytics.events`, and none contains the short code
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/tracking/loop_events.feature` `Loop events: sharing emits one share event per copy`
+- **VERIFIED BY**: `team-frontend/src/features/listing/ShareButton.test.tsx` `tracks create and each copy`
 
 #### Scenario: Loop events: following a shop emits follow_seller and unfollowing emits nothing
 - **WHEN** a signed-in buyer opens a shop page, clicks "+ Theo dõi", then clicks "✓ Đang theo dõi"
 - **THEN** exactly one `EVENT_TYPE_FOLLOW_SELLER` event with `properties.seller_id` equal to the shop is on `analytics.events` after 10 s
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/tracking/loop_events.feature` `Loop events: following a shop emits follow_seller and unfollowing emits nothing`
+- **VERIFIED BY**: `team-frontend/src/features/engagement/FollowSellerButton.test.tsx` `tracks follow_seller on success`
 
 #### Scenario: Loop events: a guest cannot produce loop events
 - **WHEN** a guest opens a listing page and clicks the heart, or opens a shop page and clicks "+ Theo dõi", and the gateway answers `Unauthenticated`
 - **THEN** zero `EVENT_TYPE_FAVORITE` and zero `EVENT_TYPE_FOLLOW_SELLER` events are on `analytics.events` for that session
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/tracking/loop_events.feature` `Loop events: a guest cannot produce loop events`
+- **VERIFIED BY**: `team-frontend/src/features/engagement/FavoriteButton.test.tsx` `tracks nothing on failure or removal: add rejects and the heart rolls back`
 
 ### Requirement: Referral, check-in and alert events fire only after server success
 
@@ -173,19 +173,19 @@ Note: creating the link counts as the first copy.
 #### Scenario: Loop events: redeeming a referral code emits referral_redeem without the code
 - **WHEN** a buyer submits another user's valid referral code on `/account/referral`
 - **THEN** exactly one `EVENT_TYPE_REFERRAL_REDEEM` event is on `analytics.events` after 10 s and the serialized event does not contain the code string
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/tracking/loop_events.feature` `Loop events: redeeming a referral code emits referral_redeem without the code`
+- **VERIFIED BY**: `team-frontend/src/features/account/referral/RedeemReferralForm.test.tsx` `tracks referral_redeem without the code`
 
 #### Scenario: Loop events: an invalid referral code emits nothing
 - **WHEN** a buyer submits a code that does not exist
 - **THEN** the error is shown and zero `EVENT_TYPE_REFERRAL_REDEEM` events are on `analytics.events` after 10 s
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/tracking/loop_events.feature` `Loop events: an invalid referral code emits nothing`
+- **VERIFIED BY**: `team-frontend/src/features/account/referral/RedeemReferralForm.test.tsx` `tracks nothing on a rejected code: ok false`, `team-frontend/src/features/account/referral/actions.test.ts` `redeemReferralAction`
 
 #### Scenario: Loop events: daily check-in emits daily_check_in with the streak
 - **WHEN** a buyer who has not checked in today clicks "Điểm danh"
 - **THEN** exactly one `EVENT_TYPE_DAILY_CHECK_IN` event is on `analytics.events` after 10 s, with `properties.streak` equal to the streak shown on the widget
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/tracking/loop_events.feature` `Loop events: daily check-in emits daily_check_in with the streak`
+- **VERIFIED BY**: `team-frontend/src/features/engagement/LoyaltyWidget.test.tsx` `tracks daily_check_in with streak`
 
 #### Scenario: Loop events: subscribing to an alert emits alert_subscribe and unsubscribing emits nothing
 - **WHEN** a signed-in buyer turns on "Giảm giá" on a listing page, then turns it off
 - **THEN** exactly one `EVENT_TYPE_ALERT_SUBSCRIBE` event with `properties.alert_type = "price_drop"` and that listing id is on `analytics.events` after 10 s
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/tracking/loop_events.feature` `Loop events: subscribing to an alert emits alert_subscribe and unsubscribing emits nothing`
+- **VERIFIED BY**: `team-frontend/src/components/alerts/AlertToggle.test.tsx` `tracks alert_subscribe with the type`

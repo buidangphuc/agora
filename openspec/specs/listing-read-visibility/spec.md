@@ -16,6 +16,7 @@ for draft or rejected listings SHALL require an admin or a service, and anyone e
 
 - **WHEN** a buyer calls `GetListing` through the gateway for another seller's draft listing
 - **THEN** the gateway answers HTTP 404
+- **VERIFIED BY**: `team-domain/internal/rpc/listing_visibility_test.go` `TestGetListingVisibility`
 
 #### Scenario: The owner can read their draft
 
@@ -26,6 +27,7 @@ for draft or rejected listings SHALL require an admin or a service, and anyone e
 
 - **WHEN** an anonymous client calls `ListListings` through the gateway without a status filter
 - **THEN** every returned listing has status published
+- **VERIFIED BY**: `team-domain/internal/store/pagination_test.go` `TestListByStatusExcludesOtherStatuses`, `team-domain/internal/rpc/listing_visibility_test.go` `TestListListingsVisibility`
 
 ### Requirement: Search returns published listings unless the seller asks for their own drafts
 
@@ -43,8 +45,10 @@ authenticated user.
 
 - **WHEN** a logged-in buyer searches with status draft and another seller's `seller_id`
 - **THEN** the gateway answers HTTP 403
+- **VERIFIED BY**: `team-search/internal/rpc/visibility_handler_test.go` `TestSearchListings_VisibilityPolicy`
 
 #### Scenario: Saved searches require a signed-in user
 
 - **WHEN** an anonymous client calls `SaveSearch` through the gateway
 - **THEN** the gateway answers HTTP 401
+- **VERIFIED BY**: `team-search/internal/rpc/saved_search_auth_test.go` `TestSavedSearchCallerIdentity_Matrix`

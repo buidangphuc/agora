@@ -6,7 +6,6 @@ VoucherService. Every actor is a separate registered user.
 
 from __future__ import annotations
 
-import time
 from typing import Any
 
 import pytest
@@ -108,11 +107,6 @@ def apply_platform_voucher(msw: s.OicWorld, label: str, name: str) -> None:
     _req(msw, label)["platform"] = _d(msw)["vouchers"][name]
 
 
-@when(parsers.parse('"{label}" clears its voucher request'))
-def clear_vouchers(msw: s.OicWorld, label: str) -> None:
-    _req(msw, label).update({"shop_vouchers": [], "platform": ""})
-
-
 @when(parsers.parse('"{label}" previews the checkout'))
 def preview(msw: s.OicWorld, label: str) -> None:
     _d(msw)["preview"][label] = ms.preview(msw, msw.actors[label], _req(msw, label))
@@ -123,34 +117,12 @@ def anonymous_preview(msw: s.OicWorld) -> None:
     _d(msw)["preview"]["anonymous"] = ms.preview(msw, None, {})
 
 
-@when(parsers.parse('"{label}" previews with the cart line ids of "{owner}"'))
-def preview_with_ids(msw: s.OicWorld, label: str, owner: str) -> None:
-    ids = [i["id"] for i in s.cart_items(msw, msw.actors[owner])]
-    assert ids, "the cart owner has no lines"
-    _d(msw)["cart_before"] = ids
-    _d(msw)["preview"][label] = ms.preview(msw, msw.actors[label], {"item_ids": ids})
-
-
 @when(parsers.parse('"{label}" places the order with the same selection'))
 def place(msw: s.OicWorld, label: str) -> None:
     resp = ms.place(msw, msw.actors[label], _req(msw, label))
     orders = s.ok(resp).get("orders", [])
     assert orders, f"CreateOrder returned no orders: {resp.text[:300]}"
     _d(msw)["placed"][label] = orders
-
-
-@when(parsers.parse('"{label}" pays the first placed order'))
-def pay_first(msw: s.OicWorld, label: str) -> None:
-    order = _placed(msw, label)[0]
-    s.pay_order(msw, msw.actors[label], order["id"])
-    s.wait_status(msw, msw.actors[label], order["id"], s.PAID)
-
-
-@when(parsers.parse('"{label}" pays the second placed order'))
-def pay_second(msw: s.OicWorld, label: str) -> None:
-    order = _placed(msw, label)[1]
-    s.pay_order(msw, msw.actors[label], order["id"])
-    s.wait_status(msw, msw.actors[label], order["id"], s.PAID)
 
 
 @when(parsers.parse('"{label}" cancels the first placed order'))
@@ -184,38 +156,16 @@ def preview_total(msw: s.OicWorld, total: int) -> None:
     assert ms.n(_preview_ok(msw, "b1").get("totalAmount")) == total
 
 
-@then(parsers.parse("the preview total amount is below {total:d}"))
-def preview_total_below(msw: s.OicWorld, total: int) -> None:
-    got = ms.n(_preview_ok(msw, "b1").get("totalAmount"))
-    assert 0 < got < total, got
-
-
-@then(parsers.parse("the preview total amount equals the sum of the {count:d} placed orders' total amount"))
+@then(
+    parsers.parse(
+        "the preview total amount equals the sum of the {count:d} placed orders' total amount"
+    )
+)
 def preview_equals_placed(msw: s.OicWorld, count: int) -> None:
     placed = _placed(msw, "b1")
     assert len(placed) == count, placed
     quoted = ms.n(_preview_ok(msw, "b1").get("totalAmount"))
     assert quoted == sum(ms.n(o.get("totalAmount")) for o in placed), (quoted, placed)
-
-
-@then(parsers.parse('the preview of "{label}" succeeds'))
-def preview_succeeds(msw: s.OicWorld, label: str) -> None:
-    assert len(_preview_ok(msw, label).get("groups", [])) >= 1
-
-
-@then(parsers.parse('the preview of "{label}" is refused with "{code}" and message "{message}"'))
-def preview_refused(msw: s.OicWorld, label: str, code: str, message: str) -> None:
-    resp = _d(msw)["preview"][label]
-    assert resp.status_code != 200, resp.text[:300]
-    body = resp.json()
-    assert (body.get("code"), body.get("message")) == (code, message), resp.text[:300]
-
-
-@then(parsers.parse('the cart of "{label}" still holds {count:d} line'))
-def cart_unchanged(msw: s.OicWorld, label: str, count: int) -> None:
-    ids = [i["id"] for i in s.cart_items(msw, msw.actors[label])]
-    assert len(ids) == count, ids
-    assert set(_d(msw)["cart_before"]) <= set(ids), (ids, _d(msw)["cart_before"])
 
 
 @then(parsers.parse('the anonymous preview is rejected as "{code}"'))
@@ -235,52 +185,16 @@ def shop_discounts(msw: s.OicWorld, a: str, da: int, b: str, db: int) -> None:
     assert ms.n(groups[_shop_id(msw, b)].get("shopDiscountAmount")) == db, groups
 
 
-@then(parsers.parse('the placed order of shop "{shop}" stores voucher "{name}" with discount {amount:d}'))
+@then(
+    parsers.parse(
+        'the placed order of shop "{shop}" stores voucher "{name}" with discount {amount:d}'
+    )
+)
 def placed_voucher(msw: s.OicWorld, shop: str, name: str, amount: int) -> None:
     order = _placed_by_shop(msw, "b1", shop)
     got = s.get_order(msw, msw.actors["b1"], order["id"])
     assert got.get("voucherCode") == _d(msw)["vouchers"][name], got
     assert ms.n(got.get("discountAmount")) == amount, got
-
-
-def _voucher_quote(msw: s.OicWorld, name: str) -> dict[str, Any]:
-    code = _d(msw)["vouchers"][name]
-    found = [v for v in _preview_ok(msw, "b1").get("vouchers", []) if v.get("code") == code]
-    assert len(found) == 1, _preview_ok(msw, "b1")
-    return found[0]
-
-
-@then(parsers.parse('the preview reports voucher "{name}" valid=false with a reason'))
-def voucher_invalid(msw: s.OicWorld, name: str) -> None:
-    quote = _voucher_quote(msw, name)
-    assert not quote.get("valid", False), quote
-    assert quote.get("reason"), quote
-
-
-@then(parsers.parse('the preview reports voucher "{name}" valid=true'))
-def voucher_valid(msw: s.OicWorld, name: str) -> None:
-    assert _voucher_quote(msw, name).get("valid") is True
-
-
-@then("no group of the preview carries a shop discount")
-def no_shop_discount(msw: s.OicWorld) -> None:
-    body = _preview_ok(msw, "b1")
-    assert body.get("groups"), body
-    assert all(ms.n(g.get("shopDiscountAmount")) == 0 for g in body["groups"]), body
-
-
-@then("no group of the preview carries a platform discount")
-def no_platform_discount(msw: s.OicWorld) -> None:
-    body = _preview_ok(msw, "b1")
-    assert body.get("groups"), body
-    assert all(ms.n(g.get("platformDiscountAmount")) == 0 for g in body["groups"]), body
-
-
-@then(parsers.parse("every group of the preview carries a platform discount of {amount:d}"))
-def platform_discount_each(msw: s.OicWorld, amount: int) -> None:
-    body = _preview_ok(msw, "b1")
-    assert body.get("groups"), body
-    assert all(ms.n(g.get("platformDiscountAmount")) == amount for g in body["groups"]), body
 
 
 @then(
@@ -317,32 +231,6 @@ def get_order_checkout_id(msw: s.OicWorld) -> None:
         assert got.get("checkoutId") == _d(msw)["checkout_id"], got
 
 
-@then(parsers.parse('the used count of voucher "{name}" becomes {count:d}'))
-def used_becomes(msw: s.OicWorld, name: str, count: int) -> None:
-    code = _d(msw)["vouchers"][name]
-    admin = _admin(msw)
-    deadline = time.monotonic() + 25
-    used = ms.voucher_used(msw, admin, code)
-    while used != count and time.monotonic() < deadline:
-        time.sleep(0.5)
-        used = ms.voucher_used(msw, admin, code)
-    assert used == count, used
-
-
-@then("both placed orders are paid")
-def both_paid(msw: s.OicWorld) -> None:
-    for order in _placed(msw, "b1"):
-        assert s.wait_status(msw, msw.actors["b1"], order["id"], s.PAID) == s.PAID
-
-
-@then(parsers.parse('the used count of voucher "{name}" stays {count:d}'))
-def used_stays(msw: s.OicWorld, name: str, count: int) -> None:
-    code = _d(msw)["vouchers"][name]
-    admin = _admin(msw)
-    time.sleep(6)
-    assert ms.voucher_used(msw, admin, code) == count
-
-
 @then("the first placed order is cancelled")
 def first_cancelled(msw: s.OicWorld) -> None:
     order = _placed(msw, "b1")[0]
@@ -358,7 +246,11 @@ def platform_hold_kept(msw: s.OicWorld) -> None:
     assert rows[0][2].lower() not in ("released", "cancelled", "expired"), rows
 
 
-@then(parsers.parse("the second placed order keeps total amount {total:d} and platform discount {amount:d}"))
+@then(
+    parsers.parse(
+        "the second placed order keeps total amount {total:d} and platform discount {amount:d}"
+    )
+)
 def sibling_unchanged(msw: s.OicWorld, total: int, amount: int) -> None:
     order = _placed(msw, "b1")[1]
     got = s.get_order(msw, msw.actors["b1"], order["id"])

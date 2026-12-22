@@ -20,16 +20,3 @@ Feature: Seller getting-started checklist on /seller (seller-getting-started, in
     And the seller opens the seller centre
     Then the getting-started card is absent
     And the seller centre KPI row is present
-
-  Scenario: Getting started: a seller with a flash sale only sees the marketing step done
-    Given a seller is signed in the seller app
-    And the seller owns a published listing with a scheduled flash sale and nothing else
-    When the seller opens the seller centre
-    Then the getting-started card is shown
-    And getting-started steps 3 and 4 are done and steps 1 and 2 are not done
-
-  Scenario: Getting started: a buyer without the seller role does not see the card
-    Given a buyer is signed in the seller app
-    When the seller opens the seller centre
-    Then the onboarding button "Đồng ý và trở thành Người Bán" is shown
-    And no getting-started card text is shown

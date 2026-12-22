@@ -152,11 +152,6 @@ def publish_user_erased(
     return eid
 
 
-def publish_garbage(marker: str) -> None:
-    """A record on identity.events whose value is not an EventEnvelope; `marker` is its key."""
-    stack.produce(TOPIC, key=marker.encode(), value=b"\xff\xfe\x00not-a-protobuf-envelope")
-
-
 # ── consumer progress and DLQs ───────────────────────────────────────────
 def wait_group_caught_up(group: str, timeout: float = CONSUME_WAIT_S) -> None:
     """The erasure consumer group exists and has no lag (it has handled what was produced)."""
@@ -172,17 +167,6 @@ def assert_dlq_empty(topic: str, needle: bytes) -> None:
     assert topic_exists(topic), f"DLQ topic {topic} does not exist on the broker"
     found = stack.find_records(topic, needle, timeout_s=6.0, settle_s=1.0)
     assert not found, f"{topic} holds {len(found)} record(s) mentioning {needle!r}"
-
-
-def wait_dlq_record(topic: str, needle: bytes, timeout: float = CONSUME_WAIT_S) -> list[dict]:
-    assert topic_exists(topic), f"DLQ topic {topic} does not exist on the broker"
-    deadline = time.monotonic() + timeout
-    found: list[dict] = []
-    while time.monotonic() < deadline:
-        found = stack.find_records(topic, needle, timeout_s=4.0, settle_s=1.0)
-        if found:
-            return found
-    return found
 
 
 def wait_for(fn, ok, what: str, timeout: float = CONSUME_WAIT_S):

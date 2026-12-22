@@ -94,10 +94,3 @@ def row(report: dict[str, Any], placement: str, model: str) -> dict[str, Any]:
 
 def num(r: dict[str, Any], key: str) -> int:
     return int(r.get(key, 0) or 0)
-
-
-def fallback_share(report: dict[str, Any], placement: str) -> float:
-    for f in report.get("fallback", []):
-        if f.get("placementId") == placement:
-            return float(f.get("fallbackShare", 0) or 0)
-    return 0.0

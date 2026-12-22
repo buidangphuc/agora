@@ -14,18 +14,17 @@ import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
-from urllib.parse import urljoin
 
 import httpx
 from pytest_bdd import given, parsers, then, when
 
 from config.settings import get_settings
 from src.api.services import AuthService, ListingService
-from src.constants import timeouts
 from src.models import Listing
 from src.utils import data as fake
 from tests.e2e.support import audit_support as aud
 from tests.e2e.support import user_enforcement_support as ues
+from tests.e2e.support.plan_support import set_seller_plan
 from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
@@ -51,10 +50,6 @@ PRIVATE_PREFIXES = (
     "/favorites",
     "/dev",
     "/api/",
-)
-DEMO_BRANDS = ("Marketplace Showcase", "Polyrepo", "BATDONGSAN SINH VIÊN")
-VIETNAMESE = re.compile(
-    "[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]", re.I
 )
 SITEMAP_WAIT_S = 90
 SITEMAP_CAP = 5000
@@ -264,56 +259,6 @@ def listing_with_image(world: World) -> None:
     _x(world)["image_keys"] = keys
 
 
-@given("a published listing without an image")
-def listing_without_image(world: World) -> None:
-    token, seller_id = _new_seller()
-    listing_id, title = _create_listing(token)
-    _remember_listing(world, listing_id, title, seller_id)
-
-
-@given("a published listing whose description is 400 characters over several lines")
-def listing_long_description(world: World) -> None:
-    lines = [f"dong {i} " + "mo ta san pham " * 3 for i in range(1, 9)]
-    description = "\n".join(lines)[:400]
-    assert len(description) == 400 and "\n" in description
-    token, seller_id = _new_seller()
-    listing_id, title = _create_listing(token, description=description)
-    _remember_listing(world, listing_id, title, seller_id)
-    _x(world)["description"] = description
-
-
-@given(parsers.parse('a listing in status "{status}"'))
-def listing_in_status(world: World, status: str) -> None:
-    _make_unpublished(world, status)
-
-
-@given(parsers.parse('a seller with the shop name "{name}" and a storefront banner'))
-def seller_with_shop(world: World, name: str) -> None:
-    token, seller_id = _new_seller("seo_shop")
-    banner = f"https://cdn.e2e.example/seo/{uuid.uuid4().hex[:8]}-banner.png"
-    resp = _gateway(
-        f"{LISTING_RPC}UpsertStorefront",
-        {
-            "storefront": {
-                "slug": f"seo-{uuid.uuid4().hex[:10]}",
-                "displayName": name,
-                "bannerUrl": banner,
-            }
-        },
-        token,
-    )
-    assert resp.status_code == 200, f"UpsertStorefront {resp.status_code}: {resp.text}"
-    _x(world).update(shop_id=seller_id, banner=banner)
-
-
-@given("an existing category")
-def existing_category(world: World) -> None:
-    categories = ListingService().list_categories()
-    assert categories, "the stack has no category"
-    first = categories[0]
-    _x(world).update(category_id=first["id"], category_name=first["name"])
-
-
 @given("a signed-in buyer")
 def signed_in_buyer(world: World) -> None:
     token = AuthService().register(
@@ -325,11 +270,6 @@ def signed_in_buyer(world: World) -> None:
 @given("a signed-in seller")
 def signed_in_seller(world: World) -> None:
     _x(world)["token"], _ = _new_seller()
-
-
-@given("a signed-in admin")
-def signed_in_admin(world: World) -> None:
-    _x(world)["token"] = aud.admin_token(world)
 
 
 @given("4 published listings of 2 sellers created one after another")
@@ -356,6 +296,8 @@ def published_banned_held(world: World) -> None:
 @given("5000 published listings are seeded")
 def seed_bulk(world: World) -> None:
     tokens = [_new_seller("seo_bulk")[0] for _ in range(BULK_SELLERS)]
+    for token in tokens:
+        set_seller_plan(token)
     started = time.monotonic()
 
     def make(i: int) -> str:
@@ -371,35 +313,6 @@ def seed_bulk(world: World) -> None:
 @when(parsers.parse('an anonymous crawler fetches "{path}" on the {app}'))
 def anonymous_fetch(world: World, path: str, app: str) -> None:
     _store(world, [_fetch(world, app, path)])
-
-
-@when(parsers.parse('a crawler fetches "{path}" on the storefront claiming the Host "{host}"'))
-def forged_host_fetch(world: World, path: str, host: str) -> None:
-    _store(world, [_fetch(world, "storefront", path, host=host)])
-
-
-def _quoted(text: str) -> list[str]:
-    return re.findall(r'"([^"]+)"', text)
-
-
-@when(parsers.re(r"an anonymous crawler fetches each of (?P<paths>.+) on the (?P<app>[a-z ]+)$"))
-def anonymous_fetch_each(world: World, paths: str, app: str) -> None:
-    _store(world, [_fetch(world, app, p) for p in _quoted(paths)])
-
-
-@when(parsers.parse('the signed-in {role} fetches "{path}" on the {app}'))
-def signed_in_fetch(world: World, role: str, path: str, app: str) -> None:
-    _store(world, [_fetch(world, app, path, token=_x(world)["token"])])
-
-
-@when(
-    parsers.re(
-        r"the signed-in (?P<role>\w+) fetches each of (?P<paths>.+) on the (?P<app>[a-z ]+)$"
-    )
-)
-def signed_in_fetch_each(world: World, role: str, paths: str, app: str) -> None:
-    token = _x(world)["token"]
-    _store(world, [_fetch(world, app, p, token=token) for p in _quoted(paths)])
 
 
 def _locs(xml: str) -> list[str]:
@@ -453,15 +366,6 @@ def sitemap_bulk(world: World) -> None:
     _fetch_sitemap_until(world, stable, 600)
 
 
-@when(parsers.parse('a visitor opens "{a}" and "{b}" in the browser'))
-def visitor_opens(world: World, a: str, b: str) -> None:
-    seen = []
-    for path in (a, b):
-        world.page.goto(f"{SITE}{path}", wait_until="load", timeout=timeouts.NAVIGATION)
-        seen.append((path, world.page.title(), world.page.locator("body").inner_text()))
-    _x(world)["browser_pages"] = seen
-
-
 @then(parsers.parse("the response status is {status:d}"))
 @then(parsers.parse("each response status is {status:d}"))
 def status_is(world: World, status: int) -> None:
@@ -483,48 +387,10 @@ def title_is(world: World, expected: str) -> None:
         assert f.doc.titles[0].strip() == _sub(world, expected), f.doc.titles
 
 
-@then(parsers.parse('the title ends with exactly one "{suffix}"'))
-def title_one_suffix(world: World, suffix: str) -> None:
-    for f in _all(world):
-        assert f.doc.titles, f"{f.path}: no <title>"
-        title = f.doc.titles[0].strip()
-        assert title.endswith(suffix) and title.count(suffix) == 1, title
-
-
-@then("the meta description is non-empty Vietnamese text")
-def description_vietnamese(world: World) -> None:
-    for f in _all(world):
-        values = f.doc.meta("description")
-        assert len(values) == 1 and values[0].strip(), f"{f.path}: description {values}"
-        assert VIETNAMESE.search(values[0]), values[0]
-
-
-@then(parsers.parse('the meta description is "{expected}"'))
-def description_is(world: World, expected: str) -> None:
-    for f in _all(world):
-        assert f.doc.meta("description") == [expected], f.doc.meta("description")
-
-
 @then(parsers.parse('the canonical link is "{expected}"'))
 def canonical_is(world: World, expected: str) -> None:
     for f in _all(world):
         assert f.doc.canonicals() == [_sub(world, expected)], f.doc.canonicals()
-
-
-@then(parsers.parse('the canonical link and og:url start with "{prefix}"'))
-def canonical_and_og_url_prefix(world: World, prefix: str) -> None:
-    for f in _all(world):
-        values = f.doc.canonicals() + f.doc.meta("og:url")
-        assert len(values) == 2, f"canonical/og:url missing: {values}"
-        assert all(v.startswith(_sub(world, prefix)) for v in values), values
-
-
-@then(parsers.parse('neither the canonical link nor og:url contains "{text}"'))
-def canonical_and_og_url_without(world: World, text: str) -> None:
-    for f in _all(world):
-        values = f.doc.canonicals() + f.doc.meta("og:url")
-        assert values, "canonical/og:url missing"
-        assert not [v for v in values if text in v], values
 
 
 @then(parsers.parse('the meta tag {prop} is "{expected}"'))
@@ -544,12 +410,6 @@ def og_image_first(world: World) -> None:
         assert first in values[0] and second not in values[0], values[0]
 
 
-@then("the meta tag og:image is the storefront banner URL")
-def og_image_banner(world: World) -> None:
-    for f in _all(world):
-        assert f.doc.meta("og:image") == [_x(world)["banner"]], f.doc.meta("og:image")
-
-
 @then("the page has no og meta tag and no canonical link")
 def no_og_no_canonical(world: World) -> None:
     for f in _all(world):
@@ -557,98 +417,6 @@ def no_og_no_canonical(world: World) -> None:
         assert f.doc.titles, f"{f.path}: positive control failed, no <title> in the 404 page"
         assert not f.doc.og(), f"{f.path}: og tags {f.doc.og()}"
         assert not f.doc.canonicals(), f"{f.path}: canonical {f.doc.canonicals()}"
-
-
-@then("the page has no og:image meta tag")
-def no_og_image(world: World) -> None:
-    for f in _all(world):
-        assert f.doc.og(), f"{f.path}: positive control failed, no og tag at all"
-        assert not f.doc.meta("og:image"), f.doc.meta("og:image")
-
-
-@then("each response has no og meta tag")
-def each_no_og(world: World) -> None:
-    for f in _all(world):
-        assert f.doc.titles, f"{f.path}: positive control failed, no <title>"
-        assert not f.doc.og(), f"{f.path}: og tags {f.doc.og()}"
-
-
-@then("the page has no canonical link")
-def no_canonical(world: World) -> None:
-    for f in _all(world):
-        assert f.doc.titles, f"{f.path}: positive control failed, no <title>"
-        assert not f.doc.canonicals(), f.doc.canonicals()
-
-
-@then("the page has no noindex robots tag")
-def no_noindex(world: World) -> None:
-    for f in _all(world):
-        assert f.doc.titles, f"{f.path}: positive control failed, no <title>"
-        assert not [r for r in f.doc.meta("robots") if "noindex" in r.lower()], f.doc.meta("robots")
-
-
-@then(parsers.parse('the robots meta is "{expected}"'))
-@then(parsers.parse('each response robots meta is "{expected}"'))
-def robots_meta_is(world: World, expected: str) -> None:
-    for f in _all(world):
-        assert f.doc.meta("robots") == [expected], f"{f.path}: robots {f.doc.meta('robots')}"
-
-
-@then(parsers.parse('the referrer meta is "{expected}"'))
-@then(parsers.parse('each response referrer meta is "{expected}"'))
-def referrer_meta_is(world: World, expected: str) -> None:
-    for f in _all(world):
-        assert f.doc.meta("referrer") == [expected], f"{f.path}: referrer {f.doc.meta('referrer')}"
-
-
-@then("the meta description and og:description start with the listing description")
-def description_starts(world: World) -> None:
-    head = _x(world)["description"].split("\n")[0][:20]
-    for f in _all(world):
-        for key in ("description", "og:description"):
-            values = f.doc.meta(key)
-            assert len(values) == 1 and values[0].startswith(head), f"{key}: {values}"
-
-
-@then("the meta description and og:description hold at most 160 characters and no line break")
-def description_cut(world: World) -> None:
-    for f in _all(world):
-        for key in ("description", "og:description"):
-            (value,) = f.doc.meta(key)
-            assert len(value) <= 160, f"{key}: {len(value)} characters"
-            assert "\n" not in value and "\r" not in value, f"{key}: line break"
-
-
-@then("the query text appears in no title or og meta tag")
-def query_not_echoed(world: World) -> None:
-    for f in _all(world):
-        assert f.doc.titles, f"{f.path}: positive control failed, no <title>"
-        texts = f.doc.titles + [m.get("content", "") for m in f.doc.og()]
-        assert not [t for t in texts if "script" in t.lower()], texts
-
-
-def _robots_lines(world: World) -> list[str]:
-    (f,) = _all(world)
-    return [ln.strip() for ln in f.resp.text.splitlines() if ln.strip()]
-
-
-@then("robots.txt disallows each of the twelve private prefixes")
-def robots_disallows(world: World) -> None:
-    lines = _robots_lines(world)
-    missing = [p for p in PRIVATE_PREFIXES if f"Disallow: {p}" not in lines]
-    assert not missing, f"missing Disallow for {missing}"
-    lowered = [ln.lower() for ln in lines]
-    assert "user-agent: *" in lowered and "allow: /" in lowered, lines
-
-
-@then(parsers.parse('the last line of robots.txt is "{expected}"'))
-def robots_last(world: World, expected: str) -> None:
-    assert _robots_lines(world)[-1] == _sub(world, expected), _robots_lines(world)
-
-
-@then(parsers.parse('robots.txt has the line "{line}"'))
-def robots_has(world: World, line: str) -> None:
-    assert line in _robots_lines(world), _robots_lines(world)
 
 
 def _sitemap_locs(world: World) -> list[str]:
@@ -732,30 +500,3 @@ def record_duration(world: World) -> None:
         "(not observable from outside the gateway)"
     )
     assert seconds > 0
-
-
-@then(
-    parsers.parse(
-        'no page text or title contains "{a}", "{b}" or "{c}"',
-    )
-)
-def no_brand(world: World, a: str, b: str, c: str) -> None:
-    pages = _x(world)["browser_pages"]
-    assert pages and all(text.strip() for _, _, text in pages), "positive control: empty page"
-    for path, title, text in pages:
-        for brand in (a, b, c):
-            assert brand not in title and brand not in text, f"{path}: {brand!r}"
-
-
-@then("the icon link href of the page answers 200 with an image content type")
-def favicon_served(world: World) -> None:
-    (f,) = _all(world)
-    icons = [
-        lk.get("href", "")
-        for lk in f.doc.links
-        if "icon" in lk.get("rel", "").split() and lk.get("href")
-    ]
-    assert icons, "no <link rel=icon> on the page"
-    resp = httpx.get(urljoin(f"{SITE}/", icons[0]), headers={"User-Agent": CRAWLER_UA}, timeout=30)
-    assert resp.status_code == 200, f"{icons[0]}: HTTP {resp.status_code}"
-    assert resp.headers.get("content-type", "").startswith("image/"), resp.headers

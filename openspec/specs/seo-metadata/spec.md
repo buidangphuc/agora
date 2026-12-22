@@ -17,19 +17,19 @@ headers. The root SHALL NOT set `openGraph`, `alternates` or `robots`. A page ti
 
 - **WHEN** an anonymous visitor fetches `/assistant`, whose page title was once hand-written with the suffix `| Sàn Thương Mại Điện Tử`
 - **THEN** the response `<title>` is `Trợ Lý Mua Sắm AI Thông Minh | Agora`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seo.feature` `SEO-1 A page title ends with one Agora suffix`
+- **VERIFIED BY**: `team-frontend/src/app/brandStrings.test.ts` `SEO-1 the assistant page title ends with one Agora suffix`
 
 #### Scenario: SEO-2 The home page uses the default title and description
 
 - **WHEN** an anonymous visitor fetches `/`
 - **THEN** the response `<title>` is `Agora | Sàn thương mại điện tử`, `<meta name="description">` is non-empty Vietnamese text, and `link rel=canonical` is `<NEXT_PUBLIC_SITE_URL>` with no trailing slash
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seo.feature` `SEO-2 The home page uses the default title and description`
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/(home)/page.test.tsx` `uses the default title, a Vietnamese description and the site root as canonical`
 
 #### Scenario: SEO-3 A forged Host header does not change the canonical origin
 
 - **WHEN** a visitor fetches `/` with the request header `Host: evil.example`
 - **THEN** the canonical and `og:url` values start with `NEXT_PUBLIC_SITE_URL` and none contains `evil.example`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seo.feature` `SEO-3 A forged Host header does not change the canonical origin`
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/(home)/page.test.tsx` `takes canonical and og:url from the site config, never from the request Host`, `team-frontend/src/lib/seo.test.ts` `SEO-3 never reads request headers`
 
 ### Requirement: A listing page unfurls as a product
 
@@ -59,19 +59,19 @@ root default metadata instead of throwing.
 
 - **WHEN** an anonymous crawler fetches `/listing/<id>` of a listing whose status is held, banned or draft
 - **THEN** the response status is 404, the HTML contains no `og:*` meta tag and no `link rel=canonical`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seo.feature` `SEO-44 A held, banned or draft listing answers 404 without metadata`
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/listing/[id]/metadata.test.ts` `SEO-5 a missing listing carries no Open Graph tag and no canonical`, `team-domain/internal/rpc/listing_visibility_test.go` `TestGetListingVisibility`
 
 #### Scenario: SEO-6 A long description is cut at 160 characters
 
 - **WHEN** a crawler fetches the page of a listing whose description is 400 characters with line breaks
 - **THEN** `<meta name="description">` and `og:description` hold at most 160 characters and no line break
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seo.feature` `SEO-6 A long description is cut at 160 characters`
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/listing/[id]/metadata.test.ts` `SEO-6 cuts a 400 character multi-line description at 160 with no line break`
 
 #### Scenario: SEO-7 A listing without an image omits og:image
 
 - **WHEN** a crawler fetches the page of a published listing that has no image
 - **THEN** the HTML contains no `og:image` tag and the other `og:*` tags are present
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seo.feature` `SEO-7 A listing without an image omits og:image`
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/listing/[id]/metadata.test.ts` `SEO-7 omits og:image when the listing has no image and keeps the other tags`
 
 #### Scenario: SEO-31 A listing read outage does not break the metadata build
 
@@ -99,7 +99,7 @@ added for an unknown shop id.
 
 - **WHEN** an anonymous crawler fetches `/shop/<sellerId>` for a seller with display name "Cửa hàng Mai" and a banner
 - **THEN** `<title>` is `Cửa hàng Mai | Agora`, `og:image` is the absolute banner URL, and the canonical is `<NEXT_PUBLIC_SITE_URL>/shop/<sellerId>`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seo.feature` `SEO-9 A shop page uses the shop name and banner`
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/shop/[id]/metadata.test.ts` `SEO-9 uses the display name, tagline, banner and canonical`
 
 #### Scenario: SEO-10 A shop whose storefront read fails still renders
 
@@ -135,13 +135,13 @@ page and metadata together.
 
 - **WHEN** a crawler fetches `/search?category=<id>&sort=price_asc&page=2`
 - **THEN** `<title>` is `<category name> | Agora`, the canonical is `<NEXT_PUBLIC_SITE_URL>/search?category=<id>`, and no `noindex` robots tag is present
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seo.feature` `SEO-12 A category page is indexable with a clean canonical`
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/search/metadata.test.ts` `SEO-12 a category page is indexable with a clean canonical`
 
 #### Scenario: SEO-13 A free-text search is noindex and follow
 
 - **WHEN** a crawler fetches `/search?q=<script>x</script>`
 - **THEN** the robots meta is `noindex, follow`, there is no `link rel=canonical`, and the query text appears in no `<title>` or `og:*` tag
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seo.feature` `SEO-13 A free-text search is noindex and follow`
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/search/metadata.test.ts` `SEO-13 a free-text search is noindex,follow with no canonical and no query text`
 
 #### Scenario: SEO-33 A whitespace-only q counts as empty
 
@@ -159,7 +159,7 @@ page and metadata together.
 
 - **WHEN** a crawler fetches `/search`
 - **THEN** `<title>` is `Tất cả sản phẩm | Agora` and `<meta name="description">` is `Tìm và mua sản phẩm từ nhiều người bán trên Agora.`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seo.feature` `SEO-35 Plain search is indexable with its own title and description`
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/search/metadata.test.ts` `SEO-35 plain search is indexable with its own title and description`
 
 #### Scenario: SEO-14 An unknown category falls back to plain search metadata
 
@@ -183,13 +183,13 @@ a canonical link, whether or not the visitor is logged in. `login` SHALL keep `r
 
 - **WHEN** an anonymous crawler fetches `/login` and `/register`, the private URLs that render HTML without a session
 - **THEN** each response contains `<meta name="robots" content="noindex, nofollow">` and no `og:*` tag
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seo.feature` `SEO-16 An anonymous crawler gets noindex on the private pages that render`
+- **VERIFIED BY**: `team-frontend/src/app/seoPrivateRoutes.test.ts` `SEO-18 SEO-19 SEO-20 every private segment layout exports noindex`
 
 #### Scenario: SEO-17 A logged-in buyer gets noindex on the guest-redirected pages
 
 - **WHEN** a logged-in buyer fetches `/cart`, `/favorites`, `/notifications`, `/chat`, `/account/orders` and `/account/addresses`, which redirect a guest to `/login`
 - **THEN** each response contains `<meta name="robots" content="noindex, nofollow">` and no `og:*` tag
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seo.feature` `SEO-17 A logged-in buyer gets noindex on the guest-redirected pages`
+- **VERIFIED BY**: `team-frontend/src/app/seoPrivateRoutes.test.ts` `SEO-18 SEO-19 SEO-20 every private segment layout exports noindex`
 
 #### Scenario: SEO-18 The checkout group layout exports noindex
 

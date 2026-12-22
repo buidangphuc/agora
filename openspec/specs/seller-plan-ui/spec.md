@@ -61,7 +61,7 @@ Choosing a non-current plan SHALL open a confirm dialog before any write. The di
 #### Scenario: Insufficient balance is explained and nothing changes
 - **WHEN** `Subscribe` fails with FAILED_PRECONDITION because the balance of 100000 VND is below the PRO price 199000
 - **THEN** the seller sees `Số dư có thể rút không đủ để trả gói này.` with a `Xem ví` link to `/seller/wallet`, an error toast appears and after reload the current plan is still FREE
-- **VERIFIED BY**: platform-e2e `seller/seller_plans.feature::Insufficient balance is explained and nothing changes`
+- **VERIFIED BY**: `team-promotion/internal/subscription/billing_test.go` `TestSubscribeInsufficientBalanceChangesNothing`, `team-payment/internal/rpc/seller_fee_test.go` `TestChargeSellerFeeWithdrawable`
 
 #### Scenario: Paying subscription end to end
 - **WHEN** a seller with a withdrawable balance of at least 199000 VND confirms the PRO upgrade
@@ -95,7 +95,7 @@ While the seller's subscription is a paid tier, ACTIVE, with `auto_renew` true, 
 #### Scenario: Cancelling keeps the plan until period end
 - **WHEN** a PRO seller cancels auto-renew in the running stack and reloads `/seller/plans`
 - **THEN** PRO is still the current plan, `Tự động gia hạn: Tắt` and `Sẽ chuyển về Miễn phí ngày` show, and no refund entry appears in the wallet
-- **VERIFIED BY**: platform-e2e `seller/seller_plans.feature::Cancelling keeps the plan until period end`
+- **VERIFIED BY**: `team-promotion/internal/subscription/billing_test.go` `TestCancelStopsAutoRenewKeepsPlan`
 
 ### Requirement: A plan-cap refusal on listing creation offers the upgrade
 
@@ -129,4 +129,4 @@ When `CreateListing` fails with RESOURCE_EXHAUSTED and `ErrorInfo.reason` `PLAN_
 #### Scenario: Boundary, the tenth listing is accepted
 - **WHEN** a FREE seller who owns 9 listings submits a valid new listing in the running stack
 - **THEN** the listing is created and no `Nâng cấp gói` link is shown
-- **VERIFIED BY**: platform-e2e `seller/create-listing.feature::Boundary, the tenth listing is accepted`
+- **VERIFIED BY**: `team-domain/internal/listing/plan_cap_test.go` `TestCreateAllowedBelowPlanCap`

@@ -12,12 +12,11 @@ generation (governed dataset from the stack exports, forced promotion) once, aft
 
 from __future__ import annotations
 
-import re
 import time
 
-from pytest_bdd import given, parsers, then, when
+from pytest_bdd import given, then, when
 
-from src.api.mlflow_registry import WEAK, MlflowRegistry
+from src.api.mlflow_registry import MlflowRegistry
 from src.api.recsys_job import MLFLOW_IN_STACK
 from src.api.services.recommendation_service import CONTEXT_HOMEPAGE
 from tests.e2e.flows.recsys_job_flow import JobRun, run_recsys_job
@@ -103,14 +102,6 @@ def _await_gateway_version(world: World, expected: str, timeout_s: float) -> flo
         time.sleep(_POLL_S)
 
 
-def _pointers(state: dict) -> dict:
-    return {
-        "serving": state["serving"],
-        "previous": state["previous"],
-        "alias": state["aliases"].get(ITEM_ALIAS),
-    }
-
-
 # ── Given ─────────────────────────────────────────────────────────────────
 @given("a model has been promoted on the good dataset")
 @given("only one generation was ever promoted")
@@ -136,91 +127,13 @@ def rgp_two_models_promoted(world: World) -> None:
 
 
 # ── When ──────────────────────────────────────────────────────────────────
-@when(
-    "the recsys job promotes a model on one dataset and then promotes a better model on a second dataset"
-)
-def rgp_promote_two(world: World) -> None:
-    rgp_two_models_promoted(world)
-
-
-@when("a third model is promoted after the two above")
-def rgp_promote_third(world: World) -> None:
-    # `third_c` scores below `better_b`, so against the real champion it would be rejected. This
-    # scenario is about generation retention, not the gate: seed a weak champion it can beat.
-    registry = _registry(world)
-    registry.reset_registry()
-    registry.seed(ALS, WEAK[ALS])
-    _publish(world, [{"@fixture": "third_c"}], reset=False)
-
-
 @when("a new model is promoted")
 def rgp_promote_new(world: World) -> None:
     _publish(world, [{"@fixture": "better_b"}], reset=False)
     _ctx(world)["promoted_at"] = time.monotonic()
 
 
-@when("the recsys job runs on a dataset whose candidate fails the promotion gate")
-def rgp_run_regressing(world: World) -> None:
-    (run,) = _publish(world, [{"@fixture": "regressing"}], reset=False)
-    assert run.summary["decision"] == "rejected", run.summary
-    assert "qdrant" not in run.summary and "cache" not in run.summary, run.summary
-
-
-@when(
-    "the recsys job runs on a dataset in which every user interacted with the same three items only"
-)
-def rgp_run_one_size(world: World) -> None:
-    (run,) = _publish(world, [{"@fixture": "one_size"}], reset=False)
-    _ctx(world)["candidate"] = run
-
-
-@when("`python -m recsys rollback` runs")
-def rgp_run_rollback(world: World) -> None:
-    ctx = _ctx(world)
-    (run,) = run_recsys_job(
-        [],
-        [{**_MLFLOW_ENV, "@command": "rollback"}],
-        live=True,
-        reset=False,
-        buyer_id=_buyer_id(world),
-        expect_summary=False,
-    )
-    ctx["state"] = run.state
-    ctx["rollback"] = run
-
-
 # ── Then ──────────────────────────────────────────────────────────────────
-@then(parsers.parse("`recs:v1:serving` is the {which} model"))
-def rgp_serving_is(world: World, which: str) -> None:
-    state = _ctx(world)["state"]
-    assert state["serving"] == _version(world, which), (state["serving"], _ctx(world)["versions"])
-    # recs:v1:model_version mirrors serving, for older readers.
-    assert state["serving_model_version"] == state["serving"], state
-
-
-@then(parsers.parse("`recs:v1:previous` is the {which}"))
-def rgp_previous_is(world: World, which: str) -> None:
-    state = _ctx(world)["state"]
-    assert state["previous"] == _version(world, which), (state["previous"], _ctx(world)["versions"])
-
-
-@then("the alias points at the second model's collection")
-def rgp_alias_points_at_second(world: World) -> None:
-    state = _ctx(world)["state"]
-    collection = f"{ITEM_ALIAS}__{_version(world, 'second')}"
-    assert state["aliases"].get(ITEM_ALIAS) == collection, state["aliases"]
-    assert collection in state["collections"], state["collections"]
-
-
-@then(
-    parsers.parse(
-        "a buyer's recommendations through the gateway report the {which} model's version"
-    )
-)
-def rgp_gateway_reports(world: World, which: str) -> None:
-    _await_gateway_version(world, _version(world, which), _SETTLE_S)
-
-
 @then(
     "within 10 seconds the generation segment of a buyer's model_version through the gateway is the new model's version"
 )
@@ -231,53 +144,3 @@ def rgp_gateway_follows_within_10s(world: World) -> None:
     # The clock started when the job finished publishing, not when this step began.
     budget = _FOLLOW_S - (time.monotonic() - ctx["promoted_at"])
     _await_gateway_version(world, new, max(budget, _POLL_S))
-
-
-@then("no key or collection of the first model remains")
-def rgp_first_model_gone(world: World) -> None:
-    state = _ctx(world)["state"]
-    first = _version(world, "first")
-    assert first not in state["gen_keys"], state["gen_keys"]
-    assert not [c for c in state["collections"] if c.endswith(f"__{first}")], state["collections"]
-    assert set(state["gen_keys"]) <= {_version(world, "second"), _version(world, "third")}
-
-
-@then("`recs:v1:serving`, `recs:v1:previous` and the alias are the same as before the run")
-def rgp_pointers_unchanged(world: World) -> None:
-    ctx = _ctx(world)
-    assert _pointers(ctx["state"]) == _pointers(ctx["before"]), (ctx["before"], ctx["state"])
-
-
-@then(
-    "the candidate is registered as `rejected` with a reason naming the list overlap or item coverage check"
-)
-def rgp_one_size_rejected(world: World) -> None:
-    run: JobRun = _ctx(world)["candidate"]
-    assert run.summary["decision"] == "rejected", run.summary
-    # Registered through `register_rejected`: a recsys-als version tagged rejected, with a reason.
-    newest = _registry(world).newest_version(ALS)
-    assert newest is not None, "recsys-als has no version in MLflow"
-    tags = _registry(world).tags(newest)
-    assert tags.get("gate.outcome") == "rejected", tags
-    reasons = [run.summary.get("reason") or "", tags.get("gate.reason") or ""]
-    assert all(re.search(r"overlap|coverage", r, re.I) for r in reasons), reasons
-    assert "qdrant" not in run.summary and "cache" not in run.summary, run.summary
-
-
-@then("the registry champion is the first")
-def rgp_champion_is_first(world: World) -> None:
-    # No generation -> version mapping is assumed: the second model's version is the newest one,
-    # and after the rollback it is the `previous` the first model's version displaced.
-    registry = _registry(world)
-    newest_version = registry.newest_version(ALS)
-    assert newest_version is not None, "recsys-als has no version in MLflow"
-    newest = int(newest_version["version"])
-    champion = registry.alias(ALS, "champion")
-    assert champion is not None and champion != newest, (champion, newest)
-    assert registry.alias(ALS, "previous") == newest, (registry.alias(ALS, "previous"), newest)
-
-
-@then("it exits 2")
-def rgp_exits_two(world: World) -> None:
-    run: JobRun = _ctx(world)["rollback"]
-    assert run.exit_code == 2, f"rollback exited {run.exit_code}, expected 2:\n{run.log}"

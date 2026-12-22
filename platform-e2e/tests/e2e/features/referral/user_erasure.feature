@@ -11,10 +11,3 @@ Feature: team-referral deletes a user's referral identity on UserErased
     And a new user "R2" registers through the gateway with the code of "I" after its erasure
     Then "R2" is not attributed to "I"
     And the rewards of "I" are still stored with the same ids and amounts
-
-  Scenario: REF-2 A deleted code no longer resolves
-    Given a seller with a stocked listing for referral orders
-    And an inviter "I" with a referral code and an invitee "R1" who registered with it and completed a first order
-    When a UserErased event for "I" is consumed
-    And a new user "R2" registers through the gateway with the code of "I" after its erasure
-    Then "R2" is not attributed to "I"

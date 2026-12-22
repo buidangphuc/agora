@@ -7,14 +7,7 @@ up to the exact size. Faults are real container stops restored by a world cleanu
 
 from __future__ import annotations
 
-import os
-import time
 import uuid
-
-import httpx
-
-from tests.e2e.support import kyc_documents_support as kyc
-from tests.e2e.support import plp_stack as stack
 
 MIB = 1024 * 1024
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
@@ -49,50 +42,3 @@ def valid_files(count: int, marker: bytes) -> list[dict]:
 
 def new_marker() -> bytes:
     return uuid.uuid4().hex.encode() + uuid.uuid4().hex.encode()
-
-
-def minio_container() -> str:
-    return os.getenv("KYC_MINIO_CONTAINER", "agora-minio-1")
-
-
-def stop_verification(world) -> None:  # noqa: ANN001
-    """Stop team-verification; a world cleanup starts it again. Idempotent."""
-    extra = world.state.extra
-    if extra.get("skui_verification_stopped"):
-        return
-    stack.docker("stop", stack.container_name("team-verification"))
-    extra["skui_verification_stopped"] = True
-
-    def restore() -> None:
-        if extra.get("skui_verification_stopped"):
-            stack.docker("start", stack.container_name("team-verification"), check=False)
-            extra["skui_verification_stopped"] = False
-            stack.wait_settled("team-verification")
-
-    world.add_cleanup(restore)
-
-
-def stop_storage(world) -> None:  # noqa: ANN001
-    extra = world.state.extra
-    if extra.get("skui_storage_stopped"):
-        return
-    stack.docker("stop", minio_container())
-    extra["skui_storage_stopped"] = True
-    world.add_cleanup(lambda: start_storage(world))
-
-
-def start_storage(world) -> None:  # noqa: ANN001
-    extra = world.state.extra
-    if not extra.get("skui_storage_stopped"):
-        return
-    stack.docker("start", minio_container(), check=False)
-    extra["skui_storage_stopped"] = False
-    deadline = time.monotonic() + 60
-    while time.monotonic() < deadline:
-        try:
-            if httpx.get(f"{kyc.s3_endpoint()}/minio/health/live", timeout=3).status_code == 200:
-                return
-        except httpx.HTTPError:
-            pass
-        time.sleep(1)
-    raise TimeoutError("the KYC document storage did not come back")

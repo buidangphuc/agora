@@ -80,6 +80,7 @@ pairs whose latest follow fact is a follow.
 - **WHEN** a malformed record is produced to `engagement.events`, followed by a buyer favouriting a listing
 - **THEN** the malformed record appears on `engagement.events.analytics.dlq`, and the favourite still reaches
   `engagement_facts`
+- **VERIFIED BY**: `team-analytics/internal/app/kafka_test.go` `TestMalformedEngagementRecordIsDeadLetteredAndGroupMovesOn`
 
 ### Requirement: Listing rating changes are published as absolute values
 

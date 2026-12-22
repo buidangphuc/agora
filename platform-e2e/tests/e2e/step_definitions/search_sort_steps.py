@@ -20,27 +20,6 @@ from tests.e2e.support.world import World
 SETTINGS = get_settings()
 
 
-@then("the search results sort bar displays the sorting controls")
-def search_sort_bar_visible(world: World) -> None:
-    expect(world.page.locator("body")).to_contain_text("Sắp xếp theo", timeout=timeouts.DEFAULT)
-    # Sort options are link Tabs (URL state), not buttons.
-    expect(world.page.get_by_role("link", name="Mới nhất", exact=True)).to_be_visible(
-        timeout=timeouts.DEFAULT
-    )
-
-
-@when("the buyer sorts search results by newest")
-def buyer_sorts_by_newest(world: World) -> None:
-    newest = world.page.get_by_role("link", name="Mới nhất", exact=True)
-    newest.click()
-    world.page.wait_for_load_state("networkidle")
-
-
-@then("the search URL contains the selected sort parameter")
-def search_url_has_sort(world: World) -> None:
-    expect(world.page).to_have_url(re.compile(r".*sort=newest.*"), timeout=timeouts.DEFAULT)
-
-
 # ── Faceted search (F2) ──────────────────────────────────────────────────
 # Deterministic seed: prices are chosen to land in distinct backend price-range
 # facet buckets (0-100000 / 100000-500000 / 500000-1000000) across two categories,
@@ -244,7 +223,7 @@ def sold_order(world: World) -> None:
     expected = [f"/listing/{i}" for i in world.state.extra["sold_order"]]
     expect(search.results_wrapper).to_be_visible(timeout=timeouts.NAVIGATION)
     search.page.wait_for_function(
-        "n => document.querySelectorAll('[data-testid=\"search-results\"] a[href^=\"/listing/\"]').length >= n",
+        'n => document.querySelectorAll(\'[data-testid="search-results"] a[href^="/listing/"]\').length >= n',
         arg=2,
         timeout=timeouts.NAVIGATION,
     )
@@ -265,25 +244,3 @@ def same_order_in_new_tab(world: World) -> None:
         assert order[:2] == world.state.extra["sold_order_hrefs"][:2], order
     finally:
         other.close()
-
-
-@when("the buyer opens the search results for the seeded listings with sort=top_rated")
-def open_unknown_sort(world: World) -> None:
-    keyword = world.state.extra["facet_keyword"]
-    search = _facet_search(world)
-    search.navigate_query(keyword)
-    expect(search.results_wrapper).to_be_visible(timeout=timeouts.NAVIGATION)
-    world.state.extra["plain_sorted_hrefs"] = search.result_hrefs()
-    world.page.goto(f"{search.url()}?q={keyword}&sort=top_rated", wait_until="domcontentloaded")
-    world.page.wait_for_load_state("networkidle")
-
-
-@then('the page lists the same results as without a sort, with "Liên quan" active and no error')
-def unknown_sort_is_relevance(world: World) -> None:
-    search = _facet_search(world)
-    expect(search.results_wrapper).to_be_visible(timeout=timeouts.NAVIGATION)
-    assert search.result_hrefs() == world.state.extra["plain_sorted_hrefs"]
-    expect(search.sort_link("Liên quan")).to_have_attribute(
-        "aria-current", "page", timeout=timeouts.DEFAULT
-    )
-    expect(search.error_alert).to_have_count(0)

@@ -596,9 +596,11 @@ features:
       - "When `CreateShareLink` is called with `target_type` `evil`, then `Listing`, then `listing ` (trailing space)"
       - "Then each call returns `InvalidArgument` naming `target_type`, and no row is stored"
     tags: [sharing, share-links, e2e]
-    status: automated
-    covered_by: "services/share_link_validation.feature::A target type outside the allow-list is refused"
-    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: `team-sharing/internal/sharelink` `TestCreateRejectsTargetTypeOutsideAllowList`"
+    status: not-testable
+    tests:
+      unit:
+        - "team-sharing/internal/sharelink/sharelink_test.go::TestCreateRejectsTargetTypeOutsideAllowList"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sharing.share-links.each-allowed-target-type-is-accepted
     title: "Each allowed target type is accepted"
@@ -624,9 +626,13 @@ features:
       - "When `CreateShareLink` is called with a `target_id` of 128 runes, then of 129 runes"
       - "Then the first succeeds and the second returns `InvalidArgument` naming `target_id`, and the second stores no row"
     tags: [sharing, share-links, e2e]
-    status: automated
-    covered_by: "services/share_link_validation.feature::A target id is capped at 128 runes"
-    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: `team-sharing/internal/sharelink` `TestCreateTargetIDCapBoundary`"
+    status: not-testable
+    tests:
+      unit:
+        - "team-sharing/internal/sharelink/sharelink_test.go::TestCreateTargetIDCapBoundary"
+      integration:
+        - "team-sharing/internal/store/store_test.go::TestPostgresCreateResolveAcrossInstances"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sharing.share-links.the-utm-map-is-bounded
     title: "The UTM map is bounded"

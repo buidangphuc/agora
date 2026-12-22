@@ -7,7 +7,7 @@ The `ValidateAndReserve` handler SHALL copy the service result's scope and shop 
 #### Scenario: The order service receives the scope
 - **WHEN** the order service principal (scope `promotion.reserve`) reserves a valid shop voucher through the gRPC handler
 - **THEN** the response carries `scope=VOUCHER_SCOPE_SHOP` and the voucher's `seller_id`
-- **VERIFIED BY**: team-promotion `internal/rpc` `TestValidateAndReserveHandlerEchoesScope`; platform-e2e `features/promo/voucher_scope.feature` "Shop voucher reports SHOP scope and its seller"
+- **VERIFIED BY**: team-promotion `internal/rpc` `TestValidateAndReserveHandlerEchoesScope`; `team-promotion/internal/voucher/voucher_test.go` `TestValidateAndReserveReportsShopScope`, `team-promotion/internal/rpc/voucher_scope_test.go` `TestValidateAndReserveHandlerEchoesScope`
 
 #### Scenario: A buyer preview receives the scope
 - **WHEN** a buyer reserves a valid platform voucher with reservation id `preview:<buyer id>:abc`
@@ -17,7 +17,7 @@ The `ValidateAndReserve` handler SHALL copy the service result's scope and shop 
 #### Scenario: A buyer outside the preview namespace is denied
 - **WHEN** a buyer reserves with reservation id `preview:<another user id>:abc`, or with an id that has no `preview:` prefix
 - **THEN** the call fails `PERMISSION_DENIED` and no hold exists
-- **VERIFIED BY**: team-promotion `internal/rpc` `TestValidateAndReservePreviewNamespaceDenied`; platform-e2e `features/promo/voucher_scope.feature` "A buyer outside the preview namespace is denied"
+- **VERIFIED BY**: team-promotion `internal/rpc` `TestValidateAndReservePreviewNamespaceDenied`; `team-promotion/internal/rpc/voucher_scope_test.go` `TestValidateAndReservePreviewNamespaceDenied`
 
 #### Scenario: A service without the reserve scope is denied
 - **WHEN** a service principal without scope `promotion.reserve` calls `ValidateAndReserve`

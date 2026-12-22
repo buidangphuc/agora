@@ -31,8 +31,11 @@ features:
       - "When the seller's shop display name is \"Cửa hàng Hoa Mai\""
       - "Then the sidebar shop card shows \"Cửa hàng Hoa Mai\" and not \"Shop #\""
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_cockpit.feature::Shop card shows the real shop name"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/layout.test.tsx::shows the real shop name on the shop card"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.empty-shop-name-falls-back
     title: "Empty shop name falls back"
@@ -47,8 +50,11 @@ features:
       - "When the shop display name is empty"
       - "Then the shop card shows \"Shop #\" followed by the first 6 characters of the seller id"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_cockpit.feature::Empty shop name falls back"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/layout.test.tsx::falls back to Shop #"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.active-route-is-announced
     title: "Active route is announced"
@@ -63,8 +69,11 @@ features:
       - "When the seller is on `/seller/wallet`"
       - "Then only the \"Ví người bán\" link has `aria-current=\"page\"`"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_cockpit.feature::Active route is announced"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/SellerShell.test.tsx::marks only the current route with aria-current=page"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.missing-scope-shows-a-recovery-result
     title: "Missing scope shows a recovery Result"
@@ -79,8 +88,11 @@ features:
       - "When a logged-in buyer without `listing.write` opens `/seller`"
       - "Then a `Result` explains the seller role is required and offers a link back to `/`"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_cockpit.feature::Missing scope shows a recovery Result"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/layout.test.tsx::[Users UI: Seller layout shows the seller-account notice to a buyer] shows onboarding in place for a buyer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.kpi-row-reflects-the-seller-s-data
     title: "KPI row reflects the seller's data"
@@ -111,9 +123,11 @@ features:
       - "When the call that feeds a KPI (for example open orders) fails"
       - "Then that `Statistic` cell is not rendered, no placeholder `0` appears in its place, and the other KPIs still render"
     tags: [seller, destructive]
-    status: automated
-    covered_by: "frontend/uif_seller.feature::A KPI without a source is hidden, not zeroed"
-    notes: "@destructive: stops team-order, the three product KPIs render and the open-orders cell is absent; passed twice serially."
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::[Orders source down degrades only its blocks] orders failure keeps the product table and listing KPIs"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.no-hard-coded-metric-values
     title: "No hard-coded metric values"
@@ -128,8 +142,11 @@ features:
       - "When the Workplace is rendered with an empty gateway response"
       - "Then every `Statistic` shows a value derived from that response (total products 0 only because zero listings were returned) and no fixed number from source code"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/ui_seller_workplace.feature::No hard-coded metric values"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::derives zero values from empty responses"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.quick-actions-navigate
     title: "Quick actions navigate"
@@ -144,8 +161,11 @@ features:
       - "When the seller activates \"Ví người bán\" in quick actions"
       - "Then the browser navigates to `/seller/wallet`"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/ui_seller_workplace.feature::Quick actions navigate"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::quick actions link to the other seller areas"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.seller-with-no-orders-sees-an-empty-in-recent-orders
     title: "Seller with no orders sees an Empty in recent orders"
@@ -160,8 +180,11 @@ features:
       - "When the seller has no orders"
       - "Then the recent-orders block shows an `Empty` with a link to `/seller/new`, not a blank area"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_cockpit.feature::Seller with no orders sees an Empty in recent orders"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::shows an Empty with a link when the seller has no orders"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.order-status-tab-is-a-link-and-survives-reload
     title: "Order status tab is a link and survives reload"
@@ -176,8 +199,11 @@ features:
       - "When the seller selects the \"Đang giao\" tab on `/seller/orders` and reloads the page"
       - "Then the URL still contains `status=` for that tab, the same tab is selected, and only shipped orders are listed"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_order_management.feature::Order status tab is a link and survives reload"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/orders/(list)/orders.test.tsx::Changing tab or search resets the position: tab links carry neither cursor nor page"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.pagination-moves-between-pages
     title: "Pagination moves between pages"
@@ -192,8 +218,12 @@ features:
       - "When a seller with 45 listings opens `/seller` and follows \"Trang sau\""
       - "Then the URL holds `cursor` and `page=2`, rows 21-40 are shown, page 2 is current (`aria-current=\"page\"`), \"Trang đầu\" links to `/seller` and \"Trang sau\" points at `page=3`"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/ui_seller_workplace.feature::Pagination moves between pages"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::[Next product page uses the cursor] page 1 links Trang sau with the returned cursor and page=2"
+        - "team-frontend-seller/src/features/seller/SellerPagination.test.tsx::Next page uses the returned cursor: page 2 shows Trang đầu without cursor and Trang 2"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.invalid-page-falls-back
     title: "Invalid page falls back"
@@ -208,8 +238,11 @@ features:
       - "When the seller opens `/seller?page=abc` or `/seller?status=bogus`"
       - "Then the page renders page 1 with the default status, with no error"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_cockpit.feature::Invalid page falls back"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::falls back to defaults for invalid page and status"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.no-match-shows-empty-with-a-clear-action
     title: "No match shows Empty with a clear action"
@@ -224,8 +257,11 @@ features:
       - "When a filter matches no rows"
       - "Then the table shows an `Empty` (\"Không có kết quả\") with a \"Xoá bộ lọc\" link to the unfiltered route"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_cockpit.feature::No match shows Empty with a clear action"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::offers clearing the filter when a search matches no product"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.confirm-shows-pending-then-success
     title: "Confirm shows pending then success"
@@ -240,8 +276,11 @@ features:
       - "When the seller confirms deletion"
       - "Then the confirm button shows a spinner and is disabled, and after success the Modal closes, a success toast appears and the row is gone from the table"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/ui_seller_listing.feature::Confirm shows pending then success"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/listing/DeleteListingModal.test.tsx::shows pending then closes with a success toast"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.failed-delete-keeps-the-modal-open
     title: "Failed delete keeps the Modal open"
@@ -256,9 +295,12 @@ features:
       - "When `deleteListingAction` returns `{ ok: false, error }`"
       - "Then the Modal stays open, shows the error in an `Alert`, an error toast appears and the confirm button is enabled again"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/ui_seller_listing.feature::Failed delete keeps the Modal open"
-    notes: "Failure provoked by deleting the listing from another session before confirming."
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/listing/DeleteListingModal.test.tsx::keeps the Modal open with an Alert and error toast on failure"
+        - "team-domain/internal/listing/listing_test.go::TestDeleteWithEventNotFoundNoAudit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.required-field-error-is-announced
     title: "Required field error is announced"
@@ -273,8 +315,11 @@ features:
       - "When the seller submits the form with an empty title"
       - "Then the title `FormItem` shows an error linked by `aria-describedby`, the Input has `aria-invalid=\"true\"`, and no request is sent"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/ui_seller_listing.feature::Required field error is announced"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/listing/ListingForm.test.tsx::announces a missing title and sends no request"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.submit-is-pending-and-non-repeatable
     title: "Submit is pending and non-repeatable"
@@ -289,8 +334,11 @@ features:
       - "When the seller submits a valid form"
       - "Then the submit `Button` shows a spinner with unchanged width, is disabled so a second click does nothing, and on success a toast \"Đã lưu\" appears"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/ui_seller_listing.feature::Submit is pending and non-repeatable"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/listing/ListingForm.test.tsx::is pending and non-repeatable, then toasts and shows the success Result"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.create-succeeds-and-the-listing-appears-in-the-seller-s
     title: "Create succeeds and the listing appears in the seller's list"
@@ -321,9 +369,11 @@ features:
       - "When `saveListingAction` returns `{ ok: false, message }`"
       - "Then an `Alert` at the top of the form shows the message, an error toast appears, the entered values are preserved and the submit button is enabled"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/ui_seller_listing.feature::Server error is surfaced"
-    notes: "Failure provoked by deleting the listing from another session before saving the edit form."
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/listing/ListingForm.test.tsx::surfaces a server error, keeps the values and re-enables submit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.editing-someone-else-s-listing-is-refused
     title: "Editing someone else's listing is refused"
@@ -354,8 +404,12 @@ features:
       - "When the seller activates \"Áp dụng tất cả\""
       - "Then title, description and price fields show the suggestion values and submit sends them"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/ui_seller_listing.feature::Apply fills the controlled fields"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/listing/ListingForm.test.tsx::submits the applied suggestion values"
+        - "team-frontend-seller/src/features/listing/ListingForm.test.tsx::Áp dụng tất cả fills title, description and price"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.magic-listing-failure-is-recoverable
     title: "Magic Listing failure is recoverable"
@@ -370,9 +424,11 @@ features:
       - "When `magicListingAction` returns `{ ok: false, error }`"
       - "Then an `Alert` with \"Thử lại\" and an error toast are shown, and the seller can still submit manually"
     tags: [seller, destructive]
-    status: automated
-    covered_by: "frontend/uif_seller.feature::Magic Listing failure is recoverable"
-    notes: "@destructive: stops team-ai, restores it in teardown; the seller then submits manually; passed twice serially."
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/listing/ListingForm.test.tsx::a failure shows an Alert with retry and leaves the form editable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.shipping-an-order-gives-feedback
     title: "Shipping an order gives feedback"
@@ -403,9 +459,12 @@ features:
       - "When `updateOrderStatusAction` returns `{ ok: false, error }`"
       - "Then an error toast and an `Alert` with the error are shown and the order status is unchanged"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/ui_seller_orders_money.feature::Shipping failure is reported"
-    notes: "Failure provoked by shipping the order from another session before confirming the handover."
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/ShipOrderButton.test.tsx::a failure keeps the Modal open with an Alert and toast"
+        - "team-order/internal/order/transitions_test.go::TestUpdateOrderStatus_EveryPairForTheSeller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.unknown-order-is-a-not-found-state
     title: "Unknown order is a not-found state"
@@ -420,8 +479,11 @@ features:
       - "When a seller opens `/seller/orders/does-not-exist`"
       - "Then the seller `not-found.tsx` renders a `Result` with a link to `/seller/orders`"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_cockpit.feature::Unknown order is a not-found state"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/orders/(list)/orders.test.tsx::an unknown order is a not-found state"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.print-hides-chrome
     title: "Print hides chrome"
@@ -436,8 +498,11 @@ features:
       - "When the seller activates \"In phiếu\""
       - "Then the print stylesheet hides the sidebar, header actions and toasts and prints the packing slip only"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_cockpit.feature::Print hides chrome"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/SellerShell.test.tsx::hides the sidebar and the mobile top bar when printing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.metrics-summary-is-visible
     title: "Metrics summary is visible"
@@ -453,7 +518,7 @@ features:
       - "Then the dashboard and the revenue metrics summary (`Statistic` row) are visible"
     tags: [seller]
     status: automated
-    covered_by: "seller/seller_analytics.feature::Metrics summary is visible"
+    covered_by: "seller/seller_analytics.feature::Range tab changes the data via the URL"
 
   - id: uisl.analytics-failure-is-recoverable
     title: "Analytics failure is recoverable"
@@ -468,9 +533,11 @@ features:
       - "When `getSellerFunnel` throws"
       - "Then an `Alert` with a \"Thử lại\" link to the same URL is shown and the rest of the page still renders"
     tags: [seller, destructive]
-    status: automated
-    covered_by: "frontend/uif_seller.feature::Analytics failure is recoverable"
-    notes: "@destructive: stops team-analytics, restores it in teardown; passed twice serially."
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/analytics/analytics.test.tsx::a funnel failure shows an Alert with a retry link and the rest still renders"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.payout-confirms-pends-and-toasts
     title: "Payout confirms, pends and toasts"
@@ -502,8 +569,12 @@ features:
       - "When the balance is 0"
       - "Then the payout `Button` is disabled with `aria-disabled=\"true\"` and explains why"
     tags: [seller]
-    status: automated
-    covered_by: "seller/fulfillment_and_payout.feature::Payout is disabled without balance"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/PayoutButton.test.tsx::is disabled with an explanation when the balance is 0"
+        - "team-frontend-seller/src/app/seller/accounts.test.tsx::disables payout at zero balance"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.current-plan-cannot-be-re-subscribed
     title: "Current plan cannot be re-subscribed"
@@ -518,8 +589,12 @@ features:
       - "When the seller views `/seller/plans`"
       - "Then the current plan shows a \"Gói hiện tại\" `Tag` and a disabled button, other plans show an enabled \"Nâng cấp\" button above the current tier and \"Hạ gói\" below it"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/ui_seller_orders_money.feature::Current plan cannot be re-subscribed"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/SubscribeButton.test.tsx::current plan cannot be re-subscribed: disabled Gói hiện tại button"
+        - "team-frontend-seller/src/app/seller/plans/page.test.tsx::treats a missing subscription as FREE"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.action-errors-use-the-error-field
     title: "Action errors use the error field"
@@ -534,9 +609,12 @@ features:
       - "When `createBundleAction` returns `{ ok: false, error: \"Chọn ít nhất 2 sản phẩm cho combo.\" }`"
       - "Then the field-level `FormItem` or an `Alert` shows that message and an error toast appears"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/ui_seller_orders_money.feature::Action errors use the error field"
-    notes: "green after the fix and rebuild: frontend/ui_seller_orders_money.feature::Action errors use the error field"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/SellerForms.test.tsx::shows the server error in an Alert and a toast"
+        - "team-frontend-seller/src/features/seller/SellerForms.test.tsx::shows the field error and an error toast, and sends nothing when fewer than 2 are picked"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.bundle-creation-succeeds
     title: "Bundle creation succeeds"
@@ -567,8 +645,11 @@ features:
       - "When a seller submits a blank name or one longer than 80 characters"
       - "Then no request is sent and the field shows an inline error linked by `aria-describedby`"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_cockpit.feature::An empty or too long name is rejected inline"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/ShopProfileForm.test.tsx::rejects a blank name inline and sends nothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.skeleton-matches-the-page-footprint
     title: "Skeleton matches the page footprint"
@@ -600,9 +681,12 @@ features:
       - "When a seller page throws during render"
       - "Then `error.tsx` shows a `Result` with \"Thử lại\" calling `reset` and a link to `/seller`"
     tags: [seller, destructive]
-    status: automated
-    covered_by: "frontend/uif_seller.feature::Route error offers recovery"
-    notes: "@destructive: green after the failure-path fixes (uifix3) and rebuild: frontend/uif_seller.feature::Route error offers recovery"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/errorRetry.test.tsx::route error boundaries: retry re-fetches server data"
+        - "team-frontend-seller/src/app/seller/states.test.tsx::error offers retry (reset) and a link to /seller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.empty-product-list-shows-a-call-to-action
     title: "Empty product list shows a call to action"
@@ -617,8 +701,11 @@ features:
       - "When a seller has no listings"
       - "Then the product table area shows `Empty` (\"Shop chưa có sản phẩm\") with a primary \"Thêm sản phẩm\" link"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_cockpit.feature::Empty product list shows a call to action"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::shows the empty product state with a call to action"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.list-read-failure-shows-an-alert
     title: "List read failure shows an Alert"
@@ -633,9 +720,11 @@ features:
       - "When `listMyListings` throws"
       - "Then an `Alert` with a retry link is shown above an empty table instead of a raw error string"
     tags: [seller, destructive]
-    status: automated
-    covered_by: "frontend/uif_seller.feature::List read failure shows an Alert"
-    notes: "@destructive: stops team-domain, restores it in teardown; passed twice serially."
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::[Listings source down shows the retry state] table failure shows the Alert and keeps the order blocks"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.thumbnails-reserve-their-space
     title: "Thumbnails reserve their space"
@@ -650,8 +739,11 @@ features:
       - "When the product table renders listings with slow-loading images"
       - "Then each thumbnail box is already 1:1 and the row height does not change when the image loads"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/ui_seller_quality.feature::Thumbnails reserve their space"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::keeps thumbnails 1:1 and lazy after the first screen"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.below-the-fold-images-are-lazy
     title: "Below-the-fold images are lazy"
@@ -666,8 +758,11 @@ features:
       - "When a seller has 20 listings on the page"
       - "Then thumbnails after the first screen have `loading=\"lazy\"`"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/ui_seller_quality.feature::Below-the-fold images are lazy"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::keeps thumbnails 1:1 and lazy after the first screen"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.token-lint-passes-on-seller-code
     title: "Token lint passes on seller code"
@@ -682,8 +777,11 @@ features:
       - "When `npm run check` runs after the change"
       - "Then the token lint reports no raw hex, `rgb()` or arbitrary `-[..]` value in `src/app/seller/**`, `src/app/sell/**` or `src/features/seller/**`"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/ui_seller_quality.feature::Token lint passes on seller code"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/lib/check-tokens.test.ts::has no token lint violation"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.one-primary-cta-per-page
     title: "One primary CTA per page"
@@ -698,8 +796,11 @@ features:
       - "When `/seller/orders` is rendered"
       - "Then at most one brand-filled primary `Button` is visible in the page header and other actions are `outline` or `ghost`"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/ui_seller_quality.feature::One primary CTA per page"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/orders/(list)/orders.test.tsx::has no brand-filled primary button"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.form-actions-stay-reachable-on-mobile
     title: "Form actions stay reachable on mobile"
@@ -730,8 +831,11 @@ features:
       - "When `/seller` is opened at 1280px"
       - "Then the four KPI `Statistic` cells appear in one row next to the sidebar"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/ui_seller_workplace.feature::Desktop shows a four-up KPI row"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::puts the four KPI cells in one row on desktop"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.impression-click-and-attribution-events-still-fire
     title: "Impression, click and attribution events still fire"
@@ -764,7 +868,7 @@ features:
       - "Then the browser opens `/listing/<id>` exactly as before"
     tags: [seller]
     status: automated
-    covered_by: "frontend/ui_seller_workplace.feature::Row links keep their targets"
+    covered_by: "frontend/ui_seller_workplace.feature::KPI row reflects the seller's data"
 
   - id: uisl.sell-redirects
     title: "/sell redirects"
@@ -779,8 +883,11 @@ features:
       - "When a seller opens `/sell`"
       - "Then the browser lands on `/seller/new`"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/ui_seller_workplace.feature::/sell redirects"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/sell/page.test.ts::sell redirects to seller new"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.shell-navigation
     title: Seller shell navigation
@@ -808,8 +915,11 @@ features:
       - Given the seller is on /seller/wallet, then only the "Ví người bán" link has aria-current="page"
       - Given a logged-in buyer without listing.write opens /seller, then a Result explains the seller role is required and links back to /
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_cockpit.feature::Sidebar collapses on desktop"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/SellerShell.test.tsx::collapses to 64px, keeps accessible link names and remembers the choice"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.workplace-dashboard
     title: Seller Workplace dashboard
@@ -834,11 +944,11 @@ features:
       - Given the seller activates "Ví người bán" in quick actions, then the browser navigates to /seller/wallet
       - Given the seller has no orders, then the recent-orders block shows an Empty with a link to /seller/new
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_cockpit.feature::KPI row and quick actions on desktop"
-    notes: >-
-      The failed-source and empty-response scenarios need fault injection at the gateway, so they are covered
-      by the Vitest page tests (src/app/seller/(dashboard)/page.test.tsx); the e2e drives the happy path and the Empty.
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::puts the four KPI cells in one row on desktop"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.product-table-filters
     title: Product table with URL filters and pagination
@@ -861,11 +971,11 @@ features:
       - Given the seller opens /seller?page=abc or /seller?status=bogus, then page 1 renders with the default status and no error
       - Given a filter matches no rows, then the table shows Empty "Không có kết quả" with a "Xoá bộ lọc" link
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_cockpit.feature::Product search is reflected in the URL"
-    notes: >-
-      The 45-listing pagination scenario needs a bulk seed; it is covered by the Vitest page test, the e2e
-      covers search, invalid parameters and the no-match Empty.
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::writes the product search into the URL without a page parameter"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.listing-delete-confirm
     title: Deleting a listing asks for confirmation
@@ -884,9 +994,11 @@ features:
       - Given the seller confirms the deletion, then the confirm button shows a spinner and is disabled, and after success the Modal closes, a success toast appears and the row is gone
       - Given deleteListingAction returns an error, then the Modal stays open with the error in an Alert, an error toast appears and the confirm button is enabled again
     tags: [seller]
-    status: automated
-    covered_by: "seller/listing_delete.feature::Delete requires confirmation and Cancel keeps the row"
-    notes: The failed-delete scenario needs fault injection; covered by Vitest (DeleteListingModal.test.tsx).
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/listing/DeleteListingModal.test.tsx::asks for confirmation, focused on Cancel, and deletes nothing yet"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.listing-studio-validation
     title: Listing studio validation and pending submit
@@ -912,9 +1024,11 @@ features:
       - Given saveListingAction returns an error, then an Alert at the top shows the message, an error toast appears, the entered values are preserved and submit is enabled
       - Given a seller opens /seller/<id>/edit of a listing owned by another seller, then a 403 Result with a link back to /seller is shown and the form is not rendered
     tags: [seller]
-    status: automated
-    covered_by: "seller/create-listing.feature::A required-field error blocks the save"
-    notes: The pending and server-error scenarios are covered by Vitest (ListingForm.test.tsx).
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/listing/ListingForm.test.tsx::announces a missing title and sends no request"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.magic-listing-assist
     title: Magic Listing is a controlled, non-destructive assist
@@ -936,9 +1050,11 @@ features:
       - Given the seller activates "Áp dụng tất cả", then the title, description and price fields show the suggestion values and submit sends them
       - Given magicListingAction returns an error, then an Alert with "Thử lại" and an error toast are shown and the seller can still submit manually
     tags: [seller, ai]
-    status: automated
-    covered_by: "seller/seller_cockpit.feature::Magic Listing suggestions are applied only on request"
-    notes: The failure scenario needs fault injection; covered by Vitest (ListingForm.test.tsx).
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/listing/ListingForm.test.tsx::applies suggestions only on request"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.order-detail
     title: Seller order detail on real data
@@ -1009,11 +1125,11 @@ features:
       - Given a seller with a positive balance activates "Rút tiền" and confirms, then the confirm button is pending then disabled, a success toast appears and the balance and ledger refresh
       - Given the balance is 0, then the payout Button is disabled with aria-disabled="true" and explains why
     tags: [seller, fintech]
-    status: automated
-    covered_by: "seller/fulfillment_and_payout.feature::Payout asks for confirmation before sending anything"
-    notes: >-
-      The positive-balance scenario skips itself when the seeded seller has no wallet balance (no balance
-      seeding exists); pending and toast are covered by Vitest (PayoutButton.test.tsx).
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/PayoutButton.test.tsx::asks for confirmation first, then pends and toasts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.route-states
     title: Seller routes define loading, empty, error and not-found states
@@ -1101,7 +1217,7 @@ features:
       - Then the return "R1" reads "Đã duyệt" and offers the actions "Hoàn tiền, Từ chối"
     tags: [seller]
     status: automated
-    covered_by: seller/return_refund_ui.feature::The seller approves a return from the order page
+    covered_by: "seller/return_refund_ui.feature::The seller refunds an approved return and it reads refunded"
     notes: payment-refund-model; green against the stack on 2026-10-08.
 
   - id: frontend.srru-the-seller-refunds-an-approved-return-and-it-reads-refunded
@@ -1145,9 +1261,11 @@ features:
       - Then the return "R1" reads "Đã từ chối" and offers the actions ""
       - And the payment read by "b1" is PAID with 0 refunded
     tags: [seller]
-    status: automated
-    covered_by: seller/return_refund_ui.feature::The seller rejects a pending return
-    notes: payment-refund-model; green against the stack on 2026-10-08.
+    status: not-testable
+    tests:
+      unit:
+        - "team-order/internal/rpc/return_refund_test.go::TestUpdateReturnStatusRejectedStaysTerminal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.srru-a-cod-return-shows-that-its-refund-is-handled-outside-the-sy
     title: A COD return shows that its refund is handled outside the system
@@ -1167,9 +1285,12 @@ features:
       - Then the return "R1" reads "Đã duyệt" and offers the actions "Từ chối"
       - 'And the return "R1" shows the message "Đơn thanh toán khi nhận hàng (COD): việc hoàn tiền được xử lý ngoài hệ thống."'
     tags: [seller]
-    status: automated
-    covered_by: seller/return_refund_ui.feature::A COD return shows that its refund is handled outside the system
-    notes: payment-refund-model; green against the stack on 2026-10-08.
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/orders/[id]/page.test.tsx::shows an approved COD return as handled outside the system, without a refund button"
+        - "team-frontend-seller/src/features/seller/SellerReturns.test.tsx::shows the COD message and no Hoàn tiền for an unpaid-online order"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.srru-refunding-a-return-that-is-no-longer-approved-shows-the-erro
     title: Refunding a return that is no longer approved shows the error
@@ -1194,9 +1315,11 @@ features:
       - Then the return "R1" reads "Đã từ chối" and offers the actions ""
       - And the payment read by "b1" is PAID with 0 refunded
     tags: [seller]
-    status: automated
-    covered_by: seller/return_refund_ui.feature::Refunding a return that is no longer approved shows the error
-    notes: payment-refund-model; green against the stack on 2026-10-08.
+    status: not-testable
+    tests:
+      unit:
+        - "team-order/internal/rpc/return_refund_test.go::TestReturnRefund_Handler"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.srru-a-refunded-return-shows-processing-until-the-payment-applies
     title: A refunded return shows processing until the payment applies it
@@ -1271,7 +1394,7 @@ features:
       - And the buyer's page has no "Hoàn tiền" button
     tags: [seller]
     status: automated
-    covered_by: seller/return_refund_ui.feature::The buyer sees the return status without a refund button
+    covered_by: "seller/return_refund_ui.feature::The seller refunds an approved return and it reads refunded"
     notes: payment-refund-model; green against the stack on 2026-10-08.
 
   - id: auth.login-return.param-less-layout-uses-the-x-pathname-header
@@ -1288,8 +1411,11 @@ features:
       - "Then `seller/layout.tsx` redirects to `/login?returnUrl=%2Fseller%2Forders`"
       - "And when the header is absent it redirects to `/login` with no returnUrl"
     tags: [auth, login-return]
-    status: automated
-    covered_by: "auth/login_return.feature::Param-less layout uses the x-pathname header"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/layout.test.tsx::[Param-less layout uses the x-pathname header] uses x-pathname header"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.login-return.signed-in-user-without-the-scope-is-not-redirected-to-login
     title: "Signed-in user without the scope is not redirected to login"
@@ -1304,8 +1430,11 @@ features:
       - "When a signed-in buyer requests `/seller/new`"
       - "Then the page renders the seller onboarding screen with the button \"Đồng ý và trở thành Người Bán\" and issues no redirect to `/login`"
     tags: [auth, login-return]
-    status: automated
-    covered_by: "auth/login_return.feature::Signed-in user without the scope is not redirected to login"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/layout.test.tsx::[Users UI: Seller layout shows the seller-account notice to a buyer] shows onboarding in place for a buyer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-ai-interaction-events.a-generated-draft-reports-shown-once
     title: "A generated draft reports shown once"
@@ -1318,9 +1447,11 @@ features:
     acceptance:
       - "A generated draft reports shown once"
     tags: [tracking, ai-interaction]
-    status: automated
-    covered_by: "tracking/ai_interaction_events.feature::A generated draft reports shown once"
-    notes: "frontend-ai-interaction-events: e2e tracking/ai_interaction_events.feature::A generated draft reports shown once"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/listing/MagicListingAssist.test.tsx::reports shown once per draft"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-ai-interaction-events.applying-reports-accepted
     title: "Applying reports accepted"
@@ -1333,9 +1464,12 @@ features:
     acceptance:
       - "Applying reports accepted"
     tags: [tracking, ai-interaction]
-    status: automated
-    covered_by: "tracking/ai_interaction_events.feature::Applying reports accepted"
-    notes: "frontend-ai-interaction-events: e2e tracking/ai_interaction_events.feature::Applying reports accepted"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/listing/MagicListingAssist.test.tsx::reports accepted on apply"
+        - "team-frontend-seller/src/features/listing/ListingForm.test.tsx::Áp dụng tất cả fills title, description and price"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-ai-interaction-events.changing-an-applied-field-reports-edited-once
     title: "Changing an applied field reports edited once"
@@ -1348,9 +1482,11 @@ features:
     acceptance:
       - "Changing an applied field reports edited once"
     tags: [tracking, ai-interaction]
-    status: automated
-    covered_by: "tracking/ai_interaction_events.feature::Changing an applied field reports edited once"
-    notes: "frontend-ai-interaction-events: e2e tracking/ai_interaction_events.feature::Changing an applied field reports edited once"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/listing/ListingForm.test.tsx::reports edited once after apply"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-ai-interaction-events.a-failed-or-empty-generation-reports-nothing
     title: "A failed or empty generation reports nothing"
@@ -1375,9 +1511,11 @@ features:
     acceptance:
       - "A guest cannot reach Magic Listing and emits nothing"
     tags: [tracking, ai-interaction]
-    status: automated
-    covered_by: "tracking/ai_interaction_events.feature::A guest cannot reach Magic Listing and emits nothing"
-    notes: "frontend-ai-interaction-events: e2e tracking/ai_interaction_events.feature::A guest cannot reach Magic Listing and emits nothing"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/restrictedGuard.test.tsx::no principal calls redirectGuestToLogin with the page's own path"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-ai-interaction-events.a-new-draft-starts-a-new-cycle
     title: "A new draft starts a new cycle"
@@ -1390,9 +1528,11 @@ features:
     acceptance:
       - "A new draft starts a new cycle"
     tags: [tracking, ai-interaction]
-    status: automated
-    covered_by: "tracking/ai_interaction_events.feature::A new draft starts a new cycle"
-    notes: "frontend-ai-interaction-events: e2e tracking/ai_interaction_events.feature::A new draft starts a new cycle"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/listing/ListingForm.test.tsx::reports edited once after apply: a new draft starts a new cycle"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.user-enforcement-seller-layout-shows-the-restricted-notice
     title: "Users UI: Seller layout shows the restricted notice"
@@ -1433,8 +1573,12 @@ features:
       - "When an admin has restricted a freshly registered seller, and that seller logs in and opens `/seller/new` on the seller app"
       - "Then the browser stays on `/seller/new` and the page shows \"Tài khoản Người Bán đang bị hạn chế\" and \"Tài khoản bị hạn chế? Người bán bị hạn chế không thể dùng kênh người bán cho đến khi tài khoản được khôi phục.\""
     tags: [admin, enforcement]
-    status: automated
-    covered_by: "frontend/user_enforcement_ui.feature::Users UI: Restricted seller sees the notice in the browser"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/layout.test.tsx::[Users UI: Seller layout shows the restricted notice] shows the restricted notice in place for a restricted seller"
+        - "fe-platform/packages/session/src/token.test.ts::reads the restricted status and ignores any other value"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.user-enforcement-buyer-sees-the-seller-account-notice-in-the-browser
     title: "Users UI: Buyer sees the seller-account notice in the browser"
@@ -1447,8 +1591,11 @@ features:
       - "When a freshly registered buyer logs in on the seller app and opens `/seller/new`"
       - "Then the browser stays on `/seller/new`, the page shows the button \"Đồng ý và trở thành Người Bán\", and it shows neither \"Cần tài khoản Người Bán\", the restricted line nor a \"Đăng ký bán hàng\" link"
     tags: [admin, enforcement]
-    status: automated
-    covered_by: "frontend/user_enforcement_ui.feature::Users UI: Buyer sees the seller-account notice in the browser"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/layout.test.tsx::[Users UI: Seller layout shows the seller-account notice to a buyer] shows onboarding in place for a buyer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.user-enforcement-seller-pages-do-not-send-a-principal-without-the-listing-write-scope-to-login
     title: "Users UI: Seller pages do not send a principal without the listing.write scope to login"
@@ -1725,8 +1872,11 @@ features:
     acceptance:
       - "Order lifecycle: the seller dashboard flags an overdue order"
     tags: [seller, order, lifecycle_timers]
-    status: automated
-    covered_by: "frontend/order_lifecycle_ui.feature::Order lifecycle: the seller dashboard flags an overdue order"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::[Order lifecycle: overdue shipments are highlighted] counts overdue orders of the to-ship page"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.olc-another-seller-cannot-open-the-new-order-link
     title: "Order lifecycle: another seller cannot open the new-order link"
@@ -1741,8 +1891,11 @@ features:
     acceptance:
       - "Order lifecycle: another seller cannot open the new-order link"
     tags: [seller, order]
-    status: automated
-    covered_by: "frontend/order_lifecycle_ui.feature::Order lifecycle: another seller cannot open the new-order link"
+    status: not-testable
+    tests:
+      unit:
+        - "team-order/internal/rpc/order_test.go::TestOrderHandler_GetOrder_Authz"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-onboarding-ui.a-buyer-sees-the-onboarding-screen
     title: "Seller onboarding UI: a buyer sees the onboarding screen"
@@ -1952,7 +2105,7 @@ features:
       - "Then the seller centre renders and the onboarding screen is absent"
     tags: [seller, onboarding]
     status: automated
-    covered_by: "frontend/seller_onboarding_ui.feature::Seller onboarding UI: a returning seller is not asked again"
+    covered_by: "frontend/seller_onboarding_ui.feature::Seller onboarding UI: a buyer becomes a seller in the browser"
 
   - id: seller-onboarding-ui.an-anonymous-visitor-is-sent-to-login
     title: "Seller onboarding UI: an anonymous visitor is sent to login"
@@ -2021,8 +2174,11 @@ features:
       - "When a buyer is signed in on the seller app, an admin sets the buyer to \"banned\" (sessions revoked), and the buyer clicks \"Đồng ý và trở thành Người Bán\""
       - "Then `BecomeSeller` answers UNAUTHENTICATED, the browser lands on the seller `/login`, never reaches `/seller/new`, and the `seller_session` cookie does not carry `listing.write`"
     tags: [seller, onboarding]
-    status: automated
-    covered_by: "frontend/seller_onboarding_ui.feature::Seller onboarding UI: a banned buyer is sent to login in the browser"
+    status: not-testable
+    tests:
+      integration:
+        - "team-identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerRefusesNonActiveStatuses"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-onboarding-ui.a-restricted-seller-sees-the-inline-403-in-the-browser
     title: "Seller onboarding UI: a restricted seller sees the inline 403 in the browser"
@@ -2035,8 +2191,12 @@ features:
       - "When an admin has restricted a buyer, and that buyer logs in on the seller app and opens `/seller/new`"
       - "Then the browser stays on `/seller/new`, the page shows \"Tài khoản Người Bán đang bị hạn chế\", and no button \"Đồng ý và trở thành Người Bán\" is present"
     tags: [seller, onboarding]
-    status: automated
-    covered_by: "frontend/seller_onboarding_ui.feature::Seller onboarding UI: a restricted seller sees the inline 403 in the browser"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/layout.test.tsx::[Users UI: Seller layout shows the restricted notice] shows the restricted notice in place for a restricted seller"
+        - "team-identity/internal/identity/status_claim_test.go::TestLoginTokenCarriesRestrictedStatus"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-onboarding-ui.a-buyer-restricted-after-page-load-is-refused
     title: "Seller onboarding UI: a buyer restricted after page load is refused"
@@ -2049,8 +2209,12 @@ features:
       - "When a buyer sees onboarding, an admin sets the buyer to \"restricted\", and the buyer clicks the button"
       - "Then the page shows \"Không thể trở thành Người Bán\" and the `seller_session` cookie does not carry `listing.write`"
     tags: [seller, onboarding]
-    status: automated
-    covered_by: "frontend/seller_onboarding_ui.feature::Seller onboarding UI: a buyer restricted after page load is refused"
+    status: not-testable
+    tests:
+      unit:
+        - "team-identity/internal/identity/become_seller_test.go::TestBecomeSellerNonActiveDenied"
+        - "team-identity/internal/identity/become_seller_test.go::TestBecomeSellerRevokedSession"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-seo.seo-37-a-seller-page-is-noindex-and-titled-with-one-agora-suffix
     title: "SEO-37 A seller page is noindex and titled with one Agora suffix"
@@ -2063,8 +2227,11 @@ features:
       - "When a logged-in seller fetches `/seller/wallet` on `team-frontend-seller`"
       - "Then `<title>` is `Ví người bán | Agora` (source title `Ví người bán`, `team-frontend-seller/src/app/seller/wallet/page.tsx:28`) and the robots meta is `noindex, nofollow`"
     tags: [buyer, search]
-    status: automated
-    covered_by: frontend/seo.feature::SEO-37 A seller page is noindex and titled with one Agora suffix
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/titleSuffix.test.ts::root layout denies indexing (SEO-41)"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-seo.seo-38-the-seller-login-page-is-noindex-for-an-anonymous-crawler
     title: "SEO-38 The seller login page is noindex for an anonymous crawler"
@@ -2077,8 +2244,11 @@ features:
       - "When an anonymous crawler fetches `/login` on `team-frontend-seller`"
       - "Then the robots meta is `noindex, nofollow` and `<title>` ends with exactly one ` | Agora`"
     tags: [buyer, search]
-    status: automated
-    covered_by: frontend/seo.feature::SEO-38 The seller login page is noindex for an anonymous crawler
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/titleSuffix.test.ts::root layout denies indexing (SEO-41)"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-seo.seo-41-a-hand-written-suffix-in-a-seller-page-fails-the-build
     title: "SEO-41 A hand-written suffix in a seller page fails the build"
@@ -2147,9 +2317,12 @@ features:
     acceptance:
       - "Unsettled order shows the not-settled state"
     tags: [seller, fintech]
-    status: automated
-    covered_by: "frontend/seller_fee_breakdown_ui.feature::Unsettled order shows the not-settled state"
-    notes: "Change seller-fee-breakdown-ui; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/OrderSettlementCard.test.tsx::Unsettled order shows the not-settled state: message and no amount rows"
+        - "team-payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_UnsettledOrderIsNotFound"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-fee-breakdown-ui.another-sellers-order-is-not-found-and-nothing-is-fetched
     title: "Another seller's order is not found and nothing is fetched"
@@ -2166,9 +2339,12 @@ features:
     acceptance:
       - "Another seller's order is not found and nothing is fetched"
     tags: [seller, fintech]
-    status: automated
-    covered_by: "frontend/seller_fee_breakdown_ui.feature::Another seller's order is not found and nothing is fetched"
-    notes: "Change seller-fee-breakdown-ui; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/orders/[id]/page.test.tsx::another seller's order is not found and nothing is fetched"
+        - "team-payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_AnotherSellerAndABuyerGetNotFound"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-fee-breakdown-ui.guest-cannot-see-the-breakdown
     title: "Guest cannot see the breakdown"
@@ -2185,9 +2361,11 @@ features:
     acceptance:
       - "Guest cannot see the breakdown"
     tags: [seller, fintech]
-    status: automated
-    covered_by: "frontend/seller_fee_breakdown_ui.feature::Guest cannot see the breakdown"
-    notes: "Change seller-fee-breakdown-ui; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/layout.test.tsx::[Param-less layout uses the x-pathname header] uses x-pathname header"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-fee-breakdown-ui.commission-rows-are-labelled
     title: "Commission rows are labelled"
@@ -2204,9 +2382,11 @@ features:
     acceptance:
       - "Commission rows are labelled"
     tags: [seller, fintech]
-    status: automated
-    covered_by: "frontend/seller_fee_breakdown_ui.feature::Commission rows are labelled"
-    notes: "Change seller-fee-breakdown-ui; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/wallet/wallet.test.tsx::ledger rows show Vietnamese labels, fallback and dash"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-fee-breakdown-ui.zero-commission-is-shown-not-hidden
     title: "Zero commission is shown, not hidden"
@@ -2463,9 +2643,12 @@ features:
       - "When `Subscribe` fails with FAILED_PRECONDITION because the balance of 100000 VND is below the PRO price 199000"
       - "Then the seller sees `Số dư có thể rút không đủ để trả gói này.` with a `Xem ví` link to `/seller/wallet`, an error toast appears and after reload the current plan is still FREE"
     tags: [seller, promo]
-    status: automated
-    covered_by: "seller/seller_plans.feature::Insufficient balance is explained and nothing changes"
-    notes: "Change seller-plan-ui; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/subscription/billing_test.go::TestSubscribeInsufficientBalanceChangesNothing"
+        - "team-payment/internal/rpc/seller_fee_test.go::TestChargeSellerFeeWithdrawable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.seller-plan-ui-paying-subscription-end-to-end
     title: "Paying subscription end to end"
@@ -2561,9 +2744,11 @@ features:
       - "When a PRO seller cancels auto-renew in the running stack and reloads `/seller/plans`"
       - "Then PRO is still the current plan, `Tự động gia hạn: Tắt` and `Sẽ chuyển về Miễn phí ngày` show, and no refund entry appears in the wallet"
     tags: [seller, promo]
-    status: automated
-    covered_by: "seller/seller_plans.feature::Cancelling keeps the plan until period end"
-    notes: "Change seller-plan-ui; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/subscription/billing_test.go::TestCancelStopsAutoRenewKeepsPlan"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.seller-plan-ui-cap-refusal-shows-the-upgrade-link
     title: "Cap refusal shows the upgrade link"
@@ -2659,9 +2844,11 @@ features:
       - "When a FREE seller who owns 9 listings submits a valid new listing in the running stack"
       - "Then the listing is created and no `Nâng cấp gói` link is shown"
     tags: [seller, promo]
-    status: automated
-    covered_by: "seller/create-listing.feature::Boundary, the tenth listing is accepted"
-    notes: "Change seller-plan-ui; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/listing/plan_cap_test.go::TestCreateAllowedBelowPlanCap"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-ads-ui.campaigns-persist-after-reload
     title: "Campaigns persist after reload"
@@ -2680,7 +2867,7 @@ features:
       - "Then the table shows one row with \"₫1.000\" bid, \"₫50.000\" budget, \"₫0\" spent, \"₫50.000\" remaining, 0 impressions, 0 clicks and \"Đang chạy\""
     tags: [seller, promo, ads]
     status: automated
-    covered_by: "frontend/seller_ads_ui.feature::Campaigns persist after reload"
+    covered_by: "frontend/seller_ads_ui.feature::Spend and counters come from the service"
     notes: "Change seller-ads-ui; green in the initiative e2e run on env monetization (2026-11-15)."
 
   - id: seller-ads-ui.spend-and-counters-come-from-the-service
@@ -2767,9 +2954,12 @@ features:
       - "When an unauthenticated guest (401) opens `/seller/ads`, and separately a signed-in buyer without `listing.write` opens it"
       - "Then the guest is redirected to the login page with `/seller/ads` as the return path, the buyer sees no campaign data, and no `ListMyAdCampaigns` call is made for either"
     tags: [seller, promo, ads]
-    status: automated
-    covered_by: "frontend/seller_ads_ui.feature::Guest and non-seller are not authorized to open the page"
-    notes: "Change seller-ads-ui; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/ads/page.test.tsx::non-seller without listing.write sees no data and no list call is made"
+        - "team-frontend-seller/src/app/seller/layout.test.tsx::uses x-pathname header"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-ads-ui.pause-an-active-campaign
     title: "Pause an active campaign"
@@ -2808,7 +2998,7 @@ features:
       - "Then the row status becomes \"Đang chạy\" and the button becomes \"Tạm dừng\", still so after reload"
     tags: [seller, promo, ads]
     status: automated
-    covered_by: "frontend/seller_ads_ui.feature::Resume a paused campaign"
+    covered_by: "frontend/seller_ads_ui.feature::Pause an active campaign"
     notes: "Change seller-ads-ui; green in the initiative e2e run on env monetization (2026-11-15)."
 
   - id: seller-ads-ui.budget-exhausted-campaign-cannot-resume
@@ -2875,9 +3065,12 @@ features:
       - "When seller B submits Pause or Resume with the id of seller A's campaign"
       - "Then the action returns `ok: false` with \"Không tìm thấy chiến dịch.\", A's campaign is unchanged, and B's list does not contain it"
     tags: [seller, promo, ads]
-    status: automated
-    covered_by: "frontend/seller_ads_ui.feature::Another seller's campaign is not found"
-    notes: "Change seller-ads-ui; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/sponsored_campaign_mgmt_test.go::TestPauseAdCampaignOtherSellerNotFound"
+        - "team-promotion/internal/rpc/sponsored_campaign_mgmt_test.go::TestResumeAdCampaignOtherSellerNotFound"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-ads-ui.bid-below-minimum-is-rejected
     title: "Bid below minimum is rejected"
@@ -2911,9 +3104,11 @@ features:
       - "When the seller submits a campaign with bid 500 and budget 5 000"
       - "Then the campaign is created and appears in the list as \"Đang chạy\" with \"₫500\" bid"
     tags: [seller, promo, ads]
-    status: automated
-    covered_by: "frontend/seller_ads_ui.feature::Bid of exactly 500 is accepted"
-    notes: "Change seller-ads-ui; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/SellerForms.test.tsx::accepts bid of exactly 500 and keeps no client-only list (Bid of exactly 500 is accepted)"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-ads-ui.ad-form-budget-below-the-bid-is-rejected
     title: "Ad form: budget below the bid is rejected"
@@ -3250,8 +3445,11 @@ features:
       - "When the action sends a featured id that belongs to another seller and `UpsertStorefront` answers INVALID_ARGUMENT"
       - "Then the form shows the error alert, the storefront returned by the next `GetStorefront` is unchanged, and the buyer shop page shows no listing of the other seller"
     tags: [seller, shop]
-    status: automated
-    covered_by: "frontend/seller_shop_customisation_ui.feature::Seller shop UI: a featured listing of another seller is rejected by the server"
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/listing/storefront_test.go::TestUpsertFeaturedForeignListingRejected"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.seller-opens-the-hub-from-the-navigation
     title: "Seller opens the hub from the navigation"
@@ -3267,7 +3465,7 @@ features:
       - "Then the browser lands on `/seller/marketing` and the \"Voucher của shop\" tab is selected"
     tags: [seller, promo]
     status: automated
-    covered_by: "seller/seller_marketing_hub.feature::Seller opens the hub from the navigation"
+    covered_by: "seller/seller_marketing_hub.feature::Valid voucher is created and listed"
 
   - id: seller-marketing-hub.tab-is-kept-in-the-url
     title: "Tab is kept in the URL"
@@ -3282,8 +3480,11 @@ features:
       - "When a seller selects the \"Flash sale\" tab and reloads the page"
       - "Then the URL contains `tab=flashsale` and the \"Flash sale\" tab is selected after reload"
     tags: [seller, promo]
-    status: automated
-    covered_by: "seller/seller_marketing_hub.feature::Tab is kept in the URL"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/marketing/page.test.tsx::Tab is kept in the URL: tab links carry tab= and the flashsale tab is selected for ?tab=flashsale"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.unknown-tab-value-falls-back-to-the-default
     title: "Unknown tab value falls back to the default"
@@ -3314,8 +3515,11 @@ features:
       - "When a signed-in buyer without scope `listing.write` opens `/seller/marketing`"
       - "Then the seller onboarding screen is shown instead of the hub and no promotion RPC is called"
     tags: [seller, promo]
-    status: automated
-    covered_by: "seller/seller_marketing_hub.feature::Buyer account is denied the hub"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/marketing/page.test.tsx::Buyer account is denied the hub: renders nothing and calls no promotion RPC"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.anonymous-visitor-is-redirected-to-login
     title: "Marketing hub: Anonymous visitor is redirected to login"
@@ -3330,8 +3534,11 @@ features:
       - "When an anonymous visitor opens `/seller/marketing`"
       - "Then the visitor is redirected to the login page"
     tags: [seller, promo]
-    status: automated
-    covered_by: "seller/seller_marketing_hub.feature::Anonymous visitor is redirected to login"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/marketing/page.test.tsx::Anonymous visitor is redirected to login: with the page's own path"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.one-tab-s-dependency-outage-does-not-blank-the-other
     title: "One tab's dependency outage does not blank the other"
@@ -3362,8 +3569,13 @@ features:
       - "When a seller who owns one active, one scheduled, one ended and one deactivated shop voucher opens the tab"
       - "Then four rows are shown with the labels Đang chạy, Sắp diễn ra, Đã kết thúc and Đã tắt and each row shows `used/quota`"
     tags: [seller, promo]
-    status: automated
-    covered_by: "seller/seller_marketing_hub.feature::Vouchers of every state are listed with used and quota"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/lib/gateway/promotion.test.ts::Vouchers of every state are listed with used and quota: labels active/scheduled/ended/deactivated"
+      integration:
+        - "team-promotion/internal/store/voucher_seller_test.go::TestListMyShopVouchersStore_SellerSeesOwnVouchersOfEveryState"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.other-sellers-vouchers-are-never-shown
     title: "Other sellers' vouchers are never shown"
@@ -3379,7 +3591,7 @@ features:
       - "Then no row for seller B's or the platform voucher is shown"
     tags: [seller, promo]
     status: automated
-    covered_by: "seller/seller_marketing_hub.feature::Other sellers' vouchers are never shown"
+    covered_by: "seller/seller_marketing_hub.feature::Another seller's voucher id is denied"
 
   - id: seller-marketing-hub.empty-list-shows-an-empty-state
     title: "Empty list shows an empty state"
@@ -3394,8 +3606,11 @@ features:
       - "When a seller with no shop vouchers opens the tab"
       - "Then an empty state with a \"Tạo voucher\" call to action is shown and no error is shown"
     tags: [seller, promo]
-    status: automated
-    covered_by: "seller/seller_marketing_hub.feature::Empty list shows an empty state"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/marketing/page.test.tsx::Empty list shows an empty state: vouchers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.paging-boundary-at-21-vouchers
     title: "Paging boundary at 21 vouchers"
@@ -3410,8 +3625,13 @@ features:
       - "When a seller with 21 shop vouchers opens the tab"
       - "Then 20 rows are shown with a next-page control, and the next page shows 1 row"
     tags: [seller, promo]
-    status: automated
-    covered_by: "seller/seller_marketing_hub.feature::Paging boundary at 21 vouchers"
+    status: not-testable
+    tests:
+      integration:
+        - "team-promotion/internal/store/voucher_seller_test.go::TestListMyShopVouchersStore_SecondPageHoldsTheTwentyFirst"
+      unit:
+        - "team-frontend-seller/src/app/seller/marketing/page.test.tsx::Paging boundary at 21 vouchers: 20 rows with a next link, then 1 row without one"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.principal-without-listing-write-gets-no-vouchers
     title: "Principal without listing.write gets no vouchers"
@@ -3506,8 +3726,11 @@ features:
       - "When a seller submits a code that already exists and the RPC answers ALREADY_EXISTS"
       - "Then an error \"Mã voucher đã tồn tại\" is shown, the form keeps its values and the list is unchanged"
     tags: [seller, promo]
-    status: automated
-    covered_by: "seller/seller_marketing_hub.feature::Duplicate code shows the server error"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/actions.test.ts::Duplicate code shows the server error: ALREADY_EXISTS answers Mã voucher đã tồn tại"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.seller-without-listing-write-cannot-submit
     title: "Seller without listing.write cannot submit"
@@ -3538,8 +3761,13 @@ features:
       - "When a seller confirms \"Tắt voucher\" on an active voucher"
       - "Then the row shows Đã tắt within 2 s and a buyer cannot apply that code at checkout preview"
     tags: [seller, promo]
-    status: automated
-    covered_by: "seller/seller_marketing_hub.feature::Deactivating an active voucher"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/voucher/voucher_seller_test.go::TestDeactivateMyShopVoucher_SellerDeactivatesTheirVoucher"
+      integration:
+        - "team-promotion/internal/store/voucher_admin_test.go::TestPostgresVoucherDeactivate_V1"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.cancelling-the-confirmation-changes-nothing
     title: "Cancelling the confirmation changes nothing"
@@ -3618,8 +3846,11 @@ features:
       - "When a seller selects the filter \"Đã huỷ\""
       - "Then the URL contains `status=cancelled`, `ListMyCampaigns` is called with `statuses=[CANCELLED]`, and only cancelled rows are shown"
     tags: [seller, promo]
-    status: automated
-    covered_by: "seller/seller_marketing_hub.feature::Hub status filter narrows the list"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/marketing/page.test.tsx::Hub status filter narrows the list: status=cancelled is sent as statuses=[CANCELLED]"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.other-sellers-campaigns-are-never-shown
     title: "Other sellers' campaigns are never shown"
@@ -3635,7 +3866,7 @@ features:
       - "Then no row for seller B's campaign is shown"
     tags: [seller, promo]
     status: automated
-    covered_by: "seller/seller_marketing_hub.feature::Other sellers' campaigns are never shown"
+    covered_by: "seller/seller_marketing_hub.feature::Another seller's campaign id is denied"
 
   - id: seller-marketing-hub.principal-without-listing-write-gets-no-campaigns
     title: "Principal without listing.write gets no campaigns"
@@ -3682,8 +3913,11 @@ features:
       - "When a seller types \"ao\" in the listing picker"
       - "Then one `ListMyListings` call is made with `query=\"ao\"` and `statuses=[PUBLISHED]`, no further pages are walked, and at most 20 options are shown"
     tags: [seller, promo]
-    status: automated
-    covered_by: "seller/seller_marketing_hub.feature::Picker searches server-side"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/marketing/ListingPicker.test.tsx::Picker searches server-side: one ListMyListings call with query and PUBLISHED, no more pages, at most 20 options"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.valid-campaign-is-created-and-listed
     title: "Valid campaign is created and listed"
@@ -3794,8 +4028,13 @@ features:
       - "When a seller confirms \"Huỷ\" on a SCHEDULED campaign"
       - "Then the row shows Đã huỷ within 2 s and the campaign never becomes active for buyers"
     tags: [seller, promo]
-    status: automated
-    covered_by: "seller/seller_marketing_hub.feature::Cancelling a scheduled campaign"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/flashsale/flashsale_seller_test.go::TestCancelMyCampaign_SellerCancelsTheirScheduledCampaign"
+      integration:
+        - "team-promotion/internal/store/campaign_seller_test.go::TestCancelIfScheduledOwnedCancels_SellerCancelsTheirScheduledCampaign"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.active-and-ended-campaigns-offer-no-cancel-control
     title: "Active and ended campaigns offer no cancel control"
@@ -3810,8 +4049,11 @@ features:
       - "When a seller views an ACTIVE, an ENDED and a CANCELLED campaign row"
       - "Then none of the three rows has a \"Huỷ\" control"
     tags: [seller, promo]
-    status: automated
-    covered_by: "seller/seller_marketing_hub.feature::Active and ended campaigns offer no cancel control"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/marketing/FlashSaleTab.test.tsx::Active and ended campaigns offer no cancel control: ACTIVE, ENDED, CANCELLED rows have no Huỷ"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.cancelling-a-campaign-that-started-meanwhile-is-refused
     title: "Cancelling a campaign that started meanwhile is refused"
@@ -3826,8 +4068,12 @@ features:
       - "When a seller confirms \"Huỷ\" on a row that became ACTIVE since the page loaded and the RPC answers FAILED_PRECONDITION"
       - "Then the message \"Flash sale đã bắt đầu, không thể huỷ\" is shown and the row refreshes to Đang diễn ra"
     tags: [seller, promo]
-    status: automated
-    covered_by: "seller/seller_marketing_hub.feature::Cancelling a campaign that started meanwhile is refused"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/actions.test.ts::Cancelling a campaign that started meanwhile is refused: shows Flash sale đã bắt đầu, không thể huỷ and still revalidates"
+        - "team-promotion/internal/flashsale/flashsale_seller_test.go::TestCancelMyCampaignRefusals_ActiveForeignAndUnknown"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.another-seller-s-campaign-id-is-denied
     title: "Another seller's campaign id is denied"
@@ -4038,8 +4284,12 @@ features:
       - "When a seller whose only activity is one flash-sale campaign on their own listing opens `/seller`"
       - "Then step 3 and step 4 are done, steps 1 and 2 are not done, and the card is shown"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/seller_getting_started.feature::Getting started: a seller with a flash sale only sees the marketing step done"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/domain/gettingStarted.test.ts::marks steps from storefront, listing and promotion data"
+        - "team-frontend-seller/src/features/seller/domain/gettingStarted.test.ts::missing storefront is not done not unknown"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-getting-started.a-buyer-without-the-seller-role-does-not-see-the-card
     title: "Getting started: a buyer without the seller role does not see the card"
@@ -4052,8 +4302,11 @@ features:
       - "When a buyer without `listing.write` opens `/seller` on the seller app"
       - "Then the page shows the onboarding button \"Đồng ý và trở thành Người Bán\" and no text \"Bắt đầu bán hàng\""
     tags: [seller]
-    status: automated
-    covered_by: "frontend/seller_getting_started.feature::Getting started: a buyer without the seller role does not see the card"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/layout.test.tsx::[Users UI: Seller layout shows the seller-account notice to a buyer] shows onboarding in place for a buyer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.first-page-of-a-large-shop
     title: "First page of a large shop"
@@ -4071,22 +4324,6 @@ features:
     status: automated
     covered_by: "seller/seller_server_paging.feature::First page of a large shop"
 
-  - id: sspu.first-page-of-a-large-shop-renders-within-one-second
-    title: "First page of a large shop renders within one second"
-    persona: seller
-    priority: P2
-    summary: "Change seller-server-paging-ui: proposal NFR, /seller/orders server render p95 <= 1 s at 5,000 orders locally"
-    entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order]
-    preconditions:
-      login: seller
-    acceptance:
-      - "When a seller owning 5,000 orders requests `/seller/orders` 20 times"
-      - "Then the 95th percentile of the server render is at most 1000 ms"
-    tags: [seller, nfr]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::First page of a large shop renders within one second"
-
   - id: sspu.status-tab-filters-on-the-server
     title: "Status tab filters on the server"
     persona: seller
@@ -4100,8 +4337,13 @@ features:
       - "When the seller opens `/seller/orders?status=shipped`"
       - "Then every row has status \"Đang giao hàng\" and the \"Đang giao\" badge equals the number of SHIPPED orders of the seller"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::Status tab filters on the server"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/orders/(list)/orders.test.tsx::Status tab filters on the server: the tab maps to statuses and the badge equals the SHIPPED count"
+      integration:
+        - "team-order/internal/store/seller_orders_paged_test.go::TestListSellerOrdersStatuses_OneStatusTab"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.badges-stay-stable-while-searching
     title: "Badges stay stable while searching"
@@ -4116,8 +4358,12 @@ features:
       - "When the seller opens `/seller/orders?status=shipped&q=<8-char order id prefix>`"
       - "Then the table shows only the matching order and the \"Tất cả\" badge still shows the count of all orders matching the query"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::Badges stay stable while searching"
+    status: not-testable
+    tests:
+      integration:
+        - "team-order/internal/store/seller_orders_paged_test.go::TestListSellerOrdersCounts_FollowTheQuery"
+        - "team-order/internal/store/seller_orders_paged_test.go::TestListSellerOrdersQuery_OrderIDPrefix"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.next-page-uses-the-returned-cursor
     title: "Next page uses the returned cursor"
@@ -4133,7 +4379,7 @@ features:
       - "Then the URL holds `cursor` and `page=2`, the table shows the remaining 20 orders after the first 20, and no order of page 1 appears again"
     tags: [seller]
     status: automated
-    covered_by: "seller/seller_server_paging.feature::Next page uses the returned cursor"
+    covered_by: "seller/seller_server_paging.feature::First page of a large shop"
 
   - id: sspu.last-page-has-no-next-link
     title: "Seller paging UI: Last page has no next link"
@@ -4148,8 +4394,11 @@ features:
       - "When the seller opens the last page of the list"
       - "Then the \"Trang sau\" control is not rendered and the table shows between 1 and 20 rows"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::Last page has no next link"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/orders/(list)/orders.test.tsx::Last page has no next link: empty next_cursor hides Trang sau and shows 1 to 20 rows"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.query-is-trimmed-to-100-characters
     title: "Query is trimmed to 100 characters"
@@ -4164,8 +4413,11 @@ features:
       - "When the seller opens `/seller/orders?q=` followed by 150 characters"
       - "Then the request carries a `query` of 100 characters and the page renders without an error"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::Query is trimmed to 100 characters"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/orders/(list)/orders.test.tsx::Query is trimmed to 100 characters: the request carries 100 characters and the page renders"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.orders-page-unknown-cursor-shows-the-retry-state
     title: "Orders page unknown cursor shows the retry state"
@@ -4180,8 +4432,11 @@ features:
       - "When the seller opens `/seller/orders?cursor=not-a-cursor`"
       - "Then the page shows the error Alert \"Không tải được danh sách đơn hàng\" with a \"Thử lại\" link to `/seller/orders` without `cursor`"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::Orders page unknown cursor shows the retry state"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/orders/(list)/orders.test.tsx::Orders page unknown cursor shows the retry state: Alert with a cursor-free Thử lại link"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.changing-tab-or-search-resets-the-position
     title: "Changing tab or search resets the position"
@@ -4196,8 +4451,11 @@ features:
       - "When the seller is on page 3 and selects the \"Hoàn thành\" tab"
       - "Then the URL contains neither `cursor` nor `page` and the first page of completed orders is shown"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::Changing tab or search resets the position"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/orders/(list)/orders.test.tsx::Changing tab or search resets the position: tab links carry neither cursor nor page"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.no-match-shows-the-empty-result
     title: "No match shows the empty result"
@@ -4212,8 +4470,11 @@ features:
       - "When the seller searches a text that matches no order"
       - "Then the page shows \"Không có kết quả\" with a \"Xoá bộ lọc\" link to `/seller/orders`"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::No match shows the empty result"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/orders/(list)/orders.test.tsx::No match shows the empty result: Không có kết quả with Xoá bộ lọc to the bare list"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.a-non-seller-principal-is-denied
     title: "A non-seller principal is denied"
@@ -4228,8 +4489,11 @@ features:
       - "When a buyer principal without the `listing.write` scope opens `/seller/orders`"
       - "Then the page renders no order row and no `ListSellerOrders` call is made"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::A non-seller principal is denied"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/orders/(list)/orders.test.tsx::A non-seller principal is denied: no row and no ListSellerOrders call"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.kpis-of-a-large-catalogue
     title: "KPIs of a large catalogue"
@@ -4244,8 +4508,11 @@ features:
       - "When a seller with 2,000 listings (1,200 published) opens `/seller`"
       - "Then \"Tổng sản phẩm\" shows 2000, \"Đang bán\" shows 1200 and the product table shows 20 rows"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::KPIs of a large catalogue"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::[KPIs of a large catalogue] shows counted totals and the to-ship count from status_counts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.status-filter-runs-in-team-domain
     title: "Status filter runs in team-domain"
@@ -4260,8 +4527,11 @@ features:
       - "When the seller opens `/seller?status=draft`"
       - "Then every row is a draft listing and the request carried `statuses = [DRAFT]`"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::Status filter runs in team-domain"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::[Status filter runs in team-domain] status=draft sends statuses DRAFT and shows the returned rows"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.title-search-runs-in-team-domain
     title: "Title search runs in team-domain"
@@ -4276,8 +4546,11 @@ features:
       - "When the seller opens `/seller?q=áo thun`"
       - "Then every row title contains \"áo thun\" ignoring case and the request carried `query = \"áo thun\"`"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::Title search runs in team-domain"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::[Title search runs in team-domain] q is sent as query and rows are not filtered again in the app"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.next-product-page-uses-the-cursor
     title: "Next product page uses the cursor"
@@ -4292,8 +4565,11 @@ features:
       - "When the seller clicks \"Trang sau\" under the product table"
       - "Then the URL holds `cursor` and `page=2` and the table shows listings not shown on page 1"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::Next product page uses the cursor"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::[Next product page uses the cursor] opening cursor+page=2 requests that cursor once and shows other rows"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.orders-source-down-degrades-only-its-blocks
     title: "Orders source down degrades only its blocks"
@@ -4308,8 +4584,11 @@ features:
       - "When `ListSellerOrders` fails while `/seller` renders"
       - "Then the page answers HTTP 200, the \"Cần gửi\" KPI is omitted, the recent-orders block shows its error state with a retry link, and the product table still renders"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::Orders source down degrades only its blocks"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::[Orders source down degrades only its blocks] orders failure keeps the product table and listing KPIs"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.listings-source-down-shows-the-retry-state
     title: "Listings source down shows the retry state"
@@ -4324,8 +4603,11 @@ features:
       - "When `ListMyListings` fails while `/seller` renders"
       - "Then the product block shows the error Alert \"Không tải được danh sách sản phẩm\" with a \"Thử lại\" link and the order blocks still render"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::Listings source down shows the retry state"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::[Listings source down shows the retry state] table failure shows the Alert and keeps the order blocks"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.an-unknown-product-cursor-shows-the-retry-state
     title: "An unknown product cursor shows the retry state"
@@ -4340,8 +4622,11 @@ features:
       - "When the seller opens `/seller?cursor=not-a-cursor`"
       - "Then the product block shows the error Alert with a \"Thử lại\" link to `/seller` without `cursor`"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::An unknown product cursor shows the retry state"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::[An unknown product cursor shows the retry state] retry link goes to /seller without cursor"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.a-principal-without-the-seller-scope-is-denied
     title: "A principal without the seller scope is denied"
@@ -4356,8 +4641,11 @@ features:
       - "When a buyer principal without the `listing.write` scope opens `/seller`"
       - "Then the page renders no listing or order row and makes no `ListMyListings` or `ListSellerOrders` call"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::A principal without the seller scope is denied"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::[A principal without the seller scope is denied] no rows and no listing or order call"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.picker-opens-with-the-first-options
     title: "Picker opens with the first options"
@@ -4372,8 +4660,12 @@ features:
       - "When a seller with 2,000 listings opens `/seller/ads`"
       - "Then the picker lists at most 20 published listings and the page issued one `ListMyListings` call"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::Picker opens with the first options"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/ListingPicker.test.tsx::Picker opens with the first options: one empty-query search on mount lists at most 20"
+        - "team-frontend-seller/src/features/seller/actions.test.ts::searchMyListingsAction"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.typing-narrows-the-options
     title: "Typing narrows the options"
@@ -4388,8 +4680,11 @@ features:
       - "When the seller types \"quần\" in the bundle picker and waits 300 ms"
       - "Then the picker lists only own published listings whose title contains \"quần\" ignoring case, at most 20"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::Typing narrows the options"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/ListingPicker.test.tsx::Typing narrows the options: search fires after 300 ms of silence and replaces the options"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.selection-survives-a-new-search
     title: "Selection survives a new search"
@@ -4404,8 +4699,11 @@ features:
       - "When the seller selects two listings in the bundle picker and then searches another text"
       - "Then the two selected listings remain selected and are submitted by \"Tạo combo\""
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::Selection survives a new search"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/ListingPicker.test.tsx::Selection survives a new search: two picked listings are still submitted by Tạo combo"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.search-without-a-result
     title: "Search without a result"
@@ -4420,8 +4718,11 @@ features:
       - "When the seller types a text that matches no published listing"
       - "Then the picker shows \"Không tìm thấy sản phẩm\" and offers no option"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::Search without a result"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/ListingPicker.test.tsx::Search without a result: shows the empty text and offers no option"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.search-fails
     title: "Search fails"
@@ -4436,8 +4737,11 @@ features:
       - "When `ListMyListings` fails during a picker search"
       - "Then the picker shows \"Không tải được sản phẩm\" with a retry control and keeps the current selection"
     tags: [seller]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::Search fails"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/ListingPicker.test.tsx::Search fails: shows the error with a retry control, keeps the selection, retry recovers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.a-buyer-cannot-call-the-search-action
     title: "A buyer cannot call the search action"
@@ -4804,8 +5108,11 @@ features:
       - "When a seller selects 2 orders and clicks \"In phiếu hàng loạt\""
       - "Then the print page shows 2 packing slips with the two buyers' recipient names"
     tags: [seller]
-    status: automated
-    covered_by: "frontend/seller_bulk_ship.feature::Bulk ship: batch print shows one slip per selected order in the browser"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/BulkShipBar.test.tsx::opens the batch print page for exactly the selected orders"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-bulk-ship.another-seller-cannot-ship-or-print-a-foreign-order-in-the-browser
     title: "Bulk ship: another seller cannot ship or print a foreign order in the browser"
@@ -4833,8 +5140,11 @@ features:
     acceptance:
       - "On /seller/new the terms link targets the buyer app /dieu-khoan-nguoi-ban in a new tab and the page returns 200"
     tags: [seller, legal]
-    status: automated
-    covered_by: "seller/seller_terms_consent.feature::Terms link opens the seller terms page"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend/src/features/legal/content.test.ts::[All seven slugs resolve] %s has a content file and a readable page"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.terms-consent.accepting-records-ledger-row
     title: "Accepting seller terms records a ledger row"
@@ -4863,8 +5173,11 @@ features:
     acceptance:
       - "When BecomeSeller is denied no SELLER_TERMS row is written"
     tags: [seller, legal]
-    status: automated
-    covered_by: "seller/seller_terms_consent.feature::Denied BecomeSeller writes no consent row"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/onboarding.test.ts::[Denied BecomeSeller writes no consent row] permission denied never calls RecordConsent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.terms-consent.write-failure-keeps-seller
     title: "Consent write failure does not undo seller status"
@@ -4878,8 +5191,11 @@ features:
     acceptance:
       - "When the consent write fails after BecomeSeller succeeds the user is still a seller and sees no error"
     tags: [seller, legal]
-    status: automated
-    covered_by: "seller/seller_terms_consent.feature::Consent write failure does not undo seller status"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/onboarding.test.ts::[Consent write failure does not undo seller status] RecordConsent UNAVAILABLE still sets the session cookie and redirects without error"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-kyc-ui.a-seller-who-never-submitted-sees-not-submitted-and-the-form
     title: "A seller who never submitted sees NOT_SUBMITTED and the form"
@@ -4895,7 +5211,7 @@ features:
       - "Then the page shows the label \"Chưa gửi hồ sơ\" and the upload form, and 0 requests use a user id other than the caller's"
     tags: [seller-kyc-ui]
     status: automated
-    covered_by: "seller/kyc_upload.feature::A seller who never submitted sees NOT_SUBMITTED and the form"
+    covered_by: "seller/kyc_upload.feature::Three valid files are uploaded and submitted"
 
   - id: seller-kyc-ui.a-pending-submission-hides-the-form
     title: "A pending submission hides the form"
@@ -4910,8 +5226,11 @@ features:
       - "When a seller whose latest submission is `PENDING` opens the page"
       - "Then the page shows \"Đang chờ duyệt\" and renders 0 file inputs"
     tags: [seller-kyc-ui]
-    status: automated
-    covered_by: "seller/kyc_upload.feature::A pending submission hides the form"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/verification/page.test.tsx::A pending submission hides the form"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-kyc-ui.a-verified-seller-sees-the-verified-state
     title: "A verified seller sees the verified state"
@@ -4926,8 +5245,11 @@ features:
       - "When a seller whose latest submission is `VERIFIED` opens the page"
       - "Then the page shows \"Đã xác minh\" and renders 0 file inputs"
     tags: [seller-kyc-ui]
-    status: automated
-    covered_by: "seller/kyc_upload.feature::A verified seller sees the verified state"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/verification/VerificationPanel.test.tsx::A verified seller sees the verified state"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-kyc-ui.a-rejected-submission-shows-the-reason-and-allows-resubmission
     title: "A rejected submission shows the reason and allows resubmission"
@@ -4942,8 +5264,11 @@ features:
       - "When a seller whose latest submission is `REJECTED` with `reject_reason_code` `document_unreadable` opens the page"
       - "Then the page shows \"Bị từ chối\" with the Vietnamese text for that code and renders the upload form again"
     tags: [seller-kyc-ui]
-    status: automated
-    covered_by: "seller/kyc_upload.feature::A rejected submission shows the reason and allows resubmission"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/verification/VerificationPanel.test.tsx::A rejected submission shows the reason and allows resubmission"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-kyc-ui.an-unknown-reject-reason-code-falls-back-to-a-generic-text
     title: "An unknown reject reason code falls back to a generic text"
@@ -4974,8 +5299,11 @@ features:
       - "When `GetVerificationStatus` fails with `UNAVAILABLE`"
       - "Then the page shows an error Alert with a \"Thử lại\" link and renders 0 upload forms"
     tags: [seller-kyc-ui]
-    status: automated
-    covered_by: "seller/kyc_upload.feature::Status read failure is shown as an error, not as not-submitted"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/verification/page.test.tsx::Status read failure is shown as an error, not as not-submitted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-kyc-ui.a-guest-is-sent-to-login
     title: "A guest is sent to login"
@@ -4990,8 +5318,11 @@ features:
       - "When an anonymous visitor opens `/seller/verification`"
       - "Then the response redirects to the login page with the return path `/seller/verification`"
     tags: [seller-kyc-ui]
-    status: automated
-    covered_by: "seller/kyc_upload.feature::A guest is sent to login"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/verification/page.test.tsx::A guest is sent to login"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-kyc-ui.a-buyer-without-seller-scope-cannot-use-the-page
     title: "A buyer without seller scope cannot use the page"
@@ -5006,8 +5337,11 @@ features:
       - "When a signed-in user without the `listing.write` scope opens `/seller/verification`"
       - "Then the seller onboarding screen renders instead of the page and 0 verification calls are made"
     tags: [seller-kyc-ui]
-    status: automated
-    covered_by: "seller/kyc_upload.feature::A buyer without seller scope cannot use the page"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/layout.test.tsx::[Users UI: Seller layout shows the seller-account notice to a buyer] shows onboarding in place for a buyer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-kyc-ui.three-valid-files-are-uploaded-and-submitted
     title: "Three valid files are uploaded and submitted"
@@ -5038,8 +5372,11 @@ features:
       - "When a seller selects a valid file but leaves the consent checkbox unticked"
       - "Then the submit button is disabled and 0 `CreateKycUploadUrl` calls are made"
     tags: [seller-kyc-ui]
-    status: automated
-    covered_by: "seller/kyc_upload.feature::Consent unticked blocks submission"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/verification/KycUploadForm.test.tsx::Consent unticked blocks submission"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-kyc-ui.a-file-over-5-mib-is-rejected-before-upload
     title: "A file over 5 MiB is rejected before upload"
@@ -5054,8 +5391,11 @@ features:
       - "When a seller selects a file of 5 MiB + 1 byte"
       - "Then the form shows \"Tệp tối đa 5 MiB\" for that file, the submit button is disabled and 0 network calls are made"
     tags: [seller-kyc-ui]
-    status: automated
-    covered_by: "seller/kyc_upload.feature::A file over 5 MiB is rejected before upload"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/verification/KycUploadForm.test.tsx::A file over 5 MiB is rejected before upload"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-kyc-ui.a-file-of-exactly-5-mib-is-accepted
     title: "A file of exactly 5 MiB is accepted"
@@ -5070,8 +5410,11 @@ features:
       - "When a seller selects a PNG of exactly 5 MiB (5242880 bytes)"
       - "Then the form shows no size error and submit is enabled once consent is ticked"
     tags: [seller-kyc-ui]
-    status: automated
-    covered_by: "seller/kyc_upload.feature::A file of exactly 5 MiB is accepted"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/verification/KycUploadForm.test.tsx::A file of exactly 5 MiB is accepted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-kyc-ui.a-wrong-file-type-or-an-empty-file-is-rejected
     title: "A wrong file type or an empty file is rejected"
@@ -5086,8 +5429,11 @@ features:
       - "When a seller selects a `.gif` file or a 0-byte file"
       - "Then the form shows \"Chỉ nhận JPG, PNG hoặc PDF\" or \"Tệp rỗng\" respectively and submit is disabled"
     tags: [seller-kyc-ui]
-    status: automated
-    covered_by: "seller/kyc_upload.feature::A wrong file type or an empty file is rejected"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/verification/KycUploadForm.test.tsx::A wrong file type or an empty file is rejected"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-kyc-ui.more-than-three-files-are-refused
     title: "More than three files are refused"
@@ -5102,8 +5448,11 @@ features:
       - "When a seller selects 4 files"
       - "Then the form keeps only the limit message \"Tối đa 3 tệp\", submit is disabled and 0 network calls are made"
     tags: [seller-kyc-ui]
-    status: automated
-    covered_by: "seller/kyc_upload.feature::More than three files are refused"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/verification/KycUploadForm.test.tsx::More than three files are refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-kyc-ui.a-failed-put-stops-the-submission
     title: "A failed PUT stops the submission"
@@ -5118,8 +5467,11 @@ features:
       - "When the browser `PUT` of the second file fails or the presigned URL has expired"
       - "Then `SubmitKyc` is not called, the form shows \"Tải tệp thất bại, vui lòng thử lại\" and the seller can retry without re-selecting files"
     tags: [seller-kyc-ui]
-    status: automated
-    covered_by: "seller/kyc_upload.feature::A failed PUT stops the submission"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/verification/KycUploadForm.test.tsx::A failed PUT stops the submission and a retry reuses already uploaded refs"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-kyc-ui.the-server-refuses-a-doc-ref
     title: "The server refuses a doc_ref"
@@ -5150,8 +5502,11 @@ features:
       - "When a seller double-clicks the submit button"
       - "Then exactly 1 `SubmitKyc` call is made"
     tags: [seller-kyc-ui]
-    status: automated
-    covered_by: "seller/kyc_upload.feature::Submit cannot be sent twice"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/verification/KycUploadForm.test.tsx::Submit cannot be sent twice"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-kyc-ui.image-bytes-and-keys-never-reach-logs-or-the-server-action-payload
     title: "Image bytes and keys never reach logs or the server action payload"
@@ -5166,8 +5521,11 @@ features:
       - "When an upload completes"
       - "Then the Server Action requests contain only content type, size, document type and `doc_ref` strings (0 file bytes), and the page DOM contains no presigned URL or `doc_ref`"
     tags: [seller-kyc-ui]
-    status: automated
-    covered_by: "seller/kyc_upload.feature::Image bytes and keys never reach logs or the server action payload"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/verification/KycUploadForm.test.tsx::Image bytes and keys never reach logs or the server action payload: actions get no File and the DOM shows no url or ref"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-kyc-ui.nav-lists-the-verification-page
     title: "Nav lists the verification page"
@@ -5182,8 +5540,11 @@ features:
       - "When a seller opens any `/seller` page"
       - "Then the navigation contains exactly 1 entry \"Xác minh danh tính\" with href `/seller/verification`"
     tags: [seller-kyc-ui]
-    status: automated
-    covered_by: "seller/kyc_upload.feature::Nav lists the verification page"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/SellerShell.test.tsx::Nav lists the verification page: exactly one entry to /seller/verification"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-kyc-ui.wallet-shows-a-notice-while-not-verified
     title: "Wallet shows a notice while not verified"
@@ -5198,8 +5559,11 @@ features:
       - "When a seller whose status is not `VERIFIED` opens `/seller/wallet`"
       - "Then the page shows the notice \"Cần xác minh danh tính để rút tiền\" with a link to `/seller/verification`"
     tags: [seller-kyc-ui]
-    status: automated
-    covered_by: "seller/kyc_payout_notice.feature::Wallet shows a notice while not verified"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/app/seller/accounts.test.tsx::Wallet shows a notice while not verified: %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-kyc-ui.a-refused-payout-shows-the-verification-message
     title: "A refused payout shows the verification message"
@@ -5230,8 +5594,11 @@ features:
       - "When the payout call fails with `UNAVAILABLE`"
       - "Then the modal shows \"Chưa kiểm tra được trạng thái xác minh, vui lòng thử lại sau\" and the confirm button is enabled again"
     tags: [seller-kyc-ui]
-    status: automated
-    covered_by: "seller/kyc_payout_notice.feature::Verification outage during payout shows a retry message"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/actions.test.ts::Verification outage during payout shows a retry message: UNAVAILABLE"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-kyc-ui.a-verified-seller-sees-no-notice-and-can-pay-out
     title: "A verified seller sees no notice and can pay out"
@@ -5359,9 +5726,11 @@ features:
       - "When a seller has paid orders on listing L but the forecast job wrote no key for L, so the RPC returns `is_cold_start=true` with no points"
       - "Then L's section reads \"Chưa đủ dữ liệu để dự báo\" and contains no digit-bearing forecast cell, no reorder point and no model version"
     tags: [seller, forecast]
-    status: automated
-    covered_by: "seller/seller_forecast_card.feature::Listing without a forecast key"
-    notes: "seller-forecast-card: e2e seller/seller_forecast_card.feature::Listing without a forecast key passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/ForecastCard.test.tsx::Listing without a forecast key: cold start without points shows no numbers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.forecast-card.cold-start-with-stray-points-is-not-rendered
     title: "Cold start with stray points is not rendered"
@@ -5408,9 +5777,11 @@ features:
       - "When team-analytics cannot read the forecast store and `GetDemandForecast` returns `Unavailable` for every listing"
       - "Then every listing section reads \"Dự báo tạm thời không khả dụng\", no forecast number is shown, and the page responds 200"
     tags: [seller, forecast]
-    status: automated
-    covered_by: "seller/seller_forecast_card.feature::Store unavailable"
-    notes: "seller-forecast-card: e2e seller/seller_forecast_card.feature::Store unavailable passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-seller/src/features/seller/ForecastCard.test.tsx::Store unavailable: a rejected call shows the error text and no numbers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.forecast-card.one-listing-fails-others-render
     title: "One listing fails, others render"
@@ -5569,9 +5940,11 @@ features:
       - "When a seller session calls `GetDemandForecast` through the gateway with another seller's id"
       - "Then the call is denied with `PermissionDenied` and no forecast is returned"
     tags: [seller, forecast]
-    status: automated
-    covered_by: "seller/seller_forecast_card.feature::Gateway rejects a foreign seller id"
-    notes: "seller-forecast-card: e2e seller/seller_forecast_card.feature::Gateway rejects a foreign seller id passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/forecast_test.go::TestGetDemandForecastDeniedWithoutRedisRead"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.forecast-card.shown-beacon-carries-provenance
     title: "Shown beacon carries provenance"

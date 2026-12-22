@@ -25,9 +25,6 @@ import httpx
 
 from config.settings import get_settings
 from tests.e2e.flows.tracking_flow import _fields
-from tests.e2e.support import c2_identity_events as ide
-from tests.e2e.support import erasure_events_support as ev
-from tests.e2e.support import plp_stack as stack
 from tests.e2e.support import srm_support as s
 from tests.e2e.support import user_enforcement_support as ue
 
@@ -36,11 +33,8 @@ LISTING_EVENTS = "listing.events"
 LISTING_CHANGED = "platform.listing.v1.ListingChanged"
 CHANGE_DELETED = 3
 ERASURE_GROUP = "team-domain-erasure"
-ERASURE_DLQ = "identity.events.team-domain.dlq"
 DOMAIN_PRINCIPAL = b"service-team-domain"
 APPLY_S = 60.0
-
-ue_ld = ide._ld
 
 
 def psql(sql: str) -> str:
@@ -71,27 +65,8 @@ def count_variants(seller_id: str) -> int:
     )
 
 
-def count_rows(table: str, owner_column: str, owner_id: str) -> int:
-    return int(psql(f"SELECT count(*) FROM {table} WHERE {owner_column} = {lit(owner_id)}"))
-
-
 def set_status(listing_id: str, status: str) -> None:
     psql(f"UPDATE listings SET status = {lit(status)} WHERE id::text = {lit(listing_id)}")
-
-
-def clone_listings(template_id: str, n: int) -> int:
-    """`n` copies of a real listing (new ids, same seller) inserted straight into listing_db."""
-    psql(
-        "INSERT INTO listings SELECT (jsonb_populate_record(NULL::listings, to_jsonb(l) || "
-        "jsonb_build_object('id', gen_random_uuid()::text))).* "
-        f"FROM listings l, generate_series(1, {n}) WHERE l.id::text = {lit(template_id)}"
-    )
-    return n
-
-
-def seller_listing_ids(seller_id: str) -> list[str]:
-    out = psql(f"SELECT id::text FROM listings WHERE seller_id = {lit(seller_id)}")
-    return out.splitlines() if out else []
 
 
 def new_seller(prefix: str) -> dict:
@@ -139,10 +114,6 @@ def upsert_storefront(seller: dict, slug: str) -> None:
     assert resp.status_code == 200, f"UpsertStorefront {resp.status_code}: {resp.text}"
 
 
-def storefront_code(slug: str) -> int:
-    return s.post(LISTING + "GetStorefront", {"slug": slug}).status_code
-
-
 def create_bundle(seller: dict, listing_ids: list[str], title: str) -> None:
     resp = s.post(
         LISTING + "CreateBundle",
@@ -150,12 +121,6 @@ def create_bundle(seller: dict, listing_ids: list[str], title: str) -> None:
         seller["token"],
     )
     assert resp.status_code == 200, f"CreateBundle {resp.status_code}: {resp.text}"
-
-
-def bundles_of(seller_id: str) -> list[dict]:
-    resp = s.post(LISTING + "ListBundlesBySeller", {"sellerId": seller_id})
-    assert resp.status_code == 200, f"ListBundlesBySeller {resp.status_code}: {resp.text}"
-    return resp.json().get("bundles", [])
 
 
 def _text(value: Any) -> str:
@@ -244,25 +209,3 @@ def wait_deleted(
     raise AssertionError(
         f"{len(missing)} of {len(ids)} listings have no DELETED event: {missing[:3]}"
     )
-
-
-def encode_user_erased_without_erased_at(user_id: str, event_id: str) -> bytes:
-    """A UserErased envelope whose payload has user_id and roles but no erased_at."""
-    payload = ue_ld(1, user_id.encode()) + ue_ld(2, b"seller")
-    return (
-        ue_ld(1, event_id.encode())
-        + ue_ld(2, ev.USER_ERASED_TYPE.encode())
-        + ue_ld(3, ide._timestamp(time.time()))
-        + ue_ld(7, payload)
-    )
-
-
-def domain_logs(since_s: int) -> str:
-    container = os.getenv("DOMAIN_CONTAINER", "agora-team-domain-svc")
-    proc = stack.docker("logs", "--since", f"{since_s}s", container, check=False, timeout=60)
-    return proc.stdout + proc.stderr
-
-
-def produce_status_changed_via_admin(world: Any, user_id: str, status: str) -> None:
-    resp = ue.set_user_status(world, user_id, status, "scam", ue.in_future(3600))
-    assert resp.status_code == 200, f"SetUserStatus failed: {resp.status_code} {resp.text}"

@@ -25,7 +25,7 @@ team-audit QueryAuditLog filters by target id, action and time range, refuses in
 - **WHEN** an admin queries with actor "adm-1", action "order.force_fail" and target_id "o-1" while other events match only one or two of those three
 - **THEN** only the event matching all three filters is returned
 - **VERIFIED BY**: team-audit `internal/handler` `TestQueryAuditLogFiltersAreAnded`
-- **VERIFIED BY**: platform-e2e `features/security/audit_query_filters.feature` "Filters combine with AND"
+- **VERIFIED BY**: `team-audit/internal/store/store_test.go` `TestRepositoryFilterParity`, `team-audit/internal/rpc/audit_test.go` `TestQueryAuditLogFiltersAreAnded`
 
 #### Scenario: Time range includes the lower bound and excludes the upper bound
 - **WHEN** an admin queries a target holding events at 10:00:00, 11:00:00 and 12:00:00 with created_after 10:00:00 and created_before 12:00:00

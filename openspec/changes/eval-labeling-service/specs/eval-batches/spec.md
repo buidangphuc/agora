@@ -33,32 +33,32 @@ the batch (doubles excluded), `ordinary_done` and `controls_done` count answered
 #### Scenario: EB-02 Same request twice draws different samples
 - **WHEN** an admin creates two batches with identical parameters over a pool of 200 traces for size 20
 - **THEN** the two item sets differ in at least one trace id
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_batches.feature` `Two identical batches differ`
+- **VERIFIED BY**: `team-eval/internal/rpc/createbatch_test.go` `TestCreateBatchTwiceDrawsDifferentSamples_EB02`
 
 #### Scenario: EB-03 A stratum smaller than its quota is reported short
 - **WHEN** an admin requests size 160 over 8 strata (quota 20 each) and one stratum holds 8 traces
 - **THEN** the batch holds 8 items for that stratum and GetBatchReport shows size 148
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_batches.feature` `A short stratum is drawn in full`
+- **VERIFIED BY**: `team-eval/internal/rpc/createbatch_test.go` `TestCreateBatchShortStratumReportedShort_EB03`
 
 #### Scenario: EB-04 Invalid batch parameters are rejected
 - **WHEN** an admin calls CreateBatch with size 0, size 501, a gold, repeat or double ratio above 0.5 or below 0, audience AUDIENCE_UNSPECIFIED or an unknown value, an empty or unknown criterion, or an unknown feature id
 - **THEN** the call fails INVALID_ARGUMENT and no batch row exists
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_batches.feature` `Invalid batch parameters are rejected`
+- **VERIFIED BY**: `team-eval/internal/rpc/createbatch_test.go` `TestCreateBatchRejectsInvalidParameters_EB04`
 
 #### Scenario: EB-17 Boundary batch parameters are accepted
 - **WHEN** an admin calls CreateBatch with size 1, then size 500, each with all three ratios exactly 0.5
 - **THEN** both calls succeed and each batch row holds the requested size and ratios
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_batches.feature` `Boundary batch parameters are accepted`
+- **VERIFIED BY**: `team-eval/internal/rpc/createbatch_test.go` `TestCreateBatchBoundaryParametersAccepted_EB17`
 
 #### Scenario: EB-05 Only an admin can create a batch or set control ratios
 - **WHEN** a principal with role labeler and scope `eval.label` only, or a buyer with `ai:use` only, calls CreateBatch, once with all ratios 0 and once with ratios 0.1
 - **THEN** each of the four calls fails PERMISSION_DENIED and no batch row exists
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_batches.feature` `Only an admin creates batches and sets ratios`
+- **VERIFIED BY**: `team-eval/internal/rpc/createbatch_test.go` `TestCreateBatchRequiresAdmin_EB05`
 
 #### Scenario: EB-06 Langfuse unavailable fails the build
 - **WHEN** Langfuse does not answer within the read timeout while CreateBatch copies the text of the drawn traces
 - **THEN** the call fails UNAVAILABLE and no partial batch is stored
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_batches.feature` `Langfuse outage fails batch creation`
+- **VERIFIED BY**: `team-eval/internal/rpc/createbatch_test.go` `TestCreateBatchLangfuseUnavailable_EB06`
 
 #### Scenario: EB-23 A trace not yet snapshotted is not eligible
 - **WHEN** Langfuse holds an assistant trace that no poll has snapshotted and an admin creates a batch whose pool would otherwise include it
@@ -73,7 +73,7 @@ the batch (doubles excluded), `ordinary_done` and `controls_done` count answered
 #### Scenario: EB-21 GetBatchReport needs eval.admin and a known batch
 - **WHEN** a labeler calls GetBatchReport, and an admin calls it with an unknown batch_id
 - **THEN** the first call fails PERMISSION_DENIED and the second fails NOT_FOUND
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_batches.feature` `Batch report authz and unknown batch`
+- **VERIFIED BY**: `team-eval/internal/rpc/createbatch_test.go` `TestGetBatchReportAuthzAndUnknownBatch_EB21`
 
 ### Requirement: Each labeller gets an individually shuffled queue
 
@@ -85,32 +85,32 @@ first unanswered task of that queue as `NextTaskResponse { optional BlindTask ta
 #### Scenario: EB-07 Two labellers see different orders
 - **WHEN** two labelers each fetch and submit all 20 tasks of the same batch
 - **THEN** the sequences of trace ids differ between the two labelers (orders are not identical)
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_batches.feature` `Queues are shuffled per labeller`
+- **VERIFIED BY**: `team-eval/internal/rpc/nexttask_test.go` `TestTwoLabelersSeeDifferentOrders_EB07`
 
 #### Scenario: EB-08 NextTask returns the same task until it is answered
 - **WHEN** a labeler calls NextTask twice without submitting
 - **THEN** both responses carry the same task_id
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_batches.feature` `NextTask is stable until answered`
+- **VERIFIED BY**: `team-eval/internal/rpc/nexttask_test.go` `TestNextTaskStableUntilAnswered_EB08`
 
 #### Scenario: EB-09 An exhausted queue returns no task
 - **WHEN** a labeler has answered every task of the queue and calls NextTask
 - **THEN** the response is OK, `task` is absent and `remaining` is 0
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_batches.feature` `Exhausted queue returns no task`
+- **VERIFIED BY**: `team-eval/internal/rpc/nexttask_test.go` `TestExhaustedQueueReturnsNoTask_EB09`
 
 #### Scenario: EB-18 Remaining counts down
 - **WHEN** a labeler with a 20-task queue calls NextTask, submits, and calls NextTask again
 - **THEN** the first response has `remaining` 20 and the second 19
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_batches.feature` `Remaining counts down`
+- **VERIFIED BY**: `team-eval/internal/rpc/nexttask_test.go` `TestRemainingCountsDown_EB18`
 
 #### Scenario: EB-10 NextTask without scope is denied
 - **WHEN** a principal without scope `eval.label` calls NextTask
 - **THEN** the call fails PERMISSION_DENIED
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_batches.feature` `NextTask requires eval.label`
+- **VERIFIED BY**: `team-eval/internal/rpc/nexttask_test.go` `TestNextTaskRequiresLabelScope_EB10`
 
 #### Scenario: EB-25 The oldest batch drains first
 - **WHEN** a labeler has unanswered tasks in batch A (10 tasks, created first) and batch B (6 tasks, created later) and calls NextTask repeatedly, submitting each task
 - **THEN** the first 10 tasks all come from batch A with `remaining` counting down 10 to 1 (B not included), the 11th call builds B's queue and returns `remaining` 6, and after 16 submits NextTask returns OK, no task, `remaining` 0
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_batches.feature` `Oldest batch drains first`
+- **VERIFIED BY**: `team-eval/internal/rpc/nexttask_test.go` `TestOldestBatchDrainsFirst_EB25`
 
 #### Scenario: EB-26 An empty user id is not found
 - **WHEN** NextTask is called by a principal that holds `eval.label` but has an empty user id

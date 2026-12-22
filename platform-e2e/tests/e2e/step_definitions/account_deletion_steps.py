@@ -9,13 +9,11 @@ from __future__ import annotations
 
 import re
 import time
-import uuid
 
 import httpx
 from pytest_bdd import given, parsers, then, when
 
 from config.settings import get_settings
-from src.constants import legal_versions as legal
 from src.utils import data as fake
 from tests.e2e.support import account_deletion_support as ad
 from tests.e2e.support import oic_order_support as o
@@ -24,7 +22,6 @@ from tests.e2e.support import seller_onboarding_support as so
 from tests.e2e.support import user_enforcement_support as ue
 from tests.e2e.support.world import World
 
-SLACK_S = 5.0
 SETTLE_WAIT_S = 60.0
 
 
@@ -74,11 +71,6 @@ def buyer_no_obligations(world: World, name: str) -> None:
     _users(world)[name] = ue.register_user("buyer", "del_b")
 
 
-@given(parsers.parse('a signed-in seller "{name}" with no obligations'))
-def seller_no_obligations(world: World, name: str) -> None:
-    _users(world)[name] = ue.register_user("seller", "del_s")
-
-
 def _buyer_with_open_order(world: World, name: str) -> dict:
     w = _oic(world)
     plp.seller_with_listing(w, 600_000, name=f"L-{name}")
@@ -116,12 +108,6 @@ def seller_with_balance(world: World, name: str) -> None:
 def buyer_three_sessions(world: World, name: str) -> None:
     user = ue.register_user("buyer", "del_ses")
     _users(world)[name] = user
-    _more_sessions(world, name, user)
-
-
-@given(parsers.parse('a signed-in buyer "{name}" with an open order and three active sessions'))
-def buyer_open_order_three_sessions(world: World, name: str) -> None:
-    user = _buyer_with_open_order(world, name)
     _more_sessions(world, name, user)
 
 
@@ -214,64 +200,14 @@ def request_wrong(world: World, name: str, password: str) -> None:
     _request(world, name, password)
 
 
-@when(parsers.parse('"{name}" requests account deletion with an empty password'))
-def request_empty(world: World, name: str) -> None:
-    _request(world, name, "")
-
-
 @when(parsers.parse('"{name}" requests account deletion from the first session'))
 def request_first_session(world: World, name: str) -> None:
     _request(world, name)
 
 
-@when("a caller without a token requests account deletion through the gateway")
-def anon_request(world: World) -> None:
-    _x(world)["resp"] = ad.request_deletion(None, "whatever-password")
-
-
-@when("a caller without a token cancels account deletion through the gateway")
-def anon_cancel(world: World) -> None:
-    _x(world)["resp"] = ad.cancel_deletion(None)
-
-
-@when("a caller without a token reads the deletion status through the gateway")
-def anon_status(world: World) -> None:
-    _x(world)["resp"] = ad.status_of(None)
-
-
-@when(
-    parsers.parse(
-        'a service principal requests account deletion for "{name}" directly on team-identity'
-    )
-)
-def service_principal(world: World, name: str) -> None:
-    user = _user(world, name)
-    code, text = ad.service_principal_request(user["id"], user["password"])
-    _x(world)["direct"] = (code, text)
-
-
 @when(parsers.parse('"{name}" cancels account deletion'))
 def cancel(world: World, name: str) -> None:
     _x(world)["resp"] = ad.cancel_deletion(_user(world, name)["token"])
-
-
-@when(parsers.parse('"{name}" reads the deletion status'))
-def read_status(world: World, name: str) -> None:
-    _x(world)["resp"] = ad.status_of(_user(world, name)["token"])
-
-
-@when(
-    parsers.parse(
-        '"{name}" and an anonymous caller post GetUserObligations and GetPayoutObligations through the gateway'
-    )
-)
-def post_obligations(world: World, name: str) -> None:
-    token = _user(world, name)["token"]
-    out = []
-    for path in (ad.ORDER_OBLIGATIONS, ad.PAYMENT_OBLIGATIONS):
-        for tok in (token, None):
-            out.append(ue.call(path, {"userId": _user(world, name)["id"]}, tok))
-    _x(world)["obligation_resps"] = out
 
 
 # ── when: time and sweeper ───────────────────────────────────────────────────
@@ -300,30 +236,6 @@ def request_and_wait(world: World, name: str) -> None:
     _wait_erased(world, name)
 
 
-@when(parsers.parse("{seconds:d} seconds pass inside the window"))
-def pass_inside_window(world: World, seconds: int) -> None:
-    user = _user(world, _x(world)["request_user"])
-    for _ in range(seconds):
-        assert ad.user_row(user["id"])["status"] != "deleted", "erased before erase_after"
-        time.sleep(1)
-    _x(world)["tap"].poll(2.0)
-
-
-@when("the former erase_after has passed by two sweep intervals")
-def pass_former_deadline(world: World) -> None:
-    target = _x(world)["last_erase"] + 2 * ad.OVERRIDE_SWEEP_S + 1
-    while time.time() < target:
-        time.sleep(1)
-    _x(world)["tap"].poll(3.0)
-
-
-@when(parsers.parse("three more sweep intervals pass"))
-def three_more_sweeps(world: World) -> None:
-    tap = _x(world)["tap"]
-    tap.wait_for(_user(world, _x(world)["request_user"])["id"], 10.0)
-    tap.poll(3 * ad.OVERRIDE_SWEEP_S + 1)
-
-
 @when(parsers.parse('someone logs in with the former username and password of "{name}"'))
 def login_former(world: World, name: str) -> None:
     user = _user(world, name)
@@ -333,20 +245,6 @@ def login_former(world: World, name: str) -> None:
 @when("someone logs in with an unknown username")
 def login_unknown(world: World) -> None:
     _x(world)["login_unknown"] = ue.login_raw(fake.unique_username("del_nobody"), "wrong-pass-123")
-
-
-@when(parsers.parse('a visitor registers the former username of "{name}"'))
-def register_former(world: World, name: str) -> None:
-    user = _user(world, name)
-    _x(world)["register_resp"] = ue.call(
-        ue.REGISTER,
-        {
-            "username": user["username"],
-            "password": user["password"],
-            "role": "buyer",
-            **legal.versions(),
-        },
-    )
 
 
 # ── then: responses ──────────────────────────────────────────────────────────
@@ -361,43 +259,6 @@ def call_fails(world: World, expected: str) -> None:
     assert ad.code(resp) == expected, f"expected {expected}, got {ad.code(resp)}: {resp.text[:300]}"
 
 
-@then("the call is rejected as unauthenticated")
-def rejected_unauth(world: World) -> None:
-    resp = _resp(world)
-    assert resp.status_code == 401, f"expected 401, got {resp.status_code}: {resp.text[:300]}"
-    assert ad.code(resp) in ("", "unauthenticated"), resp.text[:300]
-
-
-@then("the gateway answers 401")
-def gateway_401(world: World) -> None:
-    assert _resp(world).status_code == 401, _resp(world).text[:300]
-
-
-@then("the gateway answers 200 with the status body")
-def gateway_200(world: World) -> None:
-    resp = _resp(world)
-    assert resp.status_code == 200, f"{resp.status_code}: {resp.text[:300]}"
-    assert ad.erase_after_of(ue.body_of(resp)) is None and not ue.body_of(resp).get(
-        "pending", False
-    )
-
-
-@then("every one of those gateway calls answers 501")
-def all_501(world: World) -> None:
-    resps = _x(world)["obligation_resps"]
-    assert len(resps) == 4
-    assert [r.status_code for r in resps] == [501] * 4, [
-        (r.status_code, r.text[:100]) for r in resps
-    ]
-
-
-@then("the request succeeds")
-def request_succeeds(world: World) -> None:
-    resp = _resp(world)
-    assert resp.status_code == 200, f"{resp.status_code}: {resp.text[:300]}"
-    assert _x(world).get("last_erase"), "no erase_after in the response"
-
-
 @then(
     "the request succeeds with erase_after equal to the request time plus 48 hours within 5 seconds"
 )
@@ -408,17 +269,6 @@ def request_48h(world: World) -> None:
     low = _x(world)["request_before"] + ad.DEFAULT_WINDOW_S - ad.TIMESTAMP_SKEW_S
     high = _x(world)["request_after"] + ad.DEFAULT_WINDOW_S + ad.TIMESTAMP_SKEW_S
     assert low <= erase <= high, f"erase_after {erase} outside [{low}, {high}]"
-
-
-@then("the request succeeds with the erase_after of the first request")
-def request_keeps_first(world: World) -> None:
-    resp = _resp(world)
-    assert resp.status_code == 200, f"{resp.status_code}: {resp.text[:300]}"
-    again = ad.erase_after_of(ue.body_of(resp))
-    assert again is not None and abs(again - _x(world)["first_erase"]) < 0.001, (
-        again,
-        _x(world)["first_erase"],
-    )
 
 
 @then(parsers.parse('the deletion status of "{name}" is not pending'))
@@ -432,26 +282,6 @@ def status_pending_same(world: World, name: str) -> None:
     assert body.get("pending") is True, body
     erase = ad.erase_after_of(body)
     assert erase is not None and abs(erase - _x(world)["last_erase"]) < 0.001, (body, _x(world))
-
-
-@then(parsers.parse('the deletion status of "{name}" is pending'))
-def status_pending(world: World, name: str) -> None:
-    assert ad.is_pending(_user(world, name)["token"]), f"{name} has no pending deletion"
-
-
-@then("the status response has pending false and no erase_after")
-def status_empty(world: World) -> None:
-    body = ue.body_of(_resp(world))
-    assert _resp(world).status_code == 200, _resp(world).text[:300]
-    assert not body.get("pending", False) and ad.erase_after_of(body) is None, body
-
-
-@then("the status response has pending true and the erase_after of the first request")
-def status_first(world: World) -> None:
-    body = ue.body_of(_resp(world))
-    assert body.get("pending") is True, body
-    erase = ad.erase_after_of(body)
-    assert erase is not None and abs(erase - _x(world)["first_erase"]) < 0.001, body
 
 
 @then(parsers.parse('"{name}" can still sign in'))
@@ -500,12 +330,6 @@ def refresh_second_fails(world: World, expected: str) -> None:
     ), f"{third.status_code} {third.text[:300]}"
 
 
-@then("all three sessions are still active")
-def all_sessions_active(world: World) -> None:
-    user = _users(world)["A"]
-    assert ad.sessions_active(user["token"]) == _x(world)["sessions_before"]
-
-
 # ── then: sweeper ────────────────────────────────────────────────────────────
 @then(
     parsers.parse(
@@ -549,21 +373,6 @@ def one_event_with_roles(world: World, name: str) -> None:
     assert before and set(events[0]["roles"]) == before, (events[0]["roles"], before)
 
 
-@then(parsers.parse('exactly one UserErased event for "{name}" is on identity.events'))
-def exactly_one_event(world: World, name: str) -> None:
-    uid = _user(world, name)["id"]
-    _x(world)["tap"].poll(2.0)
-    events = _x(world)["tap"].events_for(uid)
-    assert len(events) == 1, events
-
-
-@then(parsers.parse('no UserErased event for "{name}" is on identity.events'))
-def no_event(world: World, name: str) -> None:
-    tap = _x(world)["tap"]
-    tap.poll(2.0)
-    assert tap.events_for(_user(world, name)["id"]) == []
-
-
 @then(parsers.parse('the consent record count of "{name}" is unchanged and at least 2'))
 def consents_survive(world: World, name: str) -> None:
     after = ad.consent_count(_user(world, name)["id"])
@@ -571,32 +380,6 @@ def consents_survive(world: World, name: str) -> None:
         after,
         _x(world)["consents_before"],
     )
-
-
-@then(parsers.parse('the user row of "{name}" is still active with its address and sessions'))
-def still_active(world: World, name: str) -> None:
-    uid = _user(world, name)["id"]
-    row = ad.user_row(uid)
-    assert row["status"] == "active" and row["username"] == _user(world, name)["username"], row
-    counts = ad.erased_table_counts(uid)
-    assert counts["addresses"] >= 1 and counts["sessions"] >= 2, counts
-
-
-@then(
-    parsers.parse(
-        'the account of "{name}" was erased no later than the window plus two sweep intervals after the request'
-    )
-)
-def erased_in_bound(world: World, name: str) -> None:
-    bound = ad.OVERRIDE_WINDOW_S + 2 * ad.OVERRIDE_SWEEP_S + SLACK_S
-    assert _x(world)["erased_after_s"] <= bound, (_x(world)["erased_after_s"], bound)
-
-
-@then(parsers.parse('a UserErased event for "{name}" is on identity.events within the same bound'))
-def event_in_bound(world: World, name: str) -> None:
-    uid = _user(world, name)["id"]
-    events = _x(world)["tap"].wait_for(uid, 10.0)
-    assert len(events) >= 1, "no UserErased on identity.events"
 
 
 @then("both logins fail with the same code and message")
@@ -609,10 +392,3 @@ def same_failure(world: World) -> None:
         ad.message_of(former),
         ad.message_of(unknown),
     )
-
-
-@then("the registration succeeds")
-def registration_succeeds(world: World) -> None:
-    resp = _x(world)["register_resp"]
-    assert resp.status_code == 200, f"{resp.status_code} {resp.text[:300]}"
-    assert uuid.UUID(ue.user_id_of(ue.body_of(resp)["token"]))

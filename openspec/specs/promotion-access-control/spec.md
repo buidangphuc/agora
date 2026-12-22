@@ -17,11 +17,13 @@ id>:`, otherwise the call SHALL fail with `permission_denied`. An anonymous call
 
 - **WHEN** a logged-in buyer calls `ValidateAndReserve` through the gateway with `reservation_id` `preview:<own id>:<code>`
 - **THEN** the call succeeds and the discount is computed for that buyer
+- **VERIFIED BY**: `team-promotion/internal/rpc/voucher_bind_test.go` `TestValidateAndReservePreviewWritesNothing`
 
 #### Scenario: A buyer cannot hold a reservation outside the preview namespace
 
 - **WHEN** a logged-in buyer calls `ValidateAndReserve` through the gateway with a `reservation_id` that does not start with `preview:<own id>:`
 - **THEN** the gateway answers HTTP 403
+- **VERIFIED BY**: `team-promotion/internal/rpc/voucher_scope_test.go` `TestValidateAndReservePreviewNamespaceDenied`, `team-promotion/internal/rpc/voucher_scope_test.go` `TestValidateAndReserveAnonymousUnauthenticated`
 
 #### Scenario: A voucher checkout still completes through the saga
 
@@ -39,21 +41,25 @@ entitlements only to that seller or to a SERVICE principal; any other caller SHA
 
 - **WHEN** a logged-in buyer calls `Subscribe` through the gateway
 - **THEN** the gateway answers HTTP 403
+- **VERIFIED BY**: `team-promotion/internal/rpc/subscription_billing_test.go` `TestSubscribeRequiresSellerScope`
 
 #### Scenario: A seller cannot advertise another seller's listing
 
 - **WHEN** a logged-in seller calls `CreateAdCampaign` through the gateway for a listing owned by another seller
 - **THEN** the gateway answers HTTP 403
+- **VERIFIED BY**: `team-promotion/internal/sponsored/sponsored_serving_test.go` `TestCreateAdCampaignForeignListingDenied`, `team-promotion/internal/rpc/promotion_admin_scope_test.go` `TestCreateAdCampaignBareAdminTakesSellerPath`
 
 #### Scenario: An oversized ad bid is rejected
 
 - **WHEN** a logged-in seller calls `CreateAdCampaign` for their own listing with a bid above the configured maximum
 - **THEN** the gateway answers HTTP 400
+- **VERIFIED BY**: `team-promotion/internal/sponsored/sponsored_test.go` `TestCreateAdCampaignCaps`
 
 #### Scenario: A seller cannot read another seller's entitlements
 
 - **WHEN** a logged-in seller calls `GetEntitlements` through the gateway for another seller's id
 - **THEN** the gateway answers HTTP 403
+- **VERIFIED BY**: `team-promotion/internal/rpc/authz_test.go` `TestSubscribeAndEntitlementsAuthz`
 
 ### Requirement: Promotion admin-only RPCs require admin and promotion.admin
 
@@ -73,16 +79,19 @@ SHALL receive `unauthenticated`.
 
 - **WHEN** a caller whose token carries `promotion.admin` but not `admin` calls `DeactivateVoucher` on an active PLATFORM voucher through the gateway
 - **THEN** the call fails with `permission_denied` and the voucher is still active
+- **VERIFIED BY**: `team-promotion/internal/rpc/promotion_admin_scope_test.go` `TestAdminOnlyRPCsNeedAdminAndPromotionAdmin`
 
 #### Scenario: Promotion admin scope: admin without promotion.admin cannot create a platform voucher
 
 - **WHEN** a caller whose token carries `admin` and `listing.write` but not `promotion.admin` calls `CreateVoucher` with PLATFORM scope through the gateway
 - **THEN** the call fails with `permission_denied` and `GetVoucher` for that code returns `not_found`
+- **VERIFIED BY**: `team-promotion/internal/rpc/promotion_admin_scope_test.go` `TestAdminOnlyRPCsNeedAdminAndPromotionAdmin`
 
 #### Scenario: Promotion admin scope: sellers and anonymous callers are refused
 
 - **WHEN** a seller calls `CancelCampaign` and a request without a token calls `UpdateVoucher` through the gateway
 - **THEN** the gateway answers HTTP 403 to the seller and HTTP 401 to the anonymous request
+- **VERIFIED BY**: `team-promotion/internal/rpc/promotion_admin_scope_test.go` `TestAdminOnlyRPCsNeedAdminAndPromotionAdmin`, `team-gateway/internal/edge/promotion_admin_scope_test.go` `TestPromotionAdminProceduresNeedPromotionAdmin`
 
 ### Requirement: Mixed promotion RPCs take the admin path only with promotion.admin
 
@@ -96,18 +105,22 @@ admin audit event written first) only when the caller holds `promotion.admin`. A
 
 - **WHEN** a caller whose token carries `admin` and `listing.write` but not `promotion.admin` creates a SHOP voucher through the gateway
 - **THEN** the call succeeds, the voucher's `seller_id` is the caller's id, and `QueryAuditLog` returns no `voucher.admin_create` event for that code
+- **VERIFIED BY**: `team-promotion/internal/rpc/promotion_admin_scope_test.go` `TestShopVoucherBareAdminTakesSellerPath`
 
 #### Scenario: Promotion admin scope: admin without promotion.admin cannot run a flash sale on another seller's listing
 
 - **WHEN** a caller whose token carries `admin` and `listing.write` but not `promotion.admin` calls `CreateCampaign` for a listing owned by seller S through the gateway
 - **THEN** the call fails with `permission_denied` and `ListCampaigns` (seeded admin) returns no campaign for that listing
+- **VERIFIED BY**: `team-promotion/internal/rpc/promotion_admin_scope_test.go` `TestCreateCampaignBareAdminTakesSellerPath`
 
 #### Scenario: Promotion admin scope: admin without promotion.admin cannot advertise another seller's listing
 
 - **WHEN** a caller whose token carries `admin` and `listing.write` but not `promotion.admin` calls `CreateAdCampaign` for a listing owned by seller S through the gateway
 - **THEN** the call fails with `permission_denied`
+- **VERIFIED BY**: `team-promotion/internal/rpc/promotion_admin_scope_test.go` `TestCreateAdCampaignBareAdminTakesSellerPath`
 
 #### Scenario: Promotion admin scope: admin without promotion.admin or listing.write is denied a shop voucher
 
 - **WHEN** a caller whose token carries only `admin` calls `CreateVoucher` with SHOP scope through the gateway
 - **THEN** the call fails with `permission_denied`
+- **VERIFIED BY**: `team-promotion/internal/rpc/promotion_admin_scope_test.go` `TestShopVoucherAdminMarkerOnlyDenied`

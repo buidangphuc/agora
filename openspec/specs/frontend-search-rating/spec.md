@@ -17,6 +17,7 @@ a rating chip for it. Only `minRating` selects a rating filter.
 - **GIVEN** a published listing whose title carries a unique keyword is indexed
 - **WHEN** a buyer opens `/search?q=<keyword>&rating=4`
 - **THEN** the page lists that listing exactly as `/search?q=<keyword>` does, shows no error or empty state, shows no rating chip, and its sort links do not contain `rating=`
+- **VERIFIED BY**: `team-frontend/src/features/search/SearchBlocks.test.tsx` `An old rating link renders the results without error: no chip, no rating= link`, `team-frontend/src/features/search/data.test.ts` `rating= requests no minimum rating`
 
 ### Requirement: The search page offers a rating filter
 
@@ -34,6 +35,7 @@ while a rating is selected.
 - **GIVEN** published listings, some with verified reviews, are indexed
 - **WHEN** a buyer opens the search results for those listings
 - **THEN** the filter sidebar shows a `facet-ratings` group with "Từ 4 sao" and "Từ 3 sao" and their counts, and no link on the page contains `rating=`
+- **VERIFIED BY**: `team-search/internal/index/projection_integration_test.go` `TestIT_BR18_RatingsFacetCountsCumulativeFloors`, `team-frontend/src/features/search/FilterSidebar.test.tsx` `Từ 4 sao and Từ 3 sao with their counts`
 
 #### Scenario: Choosing a rating filters the results by URL
 
@@ -46,29 +48,35 @@ while a rating is selected.
 - **GIVEN** listings with `rating_avg` 4.5, 3.5 and 2 match the keyword
 - **WHEN** a buyer opens `/search?q=<keyword>&minRating=4`
 - **THEN** the `facet-ratings` group still shows both "Từ 4 sao" and "Từ 3 sao", with the "Từ 3 sao" count equal to 2 (the count ignores the selected rating)
+- **VERIFIED BY**: `team-search/internal/index/projection_integration_test.go` `TestIT_BR18a_RatingsFacetIgnoresItsOwnFilterOthersStillApply`, `team-frontend/src/features/search/FilterSidebar.test.tsx` `keeps both options while one is selected`
 
 #### Scenario: The rating chip removes the filter
 
 - **WHEN** a buyer on `/search?q=<keyword>&minRating=4` removes the rating chip
 - **THEN** the URL no longer carries `minRating`, the results include the listing with `rating_avg` 2, and the drawer trigger's active-filter count changes from 1 to 0
+- **VERIFIED BY**: `team-frontend/src/features/search/ActiveFilters.test.tsx` `The rating chip removes the filter: a link named Từ 4 sao drops minRating`, `team-frontend/src/features/search/FilterSidebar.test.tsx` `counts the rating once on the mobile trigger`
 
 #### Scenario: The rating filter is offered in the mobile drawer
 
 - **WHEN** a buyer opens the filter drawer on a 375 px wide viewport and selects "Từ 3 sao"
 - **THEN** the URL contains `minRating=3` and the results list only listings with `rating_avg` of at least 3
+- **VERIFIED BY**: `team-frontend/src/features/search/FilterSidebar.test.tsx` `The rating filter is offered in the mobile drawer`, `team-frontend/src/features/search/data.test.ts` `minRating reaches the gateway request`
 
 #### Scenario: An unsupported minRating value is ignored
 
 - **WHEN** a buyer opens `/search?q=<keyword>&minRating=9`, and separately `/search?q=<keyword>&minRating=abc`
 - **THEN** each page lists the same results as `/search?q=<keyword>`, shows no error and no rating chip, and no gateway request carries `min_rating`
+- **VERIFIED BY**: `team-frontend/src/features/search/SearchBlocks.test.tsx` `An unsupported minRating value is ignored: no rating chip`, `team-frontend/src/features/search/data.test.ts` `no minimum rating is requested`
 
 #### Scenario: A repeated minRating uses the first value
 
 - **WHEN** a buyer opens `/search?q=<keyword>&minRating=4&minRating=3`
 - **THEN** the page behaves as `minRating=4`: one rating chip for "Từ 4 sao", only listings with `rating_avg` of at least 4, and no error
+- **VERIFIED BY**: `team-frontend/src/features/search/SearchBlocks.test.tsx` `A repeated minRating uses the first value: one chip for Từ 4 sao`, `team-frontend/src/features/search/data.test.ts` `minRating reaches the gateway request`
 
 #### Scenario: A rating filter with no match shows the empty state
 
 - **GIVEN** no listing matching the keyword has `rating_avg` of at least 4
 - **WHEN** a buyer opens `/search?q=<keyword>&minRating=4`
 - **THEN** the page shows the search empty state with the rating chip and zero results, and not an error
+- **VERIFIED BY**: `team-frontend/src/features/search/SearchBlocks.test.tsx` `A rating filter with no match shows the empty state with the rating chip`

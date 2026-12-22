@@ -123,7 +123,7 @@ An order-bound hold SHALL NOT expire by time and SHALL count toward the quota an
 #### Scenario: A buyer preview leaves no trace
 - **WHEN** user `buyer-1` calls `ValidateAndReserve` with `preview:buyer-1:SALE10` on a valid quota 1 voucher 5 times
 - **THEN** every call returns `valid=true` with the same discount, no row exists in `voucher_reservations`, and a later service reserve on the voucher is valid
-- **VERIFIED BY**: team-promotion `internal/rpc` `TestValidateAndReservePreviewWritesNothing`; platform-e2e `security/promotion_access.feature` `A buyer previews a voucher under their own namespace`
+- **VERIFIED BY**: team-promotion `internal/rpc` `TestValidateAndReservePreviewWritesNothing`; `team-promotion/internal/rpc/voucher_bind_test.go` `TestValidateAndReservePreviewWritesNothing`
 
 #### Scenario: A preview of an exhausted voucher is refused
 - **WHEN** user `buyer-1` previews a voucher whose `used` plus live holds equals quota

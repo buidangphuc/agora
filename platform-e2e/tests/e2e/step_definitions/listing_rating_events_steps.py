@@ -12,7 +12,6 @@ import base64
 import json
 import struct
 import time
-from pathlib import Path
 
 import pytest
 from pytest_bdd import given, parsers, then, when
@@ -23,7 +22,6 @@ from tests.e2e.support import review_order_support as ros
 from tests.e2e.support.oic_order_support import AUTH, Actor, OicWorld, create_listing, register
 
 KIND = "ListingRatingChanged"
-MIGRATION_UP = "0015_listing_rating_backfill.up.sql"
 
 
 @pytest.fixture
@@ -175,25 +173,6 @@ def an_admin(lre):
     lre.actors["admin"] = Actor(admin.username, token, "admin", _sub(token))
 
 
-@given(
-    parsers.re(
-        r'the rating event of "(?P<listing>[^"]+)" with review count (?P<count>\d+) and average (?P<avg>[\d.]+) has reached engagement.events'
-    )
-)
-def control_reached(lre, listing, count, avg):
-    _, seen = wait_rating(_lid(lre, listing), int(count), float(avg))
-    lre.data["rating_seen"] = len(seen)
-
-
-@given(
-    parsers.re(
-        r'listing "(?P<listing>[^"]+)" has (?P<n>\d+) verified review rows seeded directly in the database'
-    )
-)
-def seed_rows(lre, listing, n):
-    ros.seed_verified_reviews_sql(_lid(lre, listing), lre.actors["seller"].user_id, int(n))
-
-
 # ── When ─────────────────────────────────────────────────────────────────
 @when(
     parsers.re(
@@ -220,38 +199,6 @@ def _hide(w: OicWorld, token: str, review_id: str) -> None:
     )
 
 
-@given(parsers.re(r'the admin hides the review of "(?P<name>[^"]+)"$'))
-@when(parsers.re(r'the admin hides the review of "(?P<name>[^"]+)"$'))
-def admin_hides(lre, name):
-    _hide(lre, lre.actors["admin"].token, _review_of(lre, name))
-
-
-@when(parsers.re(r'"(?P<name>[^"]+)" hides their own review$'))
-def buyer_hides(lre, name):
-    _hide(lre, lre.actors[name].token, _review_of(lre, name))
-
-
-@when(
-    parsers.re(
-        r'Redpanda is stopped, "(?P<name>[^"]+)" reviews "(?P<listing>[^"]+)" with rating (?P<rating>\d+) from their completed order, and Redpanda is started again'
-    )
-)
-def kafka_down_review(lre, name, listing, rating):
-    lre.data["rp_stopped"] = True
-    e.stop_redpanda()
-    _review(lre, name, listing, int(rating), lre.orders[name])
-    assert lre.responses["review"].status_code == 200, lre.responses["review"].text
-    e.start_redpanda_and_settle()
-    lre.data["rp_stopped"] = False
-
-
-@when("migration 0015 is applied to the engagement database")
-def apply_migration(lre):
-    path = Path(__file__).resolve().parents[4] / "team-engagement" / "migrations" / MIGRATION_UP
-    assert path.is_file(), f"{path} does not exist"
-    ros.engagement_psql(path.read_text("utf-8"))
-
-
 # ── Then ─────────────────────────────────────────────────────────────────
 @then(parsers.parse('the review call fails with "{code}"'))
 def review_fails(lre, code):
@@ -263,13 +210,6 @@ def hide_ok(lre):
     assert ros.code_of(lre.responses["hide"]) == "ok", lre.responses["hide"].text
 
 
-@then(parsers.parse('the hide call is refused with HTTP {status:d} and "{code}"'))
-def hide_refused(lre, status, code):
-    resp = lre.responses["hide"]
-    assert resp.status_code == status, (resp.status_code, resp.text)
-    assert ros.code_of(resp) == code, resp.text
-
-
 @then(
     parsers.re(
         r'a "ListingRatingChanged" envelope for "(?P<listing>[^"]+)" with review count (?P<count>\d+) and average (?P<avg>[\d.]+) appears on engagement.events$'
@@ -279,33 +219,6 @@ def rating_appears(lre, listing, count, avg):
     lid = _lid(lre, listing)
     fact, _ = wait_rating(lid, int(count), float(avg))
     lre.data["rating_fact"] = fact
-
-
-@then(
-    parsers.re(
-        r'a "ListingRatingChanged" envelope for "(?P<listing>[^"]+)" with review count (?P<count>\d+) and average (?P<avg>[\d.]+) appears on engagement.events after the "ReviewHidden" of the review of "(?P<name>[^"]+)"'
-    )
-)
-def rating_after_hidden(lre, listing, count, avg, name):
-    lid = _lid(lre, listing)
-    hidden = e.wait_facts(_review_of(lre, name), "ReviewHidden", 1, timeout_s=60)[0]
-    fact, _ = wait_rating(lid, int(count), float(avg))
-    assert fact["key"] == hidden["key"] == lid, (fact["key"], hidden["key"])
-    assert fact["offset"] > hidden["offset"], (fact["offset"], hidden["offset"])
-
-
-@then(
-    parsers.re(
-        r'exactly one "ListingRatingChanged" envelope for "(?P<listing>[^"]+)" with review count (?P<count>\d+) and average (?P<avg>[\d.]+) appears on engagement.events'
-    )
-)
-def rating_exactly_one(lre, listing, count, avg):
-    lid = _lid(lre, listing)
-    wait_rating(lid, int(count), float(avg))
-    time.sleep(4)
-    seen = rating_events(lid, timeout_s=6.0)
-    assert len(seen) == 1, [(f["review_count"], f["average_rating"]) for f in seen]
-    assert _matches(seen[0], int(count), float(avg)), seen[0]
 
 
 @then(
@@ -327,30 +240,3 @@ def no_principal(lre, listing):
     assert seen, "no ListingRatingChanged to inspect"
     for fact in seen:
         assert fact["principal_id"] == "", fact["principal_id"]
-
-
-@then(
-    parsers.re(
-        r'no further "ListingRatingChanged" envelope for "(?P<listing>[^"]+)" appears on engagement.events within (?P<s>\d+) seconds'
-    )
-)
-def no_further(lre, listing, s):
-    time.sleep(int(s))
-    seen = rating_events(_lid(lre, listing), timeout_s=8.0)
-    assert len(seen) == lre.data["rating_seen"], [
-        (f["review_count"], f["average_rating"]) for f in seen
-    ]
-
-
-@then(
-    parsers.re(
-        r'the outbox row of that rating event of "(?P<listing>[^"]+)" is published and was never parked'
-    )
-)
-def outbox_published(lre, listing):
-    lid = ros.sql_lit(_lid(lre, listing))
-    out = ros.engagement_psql(
-        "SELECT status FROM engagement_outbox_events "
-        f"WHERE aggregate_id = {lid} AND event_type LIKE '%ListingRatingChanged'"
-    )
-    assert out.splitlines() == ["published"], out

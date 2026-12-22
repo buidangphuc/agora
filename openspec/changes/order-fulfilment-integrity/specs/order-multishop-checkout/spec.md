@@ -36,7 +36,7 @@ When an order with a `platform_voucher_code` settles as paid, the payment consum
 #### Scenario: Multishop checkout: Platform voucher is counted once for two paid orders
 - **WHEN** the second order of the same checkout settles after the first
 - **THEN** CommitReservation is called again with the same id and the voucher's used count rises once in total
-- **VERIFIED BY**: platform-e2e `features/order/multishop_checkout.feature` "Multishop checkout: Platform voucher is counted once for two paid orders"
+- **VERIFIED BY**: `team-order/internal/events/payment_test.go` `TestSettleCommitsPlatformVoucherOnFirstPaid`
 
 #### Scenario: Multishop checkout: An order without a platform voucher makes no platform commit
 - **WHEN** an order with only a shop voucher settles as paid

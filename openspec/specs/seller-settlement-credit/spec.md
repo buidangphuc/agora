@@ -29,7 +29,7 @@ more than once, SHALL NOT add a second credit. `ProcessMockPayment` SHALL NOT wr
 - **WHEN** a buyer pays a `Pending` order with items 300000, shipping 30000, shop voucher 0 and platform voucher
   10000, so the payment is 320000, and the order becomes `Paid`
 - **THEN** the seller's ledger has exactly one `ORDER_SETTLEMENT` entry of +330000 referencing the payment
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::A platform voucher is credited to the seller on top of the paid amount`
+- **VERIFIED BY**: `team-payment/internal/settlement/breakdown_test.go` `TestConsumer_PlatformVoucherIsCreditedToTheSellerOnTopOfThePaidAmount`
 
 #### Scenario: An event without the price breakdown credits the paid amount only
 
@@ -44,14 +44,14 @@ more than once, SHALL NOT add a second credit. `ProcessMockPayment` SHALL NOT wr
 - **WHEN** the buyer calls the mock payment again for the same, already credited order
 - **THEN** the call reports the order already paid, and after a later sentinel order of the same seller is credited
   the seller still has exactly one `ORDER_SETTLEMENT` entry for the first order's amount
-- **VERIFIED BY**: platform-e2e `payment/plp_settlement_credit.feature::Paying an already paid order again does not credit twice`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/payment/plp_settlement_credit.feature` `Paying an order credits its seller with the paid amount`
 
 #### Scenario: Concurrent settlements of one order credit the seller once
 
 - **WHEN** the buyer sends eight concurrent successful mock payments for one `Pending` order
 - **THEN** the order is `Paid` and, after a sentinel order of the same seller is credited, the seller has exactly one
   `ORDER_SETTLEMENT` entry for that order
-- **VERIFIED BY**: platform-e2e `payment/plp_settlement_credit.feature::Concurrent settlements of one order credit the seller once`
+- **VERIFIED BY**: `team-payment/internal/store/commission_settlement_test.go` `TestCommissionSettlement_ConcurrentSettlementsBookOneCommission`
 
 ### Requirement: Only an order that became paid credits its seller
 
@@ -81,6 +81,7 @@ consumer SHALL ignore every event type on `order.events` other than `OrderPaidEv
 - **THEN** after a sentinel order of the same seller is credited, the seller has exactly one `ORDER_SETTLEMENT` entry
   for the replayed order
 - **AND** the balance equals the two orders' amounts
+- **VERIFIED BY**: `team-payment/internal/settlement/settlement_test.go` `TestConsumer_CreditsOnceAndRedeliveryIsNoop`
 
 #### Scenario: Re-consuming order events after a restart does not credit again
 
@@ -88,18 +89,21 @@ consumer SHALL ignore every event type on `order.events` other than `OrderPaidEv
   back to before those orders' events, and `team-payment` is started again
 - **THEN** once the group has caught up, the seller's ledger entries and balance are unchanged
 - **AND** an order the seller is paid for after the restart is credited once
+- **VERIFIED BY**: `team-payment/internal/store/commission_settlement_test.go` `TestCommissionSettlement_RedeliveredEventBooksNoSecondCommission`
 
 #### Scenario: A malformed order event is dead-lettered and later credits still apply
 
 - **WHEN** a record whose value is not a valid event envelope is produced to `order.events`, followed by a paid order
 - **THEN** the malformed record appears on `order.events.payment-settlement.dlq`
 - **AND** the paid order's seller is credited once
+- **VERIFIED BY**: `team-payment/internal/settlement/settlement_test.go` `TestConsumer_PoisonRecordsGoToDLQAfterOneAttempt`
 
 #### Scenario: A shipped-order event does not touch the ledger
 
 - **WHEN** a credited order is shipped by its seller, so an `OrderShipped` event follows on `order.events`
 - **THEN** after a sentinel order of the same seller is credited, the seller's ledger holds only the two settlement
   credits
+- **VERIFIED BY**: `team-payment/internal/settlement/settlement_test.go` `TestConsumer_IgnoresOrderShipped`
 
 ### Requirement: The ledger store keeps settlement and refund rows unique and sign-consistent
 
@@ -113,13 +117,16 @@ a reference. Entries written before this rule (without a reference) SHALL remain
 - **WHEN** a second `ORDER_SETTLEMENT` row with the reference of an already credited payment is inserted directly
   into `team-payment`'s database
 - **THEN** the insert fails with a unique violation and the seller's balance through the gateway is unchanged
+- **VERIFIED BY**: `team-payment/internal/store/settlement_test.go` `TestLedgerStoreRejectsInvalidRows_Postgres`
 
 #### Scenario: The ledger store refuses a settlement credit that is not positive
 
 - **WHEN** an `ORDER_SETTLEMENT` row of -1 with a fresh reference is inserted directly into `team-payment`'s database
 - **THEN** the insert fails with a check violation
+- **VERIFIED BY**: `team-payment/internal/store/settlement_test.go` `TestLedgerStoreRejectsInvalidRows_Postgres`
 
 #### Scenario: The ledger store refuses a refund deduction without a reference
 
 - **WHEN** a `REFUND_DEDUCTION` row of -1 without a reference is inserted directly into `team-payment`'s database
 - **THEN** the insert fails with a check violation
+- **VERIFIED BY**: `team-payment/internal/store/settlement_test.go` `TestLedgerStoreRejectsInvalidRows_Postgres`

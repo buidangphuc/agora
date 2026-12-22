@@ -132,40 +132,11 @@ def when_checkout(oic, buyer):
     oic.responses["last"] = s.checkout(oic, _actor(oic, buyer))
 
 
-@when(parsers.parse('"{buyer}" checks out again without a key'))
-def when_checkout_again(oic, buyer):
-    oic.responses["last"] = s.checkout(oic, _actor(oic, buyer))
-
-
-@when(parsers.parse('"{buyer}" checks out with the idempotency key "{key}"'))
-def when_checkout_key(oic, buyer, key):
-    oic.responses["last"] = s.checkout(oic, _actor(oic, buyer), _key(oic, key))
-
-
 @when(parsers.parse('"{buyer}" checks out twice with the idempotency key "{key}"'))
 def when_checkout_twice(oic, buyer, key):
     b = _actor(oic, buyer)
     oic.responses["first"] = s.checkout(oic, b, _key(oic, key))
     oic.responses["last"] = s.checkout(oic, b, _key(oic, key))
-
-
-@when(parsers.parse('"{buyer}" sends two simultaneous checkouts with the idempotency key "{key}"'))
-def when_checkout_race(oic, buyer, key):
-    b = _actor(oic, buyer)
-    k = _key(oic, key)
-    oic.data["race"] = s.race([lambda: s.checkout(oic, b, k), lambda: s.checkout(oic, b, k)])
-
-
-@when(parsers.parse('"{buyer}" and "{other}" each check out with the idempotency key "{key}"'))
-def when_two_buyers_same_key(oic, buyer, other, key):
-    k = _key(oic, key)
-    oic.responses["first"] = s.checkout(oic, _actor(oic, buyer), k)
-    oic.responses["last"] = s.checkout(oic, _actor(oic, other), k)
-
-
-@when(parsers.parse('"{seller}" restocks "{listing}" to {stock:d}'))
-def when_restock(oic, seller, listing, stock):
-    s.set_listing_stock(oic, listing, stock)
 
 
 @then(parsers.parse('the call fails with "{code}"'))
@@ -220,11 +191,6 @@ def then_stock_after_sweep(oic, listing, stock):
     s.wait_stock(oic, listing, stock, timeout=s.TTL_WAIT_S, stay=6)
 
 
-@then(parsers.parse('the stock of "{listing}" is unchanged at {stock:d}'))
-def then_stock_unchanged(oic, listing, stock):
-    s.wait_stock(oic, listing, stock, timeout=5, stay=4)
-
-
 @then(parsers.parse('the cart of "{buyer}" still holds {n:d} items'))
 def then_cart_holds(oic, buyer, n):
     items = s.cart_items(oic, _actor(oic, buyer))
@@ -245,44 +211,11 @@ def then_orders_per_seller(oic, n, a, b):
     assert {o.get("sellerId") for o in orders} == {_actor(oic, a).user_id, _actor(oic, b).user_id}
 
 
-@then("the second checkout returns one order per seller")
-def then_second_two_orders(oic):
-    orders = s.ok(_last(oic)).get("orders", [])
-    assert len(orders) == 2, orders
-
-
 @then("both calls return the same order ids")
 def then_same_ids(oic):
     first = s.order_ids(oic.responses["first"])
     last = s.order_ids(oic.responses["last"])
     assert first and first == last, f"first {first} vs second {last}"
-
-
-@then("each call returns the same order ids or fails with aborted and at least one returns orders")
-def then_race_outcomes(oic):
-    returned = []
-    for resp in oic.data["race"]:
-        if resp.status_code == 200:
-            returned.append(s.order_ids(resp))
-        else:
-            assert s.code_of(resp) == "aborted", f"HTTP {resp.status_code}: {resp.text[:300]}"
-    assert returned, "no call returned orders"
-    assert all(ids == returned[0] and ids for ids in returned), returned
-
-
-@then("each buyer receives their own new order")
-def then_each_own_order(oic):
-    a = s.order_ids(oic.responses["first"])
-    b = s.order_ids(oic.responses["last"])
-    assert len(a) == 1 and len(b) == 1 and a != b, f"{a} vs {b}"
-
-
-@then(parsers.parse('"{buyer}" has the order of the first checkout'))
-def then_has_order(oic, buyer):
-    # the buyer's own order list contains the id the first checkout returned
-    ids = s.order_ids(oic.responses["first"])
-    mine = {o["id"] for o in s.buyer_orders(oic, _actor(oic, buyer))}
-    assert set(ids) <= mine, f"{ids} not in {mine}"
 
 
 # ── lifecycle ────────────────────────────────────────────────────────────
@@ -311,36 +244,6 @@ def when_cancel_race(oic, buyer):
     oic.data["race"] = s.race(
         [lambda: s.post(oic, b, s.ORDER, "CancelOrder", {"id": oid}) for _ in range(2)]
     )
-
-
-@when(parsers.parse('"{seller}" ships the order while "{buyer}" cancels it at the same time'))
-def when_ship_cancel_race(oic, seller, buyer):
-    sel, b = _actor(oic, seller), _actor(oic, buyer)
-    oid = oic.orders["order"]
-    oic.data["race"] = s.race(
-        [
-            lambda: s.post(
-                oic, sel, s.ORDER, "UpdateOrderStatus", {"id": oid, "status": s.SHIPPED}
-            ),
-            lambda: s.post(oic, b, s.ORDER, "CancelOrder", {"id": oid}),
-        ]
-    )
-
-
-@when(parsers.parse('"{seller}" calls CreateShipment for the order'))
-def when_create_shipment(oic, seller):
-    oic.responses["last"] = s.post(
-        oic,
-        _actor(oic, seller),
-        s.ORDER,
-        "CreateShipment",
-        {
-            "orderId": oic.orders["order"],
-            "carrier": "SPX Express",
-            "trackingCode": f"OIC{uuid.uuid4().hex[:10]}",
-        },
-    )
-    oic.data["tracking"] = oic.responses["last"].request.content.decode()
 
 
 @when(parsers.parse('"{buyer}" starts an online payment for the order'))
@@ -375,11 +278,6 @@ def then_order_is(oic, actor, status):
     s.wait_status(oic, _actor(oic, actor), oic.orders["order"], _STATUS[status])
 
 
-@then(parsers.parse('the order read by "{actor}" remains {status}'))
-def then_order_still(oic, actor, status):
-    s.stays_status(oic, _actor(oic, actor), oic.orders["order"], _STATUS[status], seconds=3)
-
-
 @then(parsers.parse('the order read by "{actor}" stays {status} after the payment settles'))
 def then_order_stays_after_payment(oic, actor, status):
     s.stays_status(oic, _actor(oic, actor), oic.orders["order"], _STATUS[status], seconds=8)
@@ -397,43 +295,6 @@ def then_one_wins_cancel(oic):
     assert codes == ["failed_precondition", "ok"], [
         (r.status_code, r.text[:200]) for r in oic.data["race"]
     ]
-
-
-@then(
-    parsers.parse(
-        "exactly one call succeeds and the order is Shipped with stock {shipped:d} "
-        "or Cancelled with stock {cancelled:d}"
-    )
-)
-def then_ship_or_cancel(oic, shipped, cancelled):
-    results = oic.data["race"]
-    wins = [r for r in results if r.status_code == 200]
-    assert len(wins) == 1, [(r.status_code, r.text[:200]) for r in results]
-    losers = [r for r in results if r.status_code != 200]
-    assert s.code_of(losers[0]) == "failed_precondition", losers[0].text
-    b = next(a for a in oic.actors.values() if a.role == "buyer")
-    status = s.order_status(oic, b, oic.orders["order"])
-    assert status in (s.SHIPPED, s.CANCELLED), status
-    listing = next(iter(oic.listings))
-    s.wait_stock(oic, listing, shipped if status == s.SHIPPED else cancelled, timeout=20, stay=4)
-
-
-@then("no shipment exists for the order")
-def then_no_shipment(oic):
-    b = next(a for a in oic.actors.values() if a.role == "buyer")
-    resp = s.post(oic, b, s.ORDER, "GetShipmentTracking", {"orderId": oic.orders["order"]})
-    shipment = resp.json().get("shipment") if resp.status_code == 200 else None
-    assert resp.status_code != 200 or not shipment, f"a shipment exists: {resp.text[:300]}"
-
-
-@then("another buyer can still check out with that voucher")
-def then_voucher_unused(oic):
-    other = s.register(oic, "other", "buyer")
-    s.ensure_address(oic, other)
-    s.post(oic, other, s.CART, "ClearCart", {})
-    s.add_to_cart(oic, other, "L", 1)
-    resp = s.checkout(oic, other, voucher=oic.data["voucher"])
-    assert resp.status_code == 200, f"voucher refused: HTTP {resp.status_code} {resp.text[:300]}"
 
 
 # ── saga view / force-fail ───────────────────────────────────────────────
@@ -460,16 +321,6 @@ def then_no_comp(saga_view):
     assert all(st.get("status") != "COMPENSATED" for st in saga_view.get("steps", [])), saga_view
 
 
-@then("the saga view is not compensated")
-def then_not_comp(saga_view):
-    assert not saga_view.get("isCompensated"), saga_view
-
-
-@then("the saga view is compensated")
-def then_comp(saga_view):
-    assert saga_view.get("isCompensated") is True, saga_view
-
-
 @when(
     # re, not parse: parse's {field} never matches the empty fail_step ""
     parsers.re(r'the admin calls ForceFailSaga with fail_step "(?P<fail_step>[^"]*)" on the order'),
@@ -491,14 +342,6 @@ def when_force_fail(oic, fail_step):
 @then("ForceFailSaga reports success")
 def then_ff_success(force_fail):
     assert force_fail.get("success") is True, force_fail
-
-
-@then("ForceFailSaga reports failure with a message saying the stock release is pending retry")
-def then_ff_failure(force_fail):
-    assert force_fail, "ForceFailSaga failed outright"
-    assert not force_fail.get("success"), force_fail
-    msg = force_fail.get("message", "").lower()
-    assert "retry" in msg, force_fail
 
 
 @then("the returned saga view is compensated")

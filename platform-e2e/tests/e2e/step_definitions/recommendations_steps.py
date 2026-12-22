@@ -144,35 +144,3 @@ def no_teamai_in_markup(world: World) -> None:
 
 
 # ── Graceful degradation ───────────────────────────────────────────────────
-@when("the recommendation service is unavailable")
-def recommendation_service_unavailable(world: World) -> None:
-    # We cannot break the recommendation stores from e2e; probe the current availability so the
-    # assertion can branch. The contract holds either way: an UNAVAILABLE /
-    # empty response must degrade to a hidden row, never a page error.
-    _probe_gateway(world, context=CONTEXT_HOMEPAGE)
-
-
-@then("the home page still renders")
-def home_still_renders(world: World) -> None:
-    home = world.get_page(PageName.HOME)
-    assert home.is_displayed(), f"home page failed to render (url={world.page.url})"
-
-
-@then('the "Gợi ý cho bạn" row is hidden or empty rather than erroring the page')
-def row_hidden_or_populated_never_errored(world: World) -> None:
-    # No user-visible error regardless of recs availability.
-    error_banner = world.page.locator(".bg-red-900:has-text('Lỗi'), [data-toast='error']")
-    assert (
-        error_banner.count() == 0 or not error_banner.first.is_visible()
-    ), "a user-visible error was shown when recommendations were unavailable"
-
-    row = _row(world)
-    unavailable = bool(world.state.extra.get("recs_error")) or not world.state.extra.get(
-        "recs_items"
-    )
-    if unavailable:
-        # Frontend renders nothing when the list is empty — the row is hidden.
-        assert row.heading.count() == 0, "row should be hidden when recs are unavailable"
-    else:
-        # Recs are available in this env — the row is shown instead of erroring.
-        expect(row.heading).to_be_visible(timeout=timeouts.DEFAULT)

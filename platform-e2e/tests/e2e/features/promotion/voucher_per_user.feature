@@ -4,13 +4,6 @@ Feature: A user-bound voucher is usable once, only by its owner
   refuses new-customer-only vouchers for a buyer with a completed order. The service-only RPC is
   driven as the order service.
 
-  Scenario: Another buyer cannot use a user-bound voucher
-    Given "alice" registered through the gateway with no referral code and holds a voucher
-    And "bob" registered through the gateway with no referral code and holds a voucher
-    When "bob" reserves the voucher of "alice" as the order service with subtotal 200000
-    Then the reservation is refused with reason "VOUCHER_NOT_ELIGIBLE" and no error
-    And "alice" still lists her voucher with nothing used
-
   Scenario: The owner uses the voucher once
     Given "alice" registered through the gateway with no referral code and holds a voucher
     When "alice" reserves her own voucher as the order service with subtotal 200000

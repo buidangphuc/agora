@@ -49,6 +49,7 @@ The GA4 import job SHALL, for one export date, read the GA4 export `events_<date
 #### Scenario: ga4_sessions carries export_date
 - **WHEN** the job imports dates D1 and D2 and then re-imports D1
 - **THEN** every row has a non-null `export_date`, rows of D2 are unchanged and D1 rows equal the re-import result
+- **VERIFIED BY**: `team-analytics/internal/ga4import/ga4import_test.go` `TestReRunningTheSameDateIsIdempotent`
 
 #### Scenario: Migration is idempotent
 - **WHEN** the adapter opens a database that already has `ga4_sessions` twice in a row
@@ -99,6 +100,7 @@ The view `tracking_events_attributed` SHALL expose every row of `tracking_events
 #### Scenario: ga4_sessions stores ended_at
 - **WHEN** a fixture session has GA4 events at 10:00, 10:07 and 10:15
 - **THEN** its row has `ts` 10:00 and `ended_at` 10:15
+- **VERIFIED BY**: `team-analytics/internal/ga4import/ga4import_test.go` `TestImportOfAFixtureDayProducesSessions`
 
 #### Scenario: An event without a client id is kept as unattributed
 - **WHEN** a tracked view has an empty `ga_client_id`
@@ -121,22 +123,27 @@ The view `tracking_events_attributed` SHALL expose every row of `tracking_events
 #### Scenario: Counts are split by channel
 - **WHEN** an admin requests the channel funnel for seeded events of two campaigns, 4 views for `spring` and 2 for `summer`
 - **THEN** `rows` has a `spring` ChannelFunnelRow with `views` = 4 and a `summer` row with `views` = 2
+- **VERIFIED BY**: `team-analytics/internal/rpc/channel_funnel_test.go` `TestChannelFunnel_CountsAreSplitByChannel`
 
 #### Scenario: Funnel query meets p95 latency
 - **WHEN** an admin calls `GetChannelFunnel` 100 times with `from`/`to` spanning a 30-day window seeded with 1,000,000 `tracking_events`
 - **THEN** the p95 latency is under 2 seconds
+- **VERIFIED BY**: `team-analytics/internal/rpc/channel_funnel_test.go` `TestChannelFunnel_FunnelQueryMeetsP95Latency`
 
 #### Scenario: A window with no events returns no rows
 - **WHEN** an admin requests the channel funnel for a window with no events
 - **THEN** `rows` is empty and the call succeeds
+- **VERIFIED BY**: `team-analytics/internal/rpc/channel_funnel_test.go` `TestChannelFunnel_AWindowWithNoEventsReturnsNoRows`
 
 #### Scenario: An invalid window is rejected
 - **WHEN** an admin requests the channel funnel with `from` later than `to`
 - **THEN** the call fails with `invalid_argument`
+- **VERIFIED BY**: `team-analytics/internal/rpc/channel_funnel_wire_test.go` `TestChannelFunnel_AnInvalidWindowIsRejected_Wire`
 
 #### Scenario: Only admins can read the channel funnel
 - **WHEN** an anonymous client and then a logged-in buyer request the channel funnel through the gateway
 - **THEN** the gateway answers HTTP 401 and then HTTP 403, and a direct call without scope `admin` returns PERMISSION_DENIED with no rows
+- **VERIFIED BY**: `team-gateway/internal/edge/policy_edge_test.go` `TestOnlyAdminsCanReadTheChannelFunnel_EdgeRejects`
 
 #### Scenario: Revenue is never read from GA4 data
 - **WHEN** `ga4_sessions` and `ga4_events_daily` hold purchase values and `order_facts` holds a different total

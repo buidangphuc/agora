@@ -51,14 +51,6 @@ def ghz_image() -> str:
     return os.getenv("LSL_GHZ_IMAGE", "ghcr.io/bojand/ghz:0.120.0")
 
 
-def opensearch_container() -> str:
-    explicit = os.getenv("LSL_OPENSEARCH_CONTAINER")
-    if explicit:
-        return explicit
-    redis = os.getenv("REDIS_CONTAINER", "agora-redis-1")
-    return re.sub(r"redis-1$", "opensearch-1", redis)
-
-
 def search_container() -> str:
     return get_settings().search_container
 
@@ -115,9 +107,7 @@ def entries(body: Any) -> list[dict[str, Any]]:
 
 def stock_by_entry(body: Any) -> list[tuple[str, int | None]]:
     """(listing_id, stock) per entry in order; stock is None when absent, 0 when present as 0."""
-    return [
-        (e["listingId"], int(e["stock"]) if "stock" in e else None) for e in entries(body)
-    ]
+    return [(e["listingId"], int(e["stock"]) if "stock" in e else None) for e in entries(body)]
 
 
 def ghz(ids: list[str], calls: int, principal: str = "service") -> dict[str, Any]:
@@ -133,22 +123,6 @@ def ghz(ids: list[str], calls: int, principal: str = "service") -> dict[str, Any
     )  # fmt: skip
     assert proc.returncode == 0, f"ghz failed: {(proc.stderr + proc.stdout).strip()}"
     return json.loads(proc.stdout)
-
-
-def percentile_ms(report: dict[str, Any], pct: int) -> float:
-    for item in report["latencyDistribution"] or []:
-        if item["percentage"] == pct:
-            return item["latency"] / 1e6
-    raise AssertionError(f"ghz report has no p{pct}: {report.get('latencyDistribution')}")
-
-
-def status_codes(report: dict[str, Any]) -> dict[str, int]:
-    return report.get("statusCodeDistribution") or {}
-
-
-def logs_since(since_unix: float) -> str:
-    proc = stack.docker("logs", "--since", str(int(since_unix)), search_container(), check=False)
-    return proc.stdout + proc.stderr
 
 
 def _line_time(line: str) -> float | None:
@@ -189,22 +163,6 @@ def gateway_edge_line(started: float, request_id: str) -> dict[str, Any] | None:
 
 def search_calls_after(started: float) -> list[str]:
     return [ln for ln in lines_after(search_container(), started) if METHOD in ln]
-
-
-def pause_opensearch() -> None:
-    stack.docker("pause", opensearch_container())
-
-
-def unpause_opensearch() -> None:
-    stack.docker("unpause", opensearch_container(), check=False)
-
-
-def stop_opensearch() -> None:
-    stack.docker("stop", opensearch_container())
-
-
-def start_opensearch() -> None:
-    stack.docker("start", opensearch_container(), check=False)
 
 
 def wait_search_healthy(timeout_s: float = 90.0) -> None:

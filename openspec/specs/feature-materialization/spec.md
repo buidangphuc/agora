@@ -50,6 +50,7 @@ facts: `occurred_at` at or before `AS_OF`).
 
 - **WHEN** the job runs with `AS_OF` set to a time just before a new buyer's first event
 - **THEN** that buyer has no `user_activity@v2` row in the offline snapshot of that run
+- **VERIFIED BY**: `platform-featurestore/tests/test_materialize.py` `test_as_of_excludes_later_rows`
 
 #### Scenario: A paid order becomes a user feature
 
@@ -61,16 +62,19 @@ facts: `occurred_at` at or before `AS_OF`).
 
 - **WHEN** a user has paid orders 31 days, 29 days and 1 day before `AS_OF` and one after `AS_OF`, and the job runs
 - **THEN** the user's `paid_orders_30d` is 2
+- **VERIFIED BY**: `platform-featurestore/tests/test_materialize.py` `test_paid_orders_30d_window_edges_and_future`, `team-analytics/internal/warehouse/duckdb/duckdb_test.go` `TestOrderFactsParquetExportHasBuyerColumn`
 
 #### Scenario: A multi-line order counts once
 
 - **WHEN** a user has one paid order with three lines and one paid order with one line within the window, and the job runs
 - **THEN** the user's `paid_orders_30d` is 2
+- **VERIFIED BY**: `platform-featurestore/tests/test_materialize.py` `test_paid_orders_30d_counts_distinct_orders_not_lines`
 
 #### Scenario: An order without a buyer counts for nobody
 
 - **WHEN** the order facts hold a paid order line with no `buyer_id`, and the job runs
 - **THEN** no `user_activity@v2` row has a `paid_orders_30d` that includes that order
+- **VERIFIED BY**: `platform-featurestore/tests/test_materialize.py` `test_order_without_buyer_counts_for_nobody`
 
 ### Requirement: Each run writes an offline snapshot and a manifest
 
@@ -89,6 +93,7 @@ Snapshots of earlier runs SHALL be kept.
 - **WHEN** the materialisation job runs twice with different `AS_OF` values
 - **THEN** two snapshots exist for each view, and each manifest names its `as_of`, a positive row count and a 64-hex
   definition hash
+- **VERIFIED BY**: `platform-featurestore/tests/test_materialize.py` `test_snapshot_manifest_and_online`, `platform-featurestore/tests/test_materialize.py` `test_two_runs_keep_both_snapshots`
 
 ### Requirement: Online features are versioned and carry their freshness
 
@@ -101,6 +106,7 @@ The job SHALL write each entity's features to Redis under `fs:<view>:v<version>:
 - **WHEN** the materialisation job finishes
 - **THEN** `fs:user_activity:current` is "2" and `fs:user_activity:meta` carries the run's `as_of` and an input
   watermark no later than it
+- **VERIFIED BY**: `platform-featurestore/tests/test_materialize.py` `test_snapshot_manifest_and_online`
 
 ### Requirement: Online and offline features agree, or the run fails
 
@@ -113,9 +119,11 @@ against that run's offline snapshot, and SHALL exit non-zero, naming the mismatc
 - **WHEN** after a run, one buyer's `user_activity@v2` online view count is overwritten with a different value, and
   `python -m featurestore parity` runs
 - **THEN** the command exits non-zero and its output names that buyer
+- **VERIFIED BY**: `platform-featurestore/tests/test_materialize.py` `test_parity_ok_then_tampered_exits_3`
 
 #### Scenario: A tampered order count fails the parity check
 
 - **WHEN** after a run, one buyer's `user_activity@v2` online `paid_orders_30d` is overwritten with a different value,
   and `python -m featurestore parity` runs
 - **THEN** the command exits non-zero and its output names that buyer and `paid_orders_30d`
+- **VERIFIED BY**: `platform-featurestore/tests/test_materialize.py` `test_tampered_paid_orders_fails_parity`

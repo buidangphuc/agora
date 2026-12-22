@@ -21,10 +21,12 @@ SERVICE principal with scope `order.internal.read` and SHALL NOT be routed at th
 - **GIVEN** U has only COMPLETED and CANCELLED orders and returns in REJECTED and REFUNDED status
 - **WHEN** the service calls `GetUserObligations` for U
 - **THEN** the response is `open_buyer_orders` 0, `open_seller_orders` 0, `open_returns` 0
+- **VERIFIED BY**: `team-order/internal/rpc/user_obligations_test.go` `TestGetUserObligationsClosedAreNotCounted`
 
 #### Scenario: OBL-3 A user with no data reads zeros
 - **WHEN** the service calls `GetUserObligations` for a user id that appears in no order or return
 - **THEN** the response is OK with all three counts 0
+- **VERIFIED BY**: `team-order/internal/rpc/user_obligations_test.go` `TestGetUserObligationsUnknownUserReadsZeros`
 
 #### Scenario: OBL-4 A return counts for both parties
 - **GIVEN** an APPROVED return whose buyer is U and whose seller is V
@@ -46,18 +48,22 @@ SERVICE principal with scope `order.internal.read` and SHALL NOT be routed at th
 #### Scenario: OBL-7 A user principal is refused
 - **WHEN** a signed-in USER principal calls `GetUserObligations` for its own id
 - **THEN** the call fails with `PERMISSION_DENIED`
+- **VERIFIED BY**: `team-order/internal/rpc/user_obligations_test.go` `TestGetUserObligationsRefusesUserPrincipal`
 
 #### Scenario: OBL-8 A service principal without the scope is refused
 - **WHEN** a SERVICE principal holding only `order.read` calls `GetUserObligations`
 - **THEN** the call fails with `PERMISSION_DENIED`
+- **VERIFIED BY**: `team-order/internal/rpc/user_obligations_test.go` `TestGetUserObligationsRefusesServiceWithoutScope`
 
 #### Scenario: OBL-9 An anonymous caller is refused
 - **WHEN** a call without a principal reaches `GetUserObligations`
 - **THEN** the call fails with `UNAUTHENTICATED`
+- **VERIFIED BY**: `team-order/internal/rpc/user_obligations_test.go` `TestGetUserObligationsRefusesAnonymous`
 
 #### Scenario: OBL-10 The gateway does not route the RPC
 - **WHEN** a browser client calls `OrderService/GetUserObligations` through the gateway, with or without a token
 - **THEN** the gateway answers HTTP 501 and team-order receives no request
+- **VERIFIED BY**: `team-gateway/internal/edge/obligations_501_test.go` `TestObligationRPCsAreNotRoutedAtTheGateway`
 
 #### Scenario: OBL-11 A store failure never reads as zero obligations
 - **GIVEN** the order database is unreachable

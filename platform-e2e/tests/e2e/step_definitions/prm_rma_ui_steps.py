@@ -104,19 +104,6 @@ def reads_and_offers(world: World, prm, name, label, actions) -> None:  # noqa: 
             expect(button).to_have_count(0, timeout=timeouts.DEFAULT)
 
 
-@then(parsers.parse('the return "{name}" shows the message "{text}"'))
-def shows_cod_message(world: World, prm, name, text) -> None:  # noqa: F811
-    message = _returns_page(world).cod_message(_rid(prm, name))
-    expect(message).to_be_visible(timeout=timeouts.DEFAULT)
-    # inner_text includes the Alert's aria-hidden glyph ("i"); compare what is announced
-    expect(message).to_contain_text(text, timeout=timeouts.DEFAULT)
-
-
-@then("the page shows an error")
-def page_shows_error(world: World) -> None:
-    expect(_returns_page(world).error_message.first).to_be_visible(timeout=timeouts.DEFAULT)
-
-
 @then(parsers.parse('the return "{name}" shows the refund state "{text}"'))
 def shows_refund_state(world: World, prm, name, text) -> None:  # noqa: F811
     state = _returns_page(world).refund_state(_rid(prm, name))

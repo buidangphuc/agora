@@ -27,7 +27,6 @@ EVAL_DB = "eval_db"
 FIXTURE_PORT = int(os.getenv("EVAL_FIXTURE_PORT", "18123"))
 LOW_SAMPLE = 20
 GUARD_BUDGET_S = 0.8
-LOAD_ROWS = 100_000
 
 VIEW_TYPES = {
     "l1_pass_rate": (
@@ -138,7 +137,9 @@ def docker(*args: str, check: bool = True, timeout: int = 240):
     return stack.docker(*args, check=check, timeout=timeout)
 
 
-def compose_recreate_grafana(*, env: dict[str, str] | None = None, fresh_storage: bool = False) -> None:
+def compose_recreate_grafana(
+    *, env: dict[str, str] | None = None, fresh_storage: bool = False
+) -> None:
     wrapper = os.getenv("DC_WRAPPER", "")
     assert wrapper, "DC_WRAPPER must point at the stack compose wrapper to recreate grafana"
     import subprocess
@@ -161,14 +162,17 @@ def restart_grafana() -> None:
 
 
 def grafana_log() -> str:
-    return docker("logs", grafana_container(), check=False).stdout + docker(
-        "logs", grafana_container(), check=False
-    ).stderr
+    return (
+        docker("logs", grafana_container(), check=False).stdout
+        + docker("logs", grafana_container(), check=False).stderr
+    )
 
 
 def provisioning_errors(log: str) -> list[str]:
     return [
-        line for line in log.splitlines() if "level=error" in line and "provisioning" in line.lower()
+        line
+        for line in log.splitlines()
+        if "level=error" in line and "provisioning" in line.lower()
     ]
 
 
@@ -205,12 +209,16 @@ def panel_by_title(dash: dict, title: str) -> dict:
     for p in panels(dash):
         if p.get("title") == title:
             return p
-    raise AssertionError(f"{dash['uid']}: no panel titled {title!r}: {[p.get('title') for p in panels(dash)]}")
+    raise AssertionError(
+        f"{dash['uid']}: no panel titled {title!r}: {[p.get('title') for p in panels(dash)]}"
+    )
 
 
 def panel_by_keyword(uid: str, key: str) -> dict:
     pattern = re.compile(PANEL_KEYWORDS[(uid, key)], re.IGNORECASE)
-    found = [p for p in panels(dashboard(uid)) if p.get("targets") and pattern.search(p.get("title", ""))]
+    found = [
+        p for p in panels(dashboard(uid)) if p.get("targets") and pattern.search(p.get("title", ""))
+    ]
     assert found, f"{uid}: no panel whose title matches /{pattern.pattern}/"
     return found[0]
 
@@ -252,8 +260,14 @@ def ds_query(queries: list[dict], start: datetime, end: datetime, *, auth=True) 
     return frames
 
 
-def _ds_request(queries: list[dict], start: datetime, end: datetime, *, auth=True) -> httpx.Response:
-    body = {"queries": queries, "from": str(int(start.timestamp() * 1000)), "to": str(int(end.timestamp() * 1000))}
+def _ds_request(
+    queries: list[dict], start: datetime, end: datetime, *, auth=True
+) -> httpx.Response:
+    body = {
+        "queries": queries,
+        "from": str(int(start.timestamp() * 1000)),
+        "to": str(int(end.timestamp() * 1000)),
+    }
     return httpx.post(
         f"{grafana_url()}/api/ds/query", json=body, auth=admin_auth() if auth else None, timeout=60
     )
@@ -270,15 +284,6 @@ def raw_sql(sql: str, *, auth=True) -> httpx.Response:
         "rawSql": sql,
     }
     return _ds_request([query], now - timedelta(days=1), now, auth=auth)
-
-
-def raw_sql_error(sql: str) -> str:
-    r = raw_sql(sql)
-    if r.status_code != 200:
-        return r.text
-    errors = [res["error"] for res in r.json()["results"].values() if res.get("error")]
-    assert errors, f"query unexpectedly succeeded: {sql}"
-    return " ".join(errors)
 
 
 def datasource_health(uid: str = "eval-db") -> httpx.Response:
@@ -325,39 +330,6 @@ def series_names(frames: list[dict]) -> set[str]:
     return names
 
 
-def numbers_for(frames: list[dict], series: str) -> list[float]:
-    out: list[float] = []
-    for frame in frames:
-        fields = frame["schema"]["fields"]
-        cols = frame_columns(frame)
-        for idx, f in enumerate(fields):
-            tags = set((f.get("labels") or {}).values()) | {f.get("config", {}).get("displayNameFromDS", "")}
-            tags |= {frame["schema"].get("name", ""), f["name"]}
-            if series in tags and f["type"] in ("number",):
-                out.extend(v for v in frame["data"]["values"][idx] if v is not None)
-        for key in ("metric", "feature", "judge", "criterion", "arm", "labeler_pseudonym"):
-            if key in cols and series in [str(v) for v in cols[key]]:
-                for i, v in enumerate(cols[key]):
-                    if str(v) != series:
-                        continue
-                    for name, col in cols.items():
-                        if name != key and isinstance(col[i], (int, float)) and not isinstance(col[i], bool):
-                            out.append(col[i])
-    return out
-
-
-def points_for(frames: list[dict], series: str) -> int:
-    for frame in frames:
-        for idx, f in enumerate(frame["schema"]["fields"]):
-            if f["type"] == "number" and series in (f.get("labels") or {}).values():
-                return sum(1 for v in frame["data"]["values"][idx] if v is not None)
-    return len(numbers_for(frames, series))
-
-
-def has_value(frames: list[dict], series: str, expected: float, tol: float = 1e-6) -> bool:
-    return any(abs(v - expected) <= tol for v in numbers_for(frames, series))
-
-
 @dataclass
 class SeededViews:
     originals: dict[str, str] = field(default_factory=dict)
@@ -369,9 +341,7 @@ class SeededViews:
             assert out, f"eval_dash.{view} does not exist in {EVAL_DB}"
             self.originals[view] = out
         if rows:
-            tuples = ", ".join(
-                "(" + ", ".join(_lit(r.get(c)) for c, _ in cols) + ")" for r in rows
-            )
+            tuples = ", ".join("(" + ", ".join(_lit(r.get(c)) for c, _ in cols) + ")" for r in rows)
             body = f"SELECT * FROM (VALUES {tuples}) AS v({', '.join(c for c, _ in cols)})"
         else:
             body = "SELECT " + ", ".join(f"NULL::{t} AS {c}" for c, t in cols) + " WHERE false"
@@ -438,7 +408,11 @@ class MetricsFixture:
         buckets = (0.05, 0.1, 0.2, 0.4, 0.8, 1.0, 1.6, 3.2, float("inf"))
         for b in buckets:
             le = "+Inf" if b == float("inf") else repr(b)
-            self.set(f"{name}_bucket", {**labels, "le": le}, float(sum(1 for o in observations if o <= b)))
+            self.set(
+                f"{name}_bucket",
+                {**labels, "le": le},
+                float(sum(1 for o in observations if o <= b)),
+            )
         self.set(f"{name}_count", labels, float(len(observations)))
         self.set(f"{name}_sum", labels, float(sum(observations)))
 
@@ -487,16 +461,6 @@ def wait_prometheus_sees(metric: str, timeout_s: float = 60.0) -> None:
             return
         time.sleep(2)
     raise AssertionError(f"prometheus never scraped {metric} from the fixture target")
-
-
-def seed_load_rows(rows: int = LOAD_ROWS) -> None:
-    psql(
-        "CREATE OR REPLACE VIEW eval_dash.l1_pass_rate AS SELECT "
-        "(now() - (g % 43200) * interval '1 minute')::timestamptz AS ts, "
-        "('f' || (g % 5))::text AS feature, 'one_match'::text AS scenario, "
-        "(g % 10)::bigint AS passed, 10::bigint AS total "
-        f"FROM generate_series(1, {rows}) AS g"
-    )
 
 
 def is_red(css_color: str) -> bool:

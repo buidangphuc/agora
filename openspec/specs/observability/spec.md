@@ -103,18 +103,21 @@ _Migration note (recsys-auto-train): the baseline moves from `recs:model:meta:<v
 - **WHEN** the recsys job runs with no `champion` for `recsys-als`
 - **THEN** the run summary and the run's params report the drift status `no_baseline`, and the model stores its
   distribution summary for the next run
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_drift.py` `test_first_run_has_no_baseline_and_stores_its_distribution`
 
 #### Scenario: A second run records its drift against the first
 
 - **WHEN** the recsys job runs a second time on a governed dataset on which the model improves `ndcg@10` by at least 1 % over the first run
 - **THEN** the second run is promoted, its drift names the first run (the champion it replaces) as its baseline using that run's `drift_sketches.json`, reports a PSI and a level for each of
   `weight`, `user_items`, `item_users` and `top_score`, and flags none of them
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_drift.py` `test_baseline_from_champion_artifact`, `platform-recsys/tests/test_pipeline_drift.py` `test_seeded_champion_no_baseline`
 
 #### Scenario: A drifted run is flagged and still decided by the gate
 
 - **WHEN** the recsys job runs a second time with `DRIFT_ALERT_THRESHOLD` set to 0
 - **THEN** the second run's drift is flagged for every feature, its run params carry the same verdict, and its promotion
   decision is the one the gate gives
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_drift.py` `test_a_zero_threshold_flags_every_feature_and_does_not_change_the_decision`
 
 ### Requirement: A run's drift can be exposed as Prometheus metrics
 
@@ -126,3 +129,4 @@ is flagged). Without a baseline there is no report and nothing is written.
 
 - **WHEN** the recsys job runs twice with `DRIFT_METRICS_PATH` set
 - **THEN** the file holds a `recsys_feature_psi` line for each feature and a `recsys_model_drift_alert` line
+- **VERIFIED BY**: `platform-recsys/tests/test_drift_generation.py` `test_prometheus_file_is_written_atomically`

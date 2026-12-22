@@ -12,7 +12,7 @@ import time
 import httpx
 
 from tests.e2e.support import plp_support as p
-from tests.e2e.support.oic_order_support import Actor, OicWorld, post
+from tests.e2e.support.oic_order_support import Actor, OicWorld
 
 PARTIALLY_REFUNDED = p.PARTIALLY_REFUNDED
 SOURCE_PREFIX = "PAYMENT_REFUND_SOURCE_"
@@ -42,16 +42,6 @@ def refund_named(
     return p.refund(w, actor, tx_id, amount, reason, refund_id=refund_id_named(w, name))
 
 
-def refund_without_id(w: OicWorld, actor: Actor, tx_id: str, amount: int) -> httpx.Response:
-    return post(
-        w,
-        actor,
-        p.PAYMENT,
-        "RefundPayment",
-        {"paymentId": tx_id, "amount": amount, "reason": "e2e"},
-    )
-
-
 # ── the payment as a caller reads it ─────────────────────────────────────
 def refunds_of(tx: dict) -> list[dict]:
     return tx.get("refunds", []) or []
@@ -63,10 +53,6 @@ def refunded_amount(tx: dict) -> int:
 
 def refund_amount(r: dict) -> int:
     return int(r.get("amount", 0) or 0)
-
-
-def get_payment(w: OicWorld, actor: Actor, order_id: str) -> httpx.Response:
-    return post(w, actor, p.PAYMENT, "GetPayment", {"orderId": order_id})
 
 
 def describe_tx(tx: dict) -> str:

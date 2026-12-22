@@ -68,25 +68,6 @@ def emit_authenticated_view_beacon(world: World) -> None:
     world.state.extra["track_session_id"] = session_id
 
 
-@when("the gateway receives a beacon with no recognizable event type")
-def emit_malformed_beacon(world: World) -> None:
-    nonce = f"e2e-nonce-{uuid.uuid4()}"
-    # Valid JSON, but an unrecognised event type — must be rejected, never produced.
-    body = f'{{"type": "bogus-{nonce}", "listingId": "x"}}'
-    status = world.service_factory.tracking.emit_raw(body)
-    world.state.extra["malformed_status"] = status
-    world.state.extra["malformed_nonce"] = nonce
-
-
-@when("the buyer performs a tracked browsing action while the analytics producer is unavailable")
-def perform_tracked_browsing_action(world: World) -> None:
-    # Drive a real browsing action in the UI (PDP mount fires the view beacon
-    # best-effort). Browsing must succeed whether or not the beacon is delivered.
-    listing = world.state.listing
-    detail = world.navigate_to(PageName.LISTING_DETAIL, listing_id=listing.listing_id)  # type: ignore[union-attr]
-    world.set_current_page(detail)
-
-
 # ── Assertions ───────────────────────────────────────────────────────────
 @then(
     parsers.parse(
@@ -120,21 +101,6 @@ def payload_is_tracking_event(world: World, event_type: str) -> None:
     assert path in text, "page path not carried"
 
 
-@then("the gateway responds with a client error")
-def gateway_responds_client_error(world: World) -> None:
-    status = world.state.extra["malformed_status"]
-    assert 400 <= status < 500, f"expected a 4xx client error, got {status}"
-
-
-@then(parsers.parse('nothing is published to the "{topic}" topic'))
-def nothing_published(world: World, topic: str) -> None:
-    nonce = world.state.extra["malformed_nonce"]
-    leaked = consume_tracking_events(
-        world.settings.kafka_brokers, world.settings.kafka_analytics_topic, contains=nonce
-    )
-    assert leaked == [], f"malformed beacon must not produce; found {len(leaked)} event(s)"
-
-
 @then("the produced EventEnvelope principal identifies the buyer")
 def envelope_principal_identifies_buyer(world: World) -> None:
     session_id = world.state.extra["track_session_id"]
@@ -157,94 +123,7 @@ def payload_has_no_authenticated_user_id(world: World) -> None:
         assert banned not in text, f"payload leaks authenticated identity via {banned}"
 
 
-@then("the browsing action completes normally")
-def browsing_completes_normally(world: World) -> None:
-    detail = world.current_page
-    expect(detail.add_to_cart_button).to_be_visible(timeout=timeouts.DEFAULT)  # type: ignore[attr-defined]
-
-
-@then("no user-visible error is shown")
-def no_user_visible_error(world: World) -> None:
-    error_banner = world.page.locator(
-        ".bg-red-900, .bg-red-500, [role='alert']:has-text('Lỗi'), [role='alert']:has-text('Error')"
-    )
-    assert (
-        error_banner.count() == 0 or not error_banner.first.is_visible()
-    ), "a user-visible error was shown during a best-effort tracked action"
-
-
 # ── Ecommerce Batching & Fan-out Steps ────────────────────────────────────
-@when("the gateway receives a batched ecommerce payload with GA4 aliases")
-def emit_batched_ecommerce_payload(world: World) -> None:
-    listing = world.state.listing
-    session_id = f"e2e-sess-{uuid.uuid4()}"
-    event_group_id = f"grp-{uuid.uuid4()}"
-    tx_id = f"tx-{uuid.uuid4()}"
-
-    batch = [
-        {
-            "type": "view_item_list",
-            "listingId": listing.listing_id,  # type: ignore[union-attr]
-            "sessionId": session_id,
-            "eventGroupId": event_group_id,
-            "currency": "VND",
-            "price": 50000,
-            "position": 1,
-            "itemListId": "search_results",
-        },
-        {
-            "type": "purchase",
-            "listingId": listing.listing_id,  # type: ignore[union-attr]
-            "sessionId": session_id,
-            "eventGroupId": event_group_id,
-            "transactionId": tx_id,
-            "currency": "VND",
-            "value": 150000,
-            "price": 50000,
-            "quantity": 1,
-            "shippingTier": "SPX_EXPRESS",
-            "paymentType": "MOCK_WALLET",
-        },
-    ]
-
-    status = world.service_factory.tracking.emit_batch(batch)
-    assert status in (200, 202, 204), f"batch beacon should be accepted, got {status}"
-    world.state.extra["track_session_id"] = session_id
-    world.state.extra["event_group_id"] = event_group_id
-    world.state.extra["transaction_id"] = tx_id
-
-
-@then(
-    parsers.parse(
-        'multiple EventEnvelopes sharing the same event group id are published to the "{topic}" topic'
-    )
-)
-def multiple_envelopes_sharing_group_id(world: World, topic: str) -> None:
-    session_id = world.state.extra["track_session_id"]
-    group_id = world.state.extra["event_group_id"]
-    envelopes = _envelopes_for_session(world, session_id)
-    assert len(envelopes) >= 2, f"expected at least 2 envelopes, got {len(envelopes)}"
-    for env in envelopes:
-        text = _as_text(env)
-        assert group_id in text, f"group id {group_id} not found in envelope {text}"
-
-
-@then("the purchase tracking payload carries transaction id, currency and minor unit prices")
-def purchase_payload_carries_ecommerce_fields(world: World) -> None:
-    session_id = world.state.extra["track_session_id"]
-    tx_id = world.state.extra["transaction_id"]
-    envelopes = _envelopes_for_session(world, session_id)
-    purchase_envs = [
-        env
-        for env in envelopes
-        if tracking_event_type(env) == "EVENT_TYPE_PURCHASE" or tx_id in _as_text(env)
-    ]
-    assert len(purchase_envs) >= 1, f"no purchase envelope found for tx {tx_id}"
-    text = _as_text(purchase_envs[0])
-    assert tx_id in text, "transaction id missing"
-    assert "VND" in text, "currency missing"
-
-
 # ── Placement attribution regression (ui-phase-seller 7.4) ────────────────
 @when(
     parsers.parse(

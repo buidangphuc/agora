@@ -15,7 +15,7 @@ TBD - created by archiving change frontend-seo. Update Purpose after archive.
 
 - **WHEN** a crawler fetches `/robots.txt`
 - **THEN** the response is 200, contains a `Disallow` for each of the twelve prefixes, and ends with `Sitemap: <NEXT_PUBLIC_SITE_URL>/sitemap.xml`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seo.feature` `SEO-21 robots.txt disallows private prefixes and lists the sitemap`
+- **VERIFIED BY**: `team-frontend/src/app/robots.test.ts` `SEO-21 allows everything for every agent and disallows the twelve private prefixes`, `team-frontend/src/app/robots.test.ts` `SEO-21 lists the absolute sitemap on the site origin`
 
 #### Scenario: SEO-22 robots.txt does not depend on the gateway
 
@@ -27,7 +27,7 @@ TBD - created by archiving change frontend-seo. Update Purpose after archive.
 
 - **WHEN** an anonymous crawler reads `/robots.txt`
 - **THEN** the lines `Disallow: /seller` and `Disallow: /admin` are present, although those routes are served by other apps
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seo.feature` `SEO-30 An anonymous crawler is told to stay out of seller and admin prefixes`
+- **VERIFIED BY**: `team-frontend/src/app/robots.test.ts` `SEO-30 disallows the seller and admin prefixes served by other apps`
 
 ### Requirement: sitemap.xml lists public pages only, newest listings first
 
@@ -85,7 +85,7 @@ declared by `<link rel="icon">` that answers 200 with an image content type.
 
 - **WHEN** a visitor opens `/`, `/search` and the student rental page and reads the page text and `<title>`
 - **THEN** none contains "Marketplace Showcase", "Polyrepo" or "BATDONGSAN SINH VIÊN"
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seo.feature` `SEO-27 No public page shows a demo brand string`
+- **VERIFIED BY**: `team-frontend/src/app/brandStrings.test.ts` `SEO-28 no demo brand string in source`
 
 #### Scenario: SEO-28 A source scan rejects a demo brand string
 
@@ -97,4 +97,4 @@ declared by `<link rel="icon">` that answers 200 with an image content type.
 
 - **WHEN** a browser follows the `<link rel="icon">` href found on `/`
 - **THEN** the response is 200 with a content type starting `image/`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seo.feature` `SEO-29 The favicon is served`
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/(home)/page.test.tsx` `ships the icon file that Next links as the favicon`

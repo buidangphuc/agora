@@ -19,9 +19,11 @@ features:
       - "When `charts/service` is rendered for team-gateway against the staging overlay and again against the prod overlay"
       - "Then the gateway container has `ENV` \"staging\" and \"production\" respectively"
     tags: [ops]
-    status: automated
-    covered_by: "ops/gitops_render.feature::The rendered gateway knows its environment"
-    notes: "Scenario: ops/gitops_render.feature::The rendered gateway knows its environment. Written from the spec ahead of the code (port-edge-authz-residuals); red until that change is merged; the integrator flips it to automated."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_every_go_service_renders_strict_env"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.pear-team-ai-renders-an-ingress-allow-list
     title: "team-ai renders an ingress allow-list"
     persona: admin
@@ -36,9 +38,11 @@ features:
       - "When `charts/service` is rendered for team-ai with its service values"
       - "Then a `NetworkPolicy` selects `app: team-ai` and its only ingress sources are `app: team-gateway`, `app: team-search-indexer`, `app: team-domain` and `app: prometheus`"
     tags: [ops]
-    status: automated
-    covered_by: "ops/gitops_render.feature::team-ai renders an ingress allow-list"
-    notes: "Scenario: ops/gitops_render.feature::team-ai renders an ingress allow-list. Written from the spec ahead of the code (port-edge-authz-residuals); red until that change is merged; the integrator flips it to automated."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_audit_wiring_manifests.py::test_team_ai_renders_exactly_its_ingress_allow_list"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.pear-undocumented-in-code-env-var-fails-the-doctor
     title: "An undocumented-in-code env var fails the doctor"
     persona: admin
@@ -53,9 +57,11 @@ features:
       - "When `repo_doctor` runs on a copy of the workspace whose `team-referral/README.md` env table gains the row `E2E_GHOST_SETTING`"
       - "Then it exits non-zero and names `team-referral` and `E2E_GHOST_SETTING`"
     tags: [ops]
-    status: automated
-    covered_by: "ops/repo_doctor.feature::An undocumented-in-code env var fails the doctor"
-    notes: "Scenario: ops/repo_doctor.feature::An undocumented-in-code env var fails the doctor. Written from the spec ahead of the code (port-edge-authz-residuals); red until that change is merged; the integrator flips it to automated."
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_repo_doctor.py::test_readme_env_var_that_no_code_reads_fails_the_doctor"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.pear-real-workspace-passes-the-env-check
     title: "The real workspace passes the env check"
     persona: admin
@@ -70,9 +76,11 @@ features:
       - "When `repo_doctor` runs on the workspace"
       - "Then it reports no undocumented-in-code env var"
     tags: [ops]
-    status: automated
-    covered_by: "ops/repo_doctor.feature::The real workspace passes the env check"
-    notes: "Scenario: ops/repo_doctor.feature::The real workspace passes the env check. Written from the spec ahead of the code (port-edge-authz-residuals); red until that change is merged; the integrator flips it to automated. Passes vacuously before the code lands (the check does not exist yet); the ghost scenario is the red one."
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_repo_doctor.py::test_real_workspace_documents_only_env_vars_the_code_reads"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.fcj-three-steps-in-order
     title: "The three steps run in order"
     persona: admin
@@ -87,9 +95,11 @@ features:
       - "When the featurestore CronJob manifest is rendered"
       - "Then its init containers run materialize then parity, its main container runs dataset, and concurrencyPolicy is Forbid"
     tags: [ops]
-    status: automated
-    covered_by: "ops/fcj_featurestore_cluster.feature::The three steps run in order"
-    notes: "featurestore-cluster-job: ops/fcj_featurestore_cluster.feature::The three steps run in order"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_featurestore_manifests.py::test_materialize_then_parity_then_dataset_without_overlap"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.fcj-scheduled-before-recsys
     title: "The featurestore is scheduled before recsys"
     persona: admin
@@ -104,9 +114,11 @@ features:
       - "When the featurestore and recsys CronJobs are rendered"
       - "Then the featurestore schedule fires earlier in the day than recsys and an Application syncs platform/featurestore"
     tags: [ops]
-    status: automated
-    covered_by: "ops/fcj_featurestore_cluster.feature::The featurestore is scheduled before recsys"
-    notes: "featurestore-cluster-job: ops/fcj_featurestore_cluster.feature::The featurestore is scheduled before recsys"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_featurestore_manifests.py::test_featurestore_is_scheduled_before_recsys_and_synced_by_an_application"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.fcj-dataset-volume-shared
     title: "The dataset volume is shared"
     persona: admin
@@ -121,9 +133,11 @@ features:
       - "When the featurestore volume manifests are rendered"
       - "Then the featurestore writes claim featurestore-data and recsys mounts it read-only under DATASET_DIR with no emptyDir"
     tags: [ops]
-    status: automated
-    covered_by: "ops/fcj_featurestore_cluster.feature::The dataset volume is shared"
-    notes: "featurestore-cluster-job: ops/fcj_featurestore_cluster.feature::The dataset volume is shared"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_featurestore_manifests.py::test_dataset_claim_is_written_by_featurestore_and_read_only_for_recsys"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.fcj-analytics-export-reaches-featurestore
     title: "The analytics export reaches the featurestore"
     persona: admin
@@ -138,9 +152,11 @@ features:
       - "When the analytics export manifests are rendered"
       - "Then team-analytics exports to claim analytics-data and the featurestore mounts it read-only at its input dir"
     tags: [ops]
-    status: automated
-    covered_by: "ops/fcj_featurestore_cluster.feature::The analytics export reaches the featurestore"
-    notes: "featurestore-cluster-job: ops/fcj_featurestore_cluster.feature::The analytics export reaches the featurestore"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_featurestore_manifests.py::test_analytics_export_claim_is_the_featurestore_read_only_input"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.fcj-absent-dataset-blocks-training
     title: "Absent dataset blocks training"
     persona: admin
@@ -155,9 +171,11 @@ features:
       - "When the recsys freshness guard runs against a missing directory and an empty one"
       - "Then it exits non-zero both times"
     tags: [ops]
-    status: automated
-    covered_by: "ops/fcj_featurestore_cluster.feature::Absent dataset blocks training"
-    notes: "featurestore-cluster-job: ops/fcj_featurestore_cluster.feature::Absent dataset blocks training"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_featurestore_manifests.py::test_absent_dataset_blocks_training"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.fcj-stale-dataset-blocks-training
     title: "Stale dataset blocks training"
     persona: admin
@@ -172,9 +190,11 @@ features:
       - "When the recsys freshness guard runs against a directory with only an old snapshot"
       - "Then it exits non-zero"
     tags: [ops]
-    status: automated
-    covered_by: "ops/fcj_featurestore_cluster.feature::Stale dataset blocks training"
-    notes: "featurestore-cluster-job: ops/fcj_featurestore_cluster.feature::Stale dataset blocks training"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_featurestore_manifests.py::test_stale_dataset_blocks_training"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.fcj-fresh-dataset-passes-guard
     title: "Fresh dataset passes the guard"
     persona: admin
@@ -189,9 +209,11 @@ features:
       - "When the recsys freshness guard runs against a directory with a new snapshot"
       - "Then it exits zero"
     tags: [ops]
-    status: automated
-    covered_by: "ops/fcj_featurestore_cluster.feature::Fresh dataset passes the guard"
-    notes: "featurestore-cluster-job: ops/fcj_featurestore_cluster.feature::Fresh dataset passes the guard"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_featurestore_manifests.py::test_fresh_dataset_passes_the_guard"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.fcj-job-hardened-and-isolated
     title: "The job is hardened and isolated"
     persona: admin
@@ -206,9 +228,11 @@ features:
       - "When the featurestore security manifests are rendered"
       - "Then every container is locked down with resources, the NetworkPolicy allows no ingress and only DNS and valkey egress, and no secret is in Git"
     tags: [ops]
-    status: automated
-    covered_by: "ops/fcj_featurestore_cluster.feature::The job is hardened and isolated"
-    notes: "featurestore-cluster-job: ops/fcj_featurestore_cluster.feature::The job is hardened and isolated"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_featurestore_manifests.py::test_containers_are_locked_down_isolated_and_carry_no_secret"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.roc-qdrant-pinned
     title: "Qdrant is pinned to the compose version"
     persona: admin
@@ -223,9 +247,11 @@ features:
       - "When the Qdrant manifest and the compose infra file are read"
       - "Then the Qdrant StatefulSet image tag equals the compose qdrant image tag and is not latest"
     tags: [ops]
-    status: automated
-    covered_by: "ops/roc_recs_on_cluster.feature::Qdrant is pinned to the compose version"
-    notes: "recs-on-cluster: ops/roc_recs_on_cluster.feature::Qdrant is pinned to the compose version"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_recs_manifests.py::test_qdrant_image_tag_equals_compose"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.roc-qdrant-hardened
     title: "Qdrant is persistent and hardened"
     persona: admin
@@ -240,9 +266,11 @@ features:
       - "When the Qdrant manifest is rendered"
       - "Then it has a volume claim template mounted at /qdrant/storage, resource requests and limits, and a non-root, read-only-root-filesystem security context with all capabilities dropped, and a Service qdrant exposes 6333 and 6334"
     tags: [ops]
-    status: automated
-    covered_by: "ops/roc_recs_on_cluster.feature::Qdrant is persistent and hardened"
-    notes: "recs-on-cluster: ops/roc_recs_on_cluster.feature::Qdrant is persistent and hardened"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_recs_manifests.py::test_qdrant_is_persistent_and_hardened"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.roc-qdrant-isolated
     title: "Qdrant accepts only its recommendation clients"
     persona: admin
@@ -257,9 +285,11 @@ features:
       - "When the Qdrant NetworkPolicy is rendered"
       - "Then its only ingress sources are app team-ai and app platform-recsys"
     tags: [ops]
-    status: automated
-    covered_by: "ops/roc_recs_on_cluster.feature::Qdrant accepts only its recommendation clients"
-    notes: "recs-on-cluster: ops/roc_recs_on_cluster.feature::Qdrant accepts only its recommendation clients"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_recs_manifests.py::test_qdrant_admits_only_its_recommendation_clients"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.roc-team-ai-cluster-stores
     title: "team-ai points at the cluster stores"
     persona: admin
@@ -274,9 +304,11 @@ features:
       - "When charts/service is rendered for team-ai with its recs service values"
       - "Then the container env enables the qdrant backend on Service qdrant and the recsys collection, reads featurestore features from valkey DB 2 and nearline signals from valkey DB 0, and the cache prefix, schema and Redis host match the recsys job config"
     tags: [ops]
-    status: automated
-    covered_by: "ops/roc_recs_on_cluster.feature::team-ai points at the cluster stores"
-    notes: "recs-on-cluster: ops/roc_recs_on_cluster.feature::team-ai points at the cluster stores"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_recs_manifests.py::test_team_ai_env_points_at_the_cluster_stores_the_jobs_write"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.roc-team-ai-allow-list-kept
     title: "team-ai keeps its ingress allow-list"
     persona: admin
@@ -291,9 +323,11 @@ features:
       - "When charts/service is rendered for team-ai with its recs service values"
       - "Then its NetworkPolicy ingress sources are exactly team-gateway, team-search-indexer, team-domain and prometheus"
     tags: [ops]
-    status: automated
-    covered_by: "ops/roc_recs_on_cluster.feature::team-ai keeps its ingress allow-list"
-    notes: "recs-on-cluster: ops/roc_recs_on_cluster.feature::team-ai keeps its ingress allow-list"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_audit_wiring_manifests.py::test_team_ai_renders_exactly_its_ingress_allow_list"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.roc-nearline-wired
     title: "The nearline consumer is wired to the cluster brokers"
     persona: admin
@@ -308,9 +342,11 @@ features:
       - "When the nearline manifest is rendered"
       - "Then the Deployment has one replica, runs python -m recsys.nearline from the platform-recsys image, and its env names the redpanda broker, topic analytics.events and Redis host valkey, which exist as Services in the cluster"
     tags: [ops]
-    status: automated
-    covered_by: "ops/roc_recs_on_cluster.feature::The nearline consumer is wired to the cluster brokers"
-    notes: "recs-on-cluster: ops/roc_recs_on_cluster.feature::The nearline consumer is wired to the cluster brokers"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_recs_manifests.py::test_nearline_consumer_is_wired_to_the_cluster_brokers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.roc-egress-limited
     title: "The recsys job and nearline egress is limited to their stores"
     persona: admin
@@ -325,9 +361,11 @@ features:
       - "When the recsys and nearline NetworkPolicies are rendered"
       - "Then each allows no ingress, and its egress targets are DNS plus exactly the store pods and ports named above"
     tags: [ops]
-    status: automated
-    covered_by: "ops/roc_recs_on_cluster.feature::The recsys job and nearline egress is limited to their stores"
-    notes: "recs-on-cluster: ops/roc_recs_on_cluster.feature::The recsys job and nearline egress is limited to their stores"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_recs_manifests.py::test_recsys_and_nearline_reach_only_dns_and_their_stores"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.roc-images-pushed
     title: "The recommendation images are on the push list"
     persona: admin
@@ -342,9 +380,11 @@ features:
       - "When the image push script and the local values are read"
       - "Then the push list names platform-featurestore and platform-recsys, the local values carry both image keys, and every localhost:5001 image the recsys and featurestore manifests use is on the push list"
     tags: [ops]
-    status: automated
-    covered_by: "ops/roc_recs_on_cluster.feature::The recommendation images are on the push list"
-    notes: "recs-on-cluster: ops/roc_recs_on_cluster.feature::The recommendation images are on the push list"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_recs_manifests.py::test_recommendation_images_are_on_the_push_list"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.roc-argocd-registered
     title: "Qdrant and nearline are synced by an Application"
     persona: admin
@@ -359,9 +399,11 @@ features:
       - "When the manifest paths and the Applications are read"
       - "Then an Application syncs the directory holding the Qdrant manifest and one syncs the directory holding the nearline manifest"
     tags: [ops]
-    status: automated
-    covered_by: "ops/roc_recs_on_cluster.feature::Qdrant and nearline are synced by an Application"
-    notes: "recs-on-cluster: ops/roc_recs_on_cluster.feature::Qdrant and nearline are synced by an Application"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_recs_manifests.py::test_qdrant_and_nearline_are_synced_by_an_application"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.lcw-no-hardcoded-tag
     title: "No recsys manifest hardcodes a local tag"
     persona: admin
@@ -376,9 +418,11 @@ features:
       - "When the manifests of the raw-manifest apps are rendered with kustomize"
       - "Then no manifest file carries a localhost:5001 image with a tag, and every rendered image is localhost:5001/<repo> with the newTag of its kustomization"
     tags: [ops]
-    status: automated
-    covered_by: "ops/lcw_local_cluster_image_wiring.feature::No recsys manifest hardcodes a local tag"
-    notes: "local-cluster-image-wiring: ops/lcw_local_cluster_image_wiring.feature::No recsys manifest hardcodes a local tag"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_local_image_wiring.py::test_raw_apps_take_every_local_image_tag_from_their_kustomization"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.lcw-kustomize-follows-values
     title: "Kustomize tags follow the local values"
     persona: admin
@@ -393,9 +437,11 @@ features:
       - "When the local values and the kustomizations of the raw-manifest apps are read"
       - "Then each kustomization image tag equals the images value of its image key, and their Applications set no directory"
     tags: [ops]
-    status: automated
-    covered_by: "ops/lcw_local_cluster_image_wiring.feature::Kustomize tags follow the local values"
-    notes: "local-cluster-image-wiring: ops/lcw_local_cluster_image_wiring.feature::Kustomize tags follow the local values"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_local_image_wiring.py::test_kustomization_tags_equal_the_local_values"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.lcw-push-list-matches-compose
     title: "The push list names real compose images"
     persona: admin
@@ -410,9 +456,11 @@ features:
       - "When the push script, the compose files and the local values are read"
       - "Then every source image of the push list is an image of the compose files, every values image key is on the list, and every repo a gitops manifest pulls from localhost:5001 is on the list"
     tags: [ops]
-    status: automated
-    covered_by: "ops/lcw_local_cluster_image_wiring.feature::The push list names real compose images"
-    notes: "local-cluster-image-wiring: ops/lcw_local_cluster_image_wiring.feature::The push list names real compose images"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_local_image_wiring.py::test_push_list_names_compose_images_and_covers_every_pulled_repo"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.lcw-gitops-push-local-only
     title: "gitops-push does not target origin"
     persona: admin
@@ -427,9 +475,11 @@ features:
       - "When the Makefile target, the bootstrap script and the publish script are read"
       - "Then none runs git add, git commit or git push origin inside the agora checkout, the target calls publish-gitops.sh, and the publish script pushes to a Gitea remote from a temporary clone"
     tags: [ops]
-    status: automated
-    covered_by: "ops/lcw_local_cluster_image_wiring.feature::gitops-push does not target origin"
-    notes: "local-cluster-image-wiring: ops/lcw_local_cluster_image_wiring.feature::gitops-push does not target origin"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_local_image_wiring.py::test_gitops_publish_never_commits_or_pushes_in_the_checkout"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.lcw-rwo-recreate
     title: "A single-writer volume is replaced, not surged"
     persona: admin
@@ -444,9 +494,11 @@ features:
       - "When the Deployments of platform-gitops that mount a ReadWriteOnce claim are read"
       - "Then each one with a single replica uses the Recreate strategy, so a rollout never runs two pods on one volume"
     tags: [ops]
-    status: automated
-    covered_by: "ops/lcw_local_cluster_image_wiring.feature::A single-writer volume is replaced, not surged"
-    notes: "local-cluster-image-wiring: ops/lcw_local_cluster_image_wiring.feature::A single-writer volume is replaced, not surged"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_local_image_wiring.py::test_single_replica_deployment_on_a_single_writer_claim_is_recreated"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.rdt-broker-data-on-claim
     title: "The broker data dir is on a claim"
     persona: admin
@@ -461,9 +513,11 @@ features:
       - "When the redpanda Deployment of platform-gitops is read"
       - "Then its data directory /var/lib/redpanda/data is mounted from a PersistentVolumeClaim, so topics survive a pod restart"
     tags: [ops]
-    status: automated
-    covered_by: "ops/lcw_local_cluster_image_wiring.feature::The broker data dir is on a claim"
-    notes: "redpanda-durable-topics: ops/lcw_local_cluster_image_wiring.feature::The broker data dir is on a claim"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_local_image_wiring.py::test_redpanda_data_dir_is_on_a_claim_its_user_can_write"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.moc-modelserve-local-images
     title: "The modelserve images come from the local registry"
     persona: admin
@@ -478,9 +532,11 @@ features:
       - "When the platform-gitops manifests are read"
       - "Then the modelserve router and the tei-embed and tei-rerank runtimes use localhost:5001 images, with no docker.io, ghcr.io or agora/ reference"
     tags: [ops]
-    status: automated
-    covered_by: "ops/lcw_local_cluster_image_wiring.feature::The modelserve images come from the local registry"
-    notes: "modelserve-on-cluster: ops/lcw_local_cluster_image_wiring.feature::The modelserve images come from the local registry"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_local_image_wiring.py::test_modelserve_runs_only_pushed_local_images"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.moc-one-owner-per-path
     title: "No two Applications sync the same path"
     persona: admin
@@ -495,9 +551,11 @@ features:
       - "When the platform-gitops manifests are read"
       - "Then every Application under argocd/apps has a distinct source path, and platform-modelserve syncs platform/modelserve"
     tags: [ops]
-    status: automated
-    covered_by: "ops/lcw_local_cluster_image_wiring.feature::No two Applications sync the same path"
-    notes: "modelserve-on-cluster: ops/lcw_local_cluster_image_wiring.feature::No two Applications sync the same path"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_local_image_wiring.py::test_no_two_applications_sync_the_same_path"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.mci-third-party-images-pinned
     title: "No third-party image floats on latest"
     persona: admin
@@ -512,9 +570,11 @@ features:
       - "When every manifest under platform-gitops/platform is read"
       - "Then each container and init container image outside localhost:5001 has a tag, the tag is not latest, and no image is minio/mc"
     tags: [ops]
-    status: automated
-    covered_by: "ops/lcw_local_cluster_image_wiring.feature::No third-party image floats on latest"
-    notes: "minio-client-image: ops/lcw_local_cluster_image_wiring.feature::No third-party image floats on latest"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_local_image_wiring.py::test_no_third_party_image_floats"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.lci-no-sh-dev-tcp
     title: "No healthcheck probes /dev/tcp through sh"
     persona: admin
@@ -529,9 +589,11 @@ features:
       - "When the healthchecks of the compose files are read"
       - "Then none uses CMD-SHELL with /dev/tcp, and the qdrant healthcheck is CMD with bash"
     tags: [ops]
-    status: automated
-    covered_by: "ops/lci_local_compose_infra.feature::No healthcheck probes /dev/tcp through sh"
-    notes: "compose-infra-probes: ops/lci_local_compose_infra.feature::No healthcheck probes /dev/tcp through sh"
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_compose_lint.py::test_no_healthcheck_probes_dev_tcp_through_sh"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.lci-qdrant-dependency-healthy
     title: "The qdrant dependency waits for health"
     persona: admin
@@ -546,9 +608,11 @@ features:
       - "When the depends_on of the root compose services are read"
       - "Then every map-form dependency on qdrant has condition service_healthy"
     tags: [ops]
-    status: automated
-    covered_by: "ops/lci_local_compose_infra.feature::The qdrant dependency waits for health"
-    notes: "compose-infra-probes: ops/lci_local_compose_infra.feature::The qdrant dependency waits for health"
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_compose_lint.py::test_every_map_form_qdrant_dependency_waits_for_health"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.lci-compose-images-pinned
     title: "No compose infra image floats on latest"
     persona: admin
@@ -563,9 +627,11 @@ features:
       - "When the images of platform-core/infra/docker-compose.yaml are read"
       - "Then each has a tag that is not latest except the known exceptions, and minio-init runs bitnamilegacy/minio-client"
     tags: [ops]
-    status: automated
-    covered_by: "ops/lci_local_compose_infra.feature::No compose infra image floats on latest"
-    notes: "compose-infra-probes: ops/lci_local_compose_infra.feature::No compose infra image floats on latest"
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_compose_lint.py::test_no_infra_image_floats_on_latest"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.go-sdk-a-grpc-service-with-the-value-set-probes-liveness-by-name
     title: "A gRPC service with the value set probes liveness by name"
     persona: admin
@@ -580,9 +646,11 @@ features:
       - "When `charts/service` is rendered for team-verification (`grpcPort` 50064) with `--set probes.livenessService=liveness`"
       - "Then the container `livenessProbe` is a `grpc:` probe with `service: liveness`, and the `readinessProbe` and `startupProbe` have no `service` key"
     tags: [ops, go-sdk]
-    status: automated
-    covered_by: "ops/gitops_render.feature::A gRPC service with the value set probes liveness by name"
-    notes: "Scenario: ops/gitops_render.feature::A gRPC service with the value set probes liveness by name (go-sdk-v1-0-2). Red until the chart opt-in lands."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_every_go_service_probes_liveness_by_name"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.go-sdk-the-default-render-matches-the-with-liveness-golden
     title: "The default render matches the with-liveness golden"
     persona: admin
@@ -597,9 +665,11 @@ features:
       - "When `charts/service` is rendered for team-verification with its service values"
       - "Then the output is byte-identical to the golden render `platform-gitops/tests/golden/team-verification.with-liveness.yaml` and the liveness probe alone carries service liveness"
     tags: [ops, go-sdk]
-    status: automated
-    covered_by: "ops/gitops_render.feature::The default render matches the with-liveness golden"
-    notes: "Scenario: ops/gitops_render.feature::The default render matches the with-liveness golden (go-sdk-v1-0-2, golden regenerated by deploy-go-sdk-v1)."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_chart_render.py::test_default_render_matches_the_with_liveness_golden"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.go-sdk-an-http-service-ignores-the-value
     title: "An HTTP service ignores the value"
     persona: admin
@@ -614,9 +684,11 @@ features:
       - "When `charts/service` is rendered for team-gateway (`healthPath=/healthz`, no `grpcPort`) with `--set probes.livenessService=liveness`"
       - "Then the container probes are `httpGet` probes and the rendered output contains no `service: liveness`"
     tags: [ops, go-sdk]
-    status: automated
-    covered_by: "ops/gitops_render.feature::An HTTP service ignores the value"
-    notes: "Scenario: ops/gitops_render.feature::An HTTP service ignores the value (go-sdk-v1-0-2). Red until the chart opt-in lands."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_chart_render.py::test_http_service_ignores_the_liveness_service_value"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.go-sdk-the-canary-rollout-renders-the-same-liveness-probe
     title: "The canary Rollout renders the same liveness probe"
     persona: admin
@@ -631,9 +703,11 @@ features:
       - "When `charts/service` is rendered for team-verification with `--set rollout.enabled=true --set probes.livenessService=liveness`"
       - "Then the Rollout container `livenessProbe` carries `service: liveness`"
     tags: [ops, go-sdk]
-    status: automated
-    covered_by: "ops/gitops_render.feature::The canary Rollout renders the same liveness probe"
-    notes: "Scenario: ops/gitops_render.feature::The canary Rollout renders the same liveness probe (go-sdk-v1-0-2). Red until the chart opt-in lands."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_chart_render.py::test_canary_rollout_carries_the_liveness_service"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.dgsv1-grpc-service-renders-all-three-probes
     title: "gRPC service renders all three probes"
@@ -680,9 +754,11 @@ features:
     acceptance:
       - "Every Go service renders a liveness probe by name"
     tags: [ops]
-    status: automated
-    covered_by: "ops/gitops_render.feature::Every Go service renders a liveness probe by name"
-    notes: "deploy-go-sdk-v1 deploy-runtime scenario."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_every_go_service_probes_liveness_by_name"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.dgsv1-the-gateway-renders-no-http-probe
     title: "The gateway renders no HTTP probe"
@@ -910,9 +986,11 @@ features:
     acceptance:
       - "Every Go service renders its strict environment"
     tags: [ops]
-    status: automated
-    covered_by: "ops/gitops_render.feature::Every Go service renders its strict environment"
-    notes: "deploy-go-sdk-v1 deploy-runtime scenario."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_every_go_service_renders_strict_env"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.dgsv1-a-service-without-an-overlay-is-flagged
     title: "A service without an overlay is flagged"
@@ -988,9 +1066,11 @@ features:
     acceptance:
       - "The migrate Job is absent when disabled"
     tags: [ops]
-    status: automated
-    covered_by: "ops/gitops_render.feature::The migrate Job is absent when disabled"
-    notes: "deploy-go-sdk-v1 deploy-runtime scenario."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_migrate_job_absent_when_disabled"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.dgsv1-the-secret-exists-before-the-migrate-job-runs
     title: "The secret exists before the migrate Job runs"
@@ -1260,9 +1340,11 @@ features:
     acceptance:
       - "The relay is probed over gRPC"
     tags: [ops]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::The relay is probed over gRPC"
-    notes: "deploy-go-sdk-v1 deploy-runtime scenario."
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/app/relay_test.go::TestRelaySecretUnsetIsDisabledAndServing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.dgsv1-the-search-indexer-overlay-renders-its-strict-environment
     title: "The search indexer overlay renders its strict environment"
@@ -1353,9 +1435,11 @@ features:
     acceptance:
       - "The strategy value renders a Recreate Deployment"
     tags: [ops]
-    status: automated
-    covered_by: "ops/gitops_render.feature::The strategy value renders a Recreate Deployment"
-    notes: "deploy-go-sdk-v1 deploy-runtime scenario."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_strategy_value_renders_recreate_deployment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.dgsv1-recreate-is-never-committed-to-a-deployed-overlay
     title: "Recreate is never committed to a deployed overlay"

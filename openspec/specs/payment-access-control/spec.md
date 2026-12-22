@@ -14,7 +14,7 @@ environments.
 
 - **WHEN** a buyer places an order on the local stack and pays with the mock payment
 - **THEN** the payment succeeds and the order becomes paid
-- **VERIFIED BY**: platform-e2e `features/payment/mock_pay.feature` `Buyer completes mock payment for an order`; team-payment `internal/rpc` `TestMockDataProviderSettlesThroughRealPath`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/payment/mock_payment_gate.feature` `The local stack settles a checkout through the mock payment`; team-payment `internal/rpc` `TestMockDataProviderSettlesThroughRealPath`
 
 #### Scenario: A stack without the adapter refuses the mock payment
 
@@ -32,6 +32,7 @@ their own wallet. A caller without it SHALL get `PERMISSION_DENIED` and no payou
 - **WHEN** a logged-in buyer, who holds no `listing.write`, calls `RequestWalletPayout` for their own id through the
   gateway
 - **THEN** the call fails with `permission_denied` and the buyer's wallet ledger has no `PAYOUT` entry
+- **VERIFIED BY**: `team-payment/internal/rpc/wallet_access_test.go` `TestPayoutRequiresListingWrite`
 
 #### Scenario: A seller can still request a payout
 

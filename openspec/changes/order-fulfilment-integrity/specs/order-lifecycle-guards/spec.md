@@ -118,7 +118,7 @@ commit together or not at all. The database SHALL reject any `orders.status` out
 
 - **WHEN** the seller ships a `Paid` order while its buyer cancels it at the same time
 - **THEN** exactly one call succeeds; the order is `Shipped` with stock unchanged, or `Cancelled` with its stock restored once
-- **VERIFIED BY**: platform-e2e `features/order/oic_lifecycle_guards.feature` "A cancel racing a shipment applies exactly one of them"
+- **VERIFIED BY**: `team-order/internal/store/status_cas_test.go` `TestUpdateOrderStatusFrom_Postgres`
 
 #### Scenario: Fulfilment: A duplicate tracking code leaves the order unshipped
 - **WHEN** the seller calls `CreateShipment` with a `tracking_code` that already belongs to another shipment, for their `Paid` order
@@ -155,7 +155,7 @@ that is not `Pending` or `Paid` SHALL fail with `FAILED_PRECONDITION` and releas
 
 - **WHEN** a buyer cancels their `Shipped` order
 - **THEN** the call fails with `failed_precondition`, the order is still `Shipped` and the listing's stock is unchanged
-- **VERIFIED BY**: platform-e2e `features/order/oic_lifecycle_guards.feature` "Cancelling a shipped order is refused and keeps its stock"
+- **VERIFIED BY**: `team-order/internal/order/cancel_test.go` `TestCancel_ShippedOrderIsRefusedAndReleasesNothing`
 
 #### Scenario: A cancel whose stock release fails is retried until the stock returns
 

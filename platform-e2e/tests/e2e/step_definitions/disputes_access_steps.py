@@ -13,7 +13,6 @@ import uuid
 import httpx
 from pytest_bdd import given, parsers, then, when
 
-from tests.e2e.step_definitions.seller_analytics_access_steps import _subject
 from tests.e2e.support.world import World
 
 PASSWORD = "Sup3r-secret-pass!"
@@ -64,14 +63,6 @@ def second_buyer(world: World) -> None:
     )
 
 
-@given("the buyer has opened a dispute against the order's seller")
-def buyer_opened_dispute(world: World) -> None:
-    buyer = world.state.extra["seeded_buyer"]
-    resp = _create_dispute(world, buyer.token, world.state.extra["order_seller_id"])
-    assert resp.status_code == 200, f"{resp.status_code}: {resp.text}"
-    world.state.extra["dispute_id"] = resp.json()["dispute"]["id"]
-
-
 @when("the buyer of an order opens a dispute naming the order's seller")
 def open_dispute_against_seller(world: World) -> None:
     buyer = world.state.extra["seeded_buyer"]
@@ -80,29 +71,10 @@ def open_dispute_against_seller(world: World) -> None:
     )
 
 
-@when("the buyer of an order opens a dispute naming a user who is not the order's seller")
-def open_dispute_wrong_defendant(world: World) -> None:
-    buyer = world.state.extra["seeded_buyer"]
-    other = f"e2e_seller_{uuid.uuid4().hex[:10]}"
-    other_id = _subject(world.service_factory.auth.register(other, PASSWORD, role="seller"))
-    assert other_id != world.state.extra["order_seller_id"]
-    world.state.extra["resp"] = _create_dispute(world, buyer.token, other_id)
-
-
 @when("a buyer who did not place the order opens a dispute on it")
 def stranger_opens_dispute(world: World) -> None:
     world.state.extra["resp"] = _create_dispute(
         world, world.state.extra["stranger_token"], world.state.extra["order_seller_id"]
-    )
-
-
-@when("a logged-in user who is neither party nor admin calls GetDispute for an existing dispute")
-def stranger_reads_dispute(world: World) -> None:
-    world.state.extra["resp"] = _post(
-        world,
-        world.state.extra["stranger_token"],
-        "GetDispute",
-        {"disputeId": world.state.extra["dispute_id"]},
     )
 
 
@@ -134,48 +106,3 @@ def gateway_answers(world: World, status: int) -> None:
 
 
 # ── Shop reply ───────────────────────────────────────────────────────────
-
-
-@given("a question on a seller's listing")
-def question_on_listing(world: World) -> None:
-    buyer = world.state.extra["seeded_buyer"]
-    resp = _post(
-        world,
-        buyer.token,
-        "AskQuestion",
-        {"listingId": world.state.listing.listing_id, "questionText": "Con hang khong shop?"},
-    )
-    assert resp.status_code == 200, f"{resp.status_code}: {resp.text}"
-    world.state.extra["question_id"] = resp.json()["question"]["id"]
-
-
-@when("a buyer answers a question on another seller's listing with is_shop_reply set")
-def non_owner_answers(world: World) -> None:
-    buyer = world.state.extra["seeded_buyer"]
-    world.state.extra["resp"] = _post(
-        world,
-        buyer.token,
-        "AnswerQuestion",
-        {
-            "questionId": world.state.extra["question_id"],
-            "answerText": "Shop xin tra loi",
-            "isShopReply": True,
-        },
-    )
-
-
-@then("the stored answer is not marked as a shop reply")
-def answer_not_shop_reply(world: World) -> None:
-    resp: httpx.Response = world.state.extra["resp"]
-    assert resp.status_code == 200, f"expected 200, got {resp.status_code}: {resp.text}"
-    answer = resp.json()["answer"]
-    assert not answer.get("isShopReply"), f"non-owner answer stored as shop reply: {answer}"
-    listed = world.service_factory.engagement.list_questions(world.state.listing.listing_id)
-    answers = [
-        a
-        for q in listed.get("questions", [])
-        if q.get("id") == world.state.extra["question_id"]
-        for a in q.get("answers", [])
-    ]
-    assert answers, f"answer not stored: {listed}"
-    assert not any(a.get("isShopReply") for a in answers), f"stored as shop reply: {answers}"

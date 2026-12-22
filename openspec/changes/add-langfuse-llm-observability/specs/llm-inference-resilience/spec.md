@@ -48,24 +48,28 @@ user turn in the history.
 
 - **WHEN** a buyer streams a chat message on the e2e stack, where Langfuse is off
 - **THEN** the request the fake provider received starts with a system message equal to the configured system prompt
+- **VERIFIED BY**: `team-ai/tests/unit/modules/chat/test_llm_chat_service.py` `test_message_is_redacted_and_history_is_replayed`
 
 #### Scenario: A follow-up carries the session history
 
 - **WHEN** a buyer streams "first question" and then "second question" with the same `session_id`
 - **THEN** the second request the fake provider received contains, after the system message, the first user turn, the
   first assistant reply and the second user turn, in that order
+- **VERIFIED BY**: `team-ai/tests/unit/modules/chat/test_llm_chat_service.py` `test_message_is_redacted_and_history_is_replayed`, `team-ai/tests/unit/modules/chat/test_llm_chat_service.py` `test_complete_reply_is_remembered_redacted`
 
 #### Scenario: History is bounded
 
 - **WHEN** a buyer streams more messages in one session than `CHAT_HISTORY_MAX_TURNS`
 - **THEN** the last request the fake provider received contains only the most recent `CHAT_HISTORY_MAX_TURNS` earlier
   turns
+- **VERIFIED BY**: `team-ai/tests/unit/modules/test_llm_session.py` `test_oldest_turns_drop_over_the_turn_bound`
 
 #### Scenario: A failed reply is not kept as history
 
 - **WHEN** a buyer streams a message for which every target answers 500, then streams a follow-up with the same
   `session_id`
 - **THEN** the follow-up request the fake provider received contains no turn from the failed message
+- **VERIFIED BY**: `team-ai/tests/unit/modules/chat/test_llm_chat_service.py` `test_partial_reply_is_charged_and_not_remembered`
 
 #### Scenario: The Langfuse prompt fetch does not retry
 

@@ -13,13 +13,3 @@ Feature: Notification delivery hardening
     When the buyer sends a chat inquiry to the seller regarding the order
     And the seller replies to the buyer inquiry
     Then the buyer's chat notification title contains "Nhà Sách An Nhiên"
-
-  # The last-seen price lives in listing_last_seen, so the restarted consumer still
-  # has the 2,000,000 baseline when the price drops to 500,000.
-  @buyer @destructive
-  Scenario: A price drop after a restart is still detected
-    Given a buyer subscribed to a "price_drop" alert on a seeded listing
-    And the notification consumer has recorded the listing's price
-    When team-notification is restarted
-    And the seller lowers the listing price
-    Then a "price_drop" notification appears in the notifications center

@@ -23,47 +23,6 @@ def given_order_admin(oic):
     s.login_admin(oic)
 
 
-@given(parsers.parse('"{buyer}" has a Requested return on the order'))
-def given_requested_return(oic, buyer):
-    """A return can only be requested on a shipped order: the seller ships (unaudited), the buyer asks."""
-    b = oic.actors[buyer]
-    seller = next(iter(oic.listings.values()))["seller"]
-    order_id = oic.orders["order"]
-    s.ok(s.post(oic, seller, s.ORDER, "UpdateOrderStatus", {"id": order_id, "status": s.SHIPPED}))
-    resp = s.post(
-        oic,
-        b,
-        s.ORDER,
-        "CreateReturnRequest",
-        {"orderId": order_id, "reason": "changed_mind", "refundAmount": "1000"},
-    )
-    ret = s.ok(resp).get("returnRequest", {})
-    assert ret.get("id") and ret.get("status") == "RETURN_STATUS_PENDING", resp.text
-    oic.data["return_id"] = ret["id"]
-
-
-@when("the admin approves the return")
-def when_admin_approves_return(oic):
-    oic.responses["last"] = s.post(
-        oic,
-        oic.actors["admin"],
-        s.ORDER,
-        "UpdateReturnStatus",
-        {"id": oic.data["return_id"], "status": "RETURN_STATUS_APPROVED"},
-    )
-
-
-@when(parsers.parse('the admin creates a shipment with carrier "{carrier}" for the order'))
-def when_admin_creates_shipment(oic, carrier):
-    oic.responses["last"] = s.post(
-        oic,
-        oic.actors["admin"],
-        s.ORDER,
-        "CreateShipment",
-        {"orderId": oic.orders["order"], "carrier": carrier, "trackingCode": f"AUD{oic.orders['order'][:8]}"},
-    )
-
-
 @given("team-audit is stopped")
 def given_audit_stopped(oic, world: World):
     aud.stop_audit(world)
@@ -75,7 +34,11 @@ def when_audit_running(oic, world: World):
 
 
 def _target(oic, kind: str) -> tuple[str, str]:
-    return ("return_request", oic.data["return_id"]) if kind == "return" else ("order", oic.orders["order"])
+    return (
+        ("return_request", oic.data["return_id"])
+        if kind == "return"
+        else ("order", oic.orders["order"])
+    )
 
 
 def _meta(oic, raw: str) -> dict[str, str]:
@@ -110,12 +73,6 @@ def then_one_event(oic, world: World, action, kind, meta):
         actor_id=oic.actors["admin"].user_id,
         metadata=_meta(oic, meta or ""),
     )
-
-
-@then(parsers.parse('that audit event carries only the metadata key "{key}"'))
-def then_only_key(oic, key):
-    got = set((oic.data["audit_event"].get("metadata") or {}).keys())
-    assert got == {key}, f"metadata keys {got}, want only {key}: {oic.data['audit_event']}"
 
 
 @then("no audit event exists for the order")

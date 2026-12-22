@@ -7,7 +7,6 @@ calls; only the legacy unverified row is inserted by direct SQL (the API can no 
 from __future__ import annotations
 
 import time
-import uuid
 
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
@@ -58,12 +57,6 @@ def buyer_completed(ri, name, listing):
     ri.orders[name] = ros.completed_order_for(ri, buyer, _seller(ri), _lid(ri, listing))
 
 
-@given(parsers.parse('a buyer "{name}" with a pending order of "{listing}"'))
-def buyer_pending(ri, name, listing):
-    buyer = register(ri, name, "buyer")
-    ri.orders[name] = ros.pending_order_for(ri, buyer, _lid(ri, listing))
-
-
 def _review(ri: OicWorld, name: str, listing: str, rating: int, order_id: str) -> None:
     resp = ros.create_review(
         ri.actors[name].token, _lid(ri, listing), rating, f"ri-{name}-{rating}", order_id
@@ -81,18 +74,6 @@ def _review(ri: OicWorld, name: str, listing: str, rating: int, order_id: str) -
 def has_reviewed(ri, name, listing, rating):
     _review(ri, name, listing, rating, ri.orders[name])
     assert _status(ri, "review") == "ok", ri.responses["review"].text
-
-
-@when(parsers.parse('a legacy unverified review of {rating:d} star exists for "{listing}"'))
-@given(parsers.parse('a legacy unverified review of {rating:d} star exists for "{listing}"'))
-def legacy_review(ri, rating, listing):
-    ros.seed_legacy_unverified_review(
-        _lid(ri, listing),
-        _seller(ri).user_id,
-        f"legacy-{uuid.uuid4().hex[:8]}",
-        rating,
-        "legacy unverified",
-    )
 
 
 @given("an admin")
@@ -125,11 +106,6 @@ def reviews_from_own_order(ri, name, listing, rating):
     _review(ri, name, listing, rating, ri.orders[name])
 
 
-@when(parsers.parse('"{name}" reviews "{listing}" with rating {rating:d} and an empty order id'))
-def reviews_empty_order(ri, name, listing, rating):
-    _review(ri, name, listing, rating, "")
-
-
 @when(
     parsers.parse(
         '"{name}" reviews "{listing}" with rating {rating:d} from the completed order of "{owner}"'
@@ -151,16 +127,6 @@ def admin_hides(ri, name, reason):
     _hide(ri, ri.actors["admin"].token, _review_of(ri, name), reason)
 
 
-@when(parsers.parse('"{name}" hides their own review with the reason "{reason}"'))
-def buyer_hides(ri, name, reason):
-    _hide(ri, ri.actors[name].token, _review_of(ri, name), reason)
-
-
-@when(parsers.parse('an anonymous client hides the review of "{name}" with the reason "{reason}"'))
-def anon_hides(ri, name, reason):
-    _hide(ri, None, _review_of(ri, name), reason)
-
-
 # ── Then ─────────────────────────────────────────────────────────────────
 @then(parsers.parse('the review call fails with "{code}"'))
 def review_fails(ri, code):
@@ -170,11 +136,6 @@ def review_fails(ri, code):
 @then("the hide call succeeds")
 def hide_ok(ri):
     assert _status(ri, "hide") == "ok", ri.responses["hide"].text
-
-
-@then(parsers.parse('the hide call fails with "{code}"'))
-def hide_fails(ri, code):
-    assert _status(ri, "hide") == code, ri.responses["hide"].text
 
 
 def _listed(ri: OicWorld, listing: str) -> tuple[list[dict], int]:
@@ -198,18 +159,6 @@ def lists_all_verified(ri, listing, n):
 def lists_n(ri, listing, n):
     reviews, total = _listed(ri, listing)
     assert len(reviews) == n and total == n, (reviews, total)
-
-
-@then(
-    parsers.parse(
-        'the listing "{listing}" lists {n:d} reviews of which {u:d} is not a verified purchase'
-    )
-)
-def lists_with_unverified(ri, listing, n, u):
-    reviews, total = _listed(ri, listing)
-    assert len(reviews) == n and total == n, (reviews, total)
-    unverified = [r for r in reviews if not r.get("verifiedPurchase")]
-    assert len(unverified) == u, reviews
 
 
 @then(parsers.parse('the summary of "{listing}" shows an average of {avg:f} over {n:d} review'))

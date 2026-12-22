@@ -10,19 +10,17 @@ matches them.
 from __future__ import annotations
 
 import os
-import re
 import time
 import uuid
 
 import httpx
-from pytest_bdd import given, parsers, then, when
+from pytest_bdd import given, then, when
 
 from config.settings import get_settings
 from src.api.services import ListingService
 from src.constants import gateway_endpoints as ep
-from src.models import Listing, User
+from src.models import Listing
 from tests.e2e.flows import stop_container, wait_for_gateway
-from tests.e2e.support.edge_tokens import sign_dev_token, user_claims
 from tests.e2e.support.world import World
 
 PASSWORD = "Sup3r-secret-pass!"
@@ -32,11 +30,6 @@ ADMIN_ONLY = {
     "QueryAuditLog": f"{AUDIT}/QueryAuditLog",
     "ReviewKyc": "/platform.verification.v1.VerificationService/ReviewKyc",
     "ResolveDispute": "/platform.engagement.v1.EngagementService/ResolveDispute",
-}
-ADMIN_ONLY_BODY = {
-    "QueryAuditLog": {"page": {"pageSize": 5}},
-    "ReviewKyc": {"id": "e2e-none", "decision": "approve"},
-    "ResolveDispute": {"disputeId": "e2e-none", "status": "DISPUTE_STATUS_RESOLVED"},
 }
 STOCK = 40
 
@@ -77,24 +70,9 @@ def seller_with_listing(world: World) -> None:
     _extra(world).update(edge_token=token, edge_listing_id=listing_id)
 
 
-@given("a logged-in seller")
-def logged_in_seller(world: World) -> None:
-    _extra(world)["edge_token"] = _register(world, "seller")
-
-
-@given("a logged-in buyer")
-def logged_in_buyer(world: World) -> None:
-    _extra(world)["edge_token"] = _register(world, "buyer")
-
-
 @given("the seeded admin")
 def seeded_admin(world: World) -> None:
     _extra(world)["edge_admin_token"] = _admin_token(world)
-
-
-@given("an anonymous client")
-def anonymous_client(world: World) -> None:
-    _extra(world)["edge_token"] = None
 
 
 # ── Internal-only RPCs ───────────────────────────────────────────────────
@@ -129,13 +107,6 @@ def stock_unchanged(world: World) -> None:
 
 
 # ── Audit write ──────────────────────────────────────────────────────────
-@when("the seller calls WriteAuditEvent through the gateway for a fresh target type")
-def seller_writes_audit(world: World) -> None:
-    x = _extra(world)
-    x["edge_target_type"] = f"e2e-edge-{uuid.uuid4().hex[:8]}"
-    x["edge_write"] = _post(f"{AUDIT}/WriteAuditEvent", _audit_body(x), x["edge_token"])
-
-
 @when(
     "the seller and the seeded admin call WriteAuditEvent through the gateway for a fresh target type"
 )
@@ -164,12 +135,6 @@ def writes_501(world: World) -> None:
         assert resp.status_code == 501, f"expected 501, got {resp.status_code} {resp.text}"
 
 
-@then("the refused write call fails")
-def write_failed(world: World) -> None:
-    resp = _extra(world)["edge_write"]
-    assert resp.status_code >= 400, f"a refused write must fail, got {resp.status_code}"
-
-
 @then("no audit event is stored for that target type")
 @then("the seeded admin's QueryAuditLog for that target type returns no events")
 def no_event_stored(world: World) -> None:
@@ -184,32 +149,6 @@ def no_event_stored(world: World) -> None:
 
 
 # ── Admin-only RPCs ──────────────────────────────────────────────────────
-def _call_admin_only(world: World, token: str | None) -> None:
-    _extra(world)["edge_responses"] = {
-        n: _post(p, ADMIN_ONLY_BODY[n], token) for n, p in ADMIN_ONLY.items()
-    }
-
-
-@when("the client calls QueryAuditLog, ReviewKyc and ResolveDispute through the gateway")
-def anon_calls_admin_only(world: World) -> None:
-    _call_admin_only(world, None)
-
-
-@when("the buyer calls QueryAuditLog, ReviewKyc and ResolveDispute through the gateway")
-def buyer_calls_admin_only(world: World) -> None:
-    _call_admin_only(world, _extra(world)["edge_token"])
-
-
-@then(parsers.parse("each admin-only call answers HTTP {status:d}"))
-def each_status(world: World, status: int) -> None:
-    bad = {
-        n: (r.status_code, r.text)
-        for n, r in _extra(world)["edge_responses"].items()
-        if r.status_code != status
-    }
-    assert not bad, f"expected {status} on every admin-only RPC, got {bad}"
-
-
 @when("the seeded admin calls QueryAuditLog through the gateway")
 def admin_queries(world: World) -> None:
     _extra(world)["edge_query"] = _post(
@@ -247,124 +186,5 @@ def stop_audit(world: World) -> None:
     world.add_cleanup(restore_and_wait)
 
 
-@when("the seeded admin calls QueryAuditLog through the gateway while team-audit is down")
-def admin_queries_audit_down(world: World) -> None:
-    _extra(world)["edge_query"] = _post(
-        ADMIN_ONLY["QueryAuditLog"], {"page": {"pageSize": 5}}, _extra(world)["edge_admin_token"]
-    )
-
-
-@then("the gateway answers with a fixed upstream-failure message")
-def answers_fixed_upstream_failure(world: World) -> None:
-    # A stopped container's DNS name disappears, so the gateway's gRPC client
-    # waits and times out (504); a refused connection is 503. Both carry a fixed
-    # message and never the client's resolver/LB text.
-    resp = _extra(world)["edge_query"]
-    expected = {503: "service unavailable", 504: "upstream timed out"}
-    assert resp.status_code in expected, f"{resp.status_code} {resp.text}"
-    assert resp.json().get("message") == expected[resp.status_code], resp.text
-
-
-@then("the body contains no host, port or dial error text")
-def no_internal_detail(world: World) -> None:
-    text = _extra(world)["edge_query"].text.lower()
-    for leak in (
-        "dial",
-        "tcp",
-        "connection refused",
-        "team-audit",
-        "lookup",
-        ":50",
-        "no such host",
-        "lb policy",
-        "deadline exceeded",
-    ):
-        assert leak not in text, f"body leaks {leak!r}: {text}"
-    assert not re.search(r"\d{1,3}(\.\d{1,3}){3}", text), f"body leaks an address: {text}"
-
-
 # ── Token claims ─────────────────────────────────────────────────────────
-def _real_user_id(world: World) -> str:
-    return User(username="", password="", role="buyer", token=_register(world, "buyer")).user_id
-
-
-def _status_with(token: str) -> httpx.Response:
-    return _post("/platform.order.v1.OrderService/ListBuyerOrders", {}, token)
-
-
-@given("a token signed by the identity key is accepted when it carries exp and sub")
-def control_token_accepted(world: World) -> None:
-    sub = _real_user_id(world)
-    _extra(world)["edge_sub"] = sub
-    resp = _status_with(sign_dev_token(user_claims(sub)))
-    assert (
-        resp.status_code == 200
-    ), f"control token must be accepted: {resp.status_code} {resp.text}"
-
-
-@when(
-    "a client calls an authenticated RPC with a token signed by the identity key that has no exp claim"
-)
-def call_without_exp(world: World) -> None:
-    _extra(world)["edge_resp"] = _status_with(
-        sign_dev_token(user_claims(_extra(world)["edge_sub"], with_exp=False))
-    )
-
-
-@when(
-    "a client calls an authenticated RPC with a token signed by the identity key whose sub is empty"
-)
-def call_without_sub(world: World) -> None:
-    _extra(world)["edge_resp"] = _status_with(sign_dev_token(user_claims("")))
-
-
-@then("the gateway answers HTTP 401")
-def answers_401(world: World) -> None:
-    resp = _extra(world)["edge_resp"]
-    assert resp.status_code == 401, f"expected 401, got {resp.status_code} {resp.text}"
-
-
 # ── Request id / idempotency key ─────────────────────────────────────────
-@when(parsers.parse('a client sends X-Request-Id "{value}" on an RPC'))
-def send_request_id(world: World, value: str) -> None:
-    _extra(world)["edge_sent_rid"] = value
-    _extra(world)["edge_resp"] = _post(ep.SEARCH_LISTINGS, {}, headers={"X-Request-Id": value})
-
-
-@when("a client sends an X-Request-Id containing spaces and angle brackets")
-def send_bad_request_id(world: World) -> None:
-    bad = "bad id <script>"
-    _extra(world)["edge_sent_rid"] = bad
-    _extra(world)["edge_resp"] = _post(ep.SEARCH_LISTINGS, {}, headers={"X-Request-Id": bad})
-
-
-@then(parsers.parse('the response header X-Request-Id is "{value}"'))
-def rid_is(world: World, value: str) -> None:
-    resp = _extra(world)["edge_resp"]
-    assert resp.status_code == 200, f"{resp.status_code} {resp.text}"
-    assert resp.headers.get("X-Request-Id") == value, dict(resp.headers)
-
-
-@then("the response header X-Request-Id is a different, well-formed id")
-def rid_replaced(world: World) -> None:
-    resp = _extra(world)["edge_resp"]
-    assert resp.status_code == 200, f"{resp.status_code} {resp.text}"
-    rid = resp.headers.get("X-Request-Id", "")
-    assert rid != _extra(world)["edge_sent_rid"], rid
-    assert re.fullmatch(r"[A-Za-z0-9._-]{1,64}", rid), f"not well-formed: {rid!r}"
-
-
-@when("the buyer calls CreateOrder with an Idempotency-Key longer than 255 bytes")
-def create_order_long_key(world: World) -> None:
-    _extra(world)["edge_resp"] = _post(
-        ep.ORDER_CREATE,
-        {"paymentMethod": "PAYMENT_METHOD_COD"},
-        _extra(world)["edge_token"],
-        headers={"Idempotency-Key": "k" * 300},
-    )
-
-
-@then("the gateway answers HTTP 400")
-def answers_400(world: World) -> None:
-    resp = _extra(world)["edge_resp"]
-    assert resp.status_code == 400, f"expected 400, got {resp.status_code} {resp.text}"

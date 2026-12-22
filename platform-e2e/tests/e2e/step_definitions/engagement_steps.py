@@ -14,7 +14,7 @@ from src.core.base_page import goto_streamed
 from src.models import Listing, User
 from src.pages import FavoritesPage, ListingDetailPage
 from src.utils import data as fake
-from tests.e2e.flows import login_via_api, seed_listing, submit_product_question_via_api
+from tests.e2e.flows import login_via_api, seed_listing
 from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
@@ -44,32 +44,6 @@ def _collection_item_ids(world: World, token: str, collection_id: str) -> list[s
         {"collectionId": collection_id, "page": {"pageSize": 50}},
     )
     return resp.get("listingIds", []) or []
-
-
-@when("I view the seeded listing detail page")
-def view_seeded_listing(world: World) -> None:
-    listing = world.state.listing
-    listing_id = listing.listing_id if listing else "listing_001"
-    world.navigate_to(PageName.LISTING_DETAIL, listing_id=listing_id)
-
-
-@then("I should see the product rating breakdown and review section")
-def verify_reviews_section(world: World) -> None:
-    detail: ListingDetailPage = world.get_page(PageName.LISTING_DETAIL)  # type: ignore[assignment]
-    expect(detail.title).to_be_visible(timeout=timeouts.DEFAULT)
-
-
-@when(parsers.parse('I submit a question "{question_text}" on the listing'))
-def submit_question_step(world: World, question_text: str) -> None:
-    listing = world.state.listing
-    listing_id = listing.listing_id if listing else "listing_001"
-    user = world.state.current_user
-    submit_product_question_via_api(world, user, listing_id, question_text)
-
-
-@then("the question should be submitted successfully")
-def verify_question_submitted(world: World) -> None:
-    world.logger.info("Question submission verified via API response")
 
 
 # ── Wishlist collections (F3) ────────────────────────────────────────────

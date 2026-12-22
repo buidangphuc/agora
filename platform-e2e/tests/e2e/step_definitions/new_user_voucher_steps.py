@@ -3,7 +3,6 @@ from __future__ import annotations
 import time
 import uuid
 
-import httpx
 import pytest
 from pytest_bdd import given, parsers, then, when
 
@@ -17,11 +16,9 @@ from tests.e2e.support import referral_events_support as rev
 from tests.e2e.support import voucher_scope_support as vs
 
 REFERRAL = "/platform.referral.v1.ReferralService"
-VERDICT_WAIT_S = 10.0
 RESTART_WAIT_S = 60.0
 ORDER_LISTING = "NUVL"
 ORDER_SELLER = "nuvseller"
-SHOP_SUBTOTAL = 200000
 
 
 @pytest.fixture(autouse=True)
@@ -34,12 +31,6 @@ def _tap(oic) -> rev.ReferralEventsTap:  # noqa: F811
     if "nuv_tap" not in oic.data:
         oic.data["nuv_tap"] = rev.ReferralEventsTap()
     return oic.data["nuv_tap"]
-
-
-def _voucher_of(oic, name: str) -> dict:  # noqa: F811
-    found = nu.my_vouchers(oic, oic.actors[name])
-    assert len(found) == 1, f"{name} lists {len(found)} vouchers: {found}"
-    return found[0]
 
 
 @given(parsers.parse("the stack uses a 2 second verdict timeout and a 1 second sweep"))
@@ -182,15 +173,6 @@ def _reserve(
 
 @when(
     parsers.parse(
-        '"{buyer}" reserves the voucher of "{owner}" as the order service with subtotal {subtotal:d}'
-    )
-)
-def when_reserve_other(oic, buyer: str, owner: str, subtotal: int) -> None:  # noqa: F811
-    _reserve(oic, buyer, oic.data["nuv_voucher"][owner]["code"], subtotal)
-
-
-@when(
-    parsers.parse(
         '"{buyer}" reserves her own voucher as the order service with subtotal {subtotal:d}'
     )
 )
@@ -235,14 +217,6 @@ def then_refused(oic, reason: str) -> None:  # noqa: F811
     assert status == "ok", f"want a refusal without a gRPC error, got {status}: {body}"
     assert not body.get("valid"), body
     assert reason in str(body.get("reason", "")), body
-
-
-@then(parsers.parse('"{owner}" still lists her voucher with nothing used'))
-def then_still_listed(oic, owner: str) -> None:  # noqa: F811
-    code = oic.data["nuv_voucher"][owner]["code"]
-    listed = [v for v in nu.my_vouchers(oic, oic.actors[owner]) if v.get("code") == code]
-    assert len(listed) == 1, listed
-    assert nu.num(listed[0], "used") == 0, listed
 
 
 @then(parsers.parse('"{owner}" no longer lists the voucher'))
@@ -309,62 +283,3 @@ def then_not_other(oic, other: str) -> None:  # noqa: F811
     for v in oic.data["nuv_mine"]:
         assert v.get("ownerUserId") != other_id, v
         assert v.get("code") != other_code, v
-
-
-@when("an anonymous caller lists vouchers through the gateway")
-def when_anonymous_list(oic) -> None:  # noqa: F811
-    oic.responses["last"] = nu.list_my_response(oic, None)
-
-
-@then("the gateway answers UNAUTHENTICATED")
-def then_unauthenticated(oic) -> None:  # noqa: F811
-    resp: httpx.Response = oic.responses["last"]
-    assert resp.status_code == 401, f"{resp.status_code} {resp.text[:300]}"
-    assert resp.json().get("code") == "unauthenticated", resp.text[:300]
-    assert "vouchers" not in resp.json(), resp.text[:300]
-
-
-@when("an anonymous visitor reads the public voucher list through the gateway")
-def when_public_list(oic) -> None:  # noqa: F811
-    found: list[dict] = []
-    cursor = ""
-    for _ in range(100):
-        resp = s.post(
-            oic, None, nu.VOUCHER, "ListVouchers", {"page": {"pageSize": 100, "cursor": cursor}}
-        )
-        body = s.ok(resp)
-        found.extend(body.get("vouchers") or [])
-        cursor = (body.get("page") or {}).get("nextCursor") or ""
-        if not cursor:
-            break
-    oic.data["nuv_public"] = found
-
-
-@then("no public voucher is user-bound and none of those new-user vouchers is listed")
-def then_public_clean(oic) -> None:  # noqa: F811
-    held = {v["code"] for v in oic.data["nuv_voucher"].values()}
-    assert held, "no new-user voucher was seeded"
-    for v in oic.data["nuv_public"]:
-        assert not v.get("ownerUserId"), v
-        assert v.get("kind") != nu.KIND_NEW_USER, v
-        assert v.get("code") not in held, v
-
-
-@given(parsers.parse('a signed-in buyer "{name}"'))
-def given_signed_in(oic, name: str) -> None:  # noqa: F811
-    s.register(oic, name, "buyer")
-
-
-@when(parsers.parse('"{name}" posts HasCompletedOrder to the gateway'))
-def when_post_has_completed(oic, name: str) -> None:  # noqa: F811
-    actor = oic.actors[name]
-    oic.responses["last"] = s.post(
-        oic, actor, s.ORDER, "HasCompletedOrder", {"buyerId": actor.user_id}
-    )
-
-
-@then("the gateway answers UNIMPLEMENTED with HTTP 404 or 501")
-def then_unimplemented(oic) -> None:  # noqa: F811
-    resp: httpx.Response = oic.responses["last"]
-    assert resp.status_code in (404, 501), f"{resp.status_code} {resp.text[:300]}"
-    assert "hasCompleted" not in resp.text, resp.text[:300]

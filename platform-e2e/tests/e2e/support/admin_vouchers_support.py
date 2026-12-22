@@ -29,8 +29,6 @@ VOUCHER = "/platform.promotion.v1.VoucherService/"
 SERVICE = "platform.promotion.v1.VoucherService"
 PLATFORM = "VOUCHER_SCOPE_PLATFORM"
 SHOP = "VOUCHER_SCOPE_SHOP"
-GENERIC_UNAVAILABLE = "service unavailable"
-MONEY_FIELDS = ("scope", "discountType", "discountValue", "minSpend", "maxDiscount")
 
 
 def state(world: World) -> dict:
@@ -237,21 +235,6 @@ def audit_count(world: World, code: str, action: str) -> int:
     )
 
 
-def audit_mentions(world: World, action: str, needle: str, since: str) -> list[dict]:
-    token = aud.admin_token(world)
-    found: list[dict] = []
-    cursor: str | None = None
-    for _ in range(50):
-        resp = aud.query_events(token, action=action, created_after=since, cursor=cursor)
-        assert resp.status_code == 200, resp.text
-        data = resp.json()
-        found.extend(e for e in data.get("events", []) if needle in json.dumps(e))
-        cursor = (data.get("page") or {}).get("nextCursor") or None
-        if not cursor:
-            break
-    return found
-
-
 def promotion_container() -> str:
     return os.getenv("PLP_TEAM_PROMOTION_CONTAINER", "agora-team-promotion-svc")
 
@@ -272,22 +255,6 @@ def _wait_promotion_up(token: str, code: str) -> None:
             pass
         time.sleep(1)
     raise TimeoutError("team-promotion did not recover after the stop")
-
-
-def stop_promotion(world: World, token: str) -> None:
-    st = state(world)
-    if st.get("promotion_stopped"):
-        return
-    _docker("stop", promotion_container())
-    st["promotion_stopped"] = True
-
-    def restore() -> None:
-        if st.get("promotion_stopped"):
-            _docker("start", promotion_container())
-            st["promotion_stopped"] = False
-        _wait_promotion_up(token, "AVCH-PROBE")
-
-    world.add_cleanup(restore)
 
 
 def start_promotion(world: World, token: str) -> None:

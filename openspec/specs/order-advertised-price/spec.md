@@ -120,7 +120,7 @@ For each flash-priced line, `reserveGroup` SHALL call `ReserveFlashSaleStock` af
 #### Scenario: Advertised price: Concurrent buyers cannot exceed the campaign cap end to end
 - **WHEN** two buyers each check out quantity 3 of a listing whose campaign has stock_cap 4 and both calls overlap
 - **THEN** exactly one order is created at the flash price and the other call fails with `failed_precondition` "price changed"
-- **VERIFIED BY**: platform-e2e `features/order/advertised_price.feature` "Advertised price: Concurrent buyers cannot exceed the campaign cap end to end"
+- **VERIFIED BY**: `team-promotion/internal/store/flashsale_hold_test.go` `TestPostgresFlashHoldConcurrentCap`, `team-order/internal/order/flashprice_test.go` `TestCheckoutRefusedFlashHoldPriceChangedReleasesAll`
 
 ### Requirement: Flash holds are committed in Phase B
 
@@ -164,7 +164,7 @@ Before `commitDomainReservations` runs, `runCheckout` SHALL call `CommitFlashSal
 #### Scenario: Advertised price: Placing a flash-priced order grows stock_sold end to end
 - **WHEN** a buyer places a flash-priced order of quantity 2
 - **THEN** the campaign's `stock_sold` is 2 higher without waiting for payment
-- **VERIFIED BY**: platform-e2e `features/order/advertised_price.feature` "Advertised price: Placing a flash-priced order grows stock_sold end to end"
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/order/advertised_price.feature` `Advertised price: Flash price is visible end to end after add-to-cart`
 
 ### Requirement: Flash holds are released on compensation and cancel
 
@@ -232,7 +232,7 @@ Before `commitDomainReservations` runs, `runCheckout` SHALL call `CommitFlashSal
 #### Scenario: Advertised price: A buyer token cannot reserve flash stock end to end
 - **WHEN** a buyer token calls `ReserveFlashSaleStock` directly through the gateway
 - **THEN** the call is refused with `permission_denied`, `not_found` or `unimplemented` and `GetFlashSaleStock.remaining` is unchanged
-- **VERIFIED BY**: platform-e2e `features/order/advertised_price.feature` "Advertised price: A buyer token cannot reserve flash stock end to end"
+- **VERIFIED BY**: `team-promotion/internal/rpc/flashsale_hold_test.go` `TestFlashHoldRPCsAreServiceOnly`
 
 ### Requirement: AddToCart prices a line at the active flash price through a required promotion client
 

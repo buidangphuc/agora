@@ -6,7 +6,6 @@ Facts are asserted on engagement.events and in the DuckDB warehouse, never throu
 
 from __future__ import annotations
 
-import time
 import uuid
 
 import pytest
@@ -52,22 +51,11 @@ def a_buyer(efe, name):
     register(efe, name, "buyer")
 
 
-@given(parsers.parse('a buyer "{name}" with a delivered order of "{listing}"'))
-def buyer_delivered(efe, name, listing):
-    buyer = register(efe, name, "buyer")
-    efe.orders[name] = e.delivered_order(efe, buyer, _seller(efe), listing)
-
-
 # ── When / Given (action) ────────────────────────────────────────────────
 @given(parsers.parse('"{name}" adds "{listing}" to their favourites through the gateway'))
 @when(parsers.parse('"{name}" adds "{listing}" to their favourites through the gateway'))
 def add_fav(efe, name, listing):
     e.favorite(efe, _buyer(efe, name), listing)
-
-
-@when(parsers.parse('"{name}" removes "{listing}" from their favourites through the gateway'))
-def remove_fav(efe, name, listing):
-    e.unfavorite(efe, _buyer(efe, name), listing)
 
 
 @when(parsers.parse('"{name}" adds "L1" and "L2" to their favourites and then removes "L1"'))
@@ -87,17 +75,6 @@ def follow_seller(efe, name):
 def create_review(efe, name, listing, rating, text):
     efe.data["review_text"] = text
     e.review(efe, _buyer(efe, name), listing, rating, text, efe.orders[name])
-
-
-@when(
-    parsers.parse('Redpanda is stopped, "{name}" follows the seller, and Redpanda is started again')
-)
-def kafka_down_follow(efe, name):
-    efe.data["rp_stopped"] = True
-    e.stop_redpanda()
-    e.follow(efe, _buyer(efe, name), _seller(efe))
-    e.start_redpanda_and_settle()
-    efe.data["rp_stopped"] = False
 
 
 @when("a malformed record is produced to engagement.events")
@@ -124,58 +101,6 @@ def one_fact_listing(efe, kind, name, listing):
     assert got["payload"]["listing_id"] == lid, got
     assert got["principal_id"] == buyer.user_id, f"envelope principal is not the caller: {got}"
     assert got["key"] == lid, f"record key must be the listing id: {got['key']!r}"
-
-
-@then(
-    parsers.parse(
-        'a "FavoriteRemoved" envelope for "{name}" and "{listing}" follows the "FavoriteAdded" on engagement.events'
-    )
-)
-def removal_follows_add(efe, name, listing):
-    buyer = _buyer(efe, name)
-    lid = e.listing_id(efe, listing)
-    added = e.wait_facts(buyer.user_id, "FavoriteAdded", 1)[0]
-    removed = e.wait_facts(buyer.user_id, "FavoriteRemoved", 1)[0]
-    assert removed["payload"]["user_id"] == buyer.user_id
-    assert removed["payload"]["listing_id"] == lid
-    assert removed["key"] == added["key"] == lid
-    assert removed["offset"] > added["offset"], (added["offset"], removed["offset"])
-
-
-@then(
-    parsers.parse(
-        'a "ReviewCreated" envelope with rating {rating:d}, "{listing}" and its seller appears on engagement.events'
-    )
-)
-def review_fact(efe, rating, listing):
-    buyer = efe.actors["b1"]
-    got = e.wait_facts(buyer.user_id, "ReviewCreated", 1)[0]
-    p = got["payload"]
-    assert p["rating"] == rating, got
-    assert p["listing_id"] == e.listing_id(efe, listing), got
-    assert p["seller_id"] == _seller(efe).user_id, got
-    assert p["user_id"] == buyer.user_id, got
-    efe.data["review_fact"] = got
-
-
-@then(parsers.parse('the "ReviewCreated" payload does not contain "{text}"'))
-def review_no_text(efe, text):
-    got = efe.data["review_fact"]
-    assert text.encode() not in got["payload_bytes"], "review text leaked into the payload"
-    assert text.encode() not in got["raw"], "review text leaked into the envelope"
-
-
-@then(
-    parsers.parse(
-        'one "SellerFollowed" envelope for "{name}" and the seller appears on engagement.events'
-    )
-)
-def follow_fact(efe, name):
-    buyer, seller = _buyer(efe, name), _seller(efe)
-    got = e.wait_facts(buyer.user_id, "SellerFollowed", 1, timeout_s=180)[0]
-    assert got["payload"]["user_id"] == buyer.user_id, got
-    assert got["payload"]["seller_id"] == seller.user_id, got
-    assert got["key"] == seller.user_id, f"follow record key must be the seller id: {got['key']!r}"
 
 
 # ── Then: warehouse ──────────────────────────────────────────────────────
@@ -213,24 +138,3 @@ def warehouse_follow(efe, name):
         until=lambda r: (uid, sid) in r,
     )
     assert rows == [(uid, sid)], rows
-
-
-@then("the malformed record appears on engagement.events.analytics.dlq")
-def malformed_on_dlq(efe):
-    marker = efe.data["malformed"].encode()
-    deadline = time.monotonic() + 60
-    while time.monotonic() < deadline:
-        if stack.find_records(e.DLQ_TOPIC, marker, timeout_s=5):
-            return
-    raise AssertionError(f"malformed record {marker!r} is not on {e.DLQ_TOPIC}")
-
-
-@then(parsers.parse('the favourite of "{name}" and "{listing}" reaches engagement_facts'))
-def favourite_in_facts(efe, name, listing):
-    uid, lid = _buyer(efe, name).user_id, e.listing_id(efe, listing)
-    rows = tii.warehouse_rows(
-        "SELECT fact FROM engagement_facts WHERE user_id = ? AND listing_id = ?",
-        [uid, lid],
-        until=lambda r: bool(r),
-    )
-    assert rows == [("favorite_added",)], rows

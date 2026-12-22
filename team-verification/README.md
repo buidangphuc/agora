@@ -132,8 +132,8 @@ Lint config comes from the go-sdk `.golangci.yml`.
 
 ## Spec and verification
 
-- `FEATURES.yaml` (repo root) has 126 features: 52 `automated` (self-approval, approval, rejection, KYC documents and audit
-  scenarios) and 74 `not-testable` unit-level entries.
+- `FEATURES.yaml` (repo root) has 126 features: 15 `automated` (self-approval, approval, rejection, KYC documents and audit
+  scenarios) and 111 `not-testable` unit-level entries.
 - E2E coverage: `platform-e2e/tests/e2e/features/services/verification_access.feature` and
   `services/verification_kyc_audit.feature`.
   Verify with `make -C platform-e2e features-check`, and for a change

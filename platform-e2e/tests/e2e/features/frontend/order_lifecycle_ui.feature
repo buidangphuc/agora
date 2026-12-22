@@ -24,12 +24,6 @@ Feature: Order lifecycle in the buyer and seller UI
     Then the lifecycle order list shows the status "Đã thanh toán"
     And the lifecycle order reads back status "ORDER_STATUS_PAID"
 
-  Scenario: Order lifecycle: the pay page opens for an order that has no transaction
-    Given a lifecycle buyer has an online order with no payment transaction
-    When the lifecycle buyer opens the pay page of the order
-    Then the lifecycle pay page answers 200 and offers the payment simulator
-    And the lifecycle payment of the order reads back status "PAYMENT_STATUS_PENDING"
-
   @lifecycle_timers @slow
   Scenario: Order lifecycle: an unpaid order expires and the pay page says so
     Given a lifecycle buyer has an online order awaiting payment
@@ -50,65 +44,8 @@ Feature: Order lifecycle in the buyer and seller UI
     And the lifecycle order detail offers the "Đánh giá" button
     And the lifecycle order reads back status "ORDER_STATUS_COMPLETED" with a completion time
 
-  @lifecycle_timers @slow
-  Scenario: Order lifecycle: the system completes a shipped order when the buyer does not
-    Given a lifecycle buyer has a paid online order
-    And the lifecycle seller ships the order
-    When the lifecycle buyer opens the order detail
-    Then the lifecycle order detail offers "Đã nhận được hàng"
-    When the lifecycle auto-complete time passes
-    And the lifecycle buyer opens the order detail
-    Then the lifecycle order detail shows the status "Đã hoàn thành"
-    And the lifecycle order detail offers the "Đánh giá" button
-    And the lifecycle order detail no longer offers "Đã nhận được hàng"
-
-  Scenario: Order lifecycle: a return is accepted on a shipped order
-    Given a lifecycle buyer has a paid online order
-    And the lifecycle seller ships the order
-    When the lifecycle buyer opens the order detail
-    And the lifecycle buyer submits a return with the reason "defective"
-    Then the lifecycle returns tab shows a "Chờ duyệt" badge
-    And the lifecycle order has exactly one PENDING return
-
-  @lifecycle_timers @slow
-  Scenario: Order lifecycle: after the return window no return is offered
-    Given a lifecycle buyer has a paid online order
-    And the lifecycle seller ships the order
-    And the lifecycle order completed by itself
-    When the lifecycle buyer opens the order detail
-    Then the lifecycle order detail offers "Yêu cầu trả hàng" and "Có thể trả hàng đến"
-    When the lifecycle return window passes
-    And the lifecycle buyer opens the order detail
-    Then the lifecycle order detail shows "Đã hết thời hạn trả hàng" and no "Yêu cầu trả hàng"
-    And a lifecycle return request through the gateway is refused with "failed_precondition"
-
-  @lifecycle_timers @slow
-  Scenario: Order lifecycle: the seller dashboard flags an overdue order
-    Given a lifecycle seller is signed in with a paid online order left unshipped
-    When the lifecycle seller opens the dashboard
-    Then the lifecycle dashboard shows "Cần gửi" without "Quá hạn"
-    When the lifecycle ship-by time passes
-    And the lifecycle seller opens the dashboard
-    Then the lifecycle dashboard shows "Cần gửi" with "Quá hạn: 1"
-    When the lifecycle seller opens the seller order detail
-    Then the lifecycle seller order detail shows "Hạn gửi" and the "Quá hạn" tag
-
   Scenario: Order lifecycle: the new-order notification opens the seller order
     Given a lifecycle seller is signed in with a new order placed by a buyer
     When the lifecycle seller opens the notifications page
     And the lifecycle seller follows the "Đơn hàng mới" notification
     Then the lifecycle seller lands on the seller order page of that order with status 200
-
-  Scenario: Order lifecycle: another seller cannot open the new-order link
-    Given a lifecycle seller is signed in with a new order placed by a buyer
-    And the lifecycle owning seller can open the seller order page
-    When a different lifecycle seller opens the seller order page of that order
-    Then the lifecycle response is the not-found page with status 404 and no order data
-
-  @lifecycle_timers @slow
-  Scenario: Order lifecycle: the payment reminder opens the pay page
-    Given a lifecycle buyer has an online order awaiting payment
-    When the lifecycle buyer opens the notifications page
-    Then the lifecycle buyer sees exactly one payment reminder
-    When the lifecycle buyer follows the payment reminder
-    Then the lifecycle pay page offers the payment simulator

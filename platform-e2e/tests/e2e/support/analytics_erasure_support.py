@@ -33,22 +33,16 @@ import httpx
 
 from tests.e2e.flows import fsm_job_flow as fsm
 from tests.e2e.support import erasure_events_support as ev
-from tests.e2e.support import plp_stack as stack
 from tests.e2e.support import tii_support as tii
 
 ANALYTICS_GROUP = os.getenv("ANALYTICS_ERASURE_GROUP", "team-analytics.user-erasure")
 RECSYS_GROUP = os.getenv("RECSYS_ERASURE_GROUP", "platform-recsys.erasure")
 TEAM_AI_GROUP = os.getenv("TEAM_AI_ERASURE_GROUP", "team-ai.user-erasure")
-ORDER_SINK_GROUP = os.getenv("ANALYTICS_SINK_GROUP", "team-analytics")
-LISTING_SINK_GROUP = os.getenv("ANALYTICS_LISTING_SINK_GROUP", "team-analytics-listing-attrs")
-SINK_GROUPS = (ORDER_SINK_GROUP, LISTING_SINK_GROUP)
 ANALYTICS_DLQ = "identity.events.analytics.dlq"
 RECSYS_DLQ = "identity.events.recsys.dlq"
 TEAM_AI_DLQ = "identity.events.team-ai.dlq"
 ALL_DLQS = (ANALYTICS_DLQ, RECSYS_DLQ, TEAM_AI_DLQ)
 
-USER_STATUS_CHANGED_TYPE = "platform.identity.v1.UserStatusChanged"
-PSEUDONYM = re.compile(r"^erased:[0-9a-f]{32}$")
 WITHIN_S = 60.0
 EXPORT_WAIT_S = float(os.getenv("AUE_EXPORT_WAIT_S", "390"))
 QDRANT_URL = os.getenv("QDRANT_URL", "http://localhost:6333")
@@ -116,27 +110,7 @@ def count(sql: str, params: list[Any] | None = None) -> int:
     return int(tii.warehouse_query(sql, params or [])[0][0])
 
 
-def table_count(table: str) -> int:
-    return count(f"SELECT COUNT(*) FROM {table}")
-
-
 # ── identity.events records ──────────────────────────────────────────────
-def publish_status_changed(user_id: str) -> str:
-    """A well-formed envelope of another identity event type (UserStatusChanged)."""
-    event_id = ev.new_event_id()
-    payload = ev.ide._ld(1, user_id.encode()) + ev.ide._ld(2, b"suspended")
-    value = (
-        ev.ide._ld(1, event_id.encode())
-        + ev.ide._ld(2, USER_STATUS_CHANGED_TYPE.encode())
-        + ev.ide._ld(3, ev.ide._timestamp(time.time()))
-        + ev.ide._ld(7, payload)
-    )
-    stack.produce(ev.TOPIC, key=user_id.encode(), value=value)
-    return event_id
-
-
-def has_error_header(record: dict) -> bool:
-    return any(k in ("error", "dlq-error") and v for k, v in record["headers"])
 
 
 # ── Parquet exports ──────────────────────────────────────────────────────
@@ -302,56 +276,3 @@ def user_points(collection: str, user_key: str) -> int:
 
 def drop_collection(name: str) -> None:
     httpx.delete(f"{QDRANT_URL}/collections/{name}", timeout=30.0)
-
-
-def team_ai_env(name: str, default: str) -> str:
-    try:
-        return stack.container_env("team-ai").get(name) or default
-    except Exception:  # noqa: BLE001 - container not named per default: use the documented default
-        return default
-
-
-def table_sizes() -> dict[str, int]:
-    """Row count of every warehouse table, from one read-only copy."""
-    import shutil
-    import tempfile
-    from pathlib import Path
-
-    import duckdb
-
-    tmp = Path(tempfile.mkdtemp(prefix="aue-sz-"))
-    try:
-        db = tii._copy_warehouse(tmp)
-        con = duckdb.connect(str(db), read_only=True)
-        try:
-            tables = [
-                r[0]
-                for r in con.execute(
-                    "SELECT table_name FROM information_schema.tables WHERE table_schema = 'main'"
-                ).fetchall()
-            ]
-            return {t: int(con.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]) for t in tables}
-        finally:
-            con.close()
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-
-
-def wait_sinks_caught_up(timeout: float = WITHIN_S) -> None:
-    for group in SINK_GROUPS:
-        stack.wait_group_caught_up(group, timeout=timeout)
-
-
-def stable_table_sizes(settle_s: float = 6.0, timeout: float = 60.0) -> dict[str, int]:
-    """Table sizes that did not change over `settle_s` (the sink has nothing in flight)."""
-    deadline = time.monotonic() + timeout
-    wait_sinks_caught_up()
-    prev = table_sizes()
-    while time.monotonic() < deadline:
-        wait_sinks_caught_up()
-        time.sleep(settle_s)
-        cur = table_sizes()
-        if cur == prev:
-            return cur
-        prev = cur
-    return prev

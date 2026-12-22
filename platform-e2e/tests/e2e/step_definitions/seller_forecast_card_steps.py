@@ -8,7 +8,6 @@ card is read in the browser and compared with what GetDemandForecast returns thr
 from __future__ import annotations
 
 import math
-import re
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -27,7 +26,6 @@ from tests.e2e.support import tii_support as tii
 from tests.e2e.support.apps import app_url
 from tests.e2e.support.world import World
 
-NO_DATA = "Chưa đủ dữ liệu để dự báo"
 UNAVAILABLE = "Dự báo tạm thời không khả dụng"
 
 
@@ -66,11 +64,6 @@ def seller_with_forecast(fcc: fsv.Ctx) -> None:
     fcc.points = fsv._stored_points()
 
 
-@given("a seller with a paid order line for a listing that has no forecast key")
-def seller_without_key(fcc: fsv.Ctx) -> None:
-    fsv.paid_line_no_key(fcc)
-
-
 @given("another seller exists")
 def another_seller(fcc: fsv.Ctx) -> None:
     fcc.other = oic.register(fcc.w, "other", "seller")
@@ -87,33 +80,12 @@ def _start_forecast_store() -> None:
     pe.wait_healthy(rss.REDIS_CONTAINER, 120)
 
 
-@given("the forecast store is stopped")
-def forecast_store_stopped(world: World) -> None:
-    world.add_cleanup(_start_forecast_store)
-    rss.compose("stop", "redis")
-
-
 @when("the seller loads the analytics page")
 def open_analytics(world: World) -> None:
     response = world.page.goto(app_url(world.settings, "/seller/analytics"))
     _x(world)["status"] = response.status if response else 0
     wait_streamed(world.page, timeout=timeouts.NAVIGATION)
     expect(_page(world).kpi_row).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-@when("the other seller calls GetDemandForecast for the first seller's listing through the gateway")
-def other_calls(fcc: fsv.Ctx) -> None:
-    fcc.resp = fsv._call(fcc, fcc.other, fcc.seller.user_id, fcc.listing)
-
-
-@then("the analytics page answers 200")
-def page_200(world: World) -> None:
-    assert _x(world)["status"] == 200, _x(world)
-
-
-@then("the analytics KPI row is still shown")
-def kpi_shown(world: World) -> None:
-    expect(_page(world).kpi_row).to_be_visible(timeout=timeouts.DEFAULT)
 
 
 @then("the forecast card lists the listing with 14 rows of p10, p50 and p90 exactly as served")
@@ -146,22 +118,6 @@ def card_version_date(world: World, fcc: fsv.Ctx) -> None:
     text = _page(world).forecast_card.inner_text()
     assert served["modelVersion"] in text, (served["modelVersion"], text)
     assert local in text, (local, text)
-
-
-@then(parsers.parse('the forecast card says "{message}"'))
-def card_says(world: World, message: str) -> None:
-    expect(_page(world).forecast_card).to_contain_text(message, timeout=timeouts.DEFAULT)
-
-
-@then("the forecast card shows no forecast numbers, reorder point or model version")
-def card_no_numbers(world: World, fcc: fsv.Ctx) -> None:
-    page = _page(world)
-    expect(page.forecast_card).to_be_visible(timeout=timeouts.DEFAULT)
-    assert page.forecast_rows.count() == 0
-    text = page.forecast_card.inner_text()
-    assert "Điểm đặt hàng lại" not in text, text
-    assert "seasonal_naive" not in text, text
-    assert not re.search(r"\d{2}/\d{2}/\d{4}", text), text
 
 
 @then(parsers.parse('the forecast call is denied with "{code}" and carries no forecast numbers'))

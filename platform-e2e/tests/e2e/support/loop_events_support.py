@@ -9,8 +9,6 @@ from __future__ import annotations
 
 import base64
 import json
-import os
-import subprocess
 import time
 
 from config.settings import get_settings
@@ -26,7 +24,6 @@ REFERRAL_REDEEM = 18
 DAILY_CHECK_IN = 19
 ALERT_SUBSCRIBE = 20
 
-NEGATIVE_WAIT_S = 10.0
 POSITIVE_WAIT_S = 10.0
 SETTLE_S = 2.5
 
@@ -88,16 +85,6 @@ def datalayer_entries(page, name: str) -> list[dict]:  # noqa: ANN001
     return [e for e in entries if isinstance(e, dict) and e.get("event") == name]
 
 
-def document_cookies(page) -> dict[str, str]:  # noqa: ANN001
-    raw = page.evaluate("() => document.cookie") or ""
-    out: dict[str, str] = {}
-    for part in raw.split(";"):
-        if "=" in part:
-            k, v = part.strip().split("=", 1)
-            out[k] = v
-    return out
-
-
 def jwt_subject(token: str) -> str:
     payload = token.split(".")[1]
     payload += "=" * (-len(payload) % 4)
@@ -143,24 +130,6 @@ def decode(raw) -> dict:
                     entry = {k: bytes(val).decode() for k, _, val in _fields(bytes(v))}  # type: ignore[arg-type]
                     out["properties"][entry.get(1, "")] = entry.get(2, "")
     return out
-
-
-def wait_referral_registration(user_id: str, timeout_s: float = 15.0) -> None:
-    """Block until team-referral has consumed the user's UserRegistered (referral_accounts row)."""
-    container = os.getenv("POSTGRES_CONTAINER", "agora-postgres-1")
-    sql = f"SELECT 1 FROM referral_accounts WHERE user_id = '{user_id}'"
-    deadline = time.monotonic() + timeout_s
-    while True:
-        proc = subprocess.run(
-            ["docker", "exec", container, "psql", "-U", "postgres", "-d", "referral_db", "-At", "-c", sql],
-            capture_output=True, text=True, timeout=30,
-        )  # fmt: skip
-        if proc.stdout.strip() == "1":
-            return
-        assert time.monotonic() < deadline, (
-            f"team-referral did not record the registration of {user_id} within {timeout_s}s"
-        )
-        time.sleep(0.5)
 
 
 def events_for(marker: str, event_type: int, *, listing_id: str | None = None) -> list[dict]:
@@ -211,16 +180,6 @@ def settled_events(
     """Wait for `count` events, let the topic settle, then re-read so extras are visible."""
     wait_for_events(markers, event_type, count, listing_id=listing_id, within_s=within_s)
     time.sleep(SETTLE_S)
-    if isinstance(markers, str):
-        markers = [markers]
-    return _across(markers, event_type, listing_id)
-
-
-def quiet_events(
-    markers: list[str] | str, event_type: int, *, listing_id: str | None = None
-) -> list[dict]:
-    """Wait the negative window in full, then return what is on the topic."""
-    time.sleep(NEGATIVE_WAIT_S)
     if isinstance(markers, str):
         markers = [markers]
     return _across(markers, event_type, listing_id)

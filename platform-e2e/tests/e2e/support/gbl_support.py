@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import uuid
 
+from tests.e2e.flows.recsys_stock_flow import seed_stock
 from tests.e2e.support import rss_support as rss
 from tests.e2e.support.world import World
 
@@ -65,6 +66,7 @@ def seed(world: World) -> tuple[str, str, rss.Keys]:
     features = rss.keys(world, rss.FEATURES_DB)
     run = uuid.uuid4().hex[:8]
     first, second = f"e2e-gbl-{run}-cheap", f"e2e-gbl-{run}-dear"
+    seed_stock(world, [first, second])
     for view, rows in (
         ("item_popularity", {first: {"views_7d": 1}, second: {"views_7d": 1}}),
         ("item_attributes", {first: {"price": 50}, second: {"price": 500}}),
@@ -77,9 +79,11 @@ def seed(world: World) -> tuple[str, str, rss.Keys]:
             features.put(f"fs:{view}:v{version}:{lid}", json.dumps(row))
     serving.put(
         f"{rss.serving_prefix(serving)}:user:{rss.buyer_id(world)}",
-        json.dumps([
+        json.dumps(
+            [
                 {"listing_id": first, "score": 0.9, "visible": True},
                 {"listing_id": second, "score": 0.8, "visible": True},
-            ]),
+            ]
+        ),
     )
     return first, second, serving

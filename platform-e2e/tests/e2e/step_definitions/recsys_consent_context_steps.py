@@ -15,21 +15,19 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import shutil
 import subprocess
 import tempfile
 import time
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 
 import pytest
-from pytest_bdd import given, then, when
+from pytest_bdd import then, when
 
 from config.settings import get_settings
 from tests.e2e.flows import fsm_job_flow as fsm
-from tests.e2e.flows import rgd_flow as rgd
 from tests.e2e.support import rss_support as rss
 from tests.e2e.support.world import World
 
@@ -37,46 +35,6 @@ _TIMEOUT_S = 600
 EXPORT_WAIT_S = float(os.getenv("RGD_EXPORT_WAIT_S", "390"))
 
 # ── in-image drivers (run inside platform-featurestore, which has duckdb + pyarrow) ───────────────
-_MKINPUTS = r"""
-import json, os
-from datetime import datetime
-import pyarrow as pa, pyarrow.parquet as pq
-plan = json.load(open("/work/plan.json"))
-S = pa.schema([("event_id", pa.string()), ("event_type", pa.string()), ("listing_id", pa.string()),
-    ("occurred_at", pa.timestamp("us")), ("ingested_at", pa.timestamp("us")), ("principal_type", pa.string()),
-    ("user_key", pa.string()), ("position", pa.int32()), ("impression_id", pa.string()),
-    ("consent_personalization", pa.bool_()), ("consent_version", pa.int32())])
-F = pa.schema([("event_id", pa.string()), ("fact", pa.string()), ("user_id", pa.string()), ("listing_id", pa.string()),
-    ("seller_id", pa.string()), ("rating", pa.int32()), ("occurred_at", pa.timestamp("us")), ("ingested_at", pa.timestamp("us"))])
-O = pa.schema([("event_id", pa.string()), ("order_id", pa.string()), ("listing_id", pa.string()), ("variant_id", pa.string()),
-    ("seller_id", pa.string()), ("quantity", pa.int32()), ("unit_price", pa.int64()), ("currency", pa.string()),
-    ("occurred_at", pa.timestamp("us")), ("status", pa.string()), ("buyer_id", pa.string())])
-os.makedirs("/work/in", exist_ok=True)
-rows = []
-for i, e in enumerate(plan["events"]):
-    at = datetime.fromisoformat(e["at"])
-    rows.append({"event_id": "rcc-%d" % i, "event_type": "view", "listing_id": e["listing"], "occurred_at": at,
-        "ingested_at": at, "principal_type": "USER", "user_key": e["user"], "position": None, "impression_id": None,
-        "consent_personalization": e["granted"], "consent_version": 1})
-pq.write_table(pa.Table.from_pylist(rows, schema=S), "/work/in/tracking_events_resolved.parquet")
-pq.write_table(pa.Table.from_pylist([], schema=F), "/work/in/engagement_facts.parquet")
-pq.write_table(pa.Table.from_pylist([], schema=O), "/work/in/order_facts.parquet")
-print(json.dumps({"written": len(rows)}))
-"""
-
-_ROWS = r"""
-import glob, json
-import pyarrow.parquet as pq
-plan = json.load(open("/work/plan.json"))
-paths = sorted(glob.glob("/features/datasets/%s/%s/as_of=*.parquet" % (plan["dataset"], plan["version"])))
-if not paths:
-    print(json.dumps({"found": False, "rows": []}))
-else:
-    wanted = set(plan["users"])
-    rows = [r for r in pq.read_table(paths[-1]).to_pylist() if r["user_key"] in wanted]
-    print(json.dumps({"found": True, "rows": rows}, default=str))
-"""
-
 _EXPORT = r"""
 import json
 import duckdb
@@ -123,80 +81,6 @@ def _events(user: str, listing: str, n: int, at: datetime, granted: bool) -> lis
         {"user": user, "listing": f"{listing}-{i}", "at": _naive(at), "granted": granted}
         for i in range(n)
     ]
-
-
-@given(
-    "a buyer u-deny with 10 view events all with consent_personalization false and a buyer u-ok with 3 with true"
-)
-def deny_and_ok(rcc):
-    tag = uuid.uuid4().hex[:8]
-    now = datetime.utcnow().replace(microsecond=0)
-    rcc["users"] = {"deny": f"u-deny-{tag}", "ok": f"u-ok-{tag}"}
-    rcc["events"] = _events(
-        rcc["users"]["deny"], f"l-deny-{tag}", 10, now - timedelta(hours=3), False
-    )
-    rcc["events"] += _events(rcc["users"]["ok"], f"l-ok-{tag}", 3, now - timedelta(hours=2), True)
-
-
-@given("a buyer u-late with 4 denied events at T1 and 2 granted events at T2 later than T1")
-def late_grant(rcc):
-    tag = uuid.uuid4().hex[:8]
-    now = datetime.utcnow().replace(microsecond=0)
-    rcc["t2"] = now - timedelta(hours=2)
-    rcc["users"] = {"late": f"u-late-{tag}"}
-    listing = f"l-late-{tag}"
-    # Same listing on both sides so the collapsed (user, item) row is the one the grant boundary trims.
-    rcc["events"] = [
-        {
-            "user": rcc["users"]["late"],
-            "listing": listing,
-            "at": _naive(now - timedelta(hours=5)),
-            "granted": False,
-        }
-        for _ in range(4)
-    ] + [
-        {"user": rcc["users"]["late"], "listing": listing, "at": _naive(rcc["t2"]), "granted": True}
-        for _ in range(2)
-    ]
-
-
-@when("the governed datasets are built")
-def build_datasets(rcc):
-    out, work = _in_image(_MKINPUTS, {"events": rcc["events"]}, [], rw=True)
-    rcc["work"].append(work)
-    assert out["written"] == len(rcc["events"])
-    inputs = work / "in"
-    inputs.chmod(0o755)
-    run = rgd.run_dataset(rcc["offline"], inputs=inputs)
-    assert run.exit_code == 0, f"dataset job exited {run.exit_code}:\n{run.output[-3000:]}"
-    rows, w2 = _in_image(
-        _ROWS,
-        {"dataset": "als_interactions", "version": "v2", "users": list(rcc["users"].values())},
-        ["-v", f"{rcc['offline']}:/features:ro"],
-    )
-    rcc["work"].append(w2)
-    assert rows[
-        "found"
-    ], "als_interactions v2 was not built (no datasets/als_interactions/v2 snapshot)"
-    rcc["rows"] = rows["rows"]
-
-
-@then("als_interactions has 0 rows for u-deny and at least 1 row for u-ok")
-def deny_ok_rows(rcc):
-    by_user: dict[str, list] = {}
-    for r in rcc["rows"]:
-        by_user.setdefault(r["user_key"], []).append(r)
-    assert by_user.get(rcc["users"]["deny"], []) == [], by_user
-    assert len(by_user.get(rcc["users"]["ok"], [])) >= 1, by_user
-
-
-@then("the als_interactions row for u-late counts interactions 2 and its last_occurred_at is T2")
-def late_row(rcc):
-    rows = [r for r in rcc["rows"] if r["user_key"] == rcc["users"]["late"]]
-    assert len(rows) == 1, rows
-    assert int(rows[0]["interactions"]) == 2, rows
-    got = datetime.fromisoformat(str(rows[0]["last_occurred_at"]).replace("Z", "")[:19])
-    assert got == rcc["t2"], (got, rcc["t2"])
 
 
 # ── Recommend ─────────────────────────────────────────────────────────────────────────────────────
@@ -286,25 +170,6 @@ def _scan(pattern: str) -> list[str]:
     return [k for k in out.splitlines() if k]
 
 
-def _produce(rcc, messages: list[bytes]) -> str:
-    from confluent_kafka import Producer
-    from confluent_kafka.admin import AdminClient, NewTopic
-
-    brokers = get_settings().kafka_brokers
-    topic = f"e2e.recsys-consent.{uuid.uuid4().hex[:10]}"
-    admin = AdminClient({"bootstrap.servers": brokers})
-    for fut in admin.create_topics(
-        [NewTopic(topic, num_partitions=1, replication_factor=1)]
-    ).values():
-        fut.result(timeout=30)
-    prod = Producer({"bootstrap.servers": brokers})
-    for m in messages:
-        prod.produce(topic, value=m, key=b"k")
-    assert prod.flush(30) == 0, "messages not delivered to the scratch topic"
-    rcc["cleanup"].append(lambda: admin.delete_topics([topic]))
-    return topic
-
-
 def _drain(rcc, topic: str) -> str:
     """Run `python -m recsys.nearline` until the scratch topic has been idle for 10 s; return its log."""
     s = get_settings()
@@ -328,87 +193,9 @@ def _drain(rcc, topic: str) -> str:
     return log
 
 
-def _cleanup_actor_keys(*needles: str):
-    def run() -> None:
-        for n in needles:
-            keys = _scan(f"recs:nearline:*{n}*")
-            if keys:
-                _redis("DEL", *keys)
-
-    return run
-
-
-@given(
-    "a nearline topic holding a denied view of actor u-deny and then a granted view of actor u-ok"
-)
-def denied_then_granted(rcc):
-    tag = uuid.uuid4().hex[:8]
-    rcc["deny"], rcc["ok"] = f"u-deny-{tag}", f"u-ok-{tag}"
-    rcc["l_deny"], rcc["l_ok"] = f"l-deny-{tag}", f"l-ok-{tag}"
-    rcc["s_deny"], rcc["s_ok"] = f"s-deny-{tag}", f"s-ok-{tag}"
-    rcc["cleanup"].append(_cleanup_actor_keys(tag))
-    rcc["topic"] = _produce(
-        rcc,
-        [
-            _envelope(rcc["deny"], _VIEW, rcc["l_deny"], rcc["s_deny"], "books", False),
-            _envelope(rcc["ok"], _VIEW, rcc["l_ok"], rcc["s_ok"], "books", True),
-        ],
-    )
-
-
-@given(
-    "a nearline topic holding a view_cart then a begin_checkout of a books listing from a consented actor"
-)
-def cart_then_checkout(rcc):
-    tag = uuid.uuid4().hex[:8]
-    rcc["actor"], listing, session = f"u-co-{tag}", f"l-co-{tag}", f"s-co-{tag}"
-    rcc["cleanup"].append(_cleanup_actor_keys(tag))
-    rcc["topic"] = _produce(
-        rcc,
-        [
-            _envelope(rcc["actor"], _VIEW_CART, listing, session, "books", True),
-            _envelope(rcc["actor"], _BEGIN_CHECKOUT, listing, session, "books", True),
-        ],
-    )
-
-
 @when("the nearline consumer drains the topic")
 def drain(rcc):
     rcc["log"] = _drain(rcc, rcc["topic"])
-
-
-@then("no recs:nearline:user key, session key or co-view key exists for the denied view")
-def denied_keys_absent(rcc):
-    # Positive control first: the consumer demonstrably ran and wrote for the granted actor.
-    assert _scan(
-        f"recs:nearline:user:{rcc['ok']}:*"
-    ), f"consumer wrote nothing for the granted actor:\n{rcc['log'][-1500:]}"
-    leaked = (
-        _scan(f"recs:nearline:user:{rcc['deny']}:*")
-        + _scan(f"recs:nearline:session:{rcc['s_deny']}:*")
-        + _scan(f"recs:nearline:coview:{rcc['l_deny']}")
-        + _scan(f"recs:nearline:ctr:{rcc['l_deny']}")
-    )
-    assert leaked == [], f"a denied event wrote {leaked}"
-
-
-@then("the consumer reports consent_denied 1")
-def consent_denied_counted(rcc):
-    # The spec fixes the counter name, not where it is reported: it is read from the consumer's output.
-    assert re.search(r"consent_denied\W+1\b", rcc["log"]), rcc["log"][-1500:]
-
-
-@then("the granted actor's recents list the viewed listing at rank 1")
-def granted_recents(rcc):
-    top = _redis("ZREVRANGE", f"recs:nearline:user:{rcc['ok']}:items", "0", "0")
-    assert top == rcc["l_ok"], top
-
-
-@then("the actor's category affinity for books is 9.0")
-def books_affinity(rcc):
-    raw = _redis("HGET", f"recs:nearline:user:{rcc['actor']}:cats", "books")
-    assert raw, f"no books affinity written:\n{rcc['log'][-1500:]}"
-    assert float(raw) == pytest.approx(9.0), raw
 
 
 # ── Export ────────────────────────────────────────────────────────────────────────────────────────

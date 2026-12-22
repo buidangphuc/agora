@@ -7,8 +7,6 @@ real CalculateShippingFee and ListBuyerOrders, never recomputed from a copy of t
 
 from __future__ import annotations
 
-import re
-
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
 
@@ -34,17 +32,6 @@ def named_buyer(world: World, label: str, city: str) -> None:
     sup.state(world)["buyers"][label] = sup.register_buyer(city)
 
 
-def _cart_buyer(world: World, city: str, regular: int) -> dict:
-    """A buyer (browser logged in) whose cart holds one unit of a fresh listing at `regular`."""
-    st = sup.state(world)
-    d2.seed_buyer(world, address_city=city)
-    shop = d2.seed_shop(price=regular)
-    d2.add_to_cart(world, shop)
-    st.update(shop=shop, city=city, regular=regular)
-    st["buyer_token"] = world.state.extra["d2_buyer"].token
-    return shop
-
-
 @given(
     parsers.parse(
         'an advertised-price buyer in "{city}" has a cart with one flash-priced item '
@@ -61,19 +48,9 @@ def buyer_with_flash_cart(world: World, city: str, regular: int, sale: int) -> N
     st.update(shop=shop, city=city, regular=regular, sale=sale)
     st["buyer_token"] = world.state.extra["d2_buyer"].token
     lines = d2.buyer_cart(world).get_cart().get("cart", {}).get("items", [])
-    assert [int(line.get("unitPrice", 0)) for line in lines] == [sale], (
-        f"the cart line is not at the flash price: {lines}"
-    )
-
-
-@given(
-    parsers.parse(
-        'an advertised-price buyer in "{city}" has a cart with one regular-priced item '
-        "priced {regular:d}"
-    )
-)
-def buyer_with_regular_cart(world: World, city: str, regular: int) -> None:
-    _cart_buyer(world, city, regular)
+    assert [int(line.get("unitPrice", 0)) for line in lines] == [
+        sale
+    ], f"the cart line is not at the flash price: {lines}"
 
 
 # ── When ─────────────────────────────────────────────────────────────────
@@ -97,28 +74,9 @@ def anonymous_opens_pdp(world: World) -> None:
     _open_listing(world)
 
 
-@when(parsers.parse('the real shipping fee is asked for subtotal {subtotal:d} in "{city}"'))
-def ask_fee(world: World, subtotal: int, city: str) -> None:
-    token = sup.state(world)["buyers"]["hn"]["token"]
-    sup.state(world)["fee"] = sup.shipping_fee(token, city, subtotal)
-
-
 @when("the flash campaign of the cart item is switched off")
 def campaign_off(world: World) -> None:
     fs.end_campaign(sup.state(world)["campaign"])
-
-
-@when(parsers.parse("a flash campaign with sale price {sale:d} starts on the cart item"))
-def campaign_starts(world: World, sale: int) -> None:
-    st = sup.state(world)
-    st["campaign"] = fs.create_campaign(st["shop"]["token"], st["shop"]["listing_id"], sale, 10)
-    st["sale"] = sale
-
-
-@when("the browser is signed out and requests the checkout page")
-def signed_out_requests_checkout(world: World) -> None:
-    sup.sign_in_browser(world, None)
-    world.page.goto(f"{world.settings.base_url}/checkout", wait_until="domcontentloaded")
 
 
 # ── Then: PDP ────────────────────────────────────────────────────────────
@@ -172,18 +130,6 @@ def removed_texts_absent(world: World) -> None:
 
 
 # ── Then: parity with the server rule ────────────────────────────────────
-@then("the server answers free shipping with a fee of 0")
-def server_free(world: World) -> None:
-    got = sup.state(world)["fee"]
-    assert got["free"] and got["fee"] == 0, got
-
-
-@then(parsers.parse("the server answers a fee of {fee:d} that is not free"))
-def server_fee(world: World, fee: int) -> None:
-    got = sup.state(world)["fee"]
-    assert not got["free"] and got["fee"] == fee, got
-
-
 # ── Then: checkout ───────────────────────────────────────────────────────
 @then(parsers.parse("the summary shows subtotal {sub:d}, shipping {ship:d} and total {total:d}"))
 def summary_sub_ship_total(world: World, sub: int, ship: int, total: int) -> None:
@@ -234,14 +180,3 @@ def total_is_subtotal_plus_fee(world: World, subtotal: int) -> None:
 
 
 # ── Then: anonymous ──────────────────────────────────────────────────────
-@then("the response redirects to the login page")
-def redirects_to_login(world: World) -> None:
-    # Next streams the page, so the redirect is observable as the navigation the browser ends on
-    world.page.wait_for_url(re.compile(r".*/login(\?.*)?$"), timeout=timeouts.NAVIGATION)
-
-
-@then("the checkout page shows no cart, shipping fee or price-changed message")
-def checkout_shows_nothing(world: World) -> None:
-    body = world.page.inner_text("body")
-    for text in ("Tạm tính", "Phí vận chuyển", "Tổng cộng", sup.PRICE_CHANGED_MESSAGE):
-        assert text not in body, f"{text!r} rendered for an anonymous visitor"

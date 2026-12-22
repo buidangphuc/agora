@@ -9,9 +9,6 @@ gateway_endpoints. Auth reuses the existing AuthService (register-or-login).
 
 from __future__ import annotations
 
-import os
-import subprocess
-
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
@@ -19,7 +16,6 @@ from src.api.services.auth_service import AuthService
 from src.api.services.base_service import GatewayError
 from src.api.services.referral_service import ReferralService
 from src.api.services.sharing_service import SharingService
-from src.api.services.verification_service import VerificationService
 
 SEED_PASSWORD = "pass123"
 
@@ -118,58 +114,9 @@ def resolved_click_count_one(ctx: dict) -> None:
 
 
 # ── Verification ──────────────────────────────────────────────────────────
-@when("the buyer submits a KYC document")
-def submit_kyc(ctx: dict) -> None:
-    from tests.e2e.support import kyc_documents_support as kyc
-
-    sub_id, _, _ = kyc.submit_with_uploads(VerificationService(token=ctx["token"]), 1)
-    ctx["kyc_submit"] = {"id": sub_id}
-
-
-@then("the verification status is PENDING")
-def verification_status_pending(ctx: dict) -> None:
-    # SubmitKyc must have created a record.
-    assert ctx["kyc_submit"].get("id"), f"SubmitKyc returned no id: {ctx['kyc_submit']}"
-    resp = VerificationService(token=ctx["token"]).get_verification_status()
-    status = str(resp.get("status", ""))
-    # proto3 JSON omits the zero enum value, so an absent status == PENDING (0).
-    # Assert it is PENDING and explicitly not already VERIFIED/REJECTED.
-    is_pending = status in ("", "VERIFICATION_STATUS_PENDING", "0") or "PENDING" in status
-    assert is_pending, f"expected PENDING verification status, got {resp}"
-    assert (
-        "VERIFIED" not in status and "REJECTED" not in status
-    ), f"verification status is not PENDING: {resp}"
-
-
-@then(
-    parsers.parse(
-        'GetMyReferral without a token is refused as unauthenticated with "{message}"'
-    )
-)
+@then(parsers.parse('GetMyReferral without a token is refused as unauthenticated with "{message}"'))
 def get_my_referral_anonymous_refused(message: str) -> None:
     with pytest.raises(GatewayError) as err:
         ReferralService(token=None).get_my_referral()
     assert err.value.status == 401, err.value
     assert "unauthenticated" in err.value.body and message in err.value.body, err.value.body
-
-
-@then(
-    "the team-referral container is running, not restarting, and carries no DATABASE_ENABLED flag"
-)
-def referral_container_migrated() -> None:
-    name = os.environ.get("PLP_TEAM_REFERRAL_CONTAINER", "team-referral-svc")
-    fmt = (
-        "{{.State.Running}}|{{.State.Restarting}}|{{.RestartCount}}|"
-        "{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}"
-        "|{{range .Config.Env}}{{println .}}{{end}}"
-    )
-    out = subprocess.run(
-        ["docker", "inspect", name, "--format", fmt], capture_output=True, text=True, check=True
-    ).stdout
-    running, restarting, restarts, health = out.split("|", 4)[:4]
-    env_keys = {line.split("=", 1)[0] for line in out.split("|", 4)[4].splitlines() if line}
-    assert running == "true" and restarting == "false" and restarts == "0", out[:80]
-    assert health != "unhealthy", f"container health is {health}"
-    assert (
-        "DATABASE_ENABLED" not in env_keys
-    ), "team-referral container still carries the removed DATABASE_ENABLED flag"

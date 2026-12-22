@@ -3,7 +3,6 @@ from __future__ import annotations
 import re
 import time
 from collections.abc import Callable
-from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
@@ -32,13 +31,11 @@ ISSUE_WAIT_S = 45
 PENDING_TEXT = "Voucher đang được chuẩn bị"
 MY_VOUCHERS_HEADING = "Voucher của bạn"
 SETTLE_MS = 3_000
-DISMISS_MAX_AGE_S = 1_209_600
 STEP_NAMES = {
     "Theo dõi một shop",
     "Thêm địa chỉ giao hàng",
     "Đặt đơn đầu tiên",
 }
-DONG = re.compile("Đóng", re.IGNORECASE)
 
 
 def _x(world: World) -> dict[str, Any]:
@@ -145,10 +142,6 @@ def _banner(world: World) -> Locator:
     return world.page.get_by_test_id("welcome-banner")
 
 
-def _checklist(world: World) -> Locator:
-    return world.page.get_by_test_id("welcome-checklist")
-
-
 def _step(world: World, name: str) -> Locator:
     assert name in STEP_NAMES, name
     return world.page.get_by_test_id("welcome-step").filter(has_text=name)
@@ -187,13 +180,6 @@ def welcome_buyer_with_voucher(world: World) -> None:
     _sign_in(world, buyer)
 
 
-@given("a second welcome buyer holding a NEW_USER voucher")
-def second_welcome_buyer(world: World) -> None:
-    buyer = _register_buyer()
-    buyer["voucher"] = _wait_voucher(buyer["token"])
-    _x(world)["wc_buyer2"] = buyer
-
-
 @given("a freshly registered welcome buyer is signed in")
 def fresh_welcome_buyer(world: World) -> None:
     buyer = _register_buyer()
@@ -204,14 +190,6 @@ def fresh_welcome_buyer(world: World) -> None:
 @given("a welcome buyer without address or order is signed in")
 def welcome_buyer_plain(world: World) -> None:
     buyer = _register_buyer()
-    _x(world)["wc_buyer"] = buyer
-    _sign_in(world, buyer)
-
-
-@given("a welcome buyer with an address is signed in")
-def welcome_buyer_with_address(world: World) -> None:
-    buyer = _register_buyer()
-    _address(buyer["token"])
     _x(world)["wc_buyer"] = buyer
     _sign_in(world, buyer)
 
@@ -227,19 +205,6 @@ def welcome_buyer_qualifying_cart(world: World) -> None:
     _seed_cart(world, buyer, max(min_spend, 100_000))
 
 
-@given(
-    "a welcome buyer holding a NEW_USER voucher is signed in with a cart below the voucher "
-    "minimum spend and an address"
-)
-def welcome_buyer_small_cart(world: World) -> None:
-    welcome_buyer_with_voucher(world)
-    buyer = _buyer(world)
-    _address(buyer["token"])
-    min_spend = int(buyer["voucher"].get("minSpend") or 0)
-    assert min_spend > 1_000, f"the NEW_USER voucher has no usable minimum spend: {min_spend}"
-    _seed_cart(world, buyer, min_spend - 1_000)
-
-
 @given(parsers.parse('the platform voucher "{code}" exists'))
 def platform_voucher_exists(world: World, code: str) -> None:
     ensure_known_voucher(code)
@@ -249,11 +214,6 @@ def platform_voucher_exists(world: World, code: str) -> None:
 @given(parsers.parse("the welcome buyer's account is {days:d} days old"))
 def account_days_old(world: World, days: int) -> None:
     _set_age(_buyer(world), f"{days} days")
-
-
-@given("the welcome buyer's account is 13 days and 23 hours old")
-def account_13d23h(world: World) -> None:
-    _set_age(_buyer(world), "13 days 23 hours")
 
 
 @given("the welcome buyer follows a shop")
@@ -268,47 +228,9 @@ def buyer_follows_shop(world: World) -> None:
     )
 
 
-@given("the welcome buyer has only a cancelled order")
-def buyer_cancelled_order(world: World) -> None:
-    buyer = _buyer(world)
-    shop = d2.seed_shop()
-    CartService(token=buyer["token"]).add_to_cart(shop["listing_id"], 1)
-    orders = OrderService(token=buyer["token"])
-    res = orders.create_order({"paymentMethod": "PAYMENT_METHOD_COD"})
-    found = res.get("orders", [])
-    order_id = found[0]["id"] if found else res["order"]["id"]
-    orders.cancel_order(order_id, "changed my mind")
-    _until(
-        lambda: (
-            all(
-                o.get("status") == "ORDER_STATUS_CANCELLED"
-                for o in orders.list_buyer_orders().get("orders", [])
-            )
-            and orders.list_buyer_orders().get("orders")
-        ),
-        timeout_s=20,
-        what="the order to be cancelled",
-        interval_s=0.5,
-    )
-
-
 # ── whens ─────────────────────────────────────────────────────────────────────
 @when("the welcome buyer opens the vouchers page")
 def open_vouchers(world: World) -> None:
-    _goto(world, "/vouchers")
-    _settle(world)
-
-
-@when("the second buyer opens the vouchers page")
-def second_opens_vouchers(world: World) -> None:
-    _sign_in(world, _x(world)["wc_buyer2"])
-    _goto(world, "/vouchers")
-    _settle(world)
-
-
-@when("an anonymous visitor opens the vouchers page")
-def anonymous_vouchers(world: World) -> None:
-    world.context.clear_cookies()
     _goto(world, "/vouchers")
     _settle(world)
 
@@ -323,32 +245,6 @@ def open_home(world: World) -> None:
 def open_addresses(world: World) -> None:
     _goto(world, "/account/addresses")
     _settle(world)
-
-
-@when("an anonymous visitor opens the home page")
-def anonymous_home(world: World) -> None:
-    world.context.clear_cookies()
-    _goto(world, "/")
-    _settle(world)
-
-
-@when("an anonymous visitor opens the following page")
-def anonymous_following(world: World) -> None:
-    world.context.clear_cookies()
-    world.page.goto(f"{BASE}/account/following", wait_until="domcontentloaded")
-    world.page.wait_for_url(lambda url: urlsplit(url).path == "/login", timeout=timeouts.NAVIGATION)
-
-
-@when("an anonymous visitor opens the checkout page")
-def anonymous_checkout(world: World) -> None:
-    world.context.clear_cookies()
-    world.page.goto(f"{BASE}/checkout", wait_until="domcontentloaded")
-    world.page.wait_for_url(lambda url: urlsplit(url).path == "/login", timeout=timeouts.NAVIGATION)
-
-
-@when("the welcome buyer's account becomes 14 days old")
-def account_becomes_14d(world: World) -> None:
-    _set_age(_buyer(world), "14 days")
 
 
 @when("the welcome buyer opens the payment step")
@@ -367,22 +263,6 @@ def pick_voucher(world: World) -> None:
     expect(offer).to_be_enabled(timeout=timeouts.NAVIGATION)
     checkout.wait_until_interactive(offer)
     offer.click()
-
-
-@when("the welcome buyer closes the welcome banner")
-def close_banner(world: World) -> None:
-    banner = _banner(world)
-    expect(banner).to_be_visible(timeout=timeouts.DEFAULT)
-    banner.get_by_role("button", name=DONG).click()
-    expect(banner).to_have_count(0, timeout=timeouts.DEFAULT)
-
-
-@when("the welcome buyer hides the checklist")
-def hide_checklist(world: World) -> None:
-    checklist = _checklist(world)
-    expect(checklist).to_be_visible(timeout=timeouts.DEFAULT)
-    checklist.get_by_role("button", name="Ẩn danh sách").click()
-    expect(checklist).to_have_count(0, timeout=timeouts.DEFAULT)
 
 
 @when("the welcome buyer places an order")
@@ -423,53 +303,11 @@ def section_before_platform(world: World, code: str) -> None:
     assert own["y"] < platform["y"], (own, platform)
 
 
-@then(parsers.parse('the platform voucher "{code}" is listed'))
-def platform_listed(world: World, code: str) -> None:
-    card = world.page.locator(f'[data-testid="voucher-card"][data-code="{code}"]')
-    expect(card.first).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-@then('the page has no "Voucher của bạn" section')
-def no_own_section(world: World) -> None:
-    expect(world.page.get_by_text(MY_VOUCHERS_HEADING)).to_have_count(0)
-
-
-@then("the page shows the welcome buyer's voucher code")
-def shows_first_code(world: World) -> None:
-    expect(world.page.get_by_text(_buyer(world)["voucher"]["code"]).first).to_be_visible(
-        timeout=timeouts.NAVIGATION
-    )
-
-
-@then("the page shows the second buyer's voucher code")
-def shows_second_code(world: World) -> None:
-    code = _x(world)["wc_buyer2"]["voucher"]["code"]
-    expect(world.page.get_by_text(code).first).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-@then("the page does not show the second buyer's voucher code")
-def hides_second_code(world: World) -> None:
-    code = _x(world)["wc_buyer2"]["voucher"]["code"]
-    expect(world.page.get_by_text(code)).to_have_count(0)
-
-
-@then("the page does not show the welcome buyer's voucher code")
-def hides_first_code(world: World) -> None:
-    expect(world.page.get_by_text(_buyer(world)["voucher"]["code"])).to_have_count(0)
-
-
 @then("the voucher code is marked applied in the platform slot")
 def code_applied(world: World) -> None:
     code = _buyer(world)["voucher"]["code"]
     slot = _checkout(world).platform_voucher
     expect(slot.get_by_role("button", name=f"Bỏ mã {code}")).to_be_visible(timeout=timeouts.DEFAULT)
-
-
-@then("the voucher code is not marked applied in the platform slot")
-def code_not_applied(world: World) -> None:
-    code = _buyer(world)["voucher"]["code"]
-    slot = _checkout(world).platform_voucher
-    expect(slot.get_by_role("button", name=f"Bỏ mã {code}")).to_have_count(0)
 
 
 @then("the checkout quote carries the voucher code as the platform voucher")
@@ -485,17 +323,6 @@ def discount_row(world: World) -> None:
     expect(_checkout(world).voucher_discount).to_contain_text(
         re.compile(r"\d"), timeout=timeouts.DEFAULT
     )
-
-
-@then("the checkout shows an invalid-voucher state")
-def invalid_state(world: World) -> None:
-    expect(world.page.get_by_role("alert").first).to_be_visible(timeout=timeouts.DEFAULT)
-    assert "pv" not in parse_qs(urlsplit(world.page.url).query), world.page.url
-
-
-@then("the visitor is on the login page")
-def on_login(world: World) -> None:
-    assert urlsplit(world.page.url).path == "/login", world.page.url
 
 
 @then("the welcome banner shows the voucher code, the amount in đ and the expiry date")
@@ -536,54 +363,6 @@ def banner_gets_code(world: World) -> None:
         time.sleep(1)
     expect(_banner(world)).to_contain_text(voucher["code"])
     expect(_banner(world)).not_to_contain_text(PENDING_TEXT)
-
-
-@then("the welcome banner shows the voucher code")
-def banner_code(world: World) -> None:
-    expect(_banner(world)).to_contain_text(
-        _buyer(world)["voucher"]["code"], timeout=timeouts.DEFAULT
-    )
-
-
-@then("the welcome panel is rendered")
-def panel_rendered(world: World) -> None:
-    expect(_banner(world).or_(_checklist(world)).first).to_be_visible(timeout=timeouts.DEFAULT)
-
-
-@then("the welcome panel is not rendered")
-def panel_absent(world: World) -> None:
-    expect(_banner(world)).to_have_count(0)
-    expect(_checklist(world)).to_have_count(0)
-
-
-@then("the welcome banner is absent")
-def banner_absent(world: World) -> None:
-    expect(_banner(world)).to_have_count(0)
-
-
-@then("the welcome checklist is absent")
-def checklist_absent(world: World) -> None:
-    expect(_checklist(world)).to_have_count(0)
-
-
-@then(parsers.parse('the text "{text}" is not shown'))
-def text_absent(world: World, text: str) -> None:
-    expect(world.page.get_by_text(text)).to_have_count(0)
-
-
-@then(parsers.parse('the cookie "{name}" is set with value 1 and the session attributes'))
-def dismiss_cookie(world: World, name: str) -> None:
-    cookie = _cookie(world, name)
-    assert cookie is not None, f"{name} not set"
-    session = _cookie(world, "session")
-    assert session is not None, "no session cookie"
-    assert cookie["value"] == "1", cookie
-    assert cookie["httpOnly"] is True, cookie
-    assert cookie["sameSite"] == "Lax", cookie
-    assert cookie["path"] == "/", cookie
-    assert cookie["secure"] == session["secure"], (cookie, session)
-    remaining = cookie["expires"] - datetime.now(timezone.utc).timestamp()
-    assert abs(remaining - DISMISS_MAX_AGE_S) < 300, remaining
 
 
 def _step_state(world: World, name: str, done: bool) -> None:

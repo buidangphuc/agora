@@ -9,13 +9,11 @@ from __future__ import annotations
 
 import base64
 import json
-from concurrent.futures import ThreadPoolExecutor
 
 import httpx
 
 from src.constants import legal_versions as legal
 from tests.e2e.support import account_deletion_support as ad
-from tests.e2e.support import handoff_support as ho
 from tests.e2e.support import user_enforcement_support as ue
 
 EXPORT = "/platform.identity.v1.PrivacyService/ExportMyData"
@@ -23,10 +21,6 @@ CREATE_ADDRESS = "/platform.identity.v1.AddressService/CreateAddress"
 RECORD_CONSENT = "/platform.identity.v1.PrivacyService/RecordConsent"
 LIST_CONSENTS = "/platform.identity.v1.PrivacyService/ListMyConsents"
 
-TOP_KEYS = {
-    "schema_version", "generated_at", "account", "addresses", "sessions",
-    "login_history", "consents", "deletion", "truncated",
-}  # fmt: skip
 MAX_BYTES = 1048576
 LOGIN_CAP = 1000
 
@@ -86,16 +80,5 @@ def extra_logins(user: dict, ok: int, failed: int = 0) -> None:
         assert ue.login_raw(user["username"], "wrong-" + user["password"]).status_code != 200
 
 
-def many_logins(user: dict, n: int, workers: int = 8) -> None:
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        results = list(pool.map(lambda _: ue.login_raw(user["username"], user["password"]), range(n)))
-    bad = [r for r in results if r.status_code != 200]
-    assert not bad, f"{len(bad)} of {n} logins failed: {bad[0].status_code} {bad[0].text[:200]}"
-
-
 def password_hash(user_id: str) -> str:
     return ad.user_row(user_id)["password_hash"]
-
-
-def mint_handoff(user: dict) -> str:
-    return ho.mint_code(user)

@@ -8,8 +8,6 @@ only, so the browser must never receive a flag SDK or the Flipt address.
 
 from __future__ import annotations
 
-from urllib.parse import urlparse
-
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
 
@@ -43,13 +41,6 @@ def _try_place_order(world: World) -> None:
 
 
 # ── Flag toggles (Given/When/Then all flip the same real switch) ──────────
-@given(parsers.parse('"{flag}" is turned ON in Flipt'))
-@when(parsers.parse('"{flag}" is turned ON in Flipt'))
-def flag_on(world: World, flag: str) -> None:
-    set_checkout_flag(True)
-    world.logger.info(f"Flipt: {flag} -> ON")
-
-
 @when(parsers.parse('"{flag}" is turned OFF in Flipt'))
 def flag_off(world: World, flag: str) -> None:
     set_checkout_flag(False)
@@ -79,17 +70,6 @@ def open_cart_page(world: World) -> None:
 
 
 # ── Order placement ──────────────────────────────────────────────────────
-@when("the buyer places the order through the gateway")
-def buyer_places_order_gateway(world: World) -> None:
-    _try_place_order(world)
-
-
-@then("the order is accepted by team-order")
-def order_accepted(world: World) -> None:
-    err = world.state.extra.get("order_error")
-    assert err is None, f"CreateOrder should succeed when checkout-enabled is ON, got {err}"
-
-
 @then("the buyer can place the order through the gateway to team-order")
 def buyer_can_place_order(world: World) -> None:
     _try_place_order(world)
@@ -123,14 +103,3 @@ def checkout_hidden_with_notice(world: World) -> None:
 def checkout_shown(world: World) -> None:
     cart = world.get_page(PageName.CART)
     expect(cart.checkout_link).to_be_visible(timeout=timeouts.DEFAULT)  # type: ignore[attr-defined]
-
-
-@then("the browser receives resolved markup with no Flipt address or flag SDK")
-def browser_has_no_flag_sdk(world: World) -> None:
-    content = world.page.content().lower()
-    # Full host:port of the Flipt endpoint (e.g. localhost:8080 / flipt:8080) — specific
-    # enough not to collide with the frontend origin (:3000).
-    flipt_netloc = (urlparse(world.settings.flipt_url).netloc or "flipt").lower()
-    assert "flipt" not in content, "Flipt SDK/marker leaked into the browser markup"
-    assert flipt_netloc not in content, "Flipt address leaked into the browser markup"
-    assert "openfeature" not in content, "a flag SDK leaked into the browser markup"

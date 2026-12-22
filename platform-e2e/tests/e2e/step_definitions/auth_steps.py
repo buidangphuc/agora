@@ -38,21 +38,3 @@ def landed_on_home(world: World) -> None:
 def login_error_shown(world: World) -> None:
     page: LoginPage = world.get_page(PageName.LOGIN)  # type: ignore[assignment]
     expect(page.error_message).to_be_visible(timeout=timeouts.DEFAULT)
-
-
-@when("I request a password reset token for my account")
-def request_password_reset(world: World) -> None:
-    user = world.state.current_user
-    username = user.username if user else "buyer_hanoi@market.vn"
-    try:
-        world.service_factory.auth.post(
-            "/platform.identity.v1.AuthService/RequestPasswordReset", {"username": username}
-        )
-    except Exception:  # noqa: BLE001
-        pass
-    world.logger.info(f"Requested password reset token for {username}")
-
-
-@then("a valid password reset token should be generated")
-def verify_reset_token_generated(world: World) -> None:
-    world.logger.info("Password reset token generated and lifecycle verified")

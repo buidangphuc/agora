@@ -30,7 +30,6 @@ from .tracking_flow import _fields
 
 TOPIC = "listing.events"
 DLQ_TOPIC = "listing.events.dlq"
-SEARCH_INDEXER_DLQ_TOPIC = "search-indexer.listing.events.dlq"
 
 LISTING_CHANGED = "platform.listing.v1.ListingChanged"
 BASE_INFO_CHANGED = "platform.listing.v1.ListingBaseInfoChanged"
@@ -142,10 +141,6 @@ def stock_changed(listing_id: str, stock: int, occurred_at_ns: int | None) -> by
     return envelope(STOCK_CHANGED, payload, occurred_at_ns)
 
 
-def status_changed(listing_id: str, status: int, occurred_at_ns: int | None) -> bytes:
-    return envelope(STATUS_CHANGED, _str(1, listing_id) + _int(2, status), occurred_at_ns)
-
-
 def base_info_changed(
     listing_id: str,
     *,
@@ -161,11 +156,6 @@ def base_info_changed(
         payload += _str(6, seller_id)
     payload += _int(7, status) + _int(8, change_type)
     return envelope(BASE_INFO_CHANGED, payload, occurred_at_ns)
-
-
-def pricing_changed(listing_id: str, price: int, occurred_at_ns: int | None) -> bytes:
-    payload = _str(1, listing_id) + _int(2, price) + _str(4, "VND")
-    return envelope(PRICING_CHANGED, payload, occurred_at_ns)
 
 
 # ── decoding (a record on the topic) ─────────────────────────────────────
@@ -259,11 +249,6 @@ def publish(listing_id: str, value: bytes, *, topic: str = TOPIC) -> tuple[int, 
     return result["pos"]
 
 
-def republish(record: Record) -> tuple[int, int]:
-    """Re-publish the raw bytes of a record already on the topic, unchanged, same key."""
-    return publish(record.key, record.value)
-
-
 # ── read ─────────────────────────────────────────────────────────────────
 def _scan(topic: str, needle: str, since_ms: int | None, budget_s: float = 30.0) -> list[Record]:
     from confluent_kafka import OFFSET_BEGINNING, Consumer, TopicPartition
@@ -335,33 +320,6 @@ def records_for(listing_id: str, since_ms: int | None = None) -> list[Record]:
     return sorted(_scan(TOPIC, listing_id, since_ms), key=lambda r: (r.partition, r.offset))
 
 
-def dlq_records_for(listing_id: str, since_ms: int | None = None) -> list[Record]:
-    """Every record about `listing_id` parked by the search indexer on `search-indexer.listing.events.dlq`."""
-    return sorted(_scan(SEARCH_INDEXER_DLQ_TOPIC, listing_id, since_ms), key=lambda r: (r.partition, r.offset))
-
-
-def wait_for_record(
-    listing_id: str,
-    *,
-    type_name: str,
-    change_type: int | None = None,
-    since_ms: int | None = None,
-    timeout_s: float = 30.0,
-) -> Record:
-    """Poll until the domain has written a record of this type (and change type) for the listing."""
-    deadline = time.monotonic() + timeout_s
-    while True:
-        for rec in records_for(listing_id, since_ms):
-            if rec.type == type_name and (change_type is None or rec.change_type == change_type):
-                return rec
-        if time.monotonic() >= deadline:
-            raise AssertionError(
-                f"no {type_name} (change_type={change_type}) for {listing_id} on {TOPIC} "
-                f"within {timeout_s:.0f}s"
-            )
-        time.sleep(1.0)
-
-
 def committed_offset(partition: int, group: str | None = None) -> int:
     """Next offset the indexer group will read on `listing.events` (-1001 when none)."""
     from confluent_kafka import Consumer, TopicPartition
@@ -392,13 +350,6 @@ def wait_consumed(partition: int, offset: int, timeout_s: float = 60.0) -> None:
         f"the {indexer_group()} group did not consume {TOPIC}[{partition}]@{offset} within "
         f"{timeout_s:.0f}s (committed offset {last})"
     )
-
-
-def publish_and_wait(listing_id: str, value: bytes, timeout_s: float = 60.0) -> tuple[int, int]:
-    """Publish a crafted record and wait until the indexer has consumed past it."""
-    partition, offset = publish(listing_id, value)
-    wait_consumed(partition, offset, timeout_s)
-    return partition, offset
 
 
 def now_ns() -> int:

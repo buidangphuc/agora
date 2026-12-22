@@ -18,6 +18,7 @@ buyer's own scopes unchanged on reads made for the buyer, without adding scopes.
 
 - **WHEN** a buyer checks out a cart with a voucher and the payment settles
 - **THEN** the listing's stock decreases by the ordered quantity and the voucher is redeemed once
+- **VERIFIED BY**: `team-order/internal/events/payment_test.go` `TestPaymentConsumer_CommitsVoucherOnSettle`
 
 #### Scenario: A buyer checkout commits stock as the order service
 
@@ -34,3 +35,4 @@ any stock or voucher is reserved.
 
 - **WHEN** a seller adds their own listing to their cart and places the order through the gateway
 - **THEN** the order is refused and the listing's stock is unchanged
+- **VERIFIED BY**: `team-order/internal/rpc/order_test.go` `TestOrderHandler_CreateOrder_OwnListingRefused`

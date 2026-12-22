@@ -15,24 +15,6 @@ Feature: Listing stock changes only through explicit deltas
     And the stock of "L" is 7
     And the title of "L" is the new title
 
-  Scenario: A delta below zero is refused and nothing is written
-    Given a seller "s1" who owns a listing "L" with stock 7
-    When "s1" sends a new title and a stock delta of -8 for "L"
-    Then the call fails with "failed_precondition"
-    And the stock of "L" is unchanged at 7
-    And the title of "L" is unchanged
-
-  Scenario: A variant with an active reservation cannot be removed
-    Given a seller "s1" who owns a listing "L" with the variants "V1" and "V2" of stock 5 each
-    When the order service reserves 2 of the variant "V1" of "L" without committing
-    And "s1" updates "L" without the variant "V1"
-    Then the call fails with "failed_precondition"
-    And the variant "V1" of "L" still exists
-    When the order service releases that reservation
-    And "s1" repeats removing the variant "V1" from "L" until it succeeds
-    Then the call succeeds
-    And the variant "V1" of "L" is gone
-
   Scenario: A non-published listing cannot be reserved
     Given a seller "s1" who owns a listing "L" with stock 5
     And a buyer "b1"

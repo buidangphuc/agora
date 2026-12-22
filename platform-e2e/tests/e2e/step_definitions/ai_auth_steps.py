@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import subprocess
 import uuid
 from pathlib import Path
@@ -23,18 +24,11 @@ from config.settings import get_settings
 from src.api.services import AuthService, BaseService
 from src.constants import gateway_endpoints as ep
 from src.utils import data as fake
+from tests.e2e.flows.recsys_stock_flow import seed_stock
 from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
 REPO_ROOT = Path(__file__).resolve().parents[4]
-SERVICE_ONLY_SCOPES = {
-    "inventory.write",
-    "order.read",
-    "promotion.reserve",
-    "audit.write",
-    "features.read",
-    "features.dataset",
-}
 REDIS_CONTAINER = os.getenv("REDIS_CONTAINER", "agora-redis-1")
 RECS_USER_KEY = "recs:v1:user:{user_id}"
 # Since recsys-generation-publish, team-ai reads the serving generation's keys when the
@@ -98,17 +92,6 @@ def _extra(world: World) -> dict[str, Any]:
 
 
 # ── ai-access-control ──────────────────────────────────────────────────────
-@given("a logged-in buyer")
-def logged_in_buyer(world: World) -> None:
-    _, _, token = _register("buyer", "aibuyer")
-    _extra(world)["token"] = token
-
-
-@given("a logged-in seller")
-def logged_in_seller(world: World) -> None:
-    _, _, token = _register("seller", "aiseller")
-    _extra(world)["token"] = token
-    _extra(world)["own_id"] = _claims(token)["sub"]
 
 
 @given("another seller exists")
@@ -118,32 +101,10 @@ def another_seller(world: World) -> None:
     assert _extra(world)["other_id"] != _extra(world)["own_id"]
 
 
-@when("the buyer calls MagicListing through the gateway")
-def buyer_magic_listing(world: World) -> None:
-    _extra(world)["response"] = _call(
-        _extra(world)["token"], ep.AI_MAGIC_LISTING, {"titleHint": "Laptop Dell XPS 13"}
-    )
-
-
-@when("the seller calls ChatCopilot through the gateway with the other seller's seller_id")
-def seller_copilot_as_other(world: World) -> None:
-    _extra(world)["response"] = _call(
-        _extra(world)["token"],
-        ep.AI_CHAT_COPILOT,
-        {"sellerId": _extra(world)["other_id"], "buyerMessage": "Sản phẩm còn hàng không?"},
-    )
-
-
 @then(parsers.parse("the gateway answers HTTP {status:d}"))
 def gateway_answers(world: World, status: int) -> None:
     resp: httpx.Response = _extra(world)["response"]
     assert resp.status_code == status, f"expected {status}, got {resp.status_code}: {resp.text}"
-
-
-@then("the copilot returns no quick replies")
-def no_quick_replies(world: World) -> None:
-    resp: httpx.Response = _extra(world)["response"]
-    assert not resp.json().get("quickReplies"), resp.text
 
 
 @given("two buyers with distinct precomputed recommendation lists")
@@ -159,6 +120,7 @@ def two_buyers_with_lists(world: World) -> None:
         _redis("set", key, json.dumps(entries), "EX", "600")
         world.add_cleanup(lambda k=key: _redis("del", k))
         extra[f"{who}_token"], extra[f"{who}_id"], extra[f"{who}_ids"] = token, user_id, ids
+    seed_stock(world, [*extra["a_ids"], *extra["b_ids"]])
     assert extra["a_id"] != extra["b_id"]
 
 
@@ -202,24 +164,6 @@ def registered_buyer_account(world: World) -> None:
     _extra(world).update(username=username, password=password)
 
 
-@when("the buyer logs in through the gateway")
-def buyer_logs_in(world: World) -> None:
-    extra = _extra(world)
-    extra["token"] = AuthService().login(extra["username"], extra["password"])
-
-
-@then("the token scopes include recommendations:read and ai:use")
-def token_has_ai_scopes(world: World) -> None:
-    scopes = set(_claims(_extra(world)["token"]).get("scopes", []))
-    assert {"recommendations:read", "ai:use"} <= scopes, scopes
-
-
-@then("the token scopes include none of the service-only scopes")
-def token_has_no_service_scopes(world: World) -> None:
-    scopes = set(_claims(_extra(world)["token"]).get("scopes", []))
-    assert not scopes & SERVICE_ONLY_SCOPES, scopes & SERVICE_ONLY_SCOPES
-
-
 @when("the buyer logs in once with a wrong password and then with the right one")
 def wrong_then_right_login(world: World) -> None:
     extra = _extra(world)
@@ -258,7 +202,7 @@ def _identity_image() -> str:
 def start_identity_in_production(world: World) -> None:
     compose = yaml.safe_load((REPO_ROOT / "docker-compose.services.yaml").read_text())
     env = dict(
-        e.split("=", 1)
+        re.sub(r"\$\{\w+:-([^}]*)\}", r"\1", e).split("=", 1)
         for e in compose["services"]["team-identity"]["environment"]
         if isinstance(e, str) and not e.startswith("#")
     )

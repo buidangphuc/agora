@@ -139,9 +139,9 @@ An online-pay order cancelled by the system for non-payment SHALL show a CANCELL
 #### Scenario: Buyer-cancelled pending order voids its failed payment
 - **WHEN** a buyer's payment on a PENDING order fails (simulate_success=false) and the buyer then cancels the order
 - **THEN** within 30 s GetPayment reads `PAYMENT_STATUS_CANCELLED` and a later pay attempt returns `FAILED_PRECONDITION`
-- **VERIFIED BY**: platform-e2e `features/payment/unpaid_cancel.feature` `Buyer-cancelled pending order voids its failed payment`
+- **VERIFIED BY**: `team-payment/internal/settlement/unpaid_cancel_test.go` `TestCancelledPendingVoidsFailedTransaction`
 
 #### Scenario: Another buyer cannot pay a cancelled order's transaction
 - **WHEN** a different buyer calls ProcessMockPayment on the CANCELLED transaction of the expired order
 - **THEN** the call returns `PERMISSION_DENIED`
-- **VERIFIED BY**: platform-e2e `features/payment/unpaid_cancel.feature` `Another buyer cannot pay a cancelled order's transaction`
+- **VERIFIED BY**: `team-payment/internal/rpc/unpaid_cancel_test.go` `TestProcessMockPaymentCancelledNonOwnerDenied`

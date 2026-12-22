@@ -20,8 +20,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import uuid
-from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -73,7 +71,9 @@ def call(method: str, body: dict[str, Any], principal: str | None = "service") -
     The code is `ok` on success.
     """
     pdir = proto_dir()
-    assert (pdir / PROTO_FILE).is_file(), f"promotion proto not found under {pdir} (FLASH_HOLD_PROTO_DIR)"
+    assert (
+        pdir / PROTO_FILE
+    ).is_file(), f"promotion proto not found under {pdir} (FLASH_HOLD_PROTO_DIR)"
     cmd = [
         "run", "--rm", "--network", stack.stack_network(), "-v", f"{pdir}:/proto:ro",
         grpcurl_image(), "-plaintext", "-import-path", "/proto", "-proto", PROTO_FILE,
@@ -121,17 +121,6 @@ def commit(reservation_id: str, principal: str | None = "service") -> tuple[str,
 
 def release(reservation_id: str, principal: str | None = "service") -> tuple[str, Any]:
     return call("ReleaseFlashSaleStock", {"reservationId": reservation_id}, principal)
-
-
-def reserve_many(count: int, **kwargs: Any) -> list[tuple[str, Any]]:
-    """`count` parallel single-unit reserves, each with its own reservation id.
-
-    `kwargs` are `campaign_id`, `listing_id`, `expected_sale_price` and optionally `quantity`.
-    """
-    kwargs.setdefault("quantity", 1)
-    ids = [f"flash-hold-{uuid.uuid4().hex[:12]}" for _ in range(count)]
-    with ThreadPoolExecutor(max_workers=count) as pool:
-        return list(pool.map(lambda rid: reserve(rid, **kwargs), ids))
 
 
 # ── seeding and the stock meter, through the gateway ─────────────────────
@@ -189,11 +178,6 @@ def stock(campaign_id: str) -> dict[str, int]:
     }
 
 
-def gateway_hold_call(token: str | None, method: str, body: dict[str, Any]) -> httpx.Response:
-    """A hold RPC posted to the gateway Connect path (a browser's route)."""
-    return _post(token, GATEWAY_FLASH + method, body)
-
-
 # ── promotion_db through psql ────────────────────────────────────────────
 def psql(sql: str, check: bool = True):
     """One statement in promotion_db as the superuser (rows as `a|b|c`, no headers)."""
@@ -206,19 +190,3 @@ def psql(sql: str, check: bool = True):
 
 def sql_lit(value: str) -> str:
     return "'" + value.replace("'", "''") + "'"
-
-
-def hold_rows(reservation_id: str) -> list[list[str]]:
-    out = psql(
-        f"SELECT reservation_id, quantity, status FROM flash_sale_holds "
-        f"WHERE reservation_id = {sql_lit(reservation_id)}"
-    ).stdout.strip()
-    return [line.split("|") for line in out.splitlines() if line]
-
-
-def backdate_hold(reservation_id: str) -> None:
-    """Make the hold 15+ minutes old: its expires_at moves into the past."""
-    psql(
-        f"UPDATE flash_sale_holds SET expires_at = now() - interval '1 minute' "
-        f"WHERE reservation_id = {sql_lit(reservation_id)}"
-    )

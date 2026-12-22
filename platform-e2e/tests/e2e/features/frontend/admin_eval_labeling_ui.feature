@@ -18,40 +18,7 @@ Feature: Blind labelling, labeler accounts and assistant review items in the adm
     And no response of the session exposed a verdict, source, arm or model field
     And the batch report counts one finished ordinary task
 
-  Scenario: Labeling UI: Login sends a labeler to the labelling screen
-    Given a labeler with a permanent password
-    And a synthetic labelling batch with tasks for that labeler
-    When the labeler signs in on the admin login page
-    Then the browser lands on "/label"
-    And the labeler's navigation has no link to an admin page
-    When the labeler opens the admin page "/admin/listings"
-    Then the admin app shows the forbidden view
-    When the labeler opens the admin page "/admin/users"
-    Then the admin app shows the forbidden view
-    When the labeler opens the admin page "/admin/eval/batches"
-    Then the admin app shows the forbidden view
-    When the labeler opens the admin page "/admin/eval/labelers"
-    Then the admin app shows the forbidden view
-    And the labeler requesting "/api/admin/metrics" gets status 403
-    When an admin is logged in
-    And the admin opens the admin page "/admin/listings"
-    Then the admin app shows no forbidden view
-
   Scenario: Eval admin UI: An admin creates a labeler who can sign in
-    Given an admin is logged in
-    When the admin creates a labeler through the labelers page
-    Then the labelers page shows the username, a one-time password of 22 characters and a copy button
-    And the account exists and its first login requires a password change
-    When the new labeler signs in on the admin login page with the one-time password
-    Then the browser lands on "/change-password"
-    When the labeler opens the admin page "/label"
-    Then the browser lands on "/change-password"
-    When the labeler sets a new password "Fresh-pass-77"
-    Then the browser lands on "/label"
-    And the labeler can sign in through the gateway with "Fresh-pass-77" without a forced change
-    And the one-time password no longer signs in
-
-  Scenario: Eval admin UI: The one-time password is absent from browser state in the browser
     Given an admin is logged in
     When the admin creates a labeler through the labelers page
     Then the labelers page shows the username, a one-time password of 22 characters and a copy button
@@ -61,6 +28,15 @@ Feature: Blind labelling, labeler accounts and assistant review items in the adm
     When the admin opens the admin page "/admin/eval/batches"
     And the admin opens the admin page "/admin/eval/labelers"
     Then the one-time password is absent from the URL, cookies, localStorage, sessionStorage and page text
+    And the account exists and its first login requires a password change
+    When the new labeler signs in on the admin login page with the one-time password
+    Then the browser lands on "/change-password"
+    When the labeler opens the admin page "/label"
+    Then the browser lands on "/change-password"
+    When the labeler sets a new password "Fresh-pass-77"
+    Then the browser lands on "/label"
+    And the labeler can sign in through the gateway with "Fresh-pass-77" without a forced change
+    And the one-time password no longer signs in
 
   Scenario: Moderation UI: A moderator resolves an assistant reply in the browser
     Given an admin is logged in

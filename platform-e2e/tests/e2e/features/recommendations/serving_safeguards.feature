@@ -11,20 +11,3 @@ Feature: Recommendation serving degrades, cold-starts and identifies itself (rec
     Given a buyer is logged in
     When the Redis used by team-ai is stopped and a buyer requests homepage recommendations through the gateway
     Then the call succeeds with a model_version that starts with "serving-fallback/serving-fallback/"
-
-  @destructive
-  Scenario: A new buyer gets the popular list
-    Given a buyer is logged in
-    When the serving generation's popular list is L and a buyer with no recommendations of their own requests homepage recommendations
-    Then the returned listing ids are the first items of L, in L's order
-
-  Scenario: Two calls get distinct request ids and the served placement
-    Given a buyer is logged in
-    When a buyer requests homepage recommendations twice through the gateway
-    Then both responses have placement_id "home_feed" and two different non-empty request_ids, and team-ai logged a recs.served line for each
-
-  @destructive
-  Scenario: Online features break a tie
-    Given a buyer is logged in
-    When two candidates have equal model scores and only the second has item_popularity features with ctr_7d 0.5
-    Then the second ranks above the first in the response

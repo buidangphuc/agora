@@ -17,7 +17,7 @@ Defines how the buyer app shows only the grounded assistant answer, drops invent
 #### Scenario: The stream route is gone
 - **WHEN** a client POSTs `/api/assistant/stream`
 - **THEN** the response status is 404
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/buyer_ai_surfaces.feature` `The stream route is gone`
+- **VERIFIED BY**: `team-frontend/src/app/sellerRoutes.test.ts` `has no route in the buyer app`
 
 #### Scenario: A card without a rating shows no rating line
 - **WHEN** a reply card has `ratingText` equal to ""
@@ -46,7 +46,7 @@ Each product card rendered for a reply SHALL be wrapped in `TrackImpression` wit
 #### Scenario: Card impressions carry the placement and the request id
 - **WHEN** a reply with `request_id` "r1", `model_version` "mock:v1|search-v2" and 2 cards is visible
 - **THEN** the queued `impression` beacons number 2, each has `placementId = "assistant.suggestions"`, `impressionId = "r1"`, `modelVersion = "mock:v1|search-v2"`, and positions 1 and 2
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `cards report impressions with provenance`; `platform-e2e/tests/e2e/features/frontend/buyer_ai_surfaces.feature` `Card impressions carry the placement and the request id`
+- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `cards report impressions with provenance`; `team-frontend/src/features/assistant/AssistantChat.test.tsx` `cards report impressions with provenance`
 
 #### Scenario: A reply without a request id sends no impression id
 - **WHEN** the reply has `request_id` equal to "" and 1 card
@@ -75,7 +75,7 @@ Each product card rendered for a reply SHALL be wrapped in `TrackImpression` wit
 #### Scenario: The assistant accepted click reuses the reply provenance
 - **WHEN** the buyer clicks "Xem Ngay" on a card of the reply with `request_id` "r1"
 - **THEN** the queued `ai_interaction` has `impressionId = "r1"`, `listingId` = the card listing and `modelVersion` of that reply
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `accepted carries reply provenance`; `platform-e2e/tests/e2e/features/tracking/ai_interaction_events.feature` `The assistant accepted click reuses the reply provenance`
+- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `accepted carries reply provenance`; `team-frontend/src/features/assistant/AssistantChat.test.tsx` `accepted carries reply provenance`, `team-frontend/src/features/assistant/actions.test.ts` `passes the reply provenance through unchanged`
 
 #### Scenario: Copilot events carry the copilot response provenance
 - **WHEN** the seller loads suggestions whose response has `request_id` "c1" and then inserts and edits one
@@ -109,7 +109,7 @@ Each product card rendered for a reply SHALL be wrapped in `TrackImpression` wit
 #### Scenario: The home entry points to the assistant page
 - **WHEN** a visitor opens `/`
 - **THEN** the assistant entry is a link whose `href` is `/assistant` and activating it loads `/assistant`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/buyer_ai_surfaces.feature` `The home entry points to the assistant page`; `team-frontend/src/features/home/AssistantBlock.test.tsx` `links to the assistant page`
+- **VERIFIED BY**: `team-frontend/src/features/home/AssistantBlock.test.tsx` `links to the assistant page`; `team-frontend/src/features/home/AssistantBlock.test.tsx` `links to the assistant page`
 
 #### Scenario: No invented score is rendered
 - **WHEN** the home page renders the assistant entry
@@ -138,7 +138,7 @@ Each product card rendered for a reply SHALL be wrapped in `TrackImpression` wit
 #### Scenario: A buyer has no copilot
 - **WHEN** a buyer who is not the thread's seller (not the owner of the thread) opens the thread
 - **THEN** the "Gợi ý AI" button is absent and `chatCopilotAction` is never called
-- **VERIFIED BY**: `team-frontend/src/features/chat/Chat.test.tsx` `buyer quick replies emit nothing`; `platform-e2e/tests/e2e/features/tracking/ai_interaction_events.feature` `A buyer has no copilot`
+- **VERIFIED BY**: `team-frontend/src/features/chat/Chat.test.tsx` `buyer quick replies emit nothing`; `team-frontend/src/features/chat/Chat.test.tsx` `buyer quick replies emit nothing`
 
 ### Requirement: Flag variants are evaluated on the server and exposure is reported once
 

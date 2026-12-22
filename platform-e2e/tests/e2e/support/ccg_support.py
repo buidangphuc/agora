@@ -8,7 +8,6 @@ calls AIService.ChatCopilot with the seller's bearer token. Needs team-ai with C
 from __future__ import annotations
 
 import re
-import time
 from typing import Any
 
 import httpx
@@ -21,18 +20,12 @@ from tests.e2e.support.world import World
 COPILOT = "/platform.ai.v1.AIService/ChatCopilot"
 MAGIC = "/platform.ai.v1.AIService/MagicListing"
 REQUEST_ID = re.compile(r"^[0-9a-f]{32}$")
-RULES_VERSION = "rules-v1"
 LATENCY_CALLS = 200
-LATENCY_P95_S = 0.300
 
-AVAILABILITY = re.compile(r"(?<!hết )(?<!không )(?<!chưa )(còn hàng|còn sẵn|có sẵn|luôn có sẵn)", re.I)
-OUT_OF_STOCK = re.compile(r"hết hàng|tạm hết|hết sản phẩm|không còn hàng|không còn sẵn", re.I)
-DELIVERY_PROMISE = re.compile(
-    r"\d+\s*(ngày|giờ|tiếng|h\b|phút)|trong ngày|hỏa tốc|ngay hôm nay|trước\s*\d+\s*h|sau\s*\d+\s*h"
-    r"|\d{1,2}\s*(h|giờ)\s*\d{0,2}",
-    re.I,
+AVAILABILITY = re.compile(
+    r"(?<!hết )(?<!không )(?<!chưa )(còn hàng|còn sẵn|có sẵn|luôn có sẵn)", re.I
 )
-ADDRESS_ASK = re.compile(r"địa chỉ", re.I)
+OUT_OF_STOCK = re.compile(r"hết hàng|tạm hết|hết sản phẩm|không còn hàng|không còn sẵn", re.I)
 
 
 def bag(world: World) -> dict[str, Any]:
@@ -66,16 +59,6 @@ def ok(resp: httpx.Response) -> dict[str, Any]:
 
 def drafts(resp: httpx.Response) -> list[str]:
     return ok(resp).get("quickReplies") or []
-
-
-def timed_calls(world: World, message: str, listing_id: str, n: int) -> list[float]:
-    out: list[float] = []
-    for _ in range(n):
-        t0 = time.perf_counter()
-        resp = copilot(world, message, listing_id)
-        out.append(time.perf_counter() - t0)
-        assert resp.status_code == 200, f"ChatCopilot {resp.status_code}: {resp.text[:200]}"
-    return out
 
 
 def p95(values: list[float]) -> float:

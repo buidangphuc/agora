@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-import json
 import os
 import subprocess
 import time
@@ -27,10 +26,8 @@ SECRET_KEY = "sk-lf-agora-local"
 HMAC_KEY = "agora-local-langfuse-hmac"
 PINNED_VERSION = os.getenv("LANGFUSE_PINNED_VERSION", "4.88.0")
 OVERLAY = pe.REPO_ROOT / "platform-e2e" / "compose" / "langfuse-local.override.yaml"
-DATASET_FILE = pe.REPO_ROOT / "platform-langfuse" / "datasets" / "chat-mock.jsonl"
 DATASET = "chat-mock"
 EVALUATORS = ("relevance", "groundedness", "safety_scope", "language_tone")
-CONNECTION = "llm-fake"
 JUDGE_BUDGET_S = 120
 EXPERIMENT_BUDGET_S = 300
 RULES_PATH = "/api/public/v2/evaluation-rules"
@@ -189,38 +186,6 @@ def find_trace(
     )
 
 
-def find_ingested_trace(request_id: str, since: str, name: str, budget_s: float = 90) -> dict:
-    deadline = time.monotonic() + budget_s
-    while time.monotonic() < deadline:
-        for row in paged("/api/public/traces", name=name, fromTimestamp=since):
-            meta = row.get("metadata") or {}
-            if isinstance(meta, dict) and meta.get("request_id") == request_id:
-                return {"id": row["id"], "since": since, "tags": row.get("tags") or []}
-        time.sleep(3)
-    raise AssertionError(
-        f"no trace named {name!r} with metadata.request_id={request_id!r} since {since}"
-    )
-
-
-def strings_in(value) -> list[str]:
-    if isinstance(value, str):
-        return [value]
-    if isinstance(value, dict):
-        return [t for v in value.values() for t in strings_in(v)]
-    if isinstance(value, (list, tuple)):
-        return [t for v in value for t in strings_in(v)]
-    return []
-
-
-def is_categorical_pass_fail(evaluator: dict) -> bool:
-    texts = {t.lower() for t in strings_in(evaluator)}
-    return "categorical" in texts and {"pass", "fail"} <= texts
-
-
-def rule_filter_tags(rule: dict) -> set[str]:
-    return {t.lower() for t in strings_in(rule.get("filter", rule))}
-
-
 def assistant_ask(token: str, message: str, request_id: str | None = None) -> httpx.Response:
     headers = {"Content-Type": "application/json", "Connect-Protocol-Version": "1"}
     headers["Authorization"] = f"bearer {token}"
@@ -231,48 +196,6 @@ def assistant_ask(token: str, message: str, request_id: str | None = None) -> ht
         json={"message": message},
         headers=headers,
         timeout=90,
-    )
-
-
-def ingest_untagged_trace(request_id: str, message: str) -> httpx.Response:
-    import uuid
-
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
-    trace_id = uuid.uuid4().hex
-    metadata = {"request_id": request_id}
-    batch = [
-        {
-            "id": uuid.uuid4().hex,
-            "type": "trace-create",
-            "timestamp": now,
-            "body": {
-                "id": trace_id,
-                "name": "e2e-untagged",
-                "input": message,
-                "output": "trả lời không gắn thẻ",
-                "metadata": metadata,
-                "tags": ["e2e-untagged"],
-            },
-        },
-        {
-            "id": uuid.uuid4().hex,
-            "type": "generation-create",
-            "timestamp": now,
-            "body": {
-                "id": uuid.uuid4().hex,
-                "traceId": trace_id,
-                "name": "e2e-untagged",
-                "startTime": now,
-                "endTime": now,
-                "model": "primary",
-                "input": [{"role": "user", "content": message}],
-                "output": "trả lời không gắn thẻ",
-                "metadata": metadata,
-            },
-        },
-    ]
-    return httpx.post(
-        f"{base_url()}/api/public/ingestion", json={"batch": batch}, auth=auth(), timeout=30
     )
 
 
@@ -320,10 +243,6 @@ def assert_no_scores(trace_id: str, since: str, budget_s: float = JUDGE_BUDGET_S
         time.sleep(5)
 
 
-def dataset_line_count() -> int:
-    return sum(1 for line in DATASET_FILE.read_text().splitlines() if line.strip())
-
-
 def snapshot() -> dict:
     evaluators = paged("/api/public/v2/evaluators")
     rules = paged(RULES_PATH)
@@ -335,18 +254,3 @@ def snapshot() -> dict:
         "connections": connections,
         "item_count": len(items),
     }
-
-
-def summary_json(stdout: str) -> dict:
-    for line in reversed(stdout.strip().splitlines()):
-        line = line.strip()
-        if line.startswith("{"):
-            return json.loads(line)
-    raise AssertionError(f"the experiment printed no JSON summary: {stdout[-400:]!r}")
-
-
-def experiment_runs(run_name: str) -> list[dict]:
-    body = get_json(
-        "/api/public/experiments", name=run_name, limit=10, fromStartTime="1970-01-01T00:00:00Z"
-    )
-    return list(body.get("data", []) if isinstance(body, dict) else body)

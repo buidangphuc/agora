@@ -127,7 +127,7 @@ redirected to login, and an account with neither `eval.label` nor `admin` SHALL 
 #### Scenario: Labeling UI: Login sends a labeler to the labelling screen
 - **WHEN** a labeler signs in with a permanent password and no `next` parameter
 - **THEN** the browser lands on `/label`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/admin_eval_labeling_ui.feature` `Labeling UI: Login sends a labeler to the labelling screen`
+- **VERIFIED BY**: `team-frontend-admin/src/app/label/page.test.tsx` `renders the task for a labeler`
 
 #### Scenario: Labeling UI: A labeler's shell shows only the labelling screen
 - **WHEN** a labeler views `/label`
@@ -244,7 +244,7 @@ again. A duplicate username SHALL show "Tài khoản đã tồn tại". The form
 #### Scenario: Eval admin UI: The one-time password is absent from browser state in the browser
 - **WHEN** in a real browser an admin creates a labeler, reads the one-time password, then reloads the page
 - **THEN** the password string appears in none of the URL, cookies, localStorage, sessionStorage or the reloaded page text
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/admin_eval_labeling_ui.feature` `Eval admin UI: The one-time password is absent from browser state in the browser`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/admin_eval_labeling_ui.feature` `Eval admin UI: An admin creates a labeler who can sign in`
 
 #### Scenario: Eval admin UI: Admin creates a labeler who can then sign in
 - **WHEN** an admin creates a labeler in the browser, and that labeler signs in with the shown one-time password and sets a new password

@@ -10,14 +10,9 @@ Feature: Seller sees the moderation status of their listings (frontend-listing-m
     When the seller opens the seller center
     Then the seller list shows the flagged listing with the tag "Chờ duyệt"
     And the seller list shows the clean listing with the tag "Đang bán"
+    And the flagged listing has no tag "Đang bán" in the seller list
     When the seller opens the edit page of the flagged listing
     Then the edit page shows "Tin đăng đang chờ kiểm duyệt."
-
-  Scenario: Moderation UI: Seller sees a clean listing as selling
-    Given a moderation seller who published a clean and a flagged listing
-    When the seller opens the seller center
-    Then the seller list shows the clean listing with the tag "Đang bán"
-    And the flagged listing has no tag "Đang bán" in the seller list
     And an anonymous visitor can open the clean listing page
 
   Scenario: Moderation UI: Seller edits a rejected listing and it returns to review
@@ -30,10 +25,3 @@ Feature: Seller sees the moderation status of their listings (frontend-listing-m
     When the seller opens the seller center
     Then the seller list shows the flagged listing with the tag "Chờ duyệt"
     And an anonymous reader gets not_found for the flagged listing
-
-  Scenario: Moderation UI: The seller never sees the screen flags
-    Given a moderation seller who published a clean and a flagged listing
-    When the seller opens the edit page of the flagged listing
-    Then the edit page shows "Tin đăng đang chờ kiểm duyệt."
-    And the edit page text contains no screen flag
-    And an admin reads a screen flag on the flagged listing through the gateway

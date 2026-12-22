@@ -379,7 +379,7 @@ from `COPY . .`, so `generated/` must exist in the build context; the SDK module
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (352 features: 124 `automated`, 1 `planned`, 227 `not-testable`), including
+- Feature manifest: `FEATURES.yaml` (353 features: 36 `automated`, 1 `planned`, 316 `not-testable`), including
   `payment.mock-pay`, `payment.seller-wallet`, `payment.payout`, `payment.refund` and the wallet-access
   authz features. Automated entries carry a `covered_by` pointing at a scenario in `platform-e2e`.
 - Verify e2e coverage with `make -C platform-e2e features-check`, and for an OpenSpec change with

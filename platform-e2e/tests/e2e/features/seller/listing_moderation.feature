@@ -18,17 +18,6 @@ Feature: Listing moderation
     And the audit log holds exactly one "listing.moderate" event by the admin for the listing with decision "reject"
     And the seller's own listings show the listing as "LISTING_STATUS_REJECTED" with reason "counterfeit"
 
-  @destructive
-  Scenario: Moderation: Moderation is refused while audit is down end to end
-    Given a seller for moderation checks
-    And the seller has a flagged listing awaiting review
-    And team-audit is stopped for moderation
-    When the admin rejects the listing with reason "counterfeit" and note "Fake logo"
-    Then the moderation call fails with code "unavailable"
-    When team-audit is started again for moderation
-    Then the seller sees the listing with status "LISTING_STATUS_PENDING_REVIEW"
-    And the audit log holds no "listing.moderate" event for the listing
-
   Scenario: Moderation: Rejected listing leaves search end to end
     Given a seller for moderation checks
     And the seller has a flagged listing awaiting review

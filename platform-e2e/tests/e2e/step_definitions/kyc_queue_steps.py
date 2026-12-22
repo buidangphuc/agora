@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 import time
 from datetime import timedelta
-from urllib.parse import parse_qs, urljoin, urlsplit
+from urllib.parse import urljoin
 
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
@@ -30,7 +30,6 @@ VERIFIED = "VERIFICATION_STATUS_VERIFIED"
 REJECTED = "VERIFICATION_STATUS_REJECTED"
 UTC7 = timedelta(hours=7)
 TIME_RE = re.compile(r"\d{2}:\d{2}(?::\d{2})?")
-PRESIGNED_MARKERS = ("X-Amz-Signature", "X-Amz-Credential", "X-Amz-Expires")
 
 
 def _x(world: World) -> dict:
@@ -181,66 +180,10 @@ def sellers_submit_in_order(world: World, a: str, b: str, c: str) -> None:
         time.sleep(1.1)
 
 
-@given(parsers.parse("{n:d} sellers each have a pending KYC submission"))
-def many_pending(world: World, n: int) -> None:
-    for i in range(n):
-        _submit(world, f"Q{i}", 1)
-
-
-@given(
-    parsers.parse(
-        'the seeded admin rejects the submission of seller "{name}" with reason code "{reason}"'
-    )
-)
-def admin_rejects(world: World, name: str, reason: str) -> None:
-    resp = VerificationService(token=_admin_token(world)).review_kyc_response(
-        _sub(world, name), "reject", reason
-    )
-    assert resp.status_code == 200, resp.text
-
-
-@given("no admin session is open in the browser")
-def no_session(world: World) -> None:
-    _fresh_cookies(world)
-
-
-@given(parsers.parse('seller "{name}" is signed in the browser'))
-def seller_signed_in(world: World, name: str) -> None:
-    _sign_in(world, _seller(world, name)["token"])
-
-
 @given("the seeded admin is signed in the browser")
 @when("the seeded admin is signed in the browser")
 def admin_signed_in(world: World) -> None:
     _sign_in(world, _admin_token(world))
-
-
-@given("a second admin")
-def second_admin(world: World) -> None:
-    _x(world)["admin2"] = ue.register_second_admin()
-
-
-@given("a second admin who has a pending KYC submission is signed in the browser")
-def second_admin_with_pending(world: World) -> None:
-    admin2 = ue.register_second_admin()
-    _x(world)["admin2"] = admin2
-    sub_id, _, _ = kyc.submit_with_uploads(VerificationService(token=admin2["token"]), 1)
-    _x(world)["own_sub"] = sub_id
-    _x(world)["own_id"] = admin2["id"]
-
-    def reject_leftover() -> None:
-        VerificationService(token=_admin_token(world)).review_kyc_response(
-            sub_id, "reject", "other"
-        )
-
-    world.add_cleanup(reject_leftover)
-    _sign_in(world, admin2["token"])
-
-
-@given("team-audit is down for the KYC queue")
-@when("team-audit is down for the KYC queue")
-def audit_down(world: World) -> None:
-    aud.stop_audit(world)
 
 
 # ── Whens ─────────────────────────────────────────────────────────────────
@@ -263,12 +206,6 @@ def open_path(world: World, path: str) -> None:
     )
 
 
-@when(parsers.parse('the visitor follows "{label}"'))
-def follow_link(world: World, label: str) -> None:
-    world.page.get_by_role("link", name=label).click()
-    world.page.wait_for_load_state("domcontentloaded")
-
-
 @when(parsers.parse('the admin clicks "{label}" on the row of seller "{name}"'))
 def click_on_row(world: World, label: str, name: str) -> None:
     x = _x(world)
@@ -281,13 +218,6 @@ def click_on_row(world: World, label: str, name: str) -> None:
         world.page.wait_for_load_state("domcontentloaded")
 
 
-@when('the admin clicks "Duyệt" on the row of their own submission')
-def click_own_approve(world: World) -> None:
-    button = _page(world).approve_button(_show(world, _x(world)["own_sub"]))
-    expect(button).to_be_visible(timeout=timeouts.NAVIGATION)
-    button.click()
-
-
 @when(parsers.parse('the admin picks the reason "{label}" and confirms'))
 def pick_and_confirm(world: World, label: str) -> None:
     page = _page(world)
@@ -296,57 +226,12 @@ def pick_and_confirm(world: World, label: str) -> None:
     page.dialog.get_by_role("button", name=re.compile(r"^(Xác nhận|Từ chối|Gửi)$")).click()
 
 
-@when("the admin confirms the reject dialog without a reason")
-def confirm_without_reason(world: World) -> None:
-    page = _page(world)
-    expect(page.dialog).to_be_visible(timeout=timeouts.DEFAULT)
-    page.dialog.get_by_role("button", name=re.compile(r"^(Xác nhận|Từ chối|Gửi)$")).click()
-
-
-@when(
-    parsers.parse('the second admin approves the submission of seller "{name}" through the gateway')
-)
-def second_admin_approves(world: World, name: str) -> None:
-    svc = VerificationService(token=_x(world)["admin2"]["token"])
-    expect(_show(world, _sub(world, name))).to_have_count(1, timeout=timeouts.NAVIGATION)
-    resp = svc.review_kyc_response(_sub(world, name), "approve")
-    assert resp.status_code == 200, resp.text
-
-
-@when("team-audit is up again for the KYC queue")
-def audit_up(world: World) -> None:
-    aud.start_audit(world)
-
-
 # ── Thens ─────────────────────────────────────────────────────────────────
-
-
-@then("the browser is sent to login with a return URL for the KYC tab")
-def sent_to_login(world: World) -> None:
-    world.page.wait_for_url(re.compile(r"/login"), timeout=timeouts.NAVIGATION)
-    query = parse_qs(urlsplit(world.page.url).query)
-    target = (query.get("returnUrl") or query.get("next") or [""])[0]
-    assert urlsplit(target).path == "/admin/cases", world.page.url
-
-
-@then("the KYC table is not shown")
-def table_not_shown(world: World) -> None:
-    expect(_page(world).table).to_have_count(0)
-
-
-@then(parsers.parse('the 403 result "{title}" is shown'))
-def forbidden_shown(world: World, title: str) -> None:
-    expect(world.page.get_by_text(title)).to_be_visible(timeout=timeouts.NAVIGATION)
 
 
 @then(parsers.parse('the submission of seller "{name}" is listed'))
 def listed(world: World, name: str) -> None:
     expect(_show(world, _sub(world, name))).to_have_count(1, timeout=timeouts.NAVIGATION)
-
-
-@then(parsers.parse('the submission of seller "{name}" is not listed'))
-def not_listed(world: World, name: str) -> None:
-    expect(_show(world, _sub(world, name))).to_have_count(0)
 
 
 @then(parsers.parse('the submission of seller "{name}" is no longer listed as pending'))
@@ -394,46 +279,12 @@ def row_columns(world: World) -> None:
         assert _bkk(found["createdAt"]) in text, (_bkk(found["createdAt"]), text)
 
 
-@then(parsers.parse('the table shows {n:d} rows and a "{label}" link'))
-def rows_and_next(world: World, n: int, label: str) -> None:
-    page = _page(world)
-    expect(page.body_rows).to_have_count(n, timeout=timeouts.NAVIGATION)
-    expect(page.page.get_by_role("link", name=label)).to_have_count(1)
-
-
-@then(parsers.parse('the table shows {n:d} rows and no "{label}" link'))
-def rows_and_no_next(world: World, n: int, label: str) -> None:
-    page = _page(world)
-    expect(page.body_rows).to_have_count(n, timeout=timeouts.NAVIGATION)
-    expect(page.page.get_by_role("link", name=label)).to_have_count(0)
-
-
-@then(parsers.parse("the table shows {n:d} rows"))
-def rows_count(world: World, n: int) -> None:
-    expect(_page(world).body_rows).to_have_count(n, timeout=timeouts.NAVIGATION)
-
-
-@then(parsers.parse('the empty message "{text}" is shown'))
-def empty_shown(world: World, text: str) -> None:
-    expect(world.page.locator("p").filter(has_text=text).first).to_be_visible(
-        timeout=timeouts.NAVIGATION
-    )
-
-
 @then(parsers.parse('the row of seller "{name}" shows "{a}" and "{b}"'))
 def row_shows(world: World, name: str, a: str, b: str) -> None:
     row = _show(world, _sub(world, name))
     expect(row).to_have_count(1, timeout=timeouts.NAVIGATION)
     expect(row).to_contain_text(a)
     expect(row).to_contain_text(b)
-
-
-@then(parsers.parse('the row of seller "{name}" has no "{a}" or "{b}" button'))
-def row_no_buttons(world: World, name: str, a: str, b: str) -> None:
-    row = _row(world, name)
-    expect(row).to_have_count(1, timeout=timeouts.NAVIGATION)
-    for label in (a, b):
-        expect(row.get_by_role("button", name=label, exact=True)).to_have_count(0)
 
 
 @then(
@@ -488,54 +339,9 @@ def audit_views(world: World, n: int, name: str) -> None:
     assert len(events) == n, f"expected {n} {VIEW_ACTION} events for {sub_id}, got {events}"
 
 
-@then("the rendered page contains no presigned document URL")
-def no_presigned(world: World) -> None:
-    html = world.page.content()
-    for marker in PRESIGNED_MARKERS:
-        assert marker not in html, f"{marker} found in the rendered page"
-    assert kyc.BUCKET not in re.sub(
-        r"[^A-Za-z0-9/_.:-]", "", "".join(re.findall(r'href="[^"]*"', html))
-    )
-
-
-@then(parsers.parse('the row of seller "{name}" shows the alert "{text}"'))
-def row_alert(world: World, name: str, text: str) -> None:
-    expect(_row(world, name)).to_contain_text(text, timeout=timeouts.NAVIGATION)
-
-
-@then(parsers.parse('the row of seller "{name}" has no "{label}" link'))
-def row_no_link(world: World, name: str, label: str) -> None:
-    expect(_row(world, name).get_by_role("link", name=label)).to_have_count(0)
-
-
-@then(
-    parsers.parse(
-        'the row of seller "{name}" has exactly {n:d} document buttons named "{first}" to "{last}"'
-    )
-)
-def doc_buttons(world: World, name: str, n: int, first: str, last: str) -> None:
-    page = _page(world)
-    row = _show(world, _sub(world, name))
-    expect(row).to_have_count(1, timeout=timeouts.NAVIGATION)
-    expect(page.view_buttons(row)).to_have_count(n)
-    for i in range(1, n + 1):
-        expect(page.view_button(row, i)).to_have_count(1)
-    assert first == "Xem tài liệu 1" and last == f"Xem tài liệu {n}"
-
-
-@then(parsers.parse('the row of seller "{name}" has no button "{label}"'))
-def row_no_button(world: World, name: str, label: str) -> None:
-    expect(_row(world, name).get_by_role("button", name=label, exact=True)).to_have_count(0)
-
-
 @then(parsers.parse('the toast "{text}" is shown'))
 def toast_shown(world: World, text: str) -> None:
     expect(world.page.get_by_text(text).first).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-@then(parsers.parse('the dialog shows "{text}"'))
-def dialog_shows(world: World, text: str) -> None:
-    expect(_page(world).dialog.get_by_text(text)).to_be_visible(timeout=timeouts.DEFAULT)
 
 
 @then(parsers.parse('the verification status of seller "{name}" is "{status}"'))
@@ -563,27 +369,3 @@ def gateway_rejected(world: World, name: str, reason: str) -> None:
     assert found is not None, "submission is not in the REJECTED list"
     assert found.get("reasonCode") == reason, found
     assert found.get("status") == REJECTED, found
-
-
-@then(parsers.parse('the gateway lists the submission of seller "{name}" as pending'))
-def gateway_pending(world: World, name: str) -> None:
-    assert _find(_admin_token(world), "PENDING", _sub(world, name)) is not None
-
-
-@then(parsers.parse('the gateway lists the submission of seller "{name}" as verified'))
-def gateway_verified(world: World, name: str) -> None:
-    found = _find(_admin_token(world), "VERIFIED", _sub(world, name))
-    assert found is not None and found.get("status") == VERIFIED, found
-
-
-@then("the gateway lists the submission of the admin as pending")
-def gateway_own_pending(world: World) -> None:
-    assert _find(_admin_token(world), "PENDING", _x(world)["own_sub"]) is not None
-
-
-@then(parsers.parse('the row of seller "{name}" still shows the "{label}" button after reload'))
-def still_pending_row(world: World, name: str, label: str) -> None:
-    world.page.reload(wait_until="domcontentloaded")
-    expect(_row(world, name).get_by_role("button", name=label, exact=True)).to_be_visible(
-        timeout=timeouts.NAVIGATION
-    )

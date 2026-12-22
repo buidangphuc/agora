@@ -31,15 +31,6 @@ def _sub(token: str) -> str:
     return json.loads(base64.urlsafe_b64decode(payload))["sub"]
 
 
-@when("the admin rejects the seller's KYC submission")
-def admin_rejects_seller(world: World) -> None:
-    admin_token = world.state.current_user.token
-    _x(world)["kyc_admin_token"] = admin_token
-    _x(world)["kyc_resp"] = VerificationService(token=admin_token).review_kyc_response(
-        _x(world)["kyc_id"], "reject", "document_unreadable"
-    )
-
-
 @when("team-audit is stopped")
 def audit_stopped(world: World) -> None:
     aud.stop_audit(world)
@@ -64,14 +55,11 @@ def seller_still_not_verified(world: World) -> None:
     assert res.get("status") == "VERIFICATION_STATUS_PENDING", res
 
 
-@then("the seller's verification status is rejected and not verified")
-def seller_rejected(world: World) -> None:
-    res = VerificationService(token=_x(world)["kyc_owner_token"]).get_verification_status()
-    assert not res.get("badge"), f"a rejected KYC must not verify the seller: {res}"
-    assert res.get("status") == "VERIFICATION_STATUS_REJECTED", res
-
-
-@then(parsers.parse('exactly one kyc.review audit event exists for the submission with decision "{decision}"'))
+@then(
+    parsers.parse(
+        'exactly one kyc.review audit event exists for the submission with decision "{decision}"'
+    )
+)
 def one_event(world: World, decision: str) -> None:
     x = _x(world)
     admin_id = _sub(x.get("kyc_admin_token") or world.state.current_user.token)

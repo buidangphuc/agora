@@ -8,7 +8,3 @@ Feature: A re-sent tracking event is stored once
     When a visitor posts the same view (same eventId and anonymousId, unique listing id) twice
     Then both envelopes on analytics.events carry the same event_id
     And the warehouse holds exactly one row for that listing id
-
-  Scenario: Two visitors cannot collide on an event id
-    When two different anonymous visitors post views with the same eventId
-    Then the warehouse holds one row for each visitor

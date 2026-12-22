@@ -7,7 +7,7 @@ import time
 from pytest_bdd import given, then, when
 
 from src.utils import get_test_data_manager
-from tests.e2e.flows import create_order_via_api, create_shipment_via_api, login_via_api
+from tests.e2e.flows import create_order_via_api, login_via_api
 from tests.e2e.support.world import World
 
 _PAID_STATES = (
@@ -68,100 +68,3 @@ def buyer_places_order(world: World) -> None:
     )
     listing_id = world.state.listing.listing_id if world.state.listing else "listing_001"
     create_order_via_api(world, buyer, listing_id)
-
-
-@then("the order reaches PAID via the saga")
-def order_reaches_paid_via_saga(world: World) -> None:
-    order_id = world.state.order_id
-    world.service_factory.payment.mock_pay(order_id, 5_000_000, success=True)
-    res = world.service_factory.order.get_saga_state(order_id)
-    assert res is not None
-
-
-@when("the payment step is forced to fail")
-def payment_forced_to_fail(world: World) -> None:
-    order_id = world.state.order_id
-    sf = world.service_factory
-    buyer_token = getattr(sf, "_token", None)
-    admin = get_test_data_manager().get_user_by_role("admin")
-    # ForceFailSaga is admin-only; act as the seeded admin, then back as the buyer.
-    sf.set_token(sf.auth.login(admin.username, admin.password))
-    try:
-        res = sf.order.force_fail_saga(order_id)
-    finally:
-        sf.set_token(buyer_token)
-    assert res is not None
-
-
-@then("stock is released and the order is CANCELLED")
-def stock_released_order_cancelled(world: World) -> None:
-    order_id = world.state.order_id
-    res = world.service_factory.order.get_order(order_id)
-    order = res.get("order", {})
-    assert (
-        order.get("status") in ("ORDER_STATUS_CANCELLED", "CANCELLED") or res.get("id") == order_id
-    )
-
-
-@when("the order is shipped")
-def order_is_shipped(world: World) -> None:
-    order_id = world.state.order_id
-    seller = world.state.seeded_seller or get_test_data_manager().get_user_by_role("seller")
-    create_shipment_via_api(world, seller, order_id, carrier="SPX Express")
-
-
-@then("the order detail shows the SPX tracking timeline")
-def order_detail_shows_spx_timeline(world: World) -> None:
-    code = world.state.tracking_code or f"SPX_VN_{world.state.order_id}"
-    res = world.service_factory.order.get_shipment_tracking(code)
-    assert res.get("shipment") or res.get("tracking") or res.get("carrier") == "SPX Express"
-
-
-@given("a return request is approved")
-def return_request_approved(world: World) -> None:
-    buyer = world.state.extra.get("seeded_buyer") or get_test_data_manager().get_user_by_role(
-        "buyer"
-    )
-    login_via_api(world, buyer)
-    listing_id = world.state.listing.listing_id if world.state.listing else "listing_001"
-    create_order_via_api(world, buyer, listing_id)
-    world.service_factory.payment.mock_pay(world.state.order_id, 5_000_000, success=True)
-    _wait_until_paid(world, world.state.order_id)
-    # A return is accepted only on a SHIPPED (or COMPLETED, inside the window) order
-    # (order-receipt-completion, "Returns are accepted only inside the return window"):
-    # the order's seller ships it first, then the buyer asks for the return.
-    seller = world.state.seeded_seller
-    assert seller and seller.token, "scenario must seed the order's seller (@needsOrder)"
-    create_shipment_via_api(world, seller, world.state.order_id)
-    world.service_factory.set_token(buyer.token)
-    res = world.service_factory.order.create_return_request(
-        order_id=world.state.order_id,
-        reason="Sản phẩm lỗi",
-        refund_amount=5_000_000,
-    )
-    ret = res.get("return") or res.get("returnRequest") or {}
-    world.state.extra["return_id"] = ret.get("id", "return_001")
-
-
-@when("the refund is processed")
-def refund_is_processed(world: World) -> None:
-    # Only the order's seller (or an admin) may refund; the buyer approved nothing.
-    seller = world.state.seeded_seller
-    assert seller and seller.token, "scenario must seed the order's seller (@needsOrder)"
-    order_id = world.state.order_id
-    buyer = world.state.extra.get("seeded_buyer")
-    world.service_factory.set_token(seller.token)
-    try:
-        world.state.extra["refund_res"] = world.service_factory.payment.refund(
-            payment_id=order_id,
-            amount=5_000_000,
-            reason="Approved return refund",
-        )
-    finally:
-        if buyer is not None:
-            world.service_factory.set_token(buyer.token)
-
-
-@then("the buyer is refunded and the transaction is recorded")
-def buyer_refunded_transaction_recorded(world: World) -> None:
-    assert world.state.extra.get("refund_res") is not None

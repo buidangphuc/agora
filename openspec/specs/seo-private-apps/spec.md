@@ -17,25 +17,25 @@ The admin root SHALL keep `referrer: "no-referrer"`.
 
 - **WHEN** a logged-in seller fetches `/seller/wallet` on `team-frontend-seller`
 - **THEN** `<title>` is `Ví người bán | Agora` (source title `Ví người bán`, `team-frontend-seller/src/app/seller/wallet/page.tsx:28`) and the robots meta is `noindex, nofollow`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seo.feature` `SEO-37 A seller page is noindex and titled with one Agora suffix`
+- **VERIFIED BY**: `team-frontend-seller/src/app/titleSuffix.test.ts` `root layout denies indexing (SEO-41)`
 
 #### Scenario: SEO-38 The seller login page is noindex for an anonymous crawler
 
 - **WHEN** an anonymous crawler fetches `/login` on `team-frontend-seller`
 - **THEN** the robots meta is `noindex, nofollow` and `<title>` ends with exactly one ` | Agora`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seo.feature` `SEO-38 The seller login page is noindex for an anonymous crawler`
+- **VERIFIED BY**: `team-frontend-seller/src/app/titleSuffix.test.ts` `root layout denies indexing (SEO-41)`
 
 #### Scenario: SEO-39 An admin page is noindex, titled once and keeps no-referrer
 
 - **WHEN** an admin with scope `admin` fetches `/admin/audit` on `team-frontend-admin`
 - **THEN** `<title>` is `Nhật ký kiểm toán | Agora` (source title `Nhật ký kiểm toán`, `team-frontend-admin/src/app/admin/audit/page.tsx:15`), the robots meta is `noindex, nofollow`, and the referrer meta is `no-referrer`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seo.feature` `SEO-39 An admin page is noindex, titled once and keeps no-referrer`
+- **VERIFIED BY**: `team-frontend-admin/src/app/titleSuffix.test.ts` `root layout denies indexing (SEO-43)`, `team-frontend-admin/src/app/referrerMetadata.test.ts` `admin audit page declares no-referrer`
 
 #### Scenario: SEO-40 The admin login and forbidden pages deny indexing for an anonymous crawler
 
 - **WHEN** an anonymous crawler fetches `/login` and `/forbidden` on `team-frontend-admin`
 - **THEN** each response contains the robots meta `noindex, nofollow` and the referrer meta `no-referrer`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seo.feature` `SEO-40 The admin login and forbidden pages deny indexing for an anonymous crawler`
+- **VERIFIED BY**: `team-frontend-admin/src/app/titleSuffix.test.ts` `root layout denies indexing (SEO-43)`, `team-frontend-admin/src/app/referrerMetadata.test.ts` `login and all admin pages set no-referrer`
 
 #### Scenario: SEO-41 A hand-written suffix in a seller page fails the build
 

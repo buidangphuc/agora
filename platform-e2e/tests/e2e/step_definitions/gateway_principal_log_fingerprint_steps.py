@@ -10,7 +10,6 @@ import base64
 import json
 import re
 import time
-import uuid
 from datetime import datetime, timezone
 
 import httpx
@@ -85,12 +84,6 @@ def first_user(world: World) -> None:
     x["fp_users"] = [{"token": token, "id": _jwt_subject(token), "lines": []}]
 
 
-@given("a second freshly registered user")
-def second_user(world: World) -> None:
-    token = pe.register(world, "buyer")
-    _x(world)["fp_users"].append({"token": token, "id": _jwt_subject(token), "lines": []})
-
-
 @given("the user calls an authenticated listing route with a fresh X-Request-Id")
 @when("the user calls an authenticated listing route with a fresh X-Request-Id")
 def user_call(world: World) -> None:
@@ -104,41 +97,6 @@ def user_call(world: World) -> None:
     user["lines"].append(line)
     x["fp_user_line"] = line
     x["fp_line"] = line
-
-
-@when("an anonymous caller calls a public listing route with a fresh X-Request-Id")
-def anonymous_call(world: World) -> None:
-    x = _x(world)
-    rid = pe.rid("e2e-fp")
-    resp = _call(None, rid)
-    assert resp.status_code == 200, (resp.status_code, resp.text[:200])
-    x["fp_rid"] = rid
-
-
-@when("a caller with an invalid bearer token calls a listing route with a fresh X-Request-Id")
-def invalid_token_call(world: World) -> None:
-    x = _x(world)
-    rid = pe.rid("e2e-fp")
-    x["fp_rid"] = rid
-    x["fp_resp"] = _call("not-a-valid-token-" + uuid.uuid4().hex, rid)
-
-
-@when("each user calls an authenticated listing route with a fresh X-Request-Id")
-def each_user_call(world: World) -> None:
-    for user in _x(world)["fp_users"]:
-        rid = pe.rid("e2e-fp")
-        resp = _call(user["token"], rid)
-        assert resp.status_code == 200, (resp.status_code, resp.text[:200])
-        user["lines"].append(_await_line(world, rid))
-
-
-@when("the first user calls the route again with a fresh X-Request-Id")
-def first_user_again(world: World) -> None:
-    user = _x(world)["fp_users"][0]
-    rid = pe.rid("e2e-fp")
-    resp = _call(user["token"], rid)
-    assert resp.status_code == 200, (resp.status_code, resp.text[:200])
-    user["lines"].append(_await_line(world, rid))
 
 
 @then("the call is refused as unauthenticated")
@@ -160,24 +118,10 @@ def line_user_fp(world: World, kind: str) -> None:
     assert FP_RE.match(str(line.get("principal_fp", ""))), line
 
 
-@then(parsers.parse('that line has principal_kind "{kind}" and no principal_fp'))
-def line_no_fp(world: World, kind: str) -> None:
-    line = _x(world)["fp_line"]
-    assert line.get("principal_kind") == kind, line
-    assert "principal_fp" not in line, line
-
-
 @then("that line has no principal key")
 def line_no_principal(world: World) -> None:
     line = _x(world)["fp_line"]
     assert "principal" not in line, line
-
-
-@then("the earlier user request line carried a principal_fp")
-def control_fp(world: World) -> None:
-    line = _x(world)["fp_user_line"]
-    assert FP_RE.match(str(line.get("principal_fp", ""))), line
-    assert line.get("principal_kind") == "user", line
 
 
 @then("the gateway log since the scenario started does not contain the user's id")
@@ -187,41 +131,3 @@ def no_raw_id(world: World) -> None:
     log = _gateway_log(_since(world))
     assert x["fp_rid"] in log, "the request under test is not in the captured log"
     assert uid not in log, "the raw user id appears in the gateway log"
-
-
-@then("the gateway container has a non-empty LOG_KEY_FP_SECRET")
-def secret_configured(world: World) -> None:
-    secret = pe.container_env(pe.gateway_container()).get("LOG_KEY_FP_SECRET", "")
-    assert secret.strip(), "LOG_KEY_FP_SECRET is not set on the gateway container"
-    _x(world)["fp_secret"] = secret
-
-
-@then("the gateway log since the scenario started does not contain the LOG_KEY_FP_SECRET value")
-def secret_not_logged(world: World) -> None:
-    x = _x(world)
-    log = _gateway_log(_since(world))
-    assert x["fp_rid"] in log, "the request under test is not in the captured log"
-    assert x["fp_secret"] not in log, "the fingerprint secret appears in the gateway log"
-
-
-@then("both users' lines carry a 12 lowercase hex principal_fp")
-def both_fp(world: World) -> None:
-    for user in _x(world)["fp_users"]:
-        line = user["lines"][0]
-        assert line.get("principal_kind") == "user", line
-        assert FP_RE.match(str(line.get("principal_fp", ""))), line
-
-
-@then("the two users' principal_fp values differ")
-def fps_differ(world: World) -> None:
-    a, b = (u["lines"][0].get("principal_fp") for u in _x(world)["fp_users"])
-    assert a and b and a != b, (a, b)
-
-
-@then("the first user's two lines carry the same principal_fp")
-def fps_same(world: World) -> None:
-    lines = _x(world)["fp_users"][0]["lines"]
-    assert len(lines) == 2, lines
-    assert lines[0].get("principal_fp") and lines[0].get("principal_fp") == lines[1].get(
-        "principal_fp"
-    ), lines

@@ -7,9 +7,7 @@ recomputed here. Payment transactions are counted with a read-only query on paym
 
 from __future__ import annotations
 
-import re
 import uuid
-from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -130,11 +128,6 @@ def payment_count(order_id: str) -> int:
         f"SELECT count(*) FROM payment_transactions WHERE order_id = '{order_id}'",
     )  # fmt: skip
     return int(out.stdout.strip() or 0)
-
-
-def eta_pattern(days: int) -> re.Pattern[str]:
-    day = (datetime.now(HCM) + timedelta(days=days)).strftime("%d/%m")
-    return re.compile(r"Nhận hàng dự kiến\s*" + day)
 
 
 def base(world: World) -> str:

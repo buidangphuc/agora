@@ -23,8 +23,3 @@ def service_paused(world: World, service: str) -> None:
 @then(parsers.parse("{service} is running again and answers through the gateway"))
 def service_restored(world: World, service: str) -> None:
     uif.restore_now(world, service)
-
-
-@when("the buyer presses the retry button of the error")
-def press_retry(world: World) -> None:
-    world.page.get_by_role("button", name="Thử lại").click()

@@ -18,7 +18,6 @@ import re
 import subprocess
 import time
 from datetime import datetime, timezone
-from pathlib import Path
 
 import httpx
 
@@ -137,28 +136,6 @@ def refresh_with(refresh_token: str) -> httpx.Response:
 
 
 # ── service principal, direct on team-identity ───────────────────────────────
-def service_principal_request(user_id: str, password: str) -> tuple[str, str]:
-    """RequestAccountDeletion straight on team-identity as a service principal: (code, text)."""
-    root = Path(__file__).resolve().parents[4]
-    pdir = root / "team-identity" / "proto"
-    assert (pdir / "platform" / "identity" / "v1" / "identity.proto").is_file(), pdir
-    cmd = [
-        "run", "--rm", "--network", stack.stack_network(), "-v", f"{pdir}:/proto:ro",
-        os.getenv("ERASURE_GRPCURL_IMAGE", "fullstorydev/grpcurl:latest"),
-        "-plaintext", "-emit-defaults", "-import-path", "/proto",
-        "-proto", "platform/identity/v1/identity.proto",
-        "-H", f"x-principal-id: {user_id}", "-H", "x-principal-type: service",
-        "-d", json.dumps({"password": password}),
-        os.getenv("IDENTITY_ADDR", "team-identity-svc:50053"),
-        "platform.identity.v1.PrivacyService/RequestAccountDeletion",
-    ]  # fmt: skip
-    proc = stack.docker(*cmd, check=False, timeout=120)
-    if proc.returncode == 0:
-        return "ok", proc.stdout
-    err = (proc.stderr + proc.stdout).strip()
-    m = re.search(r"Code:\s*(\w+)", err)
-    snake = re.sub(r"(?<!^)(?=[A-Z])", "_", m.group(1)).lower() if m else "grpcurl_error"
-    return snake, err
 
 
 # ── identity_db (read-only) ──────────────────────────────────────────────────

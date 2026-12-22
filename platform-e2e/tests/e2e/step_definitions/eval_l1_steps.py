@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from pytest_bdd import given, parsers, then, when
+from pytest_bdd import given, then, when
 
 from tests.e2e.support import eval_service_principals as sp
 from tests.e2e.support import eval_stack as st
@@ -85,21 +85,3 @@ def counters(l1: L1State) -> None:
             int(want["passed"]),
             int(want["scored"]),
         ), f"{feature}: stored {passed}/{total}, printed {want['passed']}/{want['scored']}"
-
-
-@when(parsers.parse('"{caller}" records an L1 run through RecordEvalRun'))
-def record_as(l1: L1State, caller: str) -> None:
-    results = [{"feature": "price", "passed": 18, "total": 20, "toleratedFailureRate": 0.1}]
-    l1.last = sp.record_eval_run(
-        sp.named(caller), sp.unique("e2e-run"), "abc123", "assistant_l1", results
-    )
-
-
-@then(parsers.parse("the L1 record call fails with {code}"))
-def record_fails(l1: L1State, code: str) -> None:
-    assert l1.last.code == code, f"expected {code}, got {l1.last.code}: {l1.last.message}"
-
-
-@then("the eval run history is still empty")
-def history_still_empty(l1: L1State) -> None:
-    assert st.count("eval_l1_runs") == 0

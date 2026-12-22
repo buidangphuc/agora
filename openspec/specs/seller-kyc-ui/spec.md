@@ -13,22 +13,22 @@ with a text label for each of `NOT_SUBMITTED`, `PENDING`, `VERIFIED` and `REJECT
 #### Scenario: A seller who never submitted sees NOT_SUBMITTED and the form
 - **WHEN** a seller with no submission opens `/seller/verification`
 - **THEN** the page shows the label "Chưa gửi hồ sơ" and the upload form, and 0 requests use a user id other than the caller's
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/seller/kyc_upload.feature::A seller who never submitted sees NOT_SUBMITTED and the form
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/seller/kyc_upload.feature` `Three valid files are uploaded and submitted`
 
 #### Scenario: A pending submission hides the form
 - **WHEN** a seller whose latest submission is `PENDING` opens the page
 - **THEN** the page shows "Đang chờ duyệt" and renders 0 file inputs
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/seller/kyc_upload.feature::A pending submission hides the form
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/verification/page.test.tsx` `A pending submission hides the form`
 
 #### Scenario: A verified seller sees the verified state
 - **WHEN** a seller whose latest submission is `VERIFIED` opens the page
 - **THEN** the page shows "Đã xác minh" and renders 0 file inputs
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/seller/kyc_upload.feature::A verified seller sees the verified state
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/verification/VerificationPanel.test.tsx` `A verified seller sees the verified state`
 
 #### Scenario: A rejected submission shows the reason and allows resubmission
 - **WHEN** a seller whose latest submission is `REJECTED` with `reject_reason_code` `document_unreadable` opens the page
 - **THEN** the page shows "Bị từ chối" with the Vietnamese text for that code and renders the upload form again
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/seller/kyc_upload.feature::A rejected submission shows the reason and allows resubmission
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/verification/VerificationPanel.test.tsx` `A rejected submission shows the reason and allows resubmission`, `team-frontend-seller/src/features/seller/verification/VerificationPanel.test.tsx` `A rejected submission shows the reason and allows resubmission`
 
 #### Scenario: An unknown reject reason code falls back to a generic text
 - **WHEN** the status response carries a `reject_reason_code` the UI has no text for
@@ -38,17 +38,17 @@ with a text label for each of `NOT_SUBMITTED`, `PENDING`, `VERIFIED` and `REJECT
 #### Scenario: Status read failure is shown as an error, not as not-submitted
 - **WHEN** `GetVerificationStatus` fails with `UNAVAILABLE`
 - **THEN** the page shows an error Alert with a "Thử lại" link and renders 0 upload forms
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/seller/kyc_upload.feature::Status read failure is shown as an error, not as not-submitted
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/verification/page.test.tsx` `Status read failure is shown as an error, not as not-submitted`
 
 #### Scenario: A guest is sent to login
 - **WHEN** an anonymous visitor opens `/seller/verification`
 - **THEN** the response redirects to the login page with the return path `/seller/verification`
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/seller/kyc_upload.feature::A guest is sent to login
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/verification/page.test.tsx` `A guest is sent to login`
 
 #### Scenario: A buyer without seller scope cannot use the page
 - **WHEN** a signed-in user without the `listing.write` scope opens `/seller/verification`
 - **THEN** the seller onboarding screen ("Đồng ý và trở thành Người Bán") renders instead of the page and 0 verification calls are made
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/seller/kyc_upload.feature::A buyer without seller scope cannot use the page
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/layout.test.tsx` `[Users UI: Seller layout shows the seller-account notice to a buyer] shows onboarding in place for a buyer`
 
 ### Requirement: Seller uploads ID documents through presigned URLs
 
@@ -64,32 +64,32 @@ explicit consent checkbox, and SHALL upload each file by `CreateKycUploadUrl` fo
 #### Scenario: Consent unticked blocks submission
 - **WHEN** a seller selects a valid file but leaves the consent checkbox unticked
 - **THEN** the submit button is disabled and 0 `CreateKycUploadUrl` calls are made
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/seller/kyc_upload.feature::Consent unticked blocks submission
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/verification/KycUploadForm.test.tsx` `Consent unticked blocks submission`
 
 #### Scenario: A file over 5 MiB is rejected before upload
 - **WHEN** a seller selects a file of 5 MiB + 1 byte
 - **THEN** the form shows "Tệp tối đa 5 MiB" for that file, the submit button is disabled and 0 network calls are made
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/seller/kyc_upload.feature::A file over 5 MiB is rejected before upload
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/verification/KycUploadForm.test.tsx` `A file over 5 MiB is rejected before upload`
 
 #### Scenario: A file of exactly 5 MiB is accepted
 - **WHEN** a seller selects a PNG of exactly 5 MiB (5242880 bytes)
 - **THEN** the form shows no size error and submit is enabled once consent is ticked
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/seller/kyc_upload.feature::A file of exactly 5 MiB is accepted
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/verification/KycUploadForm.test.tsx` `A file of exactly 5 MiB is accepted`
 
 #### Scenario: A wrong file type or an empty file is rejected
 - **WHEN** a seller selects a `.gif` file or a 0-byte file
 - **THEN** the form shows "Chỉ nhận JPG, PNG hoặc PDF" or "Tệp rỗng" respectively and submit is disabled
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/seller/kyc_upload.feature::A wrong file type or an empty file is rejected
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/verification/KycUploadForm.test.tsx` `A wrong file type or an empty file is rejected`
 
 #### Scenario: More than three files are refused
 - **WHEN** a seller selects 4 files
 - **THEN** the form keeps only the limit message "Tối đa 3 tệp", submit is disabled and 0 network calls are made
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/seller/kyc_upload.feature::More than three files are refused
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/verification/KycUploadForm.test.tsx` `More than three files are refused`
 
 #### Scenario: A failed PUT stops the submission
 - **WHEN** the browser `PUT` of the second file fails or the presigned URL has expired
 - **THEN** `SubmitKyc` is not called, the form shows "Tải tệp thất bại, vui lòng thử lại" and the seller can retry without re-selecting files
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/seller/kyc_upload.feature::A failed PUT stops the submission
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/verification/KycUploadForm.test.tsx` `A failed PUT stops the submission and a retry reuses already uploaded refs`
 
 #### Scenario: The server refuses a doc_ref
 - **WHEN** `SubmitKyc` fails with `INVALID_ARGUMENT` or `PERMISSION_DENIED` because a doc_ref was not issued to the caller
@@ -99,12 +99,12 @@ explicit consent checkbox, and SHALL upload each file by `CreateKycUploadUrl` fo
 #### Scenario: Submit cannot be sent twice
 - **WHEN** a seller double-clicks the submit button
 - **THEN** exactly 1 `SubmitKyc` call is made
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/seller/kyc_upload.feature::Submit cannot be sent twice
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/verification/KycUploadForm.test.tsx` `Submit cannot be sent twice`
 
 #### Scenario: Image bytes and keys never reach logs or the server action payload
 - **WHEN** an upload completes
 - **THEN** the Server Action requests contain only content type, size, document type and `doc_ref` strings (0 file bytes), and the page DOM contains no presigned URL or `doc_ref`
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/seller/kyc_upload.feature::Image bytes and keys never reach logs or the server action payload
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/verification/KycUploadForm.test.tsx` `Image bytes and keys never reach logs or the server action payload: actions get no File and the DOM shows no url or ref`
 
 ### Requirement: Seller navigation and payout messaging point to verification
 
@@ -114,12 +114,12 @@ the verification page.
 #### Scenario: Nav lists the verification page
 - **WHEN** a seller opens any `/seller` page
 - **THEN** the navigation contains exactly 1 entry "Xác minh danh tính" with href `/seller/verification`
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/seller/kyc_upload.feature::Nav lists the verification page
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/SellerShell.test.tsx` `Nav lists the verification page: exactly one entry to /seller/verification`
 
 #### Scenario: Wallet shows a notice while not verified
 - **WHEN** a seller whose status is not `VERIFIED` opens `/seller/wallet`
 - **THEN** the page shows the notice "Cần xác minh danh tính để rút tiền" with a link to `/seller/verification`
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/seller/kyc_payout_notice.feature::Wallet shows a notice while not verified
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/accounts.test.tsx` `Wallet shows a notice while not verified: %s`
 
 #### Scenario: A refused payout shows the verification message
 - **WHEN** a seller confirms a payout and the gateway returns `FAILED_PRECONDITION` "seller verification required"
@@ -129,7 +129,7 @@ the verification page.
 #### Scenario: Verification outage during payout shows a retry message
 - **WHEN** the payout call fails with `UNAVAILABLE`
 - **THEN** the modal shows "Chưa kiểm tra được trạng thái xác minh, vui lòng thử lại sau" and the confirm button is enabled again
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/seller/kyc_payout_notice.feature::Verification outage during payout shows a retry message
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/actions.test.ts` `Verification outage during payout shows a retry message: UNAVAILABLE`
 
 #### Scenario: A verified seller sees no notice and can pay out
 - **WHEN** a `VERIFIED` seller with a balance above 0 opens `/seller/wallet` and confirms a payout
@@ -143,12 +143,12 @@ team-frontend SHALL NOT serve `/account/verification` and SHALL NOT link to it.
 #### Scenario: The buyer route is gone
 - **WHEN** a signed-in buyer requests `/account/verification` on the buyer app
 - **THEN** the response is 404
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/buyer/shop_verified_badge.feature::The buyer route is gone
+- **VERIFIED BY**: `team-frontend/src/app/sellerRoutes.test.ts` `has no route in the buyer app`
 
 #### Scenario: Buyer navigation has no verification link
 - **WHEN** a signed-in buyer opens any `/account/*` page
 - **THEN** the account nav and the top bar contain 0 links to `/account/verification`
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/buyer/shop_verified_badge.feature::Buyer navigation has no verification link
+- **VERIFIED BY**: `team-frontend/src/components/shell/ConsumerShell.test.tsx` `[Buyer navigation has no verification link] the top bar has no link to /account/verification`
 
 ### Requirement: Shop page shows a public verified badge
 
@@ -163,12 +163,12 @@ other verification state.
 #### Scenario: Non-verified shops show no badge and no status
 - **WHEN** anyone opens the shop page of a seller who is `PENDING`, `REJECTED` or `NOT_SUBMITTED`
 - **THEN** the page contains 0 badges and none of the words "Đang chờ duyệt", "Bị từ chối" or "Chưa gửi hồ sơ"
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/buyer/shop_verified_badge.feature::Non-verified shops show no badge and no status
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/shop/[id]/page.test.tsx` `[Non-verified shops show no badge and no status] renders no badge and no status words`, `team-verification/internal/rpc/kyc_documents_test.go` `TestGetPublicBadgesVerifiedSellerShowsBadge`
 
 #### Scenario: Badge lookup failure does not break the page
 - **WHEN** `GetPublicBadges` fails or times out
 - **THEN** the shop page still renders with HTTP 200 and 0 badges
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/buyer/shop_verified_badge.feature::Badge lookup failure does not break the page
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/shop/[id]/page.test.tsx` `[Badge lookup failure does not break the page] still renders the storefront with 0 badges`
 
 #### Scenario: The badge call asks for the shop seller only
 - **WHEN** the shop page is rendered

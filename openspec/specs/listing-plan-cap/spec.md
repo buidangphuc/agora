@@ -180,7 +180,7 @@ On the running stack, a seller on each plan SHALL be limited by that plan's `max
 - **GIVEN** a seeded PRO seller who owns 10 listings on the running stack
 - **WHEN** the seller creates an 11th listing through the gateway
 - **THEN** the create succeeds and the seller's listing list has 11 entries
-- **VERIFIED BY**: platform-e2e `listing/listing_plan_cap.feature::PRO seller is not blocked at the 11th listing end to end`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/listing/listing_plan_cap.feature` `FREE seller is blocked at the 11th listing end to end`
 
 #### Scenario: Over-cap seller keeps their listings end to end
 - **GIVEN** a seeded seller on FREE who owns 12 listings
@@ -192,4 +192,4 @@ On the running stack, a seller on each plan SHALL be limited by that plan's `max
 - **GIVEN** the running stack with seller A at the cap and seller B owning 3 listings
 - **WHEN** seller A lists their listings and seller B's token is not used
 - **THEN** only A's listings are returned and none of B's listings is included
-- **VERIFIED BY**: platform-e2e `listing/listing_plan_cap.feature::Another seller's listings are not exposed to the capped seller`
+- **VERIFIED BY**: `team-domain/internal/rpc/listing_plan_cap_test.go` `TestOverCapListingsStillOwnerOnly`

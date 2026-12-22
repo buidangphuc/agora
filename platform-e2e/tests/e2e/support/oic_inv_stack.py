@@ -136,18 +136,3 @@ def container_logs(service: str) -> str:
 
 
 # ── Throwaway team-domain boot (config fallback scenario) ────────────────
-def create_scratch_database(name: str) -> str:
-    """Empty database owned by the listing role, for a throwaway team-domain process."""
-    docker(
-        "exec", postgres_container(), "psql", "-U", "postgres", "-c",
-        f'CREATE DATABASE "{name}" OWNER listing_svc',
-    )  # fmt: skip
-    return f"postgres://listing_svc:listing_pass@postgres:5432/{name}?sslmode=disable"
-
-
-def drop_scratch_database(name: str) -> None:
-    docker(
-        "exec", postgres_container(), "psql", "-U", "postgres", "-c",
-        f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)',
-        check=False,
-    )  # fmt: skip

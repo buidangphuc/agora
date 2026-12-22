@@ -25,10 +25,7 @@ from tests.e2e.support.world import World
 SEARCH_SERVICE = "search"
 # The replaced stub produced roughly `124 + rand()` RPS; a live idle stack must not
 # sit on that baseline.
-LEGACY_STUB_RPS = 124.0
 # Figures the first cockpit fabricated; they must never reappear.
-LEGACY_FABRICATED_ORDERS = 1420
-LEGACY_FABRICATED_REVENUE = 384_500_000
 # The gateway pushes its RED metrics to the OTel collector on the SDK's default 60 s
 # periodic-reader interval and Prometheus scrapes the collector every 5 s, so traffic
 # only becomes a non-zero rate once the next export lands (up to ~65 s later). Any
@@ -61,19 +58,6 @@ def drive_search_traffic(world: World) -> None:
     for _ in range(5):
         _search_once(world)
     world.state.extra["drove_traffic"] = True
-
-
-@when("the cockpit metrics are read twice with no traffic in between")
-def read_metrics_twice(world: World) -> None:
-    first = world.service_factory.metrics.get_cockpit_metrics()
-    second = world.service_factory.metrics.get_cockpit_metrics()
-    world.state.extra["metrics_first"] = first
-    world.state.extra["metrics_second"] = second
-
-
-@when("the cockpit endpoint is called")
-def call_cockpit_endpoint(world: World) -> None:
-    world.state.extra["metrics"] = world.service_factory.metrics.get_cockpit_metrics()
 
 
 @when('an admin opens the "admin cockpit" page')
@@ -109,100 +93,7 @@ def search_rps_non_zero(world: World) -> None:
     )
 
 
-@then("the search service RPS is stable across the two reads rather than a random baseline")
-def search_rps_stable(world: World) -> None:
-    svc = world.service_factory.metrics
-    a = _rps(svc.service_row(world.state.extra["metrics_first"], SEARCH_SERVICE))
-    b = _rps(svc.service_row(world.state.extra["metrics_second"], SEARCH_SERVICE))
-    # Prometheus-sourced idle values are stable between back-to-back reads; the old
-    # `rand()` stub swung wildly each call.
-    assert abs(a - b) <= 5.0, f"RPS jumped {a}->{b} between reads (looks random, not Prometheus)"
-
-
-@then("no service reports the legacy random stub baseline near 124 RPS")
-def no_legacy_baseline(world: World) -> None:
-    metrics = world.state.extra["metrics_first"]
-    for row in metrics.get("services", []) or []:
-        assert not (
-            LEGACY_STUB_RPS - 1 <= _rps(row) <= LEGACY_STUB_RPS + 50
-        ), f"service {row.get('name')} sits on the legacy ~124+rand() baseline"
-
-
-@then("only the shaped cockpit metrics response is returned")
-def only_shaped_response(world: World) -> None:
-    metrics = world.state.extra["metrics"]
-    assert "services" in metrics, "response is missing the shaped services[]"
-    assert isinstance(metrics.get("services"), list)
-    # Never a raw Prometheus query result shape.
-    assert (
-        "resultType" not in metrics and "data" not in metrics
-    ), "cockpit leaked a raw Prometheus response shape to the browser"
-
-
-@then("the gateway does not expose a raw Prometheus query endpoint")
-def no_raw_prometheus_endpoint(world: World) -> None:
-    status = world.service_factory.metrics.raw_prometheus_query_status()
-    assert status >= 400, f"gateway must not forward raw PromQL; /api/v1/query -> {status}"
-
-
-@then("the response keeps the expected cockpit shape with numeric, non-random metric values")
-def shape_and_numeric(world: World) -> None:
-    metrics = world.state.extra["metrics"]
-    for key in ("services", "total_rps", "avg_latency_ms"):
-        assert key in metrics, f"cockpit response missing {key}"
-    for row in metrics.get("services", []) or []:
-        rps = _rps(row)
-        assert (
-            isinstance(rps, float) and rps >= 0.0
-        ), "metric value must be numeric and non-negative"
-
-
-@then(
-    "total_orders_24h and total_revenue_24h are real figures or null and no fabricated rows are returned"
-)
-def orders_revenue_not_fabricated(world: World) -> None:
-    metrics = world.state.extra["metrics"]
-    # Orders/GMV come from team-analytics order_facts: a non-negative integer, or null
-    # when analytics is unavailable — never an invented constant such as 1420 / 384500000.
-    for key in ("total_orders_24h", "total_revenue_24h"):
-        assert key in metrics, f"{key} missing from response shape"
-        val = metrics[key]
-        assert val is None or (
-            isinstance(val, int) and val >= 0
-        ), f"{key} must be null or a non-negative integer, got {val!r}"
-    assert metrics["total_orders_24h"] != LEGACY_FABRICATED_ORDERS
-    assert metrics["total_revenue_24h"] != LEGACY_FABRICATED_REVENUE
-    for order in metrics.get("recent_orders") or []:
-        assert order.get("order_id"), f"recent order without an id: {order}"
-        assert not {"buyer", "buyer_id", "address"} & set(order), f"buyer PII leaked: {order}"
-    for trace in metrics.get("recent_traces") or []:
-        assert trace.get("trace_id") and trace.get("jaeger_url"), f"incomplete trace: {trace}"
-
-
 # ── Admin gate (ops-cockpit-real-data) ───────────────────────────────────
-@when("GET /api/admin/metrics is called")
-def call_cockpit_raw(world: World) -> None:
-    world.state.extra["cockpit_status"] = (
-        world.service_factory.metrics.cockpit_response().status_code
-    )
-
-
-@then(parsers.parse("the gateway answers {code:d}"))
-def gateway_answers(world: World, code: int) -> None:
-    got = world.state.extra["cockpit_status"]
-    assert got == code, f"GET /api/admin/metrics -> {got}, expected {code}"
-
-
-@when('the buyer opens the "admin cockpit" page')
-def buyer_opens_cockpit(world: World) -> None:
-    world.navigate_to(PageName.ADMIN_COCKPIT)
-
-
-@then("the page shows the admin-required 403 result and no metrics")
-def page_shows_403(world: World) -> None:
-    cockpit = world.get_page(PageName.ADMIN_COCKPIT)
-    expect(cockpit.forbidden_result).to_be_visible(timeout=timeouts.DEFAULT)  # type: ignore[attr-defined]
-    expect(world.page.get_by_text("Total Gateway Throughput")).to_have_count(0)
 
 
 # ── Paid order shows up in the 24h figures ───────────────────────────────

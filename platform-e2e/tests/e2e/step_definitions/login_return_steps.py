@@ -19,16 +19,13 @@ from config.settings import get_settings
 from src.api.services import AuthService
 from src.api.services.cart_service import CartService
 from src.constants import PageName, timeouts
-from src.models import User
 from src.utils import data as fake
-from tests.e2e.flows import login_via_api
 from tests.e2e.step_definitions.d1_pdp_steps import _VARIANTS, _detail, _listing_id, _open, _seed
 from tests.e2e.support.apps import app_base, app_url
 from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
 BASE = SETTINGS.base_url.rstrip("/")
-MAX_PATH = 2048
 
 
 def _x(world: World) -> dict:
@@ -67,12 +64,6 @@ def registered_buyer(world: World) -> None:
     _x(world).update(rr_username=username, rr_password=SETTINGS.seed_password)
 
 
-@given("the buyer is signed in in the browser")
-def signed_in(world: World) -> None:
-    x = _x(world)
-    login_via_api(world, User(x["rr_username"], x["rr_password"], "buyer"))
-
-
 @given("a published listing with variants and a guest on its page with the 256GB variant selected")
 def guest_on_pdp(world: World) -> None:
     _seed(world, variants=_VARIANTS)
@@ -100,25 +91,6 @@ def visitor_requests(world: World, path: str) -> None:
     world.page.goto(app_url(SETTINGS, path), wait_until="domcontentloaded")
 
 
-@when(parsers.parse('an anonymous visitor requests "/chat?thread=" followed by {n:d} characters'))
-def visitor_requests_overlong(world: World, n: int) -> None:
-    world.page.goto(f"{BASE}/chat?thread={'a' * n}", wait_until="domcontentloaded")
-
-
-@when("an anonymous visitor requests a chat path whose path plus query is exactly 2048 characters")
-def visitor_requests_exact(world: World) -> None:
-    prefix = "/chat?thread="
-    path = prefix + "a" * (MAX_PATH - len(prefix))
-    assert len(path) == MAX_PATH
-    _x(world)["rr_exact_path"] = path
-    world.page.goto(f"{BASE}{path}", wait_until="domcontentloaded")
-
-
-@when(parsers.parse('the signed-in buyer requests "{path}"'))
-def buyer_requests(world: World, path: str) -> None:
-    world.page.goto(app_url(SETTINGS, path), wait_until="domcontentloaded")
-
-
 @when("the buyer signs in on the login page that opened")
 def sign_in_on_opened_login(world: World) -> None:
     try:
@@ -126,11 +98,6 @@ def sign_in_on_opened_login(world: World) -> None:
     except Exception as exc:  # noqa: BLE001
         raise AssertionError(f"no login page opened, browser is on {world.page.url}") from exc
     _sign_in_form(world)
-
-
-@when("the guest clicks Thêm vào giỏ")
-def guest_add(world: World) -> None:
-    _detail(world).add_to_cart_button.first.click()
 
 
 @when("the guest clicks Mua ngay while recording page visits")
@@ -144,24 +111,11 @@ def guest_buy_now(world: World) -> None:
     _detail(world).buy_now_button.first.click()
 
 
-@when("the shopper clicks Thêm vào giỏ again")
-def shopper_add_again(world: World) -> None:
-    btn = _detail(world).add_to_cart_button.first
-    expect(btn).to_be_visible(timeout=timeouts.NAVIGATION)
-    btn.click()
-
-
 # ── thens ────────────────────────────────────────────────────────────────────
 @then(parsers.parse('the browser lands on "{path}"'))
 def lands_on(world: World, path: str) -> None:
     _wait_url(world, f"{BASE}{path}", "landing")
     _start_action_recorder(world)
-
-
-@then("the browser lands on the home page of the storefront and never on an external host")
-def lands_home(world: World) -> None:
-    _wait_url(world, f"{BASE}/", "landing")
-    assert urlsplit(world.page.url).netloc == urlsplit(BASE).netloc, world.page.url
 
 
 @then("the browser lands on the listing page with the selected variant")
@@ -189,16 +143,6 @@ def on_login_with_return(world: World, login_url: str) -> None:
     _wait_url(world, f"{_x(world).get('rr_host', BASE)}{login_url}", "guard redirect")
 
 
-@then("the visitor is on the plain login page without a returnUrl")
-def on_plain_login(world: World) -> None:
-    _wait_url(world, f"{BASE}/login", "over-length fallback")
-
-
-@then("the visitor is on the login page whose returnUrl is that same path")
-def on_login_exact(world: World) -> None:
-    _wait_url(world, f"{BASE}/login?returnUrl={_enc(_x(world)['rr_exact_path'])}", "boundary path")
-
-
 @then("the guest is on the login page for the listing with the selected variant")
 def on_pdp_login(world: World) -> None:
     _wait_url(world, _expected_pdp_login(world), "purchase button redirect")
@@ -207,11 +151,6 @@ def on_pdp_login(world: World) -> None:
 @then(parsers.parse('the page shows "{text}"'))
 def page_shows(world: World, text: str) -> None:
     expect(world.page.get_by_text(text)).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-@then(parsers.parse('the browser is still on "{path}"'))
-def still_on(world: World, path: str) -> None:
-    assert world.page.url == app_url(SETTINGS, path), world.page.url
 
 
 @then("no add-to-cart call was issued after login")
@@ -230,14 +169,3 @@ def no_checkout(world: World) -> None:
 @then("the buyer's cart is empty")
 def cart_empty(world: World) -> None:
     assert _cart_items(world) == []
-
-
-@then("the buyer's cart holds the listing")
-def cart_holds(world: World) -> None:
-    deadline = time.monotonic() + 15
-    while time.monotonic() < deadline:
-        items = _cart_items(world)
-        if any(i.get("listingId") == _listing_id(world) for i in items):
-            return
-        time.sleep(1)
-    raise AssertionError(f"listing not in cart: {_cart_items(world)}")

@@ -24,7 +24,6 @@ from src.constants import PageName, timeouts
 from src.constants import legal_versions as legal
 from src.utils import data as fake
 from tests.e2e.flows import session_id_of, status_of, wait_until_rejected
-from tests.e2e.flows.stack_flow import _docker
 from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
@@ -145,21 +144,6 @@ def expired_and_refresh(world: World) -> None:
     _put(world, REFRESH_COOKIE, ex["refresh"])
 
 
-@given("the browser holds a session cookie expiring exactly now and the refresh cookie")
-def expiring_now_and_refresh(world: World) -> None:
-    ex = _ex(world)
-    ex["session_cookie"] = _forged_token(ex["sid"], int(time.time()))
-    _put(world, SESSION_COOKIE, ex["session_cookie"])
-    _put(world, REFRESH_COOKIE, ex["refresh"])
-
-
-@given("the browser holds a session cookie that expired a minute ago and no refresh cookie")
-def expired_only(world: World) -> None:
-    ex = _ex(world)
-    ex["session_cookie"] = _forged_token(ex["sid"], int(time.time()) - 60)
-    _put(world, SESSION_COOKIE, ex["session_cookie"])
-
-
 @given("the browser holds only the refresh cookie")
 @given("the browser holds the first refresh token and no session cookie")
 def only_refresh(world: World) -> None:
@@ -176,66 +160,12 @@ def real_and_refresh(world: World) -> None:
     _put(world, REFRESH_COOKIE, ex["refresh"])
 
 
-@given("the browser holds a garbage refresh cookie and no session cookie")
-def garbage_refresh(world: World) -> None:
-    _ex(world)["refresh"] = "not-a-real-refresh-token"
-    _put(world, REFRESH_COOKIE, _ex(world)["refresh"])
-
-
-@given("the session cookie is removed from the browser")
-def remove_session_cookie(world: World) -> None:
-    world.context.clear_cookies(name=SESSION_COOKIE)
-    _ex(world).pop("session_cookie", None)
-
-
 # ── identity outage ──────────────────────────────────────────────────────────
-def _wait_identity_ready(timeout_s: float = 90.0) -> None:
-    deadline = time.monotonic() + timeout_s
-    while time.monotonic() < deadline:
-        try:
-            if _refresh("probe-" + "x" * 37).status_code == httpx.codes.UNAUTHORIZED:
-                return
-        except httpx.HTTPError:
-            pass
-        time.sleep(1)
-    raise TimeoutError("identity did not recover")
-
-
-@given("team-identity is stopped")
-def identity_stopped(world: World) -> None:
-    _docker("stop", IDENTITY_CONTAINER)
-
-    def restore() -> None:
-        _docker("start", IDENTITY_CONTAINER)
-        _wait_identity_ready()
-
-    _ex(world)["restore_identity"] = restore
-    world.add_cleanup(restore)
-
-
-@when("team-identity is started again")
-def identity_started(world: World) -> None:
-    _ex(world)["restore_identity"]()
-
-
 # ── whens ────────────────────────────────────────────────────────────────────
 @when("the buyer signs in through the login form")
 def sign_in(world: World) -> None:
     page = world.navigate_to(PageName.LOGIN)
     page.login(_ex(world)["username"], _ex(world)["password"])  # type: ignore[attr-defined]
-    world.page.wait_for_url(f"{SETTINGS.base_url}/", timeout=timeouts.NAVIGATION)
-
-
-@when("the buyer signs in through the login form with a wrong password")
-def sign_in_wrong(world: World) -> None:
-    page = world.navigate_to(PageName.LOGIN)
-    page.login(_ex(world)["username"], "definitely-wrong-password")  # type: ignore[attr-defined]
-
-
-@when("a new buyer signs up through the register form")
-def sign_up(world: World) -> None:
-    page = world.navigate_to(PageName.REGISTER)
-    page.register(fake.unique_username("continuity"), SETTINGS.seed_password, "buyer")  # type: ignore[attr-defined]
     world.page.wait_for_url(f"{SETTINGS.base_url}/", timeout=timeouts.NAVIGATION)
 
 
@@ -278,14 +208,6 @@ def click_logout(world: World) -> None:
     expect(world.page.get_by_role("link", name=LOGIN_LINK)).to_be_visible(
         timeout=timeouts.NAVIGATION
     )
-
-
-@when("the old refresh cookie is put back in the browser without a session cookie")
-def put_back(world: World) -> None:
-    for c in _ex(world)["cookies_before_logout"]:
-        if c["name"] == REFRESH_COOKIE:
-            _put(world, c["name"], c["value"])
-    world.context.clear_cookies(name=SESSION_COOKIE)
 
 
 @when(
@@ -358,11 +280,6 @@ def no_refresh_cookie(world: World) -> None:
     assert REFRESH_COOKIE not in _cookies(world)
 
 
-@then("the session cookie is unchanged")
-def session_unchanged(world: World) -> None:
-    assert _cookies(world)[SESSION_COOKIE]["value"] == _ex(world)["before"][SESSION_COOKIE]
-
-
 @then("the agora_refresh cookie is unchanged")
 def refresh_unchanged(world: World) -> None:
     assert _cookies(world)[REFRESH_COOKIE]["value"] == _ex(world)["before"][REFRESH_COOKIE]
@@ -405,18 +322,6 @@ def landed_anonymous(world: World) -> None:
     anonymous(world)
 
 
-@then("the browser is still anonymous")
-def still_anonymous(world: World) -> None:
-    world.page.goto(f"{SETTINGS.base_url}/")
-    anonymous(world)
-
-
-@then("a login error is displayed")
-def login_error(world: World) -> None:
-    page = world.get_page(PageName.LOGIN)
-    expect(page.error_message).to_be_visible(timeout=timeouts.DEFAULT)  # type: ignore[attr-defined]
-
-
 @then("every response renders signed in")
 def every_signed_in(world: World) -> None:
     for r in _ex(world)["responses"]:
@@ -456,8 +361,3 @@ def refresh_rejected(world: World) -> None:
     resp = _refresh(_ex(world)["refresh"])
     assert resp.status_code == 401, resp.text[:300]
     assert resp.json().get("code") == "unauthenticated"
-
-
-@then("the original refresh token still refreshes")
-def original_still_works(world: World) -> None:
-    assert _result(_refresh(_ex(world)["refresh"])).get("token")

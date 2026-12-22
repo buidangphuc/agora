@@ -11,22 +11,19 @@ import tempfile
 from pathlib import Path
 
 from playwright.sync_api import expect
-from pytest_bdd import given, parsers, then, when
+from pytest_bdd import parsers, then, when
 
 from src.constants import timeouts
 from src.models import Listing
 from src.pages import SellerMarketingPage, SellerNewListingPage, SellerShopPage
 from src.pages.seller_getting_started_card import (
-    CARD_TITLE,
     DONE_LABEL,
     STEP_ACTION,
     STEPS,
     UNKNOWN_LABEL,
     SellerGettingStartedPage,
 )
-from tests.e2e.support import admin_campaigns_support as ac
 from tests.e2e.support import admin_vouchers_support as av
-from tests.e2e.support import seller_marketing_hub_support as sh
 from tests.e2e.support.world import World
 
 _PNG = (
@@ -57,13 +54,6 @@ def _assert_state(world: World, index: int, done: bool) -> None:
         expect(item.get_by_label(DONE_LABEL)).to_have_count(0)
         expect(item).not_to_contain_text(UNKNOWN_LABEL)
         expect(item.get_by_role("link", name=STEP_ACTION)).to_be_visible()
-
-
-@given("the seller owns a published listing with a scheduled flash sale and nothing else")
-def seller_flash_sale_only(world: World) -> None:
-    st = sh.state(world)
-    listing_id, _ = sh.make_listing(world, st["token"], "gs")
-    ac.seller_campaign(st["token"], listing_id, starts_in_s=86400 * 2, ends_in_s=86400 * 4)
 
 
 @when("the seller opens the seller centre")
@@ -151,17 +141,6 @@ def s123_done(world: World) -> None:
         _assert_state(world, i, done)
 
 
-@then("getting-started steps 3 and 4 are done and steps 1 and 2 are not done")
-def s34_done(world: World) -> None:
-    for i, done in ((1, False), (2, False), (3, True), (4, True)):
-        _assert_state(world, i, done)
-
-
-@then("the getting-started card is shown")
-def card_shown(world: World) -> None:
-    expect(_centre(world).title).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
 @then("the getting-started card is absent")
 def card_absent(world: World) -> None:
     expect(_centre(world).kpi_heading).to_be_visible(timeout=timeouts.NAVIGATION)
@@ -171,13 +150,3 @@ def card_absent(world: World) -> None:
 @then("the seller centre KPI row is present")
 def kpi_present(world: World) -> None:
     expect(_centre(world).kpi_heading).to_be_visible()
-
-
-@then(parsers.parse('the onboarding button "{label}" is shown'))
-def onboarding_shown(world: World, label: str) -> None:
-    expect(world.page.get_by_role("button", name=label)).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-@then("no getting-started card text is shown")
-def no_card_text(world: World) -> None:
-    expect(world.page.get_by_text(CARD_TITLE, exact=False)).to_have_count(0)

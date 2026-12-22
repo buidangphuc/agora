@@ -86,19 +86,6 @@ def when_pay_success(oic, buyer):
     oic.responses["last"] = _simulate(oic, oic.actors[buyer], oic.data["order:tx"], True)
 
 
-@when(parsers.parse('"{buyer}" pays the order\'s transaction with a simulated failure'))
-def when_pay_failure(oic, buyer):
-    oic.responses["last"] = _simulate(oic, oic.actors[buyer], oic.data["order:tx"], False)
-
-
-@when(parsers.parse('"{buyer}" cancels the unpaid order'))
-def when_cancel_unpaid(oic, buyer):
-    oic.responses["last"] = s.post(
-        oic, oic.actors[buyer], s.ORDER, "CancelOrder", {"id": oic.orders["order"]}
-    )
-    s.ok(oic.responses["last"])
-
-
 @then("the order stays Cancelled")
 def then_stays_cancelled(oic):
     s.stays_status(oic, oic.data["order:buyer"], oic.orders["order"], s.CANCELLED, seconds=3)

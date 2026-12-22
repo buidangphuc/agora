@@ -18,6 +18,7 @@ from pytest_bdd import given, parsers, then, when
 
 from src.constants import timeouts
 from src.core.base_page import goto_streamed
+from tests.e2e.flows import stop_container
 from tests.e2e.step_definitions.ai_interaction_steps import (
     _ask,
     _assistant,
@@ -25,7 +26,6 @@ from tests.e2e.step_definitions.ai_interaction_steps import (
     _x,
     ensure_answerable,
 )
-from tests.e2e.flows import stop_container
 from tests.e2e.support import ai_events_support as ai
 from tests.e2e.support import eval_stack as st
 from tests.e2e.support import labeler_role_support as lr
@@ -76,7 +76,11 @@ def records_replies(world: World) -> None:
 
     def on_route(route) -> None:  # noqa: ANN001
         req = route.request
-        if req.method == "POST" and "next-action" in req.headers and (req.post_data or "[]") != "[]":
+        if (
+            req.method == "POST"
+            and "next-action" in req.headers
+            and (req.post_data or "[]") != "[]"
+        ):
             response = route.fetch()
             bodies.append(_utf8(response.body().decode("utf-8", errors="replace")))
             route.fulfill(response=response)
@@ -112,13 +116,9 @@ def bubble_equals_reply(world: World) -> None:
     assert lines, "the assistant bubble has no text"
     first = lines[0]
     encoded = json.dumps(first, ensure_ascii=False)[1:-1]
-    assert first in body or encoded in body, f"bubble line {first!r} is not part of the unary response {[b[:200] for b in _action_bodies(world)]}"
-
-
-@when(parsers.parse('a client posts to "{path}"'))
-def client_posts(world: World, path: str) -> None:
-    resp = world.context.request.post(f"{_base(world)}{path}", data={"messages": []})
-    _x(world)["post_status"] = resp.status
+    assert (
+        first in body or encoded in body
+    ), f"bubble line {first!r} is not part of the unary response {[b[:200] for b in _action_bodies(world)]}"
 
 
 @then(parsers.parse("the response status is {status:d}"))
@@ -143,29 +143,6 @@ def _wait_impressions(world: World) -> list[dict]:
     return [i for i in _impressions(world) if i.get("placementId") == _PLACEMENT]
 
 
-@then(parsers.parse('every assistant card has an impression beacon with placement "{placement}"'))
-def card_impressions(world: World, placement: str) -> None:
-    found = _wait_impressions(world)
-    cards = _cards(world).count()
-    assert cards >= 1 and len(found) == cards, f"{len(found)} impressions for {cards} cards"
-    assert all(i.get("placementId") == placement for i in found)
-
-
-@then(
-    "every assistant impression carries an impressionId equal to the reply request id and a "
-    "non-empty modelVersion"
-)
-def impressions_provenance(world: World) -> None:
-    found = _wait_impressions(world)
-    ids = {i.get("impressionId") for i in found}
-    assert len(ids) == 1 and all(ids), ids
-    body = "\n".join(_action_bodies(world))
-    assert next(iter(ids)) in body, (
-        f"impressionId {ids} is not in the {len(_x(world)['ai_action_bodies'])} reply bodies: {body[:300]!r}"
-    )
-    assert all(i.get("modelVersion") for i in found), found
-
-
 @then("the assistant impression positions are 1 up to the number of cards")
 def positions(world: World) -> None:
     found = _wait_impressions(world)
@@ -173,34 +150,7 @@ def positions(world: World) -> None:
     assert got == list(range(1, len(found) + 1)), got
 
 
-def _entry(world: World):  # noqa: ANN202
-    return world.page.locator("main a[href='/assistant']").first
-
-
-@when("a visitor opens the home page")
-def open_home(world: World) -> None:
-    goto_streamed(world.page, f"{_base(world)}/")
-
-
-@then(parsers.parse('the assistant entry is a link to "{href}"'))
-def entry_is_link(world: World, href: str) -> None:
-    expect(_entry(world)).to_be_visible(timeout=timeouts.NAVIGATION)
-    assert _entry(world).get_attribute("href") == href
-
-
-@when("the visitor activates the assistant entry")
-def activate_entry(world: World) -> None:
-    world.page.wait_for_timeout(1_500)
-    _entry(world).click()
-
-
-@then("the visitor lands on the assistant page")
-def lands_assistant(world: World) -> None:
-    expect(world.page).to_have_url(re.compile(r".*/assistant"), timeout=timeouts.NAVIGATION)
-
-
 _HEX32 = re.compile(r"[0-9a-f]{32}")
-_CONSENT_COOKIE = "agora_consent"
 
 
 def _thumbs(world: World, which: str):  # noqa: ANN202
@@ -224,7 +174,11 @@ def _record_feedback(world: World) -> dict:
     ask_count = len(_x(world)["ai_action_urls"])
 
     def on_request(request) -> None:  # noqa: ANN001
-        if request.method == "POST" and "next-action" in request.headers and "/assistant" in request.url:
+        if (
+            request.method == "POST"
+            and "next-action" in request.headers
+            and "/assistant" in request.url
+        ):
             fb["requests"].append(request.post_data or "")
 
     def on_response(response) -> None:  # noqa: ANN001
@@ -240,7 +194,9 @@ def _record_feedback(world: World) -> dict:
 
 def _feedback_calls(world: World) -> list[tuple[str, tuple[int, str]]]:
     fb = _x(world)["fb_calls"]
-    return list(zip(fb["requests"], [(r.status, _text_of(r)) for r in fb["responses"]], strict=False))
+    return list(
+        zip(fb["requests"], [(r.status, _text_of(r)) for r in fb["responses"]], strict=False)
+    )
 
 
 def _text_of(response) -> str:  # noqa: ANN001
@@ -260,20 +216,6 @@ def _wait_feedback(world: World, n: int = 1) -> None:
         if len(_x(world)["fb_calls"]["responses"]) >= n:
             return
         world.page.wait_for_timeout(250)
-
-
-@given("the buyer has withdrawn analytics consent")
-def withdraw_consent(world: World) -> None:
-    _x(world)["consent_withdrawn"] = True
-    world.context.add_cookies(
-        [
-            {
-                "name": _CONSENT_COOKIE,
-                "value": f"v=1&a=0&m=0&p=0&ts={int(time.time())}",
-                "url": world.settings.base_url,
-            }
-        ]
-    )
 
 
 @given("team-eval is stopped")
@@ -320,7 +262,9 @@ def _ensure_snapshot(world: World) -> None:
         return
     if not _x(world).get("consent_withdrawn"):
         consent = lr.record_consent(_buyer_session(world)[1], True)
-        assert consent.status_code == 200, f"RecordConsent {consent.status_code}: {consent.text[:300]}"
+        assert (
+            consent.status_code == 200
+        ), f"RecordConsent {consent.status_code}: {consent.text[:300]}"
     request_id = _latest_request_id(world)
     st.psql(
         "INSERT INTO eval_trace_snapshots (trace_id, request_id, user_hmac) "
@@ -342,68 +286,14 @@ def click_thumbs(world: World, which: str) -> None:
     world.page.wait_for_timeout(1_000)
 
 
-@when(
-    parsers.parse(
-        "the buyer clicks thumbs {which} under the latest assistant reply "
-        "before team-eval has snapshotted it"
-    )
-)
-def click_thumbs_early(world: World, which: str) -> None:
-    consent = lr.record_consent(_buyer_session(world)[1], True)
-    assert consent.status_code == 200, f"RecordConsent {consent.status_code}"
-    request_id = _latest_request_id(world)
-    _record_feedback(world)
-    button = _thumbs(world, which)
-    expect(button).to_have_count(1, timeout=timeouts.DEFAULT)
-    snapshots = int(
-        _eval_psql(
-            "SELECT count(*) FROM eval_trace_snapshots "
-            f"WHERE request_id = {st.sql_lit(request_id)}"
-        )
-    )
-    assert snapshots == 0, "the reply was snapshotted before the buyer could vote early"
-    button.click()
-    _wait_feedback(world)
-    world.page.wait_for_timeout(1_000)
-
-
-@when("team-eval snapshots the latest reply")
-def snapshot_latest(world: World) -> None:
-    _ensure_snapshot(world)
-
-
-@then(
-    parsers.parse(
-        "within {seconds:d} seconds a buyer_thumb PASS label exists for the latest reply request id"
-    )
-)
-def buyer_thumb_pass_within(world: World, seconds: int) -> None:
-    request_id = _latest_request_id(world)
-    deadline = time.monotonic() + seconds
-    got = ""
-    while time.monotonic() < deadline:
-        got = _eval_psql(
-            "SELECT upper(l.verdict::text) FROM eval_labels l "
-            "JOIN eval_trace_snapshots t ON t.trace_id = l.trace_id "
-            f"WHERE l.source = 'buyer_thumb' AND t.request_id = {st.sql_lit(request_id)}"
-        )
-        if got:
-            break
-        time.sleep(1)
-    assert got == "PASS", f"buyer_thumb labels for {request_id}: {got!r}"
-
-
 @then("the thumbs up button is pressed")
 def up_pressed(world: World) -> None:
     expect(_thumbs(world, "up")).to_have_attribute("aria-pressed", "true", timeout=timeouts.DEFAULT)
 
 
-@then("the thumbs up button is not pressed")
-def up_not_pressed(world: World) -> None:
-    expect(_thumbs(world, "up")).to_have_attribute("aria-pressed", "false", timeout=timeouts.DEFAULT)
-
-
-@then("the feedback call for the latest reply request id was answered with status 200 and stored true")
+@then(
+    "the feedback call for the latest reply request id was answered with status 200 and stored true"
+)
 def feedback_answered(world: World) -> None:
     request_id = _latest_request_id(world)
     calls = _feedback_calls(world)
@@ -441,36 +331,3 @@ def covert_label_exists(world: World) -> None:
             break
         time.sleep(1)
     assert count >= 1, f"no covert label stored for {request_id}"
-
-
-@then(
-    "the feedback call carries request id equal to the impressionId of the reply beacons and "
-    "helpful false"
-)
-def feedback_matches_impression(world: World) -> None:
-    found = _wait_impressions(world)
-    ids = {i.get("impressionId") for i in found}
-    assert len(ids) == 1 and all(ids), ids
-    impression_id = next(iter(ids))
-    calls = _feedback_calls(world)
-    assert len(calls) == 1, calls
-    assert json.loads(calls[0][0]) == [impression_id, False], calls[0][0]
-
-
-@then(parsers.parse("the latest assistant reply shows {n:d} thumbs buttons"))
-def zero_thumbs(world: World, n: int) -> None:
-    expect(_thumbs(world, "up")).to_have_count(n, timeout=timeouts.DEFAULT)
-    expect(_thumbs(world, "down")).to_have_count(n)
-
-
-@then("no feedback call was made")
-def no_feedback_call(world: World) -> None:
-    world.page.wait_for_timeout(1_000)
-    assert len(_x(world)["ai_action_urls"]) == 1, _x(world)["ai_action_urls"]
-
-
-@then("the assistant page shows no alert and no new text")
-def silent(world: World) -> None:
-    page = _assistant(world)
-    expect(page.alerts).to_have_count(0)
-    assert page.body_text() == _x(world)["text_before_vote"]

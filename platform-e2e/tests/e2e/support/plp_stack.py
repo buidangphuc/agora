@@ -193,15 +193,6 @@ def group_lag(group: str = SETTLEMENT_GROUP) -> int | None:
     return int(m.group(1)) if m else None
 
 
-def seek_group_to_ms(timestamp_ms: int, group: str = SETTLEMENT_GROUP) -> None:
-    """Move the (inactive) group back to the first offset at or after `timestamp_ms`."""
-    proc = rpk("group", "seek", group, "--to", str(timestamp_ms), check=False)
-    assert proc.returncode == 0, (
-        f"rpk group seek {group} --to {timestamp_ms} failed (group missing or still active?): "
-        f"{(proc.stdout + proc.stderr).strip()[:400]}"
-    )
-
-
 def wait_group_caught_up(group: str = SETTLEMENT_GROUP, timeout: float = 60.0) -> None:
     deadline = time.monotonic() + timeout
     lag: int | None = None

@@ -58,7 +58,7 @@ marked compensated and its idempotency key freed. The reservation sweep SHALL al
 - **WHEN** a buyer's two-seller checkout without an `Idempotency-Key` fails because seller B is out of stock, seller B
   restocks the listing, and the buyer checks out the same cart again without a key
 - **THEN** the second checkout returns one order per seller and seller A's listing stock is reduced by its quantity once
-- **VERIFIED BY**: platform-e2e `features/order/oic_checkout_correctness.feature` "An unkeyed retry after a failed checkout succeeds"
+- **VERIFIED BY**: `team-order/internal/order/reservation_id_test.go` `TestUnkeyedRetryAfterCompensationReservesAgainAndDecrementsOnce`
 
 #### Scenario: Fulfilment: The sweep releases a PENDING reservation past its expiry
 - **WHEN** a reservation is `PENDING` with `expires_at` before now and the reservation sweep runs

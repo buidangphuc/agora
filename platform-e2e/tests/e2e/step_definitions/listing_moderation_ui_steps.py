@@ -14,7 +14,6 @@ from __future__ import annotations
 import re
 import time
 import uuid
-from urllib.parse import quote
 
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
@@ -29,7 +28,6 @@ from src.pages.admin_moderation_page import (
     AdminModerationPage,
     page_text,
 )
-from src.pages.login_page import LoginPage
 from src.pages.seller_listings_page import SellerListingsPage
 from src.utils import data as fake
 from tests.e2e.flows import login_via_api
@@ -311,12 +309,6 @@ def click_report_control(world: World, name: str) -> None:
     control.first.click()
 
 
-@when("the moderation buyer signs in on that login page")
-def buyer_logs_in(world: World) -> None:
-    buyer = _x(world)["buyer"]
-    LoginPage(world.page).login(buyer["username"], buyer["password"])
-
-
 @when(
     parsers.parse(
         'the moderation buyer reports the listing in the browser with reason "{reason}" and the note "{note}"'
@@ -331,6 +323,7 @@ def buyer_reports_in_browser(world: World, reason: str, note: str) -> None:
     page.choose(dialog, "Lý do", reason)
     page.fill_note(dialog, note)
     page.press(dialog, "Gửi báo cáo")
+    _x(world)["report_note"] = note
 
 
 # ── Whens: admin pages ───────────────────────────────────────────────────
@@ -342,23 +335,6 @@ def open_queue(world: World) -> None:
 @when("the admin opens the cases inbox")
 def open_cases(world: World) -> None:
     world.page.goto(f"{_admin_base(world)}{ADMIN_ROUTE}", wait_until="domcontentloaded")
-
-
-@when("the admin opens the cockpit")
-def open_cockpit(world: World) -> None:
-    world.page.goto(f"{_admin_base(world)}/admin/cockpit", wait_until="domcontentloaded")
-
-
-@when(parsers.parse('the admin follows the link "{name}"'))
-def follow_link(world: World, name: str) -> None:
-    link = world.page.get_by_role("link", name=name).first
-    expect(link).to_be_visible(timeout=timeouts.NAVIGATION)
-    link.click()
-
-
-@when("the buyer opens the cases inbox link on the admin app")
-def buyer_opens_cases(world: World) -> None:
-    goto_streamed(world.page, f"{_admin_base(world)}{ADMIN_ROUTE}")
 
 
 @when(parsers.parse('the admin presses "{name}" on the flagged listing'))
@@ -465,22 +441,6 @@ def edit_shows_reason_note(world: World, reason: str, note: str) -> None:
     expect(world.page.get_by_text(note).first).to_be_visible(timeout=timeouts.NAVIGATION)
 
 
-@then("the edit page text contains no screen flag")
-def edit_no_flags(world: World) -> None:
-    # Positive control: the edit form itself rendered before the absence is asserted.
-    expect(world.page.locator("#title")).to_be_visible(timeout=timeouts.NAVIGATION)
-    text = page_text(world.page)
-    assert not re.search(r"keyword:|\bai:", text), f"screen flag leaked to the seller: {text[:400]}"
-
-
-@then("an admin reads a screen flag on the flagged listing through the gateway")
-def admin_reads_flag(world: World) -> None:
-    code, body = _status(_admin_token(world), _x(world)["flagged_id"])
-    assert code == 200, f"admin GetListing {code}: {body}"
-    flags = (body["listing"].get("moderation") or {}).get("screenFlags") or []
-    assert flags, f"the admin sees no screen flag, so the seller-side check is vacuous: {body}"
-
-
 @then("an anonymous visitor can open the clean listing page")
 def anon_clean_page(world: World) -> None:
     _anonymous(world)
@@ -491,12 +451,6 @@ def anon_clean_page(world: World) -> None:
 def anon_flagged_page(world: World) -> None:
     _anonymous(world)
     _anon_page(world, _x(world)["flagged_id"], _x(world)["flagged_title"])
-
-
-@then("an anonymous visitor can open the reported listing page")
-def anon_reported_page(world: World) -> None:
-    _anonymous(world)
-    _anon_page(world, _x(world)["listing_id"], _x(world)["listing_title"])
 
 
 def _anon_page(world: World, listing_id: str, title: str) -> None:
@@ -522,28 +476,6 @@ def anon_not_found_reported(world: World) -> None:
 
 
 # ── Thens: report from the PDP ───────────────────────────────────────────
-@then("the browser lands on the login page with a returnUrl for the reported listing")
-def login_with_return_to_listing(world: World) -> None:
-    path = f"/listing/{_x(world)['listing_id']}"
-    world.page.wait_for_url(
-        re.compile(r"/login\?.*returnUrl=" + re.escape(quote(path, safe="")) + r"(&|$)"),
-        timeout=timeouts.NAVIGATION,
-    )
-
-
-@then("the browser is on the reported listing page")
-def on_reported_page(world: World) -> None:
-    path = f"/listing/{_x(world)['listing_id']}"
-    world.page.wait_for_url(f"{_base(world)}{path}", timeout=timeouts.NAVIGATION)
-
-
-@then(parsers.parse('the reported listing page shows the "{name}" button'))
-def reported_page_button(world: World, name: str) -> None:
-    expect(world.page.get_by_role("button", name=name).first).to_be_visible(
-        timeout=timeouts.NAVIGATION
-    )
-
-
 @then(parsers.parse('the toast "{text}" is shown'))
 def toast_shown(world: World, text: str) -> None:
     expect(world.page.get_by_text(text).first).to_be_visible(timeout=timeouts.NAVIGATION)
@@ -589,12 +521,6 @@ def hides_reporter(world: World) -> None:
 
 
 # ── Thens: admin pages ───────────────────────────────────────────────────
-@then(parsers.parse('the browser lands on the login page with a returnUrl for "{path}"'))
-def login_with_return(world: World, path: str) -> None:
-    world.page.wait_for_url(
-        re.compile(r"/login\?.*returnUrl=" + re.escape(quote(path, safe="")) + r"(&|$)"),
-        timeout=timeouts.NAVIGATION,
-    )
 
 
 @then("the moderation queue is shown")
@@ -640,13 +566,6 @@ def row_leaves(world: World) -> None:
 @then(parsers.parse('the page shows "{text}"'))
 def page_shows(world: World, text: str) -> None:
     expect(world.page.get_by_text(text).first).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-@then("the flagged listing is still pending review at the gateway")
-def still_pending(world: World) -> None:
-    x = _x(world)
-    code, body = _status(x["seller"]["token"], x["flagged_id"])
-    assert body["listing"]["status"] == "LISTING_STATUS_PENDING_REVIEW", body
 
 
 @then(parsers.parse('the browser is on "{path}"'))

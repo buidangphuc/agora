@@ -17,6 +17,7 @@ A repeated request that changes nothing SHALL enqueue nothing.
 
 - **WHEN** scheduling fails with `FAILED_PRECONDITION` because of an open order
 - **THEN** all three sessions stay active and no `SessionRevoked` row is written
+- **VERIFIED BY**: `team-identity/internal/rpc/privacy_deletion_test.go` `TestRequestAccountDeletionFailedSchedulingRevokesNothing`
 
 #### Scenario: Each revoked session is announced
 
@@ -74,16 +75,19 @@ with no cap, auto-cancel or notification; a skipped account SHALL NOT keep other
 
 - **WHEN** the sweeper runs at `erase_after` minus 1 second
 - **THEN** the user row, sessions and addresses are unchanged and no `UserErased` row is written
+- **VERIFIED BY**: `team-identity/internal/store/account_deletion_pg_test.go` `TestEraseDueIgnoresNotYetDue`
 
 #### Scenario: Cancelled account is untouched
 
 - **WHEN** the sweeper runs after the user cancelled and `erase_after` is null
 - **THEN** the account is not erased
+- **VERIFIED BY**: `team-identity/internal/store/account_deletion_pg_test.go` `TestEraseDueIgnoresCancelledAccount`
 
 #### Scenario: Sweep is idempotent
 
 - **WHEN** the sweeper runs twice over the same due account, or two replicas run concurrently
 - **THEN** exactly one `UserErased` outbox row exists for that user id
+- **VERIFIED BY**: `team-identity/internal/store/account_deletion_pg_test.go` `TestEraseDueIsIdempotent`
 
 #### Scenario: Erasure completes within 72 h of the request
 

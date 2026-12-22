@@ -17,7 +17,7 @@ from src.constants import timeouts
 from src.core.base_page import goto_streamed
 from src.pages.admin_eval_labelers_page import AdminEvalLabelersPage
 from src.pages.admin_label_page import AdminLabelPage, forbidden_word_hits
-from src.pages.admin_moderation_page import FORBIDDEN_TITLE, AdminModerationPage, page_text
+from src.pages.admin_moderation_page import AdminModerationPage, page_text
 from src.pages.change_password_page import ChangePasswordPage
 from src.pages.login_page import LoginPage
 from tests.e2e.support import admin_eval_ui_support as ui
@@ -61,10 +61,6 @@ def _watch_responses(world: World) -> None:
             pass
 
     world.page.on("response", on_response)
-
-
-def _task_text(world: World) -> str:
-    return AdminLabelPage(world.page).visible_text()
 
 
 # ── Givens ───────────────────────────────────────────────────────────────
@@ -155,7 +151,11 @@ def press_on_first(world: World, name: str) -> None:
     button.click()
 
 
-@when(parsers.parse('the admin presses "{name}" on the second assistant reply and gives the reason "{reason}"'))
+@when(
+    parsers.parse(
+        'the admin presses "{name}" on the second assistant reply and gives the reason "{reason}"'
+    )
+)
 def press_on_second(world: World, name: str, reason: str) -> None:
     row, _ = _row(world, 1)
     button = row.get_by_role("button", name=name, exact=True)
@@ -173,15 +173,23 @@ def press_on_second(world: World, name: str, reason: str) -> None:
 def shows_task(world: World) -> None:
     text = _bag(world)["first_text"]
     assert text.strip(), "labelling screen is empty"
-    assert forbidden_word_hits(text) == [], f"forbidden words on the labelling screen: {forbidden_word_hits(text)}"
+    assert (
+        forbidden_word_hits(text) == []
+    ), f"forbidden words on the labelling screen: {forbidden_word_hits(text)}"
     assert _bag(world)["first_task_id"] not in text, "task id leaked into the visible text"
-    hrefs = world.page.eval_on_selector_all("a[href]", "els => els.map(e => e.getAttribute('href'))")
-    assert all(_bag(world)["first_task_id"] not in (h or "") for h in hrefs), "task id leaked into a link"
+    hrefs = world.page.eval_on_selector_all(
+        "a[href]", "els => els.map(e => e.getAttribute('href'))"
+    )
+    assert all(
+        _bag(world)["first_task_id"] not in (h or "") for h in hrefs
+    ), "task id leaked into a link"
 
 
 @then("no card on the labelling screen is a link")
 def no_card_links(world: World) -> None:
-    hrefs = world.page.eval_on_selector_all("main a[href]", "els => els.map(e => e.getAttribute('href'))")
+    hrefs = world.page.eval_on_selector_all(
+        "main a[href]", "els => els.map(e => e.getAttribute('href'))"
+    )
     assert [h for h in hrefs if h and "/listings/" in h] == [], f"card links rendered: {hrefs}"
 
 
@@ -222,14 +230,19 @@ def batch_report(world: World) -> None:
     from tests.e2e.support import eval_stack as st
 
     labeler = sup.user_id_of(_bag(world)["labeler"]["token"])
-    batch_id = st.psql(
-        "SELECT batch_id FROM eval_tasks WHERE answered_at IS NOT NULL "
-        f"AND labeler_id = {st.sql_lit(labeler)} ORDER BY answered_at LIMIT 1"
-    ).stdout.strip() or _bag(world)["batch_id"]
+    batch_id = (
+        st.psql(
+            "SELECT batch_id FROM eval_tasks WHERE answered_at IS NOT NULL "
+            f"AND labeler_id = {st.sql_lit(labeler)} ORDER BY answered_at LIMIT 1"
+        ).stdout.strip()
+        or _bag(world)["batch_id"]
+    )
     deadline = time.monotonic() + 30
     done = 0
     while time.monotonic() < deadline:
-        resp = s.post(sup.EVAL_ADMIN + "GetBatchReport", {"batchId": batch_id}, sup.admin_token(world))
+        resp = s.post(
+            sup.EVAL_ADMIN + "GetBatchReport", {"batchId": batch_id}, sup.admin_token(world)
+        )
         assert resp.status_code == 200, f"GetBatchReport {resp.status_code}: {resp.text[:300]}"
         done = int(resp.json().get("ordinaryDone", 0))
         if done >= 1:
@@ -241,36 +254,15 @@ def batch_report(world: World) -> None:
 # ── Thens: routing and guard ─────────────────────────────────────────────
 @then(parsers.parse('the browser lands on "{path}"'))
 def lands_on(world: World, path: str) -> None:
-    world.page.wait_for_url(lambda url: url.split("?")[0].rstrip("/").endswith(path), timeout=timeouts.NAVIGATION)
-
-
-@then("the labeler's navigation has no link to an admin page")
-def nav_no_admin(world: World) -> None:
-    hrefs = AdminLabelPage(world.page).nav_links.evaluate_all("els => els.map(e => e.getAttribute('href'))")
-    assert [h for h in hrefs if h and "/admin" in h] == [], f"admin links in the labeler shell: {hrefs}"
-
-
-@then("the admin app shows the forbidden view")
-def forbidden_view(world: World) -> None:
-    expect(world.page.get_by_text(FORBIDDEN_TITLE).first).to_be_visible(timeout=timeouts.NAVIGATION)
-    assert world.page.get_by_role("table").count() == 0, "a table rendered next to the forbidden view"
-
-
-@then("the admin app shows no forbidden view")
-def no_forbidden_view(world: World) -> None:
-    page = AdminModerationPage(world.page)
-    expect(page.content_or_empty).to_be_visible(timeout=timeouts.NAVIGATION)
-    assert world.page.get_by_text(FORBIDDEN_TITLE).count() == 0
-
-
-@then(parsers.parse('the labeler requesting "{path}" gets status {status:d}'))
-def api_status(world: World, path: str, status: int) -> None:
-    resp = world.context.request.get(f"{_admin_base(world)}{path}")
-    assert resp.status == status, f"{path} answered {resp.status}"
+    world.page.wait_for_url(
+        lambda url: url.split("?")[0].rstrip("/").endswith(path), timeout=timeouts.NAVIGATION
+    )
 
 
 # ── Thens: labeler creation ──────────────────────────────────────────────
-@then("the labelers page shows the username, a one-time password of 22 characters and a copy button")
+@then(
+    "the labelers page shows the username, a one-time password of 22 characters and a copy button"
+)
 def created_shown(world: World) -> None:
     page = AdminEvalLabelersPage(world.page)
     username = _bag(world)["new_username"]
@@ -287,7 +279,11 @@ def first_login_restricted(world: World) -> None:
     assert result.get("mustChangePassword") is True
 
 
-@then(parsers.parse('the labeler can sign in through the gateway with "{password}" without a forced change'))
+@then(
+    parsers.parse(
+        'the labeler can sign in through the gateway with "{password}" without a forced change'
+    )
+)
 def new_password_works(world: World, password: str) -> None:
     result = ui.login_result(_bag(world)["new_username"], password)
     assert not result.get("mustChangePassword")
@@ -314,7 +310,9 @@ def absent_no_text(world: World) -> None:
     _assert_absent(world, with_text=False)
 
 
-@then("the one-time password is absent from the URL, cookies, localStorage, sessionStorage and page text")
+@then(
+    "the one-time password is absent from the URL, cookies, localStorage, sessionStorage and page text"
+)
 def absent_with_text(world: World) -> None:
     _assert_absent(world, with_text=True)
 
@@ -339,7 +337,9 @@ def no_eval_wording(world: World) -> None:
 
 def _leaves(world: World, index: int) -> None:
     marker = _bag(world)["review_markers"][index]
-    expect(AdminModerationPage(world.page).rows_of(marker)).to_have_count(0, timeout=timeouts.NAVIGATION)
+    expect(AdminModerationPage(world.page).rows_of(marker)).to_have_count(
+        0, timeout=timeouts.NAVIGATION
+    )
 
 
 @then("the first assistant reply leaves the queue")

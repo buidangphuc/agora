@@ -19,7 +19,6 @@ from tests.e2e.flows.auth_flow import session_cookies
 from tests.e2e.step_definitions.listing_plan_cap_steps import _my_listing_ids
 from tests.e2e.step_definitions.plp_steps import _seller
 from tests.e2e.support import d2_support as d2
-from tests.e2e.support import plp_support as p
 from tests.e2e.support.apps import app_url
 from tests.e2e.support.world import World
 
@@ -78,15 +77,6 @@ def upgrade_to_pro(world: World) -> None:
     ).to_be_visible(timeout=timeouts.NAVIGATION)
 
 
-@when("the plan-ui seller cancels renewal and confirms")
-def cancel_renewal(world: World) -> None:
-    world.page.get_by_role("button", name="Hủy gia hạn").click()
-    _confirm(world).click()
-    expect(world.page.get_by_role("status").filter(has_text="Đã hủy gia hạn")).to_be_visible(
-        timeout=timeouts.NAVIGATION
-    )
-
-
 @then("the plan-ui insufficient balance message links to the wallet and an error toast shows")
 def insufficient(world: World) -> None:
     page = world.page
@@ -95,14 +85,6 @@ def insufficient(world: World) -> None:
     expect(link).to_have_attribute("href", "/seller/wallet")
     toasts = page.get_by_role("region", name=re.compile("Notifications"), include_hidden=True)
     expect(toasts.get_by_text(INSUFFICIENT).first).to_be_visible(timeout=timeouts.DEFAULT)
-
-
-@then("the plan-ui FREE card is the current plan")
-def free_is_current(world: World) -> None:
-    current = _cards(world).filter(has=world.page.get_by_text("Gói hiện tại", exact=True))
-    expect(current).to_have_count(1, timeout=timeouts.NAVIGATION)
-    expect(current).to_contain_text("Miễn phí")
-    expect(world.page.get_by_text("Hết hạn ngày")).to_have_count(0)
 
 
 def _period_end(world: World) -> datetime:
@@ -122,23 +104,6 @@ def pro_current(world: World) -> None:
     expect(pro).to_contain_text("Tự động gia hạn: Bật")
     delta = _period_end(world) - datetime.now(timezone.utc)
     assert timedelta(days=28) < delta < timedelta(days=31), delta
-
-
-@then("the plan-ui PRO card is the current plan with renewal off and a lapse date")
-def pro_renewal_off(world: World) -> None:
-    pro = _card(world, "PRO")
-    expect(pro.get_by_text("Gói hiện tại", exact=True).first).to_be_visible(
-        timeout=timeouts.NAVIGATION
-    )
-    expect(pro).to_contain_text("Tự động gia hạn: Tắt")
-    expect(pro).to_contain_text("Sẽ chuyển về Miễn phí ngày")
-    expect(pro.get_by_role("button", name="Hủy gia hạn")).to_have_count(0)
-
-
-@then("the plan-ui wallet has no refund entry")
-def no_refund(plp) -> None:
-    refunds = [e for e in p.ledger(plp, _seller(plp)) if "REFUND" in e.get("type", "")]
-    assert not refunds, refunds
 
 
 @given(parsers.parse("a plan-ui FREE seller owns {count:d} published listings"))
@@ -175,10 +140,3 @@ def cap_message(world: World) -> None:
 def owns_count(world: World, count: int) -> None:
     token = world.state.extra["d2_seller"]["token"]
     assert len(_my_listing_ids(token)) == count
-
-
-@then("the plan-ui listing is created and no upgrade link is shown")
-def created_no_link(world: World) -> None:
-    page = world.page
-    expect(SellerNewListingPage(page).success_result).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(page.get_by_role("link", name="Nâng cấp gói")).to_have_count(0)

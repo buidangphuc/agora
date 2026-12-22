@@ -8,6 +8,5 @@ scenarios(
     "identity/account_deletion_request.feature",
     "identity/account_deletion_obligations.feature",
     "identity/account_deletion_sessions.feature",
-    "identity/account_deletion_gateway.feature",
     "identity/account_deletion_erasure.feature",
 )

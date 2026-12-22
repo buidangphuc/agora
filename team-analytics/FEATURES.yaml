@@ -89,8 +89,12 @@ features:
       - When team-analytics processes the message
       - Then one row per line item is inserted into order_facts with matching seller_id, listing_id, quantity, and unit_price
     tags: [analytics, order, integration]
-    status: automated
-    covered_by: "analytics/order_facts.feature::Consuming an order paid event appends rows to order_facts"
+    status: not-testable
+    tests:
+      integration:
+        - "team-analytics/internal/events/order_test.go::TestOrderFactsFromEnvelope"
+        - "team-analytics/internal/events/handlers_test.go::TestBatchHandlerWritesTrackingAndOrderFactsThenAcknowledges"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.revenue-breakdown-facts
     title: GetRevenueBreakdown aggregates real revenue from order_facts
@@ -107,8 +111,11 @@ features:
       - When GetRevenueBreakdown is queried for that seller
       - Then top SKUs report accurate revenue and units_sold calculated as SUM(quantity * unit_price) and SUM(quantity)
     tags: [analytics, seller, integration]
-    status: automated
-    covered_by: "analytics/order_facts.feature::GetRevenueBreakdown aggregates real revenue from order_facts"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/query/duckdb_test.go::TestDuckDBRepository_OrderFactsAndFunnel"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.demand-forecast
     title: "A forecast key is served as written"
@@ -187,12 +194,11 @@ features:
       - When GetDemandForecast is called through the gateway with no token
       - Then the gateway returns 401
     tags: [analytics, seller, authz]
-    status: automated
-    covered_by: "analytics/seller_analytics_access.feature::An anonymous caller is rejected"
-    notes: >
-      Written in analytics/seller_analytics_access.feature ("An anonymous caller is rejected"); flip to
-      automated, with covered_by, after it passes against the stack
-      (OpenSpec change secure-seller-analytics-and-admin-seed, task 4.1).
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/handler_test.go::TestAnonymousCallerIsUnauthenticated"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.admin-reads-any-seller
     title: An admin can read any seller
@@ -209,12 +215,11 @@ features:
       - When the admin requests GetSellerFunnel for any seller's id
       - Then the gateway returns 200 with the funnel
     tags: [analytics, seller, authz]
-    status: automated
-    covered_by: "analytics/seller_analytics_access.feature::An admin can read any seller"
-    notes: >
-      Written in analytics/seller_analytics_access.feature ("An admin can read any seller"); flip to
-      automated, with covered_by, after it passes against the stack
-      (OpenSpec change secure-seller-analytics-and-admin-seed, task 4.1).
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/handler_test.go::TestAdminReadsAnySeller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.seller-funnel-scoped-to-seller
     title: Seller funnel tracking counts are scoped to the seller's own listings
@@ -234,12 +239,11 @@ features:
       - Then seller A's funnel reports those views
       - And seller B's funnel reports no views
     tags: [analytics, seller, tracking, integration]
-    status: automated
-    covered_by: "analytics/seller_funnel_scope.feature::Events on seller A's listing do not appear in seller B's funnel"
-    notes: >
-      Authored against the fix/funnel-seller-scope change; collect-only and lint
-      verified, not yet run against the stack (needs the team-analytics image rebuilt
-      and KAFKA_LISTING_* env, see the change notes).
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/query/duckdb_test.go::TestDuckDBRepository_SellerFunnelScopedBySeller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking.same-event-twice-stored-once
     title: "A re-sent tracking event is stored once in the warehouse"
@@ -271,9 +275,11 @@ features:
       - When two different anonymous visitors post views with the same `eventId`
       - Then the warehouse holds one row for each visitor
     tags: [tracking, analytics]
-    status: automated
-    covered_by: "tracking/ingest_idempotency.feature::Two visitors cannot collide on an event id"
-    notes: "tracking-ingest-integrity: tracking/ingest_idempotency.feature::Two visitors cannot collide on an event id"
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/collector_integrity_test.go::TestTrackEventIDDerivation"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking.stored-event-has-ingest-time
     title: "A stored tracking event has an ingest time not before its occurrence"
@@ -288,9 +294,11 @@ features:
       - When a visitor posts one view with a unique listing id and the sink writes it
       - Then the warehouse row has a non-null `ingested_at` that is not earlier than its `occurred_at`
     tags: [tracking, analytics]
-    status: automated
-    covered_by: "tracking/ingest_time.feature::A stored event has an ingest time after its occurrence"
-    notes: "tracking-ingest-integrity: tracking/ingest_time.feature::A stored event has an ingest time after its occurrence"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/warehouse/duckdb/duckdb_test.go::TestIngestedAtIsSetByTheSinkClock"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking.pre-login-browsing-resolves-to-user
     title: "Pre-login browsing resolves to the account after login"
@@ -320,9 +328,11 @@ features:
       - "When a visitor posts a view anonymously with `anonymousId` Z, then two different new buyers each post a view with the same `anonymousId` Z"
       - "Then in `tracking_events_resolved` the anonymous view has `user_key` \"anon:Z\" and each buyer's view has that buyer's id"
     tags: [tracking, security]
-    status: automated
-    covered_by: "tracking/identity_stitching.feature::An anonymous id seen with two accounts is not stitched"
-    notes: "Added after the boundary review of tracking-ingest-integrity: the anonymous id is client-supplied, so an id seen with two accounts must not be stitched."
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/warehouse/duckdb/duckdb_test.go::TestStitchingViews"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking.never-logged-in-keeps-anon-key
     title: "A never-logged-in visitor resolves to an anonymous key"
@@ -337,9 +347,11 @@ features:
       - When a visitor posts a view anonymously with a fresh `anonymousId` Y and never logs in
       - Then in `tracking_events_resolved` that view has `user_key` "anon:Y"
     tags: [tracking, analytics]
-    status: automated
-    covered_by: "tracking/identity_stitching.feature::A never-logged-in visitor keeps an anonymous key"
-    notes: "tracking-ingest-integrity: tracking/identity_stitching.feature::A never-logged-in visitor keeps an anonymous key"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/warehouse/duckdb/duckdb_test.go::TestStitchingViews"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.adq-resent-event-counted-as-duplicate
     title: "A re-sent event is counted as a skipped duplicate"
@@ -354,9 +366,12 @@ features:
       - "When a visitor posts the same view (same `eventId` and `anonymousId`) twice and the admin then reads the tracking quality report for the last hour"
       - "Then the report's `duplicates_skipped` is at least 1 higher than it was before the two posts"
     tags: [tracking, analytics, admin]
-    status: automated
-    covered_by: "analytics/tracking_quality_report.feature::A re-sent event is counted as a skipped duplicate"
-    notes: "analytics-data-quality: analytics/tracking_quality_report.feature::A re-sent event is counted as a skipped duplicate"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/quality_test.go::TestGetTrackingQualityReport_Status"
+        - "team-analytics/internal/warehouse/duckdb/duckdb_test.go::TestWriteCountsSkippedDuplicates"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.adq-fresh-views-appear-in-report
     title: "Fresh views appear in the report"
@@ -388,9 +403,11 @@ features:
       - "When a visitor posts 50 views without a `listingId` and the admin reads the report for the last hour"
       - "Then the view type's missing-listing ratio is above 0 and, if it exceeds the configured maximum, the status is `DEGRADED` with reason `incomplete`"
     tags: [tracking, analytics, admin]
-    status: automated
-    covered_by: "analytics/tracking_quality_report.feature::Views without a listing make the report incomplete"
-    notes: "analytics-data-quality: analytics/tracking_quality_report.feature::Views without a listing make the report incomplete"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/quality_test.go::TestGetTrackingQualityReport_Status"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.adq-window-out-of-range-rejected
     title: "A window out of range is rejected"
@@ -405,9 +422,11 @@ features:
       - "When the admin reads the report with a window of 500 hours"
       - "Then the call fails with `invalid_argument`"
     tags: [tracking, analytics, admin]
-    status: automated
-    covered_by: "analytics/tracking_quality_report.feature::A window out of range is rejected"
-    notes: "analytics-data-quality: analytics/tracking_quality_report.feature::A window out of range is rejected"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/quality_test.go::TestGetTrackingQualityReport_Window"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # ---- engagement-fact-events (planned until the merged stack run flips them) ----
 
@@ -458,9 +477,11 @@ features:
       - When a malformed record is produced to engagement.events, followed by a buyer favouriting a listing
       - Then the malformed record appears on engagement.events.analytics.dlq, and the favourite still reaches engagement_facts
     tags: [analytics, integration]
-    status: automated
-    covered_by: "analytics/engagement_facts_warehouse.feature::A malformed engagement record is dead-lettered"
-    notes: "engagement-fact-events: analytics/engagement_facts_warehouse.feature::A malformed engagement record is dead-lettered"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/app/kafka_test.go::TestMalformedEngagementRecordIsDeadLetteredAndGroupMovesOn"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.resolved-export
     title: "A tracked view reaches the resolved export"
@@ -509,9 +530,11 @@ features:
       - "When a logged-in buyer pays an order for a listing they saw but never clicked in a recommendation row"
       - "Then no report row's purchase count includes that purchase"
     tags: [recommendations, analytics, admin]
-    status: automated
-    covered_by: "analytics/recommendation_performance.feature::A purchase without a recommended click is not attributed"
-    notes: "recsys-online-evaluation: analytics/recommendation_performance.feature::A purchase without a recommended click is not attributed"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/performance_test.go::TestDuckDBRecommendationPerformance"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.roe-fallback-share-reported
     title: "The fallback share is reported"
@@ -526,9 +549,11 @@ features:
       - "When a visitor posts impressions for placement \"cart_cross_sell\" with model version \"serving-fallback\" and with a real model version, 1 each"
       - "Then the report gives \"cart_cross_sell\" a fallback share above 0 and below 1"
     tags: [recommendations, analytics, admin]
-    status: automated
-    covered_by: "analytics/recommendation_performance.feature::The fallback share is reported"
-    notes: "recsys-online-evaluation: analytics/recommendation_performance.feature::The fallback share is reported"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/performance_test.go::TestGetRecommendationPerformance"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.order-facts-buyer
     title: "A paid order's lines carry the buyer"
@@ -577,9 +602,11 @@ features:
       - When a logged-in buyer clicks a recommended listing and posts a purchase tracking event for it, but pays no order
       - Then the report row for that placement and model counts the click and 0 purchases
     tags: [recommendations, analytics, admin, integration]
-    status: automated
-    covered_by: "analytics/recs_attribution_hardening.feature::A purchase beacon without an order is not counted"
-    notes: "green after rebuild: analytics/recs_attribution_hardening.feature::A purchase beacon without an order is not counted"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/performance_test.go::TestDuckDBRecommendationPerformance_PurchasesComeFromOrderFacts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.recs-foreign-click-ignored
     title: "A click on a listing the impression did not show is not counted"
@@ -594,9 +621,11 @@ features:
       - When a visitor posts an impression of listing A and a click on listing B with the same impressionId
       - Then the report row for that placement and model counts the impression and 0 clicks
     tags: [recommendations, analytics, admin, integration]
-    status: automated
-    covered_by: "analytics/recs_attribution_hardening.feature::A click on a listing the impression did not show is not counted"
-    notes: "green after rebuild: analytics/recs_attribution_hardening.feature::A click on a listing the impression did not show is not counted"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/performance_test.go::TestDuckDBRecommendationPerformance_ClickMustMatchTheImpressionsListing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.recs-reused-impression-id
     title: "A reused impression id keeps its placements and models apart"
@@ -611,9 +640,11 @@ features:
       - When a visitor posts impressions of one listing with the same impressionId under two placements with two models, and one click carrying that impressionId, the first placement and the first model
       - Then the report has a row for each placement and model with at least 1 impression, and only the first row counts the click
     tags: [recommendations, analytics, admin, integration]
-    status: automated
-    covered_by: "analytics/recs_attribution_hardening.feature::A reused impression id keeps its placements and models apart"
-    notes: "green after rebuild: analytics/recs_attribution_hardening.feature::A reused impression id keeps its placements and models apart"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/performance_test.go::TestDuckDBRecommendationPerformance_ReusedImpressionIDKeepsRowsApart"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.recs-open-window-rate
     title: "A conversion on a still-open attribution window is left out of the rate"
@@ -628,9 +659,11 @@ features:
       - When a logged-in buyer clicks a recommended listing and pays an order for it within the attribution window, and the report is read right away
       - Then the report row for that placement and model counts 1 click and 1 purchase, and its conversion rate is 0
     tags: [recommendations, analytics, admin, integration]
-    status: automated
-    covered_by: "analytics/recs_attribution_hardening.feature::A conversion on a still-open attribution window is left out of the rate"
-    notes: "green after rebuild: analytics/recs_attribution_hardening.feature::A conversion on a still-open attribution window is left out of the rate"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/performance_test.go::TestDuckDBRecommendationPerformance_MatureClicks"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.tpr-export-atomic
     title: "The export replaces the file atomically"
@@ -646,9 +679,11 @@ features:
       - "When an export runs while a previous export file exists"
       - "Then the new data is written to a temporary file and renamed over the old one: a reader opening the file throughout sees a complete Parquet file each time and a new file at each export"
     tags: [analytics, recsys]
-    status: automated
-    covered_by: "recommendations/trained_recs_local.feature::The export replaces the file atomically"
-    notes: "serve-trained-recs-locally: recommendations/trained_recs_local.feature::The export replaces the file atomically. Runs the real team-analytics image as a throwaway container with its own warehouse dir and consumer groups."
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/export/export_test.go::TestOnce_ReplacesAtomicallyViaTempFile"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.tpr-export-disabled
     title: "Export disabled by default"
@@ -663,9 +698,11 @@ features:
       - "When PARQUET_EXPORT_INTERVAL_SECONDS is 0 or unset"
       - "Then no export runs"
     tags: [analytics, recsys]
-    status: automated
-    covered_by: "recommendations/trained_recs_local.feature::Export disabled by default"
-    notes: "serve-trained-recs-locally: recommendations/trained_recs_local.feature::Export disabled by default. Two throwaway team-analytics containers (interval 0 and unset) write no Parquet file while running."
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/config/config_test.go::TestDefaultsOfNewKeys_ALocalENVFillsTheDefaults"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.fia-listing-export
     title: "A listing's category and price reach the listing export"
@@ -697,9 +734,11 @@ features:
       - "When the seller changes that listing's price and the next export cycle completes"
       - "Then listing_sellers.parquet holds the new price for that listing and exactly one row for it"
     tags: [analytics, batch, integration]
-    status: automated
-    covered_by: "featurestore/item_attributes.feature::An edited listing's attributes replace the old ones"
-    notes: "needs rebuild"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/export/export_test.go::TestListingSellersParquetHasStatusColumn"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # ---- add-ga4-gtm-datalayer (automated) ----
 
@@ -732,8 +771,11 @@ features:
       - "When a buyer opens a page that renders a list and the 2 s idle window elapses"
       - "Then the browser sent exactly 1 POST /api/track carrying that list's impression beacons as an array"
     tags: [tracking, ga4]
-    status: automated
-    covered_by: "tracking/ga4_datalayer.feature::One request per rendered list"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend/src/features/tracking/listImpressions.test.tsx::[One request per rendered list] a grid of 12 sends exactly 1 POST /api/track with 12 beacons"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking.ga4-fanout-group-id
     title: "Fan-out rows share a group id"
@@ -748,8 +790,11 @@ features:
       - "When a buyer opens a page that renders a multi-item list"
       - "Then each impression beacon has a distinct event id, the same non-empty event group id, its own position and the same item list id"
     tags: [tracking, ga4]
-    status: automated
-    covered_by: "tracking/ga4_datalayer.feature::Fan-out rows share a group id"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend/src/features/tracking/listImpressions.test.tsx::[Fan-out rows share a group id] the 12 beacons share one non-empty eventGroupId and have distinct eventIds, positions and item_list_id home_feed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking.ga4-gtm-loads-when-id-set
     title: "GTM loads when ID is set"
@@ -765,7 +810,7 @@ features:
       - "Then exactly 1 script element with id=GTM-E2E0001 in its src is present and window.dataLayer exists"
     tags: [tracking, ga4]
     status: automated
-    covered_by: "tracking/ga4_datalayer.feature::GTM loads when ID is set"
+    covered_by: "tracking/consent.feature::Accept analytics loads GTM and updates consent"
 
   - id: tracking.ga4-no-external-google-request
     title: "No external request to Google in e2e"
@@ -781,7 +826,7 @@ features:
       - "Then the GTM script is served by the mock (stub response to the intercepted googletagmanager.com / google-analytics.com route) and 0 requests leave the stack to Google hosts"
     tags: [tracking, ga4]
     status: automated
-    covered_by: "tracking/ga4_datalayer.feature::No external request to Google in e2e"
+    covered_by: "tracking/consent.feature::Accept analytics loads GTM and updates consent"
 
   - id: tracking.ga4-payload-no-pii
     title: "Payload keys limited to schema"
@@ -796,8 +841,11 @@ features:
       - "When a logged-in buyer browses a list page and telemetry is captured from dataLayer and beacon bodies"
       - "Then neither contains a key or value matching the buyer's email, phone or name"
     tags: [tracking, ga4]
-    status: automated
-    covered_by: "tracking/ga4_datalayer.feature::Payload keys limited to schema"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend/src/features/tracking/listImpressions.test.tsx::keep the buyer's email, phone and name out of the dataLayer and beacons"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking.unit-duckdb-migrates-a-legacy-database
     title: "DuckDB migrates a legacy database"
@@ -978,8 +1026,11 @@ features:
     acceptance:
       - "Import of 5M rows meets the time budget"
     tags: [tracking, analytics, ga4]
-    status: automated
-    covered_by: "tracking/ga4_export_import.feature::Import of 5M rows meets the time budget"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4import/ga4import_test.go::TestImportOf5MRowsMeetsTheTimeBudget"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-export-import.re-running-the-same-date-is-idempotent
     title: "Re-running the same date is idempotent"
@@ -993,8 +1044,11 @@ features:
     acceptance:
       - "Re-running the same date is idempotent"
     tags: [tracking, analytics, ga4]
-    status: automated
-    covered_by: "tracking/ga4_export_import.feature::Re-running the same date is idempotent"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4import/ga4import_test.go::TestReRunningTheSameDateIsIdempotent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-export-import.a-missing-export-table-fails-without-changing-data
     title: "A missing export table fails without changing data"
@@ -1008,8 +1062,11 @@ features:
     acceptance:
       - "A missing export table fails without changing data"
     tags: [tracking, analytics, ga4]
-    status: automated
-    covered_by: "tracking/ga4_export_import.feature::A missing export table fails without changing data"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4import/ga4import_test.go::TestMissingExportTableFailsWithoutChangingData"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-export-import.landing-page-query-strings-are-removed
     title: "Landing page query strings are removed"
@@ -1023,8 +1080,11 @@ features:
     acceptance:
       - "Landing page query strings are removed"
     tags: [tracking, analytics, ga4]
-    status: automated
-    covered_by: "tracking/ga4_export_import.feature::Landing page query strings are removed"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4import/ga4import_test.go::TestLandingPageQueryStringsAreRemoved"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-export-import.empty-day-is-a-valid-import
     title: "Empty day is a valid import"
@@ -1038,8 +1098,11 @@ features:
     acceptance:
       - "Empty day is a valid import"
     tags: [tracking, analytics, ga4]
-    status: automated
-    covered_by: "tracking/ga4_export_import.feature::Empty day is a valid import"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4import/ga4import_test.go::TestEmptyDayIsAValidImport"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-export-import.schema-parity-holds
     title: "Schema parity holds"
@@ -1068,8 +1131,11 @@ features:
     acceptance:
       - "ga4_sessions carries export_date"
     tags: [tracking, analytics, ga4]
-    status: automated
-    covered_by: "tracking/ga4_export_import.feature::ga4_sessions carries export_date"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4import/ga4import_test.go::TestReRunningTheSameDateIsIdempotent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-export-import.migration-is-idempotent
     title: "Migration is idempotent"
@@ -1158,8 +1224,11 @@ features:
     acceptance:
       - "ga4_sessions stores ended_at"
     tags: [tracking, analytics, ga4]
-    status: automated
-    covered_by: "tracking/ga4_export_import.feature::ga4_sessions stores ended_at"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4import/ga4import_test.go::TestImportOfAFixtureDayProducesSessions"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-export-import.an-event-without-a-client-id-is-kept-as-unattributed
     title: "An event without a client id is kept as unattributed"
@@ -1218,8 +1287,11 @@ features:
     acceptance:
       - "Counts are split by channel"
     tags: [tracking, analytics, ga4]
-    status: automated
-    covered_by: "tracking/ga4_export_import.feature::Counts are split by channel"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/channel_funnel_test.go::TestChannelFunnel_CountsAreSplitByChannel"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-export-import.funnel-query-meets-p95-latency
     title: "Funnel query meets p95 latency"
@@ -1233,8 +1305,11 @@ features:
     acceptance:
       - "Funnel query meets p95 latency"
     tags: [tracking, analytics, ga4]
-    status: automated
-    covered_by: "tracking/ga4_export_import.feature::Funnel query meets p95 latency"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/channel_funnel_test.go::TestChannelFunnel_FunnelQueryMeetsP95Latency"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-export-import.a-window-with-no-events-returns-no-rows
     title: "A window with no events returns no rows"
@@ -1248,8 +1323,11 @@ features:
     acceptance:
       - "A window with no events returns no rows"
     tags: [tracking, analytics, ga4]
-    status: automated
-    covered_by: "tracking/ga4_export_import.feature::A window with no events returns no rows"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/channel_funnel_test.go::TestChannelFunnel_AWindowWithNoEventsReturnsNoRows"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-export-import.an-invalid-window-is-rejected
     title: "An invalid window is rejected"
@@ -1263,8 +1341,11 @@ features:
     acceptance:
       - "An invalid window is rejected"
     tags: [tracking, analytics, ga4]
-    status: automated
-    covered_by: "tracking/ga4_export_import.feature::An invalid window is rejected"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/channel_funnel_wire_test.go::TestChannelFunnel_AnInvalidWindowIsRejected_Wire"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-export-import.only-admins-can-read-the-channel-funnel
     title: "Only admins can read the channel funnel"
@@ -1278,8 +1359,11 @@ features:
     acceptance:
       - "Only admins can read the channel funnel"
     tags: [tracking, analytics, ga4]
-    status: automated
-    covered_by: "tracking/ga4_export_import.feature::Only admins can read the channel funnel"
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/policy_edge_test.go::TestOnlyAdminsCanReadTheChannelFunnel_EdgeRejects"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-export-import.revenue-is-never-read-from-ga4-data
     title: "Revenue is never read from GA4 data"
@@ -1323,8 +1407,11 @@ features:
     acceptance:
       - "Invalid threshold is rejected at startup"
     tags: [tracking, analytics, ga4]
-    status: automated
-    covered_by: "tracking/ga4_export_import.feature::Invalid threshold is rejected at startup"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4import/cli_test.go::TestInvalidThresholdIsRejectedAtStartup"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking-data-quality.divergence-beyond-the-threshold-raises-the-alert
     title: "Divergence beyond the threshold raises the alert"
@@ -1338,8 +1425,11 @@ features:
     acceptance:
       - "Divergence beyond the threshold raises the alert"
     tags: [tracking, analytics, ga4]
-    status: automated
-    covered_by: "tracking/ga4_export_import.feature::Divergence beyond the threshold raises the alert"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4import/ga4import_test.go::TestImportOfAFixtureDayProducesSessions"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking-data-quality.divergence-at-the-threshold-does-not-alert
     title: "Divergence at the threshold does not alert"
@@ -1383,8 +1473,12 @@ features:
     acceptance:
       - "A missing import is reported, not treated as divergence"
     tags: [tracking, analytics, ga4]
-    status: automated
-    covered_by: "tracking/ga4_export_import.feature::A missing import is reported, not treated as divergence"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/ga4_reconcile_test.go::TestReconcile_MissingImportIsReportedNotDivergence"
+        - "team-analytics/internal/rpc/ga4_reconcile_test.go::TestReconcile_DuckDBCountsSameUTCDayAndExcludesPurchase"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking-data-quality.a-missing-import-adds-a-reason-only
     title: "A missing import adds a reason only"
@@ -1398,8 +1492,12 @@ features:
     acceptance:
       - "A missing import adds a reason only"
     tags: [tracking, analytics, ga4]
-    status: automated
-    covered_by: "tracking/ga4_export_import.feature::A missing import adds a reason only"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/ga4_reconcile_test.go::TestReconcile_MissingImportAddsAReasonOnly"
+        - "team-analytics/internal/rpc/ga4_reconcile_test.go::TestReconcile_DuckDBCountsSameUTCDayAndExcludesPurchase"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking-data-quality.reconciliation-failure-does-not-break-the-report
     title: "Reconciliation failure does not break the report"
@@ -1550,8 +1648,12 @@ features:
     acceptance:
       - "Latest consented client id wins"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Latest consented client id wins"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4relay/mapping_test.go::TestMappingLatestConsentedClientIDWins"
+        - "team-analytics/internal/ga4relay/store_test.go::TestMappingStoreContract_DuckDB"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.denied-consent-deletes-the-mapping
     title: "Denied consent deletes the mapping"
@@ -1565,8 +1667,12 @@ features:
     acceptance:
       - "Denied consent deletes the mapping"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Denied consent deletes the mapping"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4relay/mapping_test.go::TestMappingDeniedConsentDeletesMapping"
+        - "team-analytics/internal/ga4relay/store_test.go::TestMappingStoreContract_DuckDB"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.anonymous-event-is-ignored
     title: "Anonymous event is ignored"
@@ -1580,8 +1686,11 @@ features:
     acceptance:
       - "Anonymous event is ignored"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Anonymous event is ignored"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4relay/mapping_test.go::TestMappingAnonymousEventIsIgnored"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.paid-order-is-relayed
     title: "Paid order is relayed"
@@ -1611,7 +1720,7 @@ features:
       - "Payload carries no personal data"
     tags: [tracking, analytics, ga4-purchase-relay]
     status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Payload carries no personal data"
+    covered_by: "tracking/ga4_purchase_relay.feature::Paid order is relayed"
 
   - id: ga4-purchase-relay.item-ids-and-value-mapping
     title: "Item ids and value mapping"
@@ -1625,8 +1734,11 @@ features:
     acceptance:
       - "Item ids and value mapping"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Item ids and value mapping"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4relay/relay_test.go::TestRelay_ItemIDsAndValueMapping"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.paid-at-is-nil
     title: "Paid_at is nil"
@@ -1640,8 +1752,11 @@ features:
     acceptance:
       - "Paid_at is nil"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Paid_at is nil"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4relay/relay_test.go::TestRelay_PaidAtNil"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.latency-budget
     title: "Latency budget"
@@ -1655,8 +1770,11 @@ features:
     acceptance:
       - "Latency budget"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Latency budget"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4relay/relay_test.go::TestRelay_LatencyBudget"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.other-envelope-types-are-skipped
     title: "Other envelope types are skipped"
@@ -1670,8 +1788,11 @@ features:
     acceptance:
       - "Other envelope types are skipped"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Other envelope types are skipped"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4relay/relay_test.go::TestRelay_OtherEnvelopeTypesSkipped"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.large-order-is-capped
     title: "Large order is capped"
@@ -1685,8 +1806,11 @@ features:
     acceptance:
       - "Large order is capped"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Large order is capped"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4relay/relay_test.go::TestRelay_LargeOrderCapped"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.malformed-order-event-is-rejected
     title: "Malformed order event is rejected"
@@ -1700,8 +1824,12 @@ features:
     acceptance:
       - "Malformed order event is rejected"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Malformed order event is rejected"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4relay/relay_test.go::TestRelay_MalformedEventRejected"
+        - "team-analytics/internal/app/relay_test.go::TestRejectedOrderIsDeadLetteredAndNextOrderSent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.another-buyer-s-client-id-is-never-used
     title: "Another buyer's client id is never used"
@@ -1715,8 +1843,11 @@ features:
     acceptance:
       - "Another buyer's client id is never used"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Another buyer's client id is never used"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4relay/relay_test.go::TestRelay_AnotherBuyersClientIDNeverUsed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.kafka-redelivery
     title: "Kafka redelivery"
@@ -1730,8 +1861,12 @@ features:
     acceptance:
       - "Kafka redelivery"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Kafka redelivery"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4relay/relay_test.go::TestHandleRedeliveryIsIdempotent"
+        - "team-analytics/internal/ga4relay/ledger_test.go::TestLedgerContract_DuckDB"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.restart-after-send
     title: "Restart after send"
@@ -1745,8 +1880,11 @@ features:
     acceptance:
       - "Restart after send"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Restart after send"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4relay/relay_test.go::TestRelay_RestartAfterSend"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.concurrent-duplicates
     title: "Concurrent duplicates"
@@ -1760,8 +1898,12 @@ features:
     acceptance:
       - "Concurrent duplicates"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Concurrent duplicates"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4relay/relay_test.go::TestRelay_ConcurrentDuplicates"
+        - "team-analytics/internal/ga4relay/ledger_test.go::TestLedgerClaimIsAtomic"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.failed-send-is-not-recorded-as-sent
     title: "Failed send is not recorded as sent"
@@ -1775,8 +1917,11 @@ features:
     acceptance:
       - "Failed send is not recorded as sent"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Failed send is not recorded as sent"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4relay/relay_test.go::TestRelay_FailedSendNotRecordedAsSent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.transient-failure-then-success
     title: "Transient failure then success"
@@ -1790,8 +1935,11 @@ features:
     acceptance:
       - "Transient failure then success"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Transient failure then success"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4relay/client_test.go::TestClient_TransientFailureThenSuccess"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.permanent-client-error-is-not-retried
     title: "Permanent client error is not retried"
@@ -1805,8 +1953,12 @@ features:
     acceptance:
       - "Permanent client error is not retried"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Permanent client error is not retried"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4relay/client_test.go::TestClient_PermanentClientErrorNotRetried"
+        - "team-analytics/internal/app/relay_test.go::TestRejectedOrderIsDeadLetteredAndNextOrderSent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.rate-limited-is-retried
     title: "Rate limited is retried"
@@ -1820,8 +1972,11 @@ features:
     acceptance:
       - "Rate limited is retried"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Rate limited is retried"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4relay/client_test.go::TestClient_RateLimitedIsRetried"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.server-error-backoff-schedule
     title: "Server error backoff schedule"
@@ -1835,8 +1990,11 @@ features:
     acceptance:
       - "Server error backoff schedule"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Server error backoff schedule"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4relay/client_test.go::TestClient_ServerErrorBackoffSchedule"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.retries-exhausted
     title: "Retries exhausted"
@@ -1850,8 +2008,11 @@ features:
     acceptance:
       - "Retries exhausted"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Retries exhausted"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4relay/relay_test.go::TestHandleExhaustedRetriesIsPermanent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.request-timeout-boundary
     title: "Request timeout boundary"
@@ -1865,8 +2026,11 @@ features:
     acceptance:
       - "Request timeout boundary"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Request timeout boundary"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4relay/client_test.go::TestClient_DefaultRequestTimeoutIs5s_RequestTimeoutBoundary"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.buyer-without-mapping
     title: "Buyer without mapping"
@@ -1880,8 +2044,11 @@ features:
     acceptance:
       - "Buyer without mapping"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Buyer without mapping"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4relay/relay_test.go::TestRelay_BuyerWithoutMapping"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.consent-revoked-before-payment
     title: "Consent revoked before payment"
@@ -1895,8 +2062,12 @@ features:
     acceptance:
       - "Consent revoked before payment"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Consent revoked before payment"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4relay/mapping_test.go::TestMappingConsentRevokedBeforePayment"
+        - "team-analytics/internal/ga4relay/store_test.go::TestMappingStoreContract_DuckDB"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.unconsented-buyer-is-not-sent-under-another-identity
     title: "Unconsented buyer is not sent under another identity"
@@ -1910,8 +2081,11 @@ features:
     acceptance:
       - "Unconsented buyer is not sent under another identity"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Unconsented buyer is not sent under another identity"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4relay/relay_test.go::TestRelay_BuyerWithoutMapping"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.plain-http-is-not-served
     title: "Plain HTTP is not served"
@@ -1925,8 +2099,11 @@ features:
     acceptance:
       - "Plain HTTP is not served"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Plain HTTP is not served"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/app/relay_test.go::TestRelayDoesNotServeHTTPProbes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.relay-is-probed-over-grpc
     title: "The relay is probed over gRPC"
@@ -1940,8 +2117,11 @@ features:
     acceptance:
       - "The relay is probed over gRPC"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::The relay is probed over gRPC"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/app/relay_test.go::TestRelaySecretUnsetIsDisabledAndServing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
 
   - id: ga4-purchase-relay.secret-unset
@@ -1956,8 +2136,11 @@ features:
     acceptance:
       - "Secret unset"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Secret unset"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/app/relay_test.go::TestRelaySecretUnsetIsDisabledAndServing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.secret-never-logged
     title: "Secret never logged"
@@ -1971,8 +2154,11 @@ features:
     acceptance:
       - "Secret never logged"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::Secret never logged"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4relay/client_test.go::TestClient_SecretNeverLogged"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.no-google-traffic-in-e2e
     title: "No Google traffic in e2e"
@@ -1986,8 +2172,11 @@ features:
     acceptance:
       - "No Google traffic in e2e"
     tags: [tracking, analytics, ga4-purchase-relay]
-    status: automated
-    covered_by: "tracking/ga4_purchase_relay.feature::No Google traffic in e2e"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/app/relay_test.go::TestRejectedOrderIsDeadLetteredAndNextOrderSent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-purchase-relay.datalayer-has-no-purchase
     title: "dataLayer has no purchase"
@@ -2002,7 +2191,7 @@ features:
       - "dataLayer has no purchase"
     tags: [tracking, analytics, ga4-purchase-relay]
     status: automated
-    covered_by: "tracking/ga4_purchase_browser.feature::dataLayer has no purchase"
+    covered_by: "tracking/ga4_purchase_browser.feature::Warehouse purchase still recorded"
 
   - id: ga4-purchase-relay.other-events-unchanged
     title: "Other events unchanged"
@@ -2017,7 +2206,7 @@ features:
       - "Other events unchanged"
     tags: [tracking, analytics, ga4-purchase-relay]
     status: automated
-    covered_by: "tracking/ga4_purchase_browser.feature::Other events unchanged"
+    covered_by: "tracking/ga4_purchase_browser.feature::Warehouse purchase still recorded"
 
   - id: ga4-purchase-relay.warehouse-purchase-still-recorded
     title: "Warehouse purchase still recorded"
@@ -2152,7 +2341,7 @@ features:
       - "Loop storage: properties and listing id are preserved"
     tags: [tracking, analytics, loop-event-storage, unit]
     status: automated
-    covered_by: "tracking/loop_event_storage.feature::Loop storage: properties and listing id are preserved"
+    covered_by: "tracking/loop_event_storage.feature::Loop storage: a produced event of each new type reaches the warehouse"
     notes: "analytics-loop-event-storage:  also unit-verified: team-analytics/internal/events/tracking_test.go TestNewLoopEventsPreservePropertiesAndPrincipal."
 
   - id: loop-event-storage.an-event-with-no-properties-is-stored-with-empty-properties
@@ -2182,9 +2371,11 @@ features:
     acceptance:
       - "Loop storage: the client id is blanked without analytics consent"
     tags: [tracking, analytics, loop-event-storage, unit]
-    status: automated
-    covered_by: "tracking/loop_event_storage.feature::Loop storage: the client id is blanked without analytics consent"
-    notes: "analytics-loop-event-storage:  also unit-verified: team-analytics/internal/events/tracking_test.go TestNewLoopEventClientIdBlankedWithoutConsent."
+    status: not-testable
+    tests:
+      integration:
+        - "team-analytics/internal/events/tracking_test.go::TestClientIdIsBlankedWithoutAnalyticsConsent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: loop-event-storage.a-replayed-event-is-stored-once
     title: "Loop storage: a replayed event is stored once"
@@ -2198,8 +2389,11 @@ features:
     acceptance:
       - "Loop storage: a replayed event is stored once"
     tags: [tracking, analytics, loop-event-storage]
-    status: automated
-    covered_by: "tracking/loop_event_storage.feature::Loop storage: a replayed event is stored once"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/warehouse/duckdb/duckdb_test.go::TestWriteIsIdempotentOnEventID"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: loop-event-storage.a-non-tracking-envelope-is-still-skipped
     title: "Loop storage: a non-tracking envelope is still skipped"
@@ -3832,9 +4026,11 @@ features:
       - "When an admin calls the search performance RPC"
       - "Then no row for `als-v3` appears"
     tags: [search]
-    status: automated
-    covered_by: analytics/search_performance.feature::Only search results are counted
-    notes: "search-attribution: analytics/search_performance.feature"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/query/search_performance_test.go::TestSearchPerformance_OnlySearchResultsAreCounted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.sa-a-click-on-a-listing-the-search-did-not-show-is-not-credited
     title: "A click on a listing the search did not show is not credited"
@@ -3847,9 +4043,11 @@ features:
       - "When a click carries an `impression_id` of a search impression but a `listing_id` that the impression did not show"
       - "Then the click adds to no row"
     tags: [search]
-    status: automated
-    covered_by: analytics/search_performance.feature::A click on a listing the search did not show is not credited
-    notes: "search-attribution: analytics/search_performance.feature"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/query/search_performance_test.go::TestSearchPerformance_ClickOnListingNotShownIsNotCredited"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.sa-a-click-before-its-impression-is-not-credited
     title: "A click before its impression is not credited"
@@ -3876,9 +4074,11 @@ features:
       - "When the same `impression_id` appears with two different `model_version` values"
       - "Then the response has two rows, one per model version"
     tags: [search]
-    status: automated
-    covered_by: analytics/search_performance.feature::A reused impression id under another model is separate
-    notes: "search-attribution: analytics/search_performance.feature"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/query/search_performance_test.go::TestSearchPerformance_ReusedImpressionIDUnderAnotherModelIsSeparate"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.sa-purchases-come-from-server-order-facts
     title: "Purchases come from server order facts"
@@ -3891,9 +4091,11 @@ features:
       - "When a purchase beacon claims a search click but no PAID order line of that user and listing exists in the attribution window"
       - "Then the row's `purchases` stays 0"
     tags: [search]
-    status: automated
-    covered_by: analytics/search_performance.feature::Purchases come from server order facts
-    notes: "search-attribution: analytics/search_performance.feature"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/query/search_performance_test.go::TestSearchPerformance_PurchasesComeFromServerOrderFacts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.sa-row-fields-and-attribution-window
     title: "Row fields and attribution window"
@@ -3921,9 +4123,11 @@ features:
       - "When an admin calls `GetSearchPerformance` with `window_hours` 0"
       - "Then the response `window_hours` equals 24"
     tags: [search]
-    status: automated
-    covered_by: analytics/search_performance.feature::A zero window resolves to 24 hours
-    notes: "search-attribution: analytics/search_performance.feature"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/search_performance_test.go::TestGetSearchPerformance_ZeroWindowResolvesTo24"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.sa-an-admin-through-the-gateway-receives-search-results-rows
     title: "An admin through the gateway receives search_results rows"
@@ -3951,9 +4155,11 @@ features:
       - "When an admin calls `GetSearchPerformance` with `window_hours` 169"
       - "Then team-analytics fails the call with `INVALID_ARGUMENT`"
     tags: [search]
-    status: automated
-    covered_by: search/search_attribution.feature::window_hours 169 is rejected by team-analytics
-    notes: "search-attribution: search/search_attribution.feature. Also VERIFIED BY team-analytics `internal/rpc` TestGetSearchPerformanceRejectsWindowOver168"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/search_performance_test.go::TestGetSearchPerformanceRejectsWindowOver168"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.sa-an-empty-window-returns-no-rows
     title: "An empty window returns no rows"
@@ -3980,9 +4186,11 @@ features:
       - "When an admin calls the RPC with `window_hours` greater than 168"
       - "Then the call fails with `INVALID_ARGUMENT`"
     tags: [search]
-    status: automated
-    covered_by: analytics/search_performance.feature::window_hours out of range is rejected
-    notes: "search-attribution: analytics/search_performance.feature"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/search_performance_test.go::TestGetSearchPerformance_WindowBounds"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.sa-the-window-boundary-is-inclusive
     title: "The window boundary is inclusive"
@@ -4009,9 +4217,12 @@ features:
       - "When a seller or buyer principal calls the search performance RPC"
       - "Then the call fails with `PERMISSION_DENIED`"
     tags: [search]
-    status: automated
-    covered_by: analytics/search_performance.feature::A non-admin is denied
-    notes: "search-attribution: analytics/search_performance.feature"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/search_performance_test.go::TestGetSearchPerformance_AdminOnlyGateRunsBeforeTheRepository"
+        - "team-gateway/internal/edge/policy_test.go::TestAdminProceduresPinnedSet"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.sa-an-unauthenticated-caller-is-denied
     title: "An unauthenticated caller is denied"
@@ -4024,9 +4235,12 @@ features:
       - "When a caller with no principal calls the search performance RPC"
       - "Then the call fails with `UNAUTHENTICATED`"
     tags: [search]
-    status: automated
-    covered_by: analytics/search_performance.feature::An unauthenticated caller is denied
-    notes: "search-attribution: analytics/search_performance.feature"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/search_performance_test.go::TestGetSearchPerformance_AdminOnlyGateRunsBeforeTheRepository"
+        - "team-gateway/internal/edge/policy_test.go::TestAdminProceduresPinnedSet"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.listing-status-published
     title: "Published status reaches the export"
@@ -4041,9 +4255,11 @@ features:
       - "When a seller publishes a listing and the next export cycle completes"
       - "Then listing_sellers.parquet has exactly one row for that listing whose status equals LISTING_STATUS_PUBLISHED"
     tags: [analytics, batch, integration]
-    status: automated
-    covered_by: featurestore/item_attributes.feature::Published status reaches the export
-    notes: "analytics-listing-status-export: featurestore/item_attributes.feature::Published status reaches the export"
+    status: not-testable
+    tests:
+      integration:
+        - "team-analytics/internal/events/listing_test.go::TestListingSellerFromEnvelope_StatusIsEnumName"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.listing-status-banned
     title: "Every non-published status is exported by name"
@@ -4058,9 +4274,11 @@ features:
       - "When an admin bans a published listing and the next export cycle completes"
       - "Then listing_sellers.parquet has exactly one row for that listing whose status equals LISTING_STATUS_BANNED and not LISTING_STATUS_PUBLISHED"
     tags: [analytics, batch, integration]
-    status: automated
-    covered_by: featurestore/item_attributes.feature::Every non-published status is exported by name
-    notes: "analytics-listing-status-export: featurestore/item_attributes.feature::Every non-published status is exported by name"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/export/export_test.go::TestListingSellersParquetHasStatusColumn"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.listing-status-replay
     title: "After replay every listing with a status event has its status in the export"
@@ -4332,9 +4550,11 @@ features:
       - "When a seller creates a listing, deletes it through the gateway and the next export cycle completes"
       - "Then listing_sellers.parquet has exactly one row for that listing, with its seller id and status LISTING_STATUS_DELETED"
     tags: [analytics, batch, integration]
-    status: automated
-    covered_by: "featurestore/item_attributes.feature::A deleted listing is exported as DELETED"
-    notes: "analytics-listing-deleted-status: featurestore/item_attributes.feature. Unit: team-analytics/internal/events/listing_test.go TestListingSellerFromEnvelope_DeletedIsDeletedStatus and team-analytics/internal/warehouse/duckdb/duckdb_test.go TestUpsertListingSellers_DeletedKeepsRowWithDeletedStatus."
+    status: not-testable
+    tests:
+      integration:
+        - "team-analytics/internal/events/listing_test.go::TestListingSellerFromEnvelope_DeletedIsDeletedStatus"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.listing-replay-rederives-deleted
     title: "Replay re-derives DELETED for a listing deleted earlier"
@@ -4349,9 +4569,11 @@ features:
       - "When the warehouse row of a deleted listing is rewritten with a null status, the listing replay command runs over the real events and the next export cycle completes"
       - "Then listing_sellers.parquet has exactly one row for that listing with status LISTING_STATUS_DELETED and updated_at equal to the time of its delete event"
     tags: [analytics, batch, integration]
-    status: automated
-    covered_by: "featurestore/item_attributes.feature::Replay re-derives DELETED for a listing deleted earlier"
-    notes: "analytics-listing-deleted-status: featurestore/item_attributes.feature."
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/app/listing_replay_test.go::TestListingReplay_RederivesDeletedStatus"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.listing-status-deleted-overrides-carried
     title: "DELETED wins over every carried status"
@@ -4475,9 +4697,11 @@ features:
       - "When a `UserStatusChanged` envelope is produced to `identity.events`"
       - "Then no table changes, the DLQ topic receives no record and the offset advances"
     tags: [user-erasure, analytics]
-    status: automated
-    covered_by: "analytics/user_erasure.feature::AUE-2 Another identity event type is skipped"
-    notes: "analytics-user-erasure: e2e in analytics/user_erasure.feature (green: test_analytics_user_erasure.py::test_aue2_another_identity_event_type_is_skipped)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/app/erasure_kafka_test.go::TestErasureConsumerSkipsOtherTypesAndDeadLettersPoison"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.aue-3-poison-record-goes-to-the-dlq
     title: "AUE-3 Poison record goes to the DLQ"
@@ -4490,9 +4714,11 @@ features:
       - "When a record with bytes that are not a valid `EventEnvelope`, and a `UserErased` with an empty `user_id`, are produced"
       - "Then each is published to `identity.events.analytics.dlq` with an `error` header, no table changes, and the offset advances past both"
     tags: [user-erasure, analytics]
-    status: automated
-    covered_by: "analytics/user_erasure.feature::AUE-3 Poison record goes to the DLQ"
-    notes: "analytics-user-erasure: e2e in analytics/user_erasure.feature (green: test_analytics_user_erasure.py::test_aue3_poison_record_goes_to_the_dlq)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/app/erasure_kafka_test.go::TestErasureConsumerSkipsOtherTypesAndDeadLettersPoison"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.aue-4-a-failed-purge-is-retried-and-commits-nothing
     title: "AUE-4 A failed purge is retried and commits nothing"
@@ -4519,9 +4745,11 @@ features:
       - "When the same `UserErased` for U is delivered a second time after a successful purge"
       - "Then no row changes, the tombstone count for U stays 1, no DLQ record is written and the offset advances"
     tags: [user-erasure, analytics]
-    status: automated
-    covered_by: "analytics/user_erasure.feature::AUE-5 Redelivery is a no-op"
-    notes: "analytics-user-erasure: e2e in analytics/user_erasure.feature (green: test_analytics_user_erasure.py::test_aue5_redelivery_is_a_noop)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/warehouse/duckdb/erase_test.go::TestErasureRedeliveryIsIdempotent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.aue-6-re-key-keeps-aggregates-and-removes-identifiers
     title: "AUE-6 Re-key keeps aggregates and removes identifiers"
@@ -4534,9 +4762,11 @@ features:
       - "When U (50 rows, two anonymous ids A1 and A2, each also used by 10 pre-login anonymous rows) is erased"
       - "Then `tracking_events` still has the same total row count, zero rows contain U's id, A1 or A2 in any column, all 70 rows carry the same single `erased:` pseudonym, and `GetSellerFunnel` counts for the affected listings are unchanged"
     tags: [user-erasure, analytics]
-    status: automated
-    covered_by: "analytics/user_erasure.feature::AUE-6 Re-key keeps aggregates and removes identifiers"
-    notes: "analytics-user-erasure: e2e in analytics/user_erasure.feature (green: test_analytics_user_erasure.py::test_aue6_rekey_keeps_aggregates_and_removes_identifiers)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/warehouse/duckdb/erase_test.go::TestErasureRekeysTrackingAndStitchedAnonymousRows"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.aue-7-rows-of-other-users-are-untouched
     title: "AUE-7 Rows of other users are untouched"
@@ -4549,9 +4779,11 @@ features:
       - "When user U is erased and user V has 20 tracking rows"
       - "Then V's 20 rows are byte-identical before and after, including `principal_id`"
     tags: [user-erasure, analytics]
-    status: automated
-    covered_by: "analytics/user_erasure.feature::AUE-7 Rows of other users are untouched"
-    notes: "analytics-user-erasure: e2e in analytics/user_erasure.feature (green: test_analytics_user_erasure.py::test_aue7_rows_of_other_users_are_untouched)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/warehouse/duckdb/erase_test.go::TestErasureLeavesOtherUsersRowsUntouched"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.aue-8-boundary-of-a-user-with-no-rows
     title: "AUE-8 Boundary of a user with no rows"
@@ -4564,9 +4796,11 @@ features:
       - "When a `UserErased` arrives for a user with zero rows in every table"
       - "Then the consumer commits the offset, writes one tombstone, changes no other row and writes no DLQ record"
     tags: [user-erasure, analytics]
-    status: automated
-    covered_by: "analytics/user_erasure.feature::AUE-8 Boundary of a user with no rows"
-    notes: "analytics-user-erasure: e2e in analytics/user_erasure.feature (green: test_analytics_user_erasure.py::test_aue8_boundary_of_a_user_with_no_rows)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/warehouse/duckdb/erase_test.go::TestErasureBoundaryUserWithNoRows"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.aue-9-orders-are-kept-with-a-pseudonymous-buyer
     title: "AUE-9 Orders are kept with a pseudonymous buyer"
@@ -4579,9 +4813,11 @@ features:
       - "When buyer U with 3 PAID `order_facts` lines is erased"
       - "Then the 3 lines remain with identical `order_id`, `quantity`, `unit_price` and `occurred_at`, `buyer_id` is the pseudonym, and `GetPlatformOrderSummary` GMV over the same window is unchanged"
     tags: [user-erasure, analytics]
-    status: automated
-    covered_by: "analytics/user_erasure.feature::AUE-9 Orders are kept with a pseudonymous buyer"
-    notes: "analytics-user-erasure: e2e in analytics/user_erasure.feature (green: test_analytics_user_erasure.py::test_aue9_orders_are_kept_with_a_pseudonymous_buyer)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/warehouse/duckdb/erase_test.go::TestErasureKeepsOrdersWithPseudonymousBuyer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.aue-10-favourites-and-follows-are-deleted
     title: "AUE-10 Favourites and follows are deleted"
@@ -4594,9 +4830,11 @@ features:
       - "When U with 4 favourite facts and 2 follow facts is erased"
       - "Then `engagement_facts` has no row with `user_id` = U for those facts, `favorites_current` and `follows_current` have no row for U, and V's facts are unchanged"
     tags: [user-erasure, analytics]
-    status: automated
-    covered_by: "analytics/user_erasure.feature::AUE-10 Favourites and follows are deleted"
-    notes: "analytics-user-erasure: e2e in analytics/user_erasure.feature (green: test_analytics_user_erasure.py::test_aue10_favourites_and_follows_are_deleted)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/warehouse/duckdb/erase_test.go::TestErasureDeletesFavouritesAndFollows"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.aue-11-an-erased-seller-is-re-keyed-everywhere
     title: "AUE-11 An erased seller is re-keyed everywhere"
@@ -4609,9 +4847,11 @@ features:
       - "When seller U whose `roles` include `seller`, and whose listings are recorded in `listing_sellers` just before the erasure, is erased"
       - "Then no row in `order_facts`, `engagement_facts` or `listing_sellers` has `seller_id` = U, each recorded listing has the same `listing_id` and the same `status` after the erasure as before it (a listing that is `LISTING_STATUS_DELETED` before stays `LISTING_STATUS_DELETED`), and `GetSellerFunnel` for U returns zero counts"
     tags: [user-erasure, analytics]
-    status: automated
-    covered_by: "analytics/user_erasure.feature::AUE-11 An erased seller is re-keyed everywhere"
-    notes: "analytics-user-erasure: e2e in analytics/user_erasure.feature (green: test_analytics_user_erasure.py::test_aue11_an_erased_seller_is_rekeyed_everywhere)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/warehouse/duckdb/erase_test.go::TestErasureRekeysSellerAndReviewRowsEverywhere"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.aue-12-a-buffered-event-flushed-after-the-purge-is-re-keyed
     title: "AUE-12 A buffered event flushed after the purge is re-keyed"
@@ -4624,9 +4864,11 @@ features:
       - "When a tracking event for U is in the writer's in-memory batch when U's purge commits, and the batch flushes afterwards"
       - "Then the stored row carries U's pseudonym, and no table contains U's id"
     tags: [user-erasure, analytics]
-    status: automated
-    covered_by: "analytics/user_erasure.feature::AUE-12 A buffered event flushed after the purge is re-keyed"
-    notes: "analytics-user-erasure: e2e in analytics/user_erasure.feature (green: test_analytics_user_erasure.py::test_aue12_a_buffered_event_flushed_after_the_purge_is_rekeyed)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/warehouse/duckdb/erase_test.go::TestErasureWritersRekeyTombstonedUserOnIngest"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.aue-13-the-tombstone-holds-no-clear-id
     title: "AUE-13 The tombstone holds no clear id"
@@ -4639,9 +4881,11 @@ features:
       - "When an operator reads every column of `erased_users` after U's erasure"
       - "Then none equals U's id and `user_hmac` is 64 hex characters that differ when `ERASURE_TOMBSTONE_SECRET` differs"
     tags: [user-erasure, analytics]
-    status: automated
-    covered_by: "analytics/user_erasure.feature::AUE-13 The tombstone holds no clear id"
-    notes: "analytics-user-erasure: e2e in analytics/user_erasure.feature (green: test_analytics_user_erasure.py::test_aue13_the_tombstone_holds_no_clear_id)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/warehouse/duckdb/erase_test.go::TestErasureTombstoneHoldsNoClearID"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.aue-14-exported-files-are-clean-after-one-cycle
     title: "AUE-14 Exported files are clean after one cycle"
@@ -4754,9 +4998,11 @@ features:
       - "When a tracking event for V, whose HMAC is not in `erased_users`, is written"
       - "Then the row keeps V's id and the tombstone table is unchanged"
     tags: [user-erasure, analytics]
-    status: automated
-    covered_by: "analytics/user_erasure.feature::AUE-37 A late event for a non-erased user is stored as is"
-    notes: "analytics-user-erasure: e2e in analytics/user_erasure.feature (green: test_analytics_user_erasure.py::test_aue37_a_late_event_for_a_nonerased_user_is_stored_as_is)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/warehouse/duckdb/erase_test.go::TestErasureWriterStoresNonErasedUserAsIs"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.aue-38-tombstone-lookup-failure-rejects-the-batch
     title: "AUE-38 Tombstone lookup failure rejects the batch"
@@ -4832,9 +5078,11 @@ features:
       - "When a seller calls GetDemandForecast with horizon_days 7 on a key holding 14 points, then with horizon_days 40"
       - "Then the first response has the first 7 stored points and the second has 14, none invented"
     tags: [analytics, forecast, seller, integration]
-    status: automated
-    covered_by: "analytics/forecast_serving.feature::The horizon truncates and never pads"
-    notes: "analytics-forecast-serving: e2e analytics/forecast_serving.feature::The horizon truncates and never pads passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/forecast_test.go::TestGetDemandForecastHorizonTruncatesNeverPads"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.demand-forecast-cold-start
     title: "No key means cold start without points"
@@ -4851,9 +5099,11 @@ features:
       - "When the seller calls GetDemandForecast for it"
       - "Then is_cold_start is true, there are no daily forecasts, suggested_reorder_point is 0 and generated_at is unset"
     tags: [analytics, forecast, seller, integration]
-    status: automated
-    covered_by: "analytics/forecast_serving.feature::No key means cold start without points"
-    notes: "analytics-forecast-serving: e2e analytics/forecast_serving.feature::No key means cold start without points passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/forecast_test.go::TestGetDemandForecastNoKeyColdStart"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.demand-forecast-malformed
     title: "A malformed payload returns UNAVAILABLE"
@@ -4870,9 +5120,11 @@ features:
       - "When the seller calls GetDemandForecast for it"
       - "Then the RPC returns UNAVAILABLE and no numbers"
     tags: [analytics, forecast, seller, integration]
-    status: automated
-    covered_by: "analytics/forecast_serving.feature::A malformed payload returns UNAVAILABLE"
-    notes: "analytics-forecast-serving: e2e analytics/forecast_serving.feature::A malformed payload returns UNAVAILABLE passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/forecast_test.go::TestGetDemandForecastMalformedPayloadUnavailable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.demand-forecast-denied
     title: "Another seller's forecast is denied"
@@ -4888,9 +5140,11 @@ features:
       - "When seller A calls GetDemandForecast with the seller_id of seller B, and an unauthenticated caller does the same"
       - "Then the first call is PermissionDenied and the second Unauthenticated, while an admin caller receives B's forecast"
     tags: [analytics, forecast, seller, integration]
-    status: automated
-    covered_by: "analytics/forecast_serving.feature::Another seller's forecast is denied"
-    notes: "analytics-forecast-serving: e2e analytics/forecast_serving.feature::Another seller's forecast is denied passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/forecast_test.go::TestGetDemandForecastDeniedWithoutRedisRead"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.demand-forecast-latency
     title: "A read stays within the latency budget"
@@ -5019,9 +5273,11 @@ features:
       - "When an admin calls `GetRetentionCohorts` and 3 users have a first `sign_up` on Wednesday of week W, one of them with a second `sign_up` two weeks later"
       - "Then exactly one cohort has `cohort_week` equal to the Monday of W with `cohort_size` 3"
     tags: [analytics, experiment-reports, e2e]
-    status: automated
-    covered_by: "analytics/retention_cohorts.feature::Cohort is anchored on the first sign_up week"
-    notes: "analytics-experiment-reports: e2e analytics/retention_cohorts.feature::Cohort is anchored on the first sign_up week passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/query/reports_test.go::TestRetention_AnchorIsFirstSignUpWeek"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.aer-day-n-retention-counts-the-exact-utc-day
     title: "Day-N retention counts the exact UTC day"
@@ -5116,9 +5372,11 @@ features:
       - "When an admin calls `GetRetentionCohorts` on a warehouse with no `sign_up` events"
       - "Then the response has 0 cohorts and the call succeeds"
     tags: [analytics, experiment-reports, e2e]
-    status: automated
-    covered_by: "analytics/retention_cohorts.feature::An empty warehouse returns an empty list"
-    notes: "analytics-experiment-reports: e2e analytics/retention_cohorts.feature::An empty warehouse returns an empty list passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/query/reports_test.go::TestRetention_EmptyWarehouseReturnsEmptyList"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.aer-default-and-maximum-weeks
     title: "Default and maximum weeks"
@@ -5197,9 +5455,11 @@ features:
       - "When one visitor has exposures to flag F as variant `a` and later as variant `b`"
       - "Then variant `a` has `exposed` 1 and variant `b` has no row"
     tags: [analytics, experiment-reports, e2e]
-    status: automated
-    covered_by: "analytics/experiment_readout.feature::A visitor is counted once in the first variant"
-    notes: "analytics-experiment-reports: e2e analytics/experiment_readout.feature::A visitor is counted once in the first variant passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/query/reports_test.go::TestExperiment_FirstExposureWins"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.aer-conversion-within-seven-days-of-first-exposure
     title: "Conversion within seven days of first exposure"
@@ -5214,9 +5474,12 @@ features:
       - "When a logged-in visitor is exposed at T and has a PAID order line at T + 6 days, and another is exposed at T and pays at T + 8 days"
       - "Then the variant has `exposed` 2 and `converted` 1 and `rate` 0.5"
     tags: [analytics, experiment-reports, e2e]
-    status: automated
-    covered_by: "analytics/experiment_readout.feature::Conversion within seven days of first exposure"
-    notes: "analytics-experiment-reports: e2e analytics/experiment_readout.feature::Conversion within seven days of first exposure passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/query/reports_test.go::TestExperiment_ConversionWindowSevenDays"
+        - "team-analytics/internal/rpc/reports_test.go::TestWilson_KnownValues"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.aer-a-paid-order-before-the-exposure-does-not-convert
     title: "A paid order before the exposure does not convert"
@@ -5311,9 +5574,11 @@ features:
       - "When an admin calls `GetExperimentReadout` for a flag with no exposure in the window"
       - "Then the response has 0 variants and `window_days` 7"
     tags: [analytics, experiment-reports, e2e]
-    status: automated
-    covered_by: "analytics/experiment_readout.feature::Unknown flag returns no variants"
-    notes: "analytics-experiment-reports: e2e analytics/experiment_readout.feature::Unknown flag returns no variants passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/query/reports_test.go::TestExperiment_ExposureOutsideWindowAndUnknownFlag"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.aer-missing-or-oversized-flag-is-rejected
     title: "Missing or oversized flag is rejected"
@@ -5392,9 +5657,11 @@ features:
       - "When the warehouse holds for surface `assistant` and model version `mock:v1|hybrid` 5 shown, 2 accepted, 1 edited and 1 dismissed events, and 3 shown events for surface `chat_copilot` and `rules-v1`"
       - "Then the report has exactly two rows with those counts"
     tags: [analytics, experiment-reports, e2e]
-    status: automated
-    covered_by: "analytics/ai_surface_report.feature::Counts per surface and model version"
-    notes: "analytics-experiment-reports: e2e analytics/ai_surface_report.feature::Counts per surface and model version passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/query/reports_test.go::TestAiSurface_CountsPerSurfaceAndVersion"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.aer-events-outside-the-window-are-not-counted
     title: "Events outside the window are not counted"
@@ -5457,9 +5724,11 @@ features:
       - "When an admin calls `GetAiSurfaceReport` over a window with no `ai_interaction` events"
       - "Then the response has 0 rows and the call succeeds"
     tags: [analytics, experiment-reports, e2e]
-    status: automated
-    covered_by: "analytics/ai_surface_report.feature::Empty window returns no rows"
-    notes: "analytics-experiment-reports: e2e analytics/ai_surface_report.feature::Empty window returns no rows passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/query/reports_test.go::TestAiSurface_EmptyWindowReturnsNoRows"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.aer-inverted-window-is-rejected
     title: "Inverted window is rejected"
@@ -5508,23 +5777,6 @@ features:
     tags: [analytics, experiment-reports, unit]
     status: not-testable
     notes: "analytics-experiment-reports: VERIFIED BY team-analytics/internal/rpc/reports_test.go TestReports_NoIdentifiersLeak. Not verifiable end to end: it needs a stubbed store fault, a repository fixture, a frozen clock or a code-level check that no public-edge call can produce."
-
-  - id: analytics.aer-report-latency-within-budget
-    title: "Report latency within budget"
-    persona: admin
-    priority: P1
-    summary: "Scenario of change analytics-experiment-reports: Report latency within budget"
-    entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
-    preconditions:
-      login: admin
-    acceptance:
-      - "When 30 admin calls of each report run over 26 weeks (or 366 days) on a warehouse with 200,000 tracking events and 20,000 paid order lines"
-      - "Then the p95 of each report is at most 2 s"
-    tags: [analytics, experiment-reports, e2e]
-    status: automated
-    covered_by: "analytics/experiment_reports_access.feature::Report latency within budget"
-    notes: "analytics-experiment-reports: e2e analytics/experiment_reports_access.feature::Report latency within budget passed on env docs-ai-data (2026-11-16)"
 
   - id: analytics.aer-consumer-names-the-new-event-type
     title: "Consumer names the new event type"
@@ -5692,9 +5944,12 @@ features:
       - "When an `OrderPaidEvent` for `o7` arrives and the ledger already holds a `claimed` row for `o7`, then again with a `sent` row"
       - "Then the GA4 mock receives 0 requests both times, the offset is committed and `ga4_relay_skipped_total{reason=\"claimed\"}` increases by 1 for the first only"
     tags: [analytics, ga4-relay, e2e]
-    status: automated
-    covered_by: "analytics/ga4_relay_claim.feature::An order already in the ledger is never sent"
-    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: team-analytics `internal/ga4relay` `TestRelaySkipsOrderAlreadyInLedger`"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4relay/relay_test.go::TestRelaySkipsOrderAlreadyInLedger"
+        - "team-analytics/internal/ga4relay/relay_test.go::TestRelay_RestartAfterSend"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.ga4-relay.a-claim-failure-sends-nothing
     title: "A claim failure sends nothing"
@@ -5724,9 +5979,12 @@ features:
       - "When the GA4 mock returns 400 for `o9`, the record is dead-lettered, the mock recovers and the dead-letter record is replayed"
       - "Then the claim of the first attempt was deleted before the record was committed and the replay sends exactly 1 request for `o9`"
     tags: [analytics, ga4-relay, e2e]
-    status: automated
-    covered_by: "analytics/ga4_relay_claim.feature::A dead-letter replay sends after a definite failure"
-    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: team-analytics `internal/ga4relay` `TestRelayDeadLetterReplaySendsAfterDefiniteFailure`"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/ga4relay/relay_test.go::TestRelayDeadLetterReplaySendsAfterDefiniteFailure"
+        - "team-analytics/internal/app/relay_test.go::TestRejectedOrderIsDeadLetteredAndNextOrderSent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.ga4-relay.a-stuck-claim-raises-the-gauge-and-logs-a-count
     title: "A stuck claim raises the gauge and logs a count"

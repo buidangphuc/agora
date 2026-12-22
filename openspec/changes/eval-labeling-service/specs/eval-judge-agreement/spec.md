@@ -13,7 +13,7 @@ timestamp). Consensus is FAIL when the summed weight of FAIL labels exceeds half
 #### Scenario: EJ-01 Precision and recall are computed
 - **WHEN** a judge marked 10 items fail, humans agree on 8 of them, humans failed 4 further items the judge passed, and 4 more items were passed by both
 - **THEN** GetJudgeAgreement shows precision_fail 0.8 and recall_fail 0.667 (8 of 12) with compared 18
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/judge_agreement.feature` `Precision and recall of fail`
+- **VERIFIED BY**: `team-eval/internal/rpc/agreement_test.go` `TestGetJudgeAgreementPrecisionRecall_EJ01`
 
 #### Scenario: EJ-02 Weight 0 humans do not move the numbers
 - **WHEN** a weight-0 labeller disagrees with a weight-1 labeller on every shared item
@@ -33,17 +33,17 @@ timestamp). Consensus is FAIL when the summed weight of FAIL labels exceeds half
 #### Scenario: EJ-04 Judges are reported separately
 - **WHEN** two judges with different score names scored the same items and `judge` is empty
 - **THEN** the report holds one row per judge per day
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/judge_agreement.feature` `Judges are reported separately`
+- **VERIFIED BY**: `team-eval/internal/rpc/agreement_test.go` `TestGetJudgeAgreementSeparatePerJudge_EJ04`, `team-eval/internal/snapshot/poll_test.go` `TestJudgeScoresRefreshedEachPoll_ES05`
 
 #### Scenario: EJ-05 An inverted range or unknown judge is rejected
 - **WHEN** an admin requests a range whose to_day precedes its from_day, or a judge named "tone"
 - **THEN** each call fails INVALID_ARGUMENT
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/judge_agreement.feature` `Invalid agreement request is rejected`
+- **VERIFIED BY**: `team-eval/internal/rpc/agreement_test.go` `TestGetJudgeAgreementRejectsBadRequests_EJ05`
 
 #### Scenario: EJ-06 A labeler cannot read agreement
 - **WHEN** a labeler calls GetJudgeAgreement
 - **THEN** the call fails PERMISSION_DENIED
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/judge_agreement.feature` `Labeler cannot read agreement`
+- **VERIFIED BY**: `team-eval/internal/rpc/agreement_test.go` `TestGetJudgeAgreementDeniedToLabeler_EJ06`
 
 #### Scenario: EJ-11 The day bucket is the trace timestamp in UTC
 - **WHEN** one labelled trace has timestamp 2026-11-29T23:59:59Z and another 2026-11-30T00:00:00Z, labelled on the same later date

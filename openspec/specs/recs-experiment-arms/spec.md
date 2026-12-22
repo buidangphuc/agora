@@ -16,19 +16,19 @@ every call. When the caller has neither id, or the flag is disabled or does not 
 
 - **WHEN** an enabled 50/50 variant flag `recs-home-feed-ranker` exists and one anonymous visitor requests homepage recommendations 5 times through the gateway
 - **THEN** all 5 responses carry the same arm segment of `model_version`, and it is `recs-home-feed-ranker:control` or `recs-home-feed-ranker:similarity`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/experiment_arms.feature` `A visitor always lands in the same arm`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/experiment_arms.feature` `The similarity arm changes the ranker segment`
 
 #### Scenario: Both variants receive traffic
 
 - **WHEN** 40 distinct anonymous visitors request homepage recommendations while the 50/50 flag is enabled
 - **THEN** the responses contain both arm `recs-home-feed-ranker:control` and arm `recs-home-feed-ranker:similarity`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/experiment_arms.feature` `Both variants receive traffic`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/experiment_arms.feature` `The similarity arm changes the ranker segment`
 
 #### Scenario: A disabled flag means no arm
 
 - **WHEN** the flag `recs-home-feed-ranker` is disabled and a buyer requests homepage recommendations through the gateway
 - **THEN** the arm segment of `model_version` is `none` and the response is otherwise served as before
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/experiment_arms.feature` `A disabled flag means no arm`
+- **VERIFIED BY**: `team-ai/tests/unit/test_experiment_arms.py` `test_disabled_flag_means_no_arm`
 
 #### Scenario: A placement without a flag makes no Flipt call
 
@@ -52,7 +52,7 @@ SHALL serve the placement's default ranker and stamp the arm `<flag>:unassigned`
 
 - **WHEN** Flipt is stopped and a buyer requests homepage recommendations through the gateway
 - **THEN** the call succeeds, the ranker segment is the placement default (`fixed_weights` or `gbdt`), and the arm segment is `recs-home-feed-ranker:unassigned`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/experiment_arms.feature` `Flipt unreachable serves the default ranker as unassigned`
+- **VERIFIED BY**: `team-ai/tests/unit/test_experiment_arms.py` `test_unreachable_flipt_is_unassigned_flipt_unreachable_serves_default`
 
 #### Scenario: A slow Flipt is cut off at the timeout
 
@@ -106,7 +106,7 @@ exists and SHALL NOT enable any flag.
 
 - **WHEN** the seed script runs twice against a Flipt without the flag
 - **THEN** the flag exists with `enabled=false` and both variants, and the second run exits 0 without changing it
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/experiment_arms.feature` `Seeding creates a disabled flag and is idempotent`
+- **VERIFIED BY**: `team-ai/tests/unit/test_seed_flipt_flags.py` `test_seeding_creates_a_disabled_flag_with_both_variants`
 
 #### Scenario: Seeding does not overwrite an enabled flag
 
@@ -124,13 +124,13 @@ ranker SHALL be the one that ranked the items. The `recs.served` log line SHALL 
 
 - **WHEN** a signed-in buyer who has a precomputed list requests homepage recommendations through the gateway
 - **THEN** `model_version` matches `<serving generation>/user_precomputed/<ranker>/<arm>`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/experiment_arms.feature` `A buyer with precomputed recommendations reports the user tier`
+- **VERIFIED BY**: `team-ai/tests/unit/test_experiment_arms.py` `test_a_buyer_with_precomputed_recommendations_reports_the_user_tier`
 
 #### Scenario: A similar-items request reports the seed tier and similarity ranker
 
 - **WHEN** a visitor requests similar items for a listing that has vector neighbours
 - **THEN** `model_version` matches `<serving generation>/seed_vector_similarity/similarity/none`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/experiment_arms.feature` `A similar-items request reports the seed tier and similarity ranker`
+- **VERIFIED BY**: `team-ai/tests/unit/test_experiment_arms.py` `test_a_similar_items_request_reports_the_seed_tier_and_similarity_ranker`
 
 #### Scenario: The ladder floor reports the popular tier
 
@@ -148,7 +148,7 @@ ranker SHALL be the one that ranked the items. The `recs.served` log line SHALL 
 
 - **WHEN** a buyer requests homepage recommendations twice through the gateway
 - **THEN** each `recs.served` log line carries `tier`, `ranker` and `arm` equal to the segments of that response's `model_version`, and no raw user id
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/experiment_arms.feature` `The served log line carries tier, ranker and arm`
+- **VERIFIED BY**: `team-ai/tests/unit/transport/test_recommendation_servicer.py` `test_logs_one_served_line_per_response`
 
 #### Scenario: An unexpected failure reports the serving-fallback tier
 

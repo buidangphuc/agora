@@ -33,24 +33,28 @@ cả" button. A sticky `OrderSummary` SHALL show subtotal, and a primary "Mua h�
 
 - **WHEN** a shop's display name is empty
 - **THEN** its group header shows "Shop #" followed by the first 6 characters of the `sellerId`
+- **VERIFIED BY**: `team-frontend/src/features/cart/CartGroups.test.tsx` `falls back to Shop #<6 chars> only for an empty name`
 
 #### Scenario: The cart shows no invented shop data
 
 - **WHEN** `/cart` is rendered
 - **THEN** the shop header contains no rating, response rate, follower count or badge that is not returned by
   the gateway
+- **VERIFIED BY**: `team-frontend/src/features/cart/CartGroups.test.tsx` `puts only the shop name in each shop header`
 
 #### Scenario: Cart page is not a client component
 
 - **WHEN** the production build of `/cart` is inspected
 - **THEN** `app/cart/page.tsx` has no `"use client"` directive and the client bundle for the route
   contains only the leaf islands (quantity control, clear button, voucher modal)
+- **VERIFIED BY**: `team-frontend/src/directives.test.ts` `has no use client directive`
 
 #### Scenario: Checkout kill-switch disables the CTA
 
 - **WHEN** the checkout kill-switch is off and the buyer opens `/cart`
 - **THEN** the "Mua hàng" button is disabled with `aria-disabled="true"` and an `Alert` explains that
   checkout is temporarily unavailable
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/cart/page.test.tsx` `disables Mua hàng and explains with an Alert when the kill-switch is off`
 
 ### Requirement: Cart mutations show pending, disabled and toast feedback
 
@@ -71,17 +75,20 @@ its server value.
 - **WHEN** `updateCartItemAction` returns `ok:false` (for example insufficient stock)
 - **THEN** an error toast with the reason is shown, the quantity returns to its previous server value, and
   the picker is enabled again
+- **VERIFIED BY**: `team-frontend/src/features/cart/CartQuantityControl.test.tsx` `reports a failed update with an error toast and keeps the server quantity`
 
 #### Scenario: Clearing the cart shows the empty state
 
 - **WHEN** the buyer clicks "Xóa tất cả" and the action succeeds
 - **THEN** the button was disabled and loading while pending, an info toast is shown, and the page renders
   the `Empty` state with a "Tiếp tục mua sắm" link to `/`
+- **VERIFIED BY**: `team-frontend/src/features/cart/actions.test.ts` `clearCartAction clears and revalidates`
 
 #### Scenario: Quantity cannot go below the minimum
 
 - **WHEN** a cart item has quantity 1 and the buyer presses decrease
 - **THEN** the decrease control is disabled and no action is called
+- **VERIFIED BY**: `team-frontend/src/features/cart/CartQuantityControl.test.tsx` `cannot go below the minimum quantity and calls no action`
 
 ### Requirement: Vouchers are selected through a VoucherModal
 
@@ -104,17 +111,20 @@ unchanged. An applied voucher SHALL show as a `Tag` with a remove control.
 - **WHEN** the buyer enters "BOGUS-NOPE-999" and presses "Áp dụng"
 - **THEN** the `FormItem` shows the reason returned by the server, an error toast is shown, no discount is
   applied and the modal stays open
+- **VERIFIED BY**: `team-frontend/src/features/voucher/VoucherModal.test.tsx` `rejects an invalid code with the reason, keeps the modal open and applies nothing`
 
 #### Scenario: Voucher modal traps focus and closes with Escape
 
 - **WHEN** the `VoucherModal` is open and the buyer presses Tab repeatedly and then Escape
 - **THEN** focus stays inside the modal while open, and Escape closes it and returns focus to the voucher
   selector that opened it
+- **VERIFIED BY**: `team-frontend/src/features/voucher/VoucherModal.test.tsx` `traps focus while open and Escape closes it returning focus to the selector`
 
 #### Scenario: No available vouchers
 
 - **WHEN** no vouchers are available and the modal is opened
 - **THEN** an `Empty` block is shown and the manual code input remains usable
+- **VERIFIED BY**: `team-frontend/src/features/voucher/VoucherModal.test.tsx` `shows an Empty block when there are no vouchers and keeps the code input usable`
 
 ### Requirement: Checkout is a four-step Step Form in a distraction-free shell
 
@@ -131,6 +141,7 @@ Auth redirect to `/login` and the redirect to `/cart` for an empty cart SHALL be
 - **WHEN** a signed-in buyer opens `/checkout`
 - **THEN** the page shows the checkout header with the `Stepper` and the secure footer, and neither the
   global search field nor the mobile bottom navigation is present
+- **VERIFIED BY**: `team-frontend/src/app/(checkout)/layout.test.tsx` `renders the minimal header, Stepper and secure footer without search or bottom nav`
 
 #### Scenario: Step state lives in the URL
 
@@ -147,11 +158,13 @@ Auth redirect to `/login` and the redirect to `/cart` for an empty cart SHALL be
 
 - **WHEN** the buyer navigates directly to `/checkout?step=confirm` with no address selected
 - **THEN** the page redirects to `step=address`
+- **VERIFIED BY**: `team-frontend/src/features/order/domain/checkoutParams.test.ts` `redirects a skip-ahead with no address to the address step`
 
 #### Scenario: Empty cart and signed-out user are redirected
 
 - **WHEN** a signed-out visitor opens `/checkout`, or a signed-in buyer opens it with an empty cart
 - **THEN** the visitor is redirected to `/login` or the buyer to `/cart` respectively
+- **VERIFIED BY**: `team-frontend/src/app/(checkout)/checkout/(summary)/page.test.tsx` `Checkout coherence: an anonymous visitor cannot reach checkout or pay pages: guest is redirected to login without any call`, `team-frontend/src/app/(checkout)/checkout/(summary)/page.test.tsx` `cart is empty redirects to the cart`
 
 ### Requirement: Address step uses an AddressSelectorModal
 
@@ -170,11 +183,13 @@ confirm the choice, which updates `?addr=`. With no addresses the step SHALL sho
 
 - **WHEN** the buyer adds a new address in the modal and the action succeeds
 - **THEN** a success toast is shown, the new address appears in the list and is selected
+- **VERIFIED BY**: `team-frontend/src/features/address/AddressSelectorModal.test.tsx` `adding an address selects the new one and shows a success toast`
 
 #### Scenario: No saved address blocks the step
 
 - **WHEN** the buyer has no saved addresses
 - **THEN** an `Empty` with "Thêm địa chỉ" is shown and "Tiếp tục" is disabled with `aria-disabled="true"`
+- **VERIFIED BY**: `team-frontend/src/app/(checkout)/checkout/(summary)/page.test.tsx` `no addresses: Empty state and a disabled Tiếp tục`
 
 ### Requirement: Shipping and payment steps
 
@@ -189,6 +204,7 @@ and description, one selectable at a time, keyboard operable (arrow keys), defau
 
 - **WHEN** the cart subtotal is 500000 or more
 - **THEN** the shipping step shows a "Freeship" `Tag` and the summary shipping row shows 0
+- **VERIFIED BY**: `team-frontend/src/app/(checkout)/checkout/(summary)/page.test.tsx` `shows Freeship in the group and the summary when every group ships free`
 
 #### Scenario: Payment method is one-of-many and keyboard operable
 
@@ -239,6 +255,7 @@ One user action SHALL result in exactly one `checkoutAction` call and one create
 - **WHEN** "Đặt hàng" is clicked and the action has not yet resolved
 - **THEN** the button is disabled, shows a spinner, has `aria-busy="true"` and the same width as before, and
   the Back link and Stepper navigation are disabled
+- **VERIFIED BY**: `team-frontend/src/features/order/PlaceOrderForm.test.tsx` `completed checkout steps stop being links while the order is in flight`
 
 #### Scenario: Enter key cannot bypass the guard
 
@@ -249,11 +266,13 @@ One user action SHALL result in exactly one `checkoutAction` call and one create
 
 - **WHEN** `checkoutAction` returns `ok:true` and navigation to the payment or orders page is in progress
 - **THEN** the button remains disabled and no further `checkoutAction` call can be made
+- **VERIFIED BY**: `team-frontend/src/features/order/PlaceOrderForm.test.tsx` `stays locked after success: no further call can be made`
 
 #### Scenario: Button is re-enabled after failure
 
 - **WHEN** `checkoutAction` returns `ok:false`
 - **THEN** the button is enabled again and an error `Alert` and an error toast are shown
+- **VERIFIED BY**: `team-frontend/src/features/order/PlaceOrderForm.test.tsx` `is re-enabled after a failure and shows the saga Alert with recovery actions`
 
 ### Requirement: Saga failures are shown as an Alert with a recovery action
 
@@ -298,6 +317,7 @@ with "Thử lại" and "Đổi phương thức" actions. If the order was cancel
 
 - **WHEN** the buyer presses "Thanh toán thất bại"
 - **THEN** an error `Result` is shown with "Thử lại" and "Đổi phương thức", and an error toast is displayed
+- **VERIFIED BY**: `team-frontend/src/features/payment/PaymentSimulator.test.tsx` `shows an error Result with Thử lại and Đổi phương thức and an error toast on failure`, `team-frontend/src/features/order/actions.test.ts` `processMockPaymentAction maps a failed simulation to an error`
 
 #### Scenario: Saga compensation is explained
 
@@ -308,6 +328,7 @@ with "Thử lại" and "Đổi phương thức" actions. If the order was cancel
 
 - **WHEN** the buyer opens `/checkout/pay/does-not-exist`
 - **THEN** a `Result status="404"` with a link to `/account/orders` is rendered
+- **VERIFIED BY**: `team-frontend/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `calls notFound for an unknown order`, `team-frontend/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `not-found renders a 404 Result linking to /account/orders`
 
 ### Requirement: Cart and checkout have empty, error and loading states
 
@@ -321,11 +342,13 @@ same footprint as the loaded page.
 - **WHEN** a buyer with an empty cart opens `/cart`
 - **THEN** the empty cart state (`Empty` with a "Tiếp tục mua sắm" link) is displayed and no summary or
   "Mua hàng" button is rendered
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/cart/page.test.tsx` `renders the Empty state with a continue-shopping link and no summary or buy button`
 
 #### Scenario: Gateway failure on the cart
 
 - **WHEN** the cart read throws
 - **THEN** the segment error UI shows an `Alert` with "Thử lại" which re-renders the route
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/cart/states.test.tsx` `error shows an Alert whose Thử lại calls reset()`
 
 #### Scenario: Loading skeleton matches the page footprint
 
@@ -348,6 +371,7 @@ SHALL change text inside fixed rows and SHALL NOT insert or remove rows.
 
 - **WHEN** the cart has three shop groups
 - **THEN** images in the second and third groups carry `loading="lazy"`
+- **VERIFIED BY**: `team-frontend/src/features/cart/CartGroups.test.tsx` `loads the first group's thumbnails eagerly and later groups lazily`
 
 ### Requirement: Layout is responsive at 375px and desktop
 
@@ -402,3 +426,4 @@ checkout is entered (not on every step change), `apply_promotion` on each vouche
 - **WHEN** the buyer previews a valid code and then an invalid code
 - **THEN** two `apply_promotion` events are sent, with `properties.valid` equal to `"true"` and `"false"`
   respectively
+- **VERIFIED BY**: `team-frontend/src/features/order/VoucherModal.test.tsx` `apply_promotion still fires for valid and invalid codes: a valid then an invalid platform preview push valid true then false`

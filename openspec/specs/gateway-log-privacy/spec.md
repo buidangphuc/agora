@@ -20,6 +20,7 @@ The gateway SHALL log `principal_fp` and `principal_kind` on every `edge.request
 - **WHEN** a user with a valid bearer token for id `user-1` calls an HTTP edge route (the wrapper in `http.go`)
 - **THEN** the captured `edge.request` line SHALL have `principal_kind="user"`, the same `principal_fp` as GW-FP-1
   for the same secret, no key `principal`, and no occurrence of `user-1`
+- **VERIFIED BY**: `team-gateway/internal/edge/principal_log_test.go` `TestGWFP2_HTTPUserLogsFingerprintAndKind`
 
 #### Scenario: GW-FP-3 service principal is classified
 - **WHEN** a request is authenticated as a principal of `platform.common.v1.PrincipalType` `PRINCIPAL_TYPE_SERVICE` with id `svc-order`
@@ -34,10 +35,12 @@ The gateway SHALL log `principal_fp` and `principal_kind` on every `edge.request
 #### Scenario: GW-FP-4b anonymous HTTP caller has kind and no fingerprint
 - **WHEN** an HTTP request without a token completes through the `http.go` wrapper
 - **THEN** the `edge.request` line SHALL have `principal_kind="anonymous"` and neither `principal_fp` nor `principal`
+- **VERIFIED BY**: `team-gateway/internal/edge/principal_log_test.go` `TestGWFP4b_AnonymousHTTPHasKindNoFingerprint`
 
 #### Scenario: GW-FP-5 invalid token is not logged as a user
 - **WHEN** the bearer token is invalid and the call is refused UNAUTHENTICATED 
 - **THEN** the `edge.request` line SHALL have `principal_kind="anonymous"` and no `principal_fp`
+- **VERIFIED BY**: `team-gateway/internal/edge/principal_log_test.go` `TestGWFP5_InvalidTokenLoggedAsAnonymous`
 
 #### Scenario: GW-FP-6a fingerprint is stable
 - **WHEN** the same id is logged by two gateway instances configured with the same secret
@@ -52,6 +55,7 @@ The gateway SHALL log `principal_fp` and `principal_kind` on every `edge.request
 #### Scenario: GW-FP-6c fingerprint distinguishes ids
 - **WHEN** two different ids are logged under one secret
 - **THEN** their `principal_fp` values SHALL differ
+- **VERIFIED BY**: `team-gateway/internal/edge/principal_log_test.go` `TestGWFP6c_FingerprintDistinguishesIDs`
 
 #### Scenario: GW-FP-7 no raw id on error paths
 - **WHEN** an upstream call for user `user-1` fails (e.g. UNAVAILABLE) and `logUpstreamError` and `edge.request` both log
@@ -84,6 +88,7 @@ The gateway SHALL load `LOG_KEY_FP_SECRET` through `sdkconfig.LogKeyFP` and SHAL
 #### Scenario: GW-FP-11 secret is never logged
 - **WHEN** the gateway boots with `LOG_KEY_FP_SECRET=s3cret` and handles requests
 - **THEN** the string `s3cret` SHALL NOT appear in any captured log line, including the effective-config dump if any
+- **VERIFIED BY**: `team-gateway/internal/edge/log_audit_test.go` `TestGWFP11_SecretNeverAppearsInGatewayLogs`
 
 ### Requirement: Deployment declares the secret
 The secret SHALL be declared where the gateway env is declared, mirroring team-identity and team-domain.

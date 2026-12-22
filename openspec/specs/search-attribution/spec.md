@@ -16,14 +16,17 @@ TBD - created by archiving change search-attribution. Update Purpose after archi
 #### Scenario: Paging gets a new request id
 - **WHEN** a client calls `SearchListings` twice with the same query, once for page 1 and once with the `next_cursor` of page 1
 - **THEN** the two responses carry different `request_id` values
+- **VERIFIED BY**: `team-search/internal/rpc/attribution_test.go` `TestSearchAttributionPagingGetsNewRequestID`
 
 #### Scenario: Repeating one search gets a new request id
 - **WHEN** a client calls `SearchListings` 1000 times with identical parameters
 - **THEN** the responses carry 1000 distinct `request_id` values
+- **VERIFIED BY**: `team-search/internal/rpc/attribution_test.go` `TestSearchAttributionRepeatedSearchGets1000DistinctRequestIDs`
 
 #### Scenario: A saved search run returns a request id
 - **WHEN** the owner of a saved search calls `RunSavedSearch`
 - **THEN** the response `request_id` matches `^[0-9a-f]{32}$` and differs from the `request_id` of the previous run of the same saved search
+- **VERIFIED BY**: `team-search/internal/rpc/attribution_test.go` `TestSearchAttributionSavedSearchRunReportsLexicalAndFreshRequestID`
 
 #### Scenario: A failed search returns no request id
 - **WHEN** the index is unavailable and `SearchListings` fails with an error status
@@ -33,6 +36,7 @@ TBD - created by archiving change search-attribution. Update Purpose after archi
 #### Scenario: A saved search of another user is rejected
 - **WHEN** a user calls `RunSavedSearch` for a saved search owned by another user
 - **THEN** the call fails with `NOT_FOUND` and no `request_id` is returned
+- **VERIFIED BY**: `team-search/internal/rpc/attribution_test.go` `TestSearchAttributionSavedSearchOfAnotherUserReturnsNoRequestID`, `team-search/internal/store/savedsearch_test.go` `TestStoreScopesEveryCallByUser_AnotherUsersSavedSearchIsNotFound`
 
 #### Scenario: An anonymous caller can still search
 - **WHEN** a caller with no principal calls `SearchListings`
@@ -45,46 +49,57 @@ TBD - created by archiving change search-attribution. Update Purpose after archi
 #### Scenario: A hybrid search reports hybrid
 - **WHEN** a client searches with `search_mode` hybrid, a non-empty query, sort relevance and page 1, and both legs succeed
 - **THEN** `model_version` equals `hybrid@v1`
+- **VERIFIED BY**: `team-search/internal/rpc/attribution_test.go` `TestSearchAttributionModelVersionPerPath`
 
 #### Scenario: The reranker is reported
 - **WHEN** `ENABLE_RERANKER` is true and the reranker reorders the fused hits of a hybrid search
 - **THEN** `model_version` equals `hybrid+rerank@v1`
+- **VERIFIED BY**: `team-search/internal/rpc/attribution_test.go` `TestSearchAttributionModelVersionPerPath`
 
 #### Scenario: A reranker failure is not reported as rerank
 - **WHEN** the reranker call fails and the fused order is kept
 - **THEN** `model_version` equals `hybrid@v1`
+- **VERIFIED BY**: `team-search/internal/retrieval/attribution_test.go` `TestSearchAttributionEngineReportsEffectiveMode`
 
 #### Scenario: A fallback page never carries rerank
 - **WHEN** `ENABLE_RERANKER` is true and a hybrid search is served by the lexical leg because the semantic leg failed
 - **THEN** `model_version` equals `lexical@v1` and does not contain `+rerank`
+- **VERIFIED BY**: `team-search/internal/rpc/attribution_test.go` `TestSearchAttributionModelVersionPerPath`
 
 #### Scenario: A lexical request reports lexical
 - **WHEN** a client searches with `search_mode` lexical
 - **THEN** `model_version` equals `lexical@v1`
+- **VERIFIED BY**: `team-search/internal/rpc/attribution_test.go` `TestSearchAttributionModelVersionPerPath`
 
 #### Scenario: Semantic fallback reports lexical
 - **WHEN** the embedding call fails during a semantic search and `Execute` falls back to the lexical index
 - **THEN** `model_version` equals `lexical@v1`, not `semantic@v1`
+- **VERIFIED BY**: `team-search/internal/rpc/attribution_test.go` `TestSearchAttributionModelVersionPerPath`
 
 #### Scenario: Hybrid with a failed semantic leg reports lexical
 - **WHEN** the semantic leg of a hybrid search fails and the lexical results are returned
 - **THEN** `model_version` equals `lexical@v1`
+- **VERIFIED BY**: `team-search/internal/rpc/attribution_test.go` `TestSearchAttributionModelVersionPerPath`
 
 #### Scenario: A key sort in hybrid mode reports lexical
 - **WHEN** a client requests `search_mode` hybrid with `sort_by` price ascending
 - **THEN** `model_version` equals `lexical@v1`, because the lexical leg served the page
+- **VERIFIED BY**: `team-search/internal/rpc/attribution_test.go` `TestSearchAttributionModelVersionPerPath`
 
 #### Scenario: Deep paging beyond the fusion window reports lexical
 - **WHEN** a client requests hybrid mode with an offset of at least `HYBRID_FUSION_WINDOW`
 - **THEN** `model_version` equals `lexical@v1`
+- **VERIFIED BY**: `team-search/internal/rpc/page_bound_test.go` `TestHybridDeepPagingStillReportsLexical`
 
 #### Scenario: An empty query reports lexical
 - **WHEN** a client searches with an empty query and `search_mode` hybrid
 - **THEN** `model_version` equals `lexical@v1`
+- **VERIFIED BY**: `team-search/internal/rpc/attribution_test.go` `TestSearchAttributionModelVersionPerPath`
 
 #### Scenario: The unspecified mode resolves to the mode that ran
 - **WHEN** a client searches with `search_mode` unspecified, a non-empty query, hybrid enabled and the embedding client configured
 - **THEN** `model_version` equals `hybrid@v1`
+- **VERIFIED BY**: `team-search/internal/rpc/attribution_test.go` `TestSearchAttributionModelVersionPerPath`
 
 #### Scenario: The ranker version comes from the environment
 - **WHEN** team-search starts with `SEARCH_RANKER_VERSION=v2` and a client runs a lexical search
@@ -94,10 +109,12 @@ TBD - created by archiving change search-attribution. Update Purpose after archi
 #### Scenario: An unset ranker version defaults to v1
 - **WHEN** team-search starts without `SEARCH_RANKER_VERSION`
 - **THEN** `model_version` ends with `@v1`
+- **VERIFIED BY**: `team-search/internal/config/ranker_version_test.go` `TestSearchRankerVersionDefaultsToV1`
 
 #### Scenario: A saved search run reports lexical
 - **WHEN** the owner calls `RunSavedSearch`
 - **THEN** `model_version` equals `lexical@v1`, because the run uses the lexical index search
+- **VERIFIED BY**: `team-search/internal/rpc/attribution_test.go` `TestSearchAttributionSavedSearchRunReportsLexicalAndFreshRequestID`
 
 #### Scenario: The engine is not configured
 - **WHEN** the handler has no retrieval engine and falls back to the plain index search
@@ -139,14 +156,17 @@ The `/search` page SHALL pass `SearchListingsResponse.request_id` of the respons
 #### Scenario: Re-sorting gets a new impression id
 - **WHEN** a buyer opens `/search?q=laptop` and then picks a different sort
 - **THEN** the second page's beacons carry an `impression_id` different from the first page's
+- **VERIFIED BY**: `team-frontend/src/features/tracking/trackImpressionReSort.test.tsx` `re-sort: a new impressionId on the same mounted cards fires a new beacon carrying the new id`, `team-frontend/src/features/search/SearchBlocks.attribution.test.tsx` `every impression carries impressionId`
 
 #### Scenario: Paging gets a new impression id
 - **WHEN** a buyer moves from page 1 to page 2 of `/search?q=laptop`
 - **THEN** the page 2 beacons carry an `impression_id` different from page 1 and equal to the `request_id` of the response that returned page 2
+- **VERIFIED BY**: `team-frontend/src/features/search/SearchBlocks.attribution.test.tsx` `[Paging gets a new impression id] page 2 beacons carry that response's id, not page 1's`
 
 #### Scenario: A fallback is labelled with the mode that ran
 - **WHEN** the semantic leg is unavailable and the lexical results are shown
 - **THEN** the beacons carry a `model_version` that starts with `lexical@`
+- **VERIFIED BY**: `team-frontend/src/features/search/SearchBlocks.attribution.test.tsx` `[Search page beacons carry the response identity] an empty request id omits impressionId but keeps modelVersion and placement`, `team-search/internal/rpc/attribution_test.go` `TestSearchAttributionModelVersionPerPath`
 
 #### Scenario: A failed search sends no beacons
 - **WHEN** the search call fails and the page shows the error state
@@ -156,6 +176,7 @@ The `/search` page SHALL pass `SearchListingsResponse.request_id` of the respons
 #### Scenario: An empty result sends no impression
 - **WHEN** a buyer searches for a term with no matches
 - **THEN** the page renders the empty state and sends no impression beacon
+- **VERIFIED BY**: `team-frontend/src/features/search/SearchBlocks.attribution.test.tsx` `renders the empty state and sends no impression beacon`
 
 #### Scenario: A gateway response without an id still renders
 - **WHEN** the response carries an empty `request_id`
@@ -175,10 +196,12 @@ The `/search` page SHALL pass `SearchListingsResponse.request_id` of the respons
 - **GIVEN** impressions under placement `similar_items` with a `model_version` of `als-v3`
 - **WHEN** an admin calls the search performance RPC
 - **THEN** no row for `als-v3` appears
+- **VERIFIED BY**: `team-analytics/internal/query/search_performance_test.go` `TestSearchPerformance_OnlySearchResultsAreCounted`
 
 #### Scenario: A click on a listing the search did not show is not credited
 - **WHEN** a click carries an `impression_id` of a search impression but a `listing_id` that the impression did not show
 - **THEN** the click adds to no row
+- **VERIFIED BY**: `team-analytics/internal/query/search_performance_test.go` `TestSearchPerformance_ClickOnListingNotShownIsNotCredited`
 
 #### Scenario: A click before its impression is not credited
 - **WHEN** a click event has `occurred_at` earlier than the matching impression
@@ -188,10 +211,12 @@ The `/search` page SHALL pass `SearchListingsResponse.request_id` of the respons
 #### Scenario: A reused impression id under another model is separate
 - **WHEN** the same `impression_id` appears with two different `model_version` values
 - **THEN** the response has two rows, one per model version
+- **VERIFIED BY**: `team-analytics/internal/query/search_performance_test.go` `TestSearchPerformance_ReusedImpressionIDUnderAnotherModelIsSeparate`
 
 #### Scenario: Purchases come from server order facts
 - **WHEN** a purchase beacon claims a search click but no PAID order line of that user and listing exists in the attribution window
 - **THEN** the row's `purchases` stays 0
+- **VERIFIED BY**: `team-analytics/internal/query/search_performance_test.go` `TestSearchPerformance_PurchasesComeFromServerOrderFacts`
 
 #### Scenario: Row fields and attribution window
 - **GIVEN** 10 item impressions and 4 clicks of `hybrid@v1` whose attribution window has closed, and 2 PAID order lines of those clickers on the clicked listings
@@ -202,6 +227,7 @@ The `/search` page SHALL pass `SearchListingsResponse.request_id` of the respons
 #### Scenario: A zero window resolves to 24 hours
 - **WHEN** an admin calls `GetSearchPerformance` with `window_hours` 0
 - **THEN** the response `window_hours` equals 24
+- **VERIFIED BY**: `team-analytics/internal/rpc/search_performance_test.go` `TestGetSearchPerformance_ZeroWindowResolvesTo24`
 
 #### Scenario: An admin through the gateway receives search_results rows
 - **WHEN** an admin calls `GetSearchPerformance` through the gateway after search impressions exist
@@ -221,6 +247,7 @@ The `/search` page SHALL pass `SearchListingsResponse.request_id` of the respons
 #### Scenario: window_hours out of range is rejected
 - **WHEN** an admin calls the RPC with `window_hours` greater than 168
 - **THEN** the call fails with `INVALID_ARGUMENT`
+- **VERIFIED BY**: `team-analytics/internal/rpc/search_performance_test.go` `TestGetSearchPerformance_WindowBounds`
 
 #### Scenario: The window boundary is inclusive
 - **WHEN** an admin calls the RPC with `window_hours` 168 and an impression occurred exactly 168 hours earlier
@@ -230,7 +257,9 @@ The `/search` page SHALL pass `SearchListingsResponse.request_id` of the respons
 #### Scenario: A non-admin is denied
 - **WHEN** a seller or buyer principal calls the search performance RPC
 - **THEN** the call fails with `PERMISSION_DENIED`
+- **VERIFIED BY**: `team-analytics/internal/rpc/search_performance_test.go` `TestGetSearchPerformance_AdminOnlyGateRunsBeforeTheRepository`, `team-gateway/internal/edge/policy_test.go` `TestAdminProceduresPinnedSet`
 
 #### Scenario: An unauthenticated caller is denied
 - **WHEN** a caller with no principal calls the search performance RPC
 - **THEN** the call fails with `UNAUTHENTICATED`
+- **VERIFIED BY**: `team-analytics/internal/rpc/search_performance_test.go` `TestGetSearchPerformance_AdminOnlyGateRunsBeforeTheRepository`, `team-gateway/internal/edge/policy_test.go` `TestAdminProceduresPinnedSet`

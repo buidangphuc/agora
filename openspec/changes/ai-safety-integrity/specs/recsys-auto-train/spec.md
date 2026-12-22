@@ -7,7 +7,7 @@
 #### Scenario: RAT-22 A 26-hour-old dataset is refused
 - **WHEN** the newest snapshot is 26 hours old and `MAX_DATASET_AGE_MINUTES=1500`
 - **THEN** the job exits 2, MLflow has no new version of any `recsys-*` model, and serving is unchanged
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/recsys_auto_train.feature::RAT-22 A 26-hour-old dataset is refused`
+- **VERIFIED BY**: `platform-recsys/tests/test_dataset.py` `test_main_refuses_a_stale_dataset_with_exit_2_before_spark`
 
 #### Scenario: RAT-23 Boundary, a dataset just inside the window trains
 - **WHEN** the newest snapshot is 1499 minutes old and `MAX_DATASET_AGE_MINUTES=1500`

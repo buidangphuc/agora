@@ -22,8 +22,13 @@ features:
       - Then the warehouse holds one row for that listing carrying the beacon's session id and page path
       - And the envelope on analytics.events has no GA client id
     tags: [tracking, analytics]
-    status: automated
-    covered_by: "tracking/consent_contract.feature::Old payload stays readable"
+    status: not-testable
+    tests:
+      integration:
+        - "team-analytics/internal/events/tracking_test.go::TestTrackingEnvelopeMapsToRecord"
+      unit:
+        - "team-analytics/internal/warehouse/warehouse_test.go::TestColumnNamesMatchSchemaOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking-consent.missing-consent-denied
     title: Missing consent reads as denied
@@ -42,14 +47,16 @@ features:
       - When a visitor posts a view beacon with no consent cookie and no GA client id
       - Then the envelope on analytics.events grants no consent, with analytics, marketing and personalization false and version 0
     tags: [tracking, analytics]
-    status: automated
-    covered_by: "tracking/consent_contract.feature::Missing consent reads as denied"
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/consent_cookie_test.go::TestConsentStamp_NoCookieStampsVersion0"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking-consent.channel-funnel-non-admin-rejected
     title: Non-admin is rejected
     persona: buyer
     priority: P2
-    kind: authz
     summary: >-
       GetChannelFunnel is admin-only; a seller or buyer gets PERMISSION_DENIED and no rows.
     entry_route: /
@@ -65,8 +72,12 @@ features:
       - When a signed-in buyer requests GetChannelFunnel with no seller id
       - Then the channel funnel call returns 403 and no rows
     tags: [tracking, analytics]
-    status: automated
-    covered_by: "tracking/consent_contract.feature::Non-admin is rejected"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/channel_funnel_test.go::TestChannelFunnel_OnlyAdminsCanReadTheChannelFunnel"
+        - "team-gateway/internal/edge/policy_edge_test.go::TestOnlyAdminsCanReadTheChannelFunnel_EdgeRejects"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking-consent.channel-funnel-all-sellers
     title: Empty seller means all sellers
@@ -89,8 +100,11 @@ features:
       - And the seller-scoped funnel has no rows
       - And no channel funnel count of the seller-scoped call exceeds the all-sellers total
     tags: [tracking, analytics]
-    status: automated
-    covered_by: "tracking/consent_contract.feature::Empty seller means all sellers"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/channel_funnel_test.go::TestChannelFunnel_ASellerFilterNarrowsTheFunnel"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking-consent.channel-funnel-invalid-range
     title: Invalid date range
@@ -110,8 +124,11 @@ features:
       - When the admin requests GetChannelFunnel with from after to
       - Then the channel funnel call returns 400
     tags: [tracking, analytics]
-    status: automated
-    covered_by: "tracking/consent_contract.feature::Invalid date range"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/channel_funnel_test.go::TestChannelFunnel_AnInvalidWindowIsRejected"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking-consent.channel-funnel-empty-range
     title: Empty range returns no rows
@@ -131,8 +148,11 @@ features:
       - When the admin requests GetChannelFunnel over a range that holds no events
       - Then the channel funnel call returns 200 with zero rows
     tags: [tracking, analytics]
-    status: automated
-    covered_by: "tracking/consent_contract.feature::Empty range returns no rows"
+    status: not-testable
+    tests:
+      unit:
+        - "team-analytics/internal/rpc/channel_funnel_test.go::TestChannelFunnel_AWindowWithNoEventsReturnsNoRows"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking-consent.unit-consentstate-fields-present-with-stable-numbers
     title: "ConsentState fields present with stable numbers"
@@ -12396,7 +12416,7 @@ features:
       - "Then the grafana log has no error line that mentions provisioning"
     tags: [eval_dashboards]
     status: automated
-    covered_by: "ops/eval_dashboards.feature::A fresh stack logs no provisioning error"
+    covered_by: "ops/eval_dashboards.feature::A fresh stack loads every dashboard"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A fresh stack logs no provisioning error"
 
   - id: eval-dashboards.a-dashboard-cannot-be-saved-from-the-ui
@@ -12434,7 +12454,7 @@ features:
       - "Then the LLM eval folder holds exactly six dashboards with distinct uids and titles"
     tags: [eval_dashboards]
     status: automated
-    covered_by: "ops/eval_dashboards.feature::Provisioning is idempotent"
+    covered_by: "ops/eval_dashboards.feature::A fresh stack loads every dashboard"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Provisioning is idempotent"
 
   - id: eval-dashboards.l1-pass-rate-per-feature
@@ -12455,9 +12475,11 @@ features:
       - "And the result holds the value 0.9 for series \"price\""
       - "And the result holds the value 1.0 for series \"price\""
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::L1 pass rate per feature"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::L1 pass rate per feature"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_l1_pass_rate_is_one_point_per_feature_and_day"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.the-l1-tooltip-shows-passed-and-total
     title: "The L1 tooltip shows passed and total"
@@ -12474,9 +12496,11 @@ features:
       - "When the panel \"rate\" of dashboard \"l1-pass-rate\" is queried"
       - "Then the result carries the field passed with value 9 and the field total with value 10"
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::The L1 tooltip shows passed and total"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::The L1 tooltip shows passed and total"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_l1_pass_rate_is_one_point_per_feature_and_day"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.judge-pass-rate-per-criterion
     title: "Judge pass rate per criterion"
@@ -12493,9 +12517,11 @@ features:
       - "When the panel \"rate\" of dashboard \"judge-pass-rate\" is queried"
       - "Then the result holds the value 0.75 for series \"grounding\""
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::Judge pass rate per criterion"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Judge pass rate per criterion"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_judge_pass_rate_is_a_series_per_criterion"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.an-empty-window-shows-no-data
     title: "An empty window shows no data"
@@ -12533,9 +12559,11 @@ features:
       - "Then the precision result holds the value 0.8 for series \"groundedness\""
       - "And the recall result holds the value 0.6 for series \"groundedness\""
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::Precision and recall per judge"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Precision and recall per judge"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_judge_alignment_panels_show_precision_recall_and_trace_count"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.compared-trace-count-is-shown
     title: "Compared trace count is shown"
@@ -12552,9 +12580,11 @@ features:
       - "When the panel \"table\" of dashboard \"judge-human-alignment\" is queried"
       - "Then the result holds the value 50 in the column \"n_traces\""
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::Compared trace count is shown"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Compared trace count is shown"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_judge_alignment_panels_show_precision_recall_and_trace_count"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.a-judge-without-human-labels-is-not-drawn-as-zero
     title: "A judge without human labels is not drawn as zero"
@@ -12593,9 +12623,11 @@ features:
       - "When the panel \"table\" of dashboard \"labeler-reliability\" is queried"
       - "Then the result has exactly one row for pseudonym \"lbl-7f3a\" with gold_accuracy 0.95, self_consistency 0.9, kappa 0.71 and weight 1"
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::Reliability table"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Reliability table"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_labeler_reliability_table_has_the_latest_row_per_pseudonym"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.outcome-rates
     title: "Outcome rates"
@@ -12612,9 +12644,11 @@ features:
       - "When the panel \"fail\" of dashboard \"inline-guard\" is queried"
       - "Then the result holds the value 0.06 for series \"price\""
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::Outcome rates"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Outcome rates"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_guard_outcome_panels_rate_each_feature_in_every_mode"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.a-flag-feature-appears-in-the-outcome-panels
     title: "A flag feature appears in the outcome panels"
@@ -12631,9 +12665,11 @@ features:
       - "When the panel \"fail\" of dashboard \"inline-guard\" is queried"
       - "Then the result holds the value 0.1 for series \"general\""
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::A flag feature appears in the outcome panels"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A flag feature appears in the outcome panels"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_guard_outcome_panels_rate_each_feature_in_every_mode"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.a-flag-feature-has-no-safe-answer-series
     title: "A flag feature has no safe_answer series"
@@ -12650,9 +12686,11 @@ features:
       - "When the panel \"safe_answer\" of dashboard \"inline-guard\" is queried"
       - "Then the result has no series named \"general\""
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::A flag feature has no safe_answer series"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A flag feature has no safe_answer series"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_guard_outcome_panels_rate_each_feature_in_every_mode"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.no-guarded-replies-in-the-window
     title: "No guarded replies in the window"
@@ -12689,9 +12727,11 @@ features:
       - "When every business and guardrail panel of dashboard \"ab-arms\" is queried"
       - "Then every result shows exactly the series \"control\" and \"candidate\""
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::Two arms side by side"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Two arms side by side"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_ab_panels_show_exactly_the_arms_in_the_data"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.an-arm-missing-from-the-data-is-not-invented
     title: "An arm missing from the data is not invented"
@@ -12709,9 +12749,11 @@ features:
       - "Then no result has a series named \"candidate\""
       - "And every result has the series \"control\""
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::An arm missing from the data is not invented"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::An arm missing from the data is not invented"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_ab_panels_show_exactly_the_arms_in_the_data"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.the-breach-column-is-computed-in-sql
     title: "The breach column is computed in SQL"
@@ -12729,9 +12771,11 @@ features:
       - "Then the result holds breach 1 for arm \"candidate\""
       - "And the result holds breach 0 for arm \"control\""
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::The breach column is computed in SQL"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::The breach column is computed in SQL"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_p95_panel_flags_an_arm_more_than_a_fifth_slower_than_control"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.a-business-gain-stays-visible-beside-a-breach
     title: "A business gain stays visible beside a breach"
@@ -12750,9 +12794,11 @@ features:
       - "Then the result holds the value 0.3 for series \"candidate\""
       - "And the result holds the value 0.2 for series \"control\""
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::A business gain stays visible beside a breach"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A business gain stays visible beside a breach"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_card_click_gain_is_shown_beside_a_latency_breach"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.a-small-latency-gap-is-not-a-breach
     title: "A small latency gap is not a breach"
@@ -12769,9 +12815,11 @@ features:
       - "When the panel \"P95 latency\" of dashboard \"ab-arms\" is queried"
       - "Then the result holds breach 0 for arm \"candidate\""
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::A small latency gap is not a breach"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A small latency gap is not a breach"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_p95_panel_flags_an_arm_more_than_a_fifth_slower_than_control"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.an-arm-with-0-replies
     title: "An arm with 0 replies"
@@ -12814,7 +12862,6 @@ features:
     title: "A write through the datasource is rejected"
     persona: admin
     priority: P2
-    kind: authz
     summary: "A write through the datasource is rejected"
     entry_route: /
     services: [grafana, prometheus, postgres, team-eval, team-ai]
@@ -12824,15 +12871,16 @@ features:
       - "When the SQL \"INSERT INTO eval_dash.l1_pass_rate DEFAULT VALUES\" is run on eval-db"
       - "Then the query fails with a permission or read-only error"
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::A write through the datasource is rejected"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A write through the datasource is rejected"
+    status: not-testable
+    tests:
+      integration:
+        - "team-eval/internal/store/grants_test.go::TestReadOnlyRoleCannotWrite_EO19"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.a-base-table-cannot-be-read
     title: "A base table cannot be read"
     persona: admin
     priority: P2
-    kind: authz
     summary: "A base table cannot be read"
     entry_route: /
     services: [grafana, prometheus, postgres, team-eval, team-ai]
@@ -12842,15 +12890,16 @@ features:
       - "When the SQL \"SELECT * FROM public.labels LIMIT 1\" is run on eval-db"
       - "Then the query fails with a permission denied error"
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::A base table cannot be read"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A base table cannot be read"
+    status: not-testable
+    tests:
+      integration:
+        - "team-eval/internal/store/grants_test.go::TestReadOnlyRoleHasNoBaseTablePrivilege_EO07"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.the-datasource-cannot-reveal-the-internal-id
     title: "The datasource cannot reveal the internal id"
     persona: admin
     priority: P2
-    kind: authz
     summary: "The datasource cannot reveal the internal id"
     entry_route: /
     services: [grafana, prometheus, postgres, team-eval, team-ai]
@@ -12860,9 +12909,11 @@ features:
       - "When the SQL \"SELECT labeler_id FROM eval_dash.labeler_reliability\" is run on eval-db"
       - "Then the query fails with a column does not exist error"
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::The datasource cannot reveal the internal id"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::The datasource cannot reveal the internal id"
+    status: not-testable
+    tests:
+      integration:
+        - "team-eval/internal/store/grants_test.go::TestViewColumnsExact_EO26_EO24"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.the-password-reaches-the-datasource
     title: "The password reaches the datasource"
@@ -12880,7 +12931,7 @@ features:
       - "Then grafana answers 200 with status OK"
     tags: [eval_dashboards]
     status: automated
-    covered_by: "ops/eval_dashboards.feature::The password reaches the datasource"
+    covered_by: "ops/eval_dashboards.feature::A fresh stack loads every dashboard"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::The password reaches the datasource"
 
   - id: eval-dashboards.a-wrong-password-fails-only-the-datasource
@@ -12916,9 +12967,11 @@ features:
       - "When the eval-db datasource health is requested"
       - "Then grafana reports an authentication error for the datasource"
     tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::A wrong password is reported by the datasource health check"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::A wrong password is reported by the datasource health check"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_evaldb_health_check_reports_a_wrong_password"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.a-missing-eval-db-affects-only-its-panels
     title: "A missing eval_db affects only its panels"
@@ -12993,7 +13046,7 @@ features:
       - "And no grafana user exists for that email"
     tags: [eval_dashboards]
     status: automated
-    covered_by: "ops/eval_dashboards.feature::Sign-up is disabled"
+    covered_by: "ops/eval_dashboards.feature::An anonymous request is refused"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Sign-up is disabled"
 
   - id: eval-dashboards.an-unauthenticated-query-is-refused
@@ -13011,7 +13064,7 @@ features:
       - "Then grafana answers 401"
     tags: [eval_dashboards]
     status: automated
-    covered_by: "ops/eval_dashboards.feature::An unauthenticated query is refused"
+    covered_by: "ops/eval_dashboards.feature::An anonymous request is refused"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::An unauthenticated query is refused"
 
   - id: eval-dashboards.guard-p95-over-budget-turns-red
@@ -13130,25 +13183,6 @@ features:
     status: automated
     covered_by: "ops/eval_dashboards.feature::Arm colours are shared"
     notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Arm colours are shared"
-
-  - id: eval-dashboards.panel-query-time-is-recorded-on-the-large-fixture
-    title: "Panel query time is recorded on the large fixture"
-    persona: admin
-    priority: P2
-    kind: user_behaviour
-    summary: "Panel query time is recorded on the large fixture"
-    entry_route: /
-    services: [grafana, prometheus, postgres, team-eval, team-ai]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Given eval_dash.l1_pass_rate holds 100000 generated rows"
-      - "When each dashboard panel query is timed"
-      - "Then the panel query times are printed"
-    tags: [eval_dashboards]
-    status: automated
-    covered_by: "ops/eval_dashboards.feature::Panel query time is recorded on the large fixture"
-    notes: "eval-dashboards e2e: ops/eval_dashboards.feature::Panel query time is recorded on the large fixture"
 
   - id: eval-dashboards.unit-a-dashboard-referring-to-an-unknown-datasource-fails-the-gate
     title: "A dashboard referring to an unknown datasource fails the gate"

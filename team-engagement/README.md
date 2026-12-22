@@ -151,10 +151,10 @@ This repo has no CI workflow of its own; `make check` is the gate. Go 1.26 (`go.
 
 ## 7. Spec and verification
 
-- `FEATURES.yaml` at the repo root lists 368 features (74 `automated`, 294 `not-testable`). The automated ones have a `covered_by` pointer into `platform-e2e/tests/e2e/features/engagement/`.
+- `FEATURES.yaml` at the repo root lists 398 features (27 `automated`, 371 `not-testable`). The automated ones have a `covered_by` pointer into `platform-e2e/tests/e2e/features/engagement/`.
 - Verify coverage from the repo root: `make -C platform-e2e features-check`, and for a change `make -C platform-e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec (`openspec/changes/<id>`) per the root README's ASDLC.
-- Follows, loyalty and recently-viewed have e2e feature files (`follow_seller.feature`, `loyalty_checkin.feature`) but no `FEATURES.yaml` entry.
+- Follows, loyalty and recently-viewed are covered by the unit and Postgres tests in `internal/rpc` and `internal/store`; the follow feed also has an e2e scenario (`engagement/follow_feed.feature`).
 
 ## 8. Gotchas
 

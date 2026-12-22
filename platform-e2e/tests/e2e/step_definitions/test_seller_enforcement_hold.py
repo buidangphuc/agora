@@ -101,7 +101,9 @@ def second_seller(world: World) -> None:
 def _set(world: World, who: str, status: str, reason: str, until=None) -> None:
     seller = _seller(world, who)
     resp = ue.set_user_status(world, seller["user"]["id"], status, reason, until)
-    assert resp.status_code == 200, f"SetUserStatus({status}) failed: {resp.status_code} {resp.text}"
+    assert (
+        resp.status_code == 200
+    ), f"SetUserStatus({status}) failed: {resp.status_code} {resp.text}"
 
 
 @when(parsers.parse("the admin suspends the {who} enforcement-hold seller"))
@@ -109,29 +111,9 @@ def suspend(world: World, who: str) -> None:
     _set(world, who, "suspended", "scam", ue.in_future(3600))
 
 
-@when(parsers.parse("the admin suspends the {who} enforcement-hold seller until {sec:d} seconds from now"))
-def suspend_short(world: World, who: str, sec: int) -> None:
-    _set(world, who, "suspended", "scam", ue.in_future(sec))
-    _x(world)["until_ts"] = time.time() + sec
-
-
-@when(parsers.parse("the admin restricts the {who} enforcement-hold seller"))
-def restrict(world: World, who: str) -> None:
-    _set(world, who, "restricted", "scam")
-
-
 @when(parsers.parse("the admin sets the {who} enforcement-hold seller back to active"))
 def reinstate(world: World, who: str) -> None:
     _set(world, who, "active", "appeal_accepted")
-
-
-@when(parsers.parse("the suspension end time has passed and the {who} seller logs in"))
-def login_after_expiry(world: World, who: str) -> None:
-    st = _x(world)
-    time.sleep(max(0.0, st["until_ts"] - time.time()) + 2.0)
-    user = _seller(world, who)["user"]
-    resp = ue.login_raw(user["username"], user["password"])
-    assert resp.status_code == 200, f"login after the suspension ended failed: {resp.status_code} {resp.text}"
 
 
 # ── Thens ────────────────────────────────────────────────────────────────
@@ -161,9 +143,9 @@ def found_in_search(world: World, seconds: int, who: str) -> None:
 @then(parsers.parse("a non-owner gets not_found for the {who} seller's listing"))
 def non_owner_not_found(world: World, who: str) -> None:
     resp = _get(None, _seller(world, who)["listing"])
-    assert resp.status_code == 404 and resp.json().get("code") == "not_found", (
-        f"held listing readable by a non-owner: {resp.status_code} {resp.text}"
-    )
+    assert (
+        resp.status_code == 404 and resp.json().get("code") == "not_found"
+    ), f"held listing readable by a non-owner: {resp.status_code} {resp.text}"
 
 
 @then(parsers.parse('a non-owner gets the {who} seller\'s listing with status "{status}"'))
@@ -184,8 +166,3 @@ def _still_visible(world: World, who: str) -> None:
 @then("the second seller's listing is still returned by search and by GetListing")
 def second_visible(world: World) -> None:
     _still_visible(world, "second")
-
-
-@then("the first seller's listing is still returned by search and by GetListing")
-def first_visible(world: World) -> None:
-    _still_visible(world, "first")

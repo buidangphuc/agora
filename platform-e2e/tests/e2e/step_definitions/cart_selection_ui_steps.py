@@ -17,7 +17,6 @@ from pytest_bdd import given, parsers, then, when
 
 from src.constants import PageName, timeouts
 from src.pages import CheckoutPage
-from tests.e2e.step_definitions.d2_cart_steps import cart_page_not_client
 from tests.e2e.support import cart_selection_support as cs
 from tests.e2e.support import checkout_coherence_support as cc
 from tests.e2e.support import d2_support as d2
@@ -130,16 +129,6 @@ def third_shop(world: World) -> None:
     c["titles"]["C"] = c["shop_c"]["title"]
 
 
-@given("the cs cart already holds the third shop's listing with quantity 2")
-def third_shop_in_cart(world: World) -> None:
-    c = cs.ctx(world)
-    c["shop_c"] = d2.seed_shop(price=150_000, stock=50)
-    c["listings"]["C"] = c["shop_c"]["listing_id"]
-    c["titles"]["C"] = c["shop_c"]["title"]
-    cs.add(token(world), c["shop_c"]["listing_id"], 2)
-    c["ids"]["C"] = cs.line_id(token(world), c["shop_c"]["listing_id"])
-
-
 # ── When ─────────────────────────────────────────────────────────────────
 @when("the cs buyer opens the cart")
 def open_cart(world: World) -> None:
@@ -160,15 +149,6 @@ def tick_only(world: World, key: str) -> None:
             else:
                 box.uncheck()
                 expect(box).not_to_be_checked()
-
-
-@when("the cs buyer unticks the select-all of shop B")
-def untick_shop_b(world: World) -> None:
-    boxes = group_checkboxes(world, 1)
-    expect(boxes).to_have_count(2, timeout=timeouts.DEFAULT)
-    expect(boxes.first).to_be_checked()
-    boxes.first.uncheck()
-    expect(boxes.nth(1)).not_to_be_checked()
 
 
 @when("the cs buyer follows the buy action and places the order")
@@ -195,25 +175,6 @@ def open_other(world: World) -> None:
     open_checkout(world, [cs.ctx(world)["other_line"]])
 
 
-@when(parsers.parse('the cs buyer opens the checkout of the line "{key}"'))
-def open_line(world: World, key: str) -> None:
-    open_checkout(world, [cs.ctx(world)["ids"][key]])
-    expect(checkout_page(world).stepper).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-@when(parsers.parse('the cs visitor is anonymous and opens the checkout of the line "{key}"'))
-def anonymous_open(world: World, key: str) -> None:
-    world.context.clear_cookies()
-    open_checkout(world, [cs.ctx(world)["ids"][key]])
-
-
-@when("the cs buyer requests the cart page")
-def request_cart(world: World) -> None:
-    resp = world.context.request.get(f"{base(world)}/cart")
-    assert resp.ok, resp.status
-    cs.ctx(world)["cart_html"] = resp.text()
-
-
 @when("the cs buyer opens that listing and presses Mua ngay")
 def press_buy_now(world: World) -> None:
     c = cs.ctx(world)
@@ -236,23 +197,6 @@ def buy_links(world: World, lines: str) -> None:
     expect(link).to_have_attribute("href", want, timeout=timeouts.DEFAULT)
 
 
-@then("the cs first HTML response holds the 3 line rows and a checkbox per line and per shop")
-def first_response(world: World) -> None:
-    c = cs.ctx(world)
-    html = c["cart_html"]
-    for key in ("A1", "A2", "B1"):
-        assert c["titles"][key] in html, f"line {key} missing from the server HTML"
-    boxes = re.findall(r'role="checkbox"', html)
-    assert (
-        len(boxes) == 5
-    ), f"expected 3 line and 2 shop checkboxes in the first HTML, got {len(boxes)}"
-
-
-@then('the cs cart page source has no "use client" directive')
-def not_client(world: World) -> None:
-    cart_page_not_client(world)
-
-
 # ── Then: orders and cart ────────────────────────────────────────────────
 def placed_items(world: World, count: int) -> list[dict[str, Any]]:
     orders = cs.wait_orders(token(world), count)
@@ -271,29 +215,6 @@ def one_order_new(world: World) -> None:
     (order,) = placed_items(world, 1)
     got = {i["listingId"] for i in order.get("items", [])}
     assert got == {cs.ctx(world)["listings"]["C"]}, order
-
-
-@then("the cs buyer has exactly 1 order and it holds the merged line with quantity 3")
-def one_order_merged(world: World) -> None:
-    (order,) = placed_items(world, 1)
-    items = order.get("items", [])
-    assert [(i["listingId"], int(i["quantity"])) for i in items] == [
-        (cs.ctx(world)["listings"]["C"], 3)
-    ], order
-
-
-@then(
-    parsers.parse(
-        'every cs order of the buyer belongs to shop A and holds only the lines "{lines}"'
-    )
-)
-def orders_shop_a(world: World, lines: str) -> None:
-    c = cs.ctx(world)
-    orders = placed_items(world, 1)
-    for order in orders:
-        assert order["sellerId"] == c["shop_a"]["seller_id"], order
-    got = {i["listingId"] for o in orders for i in o.get("items", [])}
-    assert got == {c["listings"][k] for k in keys(lines)}, orders
 
 
 @then(parsers.parse('the cs cart afterwards lists the lines "{lines}" only'))
@@ -325,11 +246,6 @@ def stays_on_checkout(world: World) -> None:
     expect_back_link(world, own)
 
 
-@then(parsers.parse('the cs back link to the cart keeps the line "{key}"'))
-def back_link_keeps(world: World, key: str) -> None:
-    expect_back_link(world, cs.ctx(world)["ids"][key])
-
-
 @then("the cs browser is redirected to the cart")
 def redirected_to_cart(world: World) -> None:
     world.page.wait_for_url(re.compile(r".*/cart(\?.*)?$"), timeout=timeouts.NAVIGATION)
@@ -345,35 +261,6 @@ def nothing_placed(world: World) -> None:
     assert [(i["id"], int(i["quantity"])) for i in items] == [(c["other_line"], c["other_qty"])]
 
 
-@then(parsers.parse('the cs checkout lists the line "{a}" and not the line "{b}"'))
-def lists_only(world: World, a: str, b: str) -> None:
-    titles = cs.ctx(world)["titles"]
-    checkout_page(world).continue_to("confirm")
-    expect(world.page.get_by_text(titles[a]).first).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(world.page.get_by_text(titles[b])).to_have_count(0)
-
-
-@then('the cs checkout lists the merged line and not the line "A1"')
-def lists_merged(world: World) -> None:
-    titles = cs.ctx(world)["titles"]
-    checkout_page(world).continue_to("confirm")
-    expect(world.page.get_by_text(titles["C"]).first).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(world.page.get_by_text(titles["A1"])).to_have_count(0)
-
-
-@then(
-    parsers.parse(
-        'the cs browser is sent to login with the return path "{path}" and the line "{key}"'
-    )
-)
-def sent_to_login(world: World, path: str, key: str) -> None:
-    world.page.wait_for_url(re.compile(r".*/login"), timeout=timeouts.NAVIGATION)
-    query = parse_qs(urlsplit(world.page.url).query)
-    ret = unquote(query.get("returnUrl", [""])[0])
-    assert ret == path + cs.ctx(world)["ids"][key], world.page.url
-    assert world.page.get_by_test_id("cart-shop-group").count() == 0
-
-
 # ── Then: Mua ngay ───────────────────────────────────────────────────────
 def lands_on_items(world: World, line: str) -> None:
     world.page.wait_for_url(re.compile(r".*/checkout\?"), timeout=timeouts.NAVIGATION)
@@ -387,11 +274,3 @@ def opens_new_line(world: World) -> None:
     new_id = cs.line_id(token(world), c["listings"]["C"])
     c["ids"]["C"] = new_id
     lands_on_items(world, new_id)
-
-
-@then("the cs browser opens the checkout of the merged line only")
-def opens_merged_line(world: World) -> None:
-    c = cs.ctx(world)
-    lands_on_items(world, c["ids"]["C"])
-    merged = [i for i in cs.cart_items(token(world)) if i["id"] == c["ids"]["C"]]
-    assert merged and int(merged[0]["quantity"]) == 3, merged

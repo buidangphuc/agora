@@ -14,7 +14,6 @@ import time
 
 from tests.e2e.flows.tracking_flow import _fields
 from tests.e2e.support import plp_stack as stack
-from tests.e2e.support import review_order_support as ros
 from tests.e2e.support.oic_order_support import (
     Actor,
     OicWorld,
@@ -124,10 +123,6 @@ def follow(w: OicWorld, buyer: Actor, seller: Actor) -> None:
     ok(post(w, buyer, ENGAGEMENT, "FollowSeller", {"sellerId": seller.user_id}))
 
 
-def delivered_order(w: OicWorld, buyer: Actor, seller: Actor, listing: str) -> str:
-    return ros.completed_order_for(w, buyer, seller, listing_id(w, listing))
-
-
 def review(w: OicWorld, buyer: Actor, listing: str, rating: int, comment: str, order: str) -> None:
     ok(
         post(
@@ -153,10 +148,6 @@ def wrapper() -> str:
 def _dc(*args: str) -> None:
     res = subprocess.run([wrapper(), *args], capture_output=True, text=True, timeout=180)
     assert res.returncode == 0, f"{wrapper()} {' '.join(args)} failed: {res.stderr.strip()[:300]}"
-
-
-def stop_redpanda() -> None:
-    _dc("stop", "redpanda")
 
 
 def start_redpanda_and_settle() -> None:

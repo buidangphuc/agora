@@ -17,7 +17,7 @@ TBD - created by archiving change promotion-new-user-vouchers. Update Purpose af
 #### Scenario: An anonymous caller is refused
 - **WHEN** `ListMyVouchers` is called through the gateway without a token
 - **THEN** the response is `UNAUTHENTICATED` and team-promotion receives zero calls
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promotion/my_vouchers.feature` `An anonymous caller cannot list vouchers`; unit `team-gateway/internal/edge/q7_promotion_test.go` `TestListMyVouchersAnonymous`
+- **VERIFIED BY**: `team-gateway/internal/edge/q7_promotion_test.go` `TestListMyVouchersAnonymous`; unit `team-gateway/internal/edge/q7_promotion_test.go` `TestListMyVouchersAnonymous`
 
 #### Scenario: Any signed-in principal needs no scope
 - **WHEN** a buyer token without `listing.write` or admin scopes calls `ListMyVouchers`
@@ -46,7 +46,7 @@ TBD - created by archiving change promotion-new-user-vouchers. Update Purpose af
 #### Scenario: Public list excludes user-bound vouchers
 - **WHEN** an anonymous visitor calls `ListVouchers` while 3 VOUCHER_KIND_NEW_USER vouchers and 2 public vouchers exist
 - **THEN** the response has the 2 public vouchers only, and no `owner_user_id` is non-empty
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promotion/my_vouchers.feature` `Public list excludes user-bound vouchers`; unit `team-promotion/internal/store/voucher_my_test.go` `TestListExcludesOwned`
+- **VERIFIED BY**: `team-promotion/internal/store/voucher_my_test.go` `TestListExcludesOwned`; unit `team-promotion/internal/store/voucher_my_test.go` `TestListExcludesOwned`
 
 #### Scenario: A non-owner cannot read a user-bound voucher by code
 - **WHEN** buyer B calls `GetVoucher` with the code of A's VOUCHER_KIND_NEW_USER voucher, and A calls it with the same code
@@ -56,4 +56,4 @@ TBD - created by archiving change promotion-new-user-vouchers. Update Purpose af
 #### Scenario: HasCompletedOrder is not routed at the gateway
 - **WHEN** a client posts `/platform.order.v1.OrderService/HasCompletedOrder` to the gateway with a valid buyer token
 - **THEN** the response is `UNIMPLEMENTED` (HTTP 404 or 501) and team-order receives zero calls
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promotion/my_vouchers.feature` `HasCompletedOrder is not routed at the gateway`; unit `team-gateway/internal/edge/order_test.go` `TestHasCompletedOrderNotRouted`
+- **VERIFIED BY**: `team-gateway/internal/edge/q7_promotion_test.go` `TestHasCompletedOrderNotRouted`; unit `team-gateway/internal/edge/order_test.go` `TestHasCompletedOrderNotRouted`

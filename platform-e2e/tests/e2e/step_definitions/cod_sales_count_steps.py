@@ -98,47 +98,10 @@ def has_paid(cod_world, buyer, label, qty, listing):
     w.data.setdefault("order_listing", {})[label] = listing
 
 
-@given(parsers.parse('the seller ships the order "{label}"'))
-def seller_ships(cod_world, label):
-    w = cod_world
-    listing = w.data["order_listing"][label]
-    ol.ship(w, w.orders[label], w.listings[listing]["seller"])
-
-
 @when(parsers.parse('"{buyer}" completes the order "{label}" by confirming receipt'))
 def buyer_completes(cod_world, buyer, label):
     w = cod_world
     ok(post(w, w.actors[buyer], o.ORDER, "ConfirmReceipt", {"id": w.orders[label]}))
-
-
-@when(parsers.parse('"{buyer}" completes the order "{label}" by confirming receipt again'))
-def buyer_completes_again(cod_world, buyer, label):
-    w = cod_world
-    w.responses["last"] = post(
-        w, w.actors[buyer], o.ORDER, "ConfirmReceipt", {"id": w.orders[label]}
-    )
-
-
-@when(parsers.parse('the seller completes the order "{label}"'))
-def seller_completes(cod_world, label):
-    w = cod_world
-    listing = w.data["order_listing"][label]
-    seller = w.listings[listing]["seller"]
-    ok(post(w, seller, o.ORDER, "UpdateOrderStatus", {"id": w.orders[label], "status": o.COMPLETED}))
-
-
-@when(parsers.parse('the auto-complete sweep completes the order "{label}"'))
-def sweep_completes(cod_world, label):
-    w = cod_world
-    buyer = next(a for n, a in w.actors.items() if n != "seller")
-    o.wait_status(w, buyer, w.orders[label], o.COMPLETED, timeout=ol.STATUS_WAIT_S)
-
-
-@then(parsers.parse('the second completion is refused with a status conflict'))
-def second_refused(cod_world):
-    resp = cod_world.responses["last"]
-    assert not resp.is_success, f"a repeated completion was accepted: {resp.text}"
-    assert o.code_of(resp) == "failed_precondition", (o.code_of(resp), resp.text[:300])
 
 
 @given(parsers.parse('the search sold count of "{name}" rises by {n:d}'))
@@ -146,16 +109,3 @@ def second_refused(cod_world):
 def count_rises(cod_world, name, n):
     w = cod_world
     _wait_count(w, name, w.data["base"][name] + n)
-
-
-@then(parsers.parse('the search sold count of "{name}" stays risen by {n:d}'))
-def count_stays(cod_world, name, n):
-    w = cod_world
-    want = w.data["base"][name] + n
-    end = time.monotonic() + SETTLE_S
-    while True:
-        got = _count(w, name)
-        assert got == want, f"search sold count of {name} is {got}, want {want}"
-        if time.monotonic() >= end:
-            return
-        time.sleep(1)

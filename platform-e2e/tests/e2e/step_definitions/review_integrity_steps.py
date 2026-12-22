@@ -21,7 +21,6 @@ from tests.e2e.flows import login_via_api
 from tests.e2e.step_definitions.d1_pdp_steps import (
     BASE,
     _listing_id,
-    _open,
     _seed,
     _seed_verified_review,
     _sign_in,
@@ -29,6 +28,7 @@ from tests.e2e.step_definitions.d1_pdp_steps import (
 )
 from tests.e2e.step_definitions.follow_seller_steps import _principal_id
 from tests.e2e.support import review_order_support as ros
+from tests.e2e.support.data_export_support import record_consents
 from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
@@ -57,14 +57,6 @@ def _as_guest(world: World) -> None:
 
 
 # ── Givens ───────────────────────────────────────────────────────────────
-@given("a listing with one verified review and a signed-in buyer on its page")
-def one_review_buyer(world: World) -> None:
-    _seed(world)
-    _seed_verified_review(world, 4, "Review 4 sao")
-    _sign_in(world)
-    _open(world)
-
-
 @given("a listing and a signed-in buyer with a completed order for it")
 def buyer_completed_order(world: World) -> None:
     _seed(world)
@@ -109,50 +101,14 @@ def verified_and_legacy(world: World) -> None:
 def admin_on_listing(world: World) -> None:
     admin = get_test_data_manager().get_user_by_role("admin")
     login_via_api(world, admin)
+    record_consents(
+        {"token": admin.token}, ["CONSENT_PURPOSE_TERMS", "CONSENT_PURPOSE_PRIVACY_POLICY"]
+    )
     _open_listing(world)
     expect(_items(world).first).to_be_visible(timeout=timeouts.NAVIGATION)
 
 
 # ── PDP hint ─────────────────────────────────────────────────────────────
-@then(
-    "the reviews section has no write-review button and shows the hint linking to the orders page"
-)
-def no_write_button_hint(world: World) -> None:
-    section = _reviews(world)
-    expect(_items(world).first).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(section.get_by_test_id("write-review")).to_have_count(0)
-    expect(section.get_by_role("button", name="Viết đánh giá")).to_have_count(0)
-    expect(section.get_by_text("Để đánh giá, hãy vào")).to_be_visible(timeout=timeouts.DEFAULT)
-    expect(section.locator('a[href="/account/orders"]')).to_be_visible()
-
-
-@when("the buyer follows the orders hint")
-def follow_hint(world: World) -> None:
-    link = _reviews(world).locator('a[href="/account/orders"]').first
-    expect(link).to_be_visible(timeout=timeouts.DEFAULT)
-    link.click()
-
-
-@then("the browser is on the orders page")
-def on_orders_page(world: World) -> None:
-    world.page.wait_for_url("**/account/orders", timeout=timeouts.NAVIGATION)
-
-
-@when("a guest follows the orders hint on the same listing")
-def guest_follows_hint(world: World) -> None:
-    _as_guest(world)
-    _open_listing(world)
-    link = _reviews(world).locator('a[href="/account/orders"]').first
-    expect(link).to_be_visible(timeout=timeouts.DEFAULT)
-    link.click()
-
-
-@then("the guest is on the login page and no review dialog is open")
-def guest_on_login(world: World) -> None:
-    world.page.wait_for_url("**/login**", timeout=timeouts.NAVIGATION)
-    expect(world.page.get_by_role("dialog", name="Đánh giá sản phẩm")).to_have_count(0)
-
-
 # ── Reviewing from the orders page ───────────────────────────────────────
 @when(
     parsers.parse('the buyer reviews the order item with {stars:d} stars and the comment "{text}"')
@@ -215,23 +171,6 @@ def guest_opens(world: World) -> None:
     _open_listing(world)
 
 
-@then(parsers.parse('the summary shows "{avg}" and "{label}"'))
-def summary_shows(world: World, avg: str, label: str) -> None:
-    section = _reviews(world)
-    expect(section).to_contain_text(avg, timeout=timeouts.NAVIGATION)
-    expect(section).to_contain_text(label, timeout=timeouts.DEFAULT)
-
-
-@then(parsers.parse('the list shows {count:d} reviews and exactly one carries "{label}"'))
-def list_with_unverified(world: World, count: int, label: str) -> None:
-    expect(_items(world)).to_have_count(count, timeout=timeouts.NAVIGATION)
-    expect(_items(world).filter(has_text=label)).to_have_count(1)
-    expect(
-        _items(world).filter(has_text=_LEGACY).get_by_test_id("unverified-purchase")
-    ).to_have_count(1)
-    expect(_items(world).get_by_test_id("verified-purchase")).to_have_count(count - 1)
-
-
 # ── Admin hide ───────────────────────────────────────────────────────────
 @then("every review shows a hide control")
 def every_review_hide(world: World) -> None:
@@ -281,8 +220,3 @@ def hidden_absent_guest(world: World) -> None:
 
 
 # ── Non-admins ───────────────────────────────────────────────────────────
-@then("no hide control is in the page")
-def no_hide_control(world: World) -> None:
-    expect(_items(world).first).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(world.page.get_by_test_id("hide-review")).to_have_count(0)
-    expect(world.page.get_by_role("button", name="Ẩn", exact=True)).to_have_count(0)

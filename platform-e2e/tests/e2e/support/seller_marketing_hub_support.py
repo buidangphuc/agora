@@ -6,7 +6,6 @@ direct SQL is fixture shaping (ending or starting a campaign). Fresh accounts pe
 
 from __future__ import annotations
 
-import time
 import uuid
 from typing import Any
 
@@ -15,15 +14,11 @@ from src.models import Listing
 from tests.e2e.flows.auth_flow import session_cookies
 from tests.e2e.support import admin_campaigns_support as ac
 from tests.e2e.support import admin_vouchers_support as av
-from tests.e2e.support import flash_hold_support as fh
 from tests.e2e.support import voucher_scope_support as vs
 from tests.e2e.support.world import World
 
 SALE_PRICE_FORM = 50000
-LABEL_ACTIVE = "Đang chạy"
 LABEL_SCHEDULED = "Sắp diễn ra"
-LABEL_ENDED = "Đã kết thúc"
-LABEL_DEACTIVATED = "Đã tắt"
 
 
 def state(world: World) -> dict:
@@ -94,37 +89,3 @@ def by_id(items: list[dict[str, Any]], item_id: str) -> dict[str, Any] | None:
 def shop_voucher(token: str, prefix: str, **kw: Any) -> tuple[str, str]:
     code = av.fresh_code(prefix)
     return code, av.create_voucher(token, code, scope=av.SHOP, **kw)["id"]
-
-
-def preview_valid(buyer_token: str, buyer_id: str, seller_id: str, code: str) -> bool:
-    resp = av.gw(
-        buyer_token,
-        "ValidateAndReserve",
-        {
-            "reservationId": f"preview:{buyer_id}:{uuid.uuid4().hex[:12]}",
-            "code": code,
-            "buyerId": buyer_id,
-            "cartSubtotal": "1000000",
-            "sellerId": seller_id,
-        },
-    )
-    assert resp.status_code == 200, f"preview: {resp.status_code} {resp.text}"
-    return bool(resp.json().get("valid"))
-
-
-def start_now(campaign_id: str) -> None:
-    fh.psql(
-        "UPDATE flash_sale_campaigns SET starts_at = now() - interval '1 hour' "
-        f"WHERE id = {fh.sql_lit(campaign_id)}"
-    )
-
-
-def wait_for_my_voucher_code(token: str, deadline_s: float = 60) -> str:
-    end = time.monotonic() + deadline_s
-    while time.monotonic() < end:
-        resp = av.gw(token, "ListMyVouchers", {"page": {"pageSize": 50}})
-        vouchers = resp.json().get("vouchers") or [] if resp.status_code == 200 else []
-        if vouchers:
-            return str(vouchers[0]["code"])
-        time.sleep(1)
-    raise AssertionError("the buyer holds no voucher within the deadline")

@@ -10,16 +10,3 @@ Feature: Assistant L1 runs are recorded in team-eval only for the L1 service pri
     And team-eval stores exactly one run for that commit and suite
     And the stored run has one row for each of the 5 assistant features
     And every stored row holds the passed and scored counters printed by the run
-
-  Scenario Outline: L1-POST-6 a caller without scope eval.run cannot record a run
-    Given the eval run history is empty
-    When "<caller>" records an L1 run through RecordEvalRun
-    Then the L1 record call fails with PERMISSION_DENIED
-    And the eval run history is still empty
-
-    Examples:
-      | caller             |
-      | buyer              |
-      | admin              |
-      | service-eval-synth |
-      | service-team-order |

@@ -21,7 +21,7 @@ caller is UNAUTHENTICATED. Every `CreateCampaign` SHALL store the listing owner 
 #### Scenario: Status filter narrows the list
 - **WHEN** seller A calls ListMyCampaigns with `statuses` = [SCHEDULED]
 - **THEN** only A's SCHEDULED campaigns are returned
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promo/promotion_seller_self_service.feature` `Status filter narrows the list`
+- **VERIFIED BY**: `team-promotion/internal/store/campaign_seller_test.go` `TestListMyCampaignsStatusFilter_StatusFilterNarrowsTheList`, `team-promotion/internal/rpc/campaign_seller_test.go` `TestListMyCampaignsStatusFilter_StatusFilterNarrowsTheList`
 
 #### Scenario: Paging boundary at 21 campaigns
 - **WHEN** seller A, who has 21 campaigns, calls ListMyCampaigns with `page_size` 20 and then with the returned cursor
@@ -31,7 +31,7 @@ caller is UNAUTHENTICATED. Every `CreateCampaign` SHALL store the listing owner 
 #### Scenario: Caller without listing.write is denied
 - **WHEN** a buyer without scope `listing.write` calls ListMyCampaigns through the gateway
 - **THEN** the call fails with PERMISSION_DENIED and no campaign data is returned
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promo/promotion_seller_self_service.feature` `Caller without listing.write is denied`
+- **VERIFIED BY**: `team-promotion/internal/rpc/campaign_seller_test.go` `TestCancelMyCampaignRequiresListingWrite_CallerWithoutListingWriteIsDenied`
 
 #### Scenario: Anonymous caller is rejected
 - **WHEN** an anonymous caller calls ListMyCampaigns through the gateway
@@ -55,17 +55,17 @@ transaction, and no audit event SHALL be written.
 #### Scenario: Seller cancels their SCHEDULED campaign
 - **WHEN** seller A cancels A's SCHEDULED campaign
 - **THEN** the response has status CANCELLED and a `cancelled_at`, ListMyCampaigns shows it CANCELLED, and the listing's flash price is no longer active
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promo/promotion_seller_self_service.feature` `Seller cancels their SCHEDULED campaign`
+- **VERIFIED BY**: `team-promotion/internal/flashsale/flashsale_seller_test.go` `TestCancelMyCampaign_SellerCancelsTheirScheduledCampaign`
 
 #### Scenario: Cancelling an ACTIVE campaign is refused
 - **WHEN** seller A cancels A's ACTIVE campaign
 - **THEN** the call fails with FAILED_PRECONDITION and the campaign stays ACTIVE with `cancelled_at` unset
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promo/promotion_seller_self_service.feature` `Cancelling an ACTIVE campaign is refused`
+- **VERIFIED BY**: `team-promotion/internal/rpc/campaign_seller_test.go` `TestCancelMyCampaignActive_CancellingAnActiveCampaignIsRefused`, `team-promotion/internal/store/campaign_seller_test.go` `TestCancelIfScheduledOwnedRefusesStarted_CancellingAnActiveCampaignIsRefused`
 
 #### Scenario: Cancelling another seller's campaign is denied like an unknown id
 - **WHEN** seller B cancels seller A's campaign, and separately cancels a non-existent campaign id
 - **THEN** both calls fail with PERMISSION_DENIED with an identical message, and A's campaign keeps its status
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promo/promotion_seller_self_service.feature` `Cancelling another seller's campaign is denied like an unknown id`
+- **VERIFIED BY**: `team-promotion/internal/rpc/campaign_seller_test.go` `TestCancelMyCampaignForeign_DeniedLikeAnUnknownId`, `team-promotion/internal/store/campaign_seller_test.go` `TestCancelIfScheduledOwnedNotOwner_ForeignAndUnknownDeniedAlike`
 
 #### Scenario: Cancelling twice is idempotent
 - **WHEN** seller A cancels the same SCHEDULED campaign twice
@@ -80,12 +80,12 @@ transaction, and no audit event SHALL be written.
 #### Scenario: Seller cancellation writes no audit event
 - **WHEN** a seller cancels their SCHEDULED campaign while team-audit is stopped
 - **THEN** the call returns OK and QueryAuditLog (admin) returns zero `campaign.cancel` events for that campaign id
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promo/promotion_seller_self_service.feature` `Seller cancellation writes no audit event`
+- **VERIFIED BY**: `team-promotion/internal/flashsale/flashsale_seller_test.go` `TestCancelMyCampaignNoAudit_SellerCancellationWritesNoAuditEvent`
 
 #### Scenario: Admin cancel keeps its admin rules
 - **WHEN** an admin calls the existing CancelCampaign on a SCHEDULED campaign of any seller
 - **THEN** it is cancelled and one `campaign.cancel` audit event is written, as before this change
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promo/promotion_seller_self_service.feature` `Admin cancel keeps its admin rules`
+- **VERIFIED BY**: `team-promotion/internal/rpc/campaign_admin_test.go` `TestCancelCampaignAdminSucceeds_CancelAnEndedOrUnknownCampaign`
 
 ### Requirement: A seller lists their own shop vouchers
 
@@ -98,7 +98,7 @@ SHALL hold scope `listing.write`; otherwise PERMISSION_DENIED, and anonymous is 
 #### Scenario: Seller sees own vouchers of every state
 - **WHEN** seller A, who has an active, a deactivated and an expired shop voucher, calls ListMyShopVouchers while seller B also has a shop voucher and a platform voucher exists
 - **THEN** the response holds exactly A's three vouchers with `used`/`quota` set, and neither B's nor the platform voucher
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promo/promotion_seller_self_service.feature` `Seller sees own vouchers of every state`
+- **VERIFIED BY**: `team-promotion/internal/rpc/voucher_seller_test.go` `TestListMyShopVouchersOwn_SellerSeesOwnVouchersOfEveryState`, `team-promotion/internal/store/voucher_seller_test.go` `TestListMyShopVouchersStore_SellerSeesOwnVouchersOfEveryState`
 
 #### Scenario: Empty list for a seller with no vouchers
 - **WHEN** a seller with no shop voucher calls ListMyShopVouchers
@@ -108,7 +108,7 @@ SHALL hold scope `listing.write`; otherwise PERMISSION_DENIED, and anonymous is 
 #### Scenario: Buyer without listing.write is denied
 - **WHEN** a buyer without scope `listing.write` calls ListMyShopVouchers through the gateway
 - **THEN** the call fails with PERMISSION_DENIED
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promo/promotion_seller_self_service.feature` `Buyer without listing.write is denied`
+- **VERIFIED BY**: `team-promotion/internal/rpc/voucher_seller_test.go` `TestDeactivateMyShopVoucherAuthz_BuyerWithoutListingWriteIsDenied`
 
 #### Scenario: Page size above the maximum is capped
 - **WHEN** seller A calls ListMyShopVouchers with `page_size` 1000
@@ -136,7 +136,7 @@ PERMISSION_DENIED with the same message. No audit event SHALL be written. A deac
 #### Scenario: Deactivating another seller's voucher is denied like an unknown id
 - **WHEN** seller B deactivates seller A's shop voucher, and separately a non-existent voucher id
 - **THEN** both calls fail with PERMISSION_DENIED with an identical message, and A's voucher stays active
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promo/promotion_seller_self_service.feature` `Deactivating another seller's voucher is denied like an unknown id`
+- **VERIFIED BY**: `team-promotion/internal/rpc/voucher_seller_test.go` `TestDeactivateMyShopVoucherNotOwner_DeactivatingAnotherSellersVoucherIsDeniedLikeAnUnknownId`
 
 #### Scenario: A platform voucher cannot be deactivated by a seller
 - **WHEN** a seller deactivates a platform-scope voucher by its id
@@ -146,12 +146,12 @@ PERMISSION_DENIED with the same message. No audit event SHALL be written. A deac
 #### Scenario: Seller deactivation writes no audit event
 - **WHEN** a seller deactivates their shop voucher while team-audit is stopped
 - **THEN** the call returns OK and QueryAuditLog (admin) returns zero `voucher.deactivate` events for its code
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promo/promotion_seller_self_service.feature` `Seller deactivation writes no audit event`
+- **VERIFIED BY**: `team-promotion/internal/rpc/voucher_seller_test.go` `TestDeactivateMyShopVoucherNoAudit_SellerDeactivationWritesNoAuditEvent`
 
 #### Scenario: Admin deactivate keeps its admin rules
 - **WHEN** an admin calls the existing DeactivateVoucher
 - **THEN** one `voucher.deactivate` audit event is written first and the voucher is deactivated, as before this change
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promo/promotion_seller_self_service.feature` `Admin deactivate keeps its admin rules`
+- **VERIFIED BY**: `team-promotion/internal/rpc/voucher_seller_test.go` `TestDeactivateMyShopVoucherAdminRegression_AdminDeactivateKeepsItsAdminRules`
 
 ### Requirement: The gateway exposes the seller RPCs without opening the admin RPCs
 
@@ -164,7 +164,7 @@ ErrorInfo reason `PROMOTION_UNAVAILABLE`.
 #### Scenario: Seller reaches the seller RPCs but not the admin ones
 - **WHEN** a seller (listing.write, no promotion.admin) calls ListMyCampaigns and then the admin ListCampaigns through the gateway
 - **THEN** ListMyCampaigns returns OK and ListCampaigns fails with PERMISSION_DENIED
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promo/promotion_seller_self_service.feature` `Seller reaches the seller RPCs but not the admin ones`
+- **VERIFIED BY**: `team-gateway/internal/edge/promotion_seller_test.go` `TestSellerPromotionForwarders_SellerReachesSellerRPCsNotAdminOnes`
 
 #### Scenario: Promotion down surfaces as unavailable
 - **WHEN** team-promotion is stopped and a seller calls ListMyShopVouchers through the gateway

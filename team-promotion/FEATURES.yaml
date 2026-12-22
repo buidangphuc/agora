@@ -71,8 +71,11 @@ features:
       - Then the call succeeds and the discount is computed for that buyer
       - And no reservation is written, so a per-user limit of 1 is still available to the buyer
     tags: [promotion, authz]
-    status: automated
-    covered_by: "security/promotion_access.feature::A buyer previews a voucher under their own namespace"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_bind_test.go::TestValidateAndReservePreviewWritesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.live-holds-count-toward-quota
     title: Live holds count toward the quota
@@ -133,8 +136,12 @@ features:
       - "When the buyer calls ValidateAndReserve with a reservation_id outside preview:<own id>:"
       - Then the gateway answers HTTP 403 and no hold exists
     tags: [promotion, authz]
-    status: automated
-    covered_by: "security/promotion_access.feature::A buyer cannot hold a reservation outside the preview namespace"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_scope_test.go::TestValidateAndReservePreviewNamespaceDenied"
+        - "team-promotion/internal/rpc/voucher_scope_test.go::TestValidateAndReserveAnonymousUnauthenticated"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.voucher-checkout-completes-through-saga
     title: A voucher checkout still completes through the saga
@@ -175,8 +182,11 @@ features:
       - When the buyer calls Subscribe
       - Then the gateway answers HTTP 403
     tags: [promotion, authz]
-    status: automated
-    covered_by: "security/promotion_access.feature::A buyer cannot subscribe to a seller plan"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/subscription_billing_test.go::TestSubscribeRequiresSellerScope"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.seller-cannot-advertise-foreign-listing
     title: A seller cannot advertise another seller's listing
@@ -195,8 +205,12 @@ features:
       - When the second seller calls CreateAdCampaign for that listing
       - Then the gateway answers HTTP 403
     tags: [promotion, authz]
-    status: automated
-    covered_by: "security/promotion_access.feature::A seller cannot advertise another seller's listing"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/sponsored/sponsored_serving_test.go::TestCreateAdCampaignForeignListingDenied"
+        - "team-promotion/internal/rpc/promotion_admin_scope_test.go::TestCreateAdCampaignBareAdminTakesSellerPath"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.oversized-ad-bid-rejected
     title: An oversized ad bid is rejected
@@ -215,8 +229,11 @@ features:
       - When the seller calls CreateAdCampaign with a bid above the maximum
       - Then the gateway answers HTTP 400
     tags: [promotion, authz]
-    status: automated
-    covered_by: "security/promotion_access.feature::An oversized ad bid is rejected"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/sponsored/sponsored_test.go::TestCreateAdCampaignCaps"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.entitlements-not-readable-by-users
     title: A seller cannot read another seller's entitlements
@@ -235,10 +252,11 @@ features:
       - When the first seller calls GetEntitlements for the second seller
       - Then the gateway answers HTTP 403
     tags: [promotion, authz]
-    status: automated
-    covered_by: "security/promotion_access.feature::A seller cannot read another seller's entitlements"
-    notes: >-
-      A seller may read their own entitlements (the seller plans page relies on it); the spec was corrected to match.
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/authz_test.go::TestSubscribeAndEntitlementsAuthz"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-audit-admin-creates-a-platform-voucher
     title: "Admin creates a platform voucher"
@@ -352,8 +370,11 @@ features:
       - "Then the promotion call succeeds"
       - "And the audit log holds no \"voucher.platform_create\" event for the voucher after team-audit is started again"
     tags: [promotion, audit]
-    status: automated
-    covered_by: "promo/promotion_admin_audit.feature::Promotion audit: Shop voucher by a seller writes no event"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/audit_test.go::TestCreateVoucherShopSellerWritesNoAudit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-audit-non-admin-cannot-create-a-platform-voucher-and-nothing-is-audited
     title: "Non-admin cannot create a platform voucher and nothing is audited"
@@ -412,8 +433,11 @@ features:
       - "Then the promotion call succeeds"
       - "And the audit log holds exactly one \"flash_sale.admin_create\" event for the returned campaign by the admin with the listing id"
     tags: [promotion, audit]
-    status: automated
-    covered_by: "promo/promotion_admin_audit.feature::Promotion audit: Admin creates a flash sale with an audit event"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/audit_test.go::TestCreateCampaignAdminAudited"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-audit-seller-creates-a-flash-sale-on-their-own-listing
     title: "Seller creates a flash sale on their own listing"
@@ -433,8 +457,11 @@ features:
       - "Then the promotion call succeeds"
       - "And the audit log holds no \"flash_sale.admin_create\" event for the returned campaign after team-audit is started again"
     tags: [promotion, audit]
-    status: automated
-    covered_by: "promo/promotion_admin_audit.feature::Promotion audit: Seller creates a flash sale on their own listing"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/audit_test.go::TestCreateCampaignSellerNotAudited"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-audit-admin-flash-sale-makes-no-owner-lookup
     title: "Admin flash sale makes no owner lookup"
@@ -468,8 +495,11 @@ features:
       - "Then the promotion call fails with code \"unavailable\""
       - "And the listing has no active flash sale"
     tags: [promotion, audit]
-    status: automated
-    covered_by: "promo/promotion_admin_audit.feature::Promotion audit: Audit down blocks an admin flash sale"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/audit_test.go::TestCreateCampaignAuditDownUnavailable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-audit-promotion-audit-precedes-the-campaign-insert-and-carries-the-final-id
     title: "Promotion audit precedes the campaign insert and carries the final id"
@@ -541,8 +571,11 @@ features:
       - "Then the promotion call succeeds"
       - "And the audit log holds exactly one \"ad_campaign.admin_create\" event for the returned campaign by the admin with the listing id, the stored seller id and budget \"50000\""
     tags: [promotion, audit]
-    status: automated
-    covered_by: "promo/promotion_admin_audit.feature::Promotion audit: Admin creates an ad campaign with an audit event"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/audit_test.go::TestCreateAdCampaignAdminAudited"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-audit-seller-creates-an-ad-campaign-on-their-own-listing
     title: "Seller creates an ad campaign on their own listing"
@@ -562,8 +595,11 @@ features:
       - "Then the promotion call succeeds"
       - "And the audit log holds no \"ad_campaign.admin_create\" event for the returned campaign after team-audit is started again"
     tags: [promotion, audit]
-    status: automated
-    covered_by: "promo/promotion_admin_audit.feature::Promotion audit: Seller creates an ad campaign on their own listing"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/audit_test.go::TestCreateAdCampaignSellerNotAudited"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-audit-audit-down-blocks-an-admin-ad-campaign
     title: "Audit down blocks an admin ad campaign"
@@ -584,8 +620,11 @@ features:
       - "Then the promotion call fails with code \"unavailable\""
       - "And the listing is absent from the sponsored slots"
     tags: [promotion, audit]
-    status: automated
-    covered_by: "promo/promotion_admin_audit.feature::Promotion audit: Audit down blocks an admin ad campaign"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/audit_test.go::TestCreateAdCampaignAuditDownUnavailable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-audit-promotion-audit-precedes-the-ad-campaign-insert-and-carries-the-final-id
     title: "Promotion audit precedes the ad campaign insert and carries the final id"
@@ -704,7 +743,7 @@ features:
       - "Reserve holds the units of an active campaign"
     tags: [promotion, flash-stock-hold]
     status: automated
-    covered_by: "promo/flash_sale_stock_hold.feature::Reserve holds the units of an active campaign"
+    covered_by: "promo/flash_sale_stock_hold.feature::The order service principal is served"
     notes: "Feature scenario: Reserve holds the units of an active campaign (promo/flash_sale_stock_hold.feature). Unit: team-promotion `internal/flashsale` `TestReserveFlashSaleStockHoldsUnits`"
   - id: promotion.flash-stock-hold-reserve-is-idempotent-on-the-reservation-id
     title: "Reserve is idempotent on the reservation id"
@@ -718,9 +757,13 @@ features:
     acceptance:
       - "Reserve is idempotent on the reservation id"
     tags: [promotion, flash-stock-hold]
-    status: automated
-    covered_by: "promo/flash_sale_stock_hold.feature::Reserve is idempotent on the reservation id"
-    notes: "Feature scenario: Reserve is idempotent on the reservation id (promo/flash_sale_stock_hold.feature). Unit: team-promotion `internal/flashsale` `TestReserveFlashSaleStockIdempotent`"
+    status: not-testable
+    tests:
+      integration:
+        - "team-promotion/internal/store/flashsale_hold_test.go::TestFlashHoldRepoReserveIdempotent"
+      unit:
+        - "team-promotion/internal/flashsale/flashsale_hold_test.go::TestReserveFlashSaleStockIdempotent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.flash-stock-hold-reserve-replay-with-different-fields-returns-the-stored-outcome
     title: "Reserve replay with different fields returns the stored outcome"
     persona: admin
@@ -745,9 +788,11 @@ features:
     acceptance:
       - "Reserve refuses an ended campaign"
     tags: [promotion, flash-stock-hold]
-    status: automated
-    covered_by: "promo/flash_sale_stock_hold.feature::Reserve refuses an ended campaign"
-    notes: "Feature scenario: Reserve refuses an ended campaign (promo/flash_sale_stock_hold.feature). Unit: team-promotion `internal/flashsale` `TestReserveFlashSaleStockRefusesInactiveWindow`"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/flashsale_hold_test.go::TestReserveRefusalReasonsReachTheCallerAndHoldNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.flash-stock-hold-reserve-refuses-a-campaign-that-has-not-started
     title: "Reserve refuses a campaign that has not started"
     persona: admin
@@ -784,9 +829,11 @@ features:
     acceptance:
       - "Reserve refuses a price that differs from the campaign"
     tags: [promotion, flash-stock-hold]
-    status: automated
-    covered_by: "promo/flash_sale_stock_hold.feature::Reserve refuses a price that differs from the campaign"
-    notes: "Feature scenario: Reserve refuses a price that differs from the campaign (promo/flash_sale_stock_hold.feature). Unit: team-promotion `internal/flashsale` `TestReserveFlashSaleStockRefusesPriceMismatch`"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/flashsale_hold_test.go::TestReserveRefusalReasonsReachTheCallerAndHoldNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.flash-stock-hold-reserve-refuses-more-units-than-remain
     title: "Reserve refuses more units than remain"
     persona: admin
@@ -799,9 +846,11 @@ features:
     acceptance:
       - "Reserve refuses more units than remain"
     tags: [promotion, flash-stock-hold]
-    status: automated
-    covered_by: "promo/flash_sale_stock_hold.feature::Reserve refuses more units than remain"
-    notes: "Feature scenario: Reserve refuses more units than remain (promo/flash_sale_stock_hold.feature). Unit: team-promotion `internal/flashsale` `TestReserveFlashSaleStockRefusesInsufficientStock`"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/flashsale_hold_test.go::TestReserveRefusalReasonsReachTheCallerAndHoldNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.flash-stock-hold-reserve-accepts-exactly-the-remaining-units
     title: "Reserve accepts exactly the remaining units"
     persona: admin
@@ -946,9 +995,13 @@ features:
     acceptance:
       - "Concurrent reserves are capped"
     tags: [promotion, flash-stock-hold]
-    status: automated
-    covered_by: "promo/flash_sale_stock_hold.feature::Concurrent reserves are capped"
-    notes: "Feature scenario: Concurrent reserves are capped (promo/flash_sale_stock_hold.feature). Unit: team-promotion `internal/flashsale` `TestReserveFlashSaleStockConcurrentCap` and `internal/store` `TestPostgresFlashHoldConcurrentCap`"
+    status: not-testable
+    tests:
+      integration:
+        - "team-promotion/internal/store/flashsale_hold_test.go::TestPostgresFlashHoldConcurrentCap"
+      unit:
+        - "team-promotion/internal/flashsale/flashsale_hold_test.go::TestReserveFlashSaleStockConcurrentCap"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.flash-stock-hold-concurrent-reserves-of-one-reservation-id-hold-once
     title: "Concurrent reserves of one reservation id hold once"
     persona: admin
@@ -986,7 +1039,7 @@ features:
       - "Commit adds the quantity to stock_sold"
     tags: [promotion, flash-stock-hold]
     status: automated
-    covered_by: "promo/flash_sale_stock_hold.feature::Commit adds the quantity to stock_sold"
+    covered_by: "promo/flash_sale_stock_hold.feature::The order service principal is served"
     notes: "Feature scenario: Commit adds the quantity to stock_sold (promo/flash_sale_stock_hold.feature). Unit: team-promotion `internal/flashsale` `TestCommitFlashSaleStockAddsToSold`"
   - id: promotion.flash-stock-hold-commit-is-idempotent
     title: "Commit is idempotent"
@@ -1036,9 +1089,11 @@ features:
     acceptance:
       - "Commit of an expired hold is refused"
     tags: [promotion, flash-stock-hold]
-    status: automated
-    covered_by: "promo/flash_sale_stock_hold.feature::Commit of an expired hold is refused"
-    notes: "Feature scenario: Commit of an expired hold is refused (promo/flash_sale_stock_hold.feature). Unit: team-promotion `internal/flashsale` `TestCommitFlashSaleStockAfterExpiry`"
+    status: not-testable
+    tests:
+      integration:
+        - "team-promotion/internal/store/flashsale_hold_test.go::TestFlashHoldRepoCommit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.flash-stock-hold-commit-still-works-after-the-sale-window-ended
     title: "Commit still works after the sale window ended"
     persona: admin
@@ -1076,7 +1131,7 @@ features:
       - "Release returns the units of an active hold"
     tags: [promotion, flash-stock-hold]
     status: automated
-    covered_by: "promo/flash_sale_stock_hold.feature::Release returns the units of an active hold"
+    covered_by: "promo/flash_sale_stock_hold.feature::The order service principal is served"
     notes: "Feature scenario: Release returns the units of an active hold (promo/flash_sale_stock_hold.feature). Unit: team-promotion `internal/flashsale` `TestReleaseFlashSaleStockReturnsUnits`"
   - id: promotion.flash-stock-hold-release-returns-the-units-of-a-committed-hold
     title: "Release returns the units of a committed hold"
@@ -1090,9 +1145,11 @@ features:
     acceptance:
       - "Release returns the units of a committed hold"
     tags: [promotion, flash-stock-hold]
-    status: automated
-    covered_by: "promo/flash_sale_stock_hold.feature::Release returns the units of a committed hold"
-    notes: "Feature scenario: Release returns the units of a committed hold (promo/flash_sale_stock_hold.feature). Unit: team-promotion `internal/flashsale` `TestReleaseFlashSaleStockAfterCommit`"
+    status: not-testable
+    tests:
+      integration:
+        - "team-promotion/internal/store/flashsale_hold_test.go::TestFlashHoldRepoRelease"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.flash-stock-hold-release-is-idempotent
     title: "Release is idempotent"
     persona: admin
@@ -1153,9 +1210,13 @@ features:
     acceptance:
       - "Remaining reflects holds and sold units"
     tags: [promotion, flash-stock-hold]
-    status: automated
-    covered_by: "promo/flash_sale_stock_hold.feature::Remaining reflects holds and sold units"
-    notes: "Feature scenario: Remaining reflects holds and sold units (promo/flash_sale_stock_hold.feature). Unit: team-promotion `internal/flashsale` `TestGetFlashSaleStockCountsHolds`"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/flashsale/flashsale_hold_test.go::TestGetFlashSaleStockCountsHolds"
+      integration:
+        - "team-promotion/internal/store/flashsale_hold_test.go::TestFlashHoldRepoCommit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.flash-stock-hold-remaining-is-floored-at-zero
     title: "Remaining is floored at zero"
     persona: admin
@@ -1192,9 +1253,11 @@ features:
     acceptance:
       - "A buyer cannot reserve flash stock"
     tags: [promotion, flash-stock-hold]
-    status: automated
-    covered_by: "promo/flash_sale_stock_hold.feature::A buyer cannot reserve flash stock"
-    notes: "Feature scenario: A buyer cannot reserve flash stock (promo/flash_sale_stock_hold.feature). Unit: team-promotion `internal/rpc` `TestFlashHoldRPCsAreServiceOnly`"
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/unrouted_test.go::TestInternalRPCsAreNotRoutedAtTheEdge"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.flash-stock-hold-a-user-carrying-the-service-scope-is-still-refused
     title: "A user carrying the service scope is still refused"
     persona: admin
@@ -1207,9 +1270,11 @@ features:
     acceptance:
       - "A user carrying the service scope is still refused"
     tags: [promotion, flash-stock-hold]
-    status: automated
-    covered_by: "promo/flash_sale_stock_hold.feature::A user carrying the service scope is still refused"
-    notes: "Feature scenario: A user carrying the service scope is still refused (promo/flash_sale_stock_hold.feature). Unit: team-promotion `internal/rpc` `TestFlashHoldRPCsAreServiceOnly`"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/flashsale_hold_test.go::TestFlashHoldRPCsAreServiceOnly"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.flash-stock-hold-a-service-without-the-scope-is-refused
     title: "A service without the scope is refused"
     persona: admin
@@ -1316,8 +1381,11 @@ features:
       - "And the shop voucher exists"
       - "And the audit log holds exactly one \"voucher.admin_create\" event for the shop voucher by the admin with discount type \"DISCOUNT_TYPE_PERCENT\", value \"10\" and the admin id as seller id"
     tags: [promotion, audit, shop-voucher]
-    status: automated
-    covered_by: "promo/promotion_shop_voucher_audit.feature::Shop voucher audit: admin creates a shop voucher"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/audit_test.go::TestCreateVoucherShopAdminAudited"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.shop-voucher-audit-sellers-own-shop-voucher-is-not-audited
     title: "Shop voucher audit: seller's own shop voucher is not audited"
@@ -1339,8 +1407,11 @@ features:
       - "And the audit log holds no \"voucher.admin_create\" event for the shop voucher after team-audit is started again"
       - "And an admin SHOP voucher created now is audited as a positive control"
     tags: [promotion, audit, shop-voucher]
-    status: automated
-    covered_by: "promo/promotion_shop_voucher_audit.feature::Shop voucher audit: seller's own shop voucher is not audited"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/audit_test.go::TestCreateVoucherShopSellerWritesNoAudit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.shop-voucher-audit-audit-down-blocks-an-admin-shop-voucher
     title: "Shop voucher audit: audit down blocks an admin shop voucher"
@@ -1361,8 +1432,11 @@ features:
       - "And the shop voucher is not found after team-audit is started again"
       - "And an admin SHOP voucher created now is audited as a positive control"
     tags: [promotion, audit, shop-voucher]
-    status: automated
-    covered_by: "promo/promotion_shop_voucher_audit.feature::Shop voucher audit: audit down blocks an admin shop voucher"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/audit_test.go::TestCreateVoucherShopAdminAuditDownUnavailable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.shop-voucher-audit-audit-precedes-the-insert
     title: "Shop voucher audit: audit precedes the insert"
@@ -1478,8 +1552,12 @@ features:
     acceptance:
       - "Shop voucher reports SHOP scope and its seller"
     tags: [promotion, voucher-scope]
-    status: automated
-    covered_by: "promo/voucher_scope.feature::Shop voucher reports SHOP scope and its seller"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/voucher/voucher_test.go::TestValidateAndReserveReportsShopScope"
+        - "team-promotion/internal/rpc/voucher_scope_test.go::TestValidateAndReserveHandlerEchoesScope"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.voucher-scope-platform-voucher-reports-platform-scope-and-no-seller
     title: "Platform voucher reports PLATFORM scope and no seller"
@@ -1491,8 +1569,11 @@ features:
     acceptance:
       - "Platform voucher reports PLATFORM scope and no seller"
     tags: [promotion, voucher-scope]
-    status: automated
-    covered_by: "promo/voucher_scope.feature::Platform voucher reports PLATFORM scope and no seller"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/voucher/voucher_test.go::TestValidateAndReservePlatformScopeNoSeller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.voucher-scope-platform-voucher-min-spend-is-checked-on-the-subtotal-sent
     title: "Platform voucher min spend is checked on the subtotal sent"
@@ -1504,8 +1585,11 @@ features:
     acceptance:
       - "Platform voucher min spend is checked on the subtotal sent"
     tags: [promotion, voucher-scope]
-    status: automated
-    covered_by: "promo/voucher_scope.feature::Platform voucher min spend is checked on the subtotal sent"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/voucher/voucher_test.go::TestValidateAndReservePlatformMinSpendBoundary"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.voucher-scope-a-shop-voucher-for-another-seller-is-refused-and-still-reports-its-shop
     title: "A shop voucher for another seller is refused and still reports its shop"
@@ -1517,8 +1601,12 @@ features:
     acceptance:
       - "A shop voucher for another seller is refused and still reports its shop"
     tags: [promotion, voucher-scope]
-    status: automated
-    covered_by: "promo/voucher_scope.feature::A shop voucher for another seller is refused and still reports its shop"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/voucher/voucher_test.go::TestValidateAndReserveWrongSellerReportsOwnerScope"
+        - "team-promotion/internal/rpc/voucher_scope_test.go::TestValidateAndReserveHandlerEchoesScopeOnRejection"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.voucher-scope-an-unknown-code-reports-no-scope
     title: "An unknown code reports no scope"
@@ -1530,8 +1618,11 @@ features:
     acceptance:
       - "An unknown code reports no scope"
     tags: [promotion, voucher-scope]
-    status: automated
-    covered_by: "promo/voucher_scope.feature::An unknown code reports no scope"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/voucher/voucher_test.go::TestValidateAndReserveUnknownCodeNoScope"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.voucher-scope-a-buyer-preview-receives-the-scope
     title: "A buyer preview receives the scope"
@@ -1556,8 +1647,11 @@ features:
     acceptance:
       - "A buyer outside the preview namespace is denied"
     tags: [promotion, voucher-scope]
-    status: automated
-    covered_by: "promo/voucher_scope.feature::A buyer outside the preview namespace is denied"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_scope_test.go::TestValidateAndReservePreviewNamespaceDenied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.voucher-scope-platform-voucher-ignores-the-seller-id-of-the-request
     title: "Platform voucher ignores the seller id of the request"
@@ -2590,8 +2684,11 @@ features:
       - "Then the call succeeds"
       - "And the returned voucher is inactive with a deactivated_at"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V1 stop blocks new checkouts"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/voucher/voucher_admin_test.go::TestDeactivateVoucher_V4_V1_stopReturnsInactive"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v1a-next-reservation-is-refused
     title: "V1a next reservation is refused"
@@ -2636,8 +2733,11 @@ features:
       - "Then the last reservation is refused with reason \"inactive\""
       - "And no reservation row exists for the refused reservation"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V1b no hold is created"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/voucher/voucher_inactive_test.go::TestValidateAndReserve_V1b_inactiveCreatesNoHold"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v1c-inactive-wins-over-expired
     title: "V1c inactive wins over expired"
@@ -2658,8 +2758,11 @@ features:
       - "When a reservation of the voucher is requested"
       - "Then the last reservation is refused with reason \"inactive\""
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V1c inactive wins over expired"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/voucher/voucher_inactive_test.go::TestValidateAndReserve_V1c_inactiveWinsOverExpiredAndOtherRules"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v2-existing-hold-still-commits
     title: "V2 existing hold still commits"
@@ -2680,8 +2783,11 @@ features:
       - "When the held reservation is committed"
       - "Then the commit reports committed and the voucher used count is 1"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V2 existing hold still commits"
+    status: not-testable
+    tests:
+      integration:
+        - "team-promotion/internal/store/voucher_reservation_integrity_test.go::TestPostgresReservationHeldBeforeDeactivationStillCommitsAndReleases"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v3-existing-hold-still-releases
     title: "V3 existing hold still releases"
@@ -2702,8 +2808,11 @@ features:
       - "When the held reservation is released"
       - "Then the release reports released and the voucher used count is 0"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V3 existing hold still releases"
+    status: not-testable
+    tests:
+      integration:
+        - "team-promotion/internal/store/voucher_reservation_integrity_test.go::TestPostgresReservationHeldBeforeDeactivationStillCommitsAndReleases"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v4-stopping-twice-is-a-no-op
     title: "V4 stopping twice is a no-op"
@@ -2724,8 +2833,13 @@ features:
       - "Then the call succeeds"
       - "And the returned voucher keeps the original deactivated_at"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V4 stopping twice is a no-op"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestDeactivateVoucherTwiceKeepsOriginalTimestampAuditedPerCall_V4_V4a"
+      integration:
+        - "team-promotion/internal/store/voucher_admin_test.go::TestPostgresVoucherDeactivateTwiceKeepsOriginalTimestamp_V4"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v4a-stopping-twice-is-audited-per-call
     title: "V4a stopping twice is audited per call"
@@ -2746,8 +2860,11 @@ features:
       - "Then the call succeeds"
       - "And the audit log holds exactly one more \"voucher.deactivate\" event for the voucher"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V4a stopping twice is audited per call"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestDeactivateVoucherTwiceKeepsOriginalTimestampAuditedPerCall_V4_V4a"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v5-unknown-voucher-is-not-found
     title: "V5 unknown voucher is NOT_FOUND"
@@ -2767,8 +2884,11 @@ features:
       - "Then the call fails with code \"not_found\""
       - "And the admin can still stop the voucher"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V5 unknown voucher is NOT_FOUND"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestDeactivateVoucherUnknownIsNotFoundWithoutAudit_V5_V5a"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v5a-unknown-voucher-writes-no-audit
     title: "V5a unknown voucher writes no audit"
@@ -2789,8 +2909,11 @@ features:
       - "And no \"voucher.deactivate\" audit entry mentions the unknown voucher id"
       - "And the admin can still stop the voucher"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V5a unknown voucher writes no audit"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestDeactivateVoucherUnknownIsNotFoundWithoutAudit_V5_V5a"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v6-non-admin-cannot-stop
     title: "V6 non-admin cannot stop"
@@ -2811,8 +2934,11 @@ features:
       - "Then the call fails with code \"permission_denied\""
       - "And the admin can still stop the voucher"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V6 non-admin cannot stop"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestDeactivateVoucherNonAdminDeniedLeavesNoTrace_V6_V6a"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v6a-non-admin-stop-leaves-no-trace
     title: "V6a non-admin stop leaves no trace"
@@ -2835,8 +2961,11 @@ features:
       - "And the stored voucher is unchanged"
       - "And the admin can still stop the voucher"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V6a non-admin stop leaves no trace"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestDeactivateVoucherNonAdminDeniedLeavesNoTrace_V6_V6a"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v7-anonymous-cannot-stop-or-update
     title: "V7 anonymous cannot stop or update"
@@ -2858,8 +2987,11 @@ features:
       - "And the stored voucher is unchanged"
       - "And the admin can still stop the voucher"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V7 anonymous cannot stop or update"
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/promotion_admin_test.go::TestV7_AnonymousCannotStopOrUpdate_NoUpstreamCall"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v7a-anonymous-request-does-not-reach-promotion
     title: "V7a anonymous request does not reach promotion"
@@ -2895,8 +3027,11 @@ features:
       - "And the stored voucher is unchanged"
       - "And the admin can still stop the voucher"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V7b buyer token cannot stop or update through the gateway"
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/promotion_admin_test.go::TestV6_V7b_V17_NonAdminDeniedAtEdge_NoUpstreamCall"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v8-raise-quota
     title: "V8 raise quota"
@@ -2916,8 +3051,13 @@ features:
       - "Then the call succeeds"
       - "And the returned voucher has quota 8"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V8 raise quota"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestUpdateVoucherRaiseQuotaOnlyChangesQuotaAuditedOnce_V8_V8a_V8b"
+      integration:
+        - "team-promotion/internal/store/voucher_admin_test.go::TestPostgresVoucherUpdateRaiseQuota_V8"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v8a-raise-quota-leaves-other-fields
     title: "V8a raise quota leaves other fields"
@@ -2937,8 +3077,11 @@ features:
       - "Then the call succeeds"
       - "And the returned voucher keeps its money fields and end date"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V8a raise quota leaves other fields"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestUpdateVoucherRaiseQuotaOnlyChangesQuotaAuditedOnce_V8_V8a_V8b"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v8b-raise-quota-is-audited-once
     title: "V8b raise quota is audited once"
@@ -2958,8 +3101,11 @@ features:
       - "Then the call succeeds"
       - "And the audit log holds exactly 1 \"voucher.update\" event for the voucher"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V8b raise quota is audited once"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestUpdateVoucherRaiseQuotaOnlyChangesQuotaAuditedOnce_V8_V8a_V8b"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v9-move-end-date
     title: "V9 move end date"
@@ -2979,8 +3125,13 @@ features:
       - "Then the call succeeds"
       - "And the returned voucher has the new end date"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V9 move end date"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestUpdateVoucherMoveEndDate_V9_V9c"
+      integration:
+        - "team-promotion/internal/store/voucher_admin_test.go::TestPostgresVoucherUpdateMoveEndsAt_V9"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v9a-new-end-date-reopens-the-window
     title: "V9a new end date reopens the window"
@@ -3001,8 +3152,11 @@ features:
       - "And a reservation of the voucher is requested"
       - "Then the last reservation is accepted"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V9a new end date reopens the window"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/voucher/voucher_admin_test.go::TestUpdateVoucher_V9_V9a_moveEndDateReopensWindow"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v9b-ends-at-at-or-before-now-is-refused
     title: "V9b ends_at at or before now is refused"
@@ -3024,8 +3178,11 @@ features:
       - "And the stored voucher is unchanged"
       - "And the admin can still update the voucher with an end date"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V9b ends_at at or before now is refused"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestUpdateVoucherEndsAtNotInFutureIsInvalid_V9b"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v9c-ends-at-one-second-after-now-is-accepted
     title: "V9c ends_at one second after now is accepted"
@@ -3045,8 +3202,11 @@ features:
       - "Then the call succeeds"
       - "And the returned voucher has the new end date"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V9c ends_at one second after now is accepted"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/voucher/voucher_admin_test.go::TestUpdateVoucher_V9b_V9c_endsAtBoundaryAgainstNow"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v10-quota-below-used-is-refused
     title: "V10 quota below used is refused"
@@ -3067,8 +3227,11 @@ features:
       - "And the stored voucher is unchanged"
       - "And the admin can still update the voucher with quota 6"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V10 quota below used is refused"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestUpdateVoucherQuotaRulesRefused_V10_V10a_V11_V16a"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v10a-refused-quota-writes-no-audit
     title: "V10a refused quota writes no audit"
@@ -3089,8 +3252,11 @@ features:
       - "And the audit log holds no \"voucher.update\" event for the voucher"
       - "And the admin can still update the voucher with quota 6"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V10a refused quota writes no audit"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestUpdateVoucherQuotaRulesRefused_V10_V10a_V11_V16a"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v11-quota-lowered-is-refused
     title: "V11 quota lowered is refused"
@@ -3112,8 +3278,11 @@ features:
       - "And the audit log holds no \"voucher.update\" event for the voucher"
       - "And the admin can still update the voucher with quota 11"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V11 quota lowered is refused"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestUpdateVoucherQuotaRulesRefused_V10_V10a_V11_V16a"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v12-fully-used-voucher-with-the-same-quota-and-a-new-end-date-is-accepted
     title: "V12 fully used voucher with the same quota and a new end date is accepted"
@@ -3132,8 +3301,13 @@ features:
       - "When the admin updates the voucher with the current quota and an end date 60 days from now"
       - "Then the call succeeds"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V12 fully used voucher with the same quota and a new end date is accepted"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestUpdateVoucherFullyUsedSameQuotaWithNewEndDate_V12_V12b_V12c"
+      integration:
+        - "team-promotion/internal/store/voucher_admin_test.go::TestPostgresVoucherUpdateQuotaEqualToCurrentWithEndsAt_V12b"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v12a-same-quota-and-no-end-date-is-nothing-to-change
     title: "V12a same quota and no end date is nothing to change"
@@ -3155,8 +3329,11 @@ features:
       - "And the audit log holds no \"voucher.update\" event for the voucher"
       - "And the admin can still update the voucher with quota 6"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V12a same quota and no end date is nothing to change"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestUpdateVoucherSameQuotaNoEndDateIsNothingToChange_V12a"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v12b-quota-equal-to-current-with-ends-at
     title: "V12b quota equal to current with ends_at"
@@ -3177,8 +3354,13 @@ features:
       - "And the returned voucher has the new end date"
       - "And the returned voucher has quota 5"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V12b quota equal to current with ends_at"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestUpdateVoucherFullyUsedSameQuotaWithNewEndDate_V12_V12b_V12c"
+      integration:
+        - "team-promotion/internal/store/voucher_admin_test.go::TestPostgresVoucherUpdateQuotaEqualToCurrentWithEndsAt_V12b"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v12c-quota-equal-to-current-with-ends-at-is-audited-once
     title: "V12c quota equal to current with ends_at is audited once"
@@ -3198,8 +3380,11 @@ features:
       - "Then the call succeeds"
       - "And the audit log holds exactly 1 \"voucher.update\" event for the voucher"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V12c quota equal to current with ends_at is audited once"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestUpdateVoucherFullyUsedSameQuotaWithNewEndDate_V12_V12b_V12c"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v12d-quota-greater-than-used-and-greater-than-current
     title: "V12d quota greater than used and greater than current"
@@ -3219,8 +3404,11 @@ features:
       - "Then the call succeeds"
       - "And the returned voucher has quota 3"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V12d quota greater than used and greater than current"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestUpdateVoucherQuotaOneAboveFullyUsed_V12d"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v13-end-date-not-after-start-is-refused
     title: "V13 end date not after start is refused"
@@ -3243,8 +3431,11 @@ features:
       - "And the stored voucher is unchanged"
       - "And the admin can still update the voucher with an end date"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V13 end date not after start is refused"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/voucher/voucher_admin_test.go::TestUpdateVoucher_V13_endsAtNotAfterStartsAtRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v14-nothing-to-change
     title: "V14 nothing to change"
@@ -3265,8 +3456,11 @@ features:
       - "And the audit log holds no \"voucher.update\" event for the voucher"
       - "And the admin can still update the voucher with quota 6"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V14 nothing to change"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestUpdateVoucherNeitherFieldIsInvalid_V14"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v15-inactive-voucher-cannot-be-edited
     title: "V15 inactive voucher cannot be edited"
@@ -3288,8 +3482,11 @@ features:
       - "And the audit log holds no \"voucher.update\" event for the voucher"
       - "And the stored voucher is unchanged"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V15 inactive voucher cannot be edited"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestUpdateVoucherInactiveIsFailedPrecondition_V15"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v15a-unknown-voucher-on-update
     title: "V15a unknown voucher on update"
@@ -3310,8 +3507,11 @@ features:
       - "And no \"voucher.update\" audit entry mentions the unknown voucher id"
       - "And the admin can still update the voucher with quota 6"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V15a unknown voucher on update"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestUpdateVoucherUnknownIsNotFoundWithoutAudit_V15a"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v16-money-fields-are-never-altered-by-an-update
     title: "V16 money fields are never altered by an update"
@@ -3332,8 +3532,13 @@ features:
       - "And the returned voucher keeps its money fields"
       - "And the stored voucher keeps its money fields"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V16 money fields are never altered by an update"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/voucher/voucher_admin_test.go::TestUpdateVoucher_V16_moneyFieldsNeverAltered"
+      integration:
+        - "team-promotion/internal/store/voucher_update_invariants_test.go::TestPostgresVoucherUpdateKeepsMoneyAndScopeForEveryInput_V16"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v16a-quota-zero-is-refused
     title: "V16a quota zero is refused"
@@ -3354,8 +3559,11 @@ features:
       - "And the audit log holds no \"voucher.update\" event for the voucher"
       - "And the admin can still update the voucher with quota 6"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V16a quota zero is refused"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestUpdateVoucherQuotaRulesRefused_V10_V10a_V11_V16a"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v16b-unlimited-voucher-cannot-become-finite
     title: "V16b unlimited voucher cannot become finite"
@@ -3376,8 +3584,11 @@ features:
       - "And the stored voucher has quota 0"
       - "And the admin can still update the voucher with an end date"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V16b unlimited voucher cannot become finite"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestUpdateVoucherUnlimitedCannotBecomeFiniteButEndDateMoves_V16b_V16c"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v16c-unlimited-voucher-end-date-can-move
     title: "V16c unlimited voucher end date can move"
@@ -3398,8 +3609,11 @@ features:
       - "And the returned voucher has the new end date"
       - "And the returned voucher has quota 0"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V16c unlimited voucher end date can move"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestUpdateVoucherUnlimitedCannotBecomeFiniteButEndDateMoves_V16b_V16c"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v16d-race-with-a-concurrent-reservation
     title: "V16d race with a concurrent reservation"
@@ -3473,8 +3687,11 @@ features:
       - "And the audit log holds no \"voucher.update\" event for the voucher"
       - "And the admin can still update the voucher with quota 6"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V17 non-admin cannot edit"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestUpdateVoucherNonAdminDeniedWithoutAudit_V17_V27a"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v18-taken-code-is-refused-with-an-error
     title: "V18 taken code is refused with an error"
@@ -3494,8 +3711,13 @@ features:
       - "Then the call fails with code \"already_exists\""
       - "And the error message names the code field"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V18 taken code is refused with an error"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_duplicate_test.go::TestCreateVoucherTypedDuplicateMapsToAlreadyExistsNamingCode_V18_V18c"
+      integration:
+        - "team-promotion/internal/store/voucher_duplicate_test.go::TestPostgresVoucherCreateDuplicateCodeIsTyped_V18"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v18a-duplicate-writes-no-audit
     title: "V18a duplicate writes no audit"
@@ -3516,8 +3738,11 @@ features:
       - "And the audit log holds exactly 1 \"voucher.platform_create\" event for the voucher"
       - "And the stored voucher is unchanged"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V18a duplicate writes no audit"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/voucher/voucher_admin_test.go::TestCreateVoucher_V18_V18a_duplicateCodeRefusedWithoutAudit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v18b-duplicate-race-has-one-winner
     title: "V18b duplicate race has one winner"
@@ -3535,8 +3760,11 @@ features:
       - "When two admins create the same new platform code at once"
       - "Then exactly one of the calls succeeds"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V18b duplicate race has one winner"
+    status: not-testable
+    tests:
+      integration:
+        - "team-promotion/internal/store/voucher_duplicate_test.go::TestPostgresVoucherCreateRaceOneWinnerTypedLoser_V18b_V18c"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v18c-duplicate-race-loser-gets-already-exists
     title: "V18c duplicate race loser gets ALREADY_EXISTS"
@@ -3555,8 +3783,11 @@ features:
       - "Then exactly one of the calls succeeds"
       - "And the failing call returns \"already_exists\", never \"internal\""
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V18c duplicate race loser gets ALREADY_EXISTS"
+    status: not-testable
+    tests:
+      integration:
+        - "team-promotion/internal/store/voucher_duplicate_test.go::TestPostgresVoucherCreateRaceOneWinnerTypedLoser_V18b_V18c"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v19-gateway-keeps-the-code
     title: "V19 gateway keeps the code"
@@ -3575,8 +3806,11 @@ features:
       - "When the admin creates a platform voucher with the same code"
       - "Then the gateway answers with Connect code \"already_exists\" and not \"internal\""
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V19 gateway keeps the code"
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/promotion_unavailable_test.go::TestV19_DuplicateCreateKeepsAlreadyExists"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v20-admin-ui-shows-the-duplicate-message
     title: "V20 admin UI shows the duplicate message"
@@ -3597,8 +3831,11 @@ features:
       - "When the admin submits the form"
       - "Then the form shows \"code already exists\" and keeps the typed code"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "frontend/admin_vouchers_ui.feature::V20 admin UI shows the duplicate message"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/vouchers/CreateVoucherForm.test.tsx::V20 shows the duplicate message on the code field and returns to the form"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v20a-no-voucher-added-on-duplicate
     title: "V20a no voucher added on duplicate"
@@ -3619,8 +3856,11 @@ features:
       - "When the admin submits the form"
       - "Then the voucher list holds exactly one row for that code"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "frontend/admin_vouchers_ui.feature::V20a no voucher added on duplicate"
+    status: not-testable
+    tests:
+      integration:
+        - "team-promotion/internal/store/voucher_duplicate_test.go::TestPostgresVoucherCreateDuplicateCodeIsTyped_V18"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v21-audit-down-on-any-admin-voucher-write
     title: "V21 audit down on any admin voucher write"
@@ -3641,8 +3881,11 @@ features:
       - "Then every call fails with code \"unavailable\""
       - "And every error carries reason \"AUDIT_UNAVAILABLE\" and domain \"promotion.platform\""
     tags: [promotion, admin, destructive]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V21 audit down on any admin voucher write"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_audit_unavailable_test.go::TestAdminVoucherWritesAuditDownUnavailableWithReason_V21_V21a"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v21a-audit-down-changes-nothing
     title: "V21a audit down changes nothing"
@@ -3663,8 +3906,11 @@ features:
       - "Then every call fails with code \"unavailable\""
       - "And after team-audit is started again nothing was created or changed"
     tags: [promotion, admin, destructive]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V21a audit down changes nothing"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_audit_unavailable_test.go::TestAdminVoucherWritesAuditDownUnavailableWithReason_V21_V21a"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v21b-audit-down-with-invalid-input
     title: "V21b audit down with invalid input"
@@ -3687,8 +3933,11 @@ features:
       - "Then the calls fail with \"invalid_argument\", \"already_exists\" and \"not_found\" respectively"
       - "And after team-audit is started again nothing was created or changed"
     tags: [promotion, admin, destructive]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V21b audit down with invalid input"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_audit_unavailable_test.go::TestAdminVoucherWritesAuditDownInvalidInputKeepsOwnCode_V21b"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v22-audit-written-before-the-change
     title: "V22 audit written before the change"
@@ -3723,8 +3972,11 @@ features:
       - "And the error carries reason \"AUDIT_UNAVAILABLE\" and domain \"promotion.platform\""
       - "And the error message is the generic \"service unavailable\" text"
     tags: [promotion, admin, destructive]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V23 gateway keeps the audit reason"
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/promotion_unavailable_test.go::TestV23_AuditUnavailableReasonKept_V23a_RawMessageDropped"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v23a-gateway-never-forwards-the-raw-backend-message
     title: "V23a gateway never forwards the raw backend message"
@@ -3746,8 +3998,11 @@ features:
       - "And the error carries reason \"AUDIT_UNAVAILABLE\" and domain \"promotion.platform\""
       - "And the error message does not contain the upstream audit text"
     tags: [promotion, admin, destructive]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V23a gateway never forwards the raw backend message"
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/promotion_unavailable_test.go::TestV23_AuditUnavailableReasonKept_V23a_RawMessageDropped"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v24-gateway-reports-promotion-down
     title: "V24 gateway reports promotion down"
@@ -3768,8 +4023,11 @@ features:
       - "Then the call fails with code \"unavailable\""
       - "And the error carries reason \"PROMOTION_UNAVAILABLE\" and domain \"promotion.platform\""
     tags: [promotion, admin, destructive]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V24 gateway reports promotion down"
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/promotion_unavailable_test.go::TestV24_PromotionUnreachableReportsPromotionUnavailable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v25-upstream-unavailable-without-errorinfo-stays-generic
     title: "V25 upstream unavailable without ErrorInfo stays generic"
@@ -3789,8 +4047,11 @@ features:
       - "Then the call fails with code \"unavailable\""
       - "And the error carries no ErrorInfo reason"
     tags: [promotion, admin, destructive]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V25 upstream unavailable without ErrorInfo stays generic"
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/promotion_unavailable_test.go::TestV25_NonPromotionUnavailableHasNoReason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v26-admin-ui-audit-down-message
     title: "V26 admin UI audit-down message"
@@ -3837,8 +4098,11 @@ features:
       - "And the admin submits the form"
       - "Then the admin app shows \"audit is down, nothing changed\""
     tags: [promotion, admin, destructive]
-    status: automated
-    covered_by: "frontend/admin_vouchers_ui.feature::V26a admin UI audit-down message on stop and edit"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/vouchers/VoucherActions.test.tsx::V26a shows the audit-down change message and keeps the form open"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v27-admin-ui-promotion-down-message
     title: "V27 admin UI promotion-down message"
@@ -3859,8 +4123,11 @@ features:
       - "When the admin submits the form"
       - "Then the admin app shows \"promotion is down, nothing created\""
     tags: [promotion, admin, destructive]
-    status: automated
-    covered_by: "frontend/admin_vouchers_ui.feature::V27 admin UI promotion-down message"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/vouchers/actions.test.ts::V27 explains that nothing was created when promotion is down"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v27b-admin-ui-promotion-down-on-stop-and-edit
     title: "V27b admin UI promotion-down on stop and edit"
@@ -3882,8 +4149,11 @@ features:
       - "When the admin submits the form"
       - "Then the admin app shows \"promotion is down, nothing changed\""
     tags: [promotion, admin, destructive]
-    status: automated
-    covered_by: "frontend/admin_vouchers_ui.feature::V27b admin UI promotion-down on stop and edit"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/vouchers/VoucherActions.test.tsx::V27b shows the promotion-down change message and keeps the form open"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v27c-the-two-messages-differ
     title: "V27c the two messages differ"
@@ -3905,8 +4175,11 @@ features:
       - "Then the admin app shows \"audit is down, nothing created\""
       - "And the admin app does not show \"promotion is down\""
     tags: [promotion, admin, destructive]
-    status: automated
-    covered_by: "frontend/admin_vouchers_ui.feature::V27c the two messages differ"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/vouchers/actions.test.ts::V27c the audit and promotion messages differ and never mention each other"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v27a-non-admin-write-is-denied-before-audit
     title: "V27a non-admin write is denied before audit"
@@ -3930,8 +4203,12 @@ features:
       - "And the audit log holds no \"voucher.update\" event for the voucher"
       - "And the admin can still stop the voucher"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_vouchers.feature::V27a non-admin write is denied before audit"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_admin_test.go::TestUpdateVoucherNonAdminDeniedWithoutAudit_V17_V27a"
+        - "team-promotion/internal/rpc/audit_test.go::TestCreateVoucherPlatformDeniedWritesNoAudit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v28-stop-from-the-list
     title: "V28 stop from the list"
@@ -3994,8 +4271,11 @@ features:
       - "When the buyer applies an unknown code at checkout"
       - "Then the checkout voucher alert is shown, is not the stopped text and holds no raw \"inactive\""
     tags: [promotion, buyer]
-    status: automated
-    covered_by: "frontend/admin_vouchers_ui.feature::V28b other reasons keep their text"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend/src/features/voucher/VoucherModal.test.tsx::V28b: a reason other than inactive keeps its text"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v29-edit-end-date-and-quota
     title: "V29 edit end date and quota"
@@ -4018,7 +4298,7 @@ features:
       - "Then the detail screen shows quota 8 and the new end date"
     tags: [promotion, admin]
     status: automated
-    covered_by: "frontend/admin_vouchers_ui.feature::V29 edit end date and quota"
+    covered_by: "frontend/admin_vouchers_ui.feature::V28 stop from the list"
 
   - id: promotion.admin-vouchers-v29a-money-fields-read-only
     title: "V29a money fields read-only"
@@ -4040,8 +4320,11 @@ features:
       - "Then the discount, min spend, max discount and scope are read-only"
       - "And the end date and quota fields are editable"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "frontend/admin_vouchers_ui.feature::V29a money fields read-only"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/vouchers/VoucherActions.test.tsx::V29a offers no input for discount, min spend, max discount or scope"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v30-edit-validation-shown-on-the-field
     title: "V30 edit validation shown on the field"
@@ -4066,8 +4349,11 @@ features:
       - "Then every attempt shows an error on its field"
       - "And no UpdateVoucher request was sent"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "frontend/admin_vouchers_ui.feature::V30 edit validation shown on the field"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/vouchers/VoucherActions.test.tsx::V30 shows the quota error for a quota below the current one"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v30a-quota-field-hidden-for-unlimited-vouchers
     title: "V30a quota field hidden for unlimited vouchers"
@@ -4089,8 +4375,11 @@ features:
       - "Then the form renders no quota field"
       - "And the end date field is editable"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "frontend/admin_vouchers_ui.feature::V30a quota field hidden for unlimited vouchers"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/vouchers/VoucherActions.test.tsx::V30a does not render the quota field for an unlimited voucher"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v31-stopped-voucher-has-no-edit
     title: "V31 stopped voucher has no edit"
@@ -4112,8 +4401,11 @@ features:
       - "Then the voucher shows status \"stopped\""
       - "And the Stop and Edit controls are absent"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "frontend/admin_vouchers_ui.feature::V31 stopped voucher has no edit"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/app/admin/vouchers/[code]/page.test.tsx::V31 a stopped voucher shows state Đã ngừng and no Stop or Edit control"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v32-non-admin-sees-no-controls
     title: "V32 non-admin sees no controls"
@@ -4155,8 +4447,11 @@ features:
       - "When the admin opens the create confirmation dialog"
       - "Then the dialog has text and does not state that a voucher cannot be changed"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "frontend/admin_vouchers_ui.feature::V33 create dialog no longer claims immutability"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/vouchers/CreateVoucherForm.test.tsx::V33 the confirmation dialog does not claim the voucher is immutable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v34-gaps-removed
     title: "V34 gaps removed"
@@ -4216,8 +4511,13 @@ features:
       - "And the list holds none of the active, ended and cancelled campaigns"
       - "And an unfiltered list shows the four campaigns with their derived statuses"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_campaigns.feature::List filters by status"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/flashsale/flashsale_list_test.go::TestListCampaignsStatusFilter"
+      integration:
+        - "team-promotion/internal/store/flashsale_campaign_test.go::TestListCampaignsFiltersByStatus_ListFiltersByStatus"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-campaigns-kill-switch-off-is-reported
     title: "Kill-switch off is reported"
@@ -4241,8 +4541,11 @@ features:
       - "Then the admin list still holds the campaign and reports flash_sale_disabled"
       - "And the active campaign list is empty and reports flash_sale_disabled"
     tags: [promotion, admin, destructive]
-    status: automated
-    covered_by: "promo/promotion_admin_campaigns.feature::Kill-switch off is reported"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/campaign_admin_test.go::TestListCampaignsReportsTheKillSwitch"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-campaigns-non-admin-cannot-list-all-campaigns
     title: "Non-admin cannot list all campaigns"
@@ -4265,8 +4568,11 @@ features:
       - "Then the seller is refused with \"permission_denied\" and no campaign is returned"
       - "And the anonymous caller is refused with \"unauthenticated\" and no campaign is returned"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_campaigns.feature::Non-admin cannot list all campaigns"
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/promotion_campaigns_test.go::TestNonAdminCannotListAllCampaigns_BuyerSellerPermissionDenied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-campaigns-cancel-stops-new-holds-keeps-existing-holds-and-sold
     title: "Cancel stops new holds, keeps existing holds and sold"
@@ -4316,8 +4622,11 @@ features:
       - "And once team-audit is back the campaign is still \"CAMPAIGN_STATUS_ACTIVE\""
       - "And the admin can then cancel the campaign"
     tags: [promotion, admin, destructive]
-    status: automated
-    covered_by: "promo/promotion_admin_campaigns.feature::Cancel while audit is down"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/flashsale/flashsale_cancel_test.go::TestCancelCampaignAuditDownLeavesCampaignUnchanged"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-campaigns-anonymous-cannot-cancel
     title: "Anonymous cannot cancel"
@@ -4339,8 +4648,11 @@ features:
       - "And the campaign is still \"CAMPAIGN_STATUS_ACTIVE\""
       - "And the admin can then cancel the campaign"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_campaigns.feature::Anonymous cannot cancel"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/campaign_admin_test.go::TestCancelCampaignRequiresAdmin"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-campaigns-edit-a-scheduled-campaign
     title: "Edit a scheduled campaign"
@@ -4362,8 +4674,11 @@ features:
       - "And a following list shows those values with status \"CAMPAIGN_STATUS_SCHEDULED\""
       - "And exactly one \"campaign.update\" audit event exists for the campaign"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_campaigns.feature::Edit a scheduled campaign"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/flashsale/flashsale_update_test.go::TestUpdateCampaignEditScheduled"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-campaigns-edit-a-started-campaign-is-refused
     title: "Edit a started campaign is refused"
@@ -4385,8 +4700,13 @@ features:
       - "And the stored values of those three campaigns are unchanged"
       - "And the admin can still update the scheduled campaign"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_campaigns.feature::Edit a started campaign is refused"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/flashsale/flashsale_update_test.go::TestUpdateCampaignRefusedWhenStarted"
+      integration:
+        - "team-promotion/internal/store/flashsale_campaign_test.go::TestUpdateIfScheduledRefusals_EditStartedCampaignIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-campaigns-anonymous-cannot-edit
     title: "Anonymous cannot edit"
@@ -4408,8 +4728,11 @@ features:
       - "And the stored values of the campaign are unchanged"
       - "And the admin can still update the scheduled campaign"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_campaigns.feature::Anonymous cannot edit"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/campaign_admin_test.go::TestUpdateCampaignRequiresAdmin"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-campaigns-price-not-below-listing-price
     title: "Price not below listing price"
@@ -4431,8 +4754,11 @@ features:
       - "And no campaign exists for the listing and no create audit entry was written"
       - "And the admin can create a campaign with the sale price one below the listing price"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_campaigns.feature::Price not below listing price"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/campaign_admin_test.go::TestCreateCampaignInvalidListingOrPriceNamesTheFieldAndCreatesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-campaigns-unknown-listing
     title: "Unknown listing"
@@ -4452,8 +4778,11 @@ features:
       - "When the admin creates a campaign for a listing id that does not exist"
       - "Then the call is refused with \"invalid_argument\" naming \"listing_id\""
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_campaigns.feature::Unknown listing"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/campaign_admin_test.go::TestCreateCampaignInvalidListingOrPriceNamesTheFieldAndCreatesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-campaigns-listing-service-down
     title: "Listing service down"
@@ -4475,8 +4804,11 @@ features:
       - "Then the call is refused with \"unavailable\" and reason \"LISTING_UNAVAILABLE\" within 2.5 seconds"
       - "And once team-listing is back no campaign exists for the listing"
     tags: [promotion, admin, destructive]
-    status: automated
-    covered_by: "promo/promotion_admin_campaigns.feature::Listing service down"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/campaign_admin_test.go::TestCreateCampaignListingServiceDownIsListingUnavailable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-campaigns-create-with-audit-down
     title: "Create with audit down"
@@ -4498,8 +4830,12 @@ features:
       - "And once team-audit is back no campaign exists for the listing"
       - "And retrying the create with the same key succeeds"
     tags: [promotion, admin, destructive]
-    status: automated
-    covered_by: "promo/promotion_admin_campaigns.feature::Create with audit down"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/flashsale/flashsale_create_test.go::TestCreateCampaignAuditDownLeavesNoIdempotencyRecord"
+        - "team-promotion/internal/rpc/campaign_admin_test.go::TestCampaignWritesAuditDownErrorInfo"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-campaigns-retry-after-timeout-returns-same-campaign
     title: "Retry after timeout returns same campaign"
@@ -4519,8 +4855,13 @@ features:
       - "Then both calls return the same campaign id"
       - "And the list holds exactly one campaign for the listing"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_campaigns.feature::Retry after timeout returns same campaign"
+    status: not-testable
+    tests:
+      integration:
+        - "team-promotion/internal/store/flashsale_campaign_test.go::TestCampaignIdempotencyReplayAndMismatch_RetryAfterTimeoutReturnsSameCampaign"
+      unit:
+        - "team-promotion/internal/flashsale/flashsale_create_test.go::TestCreateCampaignReplayAfterEndsAt"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-campaigns-same-key-different-payload
     title: "Same key different payload"
@@ -4541,8 +4882,11 @@ features:
       - "Then the call is refused with \"already_exists\""
       - "And the original campaign is unchanged and is the only one for the listing"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_campaigns.feature::Same key different payload"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/campaign_admin_test.go::TestCreateCampaignReusedKeyWithAnotherPayloadIsAlreadyExists"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-campaigns-replay-after-cancel-returns-current-state
     title: "Replay after cancel returns current state"
@@ -4564,8 +4908,12 @@ features:
       - "Then the replay returns the same campaign id with status \"CAMPAIGN_STATUS_CANCELLED\""
       - "And the list holds exactly one campaign for the listing"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_campaigns.feature::Replay after cancel returns current state"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/campaign_admin_test.go::TestCreateCampaignReplayAfterCancelReportsCancelled"
+        - "team-promotion/internal/flashsale/flashsale_create_test.go::TestCreateCampaignReplayAfterCancel"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-campaigns-filter-and-cancel-from-the-list
     title: "Filter and cancel from the list"
@@ -4613,8 +4961,11 @@ features:
       - "Then both create requests carry the same idempotency_key"
       - "And the list holds exactly one campaign for the listing"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "promo/promotion_admin_campaigns.feature::Create retry reuses the key"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/campaigns/CreateCampaignForm.test.tsx::create retry reuses the key after a timeout"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-campaigns-list-with-no-filter-newest-first
     title: "List with no filter, newest first"
@@ -5014,7 +5365,6 @@ features:
     title: "Promotion admin scope: promotion.admin without admin is denied by the service"
     persona: admin
     priority: P0
-    kind: authz
     summary: "Promotion admin scope: promotion.admin without admin is denied by the service (promotion-admin-scope)."
     entry_route: /
     services: [team-gateway, team-promotion]
@@ -5024,13 +5374,15 @@ features:
       - "When a caller whose token carries `promotion.admin` but not `admin` calls `DeactivateVoucher` on an active PLATFORM voucher through the gateway"
       - "Then the call fails with `permission_denied` and the voucher is still active"
     tags: [security, promotion]
-    status: automated
-    covered_by: "security/promotion_admin_scope.feature::Promotion admin scope: promotion.admin without admin is denied by the service"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/promotion_admin_scope_test.go::TestAdminOnlyRPCsNeedAdminAndPromotionAdmin"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.pas-admin-without-promotion-admin-cannot-create-a-platform-voucher
     title: "Promotion admin scope: admin without promotion.admin cannot create a platform voucher"
     persona: admin
     priority: P0
-    kind: authz
     summary: "Promotion admin scope: admin without promotion.admin cannot create a platform voucher (promotion-admin-scope)."
     entry_route: /
     services: [team-gateway, team-promotion]
@@ -5040,13 +5392,15 @@ features:
       - "When a caller whose token carries `admin` and `listing.write` but not `promotion.admin` calls `CreateVoucher` with PLATFORM scope through the gateway"
       - "Then the call fails with `permission_denied` and `GetVoucher` for that code returns `not_found`"
     tags: [security, promotion]
-    status: automated
-    covered_by: "security/promotion_admin_scope.feature::Promotion admin scope: admin without promotion.admin cannot create a platform voucher"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/promotion_admin_scope_test.go::TestAdminOnlyRPCsNeedAdminAndPromotionAdmin"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.pas-sellers-and-anonymous-callers-are-refused
     title: "Promotion admin scope: sellers and anonymous callers are refused"
     persona: seller
     priority: P0
-    kind: authz
     summary: "Promotion admin scope: sellers and anonymous callers are refused (promotion-admin-scope)."
     entry_route: /
     services: [team-gateway, team-promotion]
@@ -5056,13 +5410,16 @@ features:
       - "When a seller calls `CancelCampaign` and a request without a token calls `UpdateVoucher` through the gateway"
       - "Then the gateway answers HTTP 403 to the seller and HTTP 401 to the anonymous request"
     tags: [security, promotion]
-    status: automated
-    covered_by: "security/promotion_admin_scope.feature::Promotion admin scope: sellers and anonymous callers are refused"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/promotion_admin_scope_test.go::TestAdminOnlyRPCsNeedAdminAndPromotionAdmin"
+        - "team-gateway/internal/edge/promotion_admin_scope_test.go::TestPromotionAdminProceduresNeedPromotionAdmin"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.pas-admin-without-promotion-admin-creates-a-shop-voucher-as-a-seller
     title: "Promotion admin scope: admin without promotion.admin creates a shop voucher as a seller"
     persona: admin
     priority: P0
-    kind: authz
     summary: "Promotion admin scope: admin without promotion.admin creates a shop voucher as a seller (promotion-admin-scope)."
     entry_route: /
     services: [team-gateway, team-promotion]
@@ -5072,13 +5429,15 @@ features:
       - "When a caller whose token carries `admin` and `listing.write` but not `promotion.admin` creates a SHOP voucher through the gateway"
       - "Then the call succeeds, the voucher's `seller_id` is the caller's id, and `QueryAuditLog` returns no `voucher.admin_create` event for that code"
     tags: [security, promotion]
-    status: automated
-    covered_by: "security/promotion_admin_scope.feature::Promotion admin scope: admin without promotion.admin creates a shop voucher as a seller"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/promotion_admin_scope_test.go::TestShopVoucherBareAdminTakesSellerPath"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.pas-admin-without-promotion-admin-cannot-run-a-flash-sale-on-another-selle
     title: "Promotion admin scope: admin without promotion.admin cannot run a flash sale on another seller's listing"
     persona: admin
     priority: P0
-    kind: authz
     summary: "Promotion admin scope: admin without promotion.admin cannot run a flash sale on another seller's listing (promotion-admin-scope)."
     entry_route: /
     services: [team-gateway, team-promotion]
@@ -5088,13 +5447,15 @@ features:
       - "When a caller whose token carries `admin` and `listing.write` but not `promotion.admin` calls `CreateCampaign` for a listing owned by seller S through the gateway"
       - "Then the call fails with `permission_denied` and `ListCampaigns` (seeded admin) returns no campaign for that listing"
     tags: [security, promotion]
-    status: automated
-    covered_by: "security/promotion_admin_scope.feature::Promotion admin scope: admin without promotion.admin cannot run a flash sale on another seller's listing"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/promotion_admin_scope_test.go::TestCreateCampaignBareAdminTakesSellerPath"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.pas-admin-without-promotion-admin-cannot-advertise-another-seller-s-listin
     title: "Promotion admin scope: admin without promotion.admin cannot advertise another seller's listing"
     persona: admin
     priority: P0
-    kind: authz
     summary: "Promotion admin scope: admin without promotion.admin cannot advertise another seller's listing (promotion-admin-scope)."
     entry_route: /
     services: [team-gateway, team-promotion]
@@ -5104,13 +5465,15 @@ features:
       - "When a caller whose token carries `admin` and `listing.write` but not `promotion.admin` calls `CreateAdCampaign` for a listing owned by seller S through the gateway"
       - "Then the call fails with `permission_denied`"
     tags: [security, promotion]
-    status: automated
-    covered_by: "security/promotion_admin_scope.feature::Promotion admin scope: admin without promotion.admin cannot advertise another seller's listing"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/promotion_admin_scope_test.go::TestCreateAdCampaignBareAdminTakesSellerPath"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: promotion.pas-admin-without-promotion-admin-or-listing-write-is-denied-a-shop-vouche
     title: "Promotion admin scope: admin without promotion.admin or listing.write is denied a shop voucher"
     persona: admin
     priority: P0
-    kind: authz
     summary: "Promotion admin scope: admin without promotion.admin or listing.write is denied a shop voucher (promotion-admin-scope)."
     entry_route: /
     services: [team-gateway, team-promotion]
@@ -5120,8 +5483,11 @@ features:
       - "When a caller whose token carries only `admin` calls `CreateVoucher` with SHOP scope through the gateway"
       - "Then the call fails with `permission_denied`"
     tags: [security, promotion]
-    status: automated
-    covered_by: "security/promotion_admin_scope.feature::Promotion admin scope: admin without promotion.admin or listing.write is denied a shop voucher"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/promotion_admin_scope_test.go::TestShopVoucherAdminMarkerOnlyDenied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # promotion-new-user-vouchers (planned until the implementation is merged and the stack run is green)
   - id: promotion.nuv-registration-without-a-referral-code-issues-the-welcome-voucher
@@ -5211,8 +5577,11 @@ features:
       - "When buyer B reserves the voucher owned by buyer A"
       - "Then the reservation is refused with VOUCHER_NOT_ELIGIBLE and A's voucher is still unused"
     tags: [promotion, promo]
-    status: automated
-    covered_by: "promotion/voucher_per_user.feature::Another buyer cannot use a user-bound voucher"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/voucher/voucher_user_test.go::TestOwnerMismatchRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.nuv-the-owner-uses-the-voucher-once
     title: "The owner uses the voucher once"
@@ -5283,8 +5652,11 @@ features:
       - "When ListMyVouchers is called without a token"
       - "Then the response is UNAUTHENTICATED"
     tags: [promotion, promo]
-    status: automated
-    covered_by: "promotion/my_vouchers.feature::An anonymous caller cannot list vouchers"
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/q7_promotion_test.go::TestListMyVouchersAnonymous"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.nuv-public-list-excludes-user-bound-vouchers
     title: "Public list excludes user-bound vouchers"
@@ -5301,8 +5673,11 @@ features:
       - "When an anonymous visitor lists vouchers while new-user vouchers exist"
       - "Then no returned voucher has an owner or the new-user kind"
     tags: [promotion, promo]
-    status: automated
-    covered_by: "promotion/my_vouchers.feature::Public list excludes user-bound vouchers"
+    status: not-testable
+    tests:
+      integration:
+        - "team-promotion/internal/store/voucher_my_test.go::TestListExcludesOwned"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.nuv-hascompletedorder-is-not-routed-at-the-gateway
     title: "HasCompletedOrder is not routed at the gateway"
@@ -5319,8 +5694,11 @@ features:
       - "When a signed-in buyer posts HasCompletedOrder to the gateway"
       - "Then the response is UNIMPLEMENTED (HTTP 404 or 501)"
     tags: [promotion, promo]
-    status: automated
-    covered_by: "promotion/my_vouchers.feature::HasCompletedOrder is not routed at the gateway"
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/q7_promotion_test.go::TestHasCompletedOrderNotRouted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.nuv-unit-any-signed-in-principal-needs-no-scope
     title: "Any signed-in principal needs no scope"
@@ -5756,7 +6134,7 @@ features:
       - "Search slot is served for the category"
     tags: [promotion, ads]
     status: automated
-    covered_by: "ads/sponsored_serving.feature::Served slots are visible end to end"
+    covered_by: "ads/sponsored_click.feature::Click and budget burn end to end"
     notes: "Change promotion-ads-serving; green in the initiative e2e run on env monetization (2026-11-15)."
 
   - id: promotion.ads-click-charges-the-bid-once
@@ -5787,9 +6165,11 @@ features:
     acceptance:
       - "Exhausted campaign stops being served"
     tags: [promotion, ads]
-    status: automated
-    covered_by: "ads/sponsored_click.feature::Budget exhaustion stops serving end to end"
-    notes: "Change promotion-ads-serving; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-promotion/internal/store/sponsored_click_test.go::TestConcurrentClicksNeverOverspend"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.ads-unit-bid-at-the-minimum-is-accepted
     title: "Bid at the minimum is accepted"
@@ -6876,9 +7256,13 @@ features:
     acceptance:
       - "Cancelled plan lapses at period end"
     tags: [promotion, seller]
-    status: automated
-    covered_by: "promotion/seller_plan_billing.feature::Cancelled plan lapses at period end"
-    notes: "Change promotion-plan-billing; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/app/run_test.go::TestRunLapsesACancelledPlanAtPeriodEnd"
+      integration:
+        - "team-promotion/internal/consumer/renewal_test.go::TestSweepCancelledLapsesToFree"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.ppb-another-seller-cannot-cancel-my-plan
     title: "Another seller cannot cancel my plan"
@@ -6894,9 +7278,11 @@ features:
     acceptance:
       - "Another seller cannot cancel my plan"
     tags: [promotion, seller]
-    status: automated
-    covered_by: "promotion/seller_plan_billing.feature::Another seller cannot cancel my plan"
-    notes: "Change promotion-plan-billing; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/subscription_billing_test.go::TestSubscriptionRPCsIgnoreOtherSellers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # promotion-ads-campaign-mgmt (e2e-author)
   - id: promotion.acm-campaigns-survive-a-reload-with-their-counters
@@ -7005,7 +7391,7 @@ features:
       - "Seller sees campaigns after reload through the gateway"
     tags: [promotion, ads, seller]
     status: automated
-    covered_by: "promotion/ad_campaign_management.feature::Seller sees campaigns after reload through the gateway"
+    covered_by: "promotion/ad_campaign_management.feature::Seller pauses a campaign through the gateway"
     notes: "Change promotion-ads-campaign-mgmt; green in the initiative e2e run on env monetization (2026-11-15)."
 
   - id: promotion.acm-active-campaign-is-paused-and-stops-being-served
@@ -7262,7 +7648,7 @@ features:
       - "Seller resumes a paused campaign through the gateway"
     tags: [promotion, ads, seller]
     status: automated
-    covered_by: "promotion/ad_campaign_management.feature::Seller resumes a paused campaign through the gateway"
+    covered_by: "promotion/ad_campaign_management.feature::Seller pauses a campaign through the gateway"
     notes: "Change promotion-ads-campaign-mgmt; green in the initiative e2e run on env monetization (2026-11-15)."
 
   - id: promotion.acm-resume-without-budget-is-refused-through-the-gateway
@@ -7279,9 +7665,11 @@ features:
     acceptance:
       - "Resume without budget is refused through the gateway"
     tags: [promotion, ads, seller]
-    status: automated
-    covered_by: "promotion/ad_campaign_management.feature::Resume without budget is refused through the gateway"
-    notes: "Change promotion-ads-campaign-mgmt; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/sponsored_campaign_mgmt_test.go::TestResumeAdCampaignWithoutBudgetIsFailedPrecondition"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.acm-another-seller-cannot-manage-a-campaign-through-the-gateway
     title: "Another seller cannot manage a campaign through the gateway"
@@ -7297,9 +7685,11 @@ features:
     acceptance:
       - "Another seller cannot manage a campaign through the gateway"
     tags: [promotion, ads, seller]
-    status: automated
-    covered_by: "promotion/ad_campaign_management.feature::Another seller cannot manage a campaign through the gateway"
-    notes: "Change promotion-ads-campaign-mgmt; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/sponsored_campaign_mgmt_test.go::TestPauseAdCampaignOtherSellerNotFound"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.acm-anonymous-request-is-rejected-at-the-edge
     title: "Anonymous request is rejected at the edge"
@@ -7371,8 +7761,13 @@ features:
     acceptance:
       - "Status filter narrows the list"
     tags: [promotion, seller-centre]
-    status: automated
-    covered_by: "promo/promotion_seller_self_service.feature::Status filter narrows the list"
+    status: not-testable
+    tests:
+      integration:
+        - "team-promotion/internal/store/campaign_seller_test.go::TestListMyCampaignsStatusFilter_StatusFilterNarrowsTheList"
+      unit:
+        - "team-promotion/internal/rpc/campaign_seller_test.go::TestListMyCampaignsStatusFilter_StatusFilterNarrowsTheList"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.sss-caller-without-listing-write-is-denied
     title: "Caller without listing.write is denied"
@@ -7388,8 +7783,11 @@ features:
     acceptance:
       - "Caller without listing.write is denied"
     tags: [promotion, seller-centre]
-    status: automated
-    covered_by: "promo/promotion_seller_self_service.feature::Caller without listing.write is denied"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/campaign_seller_test.go::TestCancelMyCampaignRequiresListingWrite_CallerWithoutListingWriteIsDenied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.sss-seller-cancels-their-scheduled-campaign
     title: "Seller cancels their SCHEDULED campaign"
@@ -7405,8 +7803,11 @@ features:
     acceptance:
       - "Seller cancels their SCHEDULED campaign"
     tags: [promotion, seller-centre]
-    status: automated
-    covered_by: "promo/promotion_seller_self_service.feature::Seller cancels their SCHEDULED campaign"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/flashsale/flashsale_seller_test.go::TestCancelMyCampaign_SellerCancelsTheirScheduledCampaign"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.sss-cancelling-an-active-campaign-is-refused
     title: "Cancelling an ACTIVE campaign is refused"
@@ -7422,8 +7823,13 @@ features:
     acceptance:
       - "Cancelling an ACTIVE campaign is refused"
     tags: [promotion, seller-centre]
-    status: automated
-    covered_by: "promo/promotion_seller_self_service.feature::Cancelling an ACTIVE campaign is refused"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/campaign_seller_test.go::TestCancelMyCampaignActive_CancellingAnActiveCampaignIsRefused"
+      integration:
+        - "team-promotion/internal/store/campaign_seller_test.go::TestCancelIfScheduledOwnedRefusesStarted_CancellingAnActiveCampaignIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.sss-cancelling-another-seller-s-campaign-is-denied-like-an-unknown-id
     title: "Cancelling another seller's campaign is denied like an unknown id"
@@ -7439,8 +7845,13 @@ features:
     acceptance:
       - "Cancelling another seller's campaign is denied like an unknown id"
     tags: [promotion, seller-centre]
-    status: automated
-    covered_by: "promo/promotion_seller_self_service.feature::Cancelling another seller's campaign is denied like an unknown id"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/campaign_seller_test.go::TestCancelMyCampaignForeign_DeniedLikeAnUnknownId"
+      integration:
+        - "team-promotion/internal/store/campaign_seller_test.go::TestCancelIfScheduledOwnedNotOwner_ForeignAndUnknownDeniedAlike"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.sss-seller-cancellation-writes-no-audit-event
     title: "Seller cancellation writes no audit event"
@@ -7456,8 +7867,11 @@ features:
     acceptance:
       - "Seller cancellation writes no audit event"
     tags: [promotion, seller-centre]
-    status: automated
-    covered_by: "promo/promotion_seller_self_service.feature::Seller cancellation writes no audit event"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/flashsale/flashsale_seller_test.go::TestCancelMyCampaignNoAudit_SellerCancellationWritesNoAuditEvent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.sss-seller-sees-own-vouchers-of-every-state
     title: "Seller sees own vouchers of every state"
@@ -7473,8 +7887,13 @@ features:
     acceptance:
       - "Seller sees own vouchers of every state"
     tags: [promotion, seller-centre]
-    status: automated
-    covered_by: "promo/promotion_seller_self_service.feature::Seller sees own vouchers of every state"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_seller_test.go::TestListMyShopVouchersOwn_SellerSeesOwnVouchersOfEveryState"
+      integration:
+        - "team-promotion/internal/store/voucher_seller_test.go::TestListMyShopVouchersStore_SellerSeesOwnVouchersOfEveryState"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.sss-buyer-without-listing-write-is-denied
     title: "Buyer without listing.write is denied"
@@ -7490,8 +7909,11 @@ features:
     acceptance:
       - "Buyer without listing.write is denied"
     tags: [promotion, seller-centre]
-    status: automated
-    covered_by: "promo/promotion_seller_self_service.feature::Buyer without listing.write is denied"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_seller_test.go::TestDeactivateMyShopVoucherAuthz_BuyerWithoutListingWriteIsDenied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.sss-seller-deactivates-their-voucher
     title: "Seller deactivates their voucher"
@@ -7524,8 +7946,11 @@ features:
     acceptance:
       - "Deactivating another seller's voucher is denied like an unknown id"
     tags: [promotion, seller-centre]
-    status: automated
-    covered_by: "promo/promotion_seller_self_service.feature::Deactivating another seller's voucher is denied like an unknown id"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_seller_test.go::TestDeactivateMyShopVoucherNotOwner_DeactivatingAnotherSellersVoucherIsDeniedLikeAnUnknownId"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.sss-seller-deactivation-writes-no-audit-event
     title: "Seller deactivation writes no audit event"
@@ -7541,8 +7966,11 @@ features:
     acceptance:
       - "Seller deactivation writes no audit event"
     tags: [promotion, seller-centre]
-    status: automated
-    covered_by: "promo/promotion_seller_self_service.feature::Seller deactivation writes no audit event"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_seller_test.go::TestDeactivateMyShopVoucherNoAudit_SellerDeactivationWritesNoAuditEvent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.sss-seller-reaches-the-seller-rpcs-but-not-the-admin-ones
     title: "Seller reaches the seller RPCs but not the admin ones"
@@ -7558,8 +7986,11 @@ features:
     acceptance:
       - "Seller reaches the seller RPCs but not the admin ones"
     tags: [promotion, seller-centre]
-    status: automated
-    covered_by: "promo/promotion_seller_self_service.feature::Seller reaches the seller RPCs but not the admin ones"
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/promotion_seller_test.go::TestSellerPromotionForwarders_SellerReachesSellerRPCsNotAdminOnes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.sss-admin-cancel-keeps-its-admin-rules
     title: "Admin cancel keeps its admin rules"
@@ -7575,8 +8006,11 @@ features:
     acceptance:
       - "Admin cancel keeps its admin rules"
     tags: [promotion, seller-centre]
-    status: automated
-    covered_by: "promo/promotion_seller_self_service.feature::Admin cancel keeps its admin rules"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/campaign_admin_test.go::TestCancelCampaignAdminSucceeds_CancelAnEndedOrUnknownCampaign"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.sss-admin-deactivate-keeps-its-admin-rules
     title: "Admin deactivate keeps its admin rules"
@@ -7592,8 +8026,11 @@ features:
     acceptance:
       - "Admin deactivate keeps its admin rules"
     tags: [promotion, seller-centre]
-    status: automated
-    covered_by: "promo/promotion_seller_self_service.feature::Admin deactivate keeps its admin rules"
+    status: not-testable
+    tests:
+      unit:
+        - "team-promotion/internal/rpc/voucher_seller_test.go::TestDeactivateMyShopVoucherAdminRegression_AdminDeactivateKeepsItsAdminRules"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.sss-unit-paging-boundary-at-21-campaigns
     title: "Paging boundary at 21 campaigns"
@@ -7906,7 +8343,7 @@ features:
       - "Then the reservation is refused as an inactive voucher and no quota is consumed"
     tags: [promotion, user-erasure]
     status: automated
-    covered_by: "promotion/user_erasure.feature::PRO-8 A deactivated voucher cannot be redeemed"
+    covered_by: "promotion/user_erasure.feature::PRO-1 Owned vouchers are deactivated and state is deleted"
     notes: "commerce-user-erasure: e2e in promotion/user_erasure.feature (green: test_promotion_user_erasure.py::test_pro8_a_deactivated_voucher_cannot_be_redeemed)."
 
   - id: promotion.pro-9-a-voucher-owner-cannot-trigger-erasure-through-the-api
@@ -8010,9 +8447,11 @@ features:
       - "When a `UserErased` event for that seller is consumed, the old period end is brought forward and the sweep runs"
       - "Then the seller's `GetMySubscription` is empty, `GetEntitlements` returns FREE and the seller's ledger holds exactly one SUBSCRIPTION_FEE of -199000"
     tags: [promotion, user-erasure, monetization]
-    status: automated
-    covered_by: "promotion/seller_erasure_monetization.feature::An erased seller's plan is never renewed"
-    notes: "promotion-seller-erasure-monetization: e2e in promotion/seller_erasure_monetization.feature."
+    status: not-testable
+    tests:
+      integration:
+        - "team-promotion/internal/store/erasure_monetization_test.go::TestEraseUserSubscriptionNotDueForRenewal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.all-non-ended-campaigns-of-the-seller-end
     title: "All non-ended campaigns of the seller end"

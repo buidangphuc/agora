@@ -19,31 +19,37 @@ With `ENABLE_GBDT` false the run SHALL be exactly as before.
 
 - **WHEN** the recsys job runs with the GBDT stage enabled over a ranking dataset whose clicks depend on item price
 - **THEN** the run summary reports the GBDT candidate as promoted with an `ndcg@10` greater than the `baseline_ndcg@10` of the fixed-weight ranker
+- **VERIFIED BY**: `platform-recsys/tests/test_ranker_stage.py` `test_the_trainer_learns_the_price_signal_and_beats_the_fixed_weight_baseline`
 
 #### Scenario: The model's feature list is the serving contract
 
 - **WHEN** the GBDT stage publishes its artifact
 - **THEN** the artifact lists the features `item_popularity.views_7d`, `item_popularity.clicks_7d`, `item_popularity.add_to_cart_7d`, `item_popularity.favorites_current`, `item_popularity.review_count`, `item_popularity.avg_rating`, `item_popularity.ctr_7d` and `item_attributes.price`, in that order, with the view versions
+- **VERIFIED BY**: `platform-recsys/tests/test_ranker_contract.py` `test_the_list_is_the_item_popularity_features_in_registry_order_then_price`
 
 #### Scenario: Each training row records where its CTR came from
 
 - **WHEN** the GBDT stage runs with a path set for the training rows
 - **THEN** every row records a `ctr_source` of `debiased` or `fallback`, both occur, and the model's metadata counts each
+- **VERIFIED BY**: `platform-recsys/tests/test_ranker_stage.py` `test_the_model_records_its_lineage_rows_and_ctr_sources`, `platform-recsys/tests/test_ranker_stage.py` `test_both_ctr_sources_occur_when_some_items_are_rare`
 
 #### Scenario: Evaluation uses a temporal holdout
 
 - **WHEN** the GBDT stage evaluates its candidate
 - **THEN** the model's metadata records an evaluation protocol, a cutoff, and that every held-out impression is later than every training impression
+- **VERIFIED BY**: `platform-recsys/tests/test_ranker_stage.py` `test_the_holdout_is_strictly_later_than_training`
 
 #### Scenario: A missing ranking dataset stops the run
 
 - **WHEN** the recsys job runs with the GBDT stage enabled and no ranking dataset
 - **THEN** it exits 2, its log names RANK_DATASET_DIR, and no model is registered
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_gbdt.py` `test_a_missing_ranking_dataset_stops_the_run_before_anything_is_registered`
 
 #### Scenario: A disabled trainer leaves the run unchanged
 
 - **WHEN** the recsys job runs without enabling the GBDT stage
 - **THEN** the summary has no GBDT entry and the generation has no ranker artifact
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_gbdt.py` `test_disabled_trainer_leaves_the_run_unchanged`
 
 ### Requirement: The GBDT candidate is gated and published with its generation
 
@@ -62,11 +68,13 @@ _Migration note (recsys-auto-train): `PROMOTION_MIN_RELATIVE_IMPROVEMENT` and `P
 
 - **WHEN** an independent evaluator reads the artifact from `recs:v1:gen:<generation>:ranker` and scores a cheap and an expensive item
 - **THEN** its scores equal the trainer's to 1e-9 and the cheap item scores higher
+- **VERIFIED BY**: `platform-recsys/tests/test_gbdt.py` `test_the_exported_json_scores_like_the_trainer`, `platform-recsys/tests/test_ranker_stage.py` `test_the_artifact_scores_a_cheap_item_above_an_expensive_one_the_way_the_trainer_does`
 
 #### Scenario: A model below the promotion threshold is rejected and the generation ships without a ranker
 
 - **WHEN** the recsys job runs with the GBDT stage enabled and a `recsys-gbdt` champion seeded with an `ndcg@10` no model can reach
 - **THEN** the GBDT candidate is recorded as rejected (`gate.outcome=rejected`, `gate.reason`), the generation is serving, and no ranker artifact exists for it
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_gates.py` `test_gbdt_rejected_generation_ships_without_ranker`
 
 #### Scenario: RAT-62 A model below the fixed-weight baseline is structurally rejected
 

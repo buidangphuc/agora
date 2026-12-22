@@ -17,11 +17,10 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import time
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 import pytest
 from pytest_bdd import given, parsers, then, when
@@ -39,8 +38,6 @@ USER_VIEWS = "views_7d"
 USER_FAVOURITES = "favorites_current"
 ITEM_VIEWS = "views_7d"
 ITEM_FAVOURITES = "favorites_current"
-
-ENTITIES = {"user_activity": "user_key", "item_popularity": "listing_id"}
 
 
 def _iso(dt: datetime) -> str:
@@ -179,21 +176,6 @@ def seller_listing(fsm, name):
     _shared()
 
 
-@given(
-    parsers.parse(
-        'a new buyer "{name}" has viewed "{listing}" three times and favourited it, '
-        "and the export cycle has completed"
-    )
-)
-@given(
-    parsers.parse('a new buyer "{name}" has viewed a listing and the export cycle has completed')
-)
-def buyer_exported(fsm, name, listing="L1"):
-    s = _shared()
-    _wait_export(s)
-    fsm.data["shared"] = s
-
-
 # ── scenario 2 ───────────────────────────────────────────────────────────
 @when(
     parsers.parse(
@@ -236,111 +218,8 @@ def item_features(fsm, listing):
 
 
 # ── scenario 3 ───────────────────────────────────────────────────────────
-@when(parsers.parse('the job runs with AS_OF set to a time just before "{name}"\'s first event'))
-def job_before_first_event(fsm, name):
-    s = fsm.data["shared"]
-    # 5 s of margin for clock skew between the host and the stack; b1 has no event before it.
-    as_of = _iso(s.first_event_at - timedelta(seconds=5))
-    fsm.data["as_of"] = as_of
-    _materialize(fsm, as_of)
-
-
-@then(parsers.parse('"{name}" has no user_activity@v2 row in the offline snapshot of that run'))
-def no_row(fsm, name):
-    s = fsm.data["shared"]
-    snap = job.inspect("snapshot", fsm.offline, entities=ENTITIES)
-    runs = snap["snapshots"].get("user_activity", [])
-    assert runs, f"no user_activity snapshot was written: {snap}"
-    assert [m["as_of"] for m in snap["manifests"]], snap["manifests"]
-    assert _parse(snap["manifests"][0]["as_of"]) == _parse(fsm.data["as_of"]), snap["manifests"]
-    for run in runs:
-        assert run["rows"] == 0 or "user_key" in run["columns"], run
-        assert s.buyer.user_id not in run["ids"], f"{s.buyer.user_id} is in {run['path']}"
 
 
 # ── scenario 4 ───────────────────────────────────────────────────────────
-@when("the materialisation job runs twice with different AS_OF values")
-def job_twice(fsm):
-    _materialize(fsm, _iso(datetime.now(timezone.utc)))
-    _materialize(fsm, "")  # now: a later second, since a container run takes seconds
-
-
-@then(
-    "two snapshots exist for each view, and each manifest names its as_of, a positive row count "
-    "and a 64-hex definition hash"
-)
-def two_snapshots(fsm):
-    snap = job.inspect("snapshot", fsm.offline, entities=ENTITIES)
-    manifests = snap["manifests"]
-    assert len(manifests) == 2, manifests
-    assert len({_parse(m["as_of"]) for m in manifests}) == 2, [m["as_of"] for m in manifests]
-    versions: dict[tuple[str, str], int] = {}
-    for view in ENTITIES:
-        runs = snap["snapshots"].get(view, [])
-        assert runs, (view, snap["snapshots"])
-        for run in runs:
-            key = (view, run["path"].split("/")[1])
-            versions[key] = versions.get(key, 0) + 1
-    for key, count in versions.items():
-        assert count == 2, (f"{key[0]}@{key[1]}", snap["snapshots"])
-    for m in manifests:
-        named = {(v["name"], f"v{v['version']}") for v in m["views"]}
-        assert named >= set(versions), (sorted(set(versions) - named), m)
-        for v in m["views"]:
-            assert v["rows"] > 0, (m["as_of"], v)
-            assert re.fullmatch(r"[0-9a-f]{64}", v["definition_sha256"]), v
-
-
 # ── scenario 5 ───────────────────────────────────────────────────────────
-@when("the materialisation job finishes")
-def job_finishes(fsm):
-    as_of = _iso(datetime.now(timezone.utc))
-    fsm.data["as_of"] = as_of
-    _materialize(fsm, as_of)
-
-
-@then(
-    'fs:user_activity:current is "2" and fs:user_activity:meta carries the run\'s as_of and an '
-    "input watermark no later than it"
-)
-def online_meta(fsm):
-    assert _online("fs:user_activity:current") == "2"
-    meta = json.loads(_online("fs:user_activity:meta") or "null")
-    assert meta, "fs:user_activity:meta is missing"
-    as_of = _parse(fsm.data["as_of"])
-    assert _parse(meta["as_of"]) == as_of, meta
-    assert meta.get("materialized_at"), meta
-    assert meta.get("input_watermark"), meta
-    assert _parse(meta["input_watermark"]) <= as_of, meta
-
-
 # ── scenario 6 ───────────────────────────────────────────────────────────
-@when(
-    parsers.parse(
-        'after a run, "{name}"\'s user_activity@v2 online value is overwritten with a different '
-        "view count, and python -m featurestore parity runs"
-    )
-)
-def tamper_and_parity(fsm, name):
-    s = fsm.data["shared"]
-    _materialize(fsm, _iso(datetime.now(timezone.utc)))
-    key = f"fs:user_activity:v2:{s.buyer.user_id}"
-    raw = _online(key)
-    doc = json.loads(raw or "null")
-    assert doc, f"{key} is not online after the run"
-    f = doc.get("features", doc)
-    f[USER_VIEWS] = f[USER_VIEWS] + 100
-    cli = job.Online()
-    try:
-        cli.set_keepttl(key, json.dumps(doc))
-    finally:
-        cli.close()
-    fsm.data["parity"] = job.run_job("parity", fsm.offline)
-
-
-@then(parsers.parse('the command exits non-zero and its output names "{name}"'))
-def parity_fails(fsm, name):
-    r = fsm.data["parity"]
-    uid = fsm.data["shared"].buyer.user_id
-    assert r.exit_code != 0, f"parity passed on a tampered value:\n{r.output[-2000:]}"
-    assert uid in r.output, f"the output does not name {uid}:\n{r.output[-2000:]}"

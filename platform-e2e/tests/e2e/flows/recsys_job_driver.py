@@ -43,8 +43,8 @@ import sys
 import time
 from datetime import datetime, timezone
 
-import pandas as pd
 import item_attributes_support as attributes
+import pandas as pd
 import registry_support as registry
 from qdrant_client import QdrantClient
 from qdrant_client.models import DeleteAlias, DeleteAliasOperation

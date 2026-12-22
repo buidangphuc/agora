@@ -8,14 +8,12 @@ server assigns the variant ids, which are read back so URL assertions can compar
 from __future__ import annotations
 
 import re
-from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
 
 from src.api.services import ListingService
 from src.constants import PageName, timeouts
-from src.core.base_page import goto_streamed
 from src.models import Listing
 from src.pages import ListingDetailPage
 from src.utils import data as fake
@@ -33,17 +31,6 @@ def _listing_id(world: World) -> str:
     listing = world.state.listing
     assert listing and listing.listing_id, "No seeded listing in state"
     return listing.listing_id
-
-
-def _variant_id(world: World, name: str) -> str:
-    ids: dict[str, str] = world.state.extra["variant_ids"]
-    assert name in ids, f"variant {name!r} was not seeded (have {sorted(ids)})"
-    return ids[name]
-
-
-def _variant_param(url: str) -> str | None:
-    values = parse_qs(urlparse(url).query).get("variant")
-    return values[0] if values else None
 
 
 # ── Seeding ──────────────────────────────────────────────────────────────
@@ -86,27 +73,6 @@ def open_variant_listing(world: World) -> None:
     expect(_detail(world).add_to_cart_button).to_be_visible(timeout=timeouts.NAVIGATION)
 
 
-@when(parsers.parse('the buyer opens the variant listing with the "{name}" variant in the URL'))
-def open_variant_listing_with_variant(world: World, name: str) -> None:
-    url = f"{world.settings.base_url.rstrip('/')}/listing/{_listing_id(world)}?variant={_variant_id(world, name)}"
-    goto_streamed(world.page, url)
-    expect(_detail(world).add_to_cart_button).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-@when("the buyer opens the variant listing with an unknown variant in the URL")
-def open_variant_listing_unknown_variant(world: World) -> None:
-    url = (
-        f"{world.settings.base_url.rstrip('/')}/listing/{_listing_id(world)}?variant=does-not-exist"
-    )
-    goto_streamed(world.page, url)
-    expect(_detail(world).add_to_cart_button).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-@when(parsers.parse('the visitor opens the unknown listing "{listing_id}"'))
-def open_unknown_listing(world: World, listing_id: str) -> None:
-    world.navigate_to(PageName.LISTING_DETAIL, listing_id=listing_id)
-
-
 @when(parsers.parse("the viewport is {width:d} pixels wide"))
 def set_viewport_width(world: World, width: int) -> None:
     world.page.set_viewport_size({"width": width, "height": 812})
@@ -118,48 +84,6 @@ def scroll_to_reviews(world: World) -> None:
 
 
 # ── Variant selection ────────────────────────────────────────────────────
-@when(parsers.parse('the buyer selects the variant "{name}"'))
-def select_variant(world: World, name: str) -> None:
-    world.state.extra["history_before"] = world.page.evaluate("() => history.length")
-    _detail(world).variant_chip(name).click()
-
-
-@then(parsers.parse('the URL carries the "{name}" variant id without an extra history entry'))
-def url_carries_variant(world: World, name: str) -> None:
-    expected = _variant_id(world, name)
-    world.page.wait_for_function(
-        "(id) => new URL(location.href).searchParams.get('variant') === id",
-        arg=expected,
-        timeout=timeouts.DEFAULT,
-    )
-    assert _variant_param(world.page.url) == expected
-    after = world.page.evaluate("() => history.length")
-    assert after == world.state.extra["history_before"], "variant selection added a history entry"
-
-
-@then(parsers.parse('the price shows "{text}"'))
-def price_shows(world: World, text: str) -> None:
-    expect(_detail(world).price).to_contain_text(text, timeout=timeouts.DEFAULT)
-
-
-@then(parsers.parse('the stock line shows "{text}"'))
-def stock_line_shows(world: World, text: str) -> None:
-    expect(_detail(world).stock_line).to_contain_text(text, timeout=timeouts.DEFAULT)
-
-
-@then(parsers.parse('the "{name}" variant is selected'))
-def variant_selected(world: World, name: str) -> None:
-    expect(_detail(world).variant_radio(name).first).to_be_checked(timeout=timeouts.DEFAULT)
-
-
-@then(parsers.parse('the "{name}" variant is disabled with an out-of-stock tag'))
-def variant_disabled(world: World, name: str) -> None:
-    radio = _detail(world).variant_radio(name)
-    expect(radio).to_be_disabled(timeout=timeouts.DEFAULT)
-    expect(radio).to_have_attribute("aria-disabled", "true")
-    expect(_detail(world).variant_chip(name)).to_contain_text("Hết hàng")
-
-
 # ── Purchase actions ─────────────────────────────────────────────────────
 @when("the add-to-cart request is slowed down")
 def slow_add_to_cart(world: World) -> None:
@@ -185,11 +109,6 @@ def click_add_to_cart(world: World) -> None:
     _detail(world).add_to_cart_button.click()
 
 
-@when("the buyer clicks Mua ngay")
-def click_buy_now(world: World) -> None:
-    _detail(world).buy_now_button.click()
-
-
 @then("both purchase buttons are disabled and the clicked one is busy")
 def buttons_busy(world: World) -> None:
     detail = _detail(world)
@@ -210,24 +129,11 @@ def buttons_enabled(world: World) -> None:
     expect(detail.buy_now_button).to_be_enabled(timeout=timeouts.DEFAULT)
 
 
-@then(parsers.parse("the quantity is {value:d} and the increase control is disabled"))
-def quantity_at_max(world: World, value: int) -> None:
-    detail = _detail(world)
-    expect(detail.quantity_input).to_have_value(str(value))
-    expect(detail.quantity_increase).to_be_disabled()
-
-
 @then(parsers.parse('the browser navigates to "{path}"'))
 def browser_navigates_to(world: World, path: str) -> None:
     expect(world.page).to_have_url(
         re.compile(rf".*{re.escape(path)}(\?.*)?$"), timeout=timeouts.NAVIGATION
     )
-
-
-@then(parsers.parse('the cart contains the "{name}" variant'))
-def cart_contains_variant(world: World, name: str) -> None:
-    cart = world.service_factory.cart.get_cart()
-    assert _variant_id(world, name) in str(cart), f"cart does not hold variant {name!r}: {cart}"
 
 
 # ── Mobile buy bar ───────────────────────────────────────────────────────
@@ -250,49 +156,5 @@ def exactly_one_add_button(world: World) -> None:
 
 
 # ── Anchor nav and sections ──────────────────────────────────────────────
-@then("the anchor nav links to the specs, reviews and Q&A sections")
-def anchor_links_present(world: World) -> None:
-    detail = _detail(world)
-    expect(detail.anchor_nav).to_be_visible(timeout=timeouts.DEFAULT)
-    for label, anchor in (("Chi tiết", "#specs"), ("Đánh giá", "#reviews"), ("Hỏi đáp", "#qa")):
-        expect(detail.anchor_link(label)).to_have_attribute("href", anchor)
-        expect(world.page.locator(anchor)).to_have_count(1)
-
-
-@when(parsers.parse('the buyer follows the anchor link "{label}"'))
-def follow_anchor_link(world: World, label: str) -> None:
-    _detail(world).anchor_link(label).click()
-
-
-@then("the reviews section is in view")
-def reviews_in_view(world: World) -> None:
-    expect(world.page).to_have_url(re.compile(r".*#reviews$"), timeout=timeouts.DEFAULT)
-    expect(world.page.locator("#reviews")).to_be_in_viewport(timeout=timeouts.DEFAULT)
-
-
 # ── Real data only ───────────────────────────────────────────────────────
-@then(parsers.parse('the rating row reads "{text}"'))
-def rating_row_reads(world: World, text: str) -> None:
-    row = _detail(world).rating_row
-    expect(row).to_contain_text(text, timeout=timeouts.DEFAULT)
-    expect(row.get_by_role("img")).to_have_count(0)
-
-
-@then("no sold count, Mall badge or strike-through price is shown")
-def no_invented_values(world: World) -> None:
-    body = world.page.locator("body")
-    for fake_text in ("Đã Bán", "Đã bán", "Official Store Partner", "Tỉ Lệ Phản Hồi"):
-        expect(body).not_to_contain_text(fake_text)
-    expect(world.page.get_by_text("Mall", exact=True)).to_have_count(0)
-    expect(_detail(world).price.locator(".line-through")).to_have_count(0)
-
-
 # ── Not found ────────────────────────────────────────────────────────────
-@then("the product not-found result offers the home page and search")
-def product_not_found(world: World) -> None:
-    detail = _detail(world)
-    expect(detail.not_found_title).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(world.page.get_by_role("link", name="Về trang chủ")).to_have_attribute("href", "/")
-    expect(world.page.get_by_role("link", name="Tìm sản phẩm khác")).to_have_attribute(
-        "href", "/search"
-    )

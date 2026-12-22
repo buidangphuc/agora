@@ -85,9 +85,9 @@ The checklist SHALL reflect real shop state: completing a step through its linke
 #### Scenario: Getting started: a seller with a flash sale only sees the marketing step done
 - **WHEN** a seller whose only activity is one flash-sale campaign on their own listing opens `/seller`
 - **THEN** step 3 and step 4 are done, steps 1 and 2 are not done, and the card is shown
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_getting_started.feature` `Getting started: a seller with a flash sale only sees the marketing step done`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/domain/gettingStarted.test.ts` `marks steps from storefront, listing and promotion data`, `team-frontend-seller/src/features/seller/domain/gettingStarted.test.ts` `missing storefront is not done not unknown`
 
 #### Scenario: Getting started: a buyer without the seller role does not see the card
 - **WHEN** a buyer without `listing.write` opens `/seller` on the seller app
 - **THEN** the page shows the onboarding button "Đồng ý và trở thành Người Bán" and no text "Bắt đầu bán hàng"
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_getting_started.feature` `Getting started: a buyer without the seller role does not see the card`
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/layout.test.tsx` `[Users UI: Seller layout shows the seller-account notice to a buyer] shows onboarding in place for a buyer`

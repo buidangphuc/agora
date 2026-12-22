@@ -25,13 +25,10 @@ from src.api.services import AuthService, SessionService
 from src.constants import gateway_endpoints as ep
 from tests.e2e.flows import session_id_of
 from tests.e2e.support import pear_edge_support as pe
-from tests.e2e.support.edge_tokens import sign_dev_token
 from tests.e2e.support.world import World
 
 LIVE_CONSUMER_S = 30.0
-EXPIRY_SLACK_S = 4.0
 REVOKE_CUT_S = 4.0
-PUBLIC_HOLD_S = 6.0
 LISTEN_LIMIT_S = 25.0
 
 
@@ -85,24 +82,6 @@ class _Listener:
 
 
 # ── Givens ───────────────────────────────────────────────────────────────
-@given(parsers.parse("a buyer token that expires in {seconds:d} seconds for the SSE route"))
-def sse_short_token(world: World, seconds: int) -> None:
-    now = int(time.time())
-    sub = f"e2e-ssl-{uuid.uuid4().hex[:10]}"
-    _x(world)["ssl_room"] = f"user:{sub}"
-    _x(world)["ssl_exp_at"] = time.monotonic() + seconds
-    _x(world)["ssl_token"] = sign_dev_token(
-        {
-            "sub": sub,
-            "typ": "user",
-            "name": "e2e-ssl",
-            "scopes": ["recommendations:read"],
-            "iat": now,
-            "exp": now + seconds,
-        }
-    )
-
-
 @given(
     "a buyer who is signed in on two devices and a gateway that checks revocation "
     "every second for the SSE route"
@@ -145,18 +124,7 @@ def sse_two_devices_fast_gateway(world: World) -> None:
     )
 
 
-@given("an anonymous client with no credential")
-def sse_anonymous(world: World) -> None:
-    _x(world)["ssl_token"] = None
-
-
 # ── Whens ────────────────────────────────────────────────────────────────
-@when("the buyer opens the SSE route for their own user room and keeps it open")
-def sse_open_own_room(world: World) -> None:
-    x = _x(world)
-    x["ssl_listener"] = _Listener(pe.gateway_url(), x["ssl_room"], x["ssl_token"])
-
-
 @when(
     "the buyer opens the SSE route for their own user room on the other device "
     "and then revokes that device's session"
@@ -177,19 +145,6 @@ def sse_open_then_revoke(world: World) -> None:
     x.update(ssl_listener=listener, ssl_revoked_at=time.monotonic())
 
 
-@when(
-    parsers.parse(
-        "the client opens the SSE route for a public listing room and stays connected "
-        "for {seconds:d} seconds"
-    )
-)
-def sse_public_hold(world: World, seconds: int) -> None:
-    x = _x(world)
-    listener = _Listener(pe.gateway_url(), f"listing:e2e-ssl-{uuid.uuid4().hex[:8]}", None)
-    x["ssl_listener"] = listener
-    x["ssl_closed_early"] = listener.wait_closed(seconds)
-
-
 # ── Thens ────────────────────────────────────────────────────────────────
 def _assert_cut(listener: _Listener) -> None:
     assert listener.wait_closed(LISTEN_LIMIT_S), "the SSE connection was never closed"
@@ -198,19 +153,6 @@ def _assert_cut(listener: _Listener) -> None:
     assert lines[-2:-1] == ["event: unauthenticated"], listener.text
     data = json.loads(lines[-1].removeprefix("data: "))
     assert data["code"] == "unauthenticated", data
-
-
-@then(
-    "the gateway sends an unauthenticated event and closes the connection "
-    "about when the token expires"
-)
-def sse_cut_at_expiry(world: World) -> None:
-    x = _x(world)
-    listener: _Listener = x["ssl_listener"]
-    _assert_cut(listener)
-    assert listener.closed_at is not None
-    late = listener.closed_at - x["ssl_exp_at"]
-    assert late <= EXPIRY_SLACK_S, f"closed {late:.1f}s after the token expired"
 
 
 @then(
@@ -226,12 +168,3 @@ def sse_cut_after_revoke(world: World, seconds: int) -> None:
     assert listener.closed_at is not None
     took = listener.closed_at - x["ssl_revoked_at"]
     assert took <= seconds, f"closed {took:.1f}s after the revoke"
-
-
-@then("the connection is still open and received no unauthenticated event")
-def sse_public_untouched(world: World) -> None:
-    x = _x(world)
-    listener: _Listener = x["ssl_listener"]
-    assert not x["ssl_closed_early"], f"the public connection closed: {listener.text!r}"
-    assert "unauthenticated" not in listener.text, listener.text
-    assert "event: connected" in listener.text, listener.text

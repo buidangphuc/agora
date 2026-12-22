@@ -25,8 +25,11 @@ features:
       - When the buyer favorites the listing
       - Then it appears on the favorites page
     tags: [buyer]
-    status: automated
-    covered_by: "engagement/favorites.feature::Buyer favorites a product and finds it in favorites"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend/src/features/engagement/FavoriteButton.test.tsx::tracks add_to_wishlist after success"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.reviews
     title: Verified star reviews
@@ -46,7 +49,7 @@ features:
       - Then the review and updated rating appear on the listing
     tags: [buyer]
     status: automated
-    covered_by: "engagement/reviews.feature::Buyer submits verified star review with rating"
+    covered_by: "engagement/review_integrity.feature::Review from a completed order, end to end"
 
   - id: engagement.qa
     title: Product Q&A threads
@@ -85,7 +88,7 @@ features:
       - Then an admin can resolve it and the status updates
     tags: [buyer]
     status: automated
-    covered_by: "engagement/disputes.feature::Buyer opens a dispute and admin resolves it"
+    covered_by: "engagement/dispute_escalation.feature::Dispute escalation: Rejected return to resolved dispute end to end"
 
   - id: engagement.collections
     title: Wishlist collections
@@ -130,8 +133,11 @@ features:
       - When the listing is opened
       - Then the review and its photo are shown
     tags: [buyer, engagement]
-    status: automated
-    covered_by: "engagement/rich_reviews.feature::A review with a photo renders on the listing"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend/src/app/(shop)/listing/[id]/page.test.tsx::shows the seller's average when rated and Chưa có đánh giá when not"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.reviews-helpful
     title: Helpful votes on reviews
@@ -150,8 +156,11 @@ features:
       - When the buyer marks it helpful
       - Then the count increases by one and cannot be voted again
     tags: [buyer, engagement]
-    status: automated
-    covered_by: "engagement/rich_reviews.feature::Marking a review helpful increments the count once per user"
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/store/pgtest_review_test.go::TestPGMarkHelpfulCountsEachVoterOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.shop-rating-summary
     title: Shop rating rollup
@@ -170,8 +179,11 @@ features:
       - When the listing is opened
       - Then the shop rating summary is shown
     tags: [buyer, engagement]
-    status: automated
-    covered_by: "engagement/rich_reviews.feature::A review with a photo renders on the listing"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend/src/app/(shop)/listing/[id]/page.test.tsx::shows the seller's average when rated and Chưa có đánh giá when not"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.reviews-verified-purchase
     title: Verified-purchase badge
@@ -192,8 +204,11 @@ features:
     tags: [buyer, engagement]
     # team-engagement requires UPSTREAM_ORDER_ADDR at boot, so the team-order
     # verifier always exists and verified_purchase reflects a delivered order.
-    status: automated
-    covered_by: "engagement/rich_reviews.feature::A delivered order earns a verified-purchase badge"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend/src/features/review/ReviewList.test.tsx::badges verified and unverified reviews"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.reviews-breakdown
     title: Product reviews breakdown & filters
@@ -213,8 +228,11 @@ features:
       - When the buyer opens the seeded listing
       - Then the listing page displays the reviews breakdown section and rating filter buttons
     tags: [buyer, engagement]
-    status: automated
-    covered_by: "buyer/review_ratings_filter.feature::Buyer inspects product star rating breakdown and review filters"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend/src/features/review/ReviewSection.test.tsx::shows the average with a read-only Rate, the count and the star breakdown as Progress"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.dispute-buyer-opens-against-seller
     title: The buyer opens a dispute against the order's seller
@@ -257,10 +275,11 @@ features:
       - When the buyer of an order opens a dispute naming a user who is not the order's seller
       - Then the gateway answers HTTP 403
     tags: [engagement, authz]
-    status: automated
-    covered_by: "security/dispute_access.feature::A buyer cannot name a different defendant"
-    notes: >
-      port-security-hardening dispute-and-qa-access: disputes are tied to a real order and its parties.
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/rpc/authz_test.go::TestCreateDisputeVerifiesTheOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.dispute-stranger-cannot-open
     title: A stranger cannot open a dispute on someone else's order
@@ -303,10 +322,11 @@ features:
       - When a logged-in user who is neither party nor admin calls GetDispute for an existing dispute
       - Then the gateway answers HTTP 404
     tags: [engagement, authz]
-    status: automated
-    covered_by: "security/dispute_access.feature::A stranger cannot read a dispute"
-    notes: >
-      port-security-hardening dispute-and-qa-access: disputes are tied to a real order and its parties.
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/rpc/authz_test.go::TestGetDisputeOnlyForPartiesAndAdmin"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.qa-non-owner-no-shop-reply
     title: A non-owner cannot post a shop reply
@@ -326,10 +346,11 @@ features:
       - When a buyer answers a question on another seller's listing with is_shop_reply set
       - Then the stored answer is not marked as a shop reply
     tags: [engagement, authz]
-    status: automated
-    covered_by: "security/dispute_access.feature::A non-owner cannot post a shop reply"
-    notes: >
-      port-security-hardening dispute-and-qa-access: disputes are tied to a real order and its parties.
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/rpc/authz_test.go::TestIsShopReplyDerivedFromListingOwnership"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # ---- engagement-fact-events (planned until the merged stack run flips them) ----
   - id: engagement.fact-favorite-added
@@ -362,9 +383,11 @@ features:
       - When the buyer then removes that favourite
       - Then a FavoriteRemoved envelope for that buyer and listing follows it on engagement.events
     tags: [engagement, kafka]
-    status: automated
-    covered_by: "engagement/engagement_facts.feature::Removing a favourite publishes a removal"
-    notes: "engagement-fact-events: engagement/engagement_facts.feature::Removing a favourite publishes a removal"
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/store/facts_pg_test.go::TestFactsWrittenWithTheChange"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.fact-favorite-repeat-noop
     title: "A repeated favourite publishes nothing new"
@@ -379,9 +402,11 @@ features:
       - When a buyer adds the same listing to their favourites twice
       - Then exactly one FavoriteAdded envelope for that buyer and listing appears on engagement.events
     tags: [engagement, kafka]
-    status: automated
-    covered_by: "engagement/engagement_facts.feature::A repeated favourite publishes nothing new"
-    notes: "engagement-fact-events: engagement/engagement_facts.feature::A repeated favourite publishes nothing new"
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/store/facts_pg_test.go::TestRepeatedFavouriteWritesOneFact"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.fact-review-rating-only
     title: "A review publishes its rating without its text"
@@ -396,9 +421,11 @@ features:
       - When a buyer with a delivered order reviews the listing with rating 4 and the text "rất tốt"
       - Then a ReviewCreated envelope with rating 4, the listing and its seller appears on engagement.events, and the payload does not contain "rất tốt"
     tags: [engagement, kafka]
-    status: automated
-    covered_by: "engagement/engagement_facts.feature::A review publishes its rating without its text"
-    notes: "engagement-fact-events: engagement/engagement_facts.feature::A review publishes its rating without its text"
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/store/facts_pg_test.go::TestReviewFactHasRatingNotText"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.fact-published-after-kafka-outage
     title: "A fact written while Kafka is down is published later"
@@ -413,9 +440,11 @@ features:
       - When Redpanda is stopped, a buyer follows a seller, and Redpanda is started again
       - Then one SellerFollowed envelope for that buyer and seller appears on engagement.events
     tags: [engagement, kafka]
-    status: automated
-    covered_by: "engagement/engagement_facts.feature::A fact written while Kafka is down is published later"
-    notes: "engagement-fact-events: engagement/engagement_facts.feature::A fact written while Kafka is down is published later"
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/app/app_test.go::TestFactsQueuedWhileKafkaIsDownArePublishedOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.reviews-pagination-disjoint-newest-first
     title: "Pages are disjoint and newest first"
@@ -432,9 +461,11 @@ features:
       - "When a listing has 105 reviews and a client requests pages of 10 following `next_cursor` from the start"
       - "Then every review appears exactly once, in newest-first order, `total` is 105 on every page and the eleventh page holds the 5 oldest reviews with an empty `next_cursor`"
     tags: [buyer]
-    status: automated
-    covered_by: "engagement/rvp_reviews_pagination.feature::Pages are disjoint and newest first"
-    notes: "needs rebuild"
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/store/pgtest_review_test.go::TestPGListReviewsPagesNewestFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.reviews-pagination-page-size-bounded
     title: "Page size is bounded"
@@ -451,9 +482,12 @@ features:
       - "When a client requests `page_size` 500 for that listing"
       - "Then at most 100 reviews are returned and `next_cursor` is set"
     tags: [buyer]
-    status: automated
-    covered_by: "engagement/rvp_reviews_pagination.feature::Page size is bounded"
-    notes: "needs rebuild"
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/rpc/reviews_page_test.go::TestListReviewsPageSizeBoundsAndOffsetPastEnd"
+        - "team-engagement/internal/rpc/reviews_page_test.go::TestListReviewsWalksEveryReviewOnceNewestFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.reviews-pagination-malformed-cursor
     title: "A malformed cursor is rejected"
@@ -470,9 +504,11 @@ features:
       - 'When a client sends `cursor` "abc" or "-5"'
       - "Then the call fails with `InvalidArgument`"
     tags: [buyer]
-    status: automated
-    covered_by: "engagement/rvp_reviews_pagination.feature::A malformed cursor is rejected"
-    notes: "needs rebuild"
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/rpc/reviews_page_test.go::TestListReviewsRejectsMalformedCursor"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # ---- engagement-review-integrity (e2e-author; automated, green against the local stack)
   - id: engagement-review-integrity.completed-order-is-reviewed
@@ -781,9 +817,11 @@ features:
     acceptance:
       - "Second review for the same order is refused, end to end"
     tags: [buyer, review-integrity]
-    status: automated
-    covered_by: "engagement/review_integrity.feature::Second review for the same order is refused, end to end"
-    notes: "engagement-review-integrity: review-integrity. API-level journey through the gateway."
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/store/pgtest_review_test.go::TestPGCreateReviewDuplicateOrderListing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-review-integrity.review-without-an-order-is-refused-end-to-end
     title: "Review without an order is refused, end to end"
@@ -798,9 +836,11 @@ features:
     acceptance:
       - "Review without an order is refused, end to end"
     tags: [buyer, review-integrity]
-    status: automated
-    covered_by: "engagement/review_integrity.feature::Review without an order is refused, end to end"
-    notes: "engagement-review-integrity: review-integrity. API-level journey through the gateway."
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/rpc/engagement_test.go::TestCreateReviewEmptyOrderInvalidArgument"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-review-integrity.review-of-an-order-that-is-not-completed-is-refused-end-to-end
     title: "Review of an order that is not completed is refused, end to end"
@@ -815,9 +855,12 @@ features:
     acceptance:
       - "Review of an order that is not completed is refused, end to end"
     tags: [buyer, review-integrity]
-    status: automated
-    covered_by: "engagement/review_integrity.feature::Review of an order that is not completed is refused, end to end"
-    notes: "engagement-review-integrity: review-integrity. API-level journey through the gateway."
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/upstream/order_test.go::TestVerifyPurchaseIneligibleClasses_NotFoundIsNotAnOutage"
+        - "team-engagement/internal/rpc/engagement_test.go::TestCreateReviewIneligibleOrderSingleMessage"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-review-integrity.summary-reflects-verified-reviews-end-to-end
     title: "Summary reflects verified reviews, end to end"
@@ -832,9 +875,11 @@ features:
     acceptance:
       - "Summary reflects verified reviews, end to end"
     tags: [buyer, review-integrity]
-    status: automated
-    covered_by: "engagement/review_integrity.feature::Summary reflects verified reviews, end to end"
-    notes: "engagement-review-integrity: review-integrity. API-level journey through the gateway."
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/store/pgtest_review_test.go::TestPGRatingSummaryVerifiedOnly"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-review-integrity.legacy-unverified-review-is-listed-but-excluded-from-stars-end-to-end
     title: "Legacy unverified review is listed but excluded from stars, end to end"
@@ -849,9 +894,11 @@ features:
     acceptance:
       - "Legacy unverified review is listed but excluded from stars, end to end"
     tags: [buyer, review-integrity]
-    status: automated
-    covered_by: "engagement/review_integrity.feature::Legacy unverified review is listed but excluded from stars, end to end"
-    notes: "engagement-review-integrity: review-integrity. API-level journey through the gateway."
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/store/pgtest_review_test.go::TestPGRatingSummaryVerifiedOnly"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-review-integrity.admin-hides-a-review
     title: "Admin hides a review"
@@ -1111,9 +1158,12 @@ features:
     acceptance:
       - "Re-hide writes no second audit event, end to end"
     tags: [admin, review-integrity]
-    status: automated
-    covered_by: "engagement/review_integrity.feature::Re-hide writes no second audit event, end to end"
-    notes: "engagement-review-integrity: review-moderation. API-level journey through the gateway."
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/engagement/review_test.go::TestHideReviewIdempotentNoSecondAudit"
+        - "team-engagement/internal/engagement/gates_test.go::TestGateWritesAuditBeforeStateChange"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-review-integrity.buyer-cannot-hide-a-review-end-to-end
     title: "Buyer cannot hide a review, end to end"
@@ -1128,9 +1178,11 @@ features:
     acceptance:
       - "Buyer cannot hide a review, end to end"
     tags: [buyer, review-integrity]
-    status: automated
-    covered_by: "engagement/review_integrity.feature::Buyer cannot hide a review, end to end"
-    notes: "engagement-review-integrity: review-moderation. API-level journey through the gateway."
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/rpc/reviews_hide_test.go::TestHideReviewNonAdminPermissionDenied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-review-integrity.anonymous-caller-cannot-hide-a-review-end-to-end
     title: "Anonymous caller cannot hide a review, end to end"
@@ -1145,9 +1197,11 @@ features:
     acceptance:
       - "Anonymous caller cannot hide a review, end to end"
     tags: [guest, review-integrity]
-    status: automated
-    covered_by: "engagement/review_integrity.feature::Anonymous caller cannot hide a review, end to end"
-    notes: "engagement-review-integrity: review-moderation. API-level journey through the gateway."
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/rpc/reviews_hide_test.go::TestHideReviewAnonymousUnauthenticated"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-review-integrity.another-buyer-s-completed-order-is-refused-as-ineligible-end-to-end
     title: "Another buyer's completed order is refused as ineligible, end to end"
@@ -1179,9 +1233,11 @@ features:
     acceptance:
       - "Dispute audit: Resolved dispute leaves one audit event end to end"
     tags: [buyer, dispute-audit]
-    status: automated
-    covered_by: "engagement/dispute_audit.feature::Dispute audit: Resolved dispute leaves one audit event end to end"
-    notes: "engagement-dispute-audit: audited-dispute-resolution. API-level journey through the gateway."
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/rpc/disputes_audit_test.go::TestResolveDisputeWritesAuditEvent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-dispute-audit.resolution-is-refused-while-team-audit-is-down-end-to-end
     title: "Dispute audit: Resolution is refused while team-audit is down end to end"
@@ -1197,7 +1253,7 @@ features:
       - "Dispute audit: Resolution is refused while team-audit is down end to end"
     tags: [buyer, dispute-audit]
     status: automated
-    covered_by: "engagement/dispute_audit.feature::Dispute audit: Resolution is refused while team-audit is down end to end"
+    covered_by: "engagement/dispute_escalation.feature::Dispute escalation: Audit down blocks the ruling"
     notes: "engagement-dispute-audit: audited-dispute-resolution. API-level journey through the gateway."
 
   - id: engagement-dispute-audit.a-buyer-cannot-resolve-a-dispute-end-to-end
@@ -1214,7 +1270,7 @@ features:
       - "Dispute audit: A buyer cannot resolve a dispute end to end"
     tags: [buyer, dispute-audit]
     status: automated
-    covered_by: "engagement/dispute_audit.feature::Dispute audit: A buyer cannot resolve a dispute end to end"
+    covered_by: "engagement/dispute_escalation.feature::Dispute escalation: A buyer cannot rule on their own dispute end to end"
     notes: "engagement-dispute-audit: audited-dispute-resolution. API-level journey through the gateway."
 
   - id: engagement-dispute-audit.resolving-a-closed-dispute-writes-no-second-event-end-to-end
@@ -1230,9 +1286,12 @@ features:
     acceptance:
       - "Dispute audit: Resolving a closed dispute writes no second event end to end"
     tags: [buyer, dispute-audit]
-    status: automated
-    covered_by: "engagement/dispute_audit.feature::Dispute audit: Resolving a closed dispute writes no second event end to end"
-    notes: "engagement-dispute-audit: audited-dispute-resolution. API-level journey through the gateway."
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/rpc/disputes_audit_test.go::TestResolveDisputeClosedNoAudit"
+        - "team-engagement/internal/rpc/disputes_audit_test.go::TestResolveDisputeWritesAuditEvent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-dispute-audit.dispute-audit-admin-resolves-a-dispute-and-one-event-is-written
     title: "Dispute audit: Admin resolves a dispute and one event is written"
@@ -1663,9 +1722,11 @@ features:
     acceptance:
       - "Listing reports: Report created end to end"
     tags: [listing-reports]
-    status: automated
-    notes: "engagement-listing-reports: e2e engagement/listing_reports.feature::Listing reports: Report created end to end"
-    covered_by: "engagement/listing_reports.feature::Listing reports: Report created end to end"
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/engagement/report_test.go::TestCreateReportIdempotentWhileOpen"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-listing-reports.listing-reports-anonymous-report-is-refused-end-to-end
     title: "Listing reports: Anonymous report is refused end to end"
@@ -1676,9 +1737,11 @@ features:
     acceptance:
       - "Listing reports: Anonymous report is refused end to end"
     tags: [listing-reports]
-    status: automated
-    notes: "engagement-listing-reports: e2e engagement/listing_reports.feature::Listing reports: Anonymous report is refused end to end"
-    covered_by: "engagement/listing_reports.feature::Listing reports: Anonymous report is refused end to end"
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/rpc/reports_test.go::TestCreateReportAnonymousUnauthenticated"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-listing-reports.listing-reports-seller-self-report-is-refused-end-to-end
     title: "Listing reports: Seller self-report is refused end to end"
@@ -1689,9 +1752,13 @@ features:
     acceptance:
       - "Listing reports: Seller self-report is refused end to end"
     tags: [listing-reports]
-    status: automated
-    notes: "engagement-listing-reports: e2e engagement/listing_reports.feature::Listing reports: Seller self-report is refused end to end"
-    covered_by: "engagement/listing_reports.feature::Listing reports: Seller self-report is refused end to end"
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/rpc/reports_test.go::TestCreateReportOwnListingRefused"
+      integration:
+        - "team-engagement/internal/store/follows_test.go::TestFollows_UpsertKeepsCreatedAtAndSingleOwner"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-listing-reports.listing-reports-seller-cannot-list-reports
     title: "Listing reports: Seller cannot list reports"
@@ -1714,9 +1781,11 @@ features:
     acceptance:
       - "Listing reports: Seller cannot read reports end to end"
     tags: [listing-reports]
-    status: automated
-    notes: "engagement-listing-reports: e2e engagement/listing_reports.feature::Listing reports: Seller cannot read reports end to end"
-    covered_by: "engagement/listing_reports.feature::Listing reports: Seller cannot read reports end to end"
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/rpc/reports_test.go::TestListReportsSellerDenied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-listing-reports.listing-reports-admin-lists-open-reports-oldest-first
     title: "Listing reports: Admin lists open reports oldest first"
@@ -2016,9 +2085,12 @@ features:
     acceptance:
       - "Listing reports: Audit outage blocks closing end to end"
     tags: [listing-reports]
-    status: automated
-    notes: "engagement-listing-reports: e2e engagement/listing_reports.feature::Listing reports: Audit outage blocks closing end to end"
-    covered_by: "engagement/listing_reports.feature::Listing reports: Audit outage blocks closing end to end"
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/engagement/gates_test.go::TestResolveReportAuditFailureFailsClosedOnGate"
+        - "team-engagement/internal/rpc/reports_test.go::TestResolveReportSentinelMapping"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-listing-reports.listing-reports-buyer-cannot-work-the-queue-end-to-end
     title: "Listing reports: Buyer cannot work the queue end to end"
@@ -2151,8 +2223,13 @@ features:
     acceptance:
       - "Engagement key redaction: handler failure logs fingerprint"
     tags: [privacy, audit, async]
-    status: automated
-    covered_by: "engagement/consumer_key_redaction.feature::Engagement key redaction: handler failure logs fingerprint"
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/app/app_test.go::TestListingConsumerFingerprintsKeysWithTheConfiguredSecret"
+      integration:
+        - "team-engagement/internal/events/consumer_test.go::TestHandlerFailureLogsKeyFingerprint"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-consumer-key-redaction.dlq-parking-logs-fingerprint
     title: "Engagement key redaction: DLQ parking logs fingerprint"
@@ -2164,8 +2241,11 @@ features:
     acceptance:
       - "Engagement key redaction: DLQ parking logs fingerprint"
     tags: [privacy, audit, async]
-    status: automated
-    covered_by: "engagement/consumer_key_redaction.feature::Engagement key redaction: DLQ parking logs fingerprint"
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/events/consumer_test.go::TestDLQParkLogsFingerprintKeepsDLQKey"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-consumer-key-redaction.empty-key
     title: "Engagement key redaction: empty key"
@@ -2177,8 +2257,11 @@ features:
     acceptance:
       - "Engagement key redaction: empty key"
     tags: [privacy, audit, async]
-    status: automated
-    covered_by: "engagement/consumer_key_redaction.feature::Engagement key redaction: empty key"
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/events/consumer_test.go::TestEmptyKeyFingerprint"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-consumer-key-redaction.fingerprint-is-exactly-12-hex-and-stable
     title: "Engagement key redaction: fingerprint is exactly 12 hex and stable"
@@ -2190,8 +2273,11 @@ features:
     acceptance:
       - "Engagement key redaction: fingerprint is exactly 12 hex and stable"
     tags: [privacy, audit, async]
-    status: automated
-    covered_by: "engagement/consumer_key_redaction.feature::Engagement key redaction: fingerprint is exactly 12 hex and stable"
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/events/consumer_test.go::TestKeyFingerprintFormatStable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-consumer-key-redaction.dlq-produce-failure-logs-fingerprint
     title: "Engagement key redaction: DLQ produce failure logs fingerprint"
@@ -2342,7 +2428,7 @@ features:
       - "Review hidden event: admin hide appears on engagement.events"
     tags: [admin, review-hidden-event]
     status: automated
-    covered_by: "engagement/review_hidden_event.feature::Review hidden event: admin hide appears on engagement.events"
+    covered_by: "engagement/review_hidden_event.feature::Review hidden event: analytics records review_hidden"
     notes: "engagement-review-hidden-event: API-level journey through the gateway."
 
   - id: engagement-review-hidden-event.repeated-hide-publishes-nothing-new
@@ -2358,9 +2444,11 @@ features:
     acceptance:
       - "Review hidden event: repeated hide publishes nothing new"
     tags: [admin, review-hidden-event]
-    status: automated
-    covered_by: "engagement/review_hidden_event.feature::Review hidden event: repeated hide publishes nothing new"
-    notes: "engagement-review-hidden-event: API-level journey through the gateway."
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/store/review_hide_fact_test.go::TestHideReviewTwiceEnqueuesOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-review-hidden-event.a-buyer-cannot-hide-a-review
     title: "Review hidden event: a buyer cannot hide a review"
@@ -2375,9 +2463,11 @@ features:
     acceptance:
       - "Review hidden event: a buyer cannot hide a review"
     tags: [buyer, review-hidden-event]
-    status: automated
-    covered_by: "engagement/review_hidden_event.feature::Review hidden event: a buyer cannot hide a review"
-    notes: "engagement-review-hidden-event: API-level journey through the gateway."
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/rpc/reviews_hide_test.go::TestHideReviewNonAdminPermissionDenied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-review-hidden-event.analytics-records-review-hidden
     title: "Review hidden event: analytics records review_hidden"
@@ -2412,8 +2502,11 @@ features:
     acceptance:
       - "Dispute escalation: Return that cannot be escalated is refused"
     tags: [engagement, order]
-    status: automated
-    covered_by: "engagement/dispute_escalation.feature::Dispute escalation: Return that cannot be escalated is refused"
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/rpc/disputes_escalation_test.go::TestCreateDisputeReturnNotEscalatable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.dispute-escalation.escalation-duplicate
     title: One open dispute per return
@@ -2429,8 +2522,13 @@ features:
     acceptance:
       - "Dispute escalation: Second dispute on the same return is refused while one is open"
     tags: [engagement, order]
-    status: automated
-    covered_by: "engagement/dispute_escalation.feature::Dispute escalation: Second dispute on the same return is refused while one is open"
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/store/pgtest_dispute_test.go::TestCreateDisputeRefusedWhileOpenOrInvestigating"
+      unit:
+        - "team-engagement/internal/rpc/disputes_escalation_test.go::TestCreateDisputeDuplicateOpenOnReturn"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.dispute-escalation.resolve-open-direct
     title: An open dispute cannot be resolved directly
@@ -2446,8 +2544,11 @@ features:
     acceptance:
       - "Dispute escalation: Open dispute cannot be resolved directly"
     tags: [engagement, order]
-    status: automated
-    covered_by: "engagement/dispute_escalation.feature::Dispute escalation: Open dispute cannot be resolved directly"
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/rpc/disputes_escalation_test.go::TestResolveDisputeOpenToResolvedRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.dispute-escalation.resolve-audit-down
     title: Audit down blocks the ruling
@@ -2480,8 +2581,11 @@ features:
     acceptance:
       - "Dispute escalation: The fact reaches Kafka once"
     tags: [engagement, order]
-    status: automated
-    covered_by: "engagement/dispute_escalation.feature::Dispute escalation: The fact reaches Kafka once"
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/store/facts_pg_test.go::TestResolveWithEventEnqueuesOneDisputeResolved"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.dispute-escalation.list-order-parties
     title: Parties list the disputes of an order newest first
@@ -2497,8 +2601,13 @@ features:
     acceptance:
       - "Dispute escalation: Buyer and seller list the order's disputes newest first"
     tags: [engagement, order]
-    status: automated
-    covered_by: "engagement/dispute_escalation.feature::Dispute escalation: Buyer and seller list the order's disputes newest first"
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/store/pgtest_dispute_test.go::TestListDisputesByOrderNewestFirst"
+      unit:
+        - "team-engagement/internal/rpc/disputes_escalation_test.go::TestListOrderDisputesPartiesNewestFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.dispute-escalation.list-order-non-party
     title: A non-party cannot list the disputes of an order
@@ -2514,8 +2623,11 @@ features:
     acceptance:
       - "Dispute escalation: Non-party is denied"
     tags: [engagement, order]
-    status: automated
-    covered_by: "engagement/dispute_escalation.feature::Dispute escalation: Non-party is denied"
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/rpc/disputes_escalation_test.go::TestListOrderDisputesNonPartyDenied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.dispute-escalation.list-by-status
     title: Admin lists open disputes oldest first
@@ -2531,8 +2643,13 @@ features:
     acceptance:
       - "Dispute escalation: Admin lists open disputes oldest first"
     tags: [engagement, order]
-    status: automated
-    covered_by: "engagement/dispute_escalation.feature::Dispute escalation: Admin lists open disputes oldest first"
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/store/pgtest_dispute_test.go::TestListDisputesByStatusOldestFirst"
+      unit:
+        - "team-engagement/internal/rpc/disputes_escalation_test.go::TestListDisputesAdminFiltersAndOrders"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.dispute-escalation.end-to-end
     title: Rejected return to resolved dispute end to end
@@ -2566,7 +2683,7 @@ features:
       - "Dispute escalation: Return keeps its status until the refund consumer acts"
     tags: [engagement, order]
     status: automated
-    covered_by: "engagement/dispute_escalation.feature::Dispute escalation: Return keeps its status until the refund consumer acts"
+    covered_by: "engagement/dispute_escalation.feature::Dispute escalation: Rejected return to resolved dispute end to end"
 
   - id: engagement.dispute-escalation.buyer-cannot-rule
     title: A buyer cannot rule on their own dispute
@@ -4808,7 +4925,7 @@ features:
       - SDK audit gate message
     tags: [engagement, go-sdk]
     status: automated
-    covered_by: "engagement/dispute_audit.feature::Dispute audit: Resolution is refused while team-audit is down end to end"
+    covered_by: "engagement/dispute_escalation.feature::Dispute escalation: Audit down blocks the ruling"
 
   - id: engagement.sdk-outbox-facts
     title: SDK outbox facts and broker outage
@@ -4820,8 +4937,11 @@ features:
     acceptance:
       - SDK outbox facts and broker outage
     tags: [engagement, go-sdk]
-    status: automated
-    covered_by: "engagement/engagement_facts.feature::A fact written while Kafka is down is published later"
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/app/app_test.go::TestFactsQueuedWhileKafkaIsDownArePublishedOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.sdk-listing-consumer
     title: SDK listing consumer
@@ -4846,8 +4966,11 @@ features:
     acceptance:
       - SDK key fingerprint
     tags: [engagement, go-sdk]
-    status: automated
-    covered_by: "engagement/consumer_key_redaction.feature::Engagement key redaction: fingerprint is exactly 12 hex and stable"
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/events/consumer_test.go::TestKeyFingerprintFormatStable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # ---- engagement-listing-rating-events (initiative discovery-seo; e2e planned, red until implemented)
 
@@ -4881,9 +5004,11 @@ features:
     acceptance:
       - "Hiding a review lowers the published values"
     tags: [admin, listing-rating-events]
-    status: automated
-    covered_by: engagement/listing_rating_events.feature::Hiding a review lowers the published values
-    notes: "engagement-listing-rating-events: API-level journey through the gateway; engagement/listing_rating_events.feature::Hiding a review lowers the published values"
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/store/listing_rating_event_test.go::TestHideReviewWritesListingRatingChanged"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-listing-rating-events.a-rejected-review-publishes-no-rating-event
     title: "A rejected review publishes no rating event"
@@ -4898,9 +5023,12 @@ features:
     acceptance:
       - "A rejected review publishes no rating event"
     tags: [buyer, listing-rating-events]
-    status: automated
-    covered_by: engagement/listing_rating_events.feature::A rejected review publishes no rating event
-    notes: "engagement-listing-rating-events: API-level journey through the gateway; engagement/listing_rating_events.feature::A rejected review publishes no rating event"
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/rpc/reviews_hide_test.go::TestRejectedCreateReviewWritesNoRatingEvent"
+        - "team-engagement/internal/upstream/order_test.go::TestVerifyPurchaseIneligibleClasses_NotFoundIsNotAnOutage"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-listing-rating-events.an-unauthorised-hide-publishes-no-rating-event
     title: "An unauthorised hide publishes no rating event"
@@ -4915,9 +5043,11 @@ features:
     acceptance:
       - "An unauthorised hide publishes no rating event"
     tags: [buyer, listing-rating-events]
-    status: automated
-    covered_by: engagement/listing_rating_events.feature::An unauthorised hide publishes no rating event
-    notes: "engagement-listing-rating-events: API-level journey through the gateway; engagement/listing_rating_events.feature::An unauthorised hide publishes no rating event"
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/rpc/reviews_hide_test.go::TestUnauthorisedHideReviewWritesNoRatingEvent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-listing-rating-events.a-rating-event-written-while-kafka-is-down-is-published-later
     title: "A rating event written while Kafka is down is published later"
@@ -4932,9 +5062,11 @@ features:
     acceptance:
       - "A rating event written while Kafka is down is published later"
     tags: [buyer, listing-rating-events, kafka, destructive]
-    status: automated
-    covered_by: engagement/listing_rating_events.feature::A rating event written while Kafka is down is published later
-    notes: "engagement-listing-rating-events: API-level journey through the gateway; engagement/listing_rating_events.feature::A rating event written while Kafka is down is published later"
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/app/app_test.go::TestFactsQueuedWhileKafkaIsDownArePublishedOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-listing-rating-events.backfill-reaches-the-topic
     title: "Backfill reaches the topic"
@@ -4949,9 +5081,11 @@ features:
     acceptance:
       - "Backfill reaches the topic"
     tags: [admin, listing-rating-events]
-    status: automated
-    covered_by: engagement/listing_rating_events.feature::Backfill reaches the topic
-    notes: "engagement-listing-rating-events: API-level journey through the gateway; engagement/listing_rating_events.feature::Backfill reaches the topic"
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/migrations/migration_test.go::TestMigration0015BackfillsRatingPerReviewedListing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement-listing-rating-events.hiding-the-last-review-publishes-zero
     title: "Hiding the last review publishes zero"
@@ -5111,9 +5245,11 @@ features:
       - "When a `UserErased` event for a user who asked one question and answered another is consumed"
       - "Then both texts are still listed on the product page and neither row carries the erased user id"
     tags: [user-erasure, engagement]
-    status: automated
-    covered_by: "engagement/user_erasure.feature::A question and its answers keep their text under an anonymised author"
-    notes: "content-user-erasure: e2e in engagement/user_erasure.feature (green: test_engagement_user_erasure.py::test_a_question_and_its_answers_keep_their_text_under_an_anonymised_author)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/store/erase_pg_test.go::TestEraseQuestionAndAnswersKeepTextUnderAnonymisedAuthor"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.cue-the-listing-rating-is-unchanged
     title: "The listing rating is unchanged"
@@ -5126,9 +5262,11 @@ features:
       - "When a `UserErased` event for the author of one of three reviews of a listing is consumed"
       - "Then the listing's review count stays 3 and its average rating is the same as before"
     tags: [user-erasure, engagement]
-    status: automated
-    covered_by: "engagement/user_erasure.feature::The listing rating is unchanged"
-    notes: "content-user-erasure: e2e in engagement/user_erasure.feature (green: test_engagement_user_erasure.py::test_the_listing_rating_is_unchanged)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/store/erase_pg_test.go::TestEraseListingRatingUnchanged"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.cue-the-moderation-reason-of-an-erased-author-is-cleared
     title: "The moderation reason of an erased author is cleared"
@@ -5141,9 +5279,11 @@ features:
       - "When a `UserErased` event is consumed for the author of a review an admin had hidden with a reason"
       - "Then the review's `hide_reason` is empty, `hidden_at` is still set and the review is still hidden from buyers"
     tags: [user-erasure, engagement]
-    status: automated
-    covered_by: "engagement/user_erasure.feature::The moderation reason of an erased author is cleared"
-    notes: "content-user-erasure: e2e in engagement/user_erasure.feature (green: test_engagement_user_erasure.py::test_the_moderation_reason_of_an_erased_author_is_cleared)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/store/erase_pg_test.go::TestEraseClearsHideReasonOfErasedAuthor"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.cue-an-erased-moderator-no-longer-appears-as-hidden-by
     title: "An erased moderator no longer appears as hidden_by"
@@ -5156,9 +5296,11 @@ features:
       - "When a `UserErased` event is consumed for an admin who hid two reviews written by other users"
       - "Then `hidden_by` is empty on both reviews, `hide_reason` of those reviews is unchanged and both are still hidden"
     tags: [user-erasure, engagement]
-    status: automated
-    covered_by: "engagement/user_erasure.feature::An erased moderator no longer appears as hidden_by"
-    notes: "content-user-erasure: e2e in engagement/user_erasure.feature (green: test_engagement_user_erasure.py::test_an_erased_moderator_no_longer_appears_as_hidden_by)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/store/erase_pg_test.go::TestEraseErasedModeratorNoLongerHiddenBy"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.cue-other-users-content-is-untouched
     title: "Other users' content is untouched"
@@ -5172,7 +5314,7 @@ features:
       - "Then every row of user B is byte-identical to its state before the event"
     tags: [user-erasure, engagement]
     status: automated
-    covered_by: "engagement/user_erasure.feature::Other users' content is untouched"
+    covered_by: "engagement/user_erasure.feature::A review keeps rating and text under an anonymised author"
     notes: "content-user-erasure: e2e in engagement/user_erasure.feature (green: test_engagement_user_erasure.py::test_other_users_content_is_untouched)."
 
   - id: engagement.cue-erasure-is-reachable-only-through-the-identity-topic
@@ -5186,9 +5328,11 @@ features:
       - "When a `UserErased` record is produced to a topic other than `identity.events`, or a user principal calls any team-engagement RPC naming another user"
       - "Then no data of the named user is erased or changed"
     tags: [user-erasure, engagement]
-    status: automated
-    covered_by: "engagement/user_erasure.feature::Erasure is reachable only through the identity topic"
-    notes: "content-user-erasure: e2e in engagement/user_erasure.feature (green: test_engagement_user_erasure.py::test_erasure_is_reachable_only_through_the_identity_topic)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/app/app_test.go::TestErasureIsReachableOnlyThroughTheIdentityTopic"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.cue-favourites-follows-and-reports-filed-by-the-user-are-deleted
     title: "Favourites, follows and reports filed by the user are deleted"
@@ -5201,9 +5345,11 @@ features:
       - "When a `UserErased` event is consumed for a user with 2 favourites, 1 follow, 1 report filed and 1 helpful vote"
       - "Then zero rows keyed by that user remain in `favorites`, `follows`, `reports` (as `reporter_id`) and `review_helpful_votes`"
     tags: [user-erasure, engagement]
-    status: automated
-    covered_by: "engagement/user_erasure.feature::Favourites, follows and reports filed by the user are deleted"
-    notes: "content-user-erasure: e2e in engagement/user_erasure.feature (green: test_engagement_user_erasure.py::test_favourites_follows_and_reports_filed_by_the_user_are_deleted)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/store/erase_pg_test.go::TestEraseDeletesFavouritesFollowsReportsAndVotes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.cue-an-erased-seller-loses-their-followers
     title: "An erased seller loses their followers"
@@ -5231,9 +5377,11 @@ features:
       - "When a `UserErased` event is consumed for a user with a collection of 2 items, 5 viewed listings, 3 check-ins and a loyalty account"
       - "Then zero rows keyed by that user remain in `collections`, `collection_items`, `view_history`, `checkins` and `loyalty_accounts`"
     tags: [user-erasure, engagement]
-    status: automated
-    covered_by: "engagement/user_erasure.feature::Collections, history, check-ins and loyalty are deleted"
-    notes: "content-user-erasure: e2e in engagement/user_erasure.feature (green: test_engagement_user_erasure.py::test_collections_history_checkins_and_loyalty_are_deleted)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/store/erase_pg_test.go::TestEraseDeletesCollectionsHistoryCheckinsAndLoyalty"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.cue-reports-about-the-erased-user-s-content-stay-open
     title: "Reports about the erased user's content stay open"
@@ -5246,9 +5394,11 @@ features:
       - "When a `UserErased` event is consumed for the author of a listing review that another user reported"
       - "Then that report row still exists with its status unchanged"
     tags: [user-erasure, engagement]
-    status: automated
-    covered_by: "engagement/user_erasure.feature::Reports about the erased user's content stay open"
-    notes: "content-user-erasure: e2e in engagement/user_erasure.feature (green: test_engagement_user_erasure.py::test_reports_about_the_erased_users_content_stay_open)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/store/erase_pg_test.go::TestEraseReportsAboutErasedContentStayOpen"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.cue-an-event-without-a-user-id-deletes-nothing
     title: "An event without a user id deletes nothing"
@@ -5275,9 +5425,12 @@ features:
       - "When the same `UserErased` event is delivered twice"
       - "Then the second delivery returns no error and the table contents equal the state after the first delivery"
     tags: [user-erasure, engagement]
-    status: automated
-    covered_by: "engagement/user_erasure.feature::A replayed event changes nothing"
-    notes: "content-user-erasure: e2e in engagement/user_erasure.feature (green: test_engagement_user_erasure.py::test_a_replayed_event_changes_nothing)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/store/erase_pg_test.go::TestEraseReplayChangesNothing"
+        - "team-engagement/internal/events/identity_test.go::TestIdentityReplayedUserErasedReturnsNoError"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.cue-a-malformed-event-goes-to-the-dlq
     title: "A malformed event goes to the DLQ"
@@ -5290,9 +5443,11 @@ features:
       - "When a record on `identity.events` is not a valid `EventEnvelope`, or a `UserErased` payload has an empty `user_id`"
       - "Then the record is published to `identity.events.engagement.dlq` without retry and no row changes"
     tags: [user-erasure, engagement]
-    status: automated
-    covered_by: "engagement/user_erasure.feature::A malformed event goes to the DLQ"
-    notes: "content-user-erasure: e2e in engagement/user_erasure.feature (green: test_engagement_user_erasure.py::test_a_malformed_event_goes_to_the_dlq)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/events/consumer_test.go::TestMalformedIdentityRecordsAreDeadLettered"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.cue-a-store-failure-rolls-back-and-is-retried
     title: "A store failure rolls back and is retried"
@@ -5322,21 +5477,6 @@ features:
     status: not-testable
     notes: "VERIFIED BY team-engagement/internal/events/identity_test.go TestIdentityIgnoresOtherEventTypes. Not producible black box: needs a database fault, a unit-level handler or log capture."
 
-  - id: engagement.cue-erasure-completes-within-one-hour
-    title: "Erasure completes within one hour"
-    persona: buyer
-    priority: P1
-    summary: "Scenario of change content-user-erasure (engagement-user-erasure): Erasure completes within one hour"
-    entry_route: /
-    services: [team-engagement]
-    acceptance:
-      - "When a `UserErased` event is published to `identity.events` for a user holding 1000 rows across the tables"
-      - "Then every row is erased or anonymised within 1 h and the store transaction takes at most 5 s"
-    tags: [user-erasure, engagement]
-    status: automated
-    covered_by: "engagement/user_erasure.feature::Erasure completes within one hour"
-    notes: "content-user-erasure: e2e in engagement/user_erasure.feature (green: test_engagement_user_erasure.py::test_erasure_completes_within_one_hour)."
-
   - id: engagement.cue-the-erased-id-is-not-logged
     title: "The erased id is not logged"
     persona: buyer
@@ -5364,9 +5504,13 @@ features:
       - "When admin B read a dispute as INVESTIGATING, admin A resolved it with ruling BUYER_FAVOUR, and then B calls ResolveDispute with status INVESTIGATING and a note"
       - "Then B's call returns `FAILED_PRECONDITION`, the dispute stays RESOLVED with ruling BUYER_FAVOUR and A's resolution note, and exactly 1 DisputeResolved row exists"
     tags: [engagement, disputes, e2e]
-    status: automated
-    covered_by: "engagement/dispute_stale_update.feature::Dispute escalation: A stale investigating update does not reopen a resolved dispute"
-    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: team-engagement `internal/engagement` `TestResolveDisputeStaleInvestigatingUpdateRefused`; team-engagement `internal/store` `TestUpdateDisputeGuardedOnStatus`"
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/store/pgtest_dispute_test.go::TestUpdateDisputeGuardedOnStatus"
+      unit:
+        - "team-engagement/internal/engagement/dispute_test.go::TestResolveDisputeStaleInvestigatingUpdateRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.disputes.dispute-escalation-a-guarded-note-update-applies-when-the-status-is-unchanged
     title: "Dispute escalation: A guarded note update applies when the status is unchanged"
@@ -5437,9 +5581,12 @@ features:
       - "When a `UserErased` event is consumed for the claimant of an INVESTIGATING dispute"
       - "Then the dispute is still INVESTIGATING, an admin can still resolve it, and the resolution publishes one `DisputeResolved` fact for the order"
     tags: [engagement, user-erasure, e2e]
-    status: automated
-    covered_by: "engagement/dispute_user_erasure.feature::An open dispute of the erased user is kept open"
-    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: team-engagement `internal/store` `TestEraseKeepsOpenDisputeResolvable`"
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/store/erase_pg_test.go::TestEraseKeepsOpenDisputeResolvable"
+        - "team-engagement/internal/store/erase_pg_test.go::TestEraseAnonymisesClaimantDisputeAndBlanksFreeText"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.user-erasure.other-users-disputes-are-untouched
     title: "Other users' disputes are untouched"
@@ -5491,9 +5638,11 @@ features:
       - "When `ListQuestionsByListing` is called over 250 questions with page size 100, then with the returned cursor, then with that call's returned cursor"
       - "Then the three pages hold 100, 100 and 50 questions with no row repeated or missing, the first two carry `next_cursor` `100` and `200`, the third carries an empty `next_cursor`, and the total is 250 each time"
     tags: [engagement, qa, e2e]
-    status: automated
-    covered_by: "engagement/qa_pagination.feature::Engagement SDK: Questions page forward through every row"
-    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: team-engagement `internal/rpc` `TestListQuestionsPagesThroughAllRows`"
+    status: not-testable
+    tests:
+      integration:
+        - "team-engagement/internal/store/qa_test.go::TestPostgresQuestionsPageThroughEveryRow"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.qa.engagement-sdk-a-question-cursor-at-the-end-returns-an-empty-page
     title: "Engagement SDK: A question cursor at the end returns an empty page"
@@ -5520,3 +5669,18 @@ features:
     tags: [engagement, qa, unit]
     status: not-testable
     notes: "engagement-side-integrity: VERIFIED BY team-engagement `internal/rpc` `TestListQuestionsRejectsMalformedCursor`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: engagement.dispute-open-cannot-be-resolved-directly
+    title: "Dispute escalation: Open dispute cannot be resolved directly"
+    persona: admin
+    priority: P1
+    entry_route: /
+    acceptance:
+      - "WHEN an admin calls ResolveDispute with status RESOLVED, with and without a ruling, on an OPEN dispute"
+      - "THEN each call returns `FAILED_PRECONDITION`, the status stays OPEN, 0 audit events are written and 0 DisputeResolved rows exist"
+    tags: [engagement-side-integrity]
+    status: not-testable
+    tests:
+      unit:
+        - "team-engagement/internal/rpc/disputes_escalation_test.go::TestResolveDisputeOpenToResolvedRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

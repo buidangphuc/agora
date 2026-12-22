@@ -22,7 +22,7 @@ Multi-shop checkout quote and order: per-shop groups, prorated platform discount
 #### Scenario: Multishop checkout: Preview totals equal the placed orders
 - **WHEN** a buyer previews a two-shop selection and then places the same selection with the same addresses and vouchers
 - **THEN** the preview total_amount equals the sum of the two placed orders' total_amount
-- **VERIFIED BY**: platform-e2e `features/order/multishop_checkout.feature` "Multishop checkout: Preview totals equal the placed orders"
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/order/multishop_checkout.feature` `Multishop checkout: Each shop voucher discounts its own group`
 
 #### Scenario: Multishop checkout: Preview reserves nothing
 - **WHEN** a buyer previews a two-shop selection that carries a shop voucher
@@ -77,7 +77,7 @@ Multi-shop checkout quote and order: per-shop groups, prorated platform discount
 #### Scenario: Multishop checkout: Preview ignores another buyer's cart
 - **WHEN** buyer B previews with item_ids naming a cart line of buyer A
 - **THEN** the call fails FAILED_PRECONDITION with the message "cart is empty" and buyer A's cart is unchanged
-- **VERIFIED BY**: platform-e2e `features/order/multishop_checkout.feature` "Multishop checkout: Preview ignores another buyer's cart"
+- **VERIFIED BY**: `team-order/internal/order/preview_test.go` `TestPreviewCheckoutIgnoresAnotherBuyersCart_MultishopCheckout`
 
 #### Scenario: Multishop checkout: Preview needs a user principal
 - **WHEN** a service principal, or a call without any principal, invokes PreviewCheckout
@@ -87,7 +87,7 @@ Multi-shop checkout quote and order: per-shop groups, prorated platform discount
 #### Scenario: Multishop checkout: Preview is reachable through the gateway for a signed-in buyer
 - **WHEN** a signed-in buyer calls PreviewCheckout through the gateway, and an anonymous visitor makes the same call
 - **THEN** the buyer receives the quote and the anonymous call is rejected as unauthenticated
-- **VERIFIED BY**: platform-e2e `features/order/multishop_checkout.feature` "Multishop checkout: Preview is reachable through the gateway for a signed-in buyer"
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/order/multishop_checkout.feature` `Multishop checkout: Two shops are quoted per group, not as one total`
 
 ### Requirement: Platform discount is prorated by group subtotal
 
@@ -130,7 +130,7 @@ For each entry of `shop_vouchers`, the system SHALL call `ValidateAndReserve` on
 #### Scenario: Multishop checkout: A shop voucher on another shop's group is refused
 - **WHEN** a buyer sends shop A's voucher code in a shop_vouchers entry for shop B's seller_id
 - **THEN** the preview reports that voucher valid=false with promotion's reason and the totals carry no shop discount for either group
-- **VERIFIED BY**: platform-e2e `features/order/multishop_checkout.feature` "Multishop checkout: A shop voucher on another shop's group is refused"
+- **VERIFIED BY**: `team-order/internal/order/preview_test.go` `TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout`, `team-promotion/internal/voucher/voucher_test.go` `TestValidateAndReserveWrongSellerReportsOwnerScope`
 
 #### Scenario: Multishop checkout: CreateOrder aborts on a refused shop voucher and holds nothing
 - **WHEN** a buyer places a two-shop checkout with shop A's voucher in shop B's slot
@@ -169,7 +169,7 @@ The system SHALL validate a platform voucher with one `ValidateAndReserve` call 
 #### Scenario: Multishop checkout: Platform voucher below min spend is refused
 - **WHEN** a buyer applies a platform voucher with min_spend 700000 to a selection of 600000
 - **THEN** the preview reports valid=false with promotion's reason and the totals carry no platform discount
-- **VERIFIED BY**: platform-e2e `features/order/multishop_checkout.feature` "Multishop checkout: Platform voucher below min spend is refused"
+- **VERIFIED BY**: `team-order/internal/order/preview_test.go` `TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout`, `team-promotion/internal/voucher/voucher_test.go` `TestValidateAndReservePlatformMinSpendBoundary`
 
 #### Scenario: Multishop checkout: A shop code in the platform slot is refused
 - **WHEN** a buyer sends a shop voucher code as platform_voucher_code
@@ -251,7 +251,7 @@ When `voucher_code` is set, the system SHALL treat it exactly as `platform_vouch
 #### Scenario: Multishop checkout: Orders of one checkout share a checkout_id
 - **WHEN** a buyer places a three-shop checkout
 - **THEN** the three returned orders carry the same non-empty checkout_id and GetOrder returns it for each
-- **VERIFIED BY**: platform-e2e `features/order/multishop_checkout.feature` "Multishop checkout: Orders of one checkout share a checkout_id"
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/order/multishop_checkout.feature` `Multishop checkout: Platform voucher is split and stored per order`
 
 #### Scenario: Multishop checkout: Placed totals equal the quote function
 - **WHEN** runCheckout places a two-shop checkout with a shop voucher and a platform voucher
@@ -290,7 +290,7 @@ When an order with a `platform_voucher_code` settles as paid, the payment consum
 #### Scenario: Multishop checkout: Platform voucher is counted once for two paid orders
 - **WHEN** the second order of the same checkout settles after the first
 - **THEN** CommitReservation is called again with the same id and the voucher's used count rises once in total
-- **VERIFIED BY**: platform-e2e `features/order/multishop_checkout.feature` "Multishop checkout: Platform voucher is counted once for two paid orders"
+- **VERIFIED BY**: `team-order/internal/events/payment_test.go` `TestSettleCommitsPlatformVoucherOnFirstPaid`
 
 #### Scenario: Multishop checkout: An order without a platform voucher makes no platform commit
 - **WHEN** an order with only a shop voucher settles as paid

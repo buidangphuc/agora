@@ -3,22 +3,6 @@ Feature: KYC reviews are audited
   closed when team-audit is unavailable. Scenario names echo the spec scenarios of
   openspec/changes/archive/2026-10-18-verification-kyc-audit. Events are read back through QueryAuditLog as admin.
 
-  Scenario: An audited KYC approval leaves one audit event (Audited approve is visible end to end)
-    Given a seller with a pending KYC submission
-    And an admin is logged in
-    When the admin approves the seller's KYC submission
-    Then the verification gateway call returns 200
-    And the seller's verification status is verified
-    And exactly one kyc.review audit event exists for the submission with decision "approve"
-
-  Scenario: An audited KYC rejection leaves one audit event (Audited reject is visible end to end)
-    Given a seller with a pending KYC submission
-    And an admin is logged in
-    When the admin rejects the seller's KYC submission
-    Then the verification gateway call returns 200
-    And the seller's verification status is rejected and not verified
-    And exactly one kyc.review audit event exists for the submission with decision "reject"
-
   @destructive
   Scenario: KYC approval is refused while the audit service is down (Audit down blocks approval end to end)
     Given a seller with a pending KYC submission

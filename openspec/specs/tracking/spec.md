@@ -222,6 +222,7 @@ The frontend SHALL fan a multi-item event out into one beacon per item sharing o
 #### Scenario: One request per rendered list
 - **WHEN** a grid of 12 items renders and 2 s elapse
 - **THEN** the browser sends exactly 1 `POST /api/track` whose body is an array of 12 beacons
+- **VERIFIED BY**: `team-frontend/src/features/tracking/listImpressions.test.tsx` `[One request per rendered list] a grid of 12 sends exactly 1 POST /api/track with 12 beacons`
 
 #### Scenario: Size flush boundary
 - **WHEN** the 20th beacon is enqueued
@@ -236,6 +237,7 @@ The frontend SHALL fan a multi-item event out into one beacon per item sharing o
 #### Scenario: Fan-out rows share a group id
 - **WHEN** a `view_item_list` of N=5 items is dispatched
 - **THEN** 5 beacons are produced, each with a distinct `event_id`, the same non-empty `event_group_id`, and its own `position`, `price`, `item_list_id`
+- **VERIFIED BY**: `team-frontend/src/features/tracking/listImpressions.test.tsx` `[Fan-out rows share a group id] the 12 beacons share one non-empty eventGroupId and have distinct eventIds, positions and item_list_id home_feed`
 
 ### Requirement: Edge collector aliases and batch cap
 The gateway SHALL accept a single beacon or an array of at most 100 beacons, SHALL map the GA4 aliases `view_item` (view), `select_item` (click) and `view_item_list` (impression) to canonical `EventType`, and SHALL reject an oversized batch atomically.
@@ -366,6 +368,7 @@ Telemetry payloads SHALL NOT contain email, phone, name, or address.
 #### Scenario: Payload keys limited to schema
 - **WHEN** a purchase dispatch is captured from `dataLayer` and the beacon body
 - **THEN** neither contains a key or value matching email, phone, or name of the buyer
+- **VERIFIED BY**: `team-frontend/src/features/tracking/listImpressions.test.tsx` `keep the buyer's email, phone and name out of the dataLayer and beacons`
 
 #### Scenario: Oversized properties rejected
 - **WHEN** a beacon has more than 20 property keys
@@ -383,14 +386,17 @@ Telemetry payloads SHALL NOT contain email, phone, name, or address.
 #### Scenario: Rejected buyer is flagged personalization-denied
 - **WHEN** a beacon arrives with `Cookie: agora_consent=v=1&a=0&m=0&p=0&ts=1760000000`
 - **THEN** the response is 202, the event is published and carries `consent.personalization=false` and `consent.version=1`
+- **VERIFIED BY**: `team-gateway/internal/edge/consent_cookie_test.go` `TestConsentStamp_RejectedBuyerIsFlaggedPersonalizationDenied`, `team-frontend/src/features/consent/ConsentBanner.test.tsx` `Reject all writes v=1&a=0&m=0&p=0`
 
 #### Scenario: Body consent is ignored
 - **WHEN** a beacon body contains `"consent":{"personalization":true}` and the cookie has `p=0`
 - **THEN** the published event has `consent.personalization=false`
+- **VERIFIED BY**: `team-gateway/internal/edge/consent_cookie_test.go` `TestConsentStamp_BodyConsentIsIgnored`
 
 #### Scenario: No cookie stamps version 0
 - **WHEN** a beacon arrives with no `agora_consent` cookie
 - **THEN** the response is 202 and the event carries `consent.version=0` with analytics, marketing and personalization false
+- **VERIFIED BY**: `team-gateway/internal/edge/consent_cookie_test.go` `TestConsentStamp_NoCookieStampsVersion0`
 
 #### Scenario: Non-0/1 flag degrades to denied
 - **WHEN** a beacon arrives with `Cookie: agora_consent=v=1&a=1&m=1&p=7&ts=1760000000`

@@ -28,7 +28,7 @@ The job SHALL exit 0 on success or empty input, 2 on a configuration or input er
 
 - **WHEN** the job runs and `order_facts.parquet` is missing from `INPUT_DIR`
 - **THEN** the process exits with code 2, names the missing file on stderr and writes no Redis key
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/forecast/nightly_forecast.feature` `A missing export file is a configuration error`
+- **VERIFIED BY**: `platform-forecast/tests/test_cli_exit_codes.py` `test_missing_export_file_exits_2_and_writes_no_key`
 
 #### Scenario: FNJ-4 An export without a required column is rejected
 
@@ -59,13 +59,13 @@ For every listing with at least one paid line in the window, the job SHALL write
 
 - **WHEN** the job has written a listing key
 - **THEN** the key's TTL is between 172700 and 172800 seconds
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/forecast/nightly_forecast.feature` `Keys expire after 48 hours`
+- **VERIFIED BY**: `platform-forecast/tests/test_cli_exit_codes.py` `test_listing_key_payload_and_ttl`
 
 #### Scenario: FNJ-8 A listing without paid lines gets no key
 
 - **WHEN** the job runs and listing X has no PAID line in the window
 - **THEN** Redis holds no `fc:v1:seller:*:X` key after the run
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/forecast/nightly_forecast.feature` `A listing without paid lines gets no key`
+- **VERIFIED BY**: `platform-forecast/tests/test_cli_exit_codes.py` `test_listing_key_payload_and_ttl`
 
 #### Scenario: FNJ-9 A rerun with the same inputs gives the same numbers
 
@@ -103,7 +103,7 @@ otherwise. A listing with fewer than `MIN_HISTORY_DAYS_FOR_ML` days of history S
 
 - **WHEN** listing C has 5 days of history and `MIN_HISTORY_DAYS_FOR_ML` is 14
 - **THEN** C's payload has `is_cold_start` true, `model_version` `seasonal_naive_v1` and 14 daily points
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/forecast/nightly_forecast.feature` `A short history is a cold start`
+- **VERIFIED BY**: `platform-forecast/tests/test_model_selection.py` `test_short_history_is_cold_start`
 
 #### Scenario: FNJ-14 A label never overstates the model
 
@@ -122,13 +122,13 @@ and `status`, and SHALL print the same JSON as one stdout line. An export with n
 
 - **WHEN** the job runs over an export with 3 listings of which 1 is a cold start
 - **THEN** `fc:v1:meta` has `listings` 3, `cold_starts` 1, `status` `ok`, and the stdout JSON line equals it
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/forecast/nightly_forecast.feature` `The summary counts the run`
+- **VERIFIED BY**: `platform-forecast/tests/test_cli_exit_codes.py` `test_summary_counts_the_run`
 
 #### Scenario: FNJ-16 An empty export writes nothing and succeeds
 
 - **WHEN** the job runs over an export with zero rows
 - **THEN** the process exits 0 with stdout status `empty`, and Redis DB 3 holds no new `fc:v1` key
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/forecast/nightly_forecast.feature` `An empty export writes nothing and succeeds`
+- **VERIFIED BY**: `platform-forecast/tests/test_cli_exit_codes.py` `test_empty_export_writes_nothing`
 
 #### Scenario: FNJ-17 The summary carries no row data
 
@@ -148,13 +148,13 @@ carry a `FEATURES.yaml`, a services-ci job and a `.env.example` that matches the
 
 - **WHEN** `docker compose --profile forecast run --rm forecast-job` starts
 - **THEN** the container user id is 1001 and the export mount is read-only
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/forecast/nightly_forecast.feature` `The compose job runs as a non-root user`
+- **VERIFIED BY**: `scripts/asdlc/tests/test_compose_lint.py` `test_forecast_job_reads_the_export_read_only_as_a_non_root_user`
 
 #### Scenario: FNJ-19 The CronJob is scheduled after the export and isolated
 
 - **WHEN** the platform-gitops forecast manifests are rendered
 - **THEN** the CronJob schedule is `45 2 * * *`, `concurrencyPolicy` is `Forbid`, the pod has `runAsNonRoot` true and `readOnlyRootFilesystem` true, the `analytics-data` volume is `readOnly`, and the NetworkPolicy has no ingress and egress only to DNS and valkey port 6379
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/forecast/nightly_forecast.feature` `The CronJob is scheduled after the export and isolated`
+- **VERIFIED BY**: `platform-gitops/tests/test_forecast_manifests.py` `test_cronjob_runs_after_the_export_locked_down_on_a_read_only_volume`
 
 #### Scenario: FNJ-20 A settings drift fails the gate
 

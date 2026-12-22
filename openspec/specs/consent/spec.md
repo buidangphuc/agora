@@ -70,6 +70,7 @@ The frontend SHALL show the consent banner on a visit with no valid `agora_conse
 #### Scenario: First visit shows banner and contacts no Google host
 - **WHEN** a buyer with no cookie loads the home page with `NEXT_PUBLIC_GTM_ID=GTM-TEST`
 - **THEN** the banner is visible with three groups (analytics, marketing, personalization), the DOM has 0 `googletagmanager.com` scripts and the browser issues 0 requests to `googletagmanager.com` and `google-analytics.com`
+- **VERIFIED BY**: `team-frontend/src/features/consent/ConsentBanner.test.tsx` `injects no googletagmanager/google-analytics script and no request`, `team-frontend/src/features/tracking/AnalyticsProvider.test.tsx` `no cookie: mounting adds no script`
 
 #### Scenario: Banner does not shift layout
 - **WHEN** the banner mounts on a cold load
@@ -109,6 +110,7 @@ The frontend SHALL NOT inject the GTM script until `agora_consent` has `a=1`; WH
 #### Scenario: Rejected analytics never loads GTM
 - **WHEN** the cookie has `a=0`
 - **THEN** no GTM script is injected on any route and ecommerce `dataLayer` pushes are not forwarded to a Google host
+- **VERIFIED BY**: `team-frontend/src/features/tracking/AnalyticsProvider.test.tsx` `[Rejected analytics never loads GTM] a=0 cookie: no script`, `team-frontend/src/features/consent/ConsentBanner.test.tsx` `Reject all writes v=1&a=0&m=0&p=0`
 
 #### Scenario: Empty GTM id keeps GTM off even with consent
 - **WHEN** `NEXT_PUBLIC_GTM_ID` is empty and the buyer grants analytics

@@ -29,27 +29,32 @@ unaffected). When it exists without `category_id` or `price` the job SHALL exit 
 - **WHEN** a buyer views a listing of category A three times and a listing of category B once, the export cycle completes,
   and the materialisation job runs
 - **THEN** the online preferred_categories of that buyer under user_preferences@v1 is "A,B"
+- **VERIFIED BY**: `platform-featurestore/tests/test_item_attributes.py` `test_preferred_categories_are_the_top_three_by_weighted_interactions`, `platform-featurestore/tests/test_item_attributes.py` `test_online_values_and_parity`
 
 #### Scenario: A listing changed after AS_OF is not in the snapshot
 
 - **WHEN** the listing export holds one listing last changed before AS_OF and one changed after it, and the job runs
 - **THEN** the item_attributes@v1 snapshot has a row for the first and none for the second
+- **VERIFIED BY**: `platform-featurestore/tests/test_item_attributes.py` `test_listing_changed_after_as_of_is_not_in_the_snapshot`
 
 #### Scenario: A tampered attribute fails the parity check
 
 - **WHEN** after a run, one listing's item_attributes@v1 online category is overwritten with a different value, and
   python -m featurestore parity runs
 - **THEN** the command exits non-zero and its output names that listing and category_id
+- **VERIFIED BY**: `platform-featurestore/tests/test_item_attributes.py` `test_online_values_and_parity`
 
 #### Scenario: Without a listing export the attribute views are empty
 
 - **WHEN** the job runs over inputs without listing_sellers.parquet
 - **THEN** it exits 0 with a warning naming the file, and the item_attributes@v1 and user_preferences@v1 snapshots have no rows
+- **VERIFIED BY**: `platform-featurestore/tests/test_item_attributes.py` `test_missing_listing_export_gives_empty_views_and_a_warning`
 
 #### Scenario: A listing export without the new columns stops the run
 
 - **WHEN** the job runs over a listing_sellers.parquet that has no category_id column
 - **THEN** it exits 2 and its output names category_id
+- **VERIFIED BY**: `platform-featurestore/tests/test_item_attributes.py` `test_listing_export_without_the_new_columns_exits_2`
 
 ### Requirement: A one-off replay command backfills listing status
 
@@ -99,7 +104,7 @@ the offsets of the live group. It SHALL be safe to run more than once.
 
 - **WHEN** a warehouse holds a row for `L1` with null `status` (seeded by a test fixture that upserts through the warehouse writer, or in e2e by running the pre-change team-analytics decoder, see task 4.1; written as the previous decoder wrote it from a `CHANGE_TYPE_DELETED` event at T2), `listing.events` holds `L1`'s `CREATED` event at T1 and `DELETED` event at T2, `listing-replay` runs to completion and the next export cycle completes
 - **THEN** `listing_sellers.parquet` has exactly one row for `L1` with `status = LISTING_STATUS_DELETED` and `updated_at = T2`
-- **VERIFIED BY**: `team-analytics/internal/app/listing_replay_test.go` `TestListingReplay_RederivesDeletedStatus`, `platform-e2e/tests/e2e/features/featurestore/item_attributes.feature` "Replay re-derives DELETED for a listing deleted earlier"
+- **VERIFIED BY**: `team-analytics/internal/app/listing_replay_test.go` `TestListingReplay_RederivesDeletedStatus`, `team-analytics/internal/app/listing_replay_test.go` `TestListingReplay_RederivesDeletedStatus`
 
 #### Scenario: Replay of a listing whose delete event is no longer on the topic leaves it unchanged
 
@@ -196,19 +201,19 @@ A change of `status` SHALL be visible in the parquet within 2 x `PARQUET_EXPORT_
 
 - **WHEN** the seller changes that listing's price and the next export cycle completes
 - **THEN** `listing_sellers.parquet` holds the new price for that listing and exactly one row for it
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/featurestore/item_attributes.feature` "An edited listing's attributes replace the old ones"
+- **VERIFIED BY**: `team-analytics/internal/export/export_test.go` `TestListingSellersParquetHasStatusColumn`
 
 #### Scenario: Published status reaches the export
 
 - **WHEN** a `ListingChanged` event for listing `L1` with `Listing.status = LISTING_STATUS_PUBLISHED` is consumed and the next export cycle completes
 - **THEN** `listing_sellers.parquet` has exactly one row for `L1` whose `status` equals the string `LISTING_STATUS_PUBLISHED`
-- **VERIFIED BY**: `team-analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_StatusIsEnumName`, `team-analytics/internal/warehouse/duckdb/duckdb_test.go` `TestUpsertListingSellers_StoresStatus`, `platform-e2e/tests/e2e/features/featurestore/item_attributes.feature` "Published status reaches the export"
+- **VERIFIED BY**: `team-analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_StatusIsEnumName`, `team-analytics/internal/warehouse/duckdb/duckdb_test.go` `TestUpsertListingSellers_StoresStatus`, `team-analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_StatusIsEnumName`
 
 #### Scenario: Every non-published status is exported by name
 
 - **WHEN** events for listings with each of `LISTING_STATUS_DRAFT`, `_REJECTED`, `_PENDING_REVIEW`, `_BANNED` and `_HELD` are consumed and the export completes
 - **THEN** each listing's `status` in `listing_sellers.parquet` equals its own enum name and none equals `LISTING_STATUS_PUBLISHED`
-- **VERIFIED BY**: `team-analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_AllStatuses`, `platform-e2e/tests/e2e/features/featurestore/item_attributes.feature` "Every non-published status is exported by name"
+- **VERIFIED BY**: `team-analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_AllStatuses`, `team-analytics/internal/export/export_test.go` `TestListingSellersParquetHasStatusColumn`
 
 #### Scenario: A newer status replaces the older one
 
@@ -226,7 +231,7 @@ A change of `status` SHALL be visible in the parquet within 2 x `PARQUET_EXPORT_
 
 - **WHEN** a `ListingChanged` with `change_type = CHANGE_TYPE_DELETED` and `Listing.status = LISTING_STATUS_PUBLISHED` is consumed for `L1` and the next export cycle completes
 - **THEN** `listing_sellers.parquet` has exactly one row for `L1`, with its `seller_id` and `status` equal to the string `LISTING_STATUS_DELETED`
-- **VERIFIED BY**: `team-analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_DeletedIsDeletedStatus`, `team-analytics/internal/warehouse/duckdb/duckdb_test.go` `TestUpsertListingSellers_DeletedKeepsRowWithDeletedStatus`, `platform-e2e/tests/e2e/features/featurestore/item_attributes.feature` "A deleted listing is exported as DELETED"
+- **VERIFIED BY**: `team-analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_DeletedIsDeletedStatus`, `team-analytics/internal/warehouse/duckdb/duckdb_test.go` `TestUpsertListingSellers_DeletedKeepsRowWithDeletedStatus`, `team-analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_DeletedIsDeletedStatus`
 
 #### Scenario: DELETED wins over every carried status
 

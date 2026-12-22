@@ -9,8 +9,6 @@ the shared seed admin must not be erased.
 
 from __future__ import annotations
 
-import os
-import time
 import uuid
 from collections.abc import Callable
 from typing import Any
@@ -21,7 +19,6 @@ from tests.e2e.support import erasure_events_support as ev
 from tests.e2e.support import oic_order_support as s
 from tests.e2e.support import order_lifecycle_support as ol
 from tests.e2e.support import order_work_support as nw
-from tests.e2e.support import plp_stack as stack
 from tests.e2e.support import review_order_support as ros
 
 ENG = "/platform.engagement.v1.EngagementService"
@@ -96,18 +93,6 @@ def given_seller_two(oic, name: str, l1: str, l2: str) -> None:
     s.create_listing(oic, l2, seller, 200, price=100_000)
 
 
-@given(parsers.parse('a seller "{name}" with 5 listings "V1" to "V5"'))
-def given_seller_five(oic, name: str) -> None:
-    seller = oic.actors.get(name) or s.register(oic, name, "seller")
-    for i in range(1, 6):
-        s.create_listing(oic, f"V{i}", seller, 200, price=100_000)
-
-
-@given(parsers.parse('a seller listing "{listing}" owned by "{name}"'))
-def given_listing_owned(oic, listing: str, name: str) -> None:
-    s.create_listing(oic, listing, _a(oic, name), 200, price=100_000)
-
-
 @given(parsers.re(r'a buyer "(?P<name>[^"]+)"'))
 def given_buyer(oic, name: str) -> None:
     _buyer(oic, name)
@@ -122,85 +107,6 @@ def when_event(oic, name: str) -> None:
 @when(parsers.parse('a UserErased event for the seller "{name}" is consumed'))
 def when_event_seller(oic, name: str) -> None:
     _sub(oic, "events")[name] = ev.publish_user_erased(_uid(oic, name), roles=("seller",))
-
-
-@when(parsers.parse('a UserErased event for the moderator "{name}" is consumed'))
-def when_event_moderator(oic, name: str) -> None:
-    _sub(oic, "events")[name] = ev.publish_user_erased(
-        _sub(oic, "moderator")[name], roles=("admin",)
-    )
-
-
-@when(
-    parsers.parse(
-        'a UserErased record for "{name}" is produced to a topic other than identity.events'
-    )
-)
-def when_wrong_topic(oic, name: str) -> None:
-    topic = f"e2e.content-erasure.{uuid.uuid4().hex[:8]}"
-    stack.produce(
-        topic,
-        key=_uid(oic, name).encode(),
-        value=ev.encode_user_erased(_uid(oic, name), ev.new_event_id()),
-    )
-    _d(oic)["wrong_topic"] = topic
-
-
-@when(
-    parsers.parse(
-        'the same UserErased event for "{name}" and then one with a new event id are consumed'
-    )
-)
-def when_redelivery(oic, name: str) -> None:
-    d = _d(oic)
-    uid = _uid(oic, name)
-    _sub(oic, "settled")[name] = _sub(oic, "state_fn")[name]()
-    ev.publish_user_erased(uid, event_id=d["events"][name])
-    d["second_event"] = ev.publish_user_erased(uid)
-
-
-@then(
-    parsers.parse(
-        'the {service} erasure consumer completes both without error and "{name}" is unchanged'
-    )
-)
-def then_redelivery_noop(oic, service: str, name: str) -> None:
-    d = _d(oic)
-    ev.wait_group_caught_up(GROUPS[service])
-    settled = d["settled"][name]
-    assert _state(oic, service, name) == settled, f"{service} state of {name} changed on redelivery"
-    ev.assert_dlq_empty(DLQS[service], d["events"][name].encode())
-    ev.assert_dlq_empty(DLQS[service], d["second_event"].encode())
-
-
-@when("a UserErased event with an empty user_id and a record that does not decode are produced")
-def when_malformed(oic) -> None:
-    d = _d(oic)
-    d["bad_event_id"] = ev.publish_user_erased("")
-    d["bad_marker"] = f"e2e-garbage-{uuid.uuid4().hex}"
-    ev.publish_garbage(d["bad_marker"])
-
-
-@then(
-    parsers.parse(
-        'both records are written to the {service} DLQ and nothing is applied to "{name}"'
-    )
-)
-def then_dlq(oic, service: str, name: str) -> None:
-    d = _d(oic)
-    topic = DLQS[service]
-    assert ev.wait_dlq_record(
-        topic, d["bad_event_id"].encode()
-    ), f"empty-user_id event not in {topic}"
-    assert ev.wait_dlq_record(topic, d["bad_marker"].encode()), f"undecodable record not in {topic}"
-    ev.wait_group_caught_up(GROUPS[service])
-    assert _sub(oic, "intact")[name](), f"data of {name} changed after a malformed event"
-
-
-@then(parsers.parse('nothing of "{name}" is erased or changed'))
-def then_nothing_changed(oic, name: str) -> None:
-    time.sleep(SETTLE_S)
-    assert _sub(oic, "intact")[name](), f"data of {name} changed"
 
 
 # ── state snapshots used by the replay scenario ──────────────────────────
@@ -253,17 +159,6 @@ def _favs(oic, name: str) -> list[str]:
     )
 
 
-@given(parsers.parse('"{name}" favourited "{listing}"'))
-def given_favourite(oic, name: str, listing: str) -> None:
-    _call(oic, _a(oic, name), ENG, "AddFavorite", {"listingId": _lid(oic, listing)})
-    prior = _sub(oic, "intact").get(name)
-
-    def intact() -> bool:
-        return _lid(oic, listing) in _favs(oic, name) and (prior() if prior else True)
-
-    _intact(oic, name, intact)
-
-
 @then(
     parsers.parse(
         'the review of "{name}" on "{listing}" reads rating {rating:d}, comment "{comment}" and author name "Người dùng đã xóa" without the id of "{who}"'
@@ -284,40 +179,6 @@ def then_review_anonymised(
 
 
 # Q&A
-@given(parsers.parse('a buyer "{name}" who asked "{text}" on "{listing}"'))
-def given_question(oic, name: str, text: str, listing: str) -> None:
-    buyer = _buyer(oic, name)
-    q = _call(
-        oic, buyer, ENG, "AskQuestion", {"listingId": _lid(oic, listing), "questionText": text}
-    )
-    _sub(oic, "question")[text] = q["question"]["id"]
-    _d(oic)["qa_listing"] = listing
-
-
-@given(
-    parsers.parse(
-        'a buyer "{asker}" asked "{text}" on "{listing}" and "{answerer}" answered it with "{answer}"'
-    )
-)
-def given_question_answered(
-    oic, asker: str, text: str, listing: str, answerer: str, answer: str
-) -> None:
-    buyer = _buyer(oic, asker)
-    q = _call(
-        oic, buyer, ENG, "AskQuestion", {"listingId": _lid(oic, listing), "questionText": text}
-    )
-    qid = q["question"]["id"]
-    _call(
-        oic,
-        _a(oic, answerer),
-        ENG,
-        "AnswerQuestion",
-        {"questionId": qid, "answerText": answer, "isShopReply": False},
-    )
-    _sub(oic, "question")[text] = qid
-    _d(oic)["qa_listing"] = listing
-
-
 def _questions(oic, listing: str) -> list[dict]:
     return _call(
         oic,
@@ -328,103 +189,12 @@ def _questions(oic, listing: str) -> list[dict]:
     ).get("questions", [])
 
 
-def _qa_rows(oic, listing: str) -> list[dict]:
-    rows: list[dict] = []
-    for q in _questions(oic, listing):
-        rows.append(q)
-        rows.extend(q.get("answers", []))
-    return rows
-
-
-@then(
-    parsers.parse(
-        'the questions of "{listing}" still list "{q1}", "{q2}" and "{a1}" and no row carries the id of "{name}"'
-    )
-)
-def then_qa(oic, listing: str, q1: str, q2: str, a1: str, name: str) -> None:
-    uid = _uid(oic, name)
-
-    def clean() -> bool:
-        return all(r.get("userId") != uid for r in _qa_rows(oic, listing))
-
-    ev.wait_for(lambda: clean(), bool, f"a Q&A row still carries the id of {name}")
-    texts = {r.get("questionText") or r.get("answerText") for r in _qa_rows(oic, listing)}
-    for t in (q1, q2, a1):
-        assert t in texts, f"{t!r} no longer listed: {texts}"
-
-
 # rating summary
-@given(parsers.parse('the rating summary of "{listing}" is recorded'))
-def given_summary(oic, listing: str) -> None:
-    _d(oic)["summary"] = ros.listing_summary(_lid(oic, listing))
-    assert int(_d(oic)["summary"].get("reviewCount", 0)) == 3, _d(oic)["summary"]
-
-
-@then(
-    parsers.parse('the review count of "{listing}" is still 3 and its average rating is unchanged')
-)
-def then_summary(oic, listing: str) -> None:
-    now = ros.listing_summary(_lid(oic, listing))
-    before = _d(oic)["summary"]
-    assert int(now.get("reviewCount", 0)) == 3, now
-    assert now.get("averageRating") == before.get("averageRating"), (before, now)
-
-
 # moderation
 @given(parsers.parse('the admin hides the review of "{name}" with the reason "{reason}"'))
 def given_hide(oic, name: str, reason: str) -> None:
     admin = oic.actors.get("admin") or s.login_admin(oic)
     _call(oic, admin, ENG, "HideReview", {"reviewId": _sub(oic, "review")[name], "reason": reason})
-
-
-def _mod_row(oic, name: str) -> list[str]:
-    rid = _sub(oic, "review")[name]
-    out = _psql(
-        "SELECT hide_reason, hidden_by, (hidden_at IS NOT NULL) FROM reviews "
-        f"WHERE id = {_lit(rid)}"
-    )
-    return out.split("|") if out else []
-
-
-@then(
-    parsers.parse(
-        'the hide reason of the review of "{name}" is empty, it is still hidden and hidden_at is still set'
-    )
-)
-def then_hide_reason_cleared(oic, name: str) -> None:
-    row = ev.wait_for(
-        lambda: _mod_row(oic, name), lambda r: bool(r) and r[0] == "", "hide_reason was not cleared"
-    )
-    assert row[2] == "t", f"hidden_at was cleared: {row}"
-    listing = _sub(oic, "review_listing")[name]
-    assert not _review_row(oic, name, listing), "the hidden review is listed to buyers again"
-
-
-@given(parsers.parse('the reviews of "{a}" and "{b}" record moderator "{mod}" as hidden_by'))
-def given_hidden_by(oic, a: str, b: str, mod: str) -> None:
-    mid = f"e2e-mod-{uuid.uuid4().hex[:10]}"
-    _sub(oic, "moderator")[mod] = mid
-    for n in (a, b):
-        _psql(
-            f"UPDATE reviews SET hidden_by = {_lit(mid)} WHERE id = {_lit(_sub(oic, 'review')[n])}"
-        )
-        assert _mod_row(oic, n)[1] == mid
-
-
-@then(
-    parsers.parse(
-        'hidden_by is empty on the reviews of "{a}" and "{b}", their hide reason reads "{reason}" and both are still hidden'
-    )
-)
-def then_hidden_by_cleared(oic, a: str, b: str, reason: str) -> None:
-    for n in (a, b):
-        row = ev.wait_for(
-            lambda n=n: _mod_row(oic, n),
-            lambda r: bool(r) and r[1] == "",
-            f"hidden_by of {n} not cleared",
-        )
-        assert row[0] == reason, f"hide_reason of {n} changed: {row}"
-        assert row[2] == "t", f"review of {n} is no longer hidden: {row}"
 
 
 # isolation
@@ -461,61 +231,7 @@ def then_content_unchanged(oic, name: str) -> None:
 
 
 # wrong-topic
-@when(parsers.parse('"{x}" calls engagement RPCs naming "{name}" and the review of "{name2}"'))
-def when_x_calls_engagement(oic, x: str, name: str, name2: str) -> None:
-    actor = _a(oic, x)
-    s.post(oic, actor, ENG, "UnfollowSeller", {"sellerId": _uid(oic, name)})
-    s.post(oic, actor, ENG, "HideReview", {"reviewId": _sub(oic, "review")[name2], "reason": "x"})
-
-
 # deletes
-@given(
-    parsers.parse(
-        'a buyer "{name}" with 2 favourites, 1 follow of "{seller}", 1 report filed on "{listing}" and 1 helpful vote on the review of "{author}"'
-    )
-)
-def given_activity(oic, name: str, seller: str, listing: str, author: str) -> None:
-    buyer = _buyer(oic, name)
-    for lk in ("L", "L2"):
-        _call(oic, buyer, ENG, "AddFavorite", {"listingId": _lid(oic, lk)})
-    _call(oic, buyer, ENG, "FollowSeller", {"sellerId": _uid(oic, seller)})
-    _call(
-        oic,
-        buyer,
-        ENG,
-        "CreateReport",
-        {
-            "targetType": "REPORT_TARGET_TYPE_LISTING",
-            "targetId": _lid(oic, listing),
-            "reasonCode": "other",
-        },
-    )
-    _call(oic, buyer, ENG, "MarkReviewHelpful", {"reviewId": _sub(oic, "review")[author]})
-    assert _activity_counts(oic, name) == (2, 1, 1, 1), _activity_counts(oic, name)
-
-
-def _activity_counts(oic, name: str) -> tuple[int, int, int, int]:
-    uid = _uid(oic, name)
-    favs = len(_favs(oic, name))
-    follows = int(_psql(f"SELECT count(*) FROM follows WHERE user_id = {_lit(uid)}") or 0)
-    reports = int(_psql(f"SELECT count(*) FROM reports WHERE reporter_id = {_lit(uid)}") or 0)
-    votes = int(
-        _psql(f"SELECT count(*) FROM review_helpful_votes WHERE user_id = {_lit(uid)}") or 0
-    )
-    return favs, follows, reports, votes
-
-
-@then(
-    parsers.parse('zero favourites, follows, filed reports and helpful votes remain for "{name}"')
-)
-def then_activity_deleted(oic, name: str) -> None:
-    ev.wait_for(
-        lambda: _activity_counts(oic, name),
-        lambda c: c == (0, 0, 0, 0),
-        f"activity of {name} not deleted",
-    )
-
-
 @given(parsers.parse('buyers "{a}", "{b}" and "{c}" who follow "{s1}" and "{s2}"'))
 def given_followers(oic, a: str, b: str, c: str, s1: str, s2: str) -> None:
     for n in (a, b, c):
@@ -548,104 +264,8 @@ def then_followers_gone(oic, seller: str, a: str, b: str, c: str, other: str) ->
         assert _followed(oic, n) == [_uid(oic, other)], f"follows of {n}: {_followed(oic, n)}"
 
 
-@given(
-    parsers.parse('a buyer "{name}" with a collection of 2 items, 5 viewed listings and a check-in')
-)
-def given_personal(oic, name: str) -> None:
-    buyer = _buyer(oic, name)
-    col = _call(oic, buyer, ENG, "CreateCollection", {"name": "Yêu thích"})["collection"]["id"]
-    for lk in ("V1", "V2"):
-        _call(oic, buyer, ENG, "AddToCollection", {"collectionId": col, "listingId": _lid(oic, lk)})
-    for i in range(1, 6):
-        _call(oic, buyer, ENG, "RecordView", {"listingId": _lid(oic, f"V{i}")})
-    _call(oic, buyer, ENG, "CheckIn", {})
-    assert _personal(oic, name) == (1, 5, True), _personal(oic, name)
-
-
-def _personal(oic, name: str) -> tuple[int, int, bool]:
-    b = _a(oic, name)
-    cols = len(_call(oic, b, ENG, "ListCollections", {}).get("collections", []))
-    views = len(
-        _call(oic, b, ENG, "GetRecentlyViewed", {"page": {"pageSize": 100}}).get("listingIds", [])
-    )
-    loy = _call(oic, b, ENG, "GetLoyalty", {})
-    return (
-        cols,
-        views,
-        int(loy.get("coinBalance", 0) or 0) > 0 or int(loy.get("streak", 0) or 0) > 0,
-    )
-
-
-@then(parsers.parse('"{name}" has no collections, no viewed listings and an empty loyalty account'))
-def then_personal_gone(oic, name: str) -> None:
-    ev.wait_for(
-        lambda: _personal(oic, name),
-        lambda c: c == (0, 0, False),
-        f"personal data of {name} not deleted",
-    )
-
-
 # reports about content
-@given(parsers.parse('a buyer "{name}" who reported "{listing}"'))
-def given_reporter(oic, name: str, listing: str) -> None:
-    buyer = _buyer(oic, name)
-    _call(
-        oic,
-        buyer,
-        ENG,
-        "CreateReport",
-        {
-            "targetType": "REPORT_TARGET_TYPE_LISTING",
-            "targetId": _lid(oic, listing),
-            "reasonCode": "other",
-        },
-    )
-
-
-@then(parsers.parse('the report of "{name}" on "{listing}" still exists with status "{status}"'))
-def then_report_open(oic, name: str, listing: str, status: str) -> None:
-    admin = oic.actors.get("admin") or s.login_admin(oic)
-    reports = _call(
-        oic, admin, ENG, "ListReports", {"targetId": _lid(oic, listing), "page": {"pageSize": 100}}
-    ).get("reports", [])
-    mine = [r for r in reports if r.get("reporterId") == _uid(oic, name)]
-    assert len(mine) == 1, f"report of {name} gone or duplicated: {reports}"
-    assert mine[0].get("status") == status, mine[0]
-
-
 # one hour
-@given(parsers.parse('a buyer "{name}" holding 1000 reviews on "{listing}"'))
-def given_thousand(oic, name: str, listing: str) -> None:
-    buyer = _buyer(oic, name)
-    seller = oic.listings[listing]["seller"]
-    for chunk in range(10):
-        ros.seed_verified_reviews_sql(
-            _lid(oic, listing),
-            seller.user_id,
-            100,
-            user_id=buyer.user_id,
-            comment_prefix=f"cue{chunk}",
-        )
-    assert _count_rows(oic, name) == 1000
-
-
-def _count_rows(oic, name: str) -> int:
-    return int(_psql(f"SELECT count(*) FROM reviews WHERE user_id = {_lit(_uid(oic, name))}") or 0)
-
-
-@then(parsers.parse('all 1000 rows of "{name}" are anonymised within 1 hour'))
-def then_thousand(oic, name: str) -> None:
-    bound = float(os.getenv("ERASURE_BOUND_S", "3600"))
-    start = time.monotonic()
-    ev.wait_for(
-        lambda: _count_rows(oic, name),
-        lambda n: n == 0,
-        "rows still keyed by the erased user",
-        timeout=bound,
-    )
-    assert time.monotonic() - start < bound
-
-
 # ═════════════════════════ chat ══════════════════════════════════════════
 def _thread(oic, buyer: s.Actor, seller: s.Actor, listing: str) -> str:
     t = _call(
@@ -741,95 +361,6 @@ def then_messages_replaced(oic, name: str, seller: str, s2: str) -> None:
     ), "thread no longer lists for the seller"
 
 
-@given(
-    parsers.parse(
-        'a buyer "{name}" who sent an image message with a payload in a thread with "{seller}" on "{listing}"'
-    )
-)
-def given_rich(oic, name: str, seller: str, listing: str) -> None:
-    buyer = _buyer(oic, name)
-    sel = _a(oic, seller)
-    tid = _thread(oic, buyer, sel, listing)
-    m = _send(
-        oic,
-        buyer,
-        tid,
-        "xem cái này",
-        messageType="MESSAGE_TYPE_LISTING_CARD",
-        listingId=_lid(oic, listing),
-        payload='{"image":"https://x/y.png"}',
-    )
-    assert m.get("payload"), m
-    _sub(oic, "chat")[name] = {"tid": tid, "msg": m["id"], "seller": seller}
-
-
-@then(
-    parsers.parse(
-        'the image message of "{name}" has an empty payload and reads "Tin nhắn đã bị xóa"'
-    )
-)
-def then_rich(oic, name: str) -> None:
-    info = _sub(oic, "chat")[name]
-    sel = _a(oic, info["seller"])
-
-    def row() -> dict:
-        return next((m for m in _messages(oic, sel, info["tid"]) if m.get("id") == info["msg"]), {})
-
-    got = ev.wait_for(row, lambda m: m.get("content") == MASK_TEXT, "message text was not replaced")
-    assert not got.get("payload"), got
-
-
-@given(
-    parsers.parse(
-        'a buyer "{name}" who sent the last message of a thread with "{seller}" on "{listing}"'
-    )
-)
-def given_last_by_user(oic, name: str, seller: str, listing: str) -> None:
-    buyer = _buyer(oic, name)
-    sel = _a(oic, seller)
-    tid = _thread(oic, buyer, sel, listing)
-    _send(oic, sel, tid, "chào bạn")
-    _send(oic, buyer, tid, f"{name}-cuoi-{uuid.uuid4().hex[:4]}")
-    _sub(oic, "preview")[listing] = tid
-
-
-@given(
-    parsers.parse(
-        'a buyer "{name}" whose thread with "{seller}" on "{listing}" ends with a message from "{s2}"'
-    )
-)
-def given_last_by_seller(oic, name: str, seller: str, listing: str, s2: str) -> None:
-    buyer = _buyer(oic, name)
-    sel = _a(oic, seller)
-    tid = _thread(oic, buyer, sel, listing)
-    _send(oic, buyer, tid, f"{name}-dau-{uuid.uuid4().hex[:4]}")
-    _send(oic, sel, tid, f"{seller}-cuoi-{uuid.uuid4().hex[:4]}")
-    _sub(oic, "preview")[listing] = tid
-    before = next(t for t in _threads(oic, sel) if t["id"] == tid)
-    _sub(oic, "preview_before")[listing] = before.get("lastMessageText")
-    _intact(oic, name, lambda: True)
-
-
-@then(
-    parsers.parse(
-        'the preview of the thread on "{l1}" reads "Tin nhắn đã bị xóa" and the preview of the thread on "{l2}" is unchanged'
-    )
-)
-def then_preview(oic, l1: str, l2: str) -> None:
-    sel = _a(oic, "S")
-    t1, t2 = _sub(oic, "preview")[l1], _sub(oic, "preview")[l2]
-
-    def text(tid: str) -> str | None:
-        return next((t.get("lastMessageText") for t in _threads(oic, sel) if t["id"] == tid), None)
-
-    ev.wait_for(
-        lambda: text(t1), lambda t: t == MASK_TEXT, "thread preview still shows the erased text"
-    )
-    assert (
-        text(t2) == _sub(oic, "preview_before")[l2]
-    ), "preview of the counterparty's last message changed"
-
-
 @given(parsers.parse('the thread of "{name}" is recorded'))
 def given_thread_recorded(oic, name: str) -> None:
     info = _sub(oic, "chat")[name]
@@ -847,25 +378,6 @@ def then_thread_unchanged(oic, name: str) -> None:
     ), "messages of the other user changed"
     now = next(t for t in _threads(oic, sel) if t["id"] == info["tid"])
     assert now == info["before_thread"], "thread of the other user changed"
-
-
-@when(parsers.parse('"{x}" calls chat RPCs naming "{name}" and the thread of "{name2}"'))
-def when_x_calls_chat(oic, x: str, name: str, name2: str) -> None:
-    actor = _a(oic, x)
-    info = _sub(oic, "chat")[name2]
-    tid = info["tid"]
-    refused = [
-        s.post(oic, actor, CHAT, "SendMessage", {"threadId": tid, "content": "xen vao"}),
-        s.post(oic, actor, CHAT, "GetThreadMessages", {"threadId": tid}),
-        s.post(
-            oic,
-            actor,
-            CHAT,
-            "GetOrCreateThread",
-            {"sellerId": _uid(oic, name), "listingId": _lid(oic, info["listing"])},
-        ),
-    ]
-    assert all(r.status_code != 200 for r in refused), [r.text[:200] for r in refused]
 
 
 # ═════════════════════════ notification ═════════════════════════════════
@@ -963,13 +475,3 @@ def then_notif_unchanged(oic, name: str) -> None:
     assert (
         _notif_snapshot(oic, name) == _sub(oic, "notif")[name]
     ), f"notification data of {name} changed"
-
-
-@when(
-    parsers.parse('"{x}" calls notification RPCs naming "{name}" and a notification of "{name2}"')
-)
-def when_x_calls_notification(oic, x: str, name: str, name2: str) -> None:
-    actor = _a(oic, x)
-    nid = _feed(oic, name2)[0]["id"]
-    s.post(oic, actor, NOTIF, "MarkAsRead", {"id": nid})
-    s.post(oic, actor, NOTIF, "UnsubscribeAlert", {"subscriptionId": _subs(oic, name2)[0]["id"]})

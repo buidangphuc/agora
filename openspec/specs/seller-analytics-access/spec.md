@@ -29,8 +29,10 @@ gateway-forwarded principal; the gateway stays a plain forwarder.
 
 - **WHEN** `GetDemandForecast` is called through the gateway with no token
 - **THEN** the gateway returns `unauthenticated`
+- **VERIFIED BY**: `team-analytics/internal/rpc/handler_test.go` `TestAnonymousCallerIsUnauthenticated`
 
 #### Scenario: An admin can read any seller
 
 - **WHEN** a principal with the `admin` scope requests `GetSellerFunnel` for any seller
 - **THEN** the funnel is returned
+- **VERIFIED BY**: `team-analytics/internal/rpc/handler_test.go` `TestAdminReadsAnySeller`

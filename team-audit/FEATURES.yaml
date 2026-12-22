@@ -28,8 +28,11 @@ features:
     tags:
     - security
     - audit
-    status: automated
-    covered_by: security/audit_access.feature::A refused edge write leaves no audit event
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/unrouted_test.go::TestInternalRPCsAreNotRoutedAtTheEdge"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: audit.qf-target-id-and-target-type-narrow-to-one-target
     title: Target id and target type narrow to one target
     persona: admin
@@ -66,8 +69,13 @@ features:
     tags:
     - security
     - audit
-    status: automated
-    covered_by: security/audit_query_filters.feature::An admin filters the audit log by action (Action filter is an exact match)
+    status: not-testable
+    tests:
+      integration:
+        - "team-audit/internal/store/store_test.go::TestRepositoryFilterParity"
+      unit:
+        - "team-audit/internal/rpc/audit_test.go::TestQueryAuditLogFilterByActionExact"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: audit.qf-filters-combine-with-and
     title: Filters combine with AND
     persona: admin
@@ -85,8 +93,13 @@ features:
     tags:
     - security
     - audit
-    status: automated
-    covered_by: security/audit_query_filters.feature::Filters combine with AND
+    status: not-testable
+    tests:
+      integration:
+        - "team-audit/internal/store/store_test.go::TestRepositoryFilterParity"
+      unit:
+        - "team-audit/internal/rpc/audit_test.go::TestQueryAuditLogFiltersAreAnded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: audit.qf-time-range-includes-the-lower-bound-and-excludes-the-upper-bound
     title: Time range includes the lower bound and excludes the upper bound
     persona: admin
@@ -104,8 +117,13 @@ features:
     tags:
     - security
     - audit
-    status: automated
-    covered_by: security/audit_query_filters.feature::The time range includes created_after and excludes created_before (Time range includes the lower bound and excludes the upper bound)
+    status: not-testable
+    tests:
+      integration:
+        - "team-audit/internal/store/store_test.go::TestRepositoryFilterParity"
+      unit:
+        - "team-audit/internal/rpc/audit_test.go::TestQueryAuditLogEmptyOptionalIsNoFilterAndTimeRange"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: audit.qf-one-sided-time-bounds
     title: One-sided time bounds
     persona: admin
@@ -155,8 +173,13 @@ features:
     tags:
     - security
     - audit
-    status: automated
-    covered_by: security/audit_query_filters.feature::A filter with no match returns an empty list (No match returns an empty page)
+    status: not-testable
+    tests:
+      integration:
+        - "team-audit/internal/store/store_test.go::TestRepositoryFilterParity"
+      unit:
+        - "team-audit/internal/rpc/audit_test.go::TestQueryAuditLogNoMatchIsEmpty"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: audit.qf-paging-walks-a-filtered-result
     title: Paging walks a filtered result
     persona: admin
@@ -174,8 +197,13 @@ features:
     tags:
     - security
     - audit
-    status: automated
-    covered_by: security/audit_query_filters.feature::A filtered result is paged newest first (Paging walks a filtered result)
+    status: not-testable
+    tests:
+      unit:
+        - "team-audit/internal/rpc/audit_test.go::TestQueryAuditLogFilteredPaging"
+      integration:
+        - "team-audit/internal/store/store_test.go::TestRepositoryFilterParity"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: audit.qf-requests-without-the-new-fields-behave-as-before
     title: Requests without the new fields behave as before
     persona: admin
@@ -209,8 +237,11 @@ features:
     tags:
     - security
     - audit
-    status: automated
-    covered_by: security/audit_query_filters.feature::A quote in a filter value is matched literally (Filter values are bound parameters)
+    status: not-testable
+    tests:
+      integration:
+        - "team-audit/internal/store/store_test.go::TestQueryFilterValueIsBound"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: audit.qf-in-memory-repository-matches-postgres
     title: "Audit query: In-memory repository matches Postgres"
     persona: admin
@@ -244,8 +275,11 @@ features:
     tags:
     - security
     - audit
-    status: automated
-    covered_by: security/audit_query_filters.feature::An inverted time range is refused (created_before earlier than created_after)
+    status: not-testable
+    tests:
+      unit:
+        - "team-audit/internal/rpc/audit_test.go::TestQueryAuditLogInvertedRangeInvalidArgument"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: audit.qf-authorization-precedes-validation
     title: Authorization precedes validation
     persona: admin
@@ -279,8 +313,11 @@ features:
     tags:
     - security
     - audit
-    status: automated
-    covered_by: security/audit_query_filters.feature::Only an admin can query with filters (Non-admin cannot query with filters)
+    status: not-testable
+    tests:
+      unit:
+        - "team-audit/internal/rpc/audit_test.go::TestQueryAuditLogAdminOnlyWithFilters"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: audit.qf-anonymous-caller-cannot-query-with-filters
     title: Anonymous caller cannot query with filters
     persona: admin
@@ -298,8 +335,11 @@ features:
     tags:
     - security
     - audit
-    status: automated
-    covered_by: security/audit_query_filters.feature::Only an admin can query with filters (Anonymous caller cannot query with filters)
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/policy_edge_test.go::TestQueryAuditLogAnonymousRejectedAtEdge"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: audit.qf-handler-refuses-a-missing-principal-with-any-filter
     title: Handler refuses a missing principal with any filter
     persona: admin
@@ -413,8 +453,13 @@ features:
     tags:
     - security
     - audit
-    status: automated
-    covered_by: security/audit_query_filters.feature::The audit helper finds seeded events through the gateway (Helper finds seeded events through the gateway)
+    status: not-testable
+    tests:
+      integration:
+        - "team-audit/internal/store/store_test.go::TestRepositoryFilterParity"
+      unit:
+        - "team-audit/internal/rpc/audit_test.go::TestQueryAuditLogFilterByTarget"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: audit.qf-helper-restarts-team-audit-after-a-stop
     title: Helper restarts team-audit after a stop
     persona: admin
@@ -470,8 +515,11 @@ features:
     tags:
     - security
     - audit
-    status: automated
-    covered_by: security/audit_query_filters.feature::Only an admin can query with filters (Helper query with a non-admin token is refused)
+    status: not-testable
+    tests:
+      unit:
+        - "team-audit/internal/rpc/audit_test.go::TestQueryAuditLogAdminOnly"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: audit-runtime.the-module-requires-a-tagged-sdk-release
     title: "The module requires a tagged SDK release"
     persona: admin

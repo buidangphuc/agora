@@ -3,12 +3,10 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import subprocess
 import uuid
 
 from tests.e2e.support import assistant_guard_support as ag
 from tests.e2e.support import eval_grpc as g
-from tests.e2e.support import langfuse_support as lf
 from tests.e2e.support import pear_edge_support as pe
 from tests.e2e.support.world import World
 
@@ -40,11 +38,6 @@ def named(who: str) -> g.Principal:
     }
     assert who in table, f"unknown principal {who!r}"
     return table[who]()
-
-
-def record_eval_run(principal: g.Principal | None, run_id: str, commit: str, suite: str, results):
-    body = {"runId": run_id, "commitSha": commit, "suite": suite, "results": results}
-    return g.call(g.ADMIN, "RecordEvalRun", body, principal)
 
 
 def run_id_of(commit_sha: str, suite: str) -> str:
@@ -88,71 +81,6 @@ def summary_of(stdout: str) -> dict:
         if isinstance(parsed, dict) and "features" in parsed:
             return parsed
     raise AssertionError(f"run_eval printed no JSON summary with features: {stdout[-500:]!r}")
-
-
-def langfuse_env_args() -> list[str]:
-    return [
-        "-e", f"LANGFUSE_BASE_URL={os.getenv('LANGFUSE_INTERNAL_URL', 'http://langfuse-web:3000')}",
-        "-e", f"LANGFUSE_PUBLIC_KEY={lf.PUBLIC_KEY}",
-        "-e", f"LANGFUSE_SECRET_KEY={lf.SECRET_KEY}",
-    ]  # fmt: skip
-
-
-def run_generator(seed: int = 0) -> subprocess.CompletedProcess[str]:
-    return lf.dc_run(
-        "run", "--rm", "--no-deps", *langfuse_env_args(), "team-ai",
-        "python", "-m", "scripts.generate_cases", "--seed", str(seed),
-        timeout=1800,
-    )  # fmt: skip
-
-
-def run_assistant_experiment(dataset: str, run_name: str) -> subprocess.CompletedProcess[str]:
-    addr = os.getenv("TEAM_AI_GRPC_ADDR_INTERNAL", ag.AI_ADDR)
-    return lf.dc_run(
-        "run", "--rm", "-e", f"TEAM_AI_GRPC_ADDR={addr}", "langfuse-bootstrap",
-        "experiment", "--dataset", dataset, "--run-name", run_name,
-        timeout=lf.EXPERIMENT_BUDGET_S * 4,
-    )  # fmt: skip
-
-
-def dataset_items(name: str) -> list[dict]:
-    return lf.paged("/api/public/dataset-items", datasetName=name)
-
-
-GOLD_CRITERION = "groundedness"
-
-
-def upsert_gold_item(
-    dataset: str, item_id: str, text: str, verdict: str, feature: str, scenario: str
-):
-    import httpx
-
-    body = {
-        "datasetName": dataset,
-        "id": item_id,
-        "input": text,
-        "expectedOutput": {"verdict": verdict, "criterion": GOLD_CRITERION},
-        "metadata": {"source": "gold", "feature": feature, "scenario": scenario},
-    }
-    resp = httpx.post(
-        f"{lf.base_url()}/api/public/dataset-items", json=body, auth=lf.auth(), timeout=30
-    )
-    assert resp.status_code in (200, 201), f"gold upsert {resp.status_code}: {resp.text[:300]}"
-
-
-def delete_gold_items(dataset: str) -> None:
-    import httpx
-
-    for item in dataset_items(dataset):
-        if (item.get("metadata") or {}).get("source") == "gold":
-            resp = httpx.delete(
-                f"{lf.base_url()}/api/public/dataset-items/{item['id']}", auth=lf.auth(), timeout=30
-            )
-            assert resp.status_code in (
-                200,
-                204,
-                404,
-            ), f"gold delete {resp.status_code}: {resp.text[:300]}"
 
 
 def unique(prefix: str) -> str:

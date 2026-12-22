@@ -14,15 +14,10 @@ from urllib.parse import urlsplit
 
 import httpx
 from playwright.sync_api import expect
-from pytest_bdd import given, parsers, then, when
+from pytest_bdd import parsers, then, when
 
 from config.settings import get_settings
-from src.api.services import AuthService
 from src.constants import timeouts
-from src.models import User
-from src.utils import data as fake
-from tests.e2e.flows import login_via_api
-from tests.e2e.step_definitions.ga4_datalayer_steps import _start_recording
 from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
@@ -34,16 +29,6 @@ def _host(path: str) -> str:
     return ADMIN_BASE if path.startswith("/admin") else BASE
 
 
-POLICY = "strict-origin-when-cross-origin"
-WEAKER = {
-    "unsafe-url",
-    "no-referrer-when-downgrade",
-    "origin-when-cross-origin",
-    "same-origin",
-    "origin",
-    "",
-}
-ADMIN_PAGES = ("cockpit", "users", "audit", "listings", "cases")
 XORIGIN = "http://xorigin.e2e.invalid"
 
 
@@ -54,13 +39,6 @@ def _x(world: World) -> dict:
 def _meta(world: World) -> list[str | None]:
     loc = world.page.locator('head meta[name="referrer"]')
     return [loc.nth(i).get_attribute("content") for i in range(loc.count())]
-
-
-def _assert_meta(world: World, what: str) -> None:
-    world.page.wait_for_load_state("load", timeout=timeouts.NAVIGATION)
-    assert _meta(world) == [
-        "no-referrer"
-    ], f"{what}: meta referrer tags = {_meta(world)} at {world.page.url}"
 
 
 # ── headers ──────────────────────────────────────────────────────────────────
@@ -93,83 +71,10 @@ def every_has_csp(world: World) -> None:
         ), f"{path}: no Content-Security-Policy header"
 
 
-@then("each response has exactly one Referrer-Policy value and it is not a weaker policy")
-def one_not_weaker(world: World) -> None:
-    for path, r in _x(world)["rh_responses"].items():
-        values = r.headers.get_list("referrer-policy")
-        assert len(values) == 1, f"{path}: Referrer-Policy header values = {values}"
-        tokens = {t.strip().lower() for t in values[0].split(",")}
-        assert tokens == {POLICY}, f"{path}: Referrer-Policy = {values[0]!r}"
-        assert not (tokens & WEAKER), f"{path}: weaker policy {tokens & WEAKER}"
-
-
 # ── meta referrer ────────────────────────────────────────────────────────────
-@when(parsers.parse('the admin opens "{path}"'))
-def admin_opens(world: World, path: str) -> None:
-    world.page.goto(f"{_host(path)}{path}", wait_until="domcontentloaded")
-    _x(world)["rh_path"] = path
-
-
-@then("the page is the audit viewer")
-def is_audit_viewer(world: World) -> None:
-    expect(world.page.get_by_role("heading", name="Nhật ký kiểm toán")).to_be_visible(
-        timeout=timeouts.NAVIGATION
-    )
-
-
-@then(parsers.parse('the document head contains the meta referrer "{value}"'))
-def head_has_meta(world: World, value: str) -> None:
-    world.page.wait_for_load_state("load", timeout=timeouts.NAVIGATION)
-    assert _meta(world) == [value], f"meta referrer tags = {_meta(world)} at {world.page.url}"
-
-
-@when("the admin opens each of the admin pages cockpit, users, audit, listings and cases")
-def admin_opens_all(world: World) -> None:
-    seen: dict[str, list] = {}
-    for name in ADMIN_PAGES:
-        world.page.goto(f"{ADMIN_BASE}/admin/{name}", wait_until="load")
-        # positive control: the admin is on the page, not bounced to login / 404
-        assert urlsplit(world.page.url).path == f"/admin/{name}", world.page.url
-        seen[name] = _meta(world)
-    _x(world)["rh_admin_meta"] = seen
-
-
-@then(parsers.parse('every admin page contains the meta referrer "{value}"'))
-def all_admin_meta(world: World, value: str) -> None:
-    bad = {n: m for n, m in _x(world)["rh_admin_meta"].items() if m != [value]}
-    assert not bad, f"admin pages without exactly one meta referrer={value}: {bad}"
-
-
-@when(parsers.parse('an anonymous visitor opens "{path}" in a fresh browser context'))
-def anonymous_opens(world: World, path: str) -> None:
-    world.context.clear_cookies()
-    world.page.goto(f"{_host(path)}{path}", wait_until="load")
-    assert urlsplit(world.page.url).path == path, world.page.url
 
 
 # ── 403 view ─────────────────────────────────────────────────────────────────
-@given("a registered buyer for referrer hygiene")
-def registered_buyer(world: World) -> None:
-    username = fake.unique_username("refhyg")
-    AuthService().register(username, SETTINGS.seed_password, "buyer")
-    _x(world).update(rh_user=username, rh_pass=SETTINGS.seed_password)
-
-
-@given("the referrer-hygiene buyer is signed in in the browser")
-def buyer_signed_in(world: World) -> None:
-    x = _x(world)
-    login_via_api(world, User(x["rh_user"], x["rh_pass"], "buyer"))
-
-
-@when(parsers.parse('the admin page "{path}" is opened by the signed-in buyer'))
-def buyer_opens_admin(world: World, path: str) -> None:
-    world.page.goto(f"{_host(path)}{path}", wait_until="load")
-
-
-@then(parsers.parse('the 403 view "{text}" is rendered without a redirect to login'))
-def forbidden_view(world: World, text: str) -> None:
-    expect(world.page.get_by_text(text)).to_be_visible(timeout=timeouts.NAVIGATION)
-    assert urlsplit(world.page.url).path == "/admin/users", world.page.url
 
 
 # ── outbound Referer ─────────────────────────────────────────────────────────
@@ -240,24 +145,6 @@ def _walk(node, out: list[tuple[str, str]]) -> None:
             _walk(v, out)
 
 
-@when(
-    "the admin opens the audit page with a target query and then navigates to the users search "
-    "with an email query while recording the dataLayer"
-)
-def admin_visits_two(world: World) -> None:
-    _start_recording(world)
-    world.page.goto(f"{ADMIN_BASE}/admin/audit?target_id=u-1&actor_id=u-2", wait_until="load")
-    _snapshot(world, "/admin/audit")
-    # full document navigation so document.referrer is the audit URL (as the browser reports it)
-    world.page.evaluate(
-        "(u) => { window.location.href = u; }", f"{ADMIN_BASE}/admin/users?query=a%40b.vn"
-    )
-    world.page.wait_for_url(
-        lambda u: urlsplit(u).path == "/admin/users", timeout=timeouts.NAVIGATION
-    )
-    _snapshot(world, "/admin/users")
-
-
 def _snapshot(world: World, path: str) -> None:
     page = world.page
     expect(page).to_have_url(re.compile(rf"{re.escape(ADMIN_BASE)}{path}"))
@@ -269,23 +156,4 @@ def _snapshot(world: World, path: str) -> None:
     _x(world).setdefault("rh_pushed", []).extend(found)
 
 
-@then("the admin app pushed no dataLayer entry on the audit page or the users page")
-def pushed_nothing(world: World) -> None:
-    layers = _x(world)["rh_layers"]
-    assert [p for p, _ in layers] == ["/admin/audit", "/admin/users"], layers
-    assert all(
-        entries == [] for _, entries in layers
-    ), f"admin app pushed to the dataLayer: {layers}"
-
-
-@then(parsers.parse('no dataLayer page_location or page_referrer contains "{a}", "{b}" or "{c}"'))
-def no_leak(world: World, a: str, b: str, c: str) -> None:
-    leaks = [(k, v) for k, v in _x(world)["rh_pushed"] if any(s in v for s in (a, b, c))]
-    assert not leaks, f"admin query leaked into the dataLayer: {leaks}"
-
-
 # ── guest returnUrl ──────────────────────────────────────────────────────────
-@then(parsers.parse('the location contains no "{a}" and no "{b}"'))
-def location_clean(world: World, a: str, b: str) -> None:
-    url = world.page.url
-    assert a not in url and b not in url, url

@@ -22,10 +22,6 @@ def identity_container() -> str:
     return os.getenv("IDENTITY_CONTAINER", "agora-team-identity-svc")
 
 
-def jaeger_container() -> str:
-    return os.getenv("JAEGER_CONTAINER", "agora-jaeger-1")
-
-
 def notification_container() -> str:
     return os.getenv("NOTIFICATION_CONTAINER", "agora-team-notification-svc")
 
@@ -56,33 +52,3 @@ def wait_kafka_ready(timeout_s: float = 90.0) -> None:
                 return
         time.sleep(1)
     raise TimeoutError(f"redpanda not healthy within {timeout_s}s ({last})")
-
-
-def group_topic_offsets(group: str, topic: str) -> tuple[int, int]:
-    """(committed offset, log-end offset) of `topic` for `group`, summed over partitions."""
-    out = rpk("group", "describe", group, check=False).stdout
-    current = end = 0
-    seen = False
-    for line in out.splitlines():
-        cols = line.split()
-        # TOPIC PARTITION CURRENT-OFFSET LOG-END-OFFSET LAG ...
-        if len(cols) >= 5 and cols[0] == topic and cols[1].isdigit():
-            if cols[2].lstrip("-").isdigit() and cols[3].lstrip("-").isdigit():
-                current += max(int(cols[2]), 0)
-                end += max(int(cols[3]), 0)
-                seen = True
-    if not seen:
-        raise AssertionError(f"group {group} has no committed offsets for {topic}:\n{out}")
-    return current, end
-
-
-def topic_end_offset(topic: str) -> int:
-    """Sum of the high watermarks of `topic` (all partitions)."""
-    out = rpk("topic", "describe", topic, "-p", check=False).stdout
-    total = 0
-    for line in out.splitlines():
-        cols = line.split()
-        # PARTITION LEADER EPOCH REPLICAS LOG-START-OFFSET HIGH-WATERMARK
-        if len(cols) >= 6 and cols[0].isdigit() and cols[-1].isdigit():
-            total += int(cols[-1])
-    return total

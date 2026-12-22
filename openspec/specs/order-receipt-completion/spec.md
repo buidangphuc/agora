@@ -17,12 +17,12 @@ team-order completes orders on buyer confirmation or after the auto-complete win
 #### Scenario: Order receipt: Another user cannot confirm receipt
 - **WHEN** the seller, then a different buyer, calls `ConfirmReceipt` on a SHIPPED order
 - **THEN** each call fails with `PERMISSION_DENIED` and the order still reads SHIPPED with no `completed_at`
-- **VERIFIED BY**: platform-e2e `features/order/order_receipt_completion.feature` "Order receipt: Another user cannot confirm receipt"
+- **VERIFIED BY**: `team-order/internal/rpc/confirm_receipt_test.go` `TestConfirmReceiptNonBuyerIsPermissionDenied`
 
 #### Scenario: Order receipt: Confirming an order that is not shipped is refused
 - **WHEN** the buyer calls `ConfirmReceipt` on their PAID order, and again on an order that is already COMPLETED
 - **THEN** each call fails with `FAILED_PRECONDITION` and the order status and `completed_at` are unchanged
-- **VERIFIED BY**: platform-e2e `features/order/order_receipt_completion.feature` "Order receipt: Confirming an order that is not shipped is refused"
+- **VERIFIED BY**: `team-order/internal/rpc/confirm_receipt_test.go` `TestConfirmReceiptNotShippedIsFailedPrecondition`
 
 #### Scenario: Order receipt: Buyer may confirm while their return is open
 - **WHEN** the buyer calls `ConfirmReceipt` on their SHIPPED order that has one PENDING return, and on another SHIPPED order that has one APPROVED return
@@ -47,7 +47,7 @@ team-order completes orders on buyer confirmation or after the auto-complete win
 #### Scenario: Order receipt: A buyer cannot complete through UpdateOrderStatus
 - **WHEN** the buyer calls `UpdateOrderStatus` to COMPLETED on their SHIPPED order
 - **THEN** the call fails with `PERMISSION_DENIED` and the order still reads SHIPPED
-- **VERIFIED BY**: platform-e2e `features/order/order_receipt_completion.feature` "Order receipt: A buyer cannot complete through UpdateOrderStatus"
+- **VERIFIED BY**: `team-order/internal/order/transitions_test.go` `TestUpdateOrderStatus_BuyerCannotComplete`
 
 ### Requirement: A shipped order completes by itself after the auto-complete window
 
@@ -56,7 +56,7 @@ When an order moves to SHIPPED, `team-order` SHALL set `shipped_at` to that time
 #### Scenario: Order receipt: Shipping stamps the auto-complete deadline
 - **WHEN** the seller ships an order
 - **THEN** the order reads SHIPPED with `shipped_at` set and `auto_complete_at` equal to `shipped_at` plus the configured window
-- **VERIFIED BY**: platform-e2e `features/order/order_receipt_completion.feature` "Order receipt: Shipping stamps the auto-complete deadline"
+- **VERIFIED BY**: `team-order/internal/rpc/confirm_receipt_test.go` `TestGetOrder_LifecycleDeadlinesOnTheWire`
 
 #### Scenario: Order receipt: Unconfirmed shipped order completes after the window
 - **WHEN** a SHIPPED order passes its `auto_complete_at` with no confirm and the sweep runs
@@ -71,7 +71,7 @@ When an order moves to SHIPPED, `team-order` SHALL set `shipped_at` to that time
 #### Scenario: Order receipt: An open return blocks auto-complete
 - **WHEN** a SHIPPED order past its `auto_complete_at` has a return in PENDING, and the sweep runs
 - **THEN** the order stays SHIPPED, and it moves to COMPLETED only on the first run after that return is REJECTED
-- **VERIFIED BY**: platform-e2e `features/order/order_receipt_completion.feature` "Order receipt: An open return blocks auto-complete"
+- **VERIFIED BY**: `team-order/internal/order/sweep_receipt_test.go` `TestSweepSkipsOrderWithOpenReturn`, `team-order/internal/store/sweep_queries_pg_test.go` `TestSweepQueries_Postgres`
 
 #### Scenario: Order receipt: An approved unrefunded return blocks auto-complete
 - **WHEN** a SHIPPED order that was paid online, past its `auto_complete_at`, has a return in APPROVED, and the sweep runs
@@ -115,12 +115,12 @@ Every move of an order to COMPLETED, by the buyer, the seller (`UpdateOrderStatu
 #### Scenario: Order receipt: Buyer confirm emits OrderCompleted with completed_by BUYER
 - **WHEN** the buyer confirms receipt of a SHIPPED order that was paid online
 - **THEN** `order.events` carries exactly one `OrderCompleted` for the order with `completed_by` BUYER, `paid_online` true, and the order's `total_amount`, `completed_at` and `return_window_ends_at`
-- **VERIFIED BY**: platform-e2e `features/order/order_receipt_completion.feature` "Order receipt: Buyer confirm emits OrderCompleted with completed_by BUYER"
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/order/order_receipt_completion.feature` `Order receipt: Buyer confirms a shipped order`
 
 #### Scenario: Order receipt: Seller completion still works and emits OrderCompleted
 - **WHEN** the seller moves their SHIPPED order to COMPLETED through `UpdateOrderStatus`
 - **THEN** the order reads COMPLETED and `order.events` carries exactly one `OrderCompleted` for it with `completed_by` SELLER
-- **VERIFIED BY**: platform-e2e `features/order/order_receipt_completion.feature` "Order receipt: Seller completion still works and emits OrderCompleted"
+- **VERIFIED BY**: `team-order/internal/order/confirm_receipt_test.go` `TestUpdateOrderStatus_SellerCompletionEmitsSellerOrderCompleted`
 
 #### Scenario: Order receipt: A cash-on-delivery completion is marked not paid online
 - **WHEN** the buyer confirms receipt of a SHIPPED cash-on-delivery order
@@ -130,12 +130,12 @@ Every move of an order to COMPLETED, by the buyer, the seller (`UpdateOrderStatu
 #### Scenario: Order receipt: A refused completion emits nothing
 - **WHEN** a non-buyer confirm, a confirm of a PAID order, and a seller move of a PAID order to COMPLETED are each refused
 - **THEN** `order.events` carries no `OrderCompleted` for that order
-- **VERIFIED BY**: platform-e2e `features/order/order_receipt_completion.feature` "Order receipt: A refused completion emits nothing"
+- **VERIFIED BY**: `team-order/internal/order/confirm_receipt_test.go` `TestUpdateOrderStatus_RefusedSellerCompletionEmitsNothing`
 
 #### Scenario: Order receipt: Concurrent confirms emit one OrderCompleted
 - **WHEN** the buyer sends 8 concurrent `ConfirmReceipt` calls for one SHIPPED order
 - **THEN** exactly one succeeds, the other seven fail with `FAILED_PRECONDITION`, and `order.events` carries exactly one `OrderCompleted` for the order
-- **VERIFIED BY**: platform-e2e `features/order/order_receipt_completion.feature` "Order receipt: Concurrent confirms emit one OrderCompleted"
+- **VERIFIED BY**: `team-order/internal/rpc/confirm_receipt_test.go` `TestConfirmReceiptConcurrentConfirmsEmitOneOrderCompleted`
 
 #### Scenario: Order receipt: Outbox failure rolls the completion back
 - **WHEN** the outbox insert fails while an order moves to COMPLETED
@@ -154,12 +154,12 @@ Every move of an order to COMPLETED, by the buyer, the seller (`UpdateOrderStatu
 #### Scenario: Order receipt: Return inside the window after completion is accepted
 - **WHEN** the buyer creates a return on a COMPLETED order before its `return_window_ends_at`
 - **THEN** the return is created PENDING
-- **VERIFIED BY**: platform-e2e `features/order/order_receipt_completion.feature` "Order receipt: Return inside the window after completion is accepted"
+- **VERIFIED BY**: `team-order/internal/order/return_window_test.go` `TestCreateReturnInsideWindowAfterCompletionAccepted`
 
 #### Scenario: Order receipt: Return after the window closes is refused
 - **WHEN** the buyer creates a return on a COMPLETED order after its `return_window_ends_at`
 - **THEN** the call fails with `FAILED_PRECONDITION` and the message "return window closed", no return exists and no `ReturnRequested` is written
-- **VERIFIED BY**: platform-e2e `features/order/order_receipt_completion.feature` "Order receipt: Return after the window closes is refused"
+- **VERIFIED BY**: `team-order/internal/rpc/return_window_test.go` `TestCreateReturnRequestWindowClosedIsFailedPrecondition`
 
 #### Scenario: Order receipt: Return at the exact window end is refused
 - **WHEN** a return is created at the instant equal to `return_window_ends_at`
@@ -169,7 +169,7 @@ Every move of an order to COMPLETED, by the buyer, the seller (`UpdateOrderStatu
 #### Scenario: Order receipt: Return on a paid unshipped order is refused
 - **WHEN** the buyer creates a return on their PAID order
 - **THEN** the call fails with `FAILED_PRECONDITION` and no return exists
-- **VERIFIED BY**: platform-e2e `features/order/order_receipt_completion.feature` "Order receipt: Return on a paid unshipped order is refused"
+- **VERIFIED BY**: `team-order/internal/order/return_window_test.go` `TestCreateReturnOnPaidUnshippedRefused`
 
 #### Scenario: Order receipt: Return on a pending or cancelled order is refused
 - **WHEN** the buyer creates a return on their PENDING order, then on a CANCELLED order
@@ -193,7 +193,7 @@ When a return is created, `team-order` SHALL set its `auto_approve_at` to the cr
 #### Scenario: Order receipt: Unanswered return is approved after the window
 - **WHEN** a return stays PENDING past its `auto_approve_at` and the sweep runs
 - **THEN** the return reads APPROVED and `order.events` carries no `ReturnRefunded` for it
-- **VERIFIED BY**: platform-e2e `features/order/order_receipt_completion.feature` "Order receipt: Unanswered return is approved after the window"
+- **VERIFIED BY**: `team-order/internal/order/sweep_receipt_test.go` `TestAutoApproveUnansweredReturn`
 
 #### Scenario: Order receipt: A return inside its answer window is not approved
 - **WHEN** the sweep runs while a PENDING return's `auto_approve_at` is in the future
@@ -203,7 +203,7 @@ When a return is created, `team-order` SHALL set its `auto_approve_at` to the cr
 #### Scenario: Order receipt: Rejected return is never auto-approved
 - **WHEN** the seller rejects a return and its `auto_approve_at` then passes and the sweep runs
 - **THEN** the return still reads REJECTED
-- **VERIFIED BY**: platform-e2e `features/order/order_receipt_completion.feature` "Order receipt: Rejected return is never auto-approved"
+- **VERIFIED BY**: `team-order/internal/order/sweep_receipt_test.go` `TestAutoApproveSkipsRejected`
 
 #### Scenario: Order receipt: Approved return is not touched by the sweep
 - **WHEN** the seller approves a return and the sweep runs after `auto_approve_at`
@@ -218,12 +218,12 @@ When a return is created, `team-order` SHALL set its `auto_approve_at` to the cr
 #### Scenario: Order receipt: Auto-approved return is refunded through the existing path
 - **WHEN** the seller moves an auto-approved return to REFUNDED
 - **THEN** the return reads REFUNDED and `order.events` carries exactly one `ReturnRefunded` for it
-- **VERIFIED BY**: platform-e2e `features/order/order_receipt_completion.feature` "Order receipt: Auto-approved return is refunded through the existing path"
+- **VERIFIED BY**: `team-order/internal/app/wiring_test.go` `TestRunSweepApprovesAReturnLeftUnansweredPastTheWindow`, `team-order/internal/rpc/return_refund_test.go` `TestReturnRefund_Handler`
 
 #### Scenario: Order receipt: A caller cannot request the system approve
 - **WHEN** a buyer calls `UpdateReturnStatus` to APPROVED on their PENDING return
 - **THEN** the call fails with `PERMISSION_DENIED` and the return stays PENDING
-- **VERIFIED BY**: platform-e2e `features/order/order_receipt_completion.feature` "Order receipt: A caller cannot request the system approve"
+- **VERIFIED BY**: `team-order/internal/rpc/return_refund_test.go` `TestReturnRefund_Handler`
 
 #### Scenario: Order receipt: The auto-approve pass handles at most one batch per run
 - **WHEN** 250 PENDING returns are past `auto_approve_at` and the sweep runs once
@@ -237,7 +237,7 @@ When a return is created, `team-order` SHALL set its `auto_approve_at` to the cr
 #### Scenario: Order receipt: A rejected return on a shipped order can escalate
 - **WHEN** the seller rejects a return on a SHIPPED order and the buyer reads it with `GetReturnRequest`
 - **THEN** the return reads REJECTED with `can_escalate` true
-- **VERIFIED BY**: platform-e2e `features/order/order_receipt_completion.feature` "Order receipt: A rejected return on a shipped order can escalate"
+- **VERIFIED BY**: `team-order/internal/rpc/can_escalate_test.go` `TestCanEscalateRejectedOnShipped`
 
 #### Scenario: Order receipt: A rejected return inside the window after completion can escalate
 - **WHEN** the order is COMPLETED, the window is open, and the buyer reads its REJECTED return
@@ -247,7 +247,7 @@ When a return is created, `team-order` SHALL set its `auto_approve_at` to the cr
 #### Scenario: Order receipt: A rejected return cannot escalate after the window closes
 - **WHEN** the order is COMPLETED, its `return_window_ends_at` has passed, and the buyer reads its REJECTED return
 - **THEN** `can_escalate` is false
-- **VERIFIED BY**: platform-e2e `features/order/order_receipt_completion.feature` "Order receipt: A rejected return cannot escalate after the window closes"
+- **VERIFIED BY**: `team-order/internal/rpc/can_escalate_test.go` `TestCanEscalateFalseAfterWindowCloses`
 
 #### Scenario: Order receipt: A return that is not rejected cannot escalate
 - **WHEN** the buyer reads a PENDING, an APPROVED and a REFUNDED return on a SHIPPED order
@@ -271,17 +271,17 @@ When an order moves to PAID, `team-order` SHALL set `ship_by` to `paid_at` plus 
 #### Scenario: Order receipt: Payment stamps ship_by and the paid event carries it
 - **WHEN** an online order is paid at time T
 - **THEN** the order reads `ship_by` equal to T plus the configured value and its `OrderPaidEvent` carries the same `ship_by` and the order's `seller_id`
-- **VERIFIED BY**: platform-e2e `features/order/order_receipt_completion.feature` "Order receipt: Payment stamps ship_by and the paid event carries it"
+- **VERIFIED BY**: `team-order/internal/rpc/confirm_receipt_test.go` `TestGetOrder_LifecycleDeadlinesOnTheWire`
 
 #### Scenario: Order receipt: A cash-on-delivery order gets ship_by at placement
 - **WHEN** a buyer places a COD order
 - **THEN** the order reads `ship_by` equal to its creation time plus the configured value and its `OrderPlaced` carries the same `ship_by`
-- **VERIFIED BY**: platform-e2e `features/order/order_receipt_completion.feature` "Order receipt: A cash-on-delivery order gets ship_by at placement"
+- **VERIFIED BY**: `team-order/internal/rpc/confirm_receipt_test.go` `TestGetOrder_LifecycleDeadlinesOnTheWire`
 
 #### Scenario: Order receipt: An unpaid online order has no ship_by
 - **WHEN** a buyer places an online-pay order that is still PENDING
 - **THEN** the order reads no `ship_by` and its `OrderPlaced` carries none
-- **VERIFIED BY**: platform-e2e `features/order/order_receipt_completion.feature` "Order receipt: An unpaid online order has no ship_by"
+- **VERIFIED BY**: `team-order/internal/store/order_completion_test.go` `TestOrderCompletion`
 
 #### Scenario: Order receipt: A passed ship_by changes nothing
 - **WHEN** a PAID order's `ship_by` passes without a shipment and the sweep runs
@@ -324,7 +324,7 @@ When an order moves to PAID, `team-order` SHALL set `ship_by` to `paid_at` plus 
 #### Scenario: Order receipt: A completed order cannot be reopened or cancelled
 - **WHEN** the buyer calls `CancelOrder` on a COMPLETED order
 - **THEN** the call fails with `FAILED_PRECONDITION` and the order still reads COMPLETED
-- **VERIFIED BY**: platform-e2e `features/order/order_receipt_completion.feature` "Order receipt: A completed order cannot be reopened or cancelled"
+- **VERIFIED BY**: `team-order/internal/order/confirm_receipt_test.go` `TestConfirmReceipt_CompletedOrderCannotBeReopenedOrCancelled`
 
 ### Requirement: Existing orders are backfilled without a retroactive burst
 

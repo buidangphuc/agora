@@ -29,13 +29,6 @@ from tests.e2e.step_definitions.promotion_admin_vouchers_steps import *  # noqa:
 from tests.e2e.support import admin_vouchers_support as av
 from tests.e2e.support.world import World
 
-STOPPED_TEXT = "Mã giảm giá đã ngừng áp dụng."
-_IMMUTABLE = re.compile(
-    r"cannot be (changed|edited|modified|updated)|can't be (changed|edited|modified)|"
-    r"immutable|read.?only after|không thể (sửa|thay đổi|chỉnh sửa|cập nhật)",
-    re.I,
-)
-
 
 def _st(world: World) -> dict:
     return av.state(world)
@@ -81,16 +74,6 @@ def admin_signed_in(world: World) -> None:
     from src.utils import get_test_data_manager
 
     login_via_api(world, get_test_data_manager().get_user_by_role("admin"))
-
-
-@given("the admin has the create form filled with the code of that voucher")
-def create_form_taken(world: World) -> None:
-    st = _st(world)
-    page = _page(world)
-    page.goto(f"{page.app_base_url()}/admin/vouchers/new")
-    page.fill_create_form(st["code"], 5, av.iso(days=-1), av.iso(days=30))
-    st["ui_mode"] = "create"
-    st["typed_code"] = st["code"]
 
 
 @given("the admin has the create form filled with a fresh code")
@@ -139,9 +122,9 @@ def list_with_stop(world: World) -> None:
     page.navigate()
     row = page.find_row(st["code"])
     assert row is not None, "control: the admin does not see the voucher"
-    expect(row.get_by_role("button", name=re.compile(r"^(stop|ngừng voucher)$", re.I)).first).to_be_visible(
-        timeout=timeouts.DEFAULT
-    )
+    expect(
+        row.get_by_role("button", name=re.compile(r"^(stop|ngừng voucher)$", re.I)).first
+    ).to_be_visible(timeout=timeouts.DEFAULT)
 
 
 # ── Whens ────────────────────────────────────────────────────────────────
@@ -153,13 +136,6 @@ def submit_form(world: World) -> None:
         page.press(page.dialog.first, re.compile(r"^(confirm|stop|yes|xác nhận|ngừng)", re.I))
     else:
         page.submit_form()
-
-
-@when("the admin opens the create confirmation dialog")
-def open_confirm_dialog(world: World) -> None:
-    page = _page(world)
-    page.press(page.page, re.compile(r"^(create|review|submit|xem lại)", re.I))
-    expect(page.dialog.first).to_be_visible(timeout=timeouts.DEFAULT)
 
 
 @given(parsers.parse("the admin has the edit form filled with quota {quota:d}"))
@@ -177,49 +153,9 @@ def edit_form_filled(world: World, quota: int) -> None:
     st["ui_quota"] = quota
 
 
-@when("the admin opens the edit form")
-def open_edit_form(world: World) -> None:
-    page = _page(world)
-    page.press(page.page, re.compile(r"^(edit|sửa voucher)$", re.I))
-    _st(world)["ui_mode"] = "edit"
-    _requests(world)
-
-
-def _attempt(world: World, label: str, value: str) -> None:
-    st = _st(world)
-    page = _page(world)
-    box = page.field(label).first
-    box.fill(value)
-    page.press(page.page, re.compile(r"^(save|submit|update|lưu)", re.I))
-    invalid = box.get_attribute("aria-invalid") == "true"
-    alert = page.page.get_by_role("alert").filter(has_text=re.compile(r".+")).count() > 0
-    st.setdefault("attempts", []).append(invalid or alert)
-
-
-@when(parsers.parse("the admin enters a quota of {quota:d} and submits"))
-def enter_quota(world: World, quota: int) -> None:
-    _attempt(world, QUOTA_LABEL, str(quota))
-
-
-@when("the admin enters an end date before the start date and submits")
-def enter_bad_end(world: World) -> None:
-    page = _page(world)
-    page.fill_date(END_LABEL, av.iso(days=-3))
-    page.press(page.page, re.compile(r"^(save|submit|update|lưu)", re.I))
-    box = page.field(END_LABEL).first
-    _st(world).setdefault("attempts", []).append(
-        box.get_attribute("aria-invalid") == "true" or page.page.get_by_role("alert").count() > 0
-    )
-
-
 @when("the buyer applies the stopped code at checkout")
 def buyer_applies_stopped(world: World) -> None:
     _apply_code(world, _st(world)["code"])
-
-
-@when("the buyer applies an unknown code at checkout")
-def buyer_applies_unknown(world: World) -> None:
-    _apply_code(world, av.fresh_code("NOPE"))
 
 
 def _apply_code(world: World, code: str) -> None:
@@ -245,30 +181,11 @@ def seller_opens(world: World) -> None:
 
 
 # ── Thens ────────────────────────────────────────────────────────────────
-@then(parsers.parse('the form shows "{message}" and keeps the typed code'))
-def form_shows(world: World, message: str) -> None:
-    page = _page(world)
-    expect(page.text(message).first).to_be_visible(timeout=timeouts.DEFAULT)
-    assert page.field(r"^(code|mã voucher)").first.input_value() == _st(world)["typed_code"]
 
 
 @then(parsers.parse('the admin app shows "{message}"'))
 def app_shows(world: World, message: str) -> None:
     expect(_page(world).text(message).first).to_be_visible(timeout=timeouts.DEFAULT)
-
-
-@then(parsers.parse('the admin app does not show "{message}"'))
-def app_not_shows(world: World, message: str) -> None:
-    page = _page(world)
-    expect(page.text(message)).to_have_count(0)
-
-
-@then("the voucher list holds exactly one row for that code")
-def one_row(world: World) -> None:
-    st = _st(world)
-    page = _page(world)
-    page.navigate()
-    assert page.count_rows(st["code"]) == 1, "control: the original row must be listed exactly once"
 
 
 @then(parsers.parse('after a refresh the voucher row shows status "{status}"'))
@@ -293,14 +210,6 @@ def alert_reads(world: World, text: str) -> None:
     assert "inactive" not in got.lower(), f"raw reason leaked: {got!r}"
 
 
-@then('the checkout voucher alert is shown, is not the stopped text and holds no raw "inactive"')
-def alert_other(world: World) -> None:
-    checkout: CheckoutPage = world.get_page(PageName.CHECKOUT)  # type: ignore[assignment]
-    expect(checkout.voucher_error).to_be_visible(timeout=timeouts.DEFAULT)
-    got = checkout.voucher_error.inner_text().strip()
-    assert got and STOPPED_TEXT not in got and "inactive" not in got.lower(), got
-
-
 @then("the detail screen shows quota 8 and the new end date")
 def detail_shows(world: World) -> None:
     st = _st(world)
@@ -320,75 +229,9 @@ def detail_shows(world: World) -> None:
     ), f"new end date not shown; forms {_date_forms(ends)[:3]}"
 
 
-@then("the discount, min spend, max discount and scope are read-only")
-def money_readonly(world: World) -> None:
-    page = _page(world)
-    shown = 0
-    for label in ("discount|mức giảm", "min.?spend|đơn tối thiểu", "max.?discount|, tối đa", "scope|phạm vi"):
-        boxes = page.field(label)
-        for i in range(boxes.count()):
-            assert not boxes.nth(i).is_editable(), f"{label} field is editable"
-        shown += 1 if page.page.get_by_text(re.compile(label, re.I)).count() else 0
-    assert shown == 4, "the money fields are not displayed on the edit screen"
-
-
-@then("the end date and quota fields are editable")
-def date_quota_editable(world: World) -> None:
-    page = _page(world)
-    expect(page.field(QUOTA_LABEL).first).to_be_editable(timeout=timeouts.DEFAULT)
-    expect(page.field(END_LABEL).first).to_be_editable(timeout=timeouts.DEFAULT)
-
-
-@then("the end date field is editable")
-def date_editable(world: World) -> None:
-    expect(_page(world).field(END_LABEL).first).to_be_editable(timeout=timeouts.DEFAULT)
-
-
-@then("every attempt shows an error on its field")
-def attempts_error(world: World) -> None:
-    attempts = _st(world).get("attempts", [])
-    assert len(attempts) == 3 and all(attempts), attempts
-
-
-@then("no UpdateVoucher request was sent")
-def no_update_request(world: World) -> None:
-    assert _requests(world) == [], _requests(world)
-
-
-@then("the form renders no quota field")
-def no_quota_field(world: World) -> None:
-    page = _page(world)
-    expect(page.field(END_LABEL).first).to_be_visible(timeout=timeouts.DEFAULT)
-    expect(page.field(QUOTA_LABEL)).to_have_count(0)
-
-
-@then(parsers.parse('the voucher shows status "{status}"'))
-def shows_status(world: World, status: str) -> None:
-    pattern = {"stopped": r"stopped|Đã ngừng"}.get(status, status)
-    expect(_page(world).page.locator("body")).to_contain_text(
-        re.compile(pattern, re.I), timeout=timeouts.DEFAULT
-    )
-
-
-@then("the Stop and Edit controls are absent")
-def no_controls(world: World) -> None:
-    page = _page(world)
-    expect(page.page.get_by_text(_st(world)["code"]).first).to_be_visible(timeout=timeouts.DEFAULT)
-    expect(page.stop_controls).to_have_count(0)
-    expect(page.edit_controls).to_have_count(0)
-
-
 @then("the page shows the forbidden screen with no Stop or Edit control")
 def forbidden_screen(world: World) -> None:
     page = _page(world)
     expect(page.forbidden.first).to_be_visible(timeout=timeouts.NAVIGATION)
     expect(page.stop_controls).to_have_count(0)
     expect(page.edit_controls).to_have_count(0)
-
-
-@then("the dialog has text and does not state that a voucher cannot be changed")
-def dialog_text(world: World) -> None:
-    page = _page(world)
-    text = page.dialog.first.inner_text()
-    assert text.strip(), "the confirmation dialog is empty"
-    assert not _IMMUTABLE.search(text), f"dialog claims immutability: {text!r}"

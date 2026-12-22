@@ -121,7 +121,7 @@ An online-pay PENDING order with `payment_due_at` SHALL show "Hạn thanh toán:
 #### Scenario: Order lifecycle: the pay page opens for an order that has no transaction
 - **WHEN** a buyer's online order exists with no payment transaction (created through `CreateOrder` without `CreatePayment`) and the buyer opens its pay page
 - **THEN** the page returns 200 with the payment simulator and `GetPayment` by order id now returns a PENDING transaction
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/order_lifecycle_ui.feature` `Order lifecycle: the pay page opens for an order that has no transaction`
+- **VERIFIED BY**: `team-frontend/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `creates a transaction when none exists`
 
 #### Scenario: Order lifecycle: an unpaid order expires and the pay page says so
 - **WHEN** the stack runs with the short payment deadline of the lifecycle overlay and a buyer's online order stays unpaid past its deadline
@@ -180,7 +180,7 @@ A SHIPPED order SHALL offer "Đã nhận được hàng" on the buyer detail and
 #### Scenario: Order lifecycle: the system completes a shipped order when the buyer does not
 - **WHEN** the stack runs with the short auto-complete time of the lifecycle overlay and a shipped order is left alone
 - **THEN** within the sweep interval after that time the buyer detail shows "Đã hoàn thành" with an "Đánh giá" button and no "Đã nhận được hàng"
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/order_lifecycle_ui.feature` `Order lifecycle: the system completes a shipped order when the buyer does not`
+- **VERIFIED BY**: `team-order/internal/order/sweep_receipt_test.go` `TestSweepLifecycleCompletesAShippedOrderPastItsDeadline`
 
 ### Requirement: Returns follow the return window
 
@@ -219,12 +219,12 @@ The buyer SHALL be offered "Yêu cầu trả hàng" for a SHIPPED order and for 
 #### Scenario: Order lifecycle: a return is accepted on a shipped order
 - **WHEN** a buyer opens the detail of a SHIPPED order and submits a return with a reason
 - **THEN** the modal closes and the returns tab shows a "Chờ duyệt" badge, and `ListOrderReturns` returns one PENDING return
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/order_lifecycle_ui.feature` `Order lifecycle: a return is accepted on a shipped order`
+- **VERIFIED BY**: `team-order/internal/order/return_window_test.go` `TestCreateReturnOnShippedOrderAcceptedAndAnnounced`
 
 #### Scenario: Order lifecycle: after the return window no return is offered
 - **WHEN** the stack runs with the short return window of the lifecycle overlay and a buyer opens a completed order after that window
 - **THEN** the detail shows "Đã hết thời hạn trả hàng" and no "Yêu cầu trả hàng", and a `CreateReturnRequest` for it through the gateway is refused with `FAILED_PRECONDITION`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/order_lifecycle_ui.feature` `Order lifecycle: after the return window no return is offered`
+- **VERIFIED BY**: `team-order/internal/rpc/return_window_test.go` `TestCreateReturnRequestWindowClosedIsFailedPrecondition`
 
 ### Requirement: Sellers see what they must ship and by when
 
@@ -258,7 +258,7 @@ The seller dashboard SHALL show a "Cần gửi" KPI counting orders PAID plus or
 #### Scenario: Order lifecycle: the seller dashboard flags an overdue order
 - **WHEN** the stack runs with the short ship-by of the lifecycle overlay and a seller has a paid order left unshipped past it
 - **THEN** the seller dashboard shows "Cần gửi" with "Quá hạn: 1" and the seller order detail shows "Hạn gửi" with the "Quá hạn" tag
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/order_lifecycle_ui.feature` `Order lifecycle: the seller dashboard flags an overdue order`
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx` `[Order lifecycle: overdue shipments are highlighted] counts overdue orders of the to-ship page`
 
 ### Requirement: Lifecycle notifications open real pages
 
@@ -272,12 +272,12 @@ The notification shown to a seller for a new order SHALL open `/seller/orders/{i
 #### Scenario: Order lifecycle: another seller cannot open the new-order link
 - **WHEN** a different seller opens `/seller/orders/{id}` of an order that is not theirs, taken from the first seller's notification
 - **THEN** the response is the not-found page (404) and shows no order data
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/order_lifecycle_ui.feature` `Order lifecycle: another seller cannot open the new-order link`
+- **VERIFIED BY**: `team-order/internal/rpc/order_test.go` `TestOrderHandler_GetOrder_Authz`
 
 #### Scenario: Order lifecycle: the payment reminder opens the pay page
 - **WHEN** the stack runs with the short reminder lead of the lifecycle overlay and a buyer's online order nears its deadline
 - **THEN** the buyer's notifications page shows one payment reminder whose link opens `/checkout/pay/{id}` with the payment simulator visible
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/order_lifecycle_ui.feature` `Order lifecycle: the payment reminder opens the pay page`
+- **VERIFIED BY**: `team-notification/internal/events/order_test.go` `TestPaymentReminderNotifiesBuyer`
 
 #### Scenario: A link that only looks like a seller path stays on the buyer app
 - **WHEN** a notification's `link_url` is `/sellers/x`, `/checkout/pay/{id}` or empty

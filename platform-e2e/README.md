@@ -121,7 +121,7 @@ available on the host.
 
 ### Recsys job scenarios
 
-`recommendations/pipeline_eval_registry.feature` (`@recsys @batch @registry`) runs the real
+The `@recsys` scenarios run the real
 `platform-recsys` batch job as a black box via `tests/e2e/flows/recsys_job_flow.py`: `docker run`
 of `RECSYS_IMAGE` on `STACK_NETWORK`, with `recsys_job_driver.py` mounted as the program. The
 driver writes the Parquet from the scenario events, runs `python -m recsys` and snapshots the
@@ -254,8 +254,6 @@ env/        .env.local / .env.docker / .env.staging
   switch the default to UI login.
 - `docker run` / `docker stop` scenarios need the docker CLI and the stack on
   `platform-core_default`.
-- Duplicate feature directories exist: `feature-flags` / `feature_flags` and `ops` /
-  `ops-cockpit` (both hold a `cockpit_metrics.feature`).
 
 ## Known gaps
 

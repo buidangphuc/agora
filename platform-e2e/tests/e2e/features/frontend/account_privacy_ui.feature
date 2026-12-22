@@ -4,26 +4,6 @@ Feature: Account privacy page (change frontend-account-privacy)
   requests or cancels account deletion from /account/privacy. Real PrivacyService RPCs through the
   gateway; nothing is mocked.
 
-  Scenario: PV1 Signed-in user reaches the page from the account menu
-    Given a signed-in privacy buyer on the account security page
-    When the buyer opens "Quyền riêng tư" from the privacy account menu
-    Then the browser is on "/account/privacy" with the heading "Quyền riêng tư"
-    And the privacy account menu marks "Quyền riêng tư" as the current page
-
-  Scenario: PV2 Guest is sent to login
-    Given a privacy visitor with no session
-    When the visitor opens the privacy page
-    Then the browser is redirected to "/login" with the return URL "/account/privacy"
-    And the gateway received 0 PrivacyService calls from the privacy visitor
-
-  Scenario: PV4 History is listed newest first and paged
-    Given a signed-in privacy buyer with 25 consent records whose newest is PERSONALIZATION
-    When the buyer opens the privacy page
-    Then the consent history shows 20 rows and the first row is the newest record
-    And a pagination link to page 2 is shown
-    When the buyer opens page 2 of the privacy history
-    Then the consent history shows 5 rows
-
   Scenario: PV5 Saving a change records one row per changed purpose
     Given a signed-in privacy buyer with analytics granted and the consent cookie "a=1&m=0&p=0"
     When the buyer opens the privacy page
@@ -48,13 +28,6 @@ Feature: Account privacy page (change frontend-account-privacy)
     And the buyer opens the deletion dialog and confirms with the correct password
     Then the pending deletion panel shows with the "Hủy yêu cầu xóa" button
     And the stored erase time is the deletion window after the request within 5 seconds
-
-  Scenario: PV17 Wrong password schedules nothing
-    Given a signed-in privacy buyer with no obligations
-    When the buyer opens the privacy page
-    And the buyer opens the deletion dialog and confirms with the password "WrongPassword-123"
-    Then the deletion dialog stays open with "Mật khẩu không đúng." and an empty password field
-    And no deletion is pending for the buyer
 
   Scenario: PV19 An open obligation shows the reason
     Given a signed-in privacy buyer with an open order

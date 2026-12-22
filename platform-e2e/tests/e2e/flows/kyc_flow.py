@@ -72,11 +72,6 @@ def verify_seller(seller_token: str) -> None:
     assert status_of(seller_token) == VERIFIED
 
 
-def reject_seller(seller_token: str, reason: str = "document_unreadable") -> None:
-    review(submit(seller_token), "reject", reason)
-    assert status_of(seller_token) == REJECTED
-
-
 def status_of_user_as_admin(user_id: str) -> str:
     svc = VerificationService(token=admin_token())
     try:

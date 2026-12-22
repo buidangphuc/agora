@@ -84,11 +84,6 @@ def seeded_open(world: World) -> None:
     ui.seed(world_of(world), "open")
 
 
-@given("an INVESTIGATING dispute on that rejected return")
-def seeded_investigating(world: World) -> None:
-    ui.seed(world_of(world), "investigating")
-
-
 @given("the dispute admin is signed in the browser")
 @when("the dispute admin is signed in the browser")
 def admin_signed_in(world: World) -> None:
@@ -159,11 +154,6 @@ def detail_offers(world: World, name: str) -> None:
     )
 
 
-@then(parsers.parse('the dispute detail offers no "{name}" button'))
-def detail_offers_not(world: World, name: str) -> None:
-    expect(detail_card(world.page).get_by_role("button", name=name, exact=True)).to_have_count(0)
-
-
 @then(parsers.parse('the browser is on the dispute detail at "{query}"'))
 def on_detail(world: World, query: str) -> None:
     w = world_of(world)
@@ -181,23 +171,6 @@ def admin_picks_ruling(world: World, label: str) -> None:
 @then("the dispute detail shows the buyer-favour confirmation")
 def shows_confirmation(world: World) -> None:
     expect(world.page.get_by_text(CONFIRM_TEXT)).to_be_visible(timeout=timeouts.DEFAULT)
-
-
-@then("the dispute reads INVESTIGATING at the gateway")
-def gw_investigating(world: World) -> None:
-    w = world_of(world)
-    assert d.get_dispute(w, d.admin(w), w.data["dispute_id"]).get("status") == d.INVESTIGATING
-
-
-@then("the dispute still reads INVESTIGATING at the gateway")
-def gw_still_investigating(world: World) -> None:
-    gw_investigating(world)
-
-
-@then("the dispute reads OPEN at the gateway")
-def gw_open(world: World) -> None:
-    w = world_of(world)
-    assert d.get_dispute(w, d.admin(w), w.data["dispute_id"]).get("status") == d.OPEN
 
 
 @when("the buyer reloads the order after the refund settles")
@@ -219,33 +192,8 @@ def dispute_ruling(world: World, ruling: str) -> None:
     expect(world.page.get_by_text(ruling).first).to_be_visible(timeout=timeouts.DEFAULT)
 
 
-@then(parsers.parse('the order detail dispute shows "{status}"'))
-def dispute_status(world: World, status: str) -> None:
-    expect(world.page.get_by_text(status).first).to_be_visible(timeout=timeouts.DEFAULT)
-
-
-@then("the return still reads REJECTED at the gateway after a quiet period")
-def return_stays_rejected(world: World) -> None:
-    odr.stays_return_state(world_of(world), r.REJECTED, 6)
-
-
-@when("the buyer opens the dispute tab in the browser")
-def buyer_opens_tab(world: World) -> None:
-    goto(world, "/admin/cases?tab=disputes")
-
-
 @then("the page shows the admin-required result and no dispute list")
 def forbidden(world: World) -> None:
     page = world.page
     expect(page.get_by_text(FORBIDDEN).first).to_be_visible(timeout=timeouts.DEFAULT)
     expect(page.get_by_text(ADMIN_H2)).to_have_count(0)
-
-
-@when("the admin opens the dispute tab in the browser")
-def admin_opens_tab(world: World) -> None:
-    goto(world, "/admin/cases?tab=disputes")
-
-
-@then("the dispute tab shows the dispute list heading")
-def list_heading(world: World) -> None:
-    expect(world.page.get_by_text(ADMIN_H2).first).to_be_visible(timeout=timeouts.DEFAULT)

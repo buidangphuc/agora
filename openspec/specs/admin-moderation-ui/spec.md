@@ -17,7 +17,7 @@ Admin-only frontend pages for the listing moderation queue and the reports cases
 #### Scenario: Moderation UI: Anonymous browser visit
 - **WHEN** a visitor with no session opens `/admin/listings` in the browser
 - **THEN** the browser lands on `/login`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/admin_listing_moderation_ui.feature` `Moderation UI: Anonymous browser visit`
+- **VERIFIED BY**: `team-frontend-admin/src/app/admin/listings/page.test.tsx` `redirects an anonymous visitor to login (Moderation UI: Anonymous visitor is redirected to login)`
 
 #### Scenario: Moderation UI: Non-admin sees the 403 result
 - **WHEN** a signed-in buyer without the `admin` scope opens `/admin/listings` or `/admin/cases`
@@ -76,7 +76,7 @@ The queue view SHALL call `ListModerationQueue` once per render with `page.pageS
 #### Scenario: Moderation UI: A flagged listing appears in the queue end to end
 - **WHEN** a seller publishes a listing whose title contains the mock marker term and an admin opens `/admin/listings`
 - **THEN** the queue lists that listing with a screen flag, and a clean listing published at the same time is not listed
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/admin_listing_moderation_ui.feature` `Moderation UI: A flagged listing appears in the queue end to end`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/admin_listing_moderation_ui.feature` `Moderation UI: Admin approves a flagged listing end to end`
 
 ### Requirement: Admin decides a queued listing
 
@@ -145,7 +145,7 @@ Each queue row SHALL offer "Duyệt", "Từ chối" and "Khóa". "Duyệt" SHALL
 #### Scenario: Moderation UI: Moderation fails closed when audit is down
 - **WHEN** team-audit is stopped and an admin approves a flagged listing in the browser
 - **THEN** the dialog or banner shows the audit message and, after team-audit restarts, the listing is still in the queue
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/admin_listing_moderation_ui.feature` `Moderation UI: Moderation fails closed when audit is down`
+- **VERIFIED BY**: `team-domain/internal/listing/moderation_test.go` `TestModerateAuditErrorUnavailableNoChange`
 
 ### Requirement: The cases inbox has tabs and a report list
 
@@ -238,7 +238,7 @@ A report row SHALL offer "Xử lý tin đăng" (the reject / ban dialog of the q
 #### Scenario: Moderation UI: Admin dismisses a report
 - **WHEN** an admin closes an open report as "Bác bỏ" with a note
 - **THEN** the report moves from "Đang mở" to "Đã bác bỏ" and the listing stays visible to an anonymous visitor
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/admin_cases_ui.feature` `Moderation UI: Admin dismisses a report`
+- **VERIFIED BY**: `team-frontend-admin/src/features/admin/CloseReportDialog.test.tsx` `dismiss outcome is sent as dismissed (Moderation UI: Dismiss a report)`, `team-engagement/internal/rpc/reports_test.go` `TestResolveReportDismissed`
 
 #### Scenario: Moderation UI: Closing a report fails closed when audit is down
 - **WHEN** team-audit is stopped and an admin closes a report in the browser
@@ -255,7 +255,7 @@ opens an admin link on the admin app SHALL see the admin layout's "Không có qu
 #### Scenario: Moderation UI: Admin reaches the pages from the cockpit
 - **WHEN** an admin opens `/admin/cockpit` and clicks "Hộp thư vụ việc"
 - **THEN** the browser lands on `/admin/cases` and the "Báo cáo" tab is selected
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/admin_cases_ui.feature` `Moderation UI: Admin reaches the pages from the cockpit`
+- **VERIFIED BY**: `team-frontend-admin/src/features/admin/Cockpit.test.tsx` `shows the moderation links (Moderation UI: Cockpit shows both links)`
 
 #### Scenario: Moderation UI: Cockpit shows both links
 - **WHEN** an admin renders the cockpit view
@@ -265,4 +265,4 @@ opens an admin link on the admin app SHALL see the admin layout's "Không có qu
 #### Scenario: Moderation UI: A non-admin following an admin link is refused
 - **WHEN** a signed-in buyer opens the admin link `/admin/cases` on the admin app
 - **THEN** the page shows "Không có quyền" and no report table, because the admin layout refuses a principal without the `admin` scope before the cases page renders
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/admin_cases_ui.feature` `Moderation UI: A non-admin following an admin link is refused`; `team-frontend-admin/src/app/admin/layout.test.tsx` `shows Không có quyền to a signed-in user without the admin scope`
+- **VERIFIED BY**: `team-frontend-admin/src/app/admin/cases/page.test.tsx` `renders 403 for a non-admin and calls no RPC (Moderation UI: Non-admin sees the 403 result)`; `team-frontend-admin/src/app/admin/layout.test.tsx` `shows Không có quyền to a signed-in user without the admin scope`

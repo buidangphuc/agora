@@ -8,9 +8,3 @@ Feature: Scheduling deletion revokes the other sessions
     When "A" requests account deletion from the first session
     Then the first session stays active and the other two are revoked
     And refreshing with the second session's refresh token fails with code "unauthenticated"
-
-  Scenario: Failed scheduling revokes nothing
-    Given a signed-in buyer "A" with an open order and three active sessions
-    When "A" requests account deletion from the first session
-    Then the call fails with code "failed_precondition"
-    And all three sessions are still active

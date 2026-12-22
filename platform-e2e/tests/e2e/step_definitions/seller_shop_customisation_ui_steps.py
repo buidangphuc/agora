@@ -14,11 +14,11 @@ from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
 
 from src.api.services import ListingService
-from src.api.services.base_service import GatewayError
 from src.constants import PageName, timeouts
 from src.models import Listing
 from src.pages import SellerShopPage
 from tests.e2e.step_definitions.follow_seller_steps import _principal_id
+from tests.e2e.support.plan_support import set_seller_plan
 from tests.e2e.support.world import World
 
 _PNG = (
@@ -74,39 +74,11 @@ def _open_form(world: World) -> SellerShopPage:
 
 @given("the seller owns two published listings for the shop")
 def seller_two_listings(world: World) -> None:
+    set_seller_plan(_token(world))
     tag = uuid.uuid4().hex[:8]
     titles = [f"[E2E] Hoa {tag} Alpha", f"[E2E] Hoa {tag} Beta"]
     ids = [_create(_token(world), t) for t in titles]
     _x(world).update(titles=titles, ids=ids, tag=tag)
-
-
-@given(
-    parsers.parse(
-        'the seller has saved a storefront featuring both listings with tagline "{tagline}"'
-    )
-)
-def seller_saved_storefront(world: World, tagline: str) -> None:
-    x = _x(world)
-    ListingService(token=_token(world)).upsert_full_storefront(
-        {
-            "slug": f"e2e-ssc-{uuid.uuid4().hex[:10]}",
-            "displayName": "Tiệm hoa e2e",
-            "tagline": tagline,
-            "featuredListingIds": x["ids"],
-            "theme": "default",
-        }
-    )
-
-
-@given("a second seller owns a published listing for the shop")
-def second_seller_listing(world: World) -> None:
-    from config.settings import get_settings
-    from src.utils import data as fake
-
-    auth = world.service_factory.auth
-    token = auth.register(fake.unique_username("seller"), get_settings().seed_password, "seller")
-    title = f"[E2E] Foreign {uuid.uuid4().hex[:8]}"
-    _x(world).update(foreign_id=_create(token, title), foreign_title=title)
 
 
 @when(
@@ -182,49 +154,3 @@ def buyer_sees_tagline(world: World, tagline: str) -> None:
     expect(world.page.get_by_text(tagline, exact=False).first).to_be_visible(
         timeout=timeouts.NAVIGATION
     )
-
-
-@when("the seller saves a storefront featuring the second seller's listing through the gateway")
-def save_foreign(world: World) -> None:
-    x = _x(world)
-    try:
-        ListingService(token=_token(world)).upsert_full_storefront(
-            {
-                "slug": f"e2e-ssc-{uuid.uuid4().hex[:10]}",
-                "displayName": "Tiệm hoa e2e",
-                "tagline": "Bị từ chối",
-                "featuredListingIds": [*x["ids"], x["foreign_id"]],
-                "theme": "default",
-            }
-        )
-        x["error"] = None
-    except GatewayError as exc:
-        x["error"] = exc
-
-
-@then("the save fails with invalid_argument")
-def save_fails(world: World) -> None:
-    err = _x(world)["error"]
-    assert err is not None, "saving a foreign featured listing unexpectedly succeeded"
-    assert "invalid_argument" in err.body.lower(), err.body
-
-
-@then(
-    parsers.parse(
-        'the storefront API still returns tagline "{tagline}" and both listings in the original order'
-    )
-)
-def storefront_unchanged(world: World, tagline: str) -> None:
-    got = _stored(world)
-    assert got.get("tagline") == tagline, got
-    assert got.get("featuredListingIds") == _x(world)["ids"], got
-
-
-@then("the buyer app shop page shows no listing of the second seller")
-def buyer_no_foreign(world: World) -> None:
-    x = _x(world)
-    world.navigate_to(PageName.SHOP_PROFILE, shop_id=_seller_id(world))
-    expect(world.page.get_by_text(x["titles"][0], exact=False).first).to_be_visible(
-        timeout=timeouts.NAVIGATION
-    )
-    expect(world.page.get_by_text(x["foreign_title"], exact=False)).to_have_count(0)

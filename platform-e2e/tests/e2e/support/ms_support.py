@@ -14,7 +14,6 @@ word, so the router's Redis cache (shared across runs) can never serve a previou
 
 from __future__ import annotations
 
-import json
 import os
 import uuid
 from typing import Any
@@ -56,13 +55,6 @@ def fake_calls(contains: str, kind: str = "") -> list[dict[str, Any]]:
     resp = httpx.get(fake_url() + "/_requests", params=params, timeout=15.0)
     resp.raise_for_status()
     return resp.json()["requests"]
-
-
-def fake_inputs(call: dict[str, Any]) -> list[str]:
-    """The texts of one recorded embed request, in the order the router sent them."""
-    body = json.loads(call["body"])
-    value = body.get("inputs", body.get("input", body.get("texts")))
-    return [value] if isinstance(value, str) else list(value or [])
 
 
 def fake_vectors(texts: list[str]) -> list[list[float]]:

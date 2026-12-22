@@ -26,17 +26,20 @@ Rows with a weight of 0 or less SHALL be dropped.
 
 - **WHEN** a new buyer views a listing twice and favourites it, the export cycle completes, and the dataset is built
 - **THEN** the dataset has one row for that buyer and listing, with weight 5 and 3 interactions
+- **VERIFIED BY**: `platform-featurestore/tests/test_dataset.py` `test_views_plus_favourite_is_weight_5_interactions_3`
 
 #### Scenario: Pre-login views count toward the buyer
 
 - **WHEN** a visitor views a listing anonymously, logs in as a new buyer and views it again with the same anonymous id,
   the export cycle completes, and the dataset is built
 - **THEN** the dataset has one row for that buyer and listing, with weight 2
+- **VERIFIED BY**: `team-analytics/internal/warehouse/duckdb/duckdb_test.go` `TestStitchingViews`, `platform-featurestore/tests/test_dataset.py` `test_stitched_user_key_merges_pre_login`
 
 #### Scenario: Events after AS_OF are not in the dataset
 
 - **WHEN** the dataset is built with `AS_OF` just before a new buyer's first event
 - **THEN** the dataset has no row for that buyer
+- **VERIFIED BY**: `platform-featurestore/tests/test_dataset.py` `test_window_and_as_of_exclusion`
 
 ### Requirement: Each dataset build writes a manifest
 
@@ -53,6 +56,7 @@ Each build SHALL write the dataset under `<offline dir>/datasets/als_interaction
 - **WHEN** the dataset is built
 - **THEN** its manifest names the `as_of`, a positive row count, and a file SHA-256 equal to the SHA-256 of the dataset
   file
+- **VERIFIED BY**: `platform-featurestore/tests/test_dataset.py` `test_manifest_sha_matches_file`
 
 ### Requirement: Recsys trains only from a governed dataset and records its lineage
 
@@ -71,6 +75,7 @@ when no dataset exists. It SHALL never read raw tracking events. Every model it 
 
 - **WHEN** the recsys ALS job starts with `DATASET_DIR` pointing at an empty directory
 - **THEN** it exits non-zero, its log names `DATASET_DIR`, and no model is registered
+- **VERIFIED BY**: `platform-recsys/tests/test_dataset.py` `test_main_exits_2_naming_dataset_dir_and_registers_nothing`
 
 ### Requirement: The ranking training dataset is built point-in-time from impressions
 
@@ -89,13 +94,16 @@ Only events up to `AS_OF` count, and the manifest and file follow the other data
 
 - **WHEN** the buyer adds another listing of that row to the cart with the same impressionId, the export cycle completes, and the dataset job runs
 - **THEN** rank_training@v1 has a row for that listing with label 2
+- **VERIFIED BY**: `platform-featurestore/tests/test_rank_dataset.py` `test_add_to_cart_beats_a_click_on_the_same_impression`
 
 #### Scenario: An impression without a click is a negative row
 
 - **WHEN** a third listing of that row is never clicked
 - **THEN** rank_training@v1 has a row for it with label 0 and the row's position
+- **VERIFIED BY**: `platform-featurestore/tests/test_rank_dataset.py` `test_columns_types_and_the_three_labels`
 
 #### Scenario: Impressions after AS_OF are not in the ranking dataset
 
 - **WHEN** the events hold one impression before AS_OF and one after it, and the dataset job runs with that AS_OF
 - **THEN** rank_training@v1 has a row for the first and none for the second
+- **VERIFIED BY**: `platform-featurestore/tests/test_rank_dataset.py` `test_impressions_after_as_of_or_outside_the_window_are_not_rows`

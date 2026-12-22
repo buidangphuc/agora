@@ -15,13 +15,13 @@ context lines; the response score is the ranker's and results SHALL be in descen
 
 - **WHEN** `Recommend` is called with `context=RECOMMENDATION_CONTEXT_CART` (the response placement is `cart_cross_sell`) and `context_listing_ids=[A,B]` where A and B have similar-item neighbours
 - **THEN** the response contains at most 8 items in descending score, each item is a neighbour of A or B; each candidate's score before ranking is the maximum of its similarities to A and B
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recsys/cart_cross_sell.feature` `Similar listings for cart lines`; `team-ai/tests/unit/test_cart_cross_similarity.py` (max-across-lines candidate score)
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/cart_cross_sell.feature` `Similar listings for cart lines`; `team-ai/tests/unit/test_cart_cross_similarity.py` (max-across-lines candidate score)
 
 #### Scenario: Empty context ends at global popular
 
 - **WHEN** `Recommend` is called with `context=RECOMMENDATION_CONTEXT_CART` (the response placement is `cart_cross_sell`), an empty `context_listing_ids` and no seed
 - **THEN** the response is not an error and its items are the `global_popular` listings
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recsys/cart_cross_sell.feature` `Empty context ends at global popular`
+- **VERIFIED BY**: `team-ai/tests/unit/test_cart_cross_similarity.py` `test_empty_context_ends_at_global_popular`
 
 #### Scenario: Context over the limit is rejected by team-ai
 
@@ -33,13 +33,13 @@ context lines; the response score is the ranker's and results SHALL be in descen
 
 - **WHEN** `Recommend` is called through the gateway with exactly 50 `context_listing_ids`
 - **THEN** the response status is OK with at most 8 items
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recsys/cart_cross_sell.feature` `Exactly 50 context ids are served`
+- **VERIFIED BY**: `team-ai/tests/unit/test_cart_cross_similarity.py` `test_exactly_50_context_ids_are_served`
 
 #### Scenario: Unknown context listing is skipped
 
 - **WHEN** `Recommend` is called with `context_listing_ids=[A,unknown]` and `unknown` has no vector
 - **THEN** the response is OK and every item is a neighbour of A
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recsys/cart_cross_sell.feature` `Unknown context listing is skipped`
+- **VERIFIED BY**: `team-ai/tests/unit/test_cart_cross_similarity.py` `test_unknown_context_listing_is_skipped`
 
 #### Scenario: Logs carry the context count and no ids
 
@@ -55,13 +55,13 @@ The gateway `RecommendationForwarder.Recommend` SHALL forward `context_listing_i
 
 - **WHEN** a client calls `RecommendationService.Recommend` on the gateway with 51 `context_listing_ids`
 - **THEN** the response is `INVALID_ARGUMENT` and team-ai receives no call
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recsys/cart_cross_sell.feature` `Gateway rejects 51 ids`
+- **VERIFIED BY**: `team-gateway/internal/edge/recommendation_context_test.go` `TestRecommendRejects51ContextIdsWithoutUpstreamCall_GatewayRejects51Ids`
 
 #### Scenario: Gateway forwards context ids
 
 - **WHEN** a client calls the gateway with `context=RECOMMENDATION_CONTEXT_CART` (the response placement is `cart_cross_sell`) and `context_listing_ids=[A,B]`
 - **THEN** the items are neighbours of A or B and contain neither A nor B
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recsys/cart_cross_sell.feature` `Gateway forwards context ids`
+- **VERIFIED BY**: `team-gateway/internal/edge/recommendation_context_test.go` `TestRecommendForwardsContextIdsToUpstreamRequest_GatewayForwardsContextIds`
 
 ### Requirement: Category-popular returns popular listings of the relevant categories
 
@@ -71,7 +71,7 @@ The `category_popular` strategy SHALL return popular listings from the category 
 
 - **WHEN** `Recommend` reaches `category_popular` with a `seed_listing_id` in category C and earlier steps empty
 - **THEN** every returned listing belongs to category C
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recsys/cart_cross_sell.feature` `Seed category`
+- **VERIFIED BY**: `team-ai/tests/unit/test_category_popular.py` `test_shipped_cart_cross_sell_falls_back_to_popular_of_the_category`, `team-ai/tests/unit/test_category_popular.py` `test_seed_category`
 
 #### Scenario: Seed category wins over context categories
 
@@ -83,7 +83,7 @@ The `category_popular` strategy SHALL return popular listings from the category 
 
 - **WHEN** `Recommend` is called with `context=RECOMMENDATION_CONTEXT_CART` (the response placement is `cart_cross_sell`), no seed, context listings in categories C1 and C2, and `cart_cross_similarity` empty
 - **THEN** every returned listing belongs to C1 or C2
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recsys/cart_cross_sell.feature` `Cart categories`
+- **VERIFIED BY**: `team-ai/tests/unit/test_category_popular.py` `test_shipped_cart_cross_sell_falls_back_to_popular_of_the_category`, `team-ai/tests/unit/test_category_popular.py` `test_cart_categories`
 
 #### Scenario: Context listing without category contributes nothing
 
@@ -105,13 +105,13 @@ The `category_popular` strategy SHALL return popular listings from the category 
 
 - **WHEN** `Recommend` is called on `cart_cross_sell` with context listings A,B and one candidate listing has search stock 0
 - **THEN** neither A, B nor the zero-stock listing appears in the response
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/cart_cross_sell.feature` `Cart items and out-of-stock excluded`
+- **VERIFIED BY**: `team-ai/tests/unit/test_cart_cross_similarity.py` `test_cart_items_and_out_of_stock_excluded`
 
 #### Scenario: One listing per seller
 
 - **WHEN** `Recommend` is called on `cart_cross_sell` and three in-stock candidates share seller S
 - **THEN** exactly one of them, the highest scored, appears in the response
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/cart_cross_sell.feature` `One listing per seller`
+- **VERIFIED BY**: `team-ai/tests/unit/test_cart_cross_similarity.py` `test_one_listing_per_seller_on_cart_cross_sell`
 
 #### Scenario: Toggling a filter off changes the output
 
@@ -123,7 +123,7 @@ The `category_popular` strategy SHALL return popular listings from the category 
 
 - **WHEN** `Recommend` is called on `similar_items` and one of the retrieved candidates has search stock 0 while its Qdrant payload says `in_stock=true`
 - **THEN** that listing is absent from the response and every returned listing has search stock greater than 0
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recsys/in_stock_recommendations.feature` `Sold-out listing is dropped from an in_stock_only placement`
+- **VERIFIED BY**: `team-ai/tests/unit/test_in_stock_lookup.py` `test_stock_boundary_one_in_zero_out`
 
 #### Scenario: Stock sold out after indexing is dropped without a batch run
 
@@ -147,7 +147,7 @@ The `category_popular` strategy SHALL return popular listings from the category 
 
 - **WHEN** `Recommend` is called on `cart_cross_sell` while team-search is stopped and Qdrant and Redis hold candidates
 - **THEN** the response is OK with zero items, and a later call after team-search is restarted returns items again
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recsys/in_stock_recommendations.feature` `Search unavailable empties the placement`
+- **VERIFIED BY**: `team-ai/tests/unit/test_in_stock_lookup.py` `test_one_failed_call_drops_all_candidates`
 
 #### Scenario: Slow search fails closed within the budget
 
@@ -231,7 +231,7 @@ The `category_popular` strategy SHALL return popular listings from the category 
 
 - **WHEN** team-search rejects the call with `UNAUTHENTICATED` or `PERMISSION_DENIED` (team-ai principal lacks `search:read`)
 - **THEN** `Recommend` on an `in_stock_only` placement returns OK with zero items
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recsys/in_stock_recommendations.feature` `Lookup without a valid principal fails closed`
+- **VERIFIED BY**: `team-ai/tests/unit/test_in_stock_lookup.py` `test_lookup_carries_service_principal_rejection_raises_lookup_error`
 
 #### Scenario: Logs carry no listing ids
 
@@ -243,7 +243,7 @@ The `category_popular` strategy SHALL return popular listings from the category 
 
 - **WHEN** `Recommend` is called on `similar_items` with `exclude_seed: true` and the seed is its own nearest neighbour
 - **THEN** the seed is absent from the response
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/cart_cross_sell.feature` `Seed excluded when enabled`
+- **VERIFIED BY**: `team-ai/tests/unit/test_cart_cross_similarity.py` `test_seed_excluded_on_similar_items_when_it_is_its_own_neighbour`
 
 #### Scenario: Seed eligible when exclude_seed is off
 
@@ -307,4 +307,4 @@ The `category_popular` strategy SHALL return popular listings from the category 
 
 - **WHEN** `Recommend` is called with `home_feed`, `similar_items` and an undefined placement id
 - **THEN** the first two use their own ladders and the third falls back to `home_feed` with status OK
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recsys/cart_cross_sell.feature` `Existing placements still resolve`
+- **VERIFIED BY**: `team-ai/tests/unit/test_placements.py` `test_existing_placements_still_resolve`

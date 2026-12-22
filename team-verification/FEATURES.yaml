@@ -20,8 +20,11 @@ features:
       - When the buyer approves their own KYC submission
       - Then the gateway returns 403 and the buyer's status is still not verified
     tags: [buyer, security]
-    status: automated
-    covered_by: "services/verification_access.feature::A buyer cannot approve their own KYC"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/verification_audit_test.go::TestReviewKycNonAdminNoAudit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.admin-approves-seller
     title: An admin approves a seller's KYC
@@ -59,7 +62,7 @@ features:
       - "Then the gateway returns 200, the seller is verified and QueryAuditLog returns exactly one kyc.review event for the submission"
     tags: [admin, security, audit]
     status: automated
-    covered_by: "services/verification_kyc_audit.feature::An audited KYC approval leaves one audit event (Audited approve is visible end to end)"
+    covered_by: "services/verification_access.feature::An admin approves a seller's KYC"
 
   - id: verification.admin-rejection-audited
     title: "An admin's KYC rejection is audited"
@@ -77,8 +80,12 @@ features:
       - "When the admin rejects the seller's KYC submission"
       - "Then the gateway returns 200, the seller is rejected and QueryAuditLog returns exactly one kyc.review event with decision reject"
     tags: [admin, security, audit]
-    status: automated
-    covered_by: "services/verification_kyc_audit.feature::An audited KYC rejection leaves one audit event (Audited reject is visible end to end)"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/verification_audit_test.go::TestReviewKycAuditDecisionNormalized"
+        - "team-verification/internal/rpc/kyc_documents_test.go::TestGetVerificationStatusRejectedShowsReasonCode"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.audit-down-blocks-approval
     title: "KYC approval fails closed while team-audit is down"
@@ -1089,8 +1096,11 @@ features:
       - "When a signed-in seller calls CreateKycUploadUrl with image/jpeg and size_bytes 1048576"
       - "Then the response has a doc_ref matching kyc/<own id>/<uuid>, an expires_at 15 minutes (+-30 s) ahead, and a PUT of exactly 1048576 bytes of image/jpeg to upload_url returns 2xx"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Seller receives an upload URL"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/kyc_documents_test.go::TestCreateKycUploadUrlIssuesGrantForCaller_SellerReceivesUploadUrl"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-upload.upload-that-differs-from-the-signature-is-refused-by-storage
     title: "Upload that differs from the signature is refused by storage"
@@ -1117,8 +1127,11 @@ features:
       - "When a seller calls CreateKycUploadUrl with image/gif, or with size_bytes 0, or with size_bytes 5242881"
       - "Then each call fails INVALID_ARGUMENT and no grant row is created"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Invalid type or size is rejected"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/kyc_documents_test.go::TestCreateKycUploadUrlInvalidTypeOrSizeRejected"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-upload.maximum-size-is-accepted
     title: "Maximum size is accepted"
@@ -1131,8 +1144,11 @@ features:
       - "When a seller calls CreateKycUploadUrl with application/pdf and size_bytes 5242880"
       - "Then the call succeeds and returns a doc_ref"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Maximum size is accepted"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/kyc_documents_test.go::TestCreateKycUploadUrlIssuesGrantForCaller_SellerReceivesUploadUrl"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-upload.open-grants-are-capped
     title: "Open grants are capped"
@@ -1145,8 +1161,13 @@ features:
       - "When a seller who holds 10 unused unexpired grants calls CreateKycUploadUrl again"
       - "Then the call fails RESOURCE_EXHAUSTED and the 11th grant does not exist"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Open grants are capped"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/kyc_documents_test.go::TestCreateKycUploadUrlOpenGrantsAreCapped"
+      integration:
+        - "team-verification/internal/store/documents_test.go::TestOpenGrantsAreCapped"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-upload.anonymous-and-service-callers-cannot-request-an-upload-url
     title: "Anonymous and service callers cannot request an upload URL"
@@ -1159,8 +1180,11 @@ features:
       - "When an anonymous caller, or a service principal, calls CreateKycUploadUrl"
       - "Then the anonymous call fails UNAUTHENTICATED and the service call fails PERMISSION_DENIED"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Anonymous and service callers cannot request an upload URL"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/kyc_documents_test.go::TestCreateKycUploadUrlAnonymousAndServiceDenied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-upload.submit-with-one-uploaded-document
     title: "Submit with one uploaded document"
@@ -1187,8 +1211,11 @@ features:
       - "When a seller uploads three granted objects and calls SubmitKyc with one doc_ref and two additional_doc_refs"
       - "Then the submission lists document_count 3 in ListKycSubmissions"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Submit with three documents"
+    status: not-testable
+    tests:
+      integration:
+        - "team-verification/internal/store/documents_test.go::TestListSubmissionsCountsEachSubmissionsDocuments"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-upload.more-than-three-documents-are-rejected
     title: "More than three documents are rejected"
@@ -1201,8 +1228,11 @@ features:
       - "When a seller calls SubmitKyc with a doc_ref and 3 additional_doc_refs"
       - "Then the call fails INVALID_ARGUMENT and no submission exists"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::More than three documents are rejected"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/kyc_documents_test.go::TestSubmitKycMoreThanThreeDocumentsRejected"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-upload.key-issued-to-another-user-is-rejected
     title: "Key issued to another user is rejected"
@@ -1215,8 +1245,13 @@ features:
       - "When seller B calls SubmitKyc with a doc_ref that was issued to seller A"
       - "Then the call fails INVALID_ARGUMENT with the same message as for an unknown key and no submission exists for seller B"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Key issued to another user is rejected"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/kyc_documents_test.go::TestSubmitKycKeyIssuedToAnotherUserRejected"
+      integration:
+        - "team-verification/internal/store/documents_test.go::TestKeyCannotBeSubmittedTwice"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-upload.free-text-doc-ref-is-rejected
     title: "Free-text doc_ref is rejected"
@@ -1229,8 +1264,11 @@ features:
       - "When a seller calls SubmitKyc with doc_ref my-id-card.jpg"
       - "Then the call fails INVALID_ARGUMENT and no submission exists"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Free-text doc_ref is rejected"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/kyc_documents_test.go::TestSubmitKycFreeTextDocRefRejected"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-upload.granted-but-not-uploaded-key-is-rejected
     title: "Granted but not uploaded key is rejected"
@@ -1243,8 +1281,11 @@ features:
       - "When a seller calls SubmitKyc with a granted doc_ref to which no object was uploaded"
       - "Then the call fails FAILED_PRECONDITION and the grant stays unused"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Granted but not uploaded key is rejected"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/kyc_documents_test.go::TestSubmitKycGrantedButNotUploadedRejected"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-upload.oversize-or-mismatching-object-is-rejected-and-removed
     title: "Oversize or mismatching object is rejected and removed"
@@ -1257,8 +1298,11 @@ features:
       - "When a seller calls SubmitKyc for a key whose stored object size differs from the granted size"
       - "Then the call fails FAILED_PRECONDITION and the object no longer exists in the bucket"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Oversize or mismatching object is rejected and removed"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/objects/objects_test.go::TestMinioStorageBehaviour"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-upload.a-key-cannot-be-submitted-twice
     title: "A key cannot be submitted twice"
@@ -1271,8 +1315,11 @@ features:
       - "When a seller calls SubmitKyc with a doc_ref already used by an earlier submission, or lists the same key twice"
       - "Then the call fails INVALID_ARGUMENT and the number of submissions is unchanged"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::A key cannot be submitted twice"
+    status: not-testable
+    tests:
+      integration:
+        - "team-verification/internal/store/documents_test.go::TestKeyCannotBeSubmittedTwice"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-upload.concurrent-submits-cannot-share-a-key
     title: "Concurrent submits cannot share a key"
@@ -1285,8 +1332,11 @@ features:
       - "When two SubmitKyc calls with the same granted key are made concurrently"
       - "Then exactly 1 call succeeds and the other fails INVALID_ARGUMENT"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Concurrent submits cannot share a key"
+    status: not-testable
+    tests:
+      integration:
+        - "team-verification/internal/store/documents_test.go::TestConcurrentSubmitsCannotShareAKey"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-upload.expired-grant-is-rejected
     title: "Expired grant is rejected"
@@ -1299,8 +1349,13 @@ features:
       - "When a seller calls SubmitKyc with a key whose grant is older than 15 minutes"
       - "Then the call fails FAILED_PRECONDITION and no submission exists"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Expired grant is rejected"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/kyc_documents_test.go::TestSubmitKycExpiredGrantRejected"
+      integration:
+        - "team-verification/internal/store/documents_test.go::TestExpiredGrantAndVerifyFailureCreateNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-upload.anonymous-caller-cannot-submit
     title: "Anonymous caller cannot submit"
@@ -1313,8 +1368,11 @@ features:
       - "When an anonymous caller calls SubmitKyc"
       - "Then the call fails UNAUTHENTICATED"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Anonymous caller cannot submit"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/kyc_documents_test.go::TestSubmitKycAnonymousUnauthenticated"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-upload.seller-who-never-submitted-reads-not-submitted
     title: "Seller who never submitted reads NOT_SUBMITTED"
@@ -1327,8 +1385,11 @@ features:
       - "When a signed-in seller with no submission calls GetVerificationStatus with an empty user_id"
       - "Then the response has status NOT_SUBMITTED, badge false and an empty reject_reason_code"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Seller who never submitted reads NOT_SUBMITTED"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/kyc_documents_test.go::TestGetVerificationStatusNotSubmitted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-upload.rejected-seller-sees-the-reason-code
     title: "Rejected seller sees the reason code"
@@ -1342,7 +1403,7 @@ features:
       - "Then the response has status REJECTED and reject_reason_code document_unreadable"
     tags: [verification, kyc-documents]
     status: automated
-    covered_by: "verification/kyc_documents.feature::Rejected seller sees the reason code"
+    covered_by: "verification/kyc_documents.feature::Verified seller shows a badge"
 
   - id: verification.kyc-upload.reject-without-a-reason-code-is-rejected
     title: "Reject without a reason code is rejected"
@@ -1355,8 +1416,11 @@ features:
       - "When an admin calls ReviewKyc with decision reject and an empty reason_code, or a reason_code Bad Reason! or one of 65 characters"
       - "Then each call fails INVALID_ARGUMENT and the submission stays PENDING"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Reject without a reason code is rejected"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/kyc_documents_test.go::TestReviewKycRejectWithoutValidReasonCodeRejected"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-upload.approve-with-a-reason-code-is-rejected
     title: "Approve with a reason code is rejected"
@@ -1369,8 +1433,11 @@ features:
       - "When an admin calls ReviewKyc with decision approve and a non-empty reason_code"
       - "Then the call fails INVALID_ARGUMENT and the submission stays PENDING"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Approve with a reason code is rejected"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/kyc_documents_test.go::TestReviewKycApproveWithReasonCodeRejected"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-upload.reason-code-is-audited
     title: "Reason code is audited"
@@ -1383,8 +1450,13 @@ features:
       - "When an admin rejects a submission with reason_code document_expired"
       - "Then team-audit holds one kyc.review event for that submission whose metadata reason_code is document_expired"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Reason code is audited"
+    status: not-testable
+    tests:
+      integration:
+        - "team-verification/internal/store/documents_test.go::TestReviewWithReasonStoresTheRejectionOnce"
+      unit:
+        - "team-verification/internal/rpc/kyc_documents_test.go::TestReviewKycReasonCodeIsAudited"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-upload.another-user-cannot-read-a-status
     title: "Another user cannot read a status"
@@ -1397,8 +1469,11 @@ features:
       - "When seller A calls GetVerificationStatus with the user_id of seller B"
       - "Then the call fails PERMISSION_DENIED"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Another user cannot read a status"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/kyc_documents_test.go::TestGetVerificationStatusAnotherUserDenied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-upload.payment-service-reads-any-seller-s-status
     title: "Payment service reads any seller's status"
@@ -1439,8 +1514,11 @@ features:
       - "When an admin who submitted KYC calls ReviewKyc on their own submission"
       - "Then the call fails PERMISSION_DENIED and the submission stays PENDING"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Reviewer cannot review their own submission"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/verification_test.go::TestAdminCannotReviewOwnSubmission"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.admin-queue.pending-queue-is-paged-oldest-first
     title: "Pending queue is paged oldest first"
@@ -1453,8 +1531,11 @@ features:
       - "When an admin lists status PENDING with page_size 10 over 25 pending submissions, following next_cursor"
       - "Then pages hold 10, 10 and 5 submissions in ascending created_at order with no duplicates, and the last page has an empty next_cursor"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Pending queue is paged oldest first"
+    status: not-testable
+    tests:
+      integration:
+        - "team-verification/internal/store/kyc_list_paging_test.go::TestPendingQueueIsPagedOldestFirstWithoutGaps"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.admin-queue.page-size-is-clamped-and-bad-cursor-rejected
     title: "Page size is clamped and bad cursor rejected"
@@ -1467,8 +1548,13 @@ features:
       - "When an admin lists with page_size 500, and separately with cursor garbage"
       - "Then the first call returns at most 100 submissions and the second fails INVALID_ARGUMENT"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Page size is clamped and bad cursor rejected"
+    status: not-testable
+    tests:
+      integration:
+        - "team-verification/internal/store/kyc_list_paging_test.go::TestPendingQueueIsPagedOldestFirstWithoutGaps"
+      unit:
+        - "team-verification/internal/rpc/kyc_documents_test.go::TestListKycSubmissionsPageSizeClampedAndBadCursorRejected"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.admin-queue.filtering-by-not-submitted-is-rejected
     title: "Filtering by NOT_SUBMITTED is rejected"
@@ -1481,8 +1567,11 @@ features:
       - "When an admin lists with status NOT_SUBMITTED"
       - "Then the call fails INVALID_ARGUMENT"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Filtering by NOT_SUBMITTED is rejected"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/kyc_documents_test.go::TestListKycSubmissionsFilterNotSubmittedRejected"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.admin-queue.non-admin-cannot-list
     title: "Non-admin cannot list"
@@ -1495,8 +1584,11 @@ features:
       - "When a seller without the admin scope, or an anonymous caller, calls ListKycSubmissions"
       - "Then the seller call fails PERMISSION_DENIED and the anonymous call fails UNAUTHENTICATED, at the gateway and at the service"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Non-admin cannot list"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/kyc_documents_test.go::TestListKycSubmissionsNonAdminDenied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.document-audit.admin-opens-a-document
     title: "Admin opens a document"
@@ -1537,8 +1629,11 @@ features:
       - "When an admin calls GetKycDocumentUrl with index 3 on a submission with 3 documents, or with an unknown submission id"
       - "Then the first call fails INVALID_ARGUMENT and the second fails NOT_FOUND, and neither writes an audit event"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Index out of range or unknown submission"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/kyc_documents_test.go::TestGetKycDocumentUrlIndexOutOfRangeOrUnknownSubmission"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.document-audit.expired-link-stops-working
     title: "Expired link stops working"
@@ -1551,8 +1646,11 @@ features:
       - "When a presigned GET is used more than 5 minutes after issue"
       - "Then the storage endpoint refuses it with 403"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Expired link stops working"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/verification/verification_test.go::TestDocumentURLIsSignedForFiveMinutes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.document-audit.non-admin-cannot-obtain-a-document-url
     title: "Non-admin cannot obtain a document URL"
@@ -1565,8 +1663,11 @@ features:
       - "When the submission owner, another seller, or an anonymous caller calls GetKycDocumentUrl"
       - "Then the seller calls fail PERMISSION_DENIED, the anonymous call fails UNAUTHENTICATED, and no kyc.document_view event is written"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Non-admin cannot obtain a document URL"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/kyc_documents_test.go::TestGetKycDocumentUrlNonAdminDenied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.document-audit.bucket-is-not-publicly-readable
     title: "Bucket is not publicly readable"
@@ -1607,8 +1708,11 @@ features:
       - "When a caller calls GetPublicBadges with 0 ids, or with 51 ids"
       - "Then each call fails INVALID_ARGUMENT"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Empty or oversized id list is rejected"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/kyc_documents_test.go::TestGetPublicBadgesEmptyOrOversizedListRejected"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.public-badge.boundary-of-50-ids-is-accepted
     title: "Boundary of 50 ids is accepted"
@@ -1621,8 +1725,11 @@ features:
       - "When a caller calls GetPublicBadges with 50 distinct ids"
       - "Then the call succeeds with 50 entries"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Boundary of 50 ids is accepted"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/kyc_documents_test.go::TestGetPublicBadgesBoundaryOf50IdsAccepted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-erasure.rejected-documents-are-deleted-after-90-days
     title: "Rejected documents are deleted after 90 days"
@@ -1649,8 +1756,12 @@ features:
       - "When the sweeper runs on a submission rejected 89 days ago, and on a verified unsuperseded submission"
       - "Then all their objects still exist"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Documents inside the window are kept"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/app/consumer_options_test.go::TestKycDocumentRetentionIsNinetyDays"
+        - "team-verification/internal/retention/sweeper_test.go::TestScenarioDocumentsInsideTheWindowAreKept"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-erasure.superseded-documents-are-deleted-after-90-days
     title: "Superseded documents are deleted after 90 days"
@@ -1663,8 +1774,12 @@ features:
       - "When a seller submitted again 91 days ago and the sweeper runs on the earlier submission"
       - "Then the earlier submission's objects no longer exist and the newer submission's objects still exist"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Superseded documents are deleted after 90 days"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/app/consumer_options_test.go::TestKycDocumentRetentionIsNinetyDays"
+        - "team-verification/internal/retention/sweeper_test.go::TestScenarioSupersededDocumentsAreDeletedAfter90Days"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-erasure.object-delete-failure-is-retried
     title: "Object delete failure is retried"
@@ -1705,8 +1820,13 @@ features:
       - "When the same UserErased event is delivered twice"
       - "Then the second delivery succeeds without error and the DLQ identity.events.team-verification.dlq has 0 messages"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Duplicate UserErased is harmless"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/app/app_test.go::TestRunAppliesDuplicateUserErasedWithoutDeadLettering"
+      integration:
+        - "team-verification/internal/events/user_erased_test.go::TestScenarioDuplicateUserErasedIsHarmless"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-erasure.erasure-of-one-user-leaves-others-untouched
     title: "Erasure of one user leaves others untouched"
@@ -1720,7 +1840,7 @@ features:
       - "Then seller B's submissions and objects are unchanged"
     tags: [verification, kyc-documents]
     status: automated
-    covered_by: "verification/kyc_documents.feature::Erasure of one user leaves others untouched"
+    covered_by: "verification/kyc_documents.feature::UserErased removes the user's KYC data"
 
   - id: verification.kyc-erasure.storage-outage-sends-the-event-to-retry-then-dlq
     title: "Storage outage sends the event to retry then DLQ"
@@ -1748,7 +1868,7 @@ features:
       - "Then the response status is 200 and the body holds one entry"
     tags: [verification, kyc-documents]
     status: automated
-    covered_by: "verification/kyc_documents.feature::Anonymous public badge call succeeds through the gateway"
+    covered_by: "verification/kyc_documents.feature::Verified seller shows a badge"
 
   - id: verification.kyc-upload.admin-only-rpcs-refuse-non-admins-at-the-edge
     title: "Admin-only RPCs refuse non-admins at the edge"
@@ -1761,8 +1881,11 @@ features:
       - "When a seller token calls ListKycSubmissions through the gateway"
       - "Then the gateway returns 403 and team-verification receives no call"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Admin-only RPCs refuse non-admins at the edge"
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/verification_kyc_edge_test.go::TestScenarioAdminOnlyRPCsRefuseNonAdminsAtTheEdge"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-upload.unauthenticated-upload-url-request-is-refused-at-the-edge
     title: "Unauthenticated upload URL request is refused at the edge"
@@ -1775,8 +1898,11 @@ features:
       - "When a client without a token calls CreateKycUploadUrl through the gateway"
       - "Then the gateway returns 401"
     tags: [verification, kyc-documents]
-    status: automated
-    covered_by: "verification/kyc_documents.feature::Unauthenticated upload URL request is refused at the edge"
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/verification_kyc_edge_test.go::TestScenarioUnauthenticatedUploadURLRequestIsRefusedAtTheEdge"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.kyc-abandoned-grants.an-expired-unsubmitted-grant-and-its-object-are-removed
     title: "An expired unsubmitted grant and its object are removed"

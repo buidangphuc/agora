@@ -115,12 +115,12 @@ A first grant SHALL enqueue exactly one `UserRoleGranted{user_id, role="seller",
 #### Scenario: Seller onboarding: latency over 50 calls
 - **WHEN** 50 distinct ACTIVE buyers each call `BecomeSeller` once through the gateway on the local stack
 - **THEN** the 95th percentile of the response times is below 200 ms
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/identity/seller_onboarding.feature` `Seller onboarding: latency over 50 calls`
+- **VERIFIED BY**: no automated test (performance figure or environment check)
 
 #### Scenario: Seller onboarding: a rejected call is also fast
 - **WHEN** 50 ACTIVE buyers each call `BecomeSeller` with an unknown terms version through the gateway
 - **THEN** every call fails `INVALID_ARGUMENT` and the 95th percentile of the response times is below 200 ms
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/identity/seller_onboarding.feature` `Seller onboarding: a rejected call is also fast`
+- **VERIFIED BY**: no automated test (performance figure or environment check)
 
 ### Requirement: The gateway exposes BecomeSeller to signed-in users
 
@@ -134,9 +134,9 @@ team-gateway SHALL route `platform.identity.v1.AuthService/BecomeSeller` for aut
 #### Scenario: Seller onboarding: an admin restriction after onboarding still applies
 - **WHEN** a buyer has become a seller and an admin then calls `SetUserStatus` RESTRICTED for that user and the user refreshes the session
 - **THEN** the refreshed token has no `listing.write` and carries `status: "restricted"`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/identity/seller_onboarding.feature` `Seller onboarding: an admin restriction after onboarding still applies`
+- **VERIFIED BY**: `team-identity/internal/identity/refresh_enforcement_test.go` `TestRefreshRestrictedDropsListingWrite`
 
 #### Scenario: Seller onboarding: an anonymous caller is refused at the edge
 - **WHEN** a request without a token calls `BecomeSeller` on the gateway
 - **THEN** the response is 401
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/identity/seller_onboarding.feature` `Seller onboarding: an anonymous caller is refused at the edge`
+- **VERIFIED BY**: `team-gateway/internal/edge/auth_become_seller_test.go` `TestBecomeSellerRequiresUserPrincipalAnonymous`

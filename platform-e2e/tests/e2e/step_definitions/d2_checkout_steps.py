@@ -12,11 +12,11 @@ import re
 import time
 
 from playwright.sync_api import Page, expect
-from pytest_bdd import given, parsers, then, when
+from pytest_bdd import parsers, then, when
 
 from src.constants import timeouts
 from tests.e2e.flows import set_checkout_flag
-from tests.e2e.step_definitions.d2_cart_steps import digits, toast
+from tests.e2e.step_definitions.d2_cart_steps import digits
 from tests.e2e.support import d2_support as d2
 from tests.e2e.support.voucher_seed import ensure_known_voucher
 from tests.e2e.support.world import World
@@ -76,18 +76,6 @@ def slow_actions(world: World, seconds: float, glob: str = "**/checkout**") -> N
 
 
 # ── Shell, URL and redirects ─────────────────────────────────────────────
-@then("the checkout shell shows the logo link, the stepper and the secure footer only")
-def shell_chrome(world: World) -> None:
-    page = world.page
-    shell = page.get_by_test_id("checkout-shell")
-    expect(shell.get_by_role("link", name="Agora")).to_have_attribute("href", "/")
-    expect(shell.get_by_role("navigation", name="Progress")).to_be_visible(timeout=timeouts.DEFAULT)
-    expect(shell.get_by_text("Thanh toán an toàn · Môi trường demo")).to_be_visible()
-    expect(page.get_by_placeholder("Tìm kiếm sản phẩm")).to_have_count(0)
-    # the stepper is the only navigation landmark: no consumer or bottom navigation
-    expect(page.get_by_role("navigation")).to_have_count(1)
-
-
 @when("the buyer uses the browser back button")
 def browser_back(world: World) -> None:
     world.state.extra["d2_addr_url"] = re.search(r"addr=([^&]+)", world.page.url).group(1)
@@ -104,22 +92,6 @@ def back_to_shipping(world: World) -> None:
     ).to_contain_text("Vận chuyển", timeout=timeouts.DEFAULT)
 
 
-@when(parsers.parse('the buyer opens the checkout URL "{path}" directly'))
-def open_checkout_url(world: World, path: str) -> None:
-    world.page.goto(f"{world.settings.base_url}{path}", wait_until="domcontentloaded")
-
-
-@then(parsers.parse('the browser is redirected to step "{step}"'))
-def redirected_to_step(world: World, step: str) -> None:
-    world.page.wait_for_url(re.compile(rf".*[?&]step={step}\b.*"), timeout=timeouts.NAVIGATION)
-
-
-@when("the visitor signs out and opens the checkout page")
-def signed_out_open_checkout(world: World) -> None:
-    world.context.clear_cookies()
-    world.page.goto(f"{world.settings.base_url}/checkout", wait_until="domcontentloaded")
-
-
 @when("the buyer opens the checkout page directly")
 def open_checkout_direct(world: World) -> None:
     world.page.goto(f"{world.settings.base_url}/checkout", wait_until="domcontentloaded")
@@ -133,19 +105,6 @@ def lands_on(world: World, path: str) -> None:
 
 
 # ── Address step ─────────────────────────────────────────────────────────
-@then("the address step shows the empty state and a disabled continue action")
-def no_address_blocks(world: World) -> None:
-    page = world.page
-    expect(page.get_by_text("Bạn chưa có địa chỉ nhận hàng")).to_be_visible(
-        timeout=timeouts.DEFAULT
-    )
-    expect(page.get_by_role("button", name="Thêm địa chỉ", exact=True)).to_be_visible()
-    cont = page.get_by_role("button", name="Tiếp tục").first
-    expect(cont).to_be_disabled()
-    expect(cont).to_have_attribute("aria-disabled", "true")
-    expect(page.get_by_role("link", name="Tiếp tục")).to_have_count(0)
-
-
 @when(parsers.parse('the buyer adds the address for "{recipient}" from the empty state'))
 def add_address(world: World, recipient: str) -> None:
     page = world.page
@@ -166,27 +125,7 @@ def add_address(world: World, recipient: str) -> None:
     world.state.extra["d2_recipient"] = recipient
 
 
-@then("a success toast shows and the new address is listed and selected")
-def address_added(world: World) -> None:
-    page = world.page
-    recipient = world.state.extra["d2_recipient"]
-    expect(toast(page, "Đã thêm địa chỉ mới")).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(page.get_by_text(recipient).first).to_be_visible()
-    addresses = world.service_factory.address.list_addresses()["addresses"]
-    created = next(a["id"] for a in addresses if a["recipientName"] == recipient)
-    page.wait_for_url(re.compile(rf".*[?&]addr={re.escape(created)}\b"), timeout=timeouts.DEFAULT)
-    expect(page.get_by_role("link", name="Tiếp tục").first).to_be_visible()
-
-
 # ── Shipping and payment steps ───────────────────────────────────────────
-@then("the shipping step shows the Freeship tag and the summary shipping row is free")
-def freeship(world: World) -> None:
-    page = world.page
-    expect(page.get_by_text("Giao hàng tiêu chuẩn").first).to_be_visible(timeout=timeouts.DEFAULT)
-    expect(page.get_by_text("Freeship")).to_have_count(2)  # the step card and the summary row
-    assert summary_rows(page)["shipping"] == 0, summary_text(page)
-
-
 @then("the payment cards are one per row, fit the viewport and are at least 44px tall")
 def payment_cards_mobile(world: World) -> None:
     page = world.page
@@ -374,29 +313,6 @@ def no_browser_purchase_row_kept(world: World) -> None:
     assert len([r for r in rows if "purchase" in str(r[0]).lower()]) == 1, rows
 
 
-@when(
-    parsers.parse('the buyer previews the codes "{first}" and then "{second}" on the payment step')
-)
-def preview_two_codes(world: World, first: str, second: str) -> None:
-    ensure_known_voucher(first)
-    page = world.page
-    slot = page.get_by_test_id("platform-voucher")
-    apply_platform_code(page, first)
-    expect(page.get_by_test_id("voucher-discount").last).to_contain_text(
-        re.compile(r"\d"), timeout=timeouts.DEFAULT
-    )
-    apply_platform_code(page, second)
-    expect(slot.get_by_role("alert")).to_be_visible(timeout=timeouts.DEFAULT)
-
-
-@then('two "apply_promotion" events were pushed with valid "true" and then "false"')
-def two_promotions(world: World) -> None:
-    events = datalayer(world, "apply_promotion")
-    assert len(events) == 2, events
-    assert "'valid': 'true'" in str(events[0]) or '"valid": "true"' in str(events[0]), events[0]
-    assert "'valid': 'false'" in str(events[1]) or '"valid": "false"' in str(events[1]), events[1]
-
-
 # ── Placing an order ─────────────────────────────────────────────────────
 @when("the buyer places the order while the server is slow")
 def place_slow(world: World) -> None:
@@ -408,23 +324,6 @@ def place_slow(world: World) -> None:
     page.wait_for_timeout(500)
     world.state.extra["d2_width"] = button.bounding_box()["width"]
     button.click()
-
-
-@then(
-    "the place order button is disabled, busy and keeps its width, and back and stepper navigation are inert"
-)
-def pending_button(world: World) -> None:
-    page = world.page
-    button = page.get_by_role("button", name="Đặt hàng").first
-    expect(button).to_have_attribute("aria-busy", "true", timeout=timeouts.DEFAULT)
-    expect(button).to_have_attribute("aria-disabled", "true")
-    expect(button).to_be_disabled()
-    assert abs(button.bounding_box()["width"] - world.state.extra["d2_width"]) < 1
-    expect(page.get_by_role("link", name="Quay lại", exact=True)).to_have_count(0)
-    expect(page.locator('span[aria-disabled="true"]', has_text="Quay lại")).to_have_count(1)
-    nav = page.get_by_role("navigation", name="Progress")
-    expect(nav.get_by_role("link")).to_have_count(0)
-    expect(nav.locator('[aria-disabled="true"]')).not_to_have_count(0)
 
 
 @when("the buyer presses Enter in the confirm form while the order is pending")
@@ -452,58 +351,6 @@ def one_action_one_order(world: World) -> None:
     assert len(orders) == 1, orders
 
 
-@when("the buyer places the order while the next page is slow")
-def place_with_slow_navigation(world: World) -> None:
-    page = world.page
-    track_actions(world)
-
-    def handler(route) -> None:  # noqa: ANN001
-        time.sleep(2.0)
-        route.continue_()
-
-    page.route(re.compile(r".*/account/orders.*"), handler)
-    page.route(re.compile(r".*/checkout/pay/.*"), handler)
-    button = page.get_by_role("button", name="Đặt hàng").first
-    expect(button).to_be_enabled(timeout=timeouts.DEFAULT)
-    page.wait_for_timeout(500)
-    button.click()
-
-
-@then("once the order is created the button stays disabled and no second order action can be sent")
-def locked_after_success(world: World) -> None:
-    page = world.page
-    deadline = time.monotonic() + 10
-    orders: list = []
-    while time.monotonic() < deadline and not orders:
-        orders = d2.buyer_orders(world).list_buyer_orders().get("orders", [])
-        time.sleep(0.3)
-    assert len(orders) == 1, orders
-    assert "/checkout" in page.url, f"navigated too early: {page.url}"
-    button = page.get_by_role("button", name="Đặt hàng").first
-    expect(button).to_be_disabled()
-    page.evaluate("document.getElementById('place-order-form').requestSubmit()")
-    page.wait_for_url(
-        re.compile(r".*/(account/orders|checkout/pay).*"), timeout=timeouts.NAVIGATION
-    )
-    assert len(world.state.extra["d2_posts"]) == 1, world.state.extra["d2_posts"]
-    assert len(d2.buyer_orders(world).list_buyer_orders()["orders"]) == 1
-
-
-@then("the place order button is enabled again with an error alert and an error toast")
-def reenabled_after_failure(world: World) -> None:
-    page = world.page
-    expect(page.get_by_test_id("saga-alert-slot").get_by_role("alert")).to_be_visible(
-        timeout=timeouts.NAVIGATION
-    )
-    expect(
-        page.get_by_role("alert")
-        .filter(has_text=re.compile(r"\S{4,}"))
-        .filter(has_not_text="Không thể đặt hàng")
-        .first
-    ).to_be_visible()
-    expect(page.get_by_role("button", name="Đặt hàng").first).to_be_enabled()
-
-
 # ── Kill-switch (destructive: flips the stack-wide flag) ─────────────────
 @when('the "checkout-enabled" flag is turned OFF for the d2 scenario')
 def flag_off(world: World) -> None:
@@ -519,29 +366,3 @@ def killswitch_result(world: World) -> None:
     )
     expect(page.get_by_role("link", name="Quay lại giỏ hàng")).to_have_attribute("href", "/cart")
     expect(page.get_by_role("navigation", name="Progress")).to_have_count(0)
-
-
-@then("the buy button is disabled with aria-disabled and an alert explains checkout is unavailable")
-def killswitch_cart(world: World) -> None:
-    page = world.page
-    button = page.get_by_role("button", name="Mua hàng").first
-    expect(button).to_be_disabled(timeout=timeouts.NAVIGATION)
-    expect(button).to_have_attribute("aria-disabled", "true")
-    expect(page.get_by_text("Thanh toán tạm thời không khả dụng").first).to_be_visible()
-
-
-@given("another d2 buyer buys all the remaining stock of the listing")
-def other_buyer_exhausts_stock(world: World) -> None:
-    from src.api.services import AddressService, CartService, OrderService
-
-    shop = world.state.extra["d2_shops"][0]
-    _, token = d2.register("buyer", "d2_other")
-    AddressService(token=token).create_address(
-        recipient_name="Le Van C",
-        phone="0911111111",
-        street="1 Tran Phu",
-        city="Hà Nội",
-        is_default=True,
-    )
-    CartService(token=token).add_to_cart(shop["listing_id"], shop["stock"])
-    OrderService(token=token).create_order({"paymentMethod": "PAYMENT_METHOD_COD"})

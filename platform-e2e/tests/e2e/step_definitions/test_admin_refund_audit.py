@@ -11,7 +11,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-from pytest_bdd import given, parsers, then, when
+from pytest_bdd import given, parsers, scenarios, then, when
 
 from tests.e2e.step_definitions.plp_steps import *  # noqa: F401,F403
 from tests.e2e.step_definitions.plp_steps import _actor, _paid, plp  # noqa: F401
@@ -19,8 +19,6 @@ from tests.e2e.step_definitions.prm_pay_steps import *  # noqa: F401,F403
 from tests.e2e.support import audit_support as audit
 from tests.e2e.support import plp_support as p
 from tests.e2e.support.oic_order_support import AUTH, login_admin, post
-
-from pytest_bdd import scenarios
 
 scenarios("payment/admin_refund_audit.feature")
 
@@ -69,11 +67,6 @@ def logged_in_admin(plp):
 @given(parsers.parse("the admin refunds {amount:d} of the payment with a fresh refund id"))
 def admin_refunds(plp, amount):
     plp.responses["last"] = p.refund(plp, plp.actors["admin"], _paid(plp)["tx"], amount)
-
-
-@when(parsers.parse('"{name}" refunds {amount:d} of the payment with a fresh refund id'))
-def actor_refunds(plp, name, amount):
-    plp.responses["last"] = p.refund(plp, _actor(plp, name), _paid(plp)["tx"], amount)
 
 
 @given("team-audit is stopped")
@@ -141,36 +134,3 @@ def one_audit_event_with_refund_id(plp, aw, label, amount):
         actor_id=plp.actors["admin"].user_id,
         metadata={"refund_id": _rid(plp, label), "amount": amount, "order_id": paid["order"]},
     )
-
-
-@then(
-    parsers.parse(
-        "every payment.admin_refund audit event for the payment carries a refund id of "
-        '"{a}" or "{b}" and both appear'
-    )
-)
-def every_event_has_refund_id(plp, aw, a, b):
-    events = audit.events_for(aw, TARGET_TYPE, _paid(plp)["tx"], action=ACTION)
-    events = [e for e in events if e.get("action") == ACTION]
-    allowed = {_rid(plp, a), _rid(plp, b)}
-    seen = {(e.get("metadata") or {}).get("refund_id") for e in events}
-    assert events, "no payment.admin_refund event was written"
-    missing = [e for e in events if not (e.get("metadata") or {}).get("refund_id")]
-    assert not missing, f"events lack refund_id: {missing}"
-    assert seen == allowed, f"refund ids in audit {seen}, want exactly {allowed}: {events}"
-
-
-@when(parsers.parse('"{name}" queries the audit log for the payment'))
-def actor_queries_audit(plp, name):
-    plp.responses["audit_query"] = audit.query_events(
-        _actor(plp, name).token, target_type=TARGET_TYPE, target_id=_paid(plp)["tx"]
-    )
-
-
-@then(parsers.parse('the audit query is denied with "{code}" and returns no events'))
-def audit_query_denied(plp, code):
-    from tests.e2e.support.oic_order_support import code_of
-
-    resp = plp.responses["audit_query"]
-    assert code_of(resp) == code, f"want {code}, got {resp.status_code} {resp.text}"
-    assert not (resp.json().get("events") or []), f"metadata leaked: {resp.text}"

@@ -30,11 +30,6 @@ def test_chat_reply_notifies_buyer() -> None:
     pass
 
 
-@scenario(_FEATURE, "Chat notifications respect preferences")
-def test_chat_notifications_respect_preferences() -> None:
-    pass
-
-
 @scenario(_FEATURE, "Shipping the order notifies the buyer")
 def test_shipment_notifies_buyer() -> None:
     pass

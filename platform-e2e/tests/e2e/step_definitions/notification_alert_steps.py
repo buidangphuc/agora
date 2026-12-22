@@ -217,9 +217,7 @@ def buyer_subscribed_for_delivery(world: World, kind: str) -> None:
 
 
 @given(
-    parsers.parse(
-        'a buyer subscribed to a "{kind}" alert on a listing that orders then sell out'
-    )
+    parsers.parse('a buyer subscribed to a "{kind}" alert on a listing that orders then sell out')
 )
 def buyer_subscribed_listing_sold_out_by_orders(world: World, kind: str) -> None:
     _seller, listing = _seed_seller_and_listing(world, price=2_000_000, stock=3)
@@ -254,9 +252,9 @@ def seller_restocks_sold_out(world: World) -> None:
 @then(parsers.parse('the buyer receives exactly one "{kind}" notification for that listing'))
 def buyer_receives_exactly_one(world: World, kind: str) -> None:
     listing_id = world.state.listing.listing_id
-    assert _poll_for_notification(world, kind, listing_id, _DELIVERY_POLL_SECONDS), (
-        f"no {kind} notification for listing {listing_id} within {_DELIVERY_POLL_SECONDS}s"
-    )
+    assert _poll_for_notification(
+        world, kind, listing_id, _DELIVERY_POLL_SECONDS
+    ), f"no {kind} notification for listing {listing_id} within {_DELIVERY_POLL_SECONDS}s"
     time.sleep(_SETTLE_SECONDS)
     svc = _api(world, world.state.current_user.token)
     resp = svc.post(ep.NOTIFICATION_LIST, {"pageSize": 50})
@@ -274,17 +272,6 @@ def seller_lowers_price(world: World) -> None:
     listing_id = world.state.listing.listing_id
     _update_listing(world, seller.token, listing_id, price=500_000)
     world.logger.info(f"Seller lowered price for {listing_id} to 500000")
-
-
-@when("the seller restocks the out-of-stock listing")
-def seller_restocks(world: World) -> None:
-    seller = world.state.seeded_seller
-    listing_id = world.state.listing.listing_id
-    # Establish the 0 baseline the consumer needs, then restock.
-    _set_stock(world, seller.token, listing_id, 0)
-    time.sleep(2)
-    _set_stock(world, seller.token, listing_id, 8)
-    world.logger.info(f"Seller restocked {listing_id} (0 -> 8)")
 
 
 @then(parsers.parse('a "{kind}" notification appears in the notifications center'))
@@ -307,37 +294,3 @@ def _register_buyer(world: World, prefix: str) -> User:
     name = fake.unique_username(prefix)
     token = world.service_factory.auth.register(name, SETTINGS.seed_password, "buyer")
     return User(username=name, password=SETTINGS.seed_password, role="buyer", token=token)
-
-
-@given(
-    parsers.parse('two buyers where only the first is subscribed to a "{kind}" alert on a listing')
-)
-def two_buyers_one_subscribed(world: World, kind: str) -> None:
-    _seller, listing = _seed_seller_and_listing(world, price=2_000_000, stock=5)
-    first = _register_buyer(world, "alert_buyer_a")
-    second = _register_buyer(world, "alert_buyer_b")
-    _subscribe_alert(world, first.token, listing.listing_id, kind)
-    world.state.extra.update(alert_kind=kind, buyer_a=first, buyer_b=second)
-
-
-@then(parsers.parse('only the first buyer receives a "{kind}" notification for that listing'))
-def only_first_buyer_notified(world: World, kind: str) -> None:
-    listing_id = world.state.listing.listing_id
-    first: User = world.state.extra["buyer_a"]
-    second: User = world.state.extra["buyer_b"]
-    assert _poll_for_notification(
-        world, kind, listing_id, _DELIVERY_POLL_SECONDS, token=first.token
-    ), f"first buyer got no {kind} notification for {listing_id} within {_DELIVERY_POLL_SECONDS}s"
-    # The first buyer has it, so the fan-out has run: the second buyer must still
-    # see nothing, in their inbox or in their subscriptions.
-    assert not _poll_for_notification(
-        world, kind, listing_id, 0, token=second.token
-    ), "second buyer can see the first buyer's notification"
-    inbox = _api(world, second.token).post(ep.NOTIFICATION_LIST, {"pageSize": 50})
-    assert not any(
-        n.get("linkUrl") == f"/listing/{listing_id}" for n in inbox.get("notifications", [])
-    ), f"second buyer's inbox leaks the first buyer's notifications: {inbox}"
-    subs = _api(world, second.token).post(
-        "/platform.notification.v1.NotificationService/ListAlertSubscriptions", {}
-    )
-    assert not subs.get("subscriptions"), f"second buyer sees subscriptions: {subs}"
