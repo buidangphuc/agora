@@ -22,6 +22,8 @@ Every page is `noindex, nofollow` and titled `<page> | Agora` (`src/app/layout.t
 
 Dates and times are always shown in `Asia/Ho_Chi_Minh` through `src/domain/dateTime.ts`; `src/domain/dateTimeUsage.test.ts` fails when another file formats a date. A server action that throws inside `useAsyncAction` is logged in the browser console and shown as one generic error toast (`AsyncActionProvider` in `src/components/ui/ToastProvider.tsx`). Every page sends `frame-ancestors 'none'`.
 
+Errors of server actions: `sellerOrderError` (`src/features/order/refusals.ts`) picks the text of a team-order refusal by its `ErrorInfo` reason (`src/lib/action-error.ts`); every error without its own text shows `GENERIC_ERROR_MESSAGE` (`src/lib/action-result.ts`), never the backend message.
+
 **Consumes**: only `team-gateway` (`GATEWAY_URL`) through `src/lib/gateway/*` (`server-only`, copied from `team-frontend`). Links to buyer pages (public listing, public shop, chat, home) go to the buyer app through `buyerAppUrl()` in `src/lib/apps.ts`.
 
 **Session** (`@fe-platform/session`, preset `seller`, `src/lib/session-config.ts`): cookies `seller_session` (access, 1 hour) and `seller_refresh` (refresh, 30 days), `httpOnly`, `sameSite=lax`, `path=/`, no `Domain`. On HTTPS (`X-Forwarded-Proto: https` or `COOKIE_SECURE=true`) both names carry the `__Host-` prefix and the `Secure` attribute. `src/middleware.ts` is `createSessionMiddleware` from the package: it refreshes an unusable access cookie once through the gateway, clears both cookies on `Unauthenticated`/`PermissionDenied`, and renders anonymous on a transient failure. The buyer app keeps `session`/`agora_refresh`, so the two apps never overwrite each other's cookies on the same host.

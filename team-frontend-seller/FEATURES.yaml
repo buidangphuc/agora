@@ -6234,3 +6234,31 @@ features:
     tags: [frontend-framing-policy, unit]
     status: not-testable
     notes: "vietnam-time-and-frontend-guards (frontend-framing-policy): VERIFIED BY `team-frontend-seller/next.config.test.ts` `configures no framing source other than none`. Unit level; no e2e scenario."
+
+  - id: frontend-quality.action-errors-a-seller-sees-the-text-of-the-refusal-reason
+    title: "Action errors: a seller sees the text of the refusal reason"
+    persona: seller
+    priority: P1
+    summary: "Action errors: a seller sees the text of the refusal reason (change order-refusal-reasons)"
+    entry_route: /
+    services: [team-frontend-seller]
+    acceptance:
+      - "When a return change is refused with `RETURN_STATUS_NOT_ALLOWED` or `ORDER_NOT_PAID_ONLINE`"
+      - "Then the seller action returns the fixed Vietnamese text of that reason"
+    tags: [frontend-quality, unit]
+    status: not-testable
+    notes: "order-refusal-reasons (frontend-quality): VERIFIED BY `team-frontend-seller/src/features/seller/returnActions.test.ts` `shows its own text`. Unit level; no e2e scenario."
+
+  - id: frontend-quality.action-errors-an-unexpected-save-error-hides-the-backend-text
+    title: "Action errors: an unexpected save error hides the backend text"
+    persona: seller
+    priority: P1
+    summary: "Action errors: an unexpected save error hides the backend text (change order-refusal-reasons)"
+    entry_route: /
+    services: [team-frontend-seller]
+    acceptance:
+      - "When `saveListingAction` fails with an unknown error \"db exploded\""
+      - "Then it returns the generic message and the text \"db exploded\" is not shown"
+    tags: [frontend-quality, unit]
+    status: not-testable
+    notes: "order-refusal-reasons (frontend-quality): VERIFIED BY `team-frontend-seller/src/features/listing/actions.test.ts` `an unknown save error returns the generic message, never err.message`. Unit level; no e2e scenario."
