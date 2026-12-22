@@ -34,9 +34,9 @@ Biome 1.9.4, TypeScript ^5.6, Next ^15.5, React ^19.3, Vitest ^5.0, Tailwind ^3.
 
 `tokens`, `ui`, `contract` and `gateway-server` are published packages (policy in `docs/governance/`). A change to one needs a changeset (`npx changeset`, written to `.changeset/` at the repository root); `npm run release:status` checks it (`BASE` defaults to `origin/main`, CI sets it for PRs; it is not part of `npm run check`). Owner flow: `npm run release:version`, review and commit, start the registry (`infra/registry/README.md`), `npm run release:publish` (dummy loopback token, no git tags). The registry is Verdaccio on 127.0.0.1:4873 and is dev only; stop it after use. `examples/consumer` is a separate app (own lockfile, installs from the registry) with its own `npm run check`, which includes a Tailwind class check; it is not run by the root check or CI. Biome ignores `**/dist/**` and the catalog.
 
-## Api-client and session
+## Gateway clients and session
 
-`createGatewayClients` (`templates/app/lib/clients.ts`) is server-only. `(internal)` layout calls `requireSession()`, which reads the `session` cookie and redirects to `/` when absent; there is no login flow, so the dashboard needs a cookie set by hand (or a future sign-in). `next.config.mjs` aliases `.js` to `.ts` because generated code imports with `.js`. Tests alias `server-only` to an empty module (`vitest.server-only.mjs`). Regenerate: `npm run proto`; the output is gitignored.
+`createGatewayClients` (`templates/app/lib/clients.ts`) is server-only. `(internal)` layout calls `requireSession()`, which reads the `session` cookie and redirects to `/login?next=` when it is absent; the template has login, register and session refresh routes. `next.config.mjs` aliases `.js` to `.ts` because generated code imports with `.js`. Tests alias `server-only` to an empty module (`vitest.server-only.mjs`). Regenerate: `npm run proto`; the output is gitignored.
 
 ## Not yet built
 
