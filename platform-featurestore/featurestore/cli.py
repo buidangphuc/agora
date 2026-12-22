@@ -49,17 +49,19 @@ def main(argv: list[str] | None = None, env: dict | None = None, redis_client=No
             # Compare online values with the snapshot files this run wrote (not the
             # in-memory rows), so a Parquet write or type problem fails the run too.
             manifest.pop("_rows", None)
+            refusals = parity.row_count_refusals(settings, manifest)
             mismatches = parity.check_manifest(r, settings.offline_dir, manifest, settings.parity_sample)
             for v in manifest["views"]:
                 print(f"materialized {v['name']}@v{v['version']} rows={v['rows']} as_of={manifest['as_of']}")
         else:
             manifest = parity.latest_manifest(settings.offline_dir)
+            refusals = parity.row_count_refusals(settings, manifest)
             mismatches = parity.check_manifest(r, settings.offline_dir, manifest, settings.parity_sample)
     except ConfigError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
-    if mismatches:
-        for m in mismatches:
+    if refusals or mismatches:
+        for m in [*refusals, *mismatches]:
             print(m.line())
         return 3
     print("parity ok")

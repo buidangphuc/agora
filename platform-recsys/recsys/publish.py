@@ -5,7 +5,8 @@ Publish order (a crash before step 3 leaves serving exactly as it was):
   2. write the generation's Qdrant collections (ALS, and two-tower when the stage ran) and its ranker artifact
                                                             (invisible: the aliases do not name them)
   3. move the Qdrant aliases, then the Redis pointers       (the switch; the Redis one is a single Lua EVAL)
-  4. delete every generation that is neither serving nor previous
+  4. delete every generation that is neither serving nor previous (best effort: a failure is logged, the
+     generation stays published)
 
 The Redis pointer is the serving decision for BOTH stores: team-ai names its Qdrant collection from
 ``recs:v1:serving``. The aliases are a deprecated shim for older readers, so a crash between the alias
@@ -87,11 +88,9 @@ def publish_generation(
     )
     replaced = redis_cache.activate_generation(settings, model_version, client=redis_client)
 
-    serving, previous = redis_cache.pointers(settings, redis_client)
-    keep = {g for g in (serving, previous) if g}
-    dropped_keys = redis_cache.prune_generations(settings, keep, client=redis_client)
-    dropped_collections = qdrant_load.prune_generations(settings, keep, client=qdrant_client)
-    redis_cache.refresh_ttl(settings, keep, client=redis_client)
+    previous, dropped_keys, dropped_collections = _clean_up_after_switch(
+        settings, model_version, replaced, redis_client, qdrant_client
+    )
     log.info(
         "generation %s is serving (previous=%s, replaced=%s); dropped %d keys, collections=%s",
         model_version,
@@ -105,11 +104,45 @@ def publish_generation(
         "cache": cache_counts,
         "two_tower_items": two_tower_items,
         "ranker_key": ranker_key,
-        "serving": serving,
+        "serving": model_version,
         "previous": previous,
         "dropped_keys": dropped_keys,
         "dropped_collections": dropped_collections,
     }
+
+
+def _clean_up_after_switch(
+    settings: Settings, model_version: str, replaced: str | None, redis_client, qdrant_client
+) -> tuple[str | None, int, list[str]]:
+    """Drop the generations that are neither serving nor previous and refresh the TTL of the kept ones.
+
+    ``model_version`` is already serving, so a failure here is logged and never raised, and it does not
+    stop the other steps; the next publish drops what is left. With the pointers unreadable nothing is
+    dropped. Returns (previous generation, keys dropped, collections dropped)."""
+
+    def attempt(step, action, default):
+        try:
+            return action()
+        except Exception as exc:  # noqa: BLE001
+            log.error("generation %s is serving but %s failed: %s", model_version, step, type(exc).__name__)
+            return default
+
+    known = (model_version, replaced if replaced != model_version else None)
+    pointers = attempt("reading the pointers", lambda: redis_cache.pointers(settings, redis_client), None)
+    keep = {g for g in pointers or () if g}
+    dropped_keys = attempt(
+        "deleting old Redis keys",
+        lambda: redis_cache.prune_generations(settings, keep, client=redis_client),
+        0,
+    )
+    dropped_collections = attempt(
+        "deleting old Qdrant collections",
+        lambda: qdrant_load.prune_generations(settings, keep, client=qdrant_client),
+        [],
+    )
+    kept = keep or {g for g in known if g}
+    attempt("refreshing the TTL", lambda: redis_cache.refresh_ttl(settings, kept, client=redis_client), 0)
+    return (pointers or known)[1], dropped_keys, dropped_collections
 
 
 def refresh_serving_ttl(settings: Settings, redis_client=None) -> int:
