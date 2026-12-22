@@ -2022,15 +2022,15 @@ features:
     status: not-testable
     notes: "VERIFIED BY `team-search/internal/app` `TestSearch_InsufficientScope` (existing behaviour, also FEATURES `search.visibility-foreign-drafts-403`) Not producible end to end through the gateway (unit level)."
 
-  - id: runtime.sdk-a-malformed-stock-event-is-retried-and-parked
-    title: "A malformed stock event is retried and parked"
+  - id: runtime.sdk-a-malformed-stock-event-is-parked-without-retry
+    title: "A malformed stock event is parked without retry"
     persona: admin
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
     services: [team-search]
     acceptance:
-      - "A malformed stock event is retried and parked"
+      - "A malformed stock event is parked without retry"
     tags: [go-sdk, unit]
     status: not-testable
     notes: "VERIFIED BY `team-search/internal/app` `TestIndexerParksMalformedStockEvent` Not producible end to end through the gateway (unit level)."
@@ -2694,7 +2694,7 @@ features:
     notes: "search-bestseller-rating: search/search_best_selling_rating.feature::A rating event sets the average and the review count"
 
   - id: search.sbr-a-later-lower-sold-count-replaces-the-earlier-value
-    title: "A later lower sold count replaces the earlier value"
+    title: "BR-3 A later lower sold count replaces the earlier value"
     persona: buyer
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
@@ -2717,7 +2717,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.sbr-a-redelivered-or-older-event-changes-nothing
-    title: "A redelivered or older event changes nothing"
+    title: "BR-4 A redelivered or older event changes nothing"
     persona: buyer
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
@@ -2740,7 +2740,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.sbr-values-for-a-not-yet-indexed-listing-are-merged-on-creation
-    title: "Values for a not-yet-indexed listing are merged on creation"
+    title: "BR-5 Values for a not-yet-indexed listing are merged on creation"
     persona: buyer
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
@@ -2764,7 +2764,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.sbr-a-listing-update-does-not-reset-the-projected-values
-    title: "A listing update does not reset the projected values"
+    title: "BR-6 A listing update does not reset the projected values"
     persona: buyer
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
@@ -2787,7 +2787,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.sbr-a-malformed-event-is-parked-and-not-applied
-    title: "A malformed event is parked and not applied"
+    title: "BR-7 A malformed event is parked and not applied"
     persona: buyer
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
@@ -2806,11 +2806,12 @@ features:
       unit:
         - "team-search/internal/app/indexer_test.go::TestRunIndexerParksMalformedSalesAndRatingEvents"
       integration:
+        - "team-search/internal/events/projection_test.go::TestSalesHandler_BR7_BR7a_MalformedEventReturnsErrorAndIsNotApplied"
         - "team-search/internal/events/projection_test.go::TestRatingHandler_BR7_BR7a_MalformedEventReturnsErrorAndIsNotApplied"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.sbr-an-event-with-an-empty-listing-id-or-no-changed-at-is-parked
-    title: "An event with an empty listing id or no changed_at is parked"
+    title: "BR-7a An event with an empty listing id or no changed_at is parked"
     persona: buyer
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
@@ -2832,7 +2833,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.sbr-an-event-not-later-than-the-delete-is-ignored
-    title: "An event not later than the delete is ignored"
+    title: "BR-8 An event not later than the delete is ignored"
     persona: buyer
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."

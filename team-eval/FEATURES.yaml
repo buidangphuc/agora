@@ -2816,13 +2816,18 @@ features:
   - platform-langfuse
   acceptance:
   - EO-14
-  - When an event has an empty user_id
-  - Then it is skipped, counter `eval_erasure_malformed_total` increases by 1 and the next event is processed
+  - When an event cannot be decoded, or a `UserErased` has an empty user_id or event id
+  - Then it is parked on `identity.events.team-eval.dlq` without retry, counter `eval_erasure_malformed_total` increases
+    by 1 and the next event is processed
   tags:
   - eval
   - eval-service-ops
   status: not-testable
-  notes: 'Unit-verified, no e2e: `team-eval/internal/erasure/consumer_test.go` `TestMalformedEventSkipped_EO14`'
+  tests:
+    unit:
+      - "team-eval/internal/erasure/consumer_test.go::TestMalformedEventIsPermanent_EO14"
+      - "team-eval/internal/erasure/consumer_test.go::TestUnreadableEventIsPermanentAndCounted_EO14"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-15-an-erased-labeller-loses-attribution
   title: EO-15 An erased labeller loses attribution
   persona: admin
