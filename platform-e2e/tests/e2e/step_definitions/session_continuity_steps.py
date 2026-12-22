@@ -172,8 +172,6 @@ def sign_in(world: World) -> None:
 @given("the visitor loads the home page")
 @when("the visitor loads the home page")
 def load_home(world: World) -> None:
-    ex = _ex(world)
-    ex["before"] = {k: v["value"] for k, v in _cookies(world).items()}
     world.page.goto(f"{SETTINGS.base_url}/")
     world.page.wait_for_load_state("domcontentloaded")
 
@@ -280,9 +278,11 @@ def no_refresh_cookie(world: World) -> None:
     assert REFRESH_COOKIE not in _cookies(world)
 
 
-@then("the agora_refresh cookie is unchanged")
-def refresh_unchanged(world: World) -> None:
-    assert _cookies(world)[REFRESH_COOKIE]["value"] == _ex(world)["before"][REFRESH_COOKIE]
+@then("the agora_refresh cookie holds the live refresh token of the session")
+def refresh_renewed(world: World) -> None:
+    value = _cookies(world).get(REFRESH_COOKIE, {}).get("value", "")
+    assert value == _ex(world)["chain"][-1], "the browser did not get the successor token back"
+    assert _result(_refresh(value)).get("refreshToken")
 
 
 @then("the browser session cookie is a usable token of the same session")

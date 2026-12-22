@@ -25,15 +25,15 @@ Feature: Frontend session continuity
     And the browser holds no session cookie
     And the browser holds no agora_refresh cookie
 
-  # S19
-  Scenario: S19 Grace replay keeps the refresh cookie
+  # S27
+  Scenario: S27 Grace replay renews the refresh cookie
     Given a buyer with a live gateway session
     And the session already rotated its refresh token once
     And the browser holds the first refresh token and no session cookie
     When the visitor loads the home page
     Then the page renders signed in without a second navigation
     And the browser session cookie is a usable token of the same session
-    And the agora_refresh cookie is unchanged
+    And the agora_refresh cookie holds the live refresh token of the session
 
   # S18
   Scenario: S18 Parallel requests share one refresh cookie
