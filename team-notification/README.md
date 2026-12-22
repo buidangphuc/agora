@@ -162,7 +162,7 @@ to exist in the build context.
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (135 features: 12 `automated`, 123 `not-testable`). Each `automated` feature has a `covered_by` scenario in `platform-e2e`.
+- Feature manifest: `FEATURES.yaml` (136 features: 12 `automated`, 124 `not-testable`). Each `automated` feature has a `covered_by` scenario in `platform-e2e`.
 - Verify coverage: `make -C platform-e2e features-check`; verify a change:
   `make -C platform-e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec (`openspec/changes/<id>` at the repo root), per the root README's ASDLC.

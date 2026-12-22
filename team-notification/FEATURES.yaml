@@ -1912,3 +1912,17 @@ features:
     tags: [buyer, notification, unit]
     status: not-testable
     notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/store` `TestCreateNotificationDuplicateIdRefused`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: notification-order-work.order-work-payment-and-return-deadlines-are-shown-in-vietnam-time
+    title: "Order work: Payment and return deadlines are shown in Vietnam time"
+    persona: buyer
+    priority: P2
+    summary: "Order work: Payment and return deadlines are shown in Vietnam time (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-notification]
+    acceptance:
+      - "When an `OrderPaymentReminder` with `payment_due_at` 2026-01-01T18:30:00Z and an `OrderCompleted` with `return_window_ends_at` 2026-01-01T18:30:00Z are consumed"
+      - "Then the reminder body contains `01:30 02/01/2026` and the completion body contains `02/01/2026`"
+    tags: [notification-order-work, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (notification-order-work): VERIFIED BY `team-notification/internal/events/order_test.go` `TestOrderDatesAreShownInVietnamTime`. Unit level; no e2e scenario."

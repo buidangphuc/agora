@@ -5278,3 +5278,31 @@ features:
       unit:
         - "team-frontend-admin/src/app/label/page.test.tsx::redirects an anonymous visitor to login"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: frontend-local-time.local-time-the-cockpit-shows-order-times-in-vietnam-time
+    title: "Local time: The cockpit shows order times in Vietnam time"
+    persona: admin
+    priority: P2
+    summary: "Local time: The cockpit shows order times in Vietnam time (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-frontend-admin]
+    acceptance:
+      - "When the admin cockpit shows an order paid at 08:30:15 UTC"
+      - "Then the row reads `15:30:15 (UTC+7)`"
+    tags: [frontend-local-time, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (frontend-local-time): VERIFIED BY `team-frontend-admin/src/features/admin/Cockpit.test.tsx` `renders the order count, GMV, recent orders and traces from the payload`. Unit level; no e2e scenario."
+
+  - id: frontend-action-errors.action-errors-the-admin-sees-a-generic-error
+    title: "Action errors: The admin sees a generic error"
+    persona: admin
+    priority: P2
+    summary: "Action errors: The admin sees a generic error (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-frontend-admin]
+    acceptance:
+      - "When an action of the admin app throws"
+      - "Then one error toast reads \"Đã có lỗi xảy ra. Vui lòng thử lại.\" and shows no detail of the error"
+    tags: [frontend-action-errors, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (frontend-action-errors): VERIFIED BY `team-frontend-admin/src/components/ui/ToastProvider.test.tsx` `shows a generic error toast when an action throws`. Unit level; no e2e scenario."
