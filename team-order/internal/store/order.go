@@ -134,9 +134,6 @@ type OrderRepository interface {
 	ListOrdersByCheckout(ctx context.Context, checkoutID string) ([]Order, error)
 	ListVoucherUnsettled(ctx context.Context, after VoucherSettleCursor, limit int) ([]Order, error)
 	ClearVoucherSettleState(ctx context.Context, id string, expected int32) (bool, error)
-	// ListFlashReleaseOwed pages, oldest first, through Cancelled orders whose flash
-	// holds are not confirmed released, last updated at or before cancelledBefore.
-	// The move to Cancelled marks an order; ClearFlashReleaseOwed settles it.
 	ListFlashReleaseOwed(ctx context.Context, cancelledBefore time.Time, after FlashReleaseCursor, limit int) ([]Order, error)
 	ClearFlashReleaseOwed(ctx context.Context, id string) error
 }

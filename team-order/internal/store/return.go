@@ -379,9 +379,6 @@ func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id stri
 	return ret, nil
 }
 
-// lockOrderGoodsValue locks the order of a return, so concurrent refunds of one
-// order see each other's amounts, and returns what the buyer paid for its goods:
-// the total without shipping, or the whole total when discounts exceed the goods.
 func lockOrderGoodsValue(ctx context.Context, tx pgx.Tx, returnID string) (int64, error) {
 	var total, shipping int64
 	err := tx.QueryRow(ctx, `SELECT total_amount, shipping_fee FROM orders

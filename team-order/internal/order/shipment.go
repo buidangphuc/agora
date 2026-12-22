@@ -32,8 +32,6 @@ func (s *OrderService) CreateShipment(ctx context.Context, orderID, carrier, tra
 	return created, nil
 }
 
-// shipOrder moves the order to Shipped and creates its shipment in one step. An
-// empty tracking code stays empty: a number is never invented.
 func (s *OrderService) shipOrder(ctx context.Context, orderID, carrier, trackingCode string, from []store.OrderStatus) (store.Order, store.Shipment, error) {
 	if carrier == "" {
 		carrier = defaultCarrier

@@ -299,9 +299,7 @@ func (s *OrderService) runCheckout(
 
 	// Phase B — make every reservation permanent in team-domain before any order
 	// row exists.
-	// Flash holds are recorded on the saga before the first commit: a committed hold
-	// never expires in team-promotion, so the sweep must be able to find it. They are
-	// committed first: a failure here leaves no domain commit to undo.
+	// Flash holds are committed first: a failure here leaves no domain commit to undo.
 	if ids := flashHoldIDs(groups); len(ids) > 0 {
 		if err := s.sagaRepo.RecordFlashHolds(ctx, saga.ID, ids); err != nil {
 			return fail(fmt.Errorf("record flash holds: %w", err))
