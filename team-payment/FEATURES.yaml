@@ -6213,3 +6213,17 @@ features:
       unit:
         - "team-payment/internal/rpc/payout_resolve_test.go::TestResolvePayoutAnonymousRefused"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.seller-fee-charge.an-unpayable-amount-tells-a-booked-reference-from-a-free-one
+    title: "An unpayable amount tells a booked reference from a free one"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change subscription-charge-attempt."
+    entry_route: /
+    services: [team-payment]
+    acceptance:
+      - "When a service principal charges the largest 64-bit amount on a free `reference_id`, then books 199000 on it, then repeats the first call"
+      - "Then the first call returns `FAILED_PRECONDITION`, the last `ALREADY_EXISTS`, and the seller has exactly one `SUBSCRIPTION_FEE` entry of -199000"
+    tags: [payment, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/rpc` `TestChargeSellerFeeUnpayableAmountTellsWhetherBooked`. Service-level only, no e2e scenario."

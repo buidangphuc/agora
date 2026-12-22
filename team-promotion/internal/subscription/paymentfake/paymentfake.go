@@ -70,6 +70,16 @@ func (c *Charger) ChargeSellerFee(_ context.Context, sellerID string, amount int
 	return true, nil
 }
 
+func (c *Charger) SellerFeeBooked(_ context.Context, sellerID, referenceID string) (bool, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.err != nil {
+		return false, c.err
+	}
+	booked, ok := c.ledger[referenceID]
+	return ok && booked.SellerID == sellerID, nil
+}
+
 func (c *Charger) Calls() []Call {
 	c.mu.Lock()
 	defer c.mu.Unlock()

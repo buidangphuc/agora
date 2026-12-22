@@ -2,6 +2,7 @@ package upstream
 
 import (
 	"context"
+	"math"
 	"net"
 	"sync"
 	"testing"
@@ -160,6 +161,37 @@ func TestChargeSellerFeeNilClientIsUnavailable(t *testing.T) {
 	// Scenario: Payment service unavailable fails without state change
 	var c *PaymentClient
 	if _, err := c.ChargeSellerFee(t.Context(), "seller-1", 199000, "k"); status.Code(err) != codes.Unavailable {
+		t.Fatalf("nil client err = %v, want Unavailable", err)
+	}
+}
+
+func TestSellerFeeBookedReadsTheReferenceWithoutBooking(t *testing.T) {
+	// Scenario: Choosing a higher plan after a lost response resumes the paid plan
+	for name, tc := range map[string]struct {
+		reply  error
+		booked bool
+		code   codes.Code
+	}{
+		"booked":      {status.Error(codes.AlreadyExists, "other amount"), true, codes.OK},
+		"free":        {status.Error(codes.FailedPrecondition, "insufficient wallet balance"), false, codes.OK},
+		"unavailable": {status.Error(codes.Unavailable, "down"), false, codes.Unavailable},
+		"denied":      {status.Error(codes.PermissionDenied, "no"), false, codes.Unavailable},
+		"accepted":    {nil, false, codes.Unavailable},
+	} {
+		t.Run(name, func(t *testing.T) {
+			svc := &feeServer{err: tc.reply}
+			c := newPaymentClient(t, startPayments(t, svc), time.Second)
+			booked, err := c.SellerFeeBooked(t.Context(), "seller-1", "sub:abc:1:plan_pro")
+			if booked != tc.booked || status.Code(err) != tc.code {
+				t.Fatalf("SellerFeeBooked = %v, %v, want %v %v", booked, err, tc.booked, tc.code)
+			}
+			if len(svc.reqs) != 1 || svc.reqs[0].GetAmount() != math.MaxInt64 || svc.reqs[0].GetReferenceId() != "sub:abc:1:plan_pro" {
+				t.Fatalf("requests = %+v, want one for the reference with an unpayable amount", svc.reqs)
+			}
+		})
+	}
+	var none *PaymentClient
+	if _, err := none.SellerFeeBooked(t.Context(), "seller-1", "k"); status.Code(err) != codes.Unavailable {
 		t.Fatalf("nil client err = %v, want Unavailable", err)
 	}
 }

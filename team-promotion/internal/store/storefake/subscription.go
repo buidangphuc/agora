@@ -15,6 +15,7 @@ type InMemorySubscriptionRepository struct {
 	mu    sync.RWMutex
 	plans map[string]store.Plan               // keyed by id
 	subs  map[string]store.SellerSubscription // keyed by seller_id (one per seller)
+	tries map[string]store.ChargeAttempt
 }
 
 func NewInMemorySubscriptionRepository() *InMemorySubscriptionRepository {
@@ -25,6 +26,7 @@ func NewInMemorySubscriptionRepository() *InMemorySubscriptionRepository {
 	return &InMemorySubscriptionRepository{
 		plans: plans,
 		subs:  make(map[string]store.SellerSubscription),
+		tries: make(map[string]store.ChargeAttempt),
 	}
 }
 

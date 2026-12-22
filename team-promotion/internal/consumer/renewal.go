@@ -79,63 +79,134 @@ func (s *RenewalSweeper) Sweep(ctx context.Context) (int, error) {
 }
 
 func (s *RenewalSweeper) renew(ctx context.Context, sellerID string, now time.Time) (stillOverdue bool, err error) {
+	plan, attempt, stillOverdue, err := s.prepare(ctx, sellerID, now)
+	if err != nil || attempt == nil {
+		return stillOverdue, err
+	}
+	return s.settle(ctx, sellerID, now, plan, *attempt)
+}
+
+func due(cur store.SellerSubscription, now time.Time) bool {
+	return cur.Status == store.SubscriptionStatusActive && !cur.CurrentPeriodEnd.After(now)
+}
+
+func renewalTarget(cur store.SellerSubscription) string {
+	if cur.PendingPlanID != "" {
+		return cur.PendingPlanID
+	}
+	return cur.PlanID
+}
+
+func endTerm(ctx context.Context, tx store.SubscriptionTx, cur store.SellerSubscription, planID, status string) error {
+	_, err := tx.UpdatePeriod(ctx, store.SubscriptionPeriod{
+		PlanID: planID, Status: status, CurrentPeriodStart: cur.CurrentPeriodStart,
+		CurrentPeriodEnd: cur.CurrentPeriodEnd, PeriodSeq: cur.PeriodSeq,
+	})
+	return err
+}
+
+func (s *RenewalSweeper) prepare(ctx context.Context, sellerID string, now time.Time) (plan store.Plan, attempt *store.ChargeAttempt, stillOverdue bool, err error) {
 	err = s.repo.WithSellerLock(ctx, sellerID, func(ctx context.Context, tx store.SubscriptionTx) error {
 		cur, err := tx.Get(ctx)
 		if err != nil {
 			return err
 		}
-		if cur.Status != store.SubscriptionStatusActive || cur.CurrentPeriodEnd.After(now) {
+		if !due(cur, now) {
 			return nil
 		}
-		period := store.SubscriptionPeriod{
-			PlanID: cur.PlanID, Status: cur.Status, CurrentPeriodStart: cur.CurrentPeriodStart,
-			CurrentPeriodEnd: cur.CurrentPeriodEnd, AutoRenew: cur.AutoRenew, PeriodSeq: cur.PeriodSeq,
+		endPlan, endStatus := cur.PlanID, store.SubscriptionStatusCancelled
+		var want store.ChargeAttempt
+		if cur.AutoRenew {
+			plan, err = s.repo.GetPlanByID(ctx, renewalTarget(cur))
+			if err != nil {
+				return err
+			}
+			endPlan, endStatus = plan.ID, store.SubscriptionStatusExpired
+			if plan.Price > 0 {
+				want = store.ChargeAttempt{PlanID: plan.ID, PeriodSeq: cur.PeriodSeq + 1, Amount: plan.Price}
+			}
 		}
-		if !cur.AutoRenew {
-			period.Status = store.SubscriptionStatusCancelled
-			_, err := tx.UpdatePeriod(ctx, period)
+		prev, booked, err := subscription.BookedAttempt(ctx, tx, s.payment, cur, want)
+		if errors.Is(err, subscription.ErrPaymentUnavailable) {
+			stillOverdue, err = s.deferOrLapse(ctx, tx, cur, now, endStatus, err)
 			return err
 		}
-		targetID := cur.PlanID
-		if cur.PendingPlanID != "" {
-			targetID = cur.PendingPlanID
-		}
-		target, err := s.repo.GetPlanByID(ctx, targetID)
 		if err != nil {
 			return err
 		}
-		period.PlanID = target.ID
-		if target.Price <= 0 {
-			period.Status = store.SubscriptionStatusExpired
-			period.AutoRenew = false
-			_, err := tx.UpdatePeriod(ctx, period)
+		if booked {
+			paid, err := s.repo.GetPlanByID(ctx, prev.PlanID)
+			if err != nil {
+				return err
+			}
+			pending := cur.PendingPlanID
+			if pending == paid.ID {
+				pending = ""
+			}
+			_, err = subscription.StartTerm(ctx, tx, paid, prev.PeriodSeq, now, cur.AutoRenew, pending)
 			return err
 		}
-		seq := cur.PeriodSeq + 1
-		cerr := subscription.Charge(ctx, s.payment, sellerID, target.Price, subscription.ChargeKey(cur.ID, seq, target.ID))
-		switch {
-		case cerr == nil:
-			period = store.SubscriptionPeriod{
-				PlanID: target.ID, Status: store.SubscriptionStatusActive, CurrentPeriodStart: now,
-				CurrentPeriodEnd: now.Add(time.Duration(target.TermDays) * 24 * time.Hour),
-				AutoRenew:        true, PeriodSeq: seq,
+		if want.PlanID == "" {
+			if err := tx.ClearAttempt(ctx); err != nil {
+				return err
 			}
-		case errors.Is(cerr, subscription.ErrInsufficientBalance),
-			now.Sub(cur.CurrentPeriodEnd) >= s.cfg.RetryWindow:
-			s.cfg.Logger.WarnContext(ctx, "subscription renewal lapsed", "subscription_id", cur.ID, "err", cerr)
-			period.PlanID = cur.PlanID
-			period.Status = store.SubscriptionStatusExpired
-			period.AutoRenew = false
-			period.PendingPlanID = ""
-		default:
-			s.cfg.Logger.WarnContext(ctx, "subscription renewal charge failed, will retry", "subscription_id", cur.ID, "err", cerr)
+			return endTerm(ctx, tx, cur, endPlan, endStatus)
+		}
+		if err := tx.SetAttempt(ctx, want); err != nil {
+			return err
+		}
+		attempt = &want
+		return nil
+	})
+	if err != nil {
+		return store.Plan{}, nil, false, err
+	}
+	return plan, attempt, stillOverdue, nil
+}
+
+func (s *RenewalSweeper) settle(ctx context.Context, sellerID string, now time.Time, plan store.Plan, attempt store.ChargeAttempt) (stillOverdue bool, err error) {
+	err = s.repo.WithSellerLock(ctx, sellerID, func(ctx context.Context, tx store.SubscriptionTx) error {
+		cur, err := tx.Get(ctx)
+		if err != nil {
+			return err
+		}
+		if !due(cur, now) {
+			return nil
+		}
+		open, err := subscription.AttemptStillOpen(ctx, tx, cur, attempt)
+		if err != nil {
+			return err
+		}
+		if !open || !cur.AutoRenew || renewalTarget(cur) != attempt.PlanID {
 			stillOverdue = true
 			return nil
 		}
-		_, err = tx.UpdatePeriod(ctx, period)
-		return err
+		cerr := subscription.Charge(ctx, s.payment, sellerID, attempt.Amount, subscription.ChargeKey(cur.ID, attempt.PeriodSeq, attempt.PlanID))
+		switch {
+		case cerr == nil:
+			_, err = subscription.StartTerm(ctx, tx, plan, attempt.PeriodSeq, now, true, "")
+			return err
+		case errors.Is(cerr, subscription.ErrInsufficientBalance):
+			s.cfg.Logger.WarnContext(ctx, "subscription renewal lapsed", "subscription_id", cur.ID, "err", cerr)
+			if err := tx.ClearAttempt(ctx); err != nil {
+				return err
+			}
+			return endTerm(ctx, tx, cur, cur.PlanID, store.SubscriptionStatusExpired)
+		default:
+			stillOverdue, err = s.deferOrLapse(ctx, tx, cur, now, store.SubscriptionStatusExpired, cerr)
+			return err
+		}
 	})
 	return stillOverdue, err
+}
+
+func (s *RenewalSweeper) deferOrLapse(ctx context.Context, tx store.SubscriptionTx, cur store.SellerSubscription, now time.Time, status string, cause error) (stillOverdue bool, err error) {
+	if now.Sub(cur.CurrentPeriodEnd) < s.cfg.RetryWindow {
+		s.cfg.Logger.WarnContext(ctx, "subscription renewal charge failed, will retry", "subscription_id", cur.ID, "err", cause)
+		return true, nil
+	}
+	s.cfg.Logger.WarnContext(ctx, "subscription renewal lapsed", "subscription_id", cur.ID, "err", cause)
+	return false, endTerm(ctx, tx, cur, cur.PlanID, status)
 }
 
 func (s *RenewalSweeper) Run(ctx context.Context) error {

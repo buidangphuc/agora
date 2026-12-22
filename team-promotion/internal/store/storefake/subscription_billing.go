@@ -13,6 +13,7 @@ type fakeSubscriptionTx struct {
 	r      *InMemorySubscriptionRepository
 	seller string
 	row    store.SellerSubscription
+	try    store.ChargeAttempt
 	loaded bool
 }
 
@@ -20,6 +21,7 @@ func (t *fakeSubscriptionTx) Get(_ context.Context) (store.SellerSubscription, e
 	if !t.loaded {
 		t.r.mu.RLock()
 		row := t.r.subs[t.seller]
+		t.try = t.r.tries[t.seller]
 		t.r.mu.RUnlock()
 		t.row, t.loaded = row, true
 	}
@@ -45,6 +47,25 @@ func (t *fakeSubscriptionTx) UpdatePeriod(ctx context.Context, p store.Subscript
 	t.row.PendingPlanID = p.PendingPlanID
 	t.row.PeriodSeq = p.PeriodSeq
 	return t.withTier(t.row), nil
+}
+
+func (t *fakeSubscriptionTx) Attempt(ctx context.Context) (store.ChargeAttempt, bool, error) {
+	if _, err := t.Get(ctx); err != nil {
+		return store.ChargeAttempt{}, false, err
+	}
+	return t.try, t.try.PlanID != "", nil
+}
+
+func (t *fakeSubscriptionTx) SetAttempt(ctx context.Context, a store.ChargeAttempt) error {
+	if _, err := t.Get(ctx); err != nil {
+		return err
+	}
+	t.try = a
+	return nil
+}
+
+func (t *fakeSubscriptionTx) ClearAttempt(ctx context.Context) error {
+	return t.SetAttempt(ctx, store.ChargeAttempt{})
 }
 
 var sellerLocks sync.Map
@@ -77,6 +98,7 @@ func (r *InMemorySubscriptionRepository) WithSellerLock(ctx context.Context, sel
 	if tx.loaded {
 		r.mu.Lock()
 		r.subs[sellerID] = tx.row
+		r.tries[sellerID] = tx.try
 		r.mu.Unlock()
 	}
 	return nil

@@ -356,3 +356,73 @@ func TestSubscriptionLock_PlaceholderIDSurvivesRollback(t *testing.T) {
 		t.Fatalf("active lookup after rollback = %v, want ErrSubscriptionNotFound", err)
 	}
 }
+
+func TestSubscriptionAttempt_StoredResumedAndCleared(t *testing.T) {
+	repo := store.NewPostgresSubscriptionRepository(newTestPool(t))
+	ctx := t.Context()
+	want := store.ChargeAttempt{PlanID: "plan_pro", PeriodSeq: 1, Amount: 199000}
+	read := func() (got store.ChargeAttempt, ok bool) {
+		t.Helper()
+		if err := repo.WithSellerLock(ctx, "seller-1", func(ctx context.Context, tx store.SubscriptionTx) (err error) {
+			got, ok, err = tx.Attempt(ctx)
+			return err
+		}); err != nil {
+			t.Fatalf("read attempt: %v", err)
+		}
+		return got, ok
+	}
+	if got, ok := read(); ok {
+		t.Fatalf("new seller has attempt %+v, want none", got)
+	}
+	if err := repo.WithSellerLock(ctx, "seller-1", func(ctx context.Context, tx store.SubscriptionTx) error {
+		return tx.SetAttempt(ctx, want)
+	}); err != nil {
+		t.Fatalf("SetAttempt: %v", err)
+	}
+	boom := errors.New("charge failed")
+	if err := repo.WithSellerLock(ctx, "seller-1", func(ctx context.Context, tx store.SubscriptionTx) error {
+		if err := tx.ClearAttempt(ctx); err != nil {
+			return err
+		}
+		return boom
+	}); !errors.Is(err, boom) {
+		t.Fatalf("err = %v, want %v", err, boom)
+	}
+	if got, ok := read(); !ok || got != want {
+		t.Fatalf("attempt after a rolled back clear = %+v %v, want %+v", got, ok, want)
+	}
+	if err := repo.WithSellerLock(ctx, "seller-1", func(ctx context.Context, tx store.SubscriptionTx) error {
+		return tx.ClearAttempt(ctx)
+	}); err != nil {
+		t.Fatalf("ClearAttempt: %v", err)
+	}
+	if got, ok := read(); ok {
+		t.Fatalf("attempt after clear = %+v, want none", got)
+	}
+}
+
+func TestMigrationChargeAttemptRoundTrip(t *testing.T) {
+	pool := newPoolUpTo(t, 13)
+	up := migrationSQL(t, "0014_subscription_charge_attempt.up.sql")
+	down := migrationSQL(t, "0014_subscription_charge_attempt.down.sql")
+	columns := func() int {
+		t.Helper()
+		var n int
+		if err := pool.QueryRow(t.Context(), `SELECT count(*) FROM information_schema.columns
+			WHERE table_schema = current_schema() AND table_name = 'seller_subscriptions' AND column_name LIKE 'attempt\_%'`).Scan(&n); err != nil {
+			t.Fatalf("count columns: %v", err)
+		}
+		return n
+	}
+	for _, step := range []struct {
+		sql  string
+		want int
+	}{{up, 3}, {up, 3}, {down, 0}, {down, 0}, {up, 3}} {
+		if _, err := pool.Exec(t.Context(), step.sql); err != nil {
+			t.Fatalf("apply %q: %v", step.sql, err)
+		}
+		if got := columns(); got != step.want {
+			t.Fatalf("attempt columns = %d, want %d", got, step.want)
+		}
+	}
+}

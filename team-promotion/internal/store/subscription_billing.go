@@ -21,6 +21,9 @@ type SubscriptionPeriod struct {
 type SubscriptionTx interface {
 	Get(ctx context.Context) (SellerSubscription, error)
 	UpdatePeriod(ctx context.Context, p SubscriptionPeriod) (SellerSubscription, error)
+	Attempt(ctx context.Context) (ChargeAttempt, bool, error)
+	SetAttempt(ctx context.Context, a ChargeAttempt) error
+	ClearAttempt(ctx context.Context) error
 }
 
 type pgSubscriptionTx struct {
