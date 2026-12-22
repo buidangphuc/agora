@@ -44,7 +44,6 @@ def _ttls(r: FakeRedis) -> set[int]:
 
 
 def test_refused_run_without_a_dataset_refreshes_the_serving_ttl(tmp_path, reg):
-    # RAT-48
     r = _serving_redis()
     cfg = settings(tmp_path / "absent", "g3", reg)
 
@@ -56,7 +55,6 @@ def test_refused_run_without_a_dataset_refreshes_the_serving_ttl(tmp_path, reg):
 
 
 def test_run_with_the_registry_down_refreshes_the_serving_ttl(tmp_path, reg, monkeypatch):
-    # RAT-48
     def down():
         raise registry_client.RegistryUnavailable("registry unavailable: down")
 
@@ -72,7 +70,6 @@ def test_run_with_the_registry_down_refreshes_the_serving_ttl(tmp_path, reg, mon
 
 @requires_spark
 def test_failed_training_refreshes_the_serving_ttl(tmp_path, reg, monkeypatch):
-    # RAT-49
     def boom(*_a, **_k):
         raise RuntimeError("trainer exploded")
 
@@ -106,7 +103,6 @@ class _UnreadableTimestamps:
 
 
 def test_a_timestamp_read_error_is_not_an_empty_holdout(tmp_path, reg, monkeypatch):
-    # RAT-50
     monkeypatch.setattr("recsys.pipeline.timestamped_interactions", lambda _events: _UnreadableTimestamps())
 
     with pytest.raises(RuntimeError, match="cannot resolve last_occurred_at"):
@@ -115,7 +111,6 @@ def test_a_timestamp_read_error_is_not_an_empty_holdout(tmp_path, reg, monkeypat
 
 @requires_spark
 def test_a_run_that_cannot_read_its_timestamps_exits_1(tmp_path, reg, monkeypatch):
-    # RAT-50
     write_dataset(tmp_path, als_rows())
     monkeypatch.setattr("recsys.pipeline.timestamped_interactions", lambda _events: _UnreadableTimestamps())
     r = _serving_redis()
@@ -160,7 +155,6 @@ class _RedisPointerReadFailing(FakeRedis):
 def test_a_cleanup_failure_after_the_switch_does_not_reject_the_generation(
     tmp_path, reg, caplog, redis_cls, qdrant_cls
 ):
-    # RAT-51
     write_dataset(tmp_path, als_rows())
     old = seed_weak(reg, ALS)[ALS]
     r, q = _serving_redis(redis_cls), qdrant_cls()
@@ -179,7 +173,6 @@ def test_a_cleanup_failure_after_the_switch_does_not_reject_the_generation(
 
 
 def test_a_failed_prune_still_refreshes_the_kept_generations():
-    # RAT-51
     cfg = Settings(write_legacy_keys=False, als_rank=2)
     r, q = _serving_redis(), _QdrantPruneFailing()
     q.collections["item_als_vectors__g0"] = {}
