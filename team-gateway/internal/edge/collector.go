@@ -228,107 +228,129 @@ type trackResponse struct {
 // so a dropped beacon never surfaces to the user.
 func HandleTrack(e *Edge, pub events.AnalyticsPublisher, logger *slog.Logger) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBeaconBytes))
+		beacons, code, err := readBeacons(w, r)
 		if err != nil {
-			var tooBig *http.MaxBytesError
-			if errors.As(err, &tooBig) {
-				http.Error(w, "beacon too large", http.StatusRequestEntityTooLarge)
-				return
-			}
-			http.Error(w, "read body", http.StatusBadRequest)
-			return
-		}
-
-		beacons, err := parseBeacons(body)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			http.Error(w, err.Error(), code)
 			return
 		}
 
 		principal := e.beaconPrincipal(r) //nolint:contextcheck
-		ca, cm, cp, cv := parseConsentCookie(r)
-
-		type item struct {
-			ev      *analyticsv1.TrackingEvent
-			eventID string
-		}
-		items := make([]item, 0, len(beacons))
-		for i := range beacons {
-			b := &beacons[i]
-			if err := validateBeacon(b); err != nil {
-				continue
-			}
-			et := beaconEventTypes[strings.ToLower(strings.TrimSpace(b.Type))]
-			var props map[string]string
-			if b.Properties != nil {
-				props = make(map[string]string, len(b.Properties))
-				for k, v := range b.Properties {
-					props[k] = scrubText(v)
-				}
-			}
-			gaID := ""
-			if ca && len(b.GaClientID) <= maxGaClientIDLen {
-				gaID = b.GaClientID
-			}
-			items = append(items, item{
-				eventID: envelopeEventID(b, principal),
-				ev: &analyticsv1.TrackingEvent{
-					EventType:     et,
-					ListingId:     b.ListingID,
-					SessionId:     b.SessionID,
-					AnonymousId:   b.AnonymousID,
-					PagePath:      scrubText(b.Path),
-					Referrer:      scrubReferrer(b.Referrer),
-					Position:      b.Position,
-					SearchQuery:   scrubText(b.Query),
-					Properties:    props,
-					PlacementId:   b.PlacementID,
-					ImpressionId:  b.ImpressionID,
-					ModelVersion:  b.ModelVersion,
-					Currency:      cleanText(b.Currency, maxCurrencyChars),
-					Value:         b.Value,
-					Price:         b.Price,
-					Quantity:      b.Quantity,
-					TransactionId: b.TransactionID,
-					Coupon:        cleanText(b.Coupon, maxFreeTextChars),
-					ItemCategory:  cleanText(b.ItemCategory, maxFreeTextChars),
-					ItemListId:    cleanText(b.ItemListID, maxFreeTextChars),
-					ItemListName:  cleanText(b.ItemListName, maxFreeTextChars),
-					EventGroupId:  b.EventGroupID,
-					ShippingTier:  cleanText(b.ShippingTier, maxFreeTextChars),
-					PaymentType:   cleanText(b.PaymentType, maxFreeTextChars),
-					GaClientId:    gaID,
-					Consent:       newConsentState(ca, cm, cp, cv),
-				},
-			})
-		}
+		items := toTrackItems(beacons, principal, newConsentState(parseConsentCookie(r)))
 		if len(items) == 0 {
 			http.Error(w, "no valid event", http.StatusBadRequest)
 			return
 		}
 
-		requestID := requestIDFrom(r.Context())
-		if requestID == "" {
-			requestID = sanitizeRequestID(strings.TrimSpace(r.Header.Get("X-Request-Id")))
-		}
-
-		for _, it := range items {
-			pctx, cancel := context.WithTimeout(r.Context(), e.trackTimeout)
-			err := pub.PublishTrackingEvent(pctx, it.ev, principal, requestID, it.eventID)
-			cancel()
-			if err != nil {
-				// Best-effort: log and keep going; the browsing action must not fail.
-				logger.WarnContext(r.Context(), "publish tracking event",
-					"event_type", it.ev.GetEventType().String(),
-					"listing_id", it.ev.GetListingId(),
-					"err", err,
-				)
-			}
-		}
+		e.publishTracked(r.Context(), pub, logger, items, principal, trackRequestID(r))
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusAccepted)
 		_ = json.NewEncoder(w).Encode(trackResponse{Accepted: len(items), Dropped: len(beacons) - len(items)})
+	}
+}
+
+type trackItem struct {
+	ev      *analyticsv1.TrackingEvent
+	eventID string
+}
+
+func readBeacons(w http.ResponseWriter, r *http.Request) ([]trackBeacon, int, error) {
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBeaconBytes))
+	if err != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			return nil, http.StatusRequestEntityTooLarge, jsonError("beacon too large")
+		}
+		return nil, http.StatusBadRequest, jsonError("read body")
+	}
+	beacons, err := parseBeacons(body)
+	if err != nil {
+		return nil, http.StatusBadRequest, err
+	}
+	return beacons, http.StatusOK, nil
+}
+
+func toTrackItems(beacons []trackBeacon, principal *commonv1.Principal, consent *analyticsv1.ConsentState) []trackItem {
+	items := make([]trackItem, 0, len(beacons))
+	for i := range beacons {
+		b := &beacons[i]
+		if err := validateBeacon(b); err != nil {
+			continue
+		}
+		items = append(items, trackItem{ev: toTrackingEvent(b, consent), eventID: envelopeEventID(b, principal)})
+	}
+	return items
+}
+
+func toTrackingEvent(b *trackBeacon, consent *analyticsv1.ConsentState) *analyticsv1.TrackingEvent {
+	return &analyticsv1.TrackingEvent{
+		EventType:     beaconEventTypes[strings.ToLower(strings.TrimSpace(b.Type))],
+		ListingId:     b.ListingID,
+		SessionId:     b.SessionID,
+		AnonymousId:   b.AnonymousID,
+		PagePath:      scrubText(b.Path),
+		Referrer:      scrubReferrer(b.Referrer),
+		Position:      b.Position,
+		SearchQuery:   scrubText(b.Query),
+		Properties:    scrubProperties(b.Properties),
+		PlacementId:   b.PlacementID,
+		ImpressionId:  b.ImpressionID,
+		ModelVersion:  b.ModelVersion,
+		Currency:      cleanText(b.Currency, maxCurrencyChars),
+		Value:         b.Value,
+		Price:         b.Price,
+		Quantity:      b.Quantity,
+		TransactionId: b.TransactionID,
+		Coupon:        cleanText(b.Coupon, maxFreeTextChars),
+		ItemCategory:  cleanText(b.ItemCategory, maxFreeTextChars),
+		ItemListId:    cleanText(b.ItemListID, maxFreeTextChars),
+		ItemListName:  cleanText(b.ItemListName, maxFreeTextChars),
+		EventGroupId:  b.EventGroupID,
+		ShippingTier:  cleanText(b.ShippingTier, maxFreeTextChars),
+		PaymentType:   cleanText(b.PaymentType, maxFreeTextChars),
+		GaClientId:    consentedClientID(b.GaClientID, consent),
+		Consent:       consent,
+	}
+}
+
+func scrubProperties(in map[string]string) map[string]string {
+	if in == nil {
+		return nil
+	}
+	out := make(map[string]string, len(in))
+	for k, v := range in {
+		out[k] = scrubText(v)
+	}
+	return out
+}
+
+func consentedClientID(id string, consent *analyticsv1.ConsentState) string {
+	if !consent.GetAnalytics() || len(id) > maxGaClientIDLen {
+		return ""
+	}
+	return id
+}
+
+func trackRequestID(r *http.Request) string {
+	if id := requestIDFrom(r.Context()); id != "" {
+		return id
+	}
+	return sanitizeRequestID(strings.TrimSpace(r.Header.Get("X-Request-Id")))
+}
+
+func (e *Edge) publishTracked(ctx context.Context, pub events.AnalyticsPublisher, logger *slog.Logger, items []trackItem, principal *commonv1.Principal, requestID string) {
+	for _, it := range items {
+		pctx, cancel := context.WithTimeout(ctx, e.trackTimeout)
+		err := pub.PublishTrackingEvent(pctx, it.ev, principal, requestID, it.eventID)
+		cancel()
+		if err != nil {
+			// Best-effort: log and keep going; the browsing action must not fail.
+			logger.WarnContext(ctx, "publish tracking event",
+				"event_type", it.ev.GetEventType().String(),
+				"listing_id", it.ev.GetListingId(),
+				"err", err,
+			)
+		}
 	}
 }
 

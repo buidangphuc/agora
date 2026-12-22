@@ -4,8 +4,6 @@ import (
 	"context"
 	"log"
 	"strings"
-	"sync"
-	"time"
 
 	searchv1 "github.com/buidangphuc/team-search/generated/platform/search/v1"
 	"github.com/buidangphuc/team-search/internal/config"
@@ -66,233 +64,73 @@ func NewEngine(idx index.Index, embedClient EmbedClient, rerankClient RerankClie
 
 // Execute runs the appropriate retrieval pipeline based on SearchMode and parameters.
 func (e *Engine) Execute(ctx context.Context, params SearchParams) (index.SearchResult, Mode, bool, error) {
-	// Determine effective search mode
+	switch e.route(params) {
+	case ModeSemantic:
+		res, mode, err := e.semantic(ctx, params)
+		return res, mode, false, err
+	case ModeHybrid:
+		return e.hybrid(ctx, params)
+	default:
+		res, err := e.lexical(ctx, params, params.From, params.Size)
+		return res, ModeLexical, false, err
+	}
+}
+
+func (e *Engine) route(params SearchParams) Mode {
 	mode := params.SearchMode
 	if mode == searchv1.SearchMode_SEARCH_MODE_UNSPECIFIED {
-		if e.cfg.EnableHybridSearch && e.embedClient != nil && strings.TrimSpace(params.Query) != "" {
+		mode = searchv1.SearchMode_SEARCH_MODE_LEXICAL
+		if e.cfg.EnableHybridSearch && e.embedClient != nil {
 			mode = searchv1.SearchMode_SEARCH_MODE_HYBRID
-		} else {
-			mode = searchv1.SearchMode_SEARCH_MODE_LEXICAL
 		}
 	}
-
-	// 1. Pure Lexical Mode
-	if mode == searchv1.SearchMode_SEARCH_MODE_LEXICAL || strings.TrimSpace(params.Query) == "" || params.SortBy == searchv1.SortBy_SORT_BY_BEST_SELLING {
-		res, err := e.idx.Search(ctx, params.Query, params.Filters, params.CategoryID, params.MinPrice, params.MaxPrice, params.MinRating, params.SortBy, params.From, params.Size)
-		return res, ModeLexical, false, err
-	}
-
-	// 2. Pure Semantic Mode
-	if mode == searchv1.SearchMode_SEARCH_MODE_SEMANTIC {
+	switch {
+	case mode == searchv1.SearchMode_SEARCH_MODE_LEXICAL,
+		strings.TrimSpace(params.Query) == "",
+		params.SortBy == searchv1.SortBy_SORT_BY_BEST_SELLING:
+		return ModeLexical
+	case mode == searchv1.SearchMode_SEARCH_MODE_SEMANTIC:
 		if e.embedClient == nil {
-			// Fail open to lexical
-			res, err := e.idx.Search(ctx, params.Query, params.Filters, params.CategoryID, params.MinPrice, params.MaxPrice, params.MinRating, params.SortBy, params.From, params.Size)
-			return res, ModeLexical, false, err
+			return ModeLexical
 		}
-		vec, err := e.embedClient.Embed(ctx, params.Query)
-		if err != nil {
-			// Fail open to lexical
-			log.Printf("[retrieval] semantic embed error: %v, falling back to lexical", err)
-			res, fallbackErr := e.idx.Search(ctx, params.Query, params.Filters, params.CategoryID, params.MinPrice, params.MaxPrice, params.MinRating, params.SortBy, params.From, params.Size)
-			return res, ModeLexical, false, fallbackErr
-		}
-		res, err := e.idx.SearchVector(ctx, vec, params.Filters, params.CategoryID, params.MinPrice, params.MaxPrice, params.MinRating, params.SortBy, params.From, params.Size)
-		if err != nil {
-			log.Printf("[retrieval] search vector error: %v, falling back to lexical", err)
-			res, fallbackErr := e.idx.Search(ctx, params.Query, params.Filters, params.CategoryID, params.MinPrice, params.MaxPrice, params.MinRating, params.SortBy, params.From, params.Size)
-			return res, ModeLexical, false, fallbackErr
-		}
-		kept, dropped := e.applySemanticFloor(res, params.From)
-		if dropped {
-			kept.Facets = e.facetsFor(ctx, hitIDs(kept.Hits), params, kept.Facets)
-		}
-		return kept, ModeSemantic, false, nil
-	}
-
-	// 3. Hybrid Mode (Multi-Strategy Fusion)
+		return ModeSemantic
 	// D8: RRF ranks by relevance and would destroy a key order, so an explicit
 	// newest/price sort is served by the lexical leg with that sort and page.
-	if isKeySort(params.SortBy) {
-		res, err := e.idx.Search(ctx, params.Query, params.Filters, params.CategoryID, params.MinPrice, params.MaxPrice, params.MinRating, params.SortBy, params.From, params.Size)
-		return res, ModeLexical, false, err
-	}
-
+	case isKeySort(params.SortBy):
+		return ModeLexical
 	// D8: Deep paging beyond fusion window falls back to BM25
-	if params.From >= e.cfg.HybridFusionWindow {
-		res, err := e.idx.Search(ctx, params.Query, params.Filters, params.CategoryID, params.MinPrice, params.MaxPrice, params.MinRating, params.SortBy, params.From, params.Size)
-		return res, ModeLexical, false, err
+	case params.From >= e.cfg.HybridFusionWindow:
+		return ModeLexical
 	}
+	return ModeHybrid
+}
 
-	// Fetch up to fusion window candidates from each strategy
-	fusionPoolSize := params.From + params.Size
-	if fusionPoolSize < 50 {
-		fusionPoolSize = 50
+func (e *Engine) lexical(ctx context.Context, params SearchParams, from, size int) (index.SearchResult, error) {
+	return e.idx.Search(ctx, params.Query, params.Filters, params.CategoryID, params.MinPrice, params.MaxPrice, params.MinRating, params.SortBy, from, size)
+}
+
+func (e *Engine) vector(ctx context.Context, vec []float32, params SearchParams, from, size int) (index.SearchResult, error) {
+	return e.idx.SearchVector(ctx, vec, params.Filters, params.CategoryID, params.MinPrice, params.MaxPrice, params.MinRating, params.SortBy, from, size)
+}
+
+func (e *Engine) semantic(ctx context.Context, params SearchParams) (index.SearchResult, Mode, error) {
+	vec, err := e.embedClient.Embed(ctx, params.Query)
+	if err != nil {
+		log.Printf("[retrieval] semantic embed error: %v, falling back to lexical", err)
+		res, fallbackErr := e.lexical(ctx, params, params.From, params.Size)
+		return res, ModeLexical, fallbackErr
 	}
-	if fusionPoolSize > e.cfg.HybridFusionWindow {
-		fusionPoolSize = e.cfg.HybridFusionWindow
+	res, err := e.vector(ctx, vec, params, params.From, params.Size)
+	if err != nil {
+		log.Printf("[retrieval] search vector error: %v, falling back to lexical", err)
+		res, fallbackErr := e.lexical(ctx, params, params.From, params.Size)
+		return res, ModeLexical, fallbackErr
 	}
-
-	var (
-		wg         sync.WaitGroup
-		lexResult  index.SearchResult
-		lexErr     error
-		semResult  index.SearchResult
-		semErr     error
-		semFloored bool
-	)
-
-	// Execute Lexical Strategy
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		lexResult, lexErr = e.idx.Search(ctx, params.Query, params.Filters, params.CategoryID, params.MinPrice, params.MaxPrice, params.MinRating, params.SortBy, 0, fusionPoolSize)
-	}()
-
-	// Execute Semantic Strategy
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		if e.embedClient == nil {
-			semErr = context.Canceled
-			return
-		}
-		// Bound semantic embedding to max 1.5s timeout for fast fail-open
-		embedCtx, cancel := context.WithTimeout(ctx, 1500*time.Millisecond)
-		defer cancel()
-
-		vec, err := e.embedClient.Embed(embedCtx, params.Query)
-		if err != nil {
-			semErr = err
-			return
-		}
-		semResult, semErr = e.idx.SearchVector(ctx, vec, params.Filters, params.CategoryID, params.MinPrice, params.MaxPrice, params.MinRating, params.SortBy, 0, fusionPoolSize)
-		if semErr == nil {
-			semResult, semFloored = e.applySemanticFloor(semResult, 0)
-		}
-	}()
-
-	wg.Wait()
-
-	// Handle strategy outcomes (D2: Fail-open)
-	if lexErr != nil && semErr != nil {
-		return index.SearchResult{}, ModeLexical, false, lexErr
+	kept, dropped := e.applySemanticFloor(res, params.From)
+	if dropped {
+		kept.Facets = e.facetsFor(ctx, hitIDs(kept.Hits), params, kept.Facets)
 	}
-
-	// Semantic failed: fail open cleanly to lexical.
-	if semErr != nil {
-		if lexErr != nil {
-			return index.SearchResult{}, ModeLexical, false, lexErr
-		}
-		return index.SearchResult{
-			Hits:   paginateHits(lexResult.Hits, params.From, params.Size),
-			Total:  lexResult.Total,
-			Facets: lexResult.Facets,
-		}, ModeLexical, false, nil
-	}
-	// Semantic succeeded but nothing is above the similarity floor: the lexical
-	// leg alone answers, and it is not a degradation.
-	if lexErr == nil && len(semResult.Hits) == 0 {
-		return index.SearchResult{
-			Hits:   paginateHits(lexResult.Hits, params.From, params.Size),
-			Total:  lexResult.Total,
-			Facets: lexResult.Facets,
-		}, ModeLexical, false, nil
-	}
-
-	// Lexical failed or matched nothing: the semantic candidates (already above
-	// the floor) answer. Zero candidates means zero hits.
-	if lexErr != nil || len(lexResult.Hits) == 0 {
-		facets := semResult.Facets
-		switch {
-		case len(semResult.Hits) == 0 && lexErr == nil:
-			facets = lexResult.Facets // lexical matched nothing either: empty buckets
-		case semFloored && len(semResult.Hits) > 0:
-			facets = e.facetsFor(ctx, hitIDs(semResult.Hits), params, semResult.Facets)
-		}
-		return index.SearchResult{
-			Hits:   paginateHits(semResult.Hits, params.From, params.Size),
-			Total:  semResult.Total,
-			Facets: facets,
-		}, ModeSemantic, false, nil
-	}
-
-	// Perform in-process RRF Fusion
-	candidates := map[string][]Candidate{
-		"lexical":  toCandidates(lexResult.Hits, "lexical"),
-		"semantic": toCandidates(semResult.Hits, "semantic"),
-	}
-	weights := map[string]float64{
-		"lexical":  e.cfg.LexicalWeight,
-		"semantic": e.cfg.SemanticWeight,
-	}
-
-	fused := RRF(candidates, e.cfg.HybridRRFK, weights)
-
-	didRerank := false
-	if e.cfg.EnableReranker && e.rerankClient != nil && len(fused) > 0 {
-		rerankLimit := 20
-		if len(fused) < rerankLimit {
-			rerankLimit = len(fused)
-		}
-		docs := make([]RerankDoc, rerankLimit)
-		for i := 0; i < rerankLimit; i++ {
-			docs[i] = RerankDoc{ID: fused[i].ListingID, Text: fused[i].Text}
-		}
-		reorderedIDs, err := e.rerankClient.Rerank(ctx, params.Query, docs)
-		if err != nil {
-			log.Printf("[retrieval] rerank error: %v, keeping RRF order", err)
-		}
-		if err == nil && len(reorderedIDs) == len(docs) {
-			idToCand := make(map[string]Candidate, len(fused))
-			for _, c := range fused {
-				idToCand[c.ListingID] = c
-			}
-			reranked := make([]Candidate, 0, len(fused))
-			for _, id := range reorderedIDs {
-				if c, ok := idToCand[id]; ok {
-					c.Strategy = "reranked"
-					reranked = append(reranked, c)
-				}
-			}
-			for i := rerankLimit; i < len(fused); i++ {
-				reranked = append(reranked, fused[i])
-			}
-			for i := 0; i < rerankLimit; i++ {
-				if reorderedIDs[i] != docs[i].ID {
-					didRerank = true
-					break
-				}
-			}
-			fused = reranked
-		}
-	}
-
-	// Paginate fused candidates
-	pagedCandidates := paginateCandidates(fused, params.From, params.Size)
-	hits := make([]index.Hit, 0, len(pagedCandidates))
-	for _, c := range pagedCandidates {
-		hits = append(hits, index.Hit{ListingID: c.ListingID, Score: c.Score, Stock: c.Stock, SoldCount: c.SoldCount, RatingAvg: c.RatingAvg, ReviewCount: c.ReviewCount, SellerID: c.SellerID})
-	}
-
-	// Total and facets describe the fused candidate set the hits come from: the
-	// semantic leg's own total is k (always a full page of neighbours), so it must
-	// not inflate the total. When the fused set is exactly the lexical set the
-	// lexical facets are already right; otherwise they are re-aggregated over the
-	// fused ids under the same filters.
-	total := lexResult.Total
-	if int64(len(fused)) > total {
-		total = int64(len(fused))
-	}
-	facets := lexResult.Facets
-	if !sameSet(fused, lexResult.Hits) || lexResult.Total > int64(len(lexResult.Hits)) {
-		facets = e.facetsFor(ctx, candidateIDs(fused), params, lexResult.Facets)
-	}
-
-	return index.SearchResult{
-		Hits:   hits,
-		Total:  total,
-		Facets: facets,
-	}, ModeHybrid, didRerank, nil
+	return kept, ModeSemantic, nil
 }
 
 // semanticMinKNNScore converts the configured cosine-similarity floor to the
@@ -359,31 +197,6 @@ func hitIDs(hits []index.Hit) []string {
 	return ids
 }
 
-func candidateIDs(cs []Candidate) []string {
-	ids := make([]string, 0, len(cs))
-	for _, c := range cs {
-		ids = append(ids, c.ListingID)
-	}
-	return ids
-}
-
-// sameSet reports whether the fused candidates are exactly the given hits.
-func sameSet(fused []Candidate, hits []index.Hit) bool {
-	if len(fused) != len(hits) {
-		return false
-	}
-	in := make(map[string]struct{}, len(hits))
-	for _, h := range hits {
-		in[h.ListingID] = struct{}{}
-	}
-	for _, c := range fused {
-		if _, ok := in[c.ListingID]; !ok {
-			return false
-		}
-	}
-	return true
-}
-
 // isKeySort reports whether sortBy orders by a document key rather than relevance.
 func isKeySort(sortBy searchv1.SortBy) bool {
 	switch sortBy {
@@ -391,46 +204,4 @@ func isKeySort(sortBy searchv1.SortBy) bool {
 		return true
 	}
 	return false
-}
-
-func toCandidates(hits []index.Hit, strategy string) []Candidate {
-	cands := make([]Candidate, 0, len(hits))
-	for i, h := range hits {
-		cands = append(cands, Candidate{
-			ListingID: h.ListingID,
-			Score:     h.Score,
-			Rank:      i + 1,
-			Strategy:  strategy,
-			Stock:     h.Stock,
-			Text:      h.Text,
-
-			SoldCount:   h.SoldCount,
-			RatingAvg:   h.RatingAvg,
-			ReviewCount: h.ReviewCount,
-			SellerID:    h.SellerID,
-		})
-	}
-	return cands
-}
-
-func paginateHits(hits []index.Hit, from, size int) []index.Hit {
-	if from >= len(hits) {
-		return []index.Hit{}
-	}
-	end := from + size
-	if end > len(hits) {
-		end = len(hits)
-	}
-	return hits[from:end]
-}
-
-func paginateCandidates(cands []Candidate, from, size int) []Candidate {
-	if from >= len(cands) {
-		return []Candidate{}
-	}
-	end := from + size
-	if end > len(cands) {
-		end = len(cands)
-	}
-	return cands[from:end]
 }
