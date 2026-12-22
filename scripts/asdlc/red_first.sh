@@ -23,6 +23,8 @@
 #   to local protoc-gen-* binaries found on PATH (plus <repo> and <module>/node_modules/.bin), so runs do not hit
 #   BSR rate limits. A buf generate failure fails that module's tests as "buf generate failed", never
 #   as "red at head".
+# vitest runs in the nearest directory with a vitest.config.* at or above the test's package, so a
+#   workspace package gets the shared environment, setup files and aliases.
 # env: REDFIRST_PYTHON (python for modules without a usable <module>/.venv or <repo>/.venv; default python3), REDFIRST_TMP (scratch dir)
 set -uo pipefail
 
@@ -225,6 +227,15 @@ link_modules() {
   done
 }
 
+vitest_dir() { # vitest_dir <worktree> <moddir> -> nearest dir from moddir up with a vitest config, else moddir
+  local d="$2"
+  while :; do
+    if compgen -G "$1/$d/vitest.config.*" >/dev/null; then echo "$d"; return; fi
+    [ "$d" = "." ] && { echo "$2"; return; }
+    d=$(dirname "$d")
+  done
+}
+
 run_test() { # run_test <worktree> <kind> <relfile> -> exit status of the test command
   local wt="$1" kind="$2" f="$3" mod rel
   case "$kind" in
@@ -252,7 +263,10 @@ run_test() { # run_test <worktree> <kind> <relfile> -> exit status of the test c
       [ -d "$ROOT/$mod/node_modules" ] && [ ! -e "$wt/$mod/node_modules" ] && ln -s "$ROOT/$mod/node_modules" "$wt/$mod/node_modules"
       local bins="$wt/$mod/node_modules/.bin:$wt/node_modules/.bin:$PATH"
       local runner=vitest; grep -q '"jest"' "$wt/$mod/package.json" && ! grep -q '"vitest"' "$wt/$mod/package.json" && runner=jest
-      if [ $runner = vitest ]; then (cd "$wt/$mod" && PATH="$bins" vitest run "${f#"$mod"/}" >"$SCRATCH/out.log" 2>&1)
+      if [ $runner = vitest ]; then
+        local dir; dir=$(vitest_dir "$wt" "$mod")
+        [ -d "$ROOT/$dir/node_modules" ] && [ ! -e "$wt/$dir/node_modules" ] && ln -s "$ROOT/$dir/node_modules" "$wt/$dir/node_modules"
+        (cd "$wt/$dir" && PATH="$bins" vitest run "${f#"$dir"/}" >"$SCRATCH/out.log" 2>&1)
       else (cd "$wt/$mod" && PATH="$bins" jest "${f#"$mod"/}" >"$SCRATCH/out.log" 2>&1); fi ;;
   esac
 }
