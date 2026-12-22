@@ -12,35 +12,13 @@ import (
 
 // ── Shipment & Logistics Tracking ──
 
+const defaultCarrier = "SPX"
+
 func (s *OrderService) CreateShipment(ctx context.Context, orderID, carrier, trackingCode string) (store.Shipment, error) {
 	if orderID == "" {
 		return store.Shipment{}, store.ErrOrderNotFound
 	}
-	if carrier == "" {
-		carrier = "SPX"
-	}
-	if trackingCode == "" {
-		orderShort := orderID
-		if len(orderShort) > 8 {
-			orderShort = orderShort[:8]
-		}
-		trackingCode = fmt.Sprintf("%s-VN-%s-%d", strings.ToUpper(carrier), strings.ToUpper(orderShort), time.Now().Unix()%1000000)
-	}
-
-	now := time.Now()
-	shipment := store.Shipment{
-		OrderID:      orderID,
-		Carrier:      carrier,
-		TrackingCode: trackingCode,
-		Status:       store.ShipmentStatusPending,
-		Checkpoints: []store.ShipmentCheckpoint{{
-			Timestamp:   now,
-			Location:    "Trung tâm phân loại & Bưu cục tiếp nhận",
-			Description: fmt.Sprintf("Người bán đã bàn giao kiện hàng cho đơn vị vận chuyển %s", carrier),
-			CreatedAt:   now,
-		}},
-	}
-	_, created, err := s.shipper.ShipOrder(ctx, orderID, AllowedFrom(store.OrderStatusShipped, ActorSeller), shipment)
+	_, created, err := s.shipOrder(ctx, orderID, carrier, trackingCode, AllowedFrom(store.OrderStatusShipped, ActorSeller))
 	if err != nil {
 		if errors.Is(err, store.ErrStatusConflict) {
 			msg := "order cannot be shipped in its current status"
@@ -51,14 +29,38 @@ func (s *OrderService) CreateShipment(ctx context.Context, orderID, carrier, tra
 		}
 		return store.Shipment{}, fmt.Errorf("create shipment: %w", err)
 	}
+	return created, nil
+}
 
+// shipOrder moves the order to Shipped and creates its shipment in one step. An
+// empty tracking code stays empty: a number is never invented.
+func (s *OrderService) shipOrder(ctx context.Context, orderID, carrier, trackingCode string, from []store.OrderStatus) (store.Order, store.Shipment, error) {
+	if carrier == "" {
+		carrier = defaultCarrier
+	}
+	now := time.Now()
+	shipped, created, err := s.shipper.ShipOrder(ctx, orderID, from, store.Shipment{
+		OrderID:      orderID,
+		Carrier:      carrier,
+		TrackingCode: strings.TrimSpace(trackingCode),
+		Status:       store.ShipmentStatusPending,
+		Checkpoints: []store.ShipmentCheckpoint{{
+			Timestamp:   now,
+			Location:    "Trung tâm phân loại & Bưu cục tiếp nhận",
+			Description: fmt.Sprintf("Người bán đã bàn giao kiện hàng cho đơn vị vận chuyển %s", carrier),
+			CreatedAt:   now,
+		}},
+	})
+	if err != nil {
+		return store.Order{}, store.Shipment{}, err
+	}
 	s.logger.InfoContext(ctx, "created shipment tracking",
 		"shipment_id", created.ID,
 		"order_id", orderID,
 		"carrier", carrier,
-		"tracking_code", trackingCode,
+		"tracking_code", created.TrackingCode,
 	)
-	return created, nil
+	return shipped, created, nil
 }
 
 func (s *OrderService) GetShipmentTracking(ctx context.Context, trackingCode, orderID, shipmentID string) (store.Shipment, error) {

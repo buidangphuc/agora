@@ -664,3 +664,8 @@ func (m *mockOrderServiceRepo) ListFlashReleaseOwed(context.Context, time.Time, 
 }
 
 func (m *mockOrderServiceRepo) ClearFlashReleaseOwed(context.Context, string) error { return nil }
+
+func (m *mockOrderServiceRepo) ShipOrder(ctx context.Context, id string, from []store.OrderStatus, s store.Shipment) (store.Order, store.Shipment, error) {
+	o, err := m.UpdateOrderStatusFrom(ctx, id, store.OrderStatusShipped, from, s.TrackingCode)
+	return o, s, err
+}

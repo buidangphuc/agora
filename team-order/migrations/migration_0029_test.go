@@ -64,3 +64,37 @@ func TestFlashReleaseOwedMigrationsUpAndDown(t *testing.T) {
 		t.Fatalf("flash_release_owed present after down = %d, want 0", n)
 	}
 }
+
+func TestShipmentTrackingCodeOptionalMigrationUpAndDown(t *testing.T) {
+	m := newMigDBBefore(t, "0032")
+	insert := func(id, code string) error {
+		_, err := m.pool.Exec(m.ctx, `INSERT INTO shipments (id, order_id, carrier, tracking_code) VALUES ($1, 'o1', 'SPX', NULLIF($2, ''))`, id, code)
+		return err
+	}
+	m.order("o1", stPaid, mCOD, true)
+	m.exec(`UPDATE orders SET status = 3 WHERE id = 'o1'`)
+	if err := insert("s-old", "TRK"); err != nil {
+		t.Fatal(err)
+	}
+
+	m.runFile("0032_shipment_tracking_code_optional.up.sql")
+	if n := m.count(`SELECT count(*) FROM shipments`); n != 1 {
+		t.Fatalf("shipments after up = %d, want 1: a shipped order is not backfilled", n)
+	}
+	for _, id := range []string{"s-1", "s-2"} {
+		if err := insert(id, ""); err != nil {
+			t.Fatalf("%s without a tracking code: %v", id, err)
+		}
+	}
+	if err := insert("s-dup", "TRK"); err == nil {
+		t.Fatal("a present tracking code must stay unique")
+	}
+
+	m.runFile("0032_shipment_tracking_code_optional.down.sql")
+	if n := m.count(`SELECT count(*) FROM shipments WHERE tracking_code IS NULL`); n != 0 {
+		t.Fatalf("NULL tracking codes after down = %d, want 0", n)
+	}
+	if err := insert("s-3", ""); err == nil {
+		t.Fatal("tracking_code must be required again after down")
+	}
+}

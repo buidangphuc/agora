@@ -80,7 +80,7 @@ func NewPostgresShipmentRepository(pool *pgxpool.Pool, ob *outbox.Store) *Postgr
 }
 
 const (
-	shipmentColumns   = `id, order_id, carrier, tracking_code, status, created_at, updated_at`
+	shipmentColumns   = `id, order_id, carrier, COALESCE(tracking_code, ''), status, created_at, updated_at`
 	checkpointColumns = `id, shipment_id, timestamp, location, description, created_at`
 )
 
@@ -138,8 +138,8 @@ func insertShipmentTx(ctx context.Context, tx pgx.Tx, s *Shipment) error {
 	s.CreatedAt = time.Now()
 	s.UpdatedAt = time.Now()
 
-	const qShipment = `INSERT INTO shipments (` + shipmentColumns + `)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)`
+	const qShipment = `INSERT INTO shipments (id, order_id, carrier, tracking_code, status, created_at, updated_at)
+		VALUES ($1, $2, $3, NULLIF($4, ''), $5, $6, $7)`
 	if _, err := tx.Exec(ctx, qShipment, s.ID, s.OrderID, s.Carrier, s.TrackingCode, int32(s.Status), s.CreatedAt, s.UpdatedAt); err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" && strings.Contains(pgErr.ConstraintName, "tracking_code") {
