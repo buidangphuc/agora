@@ -16,6 +16,7 @@ from src.api.services import ListingService
 from src.api.services.base_service import GatewayError
 from src.models import Listing
 from tests.e2e.step_definitions.follow_seller_steps import _principal_id
+from tests.e2e.support.plan_support import set_seller_plan
 from tests.e2e.support.world import World
 
 _PNG = (
@@ -102,6 +103,7 @@ def second_seller_listing(world: World) -> None:
 @given(parsers.parse('the seller features the listings in the order "{order}"'))
 @when(parsers.parse('the seller features the listings in the order "{order}"'))
 def seller_features(world: World, order: str) -> None:
+    set_seller_plan(_token(world))
     _save(world, featuredListingIds=_ids(world, order))
 
 
@@ -112,6 +114,7 @@ def seller_features(world: World, order: str) -> None:
     )
 )
 def seller_has_full_storefront(world: World, order: str, tagline: str, theme: str) -> None:
+    set_seller_plan(_token(world))
     banner = _upload_banner(world)
     _save(
         world,

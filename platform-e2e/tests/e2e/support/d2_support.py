@@ -18,6 +18,7 @@ from src.constants import gateway_endpoints as ep
 from src.models import Listing, User
 from src.utils import data as fake
 from tests.e2e.flows.auth_flow import session_cookies
+from tests.e2e.support.plan_support import FREE_MAX_LISTINGS, PLAN_PRO, set_seller_plan
 from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
@@ -170,6 +171,8 @@ def seed_seller_session(
 ) -> dict[str, Any]:
     """Register a seller (with `listings` published listings), log the browser in as them."""
     username, token = register("seller")
+    if listings > FREE_MAX_LISTINGS:
+        set_seller_plan(token, PLAN_PRO)
     svc = ListingService(token=token)
     items = []
     for i in range(listings):

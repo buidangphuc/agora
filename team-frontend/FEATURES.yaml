@@ -463,8 +463,8 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When the buyer clicks \"Xác minh\" in the menu and then uses the browser Back button"
-      - "Then the URL becomes `/account/verification` and Back returns to `/account/security` with that page re-rendered"
+      - "When the buyer clicks \"Giới thiệu\" in the menu and then uses the browser Back button"
+      - "Then the URL becomes `/account/referral` and Back returns to `/account/security` with that page re-rendered"
     tags: [buyer]
     status: automated
     covered_by: "frontend/account.feature::Menu navigation is a real navigation"
@@ -680,56 +680,6 @@ features:
     tags: [buyer]
     status: automated
     covered_by: "frontend/account_ui.feature::Empty history"
-
-  - id: account.submitting-a-kyc-document
-    title: "Submitting a KYC document"
-    persona: buyer
-    priority: P2
-    summary: "Submitting a KYC document"
-    entry_route: /account/verification
-    services: [team-frontend]
-    preconditions:
-      login: buyer
-    acceptance:
-      - "When a buyer enters a reference and presses \"Gửi hồ sơ xác minh\""
-      - "Then the button is pending, a success toast appears, the field is cleared and the status `Tag` shows \"Chờ duyệt\" after revalidation"
-    tags: [buyer]
-    status: automated
-    covered_by: "frontend/account_ui.feature::Submitting a KYC document"
-    notes: "FINDING: team-verification reports PENDING for a user who never submitted, so the page reads Đang chờ duyệt before and after submitting; the Not submitted state is unreachable."
-
-  - id: account.status-is-not-conveyed-by-colour-alone
-    title: "Status is not conveyed by colour alone"
-    persona: buyer
-    priority: P2
-    summary: "Status is not conveyed by colour alone"
-    entry_route: /account/verification
-    services: [team-frontend]
-    preconditions:
-      login: buyer
-    acceptance:
-      - "When the status is Verified"
-      - "Then the `Tag` contains the text from `statusText` in addition to its colour"
-    tags: [buyer]
-    status: automated
-    covered_by: "frontend/account_ui.feature::Status is not conveyed by colour alone"
-
-  - id: account.status-colours-are-semantic
-    title: "Status colours are semantic"
-    persona: buyer
-    priority: P2
-    summary: "Status colours are semantic"
-    entry_route: /account/verification
-    services: [team-frontend]
-    preconditions:
-      login: buyer
-    acceptance:
-      - "When the KYC status is Verified, Pending or Rejected"
-      - "Then the `Tag` uses the success, promo or danger token respectively and not the brand colour"
-    tags: [buyer]
-    status: automated
-    covered_by: "frontend/account_ui.feature::Status colours are semantic"
-    notes: "An admin approves one buyer and rejects another through ReviewKyc."
 
   - id: account.redeeming-an-invalid-code
     title: "Redeeming an invalid code"
@@ -4956,9 +4906,9 @@ features:
     persona: buyer
     priority: P1
     summary: >-
-      The five /account/* settings pages render in AccountShell: breadcrumb, h1 and a menu of links whose current item (aria-current=page) comes from the route; it collapses to one scrollable row on a phone.
+      The /account/* settings pages render in AccountShell: breadcrumb, h1 and a menu of links whose current item (aria-current=page) comes from the route; it collapses to one scrollable row on a phone.
     entry_route: /account/security
-    related_routes: [/account/addresses, /account/verification, /account/referral, /account/following]
+    related_routes: [/account/addresses, /account/referral, /account/following]
     services: [team-frontend, team-identity]
     preconditions:
       login: buyer
@@ -4968,7 +4918,7 @@ features:
         heading: "role:heading"
     acceptance:
       - "The menu reflects the URL: when a signed-in buyer opens /account/security then the Bảo mật item has aria-current=page, the others do not, and the h1 is Bảo mật tài khoản"
-      - "Menu navigation is a real navigation: when the buyer clicks Xác minh and then uses Back, the URL becomes /account/verification and Back returns to /account/security re-rendered"
+      - "Menu navigation is a real navigation: when the buyer clicks Giới thiệu and then uses Back, the URL becomes /account/referral and Back returns to /account/security re-rendered"
       - "Menu collapses on mobile: at 375px the menu is one scrollable row above the content and the page does not scroll sideways"
       - "Anonymous visitor is redirected: opening /account/addresses without a session redirects to /login with no address data in the response"
     tags: [buyer]
@@ -5035,33 +4985,6 @@ features:
     covered_by: "frontend/account_security.feature::Revoking a session asks for confirmation first"
     notes: >-
       Scenario 'Revoking a session asks for confirmation first' runs green: team-identity records a session at every login (fix/sessions), and session-revocation enforces the revoke at the gateway.
-
-  - id: account.kyc-form-labels
-    title: KYC form is fully labelled and status is a Tag
-    persona: buyer
-    priority: P1
-    summary: >-
-      The verification page shows the KYC status as Descriptions with a text Tag (success, promo, danger, neutral) and SubmitKycForm binds every control to its label through FormItem.
-    entry_route: /account/verification
-    services: [team-frontend, team-verification]
-    preconditions:
-      login: buyer
-    api:
-      exercised:
-        - verification.v1.GetVerificationStatus
-        - verification.v1.SubmitKyc
-    ui:
-      key_elements:
-        doc_type: "label:Loại giấy tờ"
-        doc_ref: "label:Mã tham chiếu tài liệu"
-        submit: "role:button=Gửi hồ sơ xác minh"
-    acceptance:
-      - "Every KYC control has an accessible name: the document-type select is named Loại giấy tờ and the reference input is named Mã tham chiếu tài liệu"
-      - "Submitting a KYC document: when a buyer enters a reference and presses Gửi hồ sơ xác minh then the button is pending, a success toast appears, the field is cleared and the status Tag shows the pending status"
-      - "Status is not conveyed by colour alone: a Verified status Tag contains the statusText in addition to its colour"
-    tags: [buyer]
-    status: automated
-    covered_by: "frontend/account.feature::Every KYC control has an accessible name"
 
   - id: account.referral
     title: Referral page with Statistic, Descriptions and Timeline

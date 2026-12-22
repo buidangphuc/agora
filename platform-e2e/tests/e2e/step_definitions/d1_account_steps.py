@@ -13,19 +13,17 @@ import re
 import subprocess
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
 
 from config.settings import get_settings
 from src.api.services import AddressService, AuthService, ListingService
 from src.api.services.base_service import BaseService, GatewayError
 from src.api.services.referral_service import ReferralService
-from src.api.services.verification_service import VerificationService
 from src.constants import timeouts
 from src.core.base_page import goto_streamed
 from src.models import Listing, User
 from src.pages import AddressesPage, FavoritesPage, LoginPage, NotificationsPage
-from src.pages.verification_page import VerificationPage
 from src.utils import data as fake
 from tests.e2e.flows import login_via_api
 from tests.e2e.step_definitions.account_steps import _shell, _sign_in_buyer
@@ -316,113 +314,6 @@ def address_empty(world: World, text: str, action: str) -> None:
 @then(parsers.parse('the history table shows Empty "{text}"'))
 def history_empty(world: World, text: str) -> None:
     expect(world.page.get_by_text(text)).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-# ── KYC ──────────────────────────────────────────────────────────────────
-def _status_tag(world: World):  # noqa: ANN202
-    """The Tag in the "Trạng thái" row of the Descriptions block."""
-    return world.page.locator("main dd, main [data-testid=descriptions-value]").first
-
-
-@when(parsers.parse('the buyer enters a reference and presses "{label}"'))
-def submit_kyc(world: World, label: str) -> None:
-    page = VerificationPage(world.page)
-    page.wait_until_interactive(page.doc_ref_input)
-    page.doc_ref_input.fill("E2E-KYC-0001")
-    page.submit_button.click()
-
-
-@then("a success toast appears, the field is cleared and the status tag reads as pending")
-def kyc_submitted(world: World) -> None:
-    page = VerificationPage(world.page)
-    expect(_toast(world, "Đã gửi hồ sơ xác minh.")).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(page.doc_ref_input).to_have_value("")
-    expect(world.page.get_by_text(re.compile(r"chờ duyệt", re.I)).first).to_be_visible()
-
-
-@then("the status tag contains text that states the status")
-def status_has_text(world: World) -> None:
-    tag = world.page.get_by_text(re.compile(r"chờ duyệt|Đã xác minh|Bị từ chối|Chưa", re.I)).first
-    expect(tag).to_be_visible(timeout=timeouts.NAVIGATION)
-    assert tag.inner_text().strip(), "status tag has no text"
-
-
-def _tag_colours(page: Page) -> dict[str, str]:
-    return page.evaluate("""() => {
-          const tag = [...document.querySelectorAll('main span')]
-            .find((s) => /chờ duyệt|Đã xác minh|Bị từ chối/i.test(s.textContent || '')
-                         && s.children.length === 0);
-          const cs = getComputedStyle(tag);
-          const root = getComputedStyle(document.documentElement);
-          return {text: tag.textContent.trim(), colour: cs.color, background: cs.backgroundColor,
-                  border: cs.borderTopColor, cls: tag.className,
-                  danger: root.getPropertyValue('--color-danger'),
-                  success: root.getPropertyValue('--color-success'),
-                  promo: root.getPropertyValue('--color-promo'),
-                  brand: root.getPropertyValue('--color-action-primary')};
-        }""")
-
-
-def _admin_review(world: World, submission_id: str, decision: str) -> None:
-    admin = AuthService().login("admin", SETTINGS.seed_password)
-    resp = VerificationService(token=admin).review_kyc_response(submission_id, decision)
-    assert resp.status_code == 200, (resp.status_code, resp.text)
-
-
-@given("an admin has verified one buyer and rejected another")
-def admin_reviews(world: World) -> None:
-    outcomes: dict[str, dict[str, str]] = {}
-    admin_user = get_admin(world)
-    for decision, key in (("approve", "verified"), ("reject", "rejected")):
-        buyer_name = fake.unique_username("kyc")
-        token = AuthService().register(buyer_name, SETTINGS.seed_password, "buyer")
-        sub = VerificationService(token=token).submit_kyc("DOC_TYPE_ID_CARD", "E2E-REF")["id"]
-        resp = VerificationService(token=admin_user).review_kyc_response(sub, decision)
-        assert resp.status_code == 200, (decision, resp.status_code, resp.text)
-        outcomes[key] = {"token": token}
-    pending = AuthService().register(fake.unique_username("kyc"), SETTINGS.seed_password, "buyer")
-    VerificationService(token=pending).submit_kyc("DOC_TYPE_ID_CARD", "E2E-REF")
-    outcomes["pending"] = {"token": pending}
-    world.state.extra["kyc_outcomes"] = outcomes
-
-
-def get_admin(world: World) -> str:
-    from src.utils import get_test_data_manager
-
-    admin = get_test_data_manager().get_user_by_role("admin")
-    return AuthService().login(admin.username, admin.password)
-
-
-@then(
-    "the pending, verified and rejected status tags use the promo, success and danger tokens "
-    "and not the brand colour"
-)
-def status_tokens(world: World) -> None:
-    expected = {
-        "pending": "text-text-warning",
-        "verified": "text-text-success",
-        "rejected": "text-text-danger",
-    }
-    for key, token in expected.items():
-        world.context.clear_cookies()
-        world.context.add_cookies(
-            [
-                {
-                    "name": "session",
-                    "value": world.state.extra["kyc_outcomes"][key]["token"],
-                    "url": BASE,
-                }
-            ]
-        )
-        _goto(world, "/account/verification")
-        expect(world.page.get_by_role("button", name="Gửi hồ sơ xác minh")).to_be_visible(
-            timeout=timeouts.NAVIGATION
-        )
-        info = _tag_colours(world.page)
-        assert (
-            token in info["cls"]
-        ), f"{key}: tag classes {info['cls']!r} do not use the {token} token"
-        assert "action-primary" not in info["cls"] and "primary-" not in info["cls"], info["cls"]
 
 
 # ── Referral ─────────────────────────────────────────────────────────────
@@ -742,7 +633,6 @@ _ROUTES = [
     "/register",
     "/account/addresses",
     "/account/security",
-    "/account/verification",
     "/account/referral",
     "/account/following",
     "/favorites",

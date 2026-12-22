@@ -18,6 +18,7 @@ from src.constants import timeouts
 from tests.e2e.flows import set_checkout_flag
 from tests.e2e.step_definitions.d2_cart_steps import digits, toast
 from tests.e2e.support import d2_support as d2
+from tests.e2e.support.seller_marketing_hub_support import wait_for_my_voucher_code
 from tests.e2e.support.voucher_seed import ensure_known_voucher
 from tests.e2e.support.world import World
 
@@ -229,6 +230,12 @@ def apply_platform_code(page: Page, code: str) -> None:
 def apply_on_payment(world: World, code: str) -> None:
     ensure_known_voucher(code)
     page = world.page
+    welcome = wait_for_my_voucher_code(world.state.extra["d2_buyer"].token)
+    page.reload()
+    expect(page.get_by_test_id("order-total")).to_have_count(1, timeout=timeouts.DEFAULT)
+    expect(
+        page.get_by_test_id("platform-voucher").get_by_role("button", name=welcome)
+    ).to_be_visible(timeout=timeouts.DEFAULT)
     world.state.extra["d2_cta_top"] = top(page.get_by_role("link", name="Tiếp tục").first)
     world.state.extra["d2_total_top"] = top(page.get_by_test_id("order-total"))
     apply_platform_code(page, code)
@@ -253,10 +260,8 @@ def summary_numbers(world: World, sub: int, disc: int, ship: int, total: int) ->
 @then("the continue action and the total row did not move")
 def nothing_moved(world: World) -> None:
     page = world.page
-    assert (
-        abs(top(page.get_by_role("link", name="Tiếp tục").first) - world.state.extra["d2_cta_top"])
-        < 1
-    )
+    cta = top(page.get_by_role("link", name="Tiếp tục").first) - world.state.extra["d2_cta_top"]
+    assert abs(cta) < 1, f"the continue action moved by {cta}px"
     moved = top(page.get_by_test_id("order-total")) - world.state.extra["d2_total_top"]
     assert abs(moved) < 1, f"the total row moved by {moved}px"
 

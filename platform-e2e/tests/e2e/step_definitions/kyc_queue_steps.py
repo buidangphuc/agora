@@ -134,8 +134,17 @@ def _row(world: World, name: str):
     return _page(world).row(_sub(world, name))
 
 
-def _own_row(world: World):
-    return _page(world).row(_x(world)["own_sub"])
+def _show(world: World, sub_id: str):
+    page = _page(world)
+    row = page.row(sub_id)
+    loaded = page.table.or_(page.page.get_by_text(EMPTY_TEXT)).first
+    for _ in range(100):
+        loaded.wait_for(timeout=timeouts.NAVIGATION)
+        if row.count() or not page.next_link.count():
+            return row
+        href = page.next_link.first.get_attribute("href") or ""
+        page.page.goto(urljoin(page.page.url, href), wait_until="domcontentloaded")
+    raise AssertionError("the KYC queue paging did not terminate")
 
 
 # ── Givens ────────────────────────────────────────────────────────────────
@@ -263,7 +272,7 @@ def follow_link(world: World, label: str) -> None:
 @when(parsers.parse('the admin clicks "{label}" on the row of seller "{name}"'))
 def click_on_row(world: World, label: str, name: str) -> None:
     x = _x(world)
-    row = _row(world, name)
+    row = _show(world, _sub(world, name))
     button = row.get_by_role("button", name=label, exact=True)
     expect(button).to_be_visible(timeout=timeouts.NAVIGATION)
     x["clicked_at"] = time.time()
@@ -274,7 +283,7 @@ def click_on_row(world: World, label: str, name: str) -> None:
 
 @when('the admin clicks "Duyệt" on the row of their own submission')
 def click_own_approve(world: World) -> None:
-    button = _page(world).approve_button(_own_row(world))
+    button = _page(world).approve_button(_show(world, _x(world)["own_sub"]))
     expect(button).to_be_visible(timeout=timeouts.NAVIGATION)
     button.click()
 
@@ -299,6 +308,7 @@ def confirm_without_reason(world: World) -> None:
 )
 def second_admin_approves(world: World, name: str) -> None:
     svc = VerificationService(token=_x(world)["admin2"]["token"])
+    expect(_show(world, _sub(world, name))).to_have_count(1, timeout=timeouts.NAVIGATION)
     resp = svc.review_kyc_response(_sub(world, name), "approve")
     assert resp.status_code == 200, resp.text
 
@@ -331,25 +341,18 @@ def forbidden_shown(world: World, title: str) -> None:
 
 @then(parsers.parse('the submission of seller "{name}" is listed'))
 def listed(world: World, name: str) -> None:
-    expect(_row(world, name)).to_have_count(1, timeout=timeouts.NAVIGATION)
+    expect(_show(world, _sub(world, name))).to_have_count(1, timeout=timeouts.NAVIGATION)
 
 
 @then(parsers.parse('the submission of seller "{name}" is not listed'))
 def not_listed(world: World, name: str) -> None:
-    expect(_page(world).table.or_(world.page.get_by_text("Không có hồ sơ")).first).to_be_visible(
-        timeout=timeouts.NAVIGATION
-    )
-    expect(_row(world, name)).to_have_count(0)
+    expect(_show(world, _sub(world, name))).to_have_count(0)
 
 
 @then(parsers.parse('the submission of seller "{name}" is no longer listed as pending'))
 def no_longer_pending(world: World, name: str) -> None:
-    sub_id = _sub(world, name)
-    world.page.reload(wait_until="domcontentloaded")
-    expect(_page(world).table.or_(world.page.get_by_text("Không có hồ sơ")).first).to_be_visible(
-        timeout=timeouts.NAVIGATION
-    )
-    expect(_page(world).row(sub_id)).to_have_count(0, timeout=timeouts.DEFAULT)
+    _page(world).open_kyc()
+    expect(_show(world, _sub(world, name))).to_have_count(0, timeout=timeouts.DEFAULT)
 
 
 @then(parsers.parse('the tab strip shows "{a}", "{b}" and "{c}"'))
@@ -419,15 +422,7 @@ def empty_shown(world: World, text: str) -> None:
 
 @then(parsers.parse('the row of seller "{name}" shows "{a}" and "{b}"'))
 def row_shows(world: World, name: str, a: str, b: str) -> None:
-    page = _page(world)
-    row = _row(world, name)
-    page.table.or_(page.page.get_by_text(EMPTY_TEXT)).first.wait_for(timeout=timeouts.NAVIGATION)
-    for _ in range(50):
-        if row.count() or not page.next_link.count():
-            break
-        href = page.next_link.first.get_attribute("href") or ""
-        page.page.goto(urljoin(page.page.url, href), wait_until="domcontentloaded")
-        page.table.first.wait_for(timeout=timeouts.NAVIGATION)
+    row = _show(world, _sub(world, name))
     expect(row).to_have_count(1, timeout=timeouts.NAVIGATION)
     expect(row).to_contain_text(a)
     expect(row).to_contain_text(b)
@@ -520,7 +515,7 @@ def row_no_link(world: World, name: str, label: str) -> None:
 )
 def doc_buttons(world: World, name: str, n: int, first: str, last: str) -> None:
     page = _page(world)
-    row = _row(world, name)
+    row = _show(world, _sub(world, name))
     expect(row).to_have_count(1, timeout=timeouts.NAVIGATION)
     expect(page.view_buttons(row)).to_have_count(n)
     for i in range(1, n + 1):

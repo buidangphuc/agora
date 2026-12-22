@@ -1,5 +1,5 @@
 """Account screens (ui-phase-account): URL-driven settings shell, address delete
-confirmation, labelled KYC form, URL-held notification tabs, favorites not-found
+confirmation, URL-held notification tabs, favorites not-found
 and the inline login error.
 
 API login injects the session cookie (fast); every assertion is on the real UI,
@@ -18,7 +18,6 @@ from src.constants import PageName, timeouts
 from src.models import User
 from src.pages import AddressesPage, LoginPage, NotificationsPage
 from src.pages.account_shell_page import AccountShellPage
-from src.pages.verification_page import VerificationPage
 from src.utils import data as fake
 from tests.e2e.flows import login_via_api
 from tests.e2e.support.world import World
@@ -46,14 +45,6 @@ def buyer_on_security_page(world: World) -> None:
     _sign_in_buyer(world)
     _shell(world).open("/account/security")
     expect(_shell(world).menu).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-@given("a signed-in buyer on the verification page")
-def buyer_on_verification_page(world: World) -> None:
-    _sign_in_buyer(world)
-    page = VerificationPage(world.page)
-    page.navigate()
-    expect(page.submit_button).to_be_visible(timeout=timeouts.NAVIGATION)
 
 
 @given("a signed-in buyer on the notifications page")
@@ -103,7 +94,11 @@ def account_heading(world: World, heading: str) -> None:
 @when(parsers.parse('the buyer opens "{label}" from the account menu'))
 def open_from_menu(world: World, label: str) -> None:
     _shell(world).menu_link(label).click()
-    world.page.wait_for_url("**/account/verification**", timeout=timeouts.NAVIGATION)
+
+
+@then(parsers.parse('the browser is on "{path}"'))
+def browser_is_on(world: World, path: str) -> None:
+    world.page.wait_for_url(f"**{path}", timeout=timeouts.NAVIGATION)
 
 
 @when("the buyer goes back in the browser")
@@ -190,27 +185,6 @@ def second_address_gone(world: World) -> None:
     expect(AddressesPage(world.page).address_card(second)).to_have_count(
         0, timeout=timeouts.NAVIGATION
     )
-
-
-# ── KYC form labels ──────────────────────────────────────────────────────
-@then(parsers.parse('the document type select is named "{name}"'))
-def doc_type_named(world: World, name: str) -> None:
-    expect(VerificationPage(world.page).doc_type_select).to_be_visible(timeout=timeouts.DEFAULT)
-
-
-@then(parsers.parse('the document reference input is named "{name}"'))
-def doc_ref_named(world: World, name: str) -> None:
-    expect(VerificationPage(world.page).doc_ref_input).to_be_visible(timeout=timeouts.DEFAULT)
-
-
-@then("the submit button is disabled until a reference is typed")
-def submit_disabled_until_reference(world: World) -> None:
-    page = VerificationPage(world.page)
-    expect(page.submit_button).to_be_disabled()
-    # Controlled input: a fill before hydration never reaches React state.
-    page.wait_until_interactive(page.doc_ref_input)
-    page.doc_ref_input.fill("E2E-REF-0001")
-    expect(page.submit_button).to_be_enabled()
 
 
 # ── Notification tabs in the URL ─────────────────────────────────────────
