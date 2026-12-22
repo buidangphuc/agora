@@ -10,7 +10,8 @@ this page differs. `scripts/repo_doctor.py` checks it:
 - fails when a `team-*`, `platform-*` or `fe-*` directory is not in the map;
 - fails when `docker-compose.services.yaml` gives a unit the address of another unit and the call is not declared, or
   sets an `UPSTREAM_*_ADDR` that names no unit;
-- fails when `team-ai` code reads an `*_ADDR` setting that no declared `team-ai` call names;
+- fails when `team-ai` code reads an `*_ADDR` setting that no declared `team-ai` call names (a bind address such as
+  `:9464` is ignored), or when the default of an `*_ADDR` or `*_URL` setting names a unit it has no declared call to;
 - warns when a declared call is used neither by compose nor by the caller's code.
 
 It reads compose and names, not call sites. An address in a GitOps manifest, or one hard-coded in a Go service, is not
@@ -34,7 +35,9 @@ seen.
 Outside the contexts: `team-gateway` (edge), the three `team-frontend*` apps (delivery), and `platform-core`,
 `platform-gitops`, `platform-e2e`, `fe-platform` (shared contract and tooling).
 
-Engagement is separate from Messaging, and Analytics from AI, because no service call or event connects them.
+No service call or event connects Engagement with Messaging, or Analytics with AI, so they are separate contexts. Analytics
+and AI are still linked by a batch file export: `platform-featurestore` reads the Parquet files that `team-analytics` writes to the
+shared `analytics_data` volume and builds the datasets `platform-recsys` trains on.
 
 ## Synchronous calls
 
@@ -104,6 +107,7 @@ One side is missing for these event types:
 | AI | Catalog & Discovery | Customer/supplier for screening, tags and embeddings; the assistant reads the catalog back |
 | Audit | order, promotion, domain, payment, identity, engagement, verification | Open host service; the caller fails closed |
 | all | Analytics | Conformist consumer |
+| Analytics | AI | Customer/supplier through the Parquet export that `platform-featurestore` reads |
 
 ## Known weak spots
 
