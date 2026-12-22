@@ -25,7 +25,7 @@ line of development.
 - **WHEN** a developer runs `npm test` (`vitest run`) in `team-frontend`
 - **THEN** the Vitest suite executes against jsdom and reports pass/fail, with no dependency on a running
   gateway or backend
-- **VERIFIED BY**: `team-frontend/src/lib/action-result.test.ts` `fail() narrows to an error and exposes no data`
+- **VERIFIED BY**: `fe-platform/packages/contract/src/action-result.test.ts` `fail() narrows to an error and exposes no data`
 
 #### Scenario: The quality gate is green
 

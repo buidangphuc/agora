@@ -33,14 +33,14 @@ Short on purpose. v1 changes come from `docs/experiments/p5-five-screens.md`; fi
 
 ## Boundaries
 - Feature code imports UI only from `packages/ui` and values only from `packages/tokens`. Use the existing component before writing a control; a missing variant is added to the component, not styled around it.
-- Components never call the network. Data loads in server components or `lib/` functions through `@fe-platform/api-client`; screens receive plain view models, never proto types. Failures are `ApiError`; `not_found` becomes `notFound()`.
+- Components never call the network. Data loads in server components or `lib/` functions through `lib/clients.ts` (`@fe-platform/contract` with `@fe-platform/gateway-server`); screens receive plain view models, never proto types. Failures are `ApiError`; `not_found` becomes `notFound()`.
 - Every value on a screen (products, prices, carts, addresses, orders) comes from a gateway API through `lib/` loaders and server actions; money and totals are the backend's and are formatted, never computed. Nothing is hardcoded: a source scan test fails on static product lists, price literals and local cart state. When the backend cannot provide something, add a row to `docs/gaps.md` and show an honest empty or unavailable state; never invent a value.
 - Screens that need a user use `guarded(next, fn)` (loaders) or `attempt(next, fn)` (actions) from `lib/guard.ts`; they send an expired session to `/session/refresh` and an anonymous visitor to `/login`. Action failures redirect with an error code (`?error=invalid`), never the backend message or personal data.
 - Public routes must not import internal-only code.
 - A component used by one feature stays in that feature until a second use appears.
 
 ## Layers
-- `page.tsx` and server actions load and orchestrate. A file named `*View.tsx` renders from props only: no loader, session, api-client, navigation or action import (it receives actions as props; a container beside it owns state, analytics and the action call). `domain/` holds pure functions (mappers, labels, parsing): no React, Next, ui, `lib/` or `server-only`. `lib/` holds loaders, guards and session. `npm run boundaries` checks both (ADR-0007).
+- `page.tsx` and server actions load and orchestrate. A file named `*View.tsx` renders from props only: no loader, session, gateway client, navigation or action import (it receives actions as props; a container beside it owns state, analytics and the action call). `domain/` holds pure functions (mappers, labels, parsing): no React, Next, ui, `lib/` or `server-only`. `lib/` holds loaders, guards and session. `npm run boundaries` checks both (ADR-0007).
 - Copy `app/(public)/shop/checkout` for a page split into `page.tsx` plus `CheckoutView.tsx`.
 
 ## Client flows

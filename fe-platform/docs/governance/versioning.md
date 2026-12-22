@@ -1,6 +1,6 @@
 # Versioning policy
 
-Published packages: `@fe-platform/tokens`, `@fe-platform/ui`, `@fe-platform/api-client`. Versions follow semver and are produced by Changesets (`npm run release:version`).
+Published packages: `@fe-platform/tokens`, `@fe-platform/ui`, `@fe-platform/contract`, `@fe-platform/gateway-server`. Versions follow semver and are produced by Changesets (`npm run release:version`).
 
 ## What is breaking (major)
 
@@ -13,7 +13,7 @@ ui
 - Making an optional prop required.
 - Changing a component between `client` and `server` in the catalog.
 
-api-client
+contract and gateway-server
 - Removing an export, changing an `ApiError` kind, or a proto change that `buf breaking` reports for a message or RPC the client generates.
 
 ## Minor and patch

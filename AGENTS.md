@@ -46,7 +46,7 @@ browser ─▶ team-frontend{,-seller,-admin} (Next.js SSR) ─▶ team-gateway 
 | **team-frontend** | TS | Next.js 15 App Router SSR; buyer app: consumer home, shopping, account + auth; `session`/`agora_refresh` cookies; no `/seller` or `/admin` route and no link to admin; "Kênh Người Bán" opens the seller app at `/login?next=/seller` | :3000 |
 | **team-frontend-seller** | TS | Next.js 15 seller app: `/seller` centre, `/sell`, seller login (`?next=`) with its own `seller_session`/`seller_refresh` session, "Không có quyền" at `/forbidden`, logout clears only `seller_*` (ADR-0006) | :3001 |
 | **team-frontend-admin** | TS | Next.js 15 admin app on its own host (ADR-0006): moderation, cases, users, audit, cockpit, platform vouchers, flash-sale campaigns, seller plans (read only); login (`?next=`) without registration, `admin_session`/`admin_refresh` (sameSite strict, short TTL), "Không có quyền" without scope `admin`, logout clears only `admin_*`, noindex; neither the buyer nor the seller app routes or links to it | :3002 |
-| **fe-platform** | TS | AI-ready frontend platform (config, tokens, ui, api-client, session, checks, Next.js app template). Member, with the three apps, of the one npm workspace at the repo root (`fe-platform/docs/ADR/0009-one-npm-workspace.md`) | — |
+| **fe-platform** | TS | AI-ready frontend platform (config, tokens, ui, contract, gateway-server, session, checks, Next.js app template). Member, with the three apps, of the one npm workspace at the repo root (`fe-platform/docs/ADR/0009-one-npm-workspace.md`) | — |
 | **team-ai** | Python | FastAPI + gRPC AI service (AIService, ChatService, RecommendationService, SearchListings; :50060 gRPC) | :8000 |
 | **team-analytics** | Go | Kafka worker (§6c): `analytics.events` → analytics warehouse (DB-per-service; no business RPC, health only) | :50059 |
 | **team-promotion** | Go | Shop/platform vouchers + flash-sale campaigns; checkout redemption (reserve→commit/release); emits `promotion.events` | :50061 |
@@ -120,7 +120,7 @@ Shared library (not a service): **`platform-core/packages/py-modelregistry`** (p
   lexical plus semantic (k-NN on embeddings from modelserve), fused by RRF; see `team-search/README.md`.
 - **Proto distribution (ADR-0021).** `.proto` files live only in `platform-core/packages/proto`.
   Each consumer's `buf.gen.yaml` reads them there, lists the packages it uses under `paths`, and
-  runs `buf generate` **in its own tree** (`team-ai`: `scripts/gen_proto.py`). Generated code is gitignored.
+  runs `buf generate` **in its own tree** (`team-ai`: `scripts/gen_proto.py`; the three apps share `fe-platform/packages/contract`). Generated code is gitignored.
   platform-core never writes into another unit. `scripts/repo_doctor.py` fails on a second copy.
 
 ## 5. Local run
@@ -187,7 +187,7 @@ a verify-only party that holds no signing material; it fetches identity's JWKS.)
 **a) New field / RPC on an existing domain**
 1. Edit the `.proto` in `platform-core/packages/proto`. Keep it **non-breaking**
    (add fields/RPCs; never renumber/remove). `buf lint` + `buf breaking` must pass.
-2. Regenerate in every consumer of that package (`buf generate`; `npm run proto` in the apps; `make proto` in `team-ai`).
+2. Regenerate in every consumer of that package (`buf generate`; `npm run proto` in any one app for all three; `make proto` in `team-ai`).
 3. Implement handler/service/repository in that one repo. Add a DB migration if a
    new column/table is needed.
 4. Route it in `team-gateway` (add a forwarder method) + surface it in the app that owns the

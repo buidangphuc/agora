@@ -38,7 +38,7 @@ it reports; you (or the right skill) fix.
    every consumer. Find who consumes the changed package and confirm each regenerated:
    ```bash
    pkg=platform/<domain>/v1
-   grep -l "$pkg" team-*/buf.gen.yaml; grep -n -A10 "^PACKAGES" team-ai/scripts/gen_proto.py
+   grep -l "$pkg" team-*/buf.gen.yaml fe-platform/packages/*/buf.gen.yaml; grep -n -A10 "^PACKAGES" team-ai/scripts/gen_proto.py
    ```
    For each consumer, its `generated/` must be newer than the contract change and
    must NOT be hand-edited. The `guard-generated` hook blocks hand-edits live; here

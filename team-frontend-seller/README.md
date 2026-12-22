@@ -24,7 +24,7 @@ Dates and times are always shown in `Asia/Ho_Chi_Minh` through `src/domain/dateT
 
 Errors of server actions: `sellerOrderError` (`src/features/order/refusals.ts`) picks the text of a team-order refusal by its `ErrorInfo` reason (`src/lib/action-error.ts`); every error without its own text shows `GENERIC_ERROR_MESSAGE` (`src/lib/action-result.ts`), never the backend message.
 
-**Consumes**: only `team-gateway` (`GATEWAY_URL`) through `src/lib/gateway/*` (`server-only`, copied from `team-frontend`). Links to buyer pages (public listing, public shop, chat, home) go to the buyer app through `buyerAppUrl()` in `src/lib/apps.ts`.
+**Consumes**: only `team-gateway` (`GATEWAY_URL`) through `src/lib/gateway/*` (`server-only`), on top of `@fe-platform/gateway-server` and `@fe-platform/contract`. Links to buyer pages (public listing, public shop, chat, home) go to the buyer app through `buyerAppUrl()` in `src/lib/apps.ts`.
 
 **Session** (`@fe-platform/session`, preset `seller`, `src/lib/session-config.ts`): cookies `seller_session` (access, 1 hour) and `seller_refresh` (refresh, 30 days), `httpOnly`, `sameSite=lax`, `path=/`, no `Domain`. On HTTPS (`X-Forwarded-Proto: https` or `COOKIE_SECURE=true`) both names carry the `__Host-` prefix and the `Secure` attribute. `src/middleware.ts` is `createSessionMiddleware` from the package: it refreshes an unusable access cookie once through the gateway, clears both cookies on `Unauthenticated`/`PermissionDenied`, and renders anonymous on a transient failure. The buyer app keeps `session`/`agora_refresh`, so the two apps never overwrite each other's cookies on the same host.
 
@@ -40,12 +40,12 @@ No database, no migrations.
 
 | Var | Default | Used in |
 |---|---|---|
-| `GATEWAY_URL` | `http://127.0.0.1:8080` | `src/lib/gateway/config.ts` |
+| `GATEWAY_URL` | `http://127.0.0.1:8080` | `@fe-platform/gateway-server` |
 | `NEXT_PUBLIC_GATEWAY_URL` | `http://localhost:8080` (build-time) | `next.config.mjs` (CSP) |
 | `NEXT_PUBLIC_BUYER_APP_URL` | `http://localhost:3000` (build-time, Dockerfile `ARG`); every link to the buyer app goes through `buyerAppUrl()` | `src/lib/apps.ts` |
 | `NEXT_PUBLIC_MEDIA_BASE_URL` | `http://localhost:9000/listing-images` (build-time) | `src/domain/media.ts` |
-| `OTEL_SERVICE_NAME` | `team-frontend` | `src/lib/gateway/config.ts` |
-| `TRUSTED_PROXY_HOPS` | `1` | `src/lib/gateway/client-context.ts` |
+| `OTEL_SERVICE_NAME` | `team-frontend` | `@fe-platform/gateway-server` |
+| `TRUSTED_PROXY_HOPS` | `1` | `@fe-platform/gateway-server` |
 | `COOKIE_SECURE` | unset (`true` forces `Secure` and the `__Host-` prefix; TLS environments only) | `@fe-platform/session` via `src/lib/gateway/session-cookie.ts` |
 | `NEXT_PUBLIC_SELLER_APP_URL` | `http://localhost:3001` (build-time); this app's own origin, checked against the `Origin` of a hand-off `POST` | `src/features/handoff/config.ts` |
 | `NEXT_PUBLIC_SELLER_TERMS_VERSION` | `2026-11-02` (build-time); the terms version sent to `BecomeSeller`, must equal the first identity `SELLER_TERMS_VERSIONS` entry | `src/features/seller/domain/onboardingTerms.ts` |
@@ -63,7 +63,7 @@ Standalone dev (needs a gateway on `GATEWAY_URL`):
 ```bash
 npm ci               # once, from the repository root (one npm workspace)
 cd team-frontend-seller
-npm run proto        # buf generate into src/generated (gitignored)
+npm run proto        # generates the client in fe-platform/packages/contract (gitignored)
 npm run dev          # http://localhost:3001
 ```
 
@@ -71,7 +71,7 @@ npm run dev          # http://localhost:3001
 
 | Command | Does |
 |---|---|
-| `npm run proto` | `buf generate` from `platform-core/packages/proto` into `src/generated/` |
+| `npm run proto` | Generates the client of all frontends from `platform-core/packages/proto` into `fe-platform/packages/contract/src/generated/` |
 | `npm run dev` / `build` / `start` | Next dev server on 3001 / production build / serve on 3001 |
 | `npm test` | `vitest run` |
 | `npm run check` | PR gate: `biome check .` + `tsc --noEmit` + `node scripts/check-tokens.mjs` + `vitest run` |
@@ -88,14 +88,14 @@ CI: `.github/workflows/team-frontend-seller-ci.yml` (check, build, `docker build
 
 ## 8. Shared platform packages
 
-`@fe-platform/tokens`, `ui`, `api-client`, `session` and `checks` are packages of the npm workspace at the repository root (`fe-platform/docs/ADR/0009-one-npm-workspace.md`): a change in `fe-platform/packages/` is used here at once, with nothing to pack or copy. There is one `package-lock.json`, at the root. `Dockerfile.dockerignore` is the allow-list of the image build.
+`@fe-platform/tokens`, `ui`, `contract`, `gateway-server`, `session` and `checks` are packages of the npm workspace at the repository root (`fe-platform/docs/ADR/0009-one-npm-workspace.md`): a change in `fe-platform/packages/` is used here at once, with nothing to pack or copy. There is one `package-lock.json`, at the root. `Dockerfile.dockerignore` is the allow-list of the image build.
 
 ## 9. Known gaps
 
-- Duplicated from `team-frontend` on purpose (to be shared or trimmed later): `src/lib/gateway/*` (gateway clients, refresh, revoke, token expiry), `src/components/ui/*` facades, `src/features/auth/*` (login form, actions, return URL), `src/features/order/OrderStatusBadge.tsx`, `src/features/account/skeletons.tsx`, `src/lib/analytics/*` (only for `trackAiInteraction`), `src/lib/action-result.ts`, `src/lib/requestCache.ts`, `src/domain/media.ts`, `src/lib/useRouteRetry.ts`, `scripts/check-tokens.mjs`, `tailwind.config.ts`, `src/app/globals.css` and the vendored `proto/`.
+- Duplicated from `team-frontend` on purpose (to be shared or trimmed later): the read functions of `src/lib/gateway/{listings,orders,payment,shops}.ts` (the mappers are shared), `src/components/ui/*` facades, `src/features/auth/*` (login form, actions, return URL), `src/features/order/OrderStatusBadge.tsx`, `src/features/account/skeletons.tsx`, `src/lib/analytics/*` (only for `trackAiInteraction`), `src/domain/media.ts`, `src/lib/useRouteRetry.ts`, `scripts/check-tokens.mjs`, `tailwind.config.ts`, `src/app/globals.css` and the vendored `proto/`.
 - SSO with the buyer app is a one-time hand-off code (buyer "Kênh Người Bán" and the seller layout's "Về trang mua sắm"); other links to the buyer app, such as "Chăm sóc khách hàng", still open it with whatever buyer session it has. Logout ("Đăng xuất" in the sidebar, the mobile drawer and the in-place 403) revokes the server session and clears only `seller_session`/`seller_refresh`.
 - `NEXT_PUBLIC_SELLER_APP_URL` and `NEXT_PUBLIC_SELLER_TERMS_VERSION` are not in `.env.example` and not Dockerfile build args. The origin is read at runtime and defaults to `http://localhost:3001`: any other host must set `NEXT_PUBLIC_SELLER_APP_URL` in the container environment, or every hand-off `POST` is refused (`scripts/devenv/agora_env.py` sets it for feature environments). The terms version defaults to `2026-11-02`.
 - Locally the gateway trusts this app: compose sets `TRUSTED_PROXIES=team-frontend-svc,team-frontend-seller-svc,team-frontend-admin-svc` (`docker-compose.services.yaml:580`). The gitops gateway config still trusts only `team-frontend` (`platform-gitops/envs/services/team-gateway.yaml:52`, `platform-gitops/argocd/apps/team-gateway.yaml:71`), so in a deployed environment the gateway ignores the `X-Forwarded-For` this app sends on login and refresh and records the pod IP instead of the browser IP.
 - Compose passes `NEXT_PUBLIC_BUYER_APP_URL` as a runtime variable, which has no effect on the built image; the image bakes the `http://localhost:3000` default. Other hosts need `--build-arg NEXT_PUBLIC_BUYER_APP_URL=...`.
-- `OTEL_SERVICE_NAME` defaults to `team-frontend` in `src/lib/gateway/config.ts`; set it to `team-frontend-seller` in deployed environments.
+- `OTEL_SERVICE_NAME` defaults to `team-frontend` in `@fe-platform/gateway-server`; set it to `team-frontend-seller` in deployed environments.
 - The gitops baseline and staging/prod overlays (`platform-gitops/envs/{services,staging/services,prod/services}/team-frontend-seller.yaml`, `COOKIE_SECURE: "true"`) exist but are not wired into any ApplicationSet or image tag yet (`platform-gitops/README.md` known gaps).

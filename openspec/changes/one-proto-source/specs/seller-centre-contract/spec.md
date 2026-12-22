@@ -17,7 +17,7 @@ The proto change SHALL be additive: `make -C platform-core lint-proto breaking` 
 #### Scenario: Seller centre contract: New contract in every generated language
 - **WHEN** `make -C platform-core proto` completes
 - **THEN** the generated Go, Python, JVM and TS outputs each contain `ListMyCampaigns`, `CancelMyCampaign`, `ListMyShopVouchers`, `DeactivateMyShopVoucher`, `AddBundleToCart` and `OrderStatusCount`
-- **VERIFIED BY**: `platform-core/packages/proto/wire_gates_test.sh` check `fe-platform api-client`
+- **VERIFIED BY**: `platform-core/packages/proto/wire_gates_test.sh` check `fe-platform contract`
 
 ## REMOVED Requirements
 
