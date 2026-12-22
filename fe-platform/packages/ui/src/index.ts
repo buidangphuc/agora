@@ -1,4 +1,8 @@
 export { Alert, type AlertProps, type AlertTone } from "./Alert";
+export {
+  AsyncActionProvider,
+  type AsyncActionProviderProps,
+} from "./AsyncActionProvider";
 export { Avatar, type AvatarProps, initials } from "./Avatar";
 export { Badge, type BadgeProps, type BadgeTone } from "./Badge";
 export {
