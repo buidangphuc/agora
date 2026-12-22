@@ -142,6 +142,16 @@ def test_frontend_build_args_carry_the_site_url():
     assert ae.frontend_args("team-frontend", {})["NEXT_PUBLIC_SITE_URL"] == "http://localhost:3000"
 
 
+def test_each_frontend_knows_its_own_published_origin():
+    services = {
+        "team-frontend": {"image": "team-frontend:local", "container_name": "team-frontend-svc", "ports": [{"published": "3000", "target": 3000}]},
+        "team-frontend-seller": {"image": "team-frontend-seller:local", "container_name": "team-frontend-seller-svc", "ports": [{"published": "3001", "target": 3001}]},
+    }
+    ov = ae.make_override("q7", services, [], {3000: 33000, 3001: 33001})["services"]
+    assert ov["team-frontend"]["environment"]["NEXT_PUBLIC_BUYER_APP_URL"] == "http://localhost:33000"
+    assert ov["team-frontend-seller"]["environment"]["NEXT_PUBLIC_SELLER_APP_URL"] == "http://localhost:33001"
+
+
 def _exports(monkeypatch, tmp_path, env, ports):
     monkeypatch.setattr(ae, "config", lambda src, overlays: SERVICES)
     monkeypatch.setattr(ae, "state_dir", lambda e: tmp_path / e)
