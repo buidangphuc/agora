@@ -7730,6 +7730,70 @@ features:
     status: not-testable
     notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/grpcx TestStatusRuleBeatsWrappedStatus"
 
+  - id: go-sdk.a-rule-with-a-reason-attaches-errorinfo
+    title: "A rule with a reason attaches ErrorInfo"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When a handler returns `grpcx.Status` of an error that matches `Rule{Target: ErrTaken, Code: FailedPrecondition, Message: \"price changed\", Reason: \"PRICE_CHANGED\", Domain: \"team-order\"}`"
+    - "Then the client receives FailedPrecondition with message `price changed` and one `google.rpc.ErrorInfo` detail with reason `PRICE_CHANGED`, domain `team-order` and no metadata"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/grpcx TestStatusRuleWithReasonAttachesErrorInfo"
+
+  - id: go-sdk.a-rule-with-a-reason-logs-the-hidden-cause-once
+    title: "A rule with a reason logs the hidden cause once"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When a call from principal `buyer-secret` fails with `fmt.Errorf(\"compare quote: %w\", ErrTaken)`, which matches a rule with a reason, and the result passes through `grpcx.Status` a second time"
+    - "Then exactly one Info record holds the method, the code, the reason and `compare quote: name taken`, and no record holds the principal id or the payload"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/grpcx TestStatusRuleWithReasonLogsCauseOnce"
+
+  - id: go-sdk.a-rule-without-a-reason-is-unchanged
+    title: "A rule without a reason is unchanged"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When an error matches a rule that sets no `Reason`"
+    - "Then the status has the rule's code and message and no detail, and nothing is logged"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/grpcx TestStatusRuleWithoutReasonIsUnchanged"
+
+  - id: go-sdk.a-half-set-reason-is-rejected
+    title: "A half-set reason is rejected"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When `NewErrorTable` receives a rule with a `Reason` and no `Domain`, or a `Domain` and no `Reason`"
+    - "Then it returns an error"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/grpcx TestNewErrorTableRejectsHalfSetReason"
+
   - id: go-sdk.a-panicking-record-is-dead-lettered-and-the-consumer-continues
     title: "A panicking record is dead-lettered and the consumer continues"
     persona: guest
