@@ -2,7 +2,7 @@
 #
 # NOTE: the build stage assumes generated proto code already exists under
 # ./generated. Run `make proto` before `docker build`, or add a buf-generate
-# step to this stage (needs the proto-vendor submodule checked out in context).
+# step to this stage (needs platform-core/packages/proto as a named build context).
 
 # ── Stage 1: build a runnable distribution with Gradle ────────────────────────
 FROM gradle:8.10-jdk21 AS build

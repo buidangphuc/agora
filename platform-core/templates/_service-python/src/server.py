@@ -51,7 +51,7 @@ logger = logging.getLogger(__name__)
 #     protol --create-package --in-place --python-out generated buf --config-path buf.gen.yaml
 #
 # then import as ``from generated.platform.search.v1 import search_pb2`` and drop
-# the sys.path insert below. See README.md / proto-vendor/README.md. The seed
+# the sys.path insert below. See README.md. The seed
 # keeps the plain sys.path approach so it works out of the box.
 _GENERATED = Path(__file__).resolve().parent.parent / "generated"
 if _GENERATED.is_dir() and str(_GENERATED) not in sys.path:

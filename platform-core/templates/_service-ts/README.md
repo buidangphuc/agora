@@ -31,7 +31,6 @@ browser / native app  →  THIS edge (HTTP/SSR)  →  Gateway (gRPC)  →  backe
 | `src/server.ts` | Thin HTTP/BFF surface: `GET /healthz`, `GET /demo/search`. |
 | `tests/auth.test.ts` | Unit tests for the pure helpers — green **before** codegen. |
 | `buf.gen.yaml` | Connect-ES codegen → `./generated` (gitignored). |
-| `proto-vendor/` | Where platform-core's proto module is vendored (submodule, pinned). |
 
 ## Instantiate this seed
 
@@ -39,9 +38,8 @@ browser / native app  →  THIS edge (HTTP/SSR)  →  Gateway (gRPC)  →  backe
    rename it and this folder to your real service/repo name. Update
    `OTEL_SERVICE_NAME` in `.env` to match.
 2. **Install.** `npm install`.
-3. **Vendor the proto module.** Follow `proto-vendor/README.md` — add the
-   platform-core proto module as a git submodule pinned at a tag (placeholder
-   `proto/v0.1.0`).
+3. **Choose the contract packages** in the `paths` of `buf.gen.yaml`. It reads
+   `../platform-core/packages/proto` (ADR-0021), so keep this directory next to `platform-core`.
 4. **Generate the client.** `npm run proto` → writes `./generated/` (gitignored).
 5. **Wire the generated clients.** Uncomment the generated-client block in
    `src/client.ts` and the demo call in `src/server.ts`.
@@ -53,7 +51,7 @@ browser / native app  →  THIS edge (HTTP/SSR)  →  Gateway (gRPC)  →  backe
 
 | Script | Does |
 | --- | --- |
-| `npm run proto` | `buf generate` → `./generated` (needs `proto-vendor/`). |
+| `npm run proto` | `buf generate` → `./generated` (reads `../platform-core/packages/proto`). |
 | `npm run dev` | Run the edge with `--watch` (Node type-stripping). |
 | `npm run build` | `tsc` → `dist/`. |
 | `npm run check` | `biome check` + `tsc --noEmit` + `vitest run` (CI gate). |
@@ -64,8 +62,7 @@ browser / native app  →  THIS edge (HTTP/SSR)  →  Gateway (gRPC)  →  backe
 - **Call only the Gateway** (Rule 1). Do not add clients to backend services
   directly; add Gateway RPCs.
 - **Don't edit `generated/`.** It is machine-output, gitignored, and regenerated
-  by `npm run proto`. Change contracts in platform-core's proto, cut a new tag,
-  bump the pin (see `proto-vendor/README.md`).
+  by `npm run proto`. Change contracts in `platform-core/packages/proto` (ADR-0021).
 - **Auth/trace at the edge** (ADR-0003/0004): the edge attaches the service
   bearer and propagates `x-request-id` + `traceparent` on the Gateway hop. Real
   user identity (JWT/cookie session) is resolved here later, once the Gateway

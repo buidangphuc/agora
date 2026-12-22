@@ -42,8 +42,7 @@ There are no RPCs served here. This repo defines them: 20 `.proto` files under
 
 Authorization is **not** declared in the proto. Each serving repo enforces scopes
 (`RequireScopes`) on the `Principal` forwarded as `x-principal-*` gRPC metadata
-(ADR-0003, ADR-0006). Consumers of this repo are all other repos, via the vendored
-`proto/` copy.
+(ADR-0003, ADR-0006). Consumers are all other units; each generates its own code from `packages/proto` (ADR-0021).
 
 Lint and breaking rules (`packages/proto/buf.yaml`): `STANDARD` lint with
 `ENUM_ZERO_VALUE_SUFFIX` excepted; `FILE` breaking. Evolution is additive only: never
@@ -144,8 +143,8 @@ Contract changes ride along with the OpenSpec change of the feature that needs t
 is verified in `platform-e2e`: `make -C platform-e2e features-check` and
 `make -C platform-e2e spec-check CHANGE=<id>`. See `docs/asdlc/ASDLC-v2.md`.
 
-Proto change recipe: edit `packages/proto` additively, `make check`, then re-vendor
-`proto/` into each affected consumer and run `buf generate` there.
+Proto change recipe: edit `packages/proto` additively, `make check`, then run
+`buf generate` in each affected consumer (`make proto` in `team-ai`).
 
 ## Gotchas
 
@@ -153,20 +152,16 @@ Proto change recipe: edit `packages/proto` additively, `make check`, then re-ven
 - **The git root is the monorepo, not this directory.** Run `make check` anywhere inside
   the checkout; `make breaking` resolves the root and prefix itself. A standalone copy of
   this directory with no git history skips the breaking check.
-- Consumers vendor `proto/` as a plain directory copy (for example `team-order/proto`)
-  and gitignore their generated code. Never edit a vendored copy; edit here.
+- `packages/proto` is the only place for `.proto` files (ADR-0021); `scripts/repo_doctor.py` fails on another one.
+  A consumer lists the packages it uses under `paths` in its `buf.gen.yaml` and gitignores its generated code.
+- `packages/proto/wire_gates_test.sh` checks lint, breaking changes and renumbering;
+  `packages/proto/consumer_codegen_test.sh` generates and builds every consumer (the apps need `npm ci` first).
 - Every compose image is pinned to a tag (`cgr.dev/chainguard/minio` to a digest, `mc` to `bitnamilegacy/minio-client`).
 - Postgres, MinIO and Grafana use default dev credentials; local only.
 - Docs mix languages: `CONTRACT_VERSIONING_GUIDE.md` is Vietnamese.
 
 ## Known gaps
 
-- **`tools/sync-proto.sh` is stale vs ADR-0001.** It `cp -R`s the proto into
-  `team-domain`, `team-search`, `team-order`, `team-gateway`, `team-frontend` (a short,
-  outdated list) and lints with `bufbuild/buf:latest`. ADR-0001 says platform-core never
-  writes into sibling repos. Do not rely on it.
-- **No `proto/vX.Y.Z` tags exist.** ADR-0001 specifies tag pinning via submodule or
-  subtree; in practice consumers hold plain copies, so there is no enforced version pin.
 - **`make dev-obs` is the same as `make dev`.** It passes `--profile observability`, but
   no service in `infra/docker-compose.yaml` declares a profile; Jaeger, Prometheus,
   Grafana and otel-collector always start. The `make dev` echo ("observability profile
@@ -182,7 +177,7 @@ Proto change recipe: edit `packages/proto` additively, `make check`, then re-ven
 ## Templates
 
 `templates/_service-{go,python,jvm,ts}` are per-language service seeds, each with its own
-README, Dockerfile and `proto-vendor/`. `_service-go` ships a gRPC server with auth and
+README and Dockerfile. `_service-go` ships a gRPC server with auth and
 tracing interceptors, health, reflection, and an in-memory `ListingService` seed; see
 `templates/_service-go/README.md`.
 

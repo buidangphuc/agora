@@ -1,5 +1,5 @@
 # Generated protobuf/gRPC code — produced by `make proto`, never hand-edited,
-# never committed (ADR-0001: each consumer generates in its own repo).
+# never committed (ADR-0021: each unit generates its own code).
 /generated/
 
 # Build output.

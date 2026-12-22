@@ -24,7 +24,7 @@
     "resolveJsonModule": true
   },
   // `generated/` is produced by `npm run proto` (gitignored). It is included so
-  // the client compiles once you have vendored the proto module and generated.
+  // the client compiles once you have generated.
   "include": ["src/**/*.ts", "generated/**/*.ts", "tests/**/*.ts"],
   "exclude": ["node_modules", "dist"]
 }

@@ -16,15 +16,11 @@ into **team-ai** (semantic search + chat/RAG over Qdrant), owner of
 
 ## Instantiate
 
-1. **Copy** this directory to a new repo and **rename** `team-service`
+1. **Copy** this directory next to `platform-core` and **rename** `team-service`
    throughout (`pyproject.toml` name + `[project.scripts]`, `OTEL_SERVICE_NAME`
    default in `src/config.py` and `.env.example`).
-2. **Vendor the proto** as a git submodule and pin a tag — see
-   [`proto-vendor/README.md`](proto-vendor/README.md):
-   ```bash
-   git submodule add <platform-core-git-url> proto-vendor/platform-core
-   (cd proto-vendor/platform-core && git checkout proto/v0.1.0)
-   ```
+2. **Choose the contract packages** in the `paths` of `buf.gen.yaml`. It reads
+   `../platform-core/packages/proto` (ADR-0021), so keep this directory next to `platform-core`.
 3. **Generate stubs** into the git-ignored `generated/`:
    ```bash
    make proto
@@ -77,8 +73,8 @@ make check     # ruff check + ruff format --check + pyright + pytest
 ## Rules (platform conventions)
 
 - **Don't edit `generated/`.** It is a build artifact — regenerate from the
-  pinned proto submodule (`make proto`). It is git-ignored on purpose (ADR-0001:
-  `platform-core` never writes generated code into consumer repos).
+  contract (`make proto`). It is git-ignored on purpose (ADR-0021:
+  `platform-core` never writes generated code into another unit).
 - **Own your data.** This service owns its own storage (Qdrant / Postgres).
   Never reach into another service's database — cross-service data comes over
   gRPC (Rule 3).
@@ -99,7 +95,6 @@ src/
     auth.py              Principal, contextvar, require_scopes
     tracing.py           OTel setup + x-request-id bridge
 tests/test_health.py     pure-helper tests (no generated code needed)
-proto-vendor/            git submodule with platform-core proto (pinned)
 buf.gen.yaml             python + pyi + grpc-python -> ./generated
 Makefile                 proto | run | check | test | migrate(optional)
 alembic.ini, migrations/ migration placeholder (own DB only)
