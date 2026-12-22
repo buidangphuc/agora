@@ -340,6 +340,20 @@ describe("orders gateway wrapper", () => {
     expect(full?.cancelReason).toBe(CancelReason.PAYMENT_EXPIRED);
   });
 
+  it("getOrder shows placement and payment times in Vietnam time on a UTC host", async () => {
+    vi.stubEnv("TZ", "UTC");
+    const at = { seconds: BigInt(Date.UTC(2026, 0, 1, 18, 30) / 1000) };
+    stubOrder({
+      getOrder: vi.fn().mockResolvedValue({
+        order: { ...protoOrder, createdAt: at, paidAt: at },
+      }),
+    });
+    const order = await getOrder("o1");
+    expect(order?.createdAt).toBe("01:30:00 2/1/2026");
+    expect(order?.paidAt).toBe("01:30:00 2/1/2026");
+    vi.unstubAllEnvs();
+  });
+
   it("getOrder maps paid_at (empty when never paid online)", async () => {
     stubOrder({
       getOrder: vi
