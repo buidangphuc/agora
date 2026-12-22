@@ -305,7 +305,7 @@ func TestNewConsumerInstanceReplayIdempotent_EO13(t *testing.T) {
 	}
 }
 
-func TestMalformedEventSkipped_EO14(t *testing.T) {
+func TestMalformedEventIsPermanent_EO14(t *testing.T) {
 	pool := newDB(t)
 	sc := newFakeScores()
 	seedBuyer(t, pool, "buyer-gone", sc, "t-gone")
@@ -313,8 +313,8 @@ func TestMalformedEventSkipped_EO14(t *testing.T) {
 	c := newConsumer(pool, sc, m)
 	before := malformedTotal(t, m)
 	err := c.Handle(context.Background(), userErased(t, "e-bad", ""))
-	if err != nil && !isPermanent(err) {
-		t.Fatalf("malformed event must be skipped or permanent, got retryable error: %v", err)
+	if !isPermanent(err) {
+		t.Fatalf("err = %v, want a consume.Permanent error so the record is parked on the DLQ", err)
 	}
 	if got := malformedTotal(t, m); got != before+1 {
 		t.Errorf("eval_erasure_malformed_total = %v, want %v", got, before+1)
@@ -333,16 +333,40 @@ func TestMalformedEventSkipped_EO14(t *testing.T) {
 	}
 }
 
-func TestUndecodableEnvelopeCounted_EO14(t *testing.T) {
-	pool := newDB(t)
-	m := metrics.New()
-	c := newConsumer(pool, newFakeScores(), m)
-	err := c.Handle(context.Background(), consume.Record{Value: []byte{0xff, 0xff, 0xff, 0xff}})
-	if err != nil && !isPermanent(err) {
-		t.Fatalf("undecodable event must be skipped or permanent, got: %v", err)
+func TestUnreadableEventIsPermanentAndCounted_EO14(t *testing.T) {
+	valid := userErased(t, "e-1", "buyer-gone", "buyer").Value
+	cases := map[string][]byte{
+		"undecodable envelope": {0xff, 0xff, 0xff, 0xff},
+		"truncated envelope":   valid[:len(valid)-3],
+		"undecodable payload":  envelopeWithPayload("e-1", userErasedType, []byte{0xff, 0xff, 0xff}),
+		"empty event id":       userErased(t, "", "buyer-gone", "buyer").Value,
+		"empty user id":        userErased(t, "e-1", "").Value,
 	}
-	if got := malformedTotal(t, m); got != 1 {
-		t.Errorf("eval_erasure_malformed_total = %v, want 1", got)
+	for name, value := range cases {
+		t.Run(name, func(t *testing.T) {
+			m := metrics.New()
+			err := newConsumer(nil, newFakeScores(), m).Handle(context.Background(), consume.Record{Value: value})
+			if !isPermanent(err) {
+				t.Errorf("err = %v, want a consume.Permanent error", err)
+			}
+			if err != nil && strings.Contains(err.Error(), "buyer-gone") {
+				t.Errorf("error carries the raw user id: %v", err)
+			}
+			if got := malformedTotal(t, m); got != 1 {
+				t.Errorf("eval_erasure_malformed_total = %v, want 1", got)
+			}
+		})
+	}
+}
+
+func TestOtherIdentityEventIsIgnored(t *testing.T) {
+	m := metrics.New()
+	value := envelopeWithPayload("e-1", "platform.identity.v1.UserStatusChanged", []byte{0xff, 0xff, 0xff})
+	if err := newConsumer(nil, newFakeScores(), m).Handle(context.Background(), consume.Record{Value: value}); err != nil {
+		t.Errorf("err = %v, want nil", err)
+	}
+	if got := malformedTotal(t, m); got != 0 {
+		t.Errorf("eval_erasure_malformed_total = %v, want 0", got)
 	}
 }
 
