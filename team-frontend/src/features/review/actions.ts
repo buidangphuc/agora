@@ -3,16 +3,17 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 
-import { type ActionResult, fail, ok } from "@/lib/action-result";
+import {
+  type ActionResult,
+  GENERIC_ERROR_MESSAGE,
+  fail,
+  ok,
+} from "@/lib/action-result";
 import {
   createReview,
   hideReview,
   markReviewHelpful,
 } from "@/lib/gateway/reviews";
-
-function errorMessage(err: unknown, fallback: string): string {
-  return err instanceof Error && err.message !== "" ? err.message : fallback;
-}
 
 const SESSION_EXPIRED = "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
 const ORDERS_HINT = "Vui lòng đánh giá từ trang Đơn hàng của tôi.";
@@ -97,7 +98,7 @@ export async function markReviewHelpfulAction(
     const helpfulCount = await markReviewHelpful(reviewId);
     revalidatePath(`/listing/${listingId}`);
     return ok({ helpfulCount });
-  } catch (err: unknown) {
-    return fail(errorMessage(err, "Không ghi nhận được lượt hữu ích."));
+  } catch {
+    return fail(GENERIC_ERROR_MESSAGE);
   }
 }

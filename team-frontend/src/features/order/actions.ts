@@ -4,7 +4,13 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 
 import type { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
-import { type ActionResult, fail, ok } from "@/lib/action-result";
+import { orderErrorReason } from "@/lib/action-error";
+import {
+  type ActionResult,
+  GENERIC_ERROR_MESSAGE,
+  fail,
+  ok,
+} from "@/lib/action-result";
 import { reorder } from "@/lib/gateway/cart";
 import {
   type ConfirmedAddressInput,
@@ -17,12 +23,8 @@ import {
 } from "@/lib/gateway/orders";
 import { processMockPayment } from "@/lib/gateway/payment";
 import { findCancelReason } from "./domain/cancelReasons";
-import {
-  ADDRESS_CHANGED_MESSAGE,
-  ADDRESS_NOT_FOUND_MESSAGE,
-  PRICE_CHANGED_MESSAGE,
-  UNAVAILABLE_RETRY_MESSAGE,
-} from "./domain/shippingCopy";
+import { UNAVAILABLE_RETRY_MESSAGE } from "./domain/shippingCopy";
+import { buyerOrderError } from "./refusals";
 
 export interface CheckoutData {
   orderIds: string[];
@@ -81,29 +83,20 @@ export async function checkoutAction(
     if (err instanceof ConnectError && err.code === Code.Unavailable) {
       return fail(UNAVAILABLE_RETRY_MESSAGE);
     }
-    if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
-      if (err.rawMessage.includes("price changed")) {
+    const error = buyerOrderError(err);
+    switch (orderErrorReason(err)) {
+      case "PRICE_CHANGED":
         revalidatePath("/cart");
         revalidatePath("/checkout");
-        return { ok: false, error: PRICE_CHANGED_MESSAGE, priceChanged: true };
-      }
-      if (err.rawMessage.includes("address changed")) {
+        return { ok: false, error, priceChanged: true };
+      case "ADDRESS_CHANGED":
         revalidatePath("/checkout");
-        return {
-          ok: false,
-          error: ADDRESS_CHANGED_MESSAGE,
-          addressChanged: true,
-        };
-      }
-      if (err.rawMessage.includes("address not found")) {
-        return {
-          ok: false,
-          error: ADDRESS_NOT_FOUND_MESSAGE,
-          addressNotFound: true,
-        };
-      }
+        return { ok: false, error, addressChanged: true };
+      case "ADDRESS_NOT_FOUND":
+        return { ok: false, error, addressNotFound: true };
+      default:
+        return fail(error);
     }
-    return fail(err instanceof Error ? err.message : "Đặt hàng thất bại.");
   }
 }
 
@@ -124,7 +117,7 @@ export async function cancelOrderAction(
     revalidateBuyerOrder(orderId);
     return ok();
   } catch (err: unknown) {
-    return fail(err instanceof Error ? err.message : "Hủy đơn hàng thất bại.");
+    return fail(buyerOrderError(err));
   }
 }
 
@@ -144,7 +137,7 @@ export async function confirmReceiptAction(
       revalidateBuyerOrder(orderId);
       return fail(ORDER_ALREADY_COMPLETED);
     }
-    return fail(err instanceof Error ? err.message : "Xác nhận thất bại.");
+    return fail(buyerOrderError(err));
   }
 }
 
@@ -158,7 +151,7 @@ export async function reorderAction(
     revalidateBuyerOrder(orderId);
     return ok({ totalItems: cart.totalItems });
   } catch (err: unknown) {
-    return fail(err instanceof Error ? err.message : "Mua lại thất bại.");
+    return fail(buyerOrderError(err));
   }
 }
 
@@ -172,15 +165,10 @@ export async function processMockPaymentAction(
     return res.success
       ? ok({ message: res.message })
       : fail(res.message || "Thanh toán thất bại.");
-  } catch (err: unknown) {
-    return fail(
-      err instanceof Error ? err.message : "Xử lý thanh toán thất bại.",
-    );
+  } catch {
+    return fail(GENERIC_ERROR_MESSAGE);
   }
 }
-
-const RETURN_WINDOW_CLOSED =
-  "Đã hết thời hạn trả hàng (15 ngày kể từ khi đơn hoàn thành).";
 
 export async function createReturnRequestAction(
   orderId: string,
@@ -202,15 +190,6 @@ export async function createReturnRequestAction(
     revalidateBuyerOrder(orderId);
     return ok(returnRequest);
   } catch (err: unknown) {
-    if (
-      err instanceof ConnectError &&
-      err.code === Code.FailedPrecondition &&
-      err.rawMessage.includes("return window closed")
-    ) {
-      return fail(RETURN_WINDOW_CLOSED);
-    }
-    return fail(
-      err instanceof Error ? err.message : "Gửi yêu cầu trả hàng thất bại.",
-    );
+    return fail(buyerOrderError(err));
   }
 }

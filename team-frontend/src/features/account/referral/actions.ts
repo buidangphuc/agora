@@ -3,8 +3,12 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 
-import { errorMessage } from "@/features/account/domain/action-error";
-import { type ActionResult, fail, ok } from "@/lib/action-result";
+import {
+  type ActionResult,
+  GENERIC_ERROR_MESSAGE,
+  fail,
+  ok,
+} from "@/lib/action-result";
 import {
   createReferralCode,
   getMyReferral,
@@ -39,8 +43,8 @@ export async function ensureReferralCodeAction(): Promise<
     const code = await createReferralCode();
     revalidatePath("/account/referral");
     return ok({ code });
-  } catch (err: unknown) {
-    return fail(errorMessage(err, "Tạo mã giới thiệu thất bại."));
+  } catch {
+    return fail(GENERIC_ERROR_MESSAGE);
   }
 }
 
@@ -58,6 +62,6 @@ export async function redeemReferralAction(
     if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
       return fail(err.rawMessage || REDEEM_REFUSED);
     }
-    return fail(errorMessage(err, "Nhập mã giới thiệu thất bại."));
+    return fail(GENERIC_ERROR_MESSAGE);
   }
 }

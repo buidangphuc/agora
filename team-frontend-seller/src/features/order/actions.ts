@@ -7,6 +7,8 @@ import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { updateOrderStatus } from "@/lib/gateway/orders";
 import { getPrincipal } from "@/lib/gateway/session";
 
+import { sellerOrderError } from "./refusals";
+
 import {
   BULK_SHIP_MAX,
   NOT_ATTEMPTED_REASON,
@@ -32,7 +34,7 @@ export async function updateOrderStatusAction(
       trackingNumber: order?.trackingNumber ?? trackingNumber ?? "",
     });
   } catch (err: unknown) {
-    return fail(err instanceof Error ? err.message : "Cập nhật thất bại.");
+    return fail(sellerOrderError(err));
   }
 }
 

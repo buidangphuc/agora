@@ -1,5 +1,6 @@
 "use server";
 
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { isUsableToken } from "@fe-platform/session";
 import { cookies, headers } from "next/headers";
@@ -110,7 +111,7 @@ export async function loginAction(
       }
       return failure(
         username,
-        `Đăng nhập không thành công: ${err.rawMessage || "Lỗi dịch vụ xác thực"}`,
+        `Đăng nhập không thành công: ${GENERIC_ERROR_MESSAGE}`,
       );
     }
     return failure(username, "Không thể kết nối đến máy chủ xác thực.");

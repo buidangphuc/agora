@@ -1,5 +1,6 @@
 "use server";
 
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { ConnectError } from "@connectrpc/connect";
 
 import { type ViewAssistantReply, shoppingAssistant } from "@/lib/gateway/ai";
@@ -22,9 +23,8 @@ export async function askAssistantAction(
   try {
     const reply = await shoppingAssistant(q, previousContext);
     return { ok: true, message: "", reply };
-  } catch (err) {
-    const msg =
-      err instanceof ConnectError ? err.message : "Không gọi được trợ lý AI.";
+  } catch {
+    const msg = GENERIC_ERROR_MESSAGE;
     return { ok: false, message: msg };
   }
 }

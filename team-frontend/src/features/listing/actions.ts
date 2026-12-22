@@ -1,5 +1,6 @@
 "use server";
 
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { createShareLink } from "@/lib/gateway/sharing";
 
 /**
@@ -13,11 +14,10 @@ export async function createShareLinkAction(
   try {
     const shortCode = await createShareLink(targetType, targetId);
     return { ok: true, shortCode };
-  } catch (err: unknown) {
+  } catch {
     return {
       ok: false,
-      message:
-        err instanceof Error ? err.message : "Tạo liên kết chia sẻ thất bại.",
+      message: GENERIC_ERROR_MESSAGE,
     };
   }
 }

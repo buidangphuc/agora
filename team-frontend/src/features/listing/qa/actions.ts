@@ -2,12 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 
-import { type ActionResult, fail, ok } from "@/lib/action-result";
+import {
+  type ActionResult,
+  GENERIC_ERROR_MESSAGE,
+  fail,
+  ok,
+} from "@/lib/action-result";
 import { answerQuestion, askQuestion } from "@/lib/gateway/engagement";
-
-function errorMessage(err: unknown, fallback: string): string {
-  return err instanceof Error && err.message !== "" ? err.message : fallback;
-}
 
 export async function askQuestionAction(
   listingId: string,
@@ -17,8 +18,8 @@ export async function askQuestionAction(
     await askQuestion(listingId, questionText.trim());
     revalidatePath(`/listing/${listingId}`);
     return ok();
-  } catch (err: unknown) {
-    return fail(errorMessage(err, "Gửi câu hỏi thất bại."));
+  } catch {
+    return fail(GENERIC_ERROR_MESSAGE);
   }
 }
 
@@ -32,7 +33,7 @@ export async function answerQuestionAction(
     await answerQuestion(questionId, answerText.trim(), isShopReply);
     revalidatePath(`/listing/${listingId}`);
     return ok();
-  } catch (err: unknown) {
-    return fail(errorMessage(err, "Gửi câu trả lời thất bại."));
+  } catch {
+    return fail(GENERIC_ERROR_MESSAGE);
   }
 }

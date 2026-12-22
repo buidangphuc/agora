@@ -2,9 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 
-import { type ActionResult, fail, ok } from "@/lib/action-result";
+import {
+  type ActionResult,
+  GENERIC_ERROR_MESSAGE,
+  fail,
+  ok,
+} from "@/lib/action-result";
 import { revokeSession } from "@/lib/gateway/sessions";
-import { errorMessage } from "./domain/action-error";
 
 export async function revokeSessionAction(
   sessionId: string,
@@ -13,7 +17,7 @@ export async function revokeSessionAction(
     await revokeSession(sessionId);
     revalidatePath("/account/security");
     return ok();
-  } catch (err: unknown) {
-    return fail(errorMessage(err, "Thu hồi phiên thất bại."));
+  } catch {
+    return fail(GENERIC_ERROR_MESSAGE);
   }
 }
