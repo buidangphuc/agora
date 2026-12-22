@@ -120,12 +120,9 @@ func (s *PostgresSettlementLedger) CreditSettlement(ctx context.Context, orderID
 
 	// The payment row lock orders this credit against a concurrent refund of the same
 	// payment (lock order: payment row, then seller lock).
-	var t PaymentTransaction
-	if err := scanTransaction(tx.QueryRow(ctx, settledTxSQL+` FOR UPDATE`, orderID), &t); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return CreditResult{}, ErrNotSettled
-		}
-		return CreditResult{}, fmt.Errorf("lock settled payment tx: %w", err)
+	t, err := lockSettledPayment(ctx, tx, orderID)
+	if err != nil {
+		return CreditResult{}, err
 	}
 	if t.Amount <= 0 {
 		return CreditResult{}, ErrInvalidAmount
@@ -133,6 +130,34 @@ func (s *PostgresSettlementLedger) CreditSettlement(ctx context.Context, orderID
 	if err := lockSeller(ctx, tx, sellerID); err != nil {
 		return CreditResult{}, err
 	}
+	credit, credited, err := bookCredit(ctx, tx, t, sellerID, c)
+	if err != nil {
+		return CreditResult{}, err
+	}
+	res := CreditResult{Transaction: t, Credit: credit, Credited: credited}
+	// Refunds that landed before the credit: the credit path books their deductions, for
+	// the seller the credit belongs to (one per refund, design D3).
+	if res.Deducted, err = bookEarlyRefunds(ctx, tx, t, credit, sellerID); err != nil {
+		return CreditResult{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return CreditResult{}, fmt.Errorf("commit credit: %w", err)
+	}
+	return res, nil
+}
+
+func lockSettledPayment(ctx context.Context, tx pgx.Tx, orderID string) (PaymentTransaction, error) {
+	var t PaymentTransaction
+	if err := scanTransaction(tx.QueryRow(ctx, settledTxSQL+` FOR UPDATE`, orderID), &t); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return PaymentTransaction{}, ErrNotSettled
+		}
+		return PaymentTransaction{}, fmt.Errorf("lock settled payment tx: %w", err)
+	}
+	return t, nil
+}
+
+func bookCredit(ctx context.Context, tx pgx.Tx, t PaymentTransaction, sellerID string, c Commissionable) (LedgerEntry, bool, error) {
 	credit, credited, err := insertLedgerOnce(ctx, tx, LedgerEntry{
 		SellerID:    sellerID,
 		Type:        LedgerTypeOrderSettlement,
@@ -140,63 +165,57 @@ func (s *PostgresSettlementLedger) CreditSettlement(ctx context.Context, orderID
 		Status:      LedgerStatusCompleted,
 		ReferenceID: t.ID,
 	})
-	if err != nil {
-		return CreditResult{}, err
+	if err != nil || !credited {
+		return credit, false, err
 	}
-	if credited {
-		if entry, ok := c.CommissionEntry(sellerID, t.ID); ok {
-			if _, _, err := insertLedgerOnce(ctx, tx, entry); err != nil {
-				return CreditResult{}, err
-			}
+	if entry, ok := c.CommissionEntry(sellerID, t.ID); ok {
+		if _, _, err := insertLedgerOnce(ctx, tx, entry); err != nil {
+			return LedgerEntry{}, false, err
 		}
 	}
+	return credit, true, nil
+}
+
+func bookEarlyRefunds(ctx context.Context, tx pgx.Tx, t PaymentTransaction, credit LedgerEntry, lockedSeller string) (bool, error) {
 	commission, err := commissionOf(ctx, tx, t.ID)
 	if err != nil {
-		return CreditResult{}, err
+		return false, err
 	}
-	res := CreditResult{Transaction: t, Credit: credit, Credited: credited}
-	// Refunds that landed before the credit: the credit path books their deductions, for
-	// the seller the credit belongs to (one per refund, design D3).
 	refunds, err := listRefunds(ctx, tx, t.ID)
 	if err != nil {
-		return CreditResult{}, err
+		return false, err
 	}
-	lockedOwner := credit.SellerID == sellerID
+	lockedOwner := credit.SellerID == lockedSeller
 	share := credit.Amount - t.Amount
-	var cumulative int64
+	var anyDeducted bool
+	var before int64
 	for _, r := range refunds {
 		if r.Amount <= 0 {
 			continue
 		}
 		if !lockedOwner {
 			if err := lockSeller(ctx, tx, credit.SellerID); err != nil {
-				return CreditResult{}, err
+				return false, err
 			}
 			lockedOwner = true
 		}
 		_, deducted, err := insertLedgerOnce(ctx, tx, RefundDeduction(credit.SellerID, r.ID, r.Amount))
 		if err != nil {
-			return CreditResult{}, err
+			return false, err
 		}
-		res.Deducted = res.Deducted || deducted
-		prev := ReversalTarget(commission, cumulative, t.Amount)
-		prevClaw := ClawbackTarget(share, cumulative, t.Amount)
-		cumulative += r.Amount
-		if delta := ReversalTarget(commission, cumulative, t.Amount) - prev; delta > 0 {
-			if _, _, err := insertLedgerOnce(ctx, tx, ReversalEntry(credit.SellerID, r.ID, delta)); err != nil {
-				return CreditResult{}, err
-			}
+		anyDeducted = anyDeducted || deducted
+		after := before + r.Amount
+		reversal := ReversalTarget(commission, after, t.Amount) - ReversalTarget(commission, before, t.Amount)
+		if err := bookReversal(ctx, tx, credit.SellerID, r.ID, reversal); err != nil {
+			return false, err
 		}
-		if delta := ClawbackTarget(share, cumulative, t.Amount) - prevClaw; delta > 0 {
-			if _, _, err := insertLedgerOnce(ctx, tx, ClawbackEntry(credit.SellerID, r.ID, delta)); err != nil {
-				return CreditResult{}, err
-			}
+		clawback := ClawbackTarget(share, after, t.Amount) - ClawbackTarget(share, before, t.Amount)
+		if err := bookClawback(ctx, tx, credit.SellerID, r.ID, clawback); err != nil {
+			return false, err
 		}
+		before = after
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return CreditResult{}, fmt.Errorf("commit credit: %w", err)
-	}
-	return res, nil
+	return anyDeducted, nil
 }
 
 var _ SettlementLedger = (*PostgresSettlementLedger)(nil)
