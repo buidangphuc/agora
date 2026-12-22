@@ -6,13 +6,17 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
+	"fmt"
 	"slices"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"google.golang.org/protobuf/encoding/protowire"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/consume"
 
+	eventsv1 "github.com/buidangphuc/team-eval/generated/platform/events/v1"
+	identityv1 "github.com/buidangphuc/team-eval/generated/platform/identity/v1"
 	"github.com/buidangphuc/team-eval/internal/langfuse"
 	"github.com/buidangphuc/team-eval/internal/metrics"
 	"github.com/buidangphuc/team-eval/internal/store"
@@ -34,81 +38,40 @@ type Consumer struct{ cfg Config }
 
 func New(cfg Config) *Consumer { return &Consumer{cfg: cfg} }
 
-type erased struct {
-	eventID string
-	user    string
-	roles   []string
-}
-
-func decode(b []byte) (erased, string, bool) {
-	var e erased
-	var typ string
-	var payload []byte
-	if !walk(b, func(num protowire.Number, v []byte) {
-		switch num {
-		case 1:
-			e.eventID = string(v)
-		case 2:
-			typ = string(v)
-		case 7:
-			payload = v
-		}
-	}) {
-		return e, "", false
+func decode(b []byte) (string, *identityv1.UserErased, error) {
+	var env eventsv1.EventEnvelope
+	if err := proto.Unmarshal(b, &env); err != nil {
+		return "", nil, fmt.Errorf("unmarshal envelope: %w", err)
 	}
-	if typ != userErasedType {
-		return e, typ, true
+	if env.GetType() != userErasedType {
+		return "", nil, nil
 	}
-	if !walk(payload, func(num protowire.Number, v []byte) {
-		switch num {
-		case 1:
-			e.user = string(v)
-		case 2:
-			e.roles = append(e.roles, string(v))
-		}
-	}) {
-		return e, typ, false
+	var ev identityv1.UserErased
+	if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {
+		return "", nil, fmt.Errorf("unmarshal UserErased: %w", err)
 	}
-	return e, typ, true
-}
-
-func walk(b []byte, fn func(protowire.Number, []byte)) bool {
-	for len(b) > 0 {
-		num, typ, n := protowire.ConsumeTag(b)
-		if n < 0 {
-			return false
-		}
-		b = b[n:]
-		if typ == protowire.BytesType {
-			v, m := protowire.ConsumeBytes(b)
-			if m < 0 {
-				return false
-			}
-			fn(num, v)
-			b = b[m:]
-			continue
-		}
-		m := protowire.ConsumeFieldValue(num, typ, b)
-		if m < 0 {
-			return false
-		}
-		b = b[m:]
+	if env.GetEventId() == "" {
+		return "", nil, errors.New("UserErased has no event id")
 	}
-	return true
+	if ev.GetUserId() == "" {
+		return "", nil, errors.New("UserErased has no user id")
+	}
+	return env.GetEventId(), &ev, nil
 }
 
 func (c *Consumer) Handle(ctx context.Context, rec consume.Record) error {
-	e, typ, ok := decode(rec.Value)
-	if !ok || (typ == userErasedType && (e.user == "" || e.eventID == "")) {
+	eventID, ev, err := decode(rec.Value)
+	if err != nil {
 		c.cfg.Metrics.ErasureMalformed()
+		return consume.Permanent(err)
+	}
+	if ev == nil {
 		return nil
 	}
-	if typ != userErasedType {
-		return nil
-	}
-	buyer := len(e.roles) == 0 || slices.Contains(e.roles, buyerRole)
-	other := len(e.roles) == 0
-	for _, r := range e.roles {
+	user, roles := ev.GetUserId(), ev.GetRoles()
+	buyer := len(roles) == 0 || slices.Contains(roles, buyerRole)
+	other := len(roles) == 0
+	for _, r := range roles {
 		if r != buyerRole {
 			other = true
 		}
@@ -118,7 +81,7 @@ func (c *Consumer) Handle(ctx context.Context, rec consume.Record) error {
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	tag, err := tx.Exec(ctx, `INSERT INTO eval_erasure_events (event_id) VALUES ($1) ON CONFLICT DO NOTHING`, e.eventID)
+	tag, err := tx.Exec(ctx, `INSERT INTO eval_erasure_events (event_id) VALUES ($1) ON CONFLICT DO NOTHING`, eventID)
 	if err != nil {
 		return err
 	}
@@ -127,7 +90,7 @@ func (c *Consumer) Handle(ctx context.Context, rec consume.Record) error {
 	}
 	if buyer {
 		h := hmac.New(sha256.New, []byte(c.cfg.UserHMACKey))
-		h.Write([]byte(e.user))
+		h.Write([]byte(user))
 		uh := hex.EncodeToString(h.Sum(nil))
 		if err := store.LockUserForErasure(ctx, tx, uh); err != nil {
 			return err
@@ -140,7 +103,7 @@ func (c *Consumer) Handle(ctx context.Context, rec consume.Record) error {
 			UNION SELECT s.trace_id FROM eval_trace_snapshots s
 			JOIN (SELECT request_id FROM eval_buyer_feedback WHERE user_hmac = $1
 			      UNION SELECT request_id FROM eval_behaviour WHERE user_hmac = $1) r ON r.request_id = s.request_id
-			UNION SELECT trace_id FROM eval_labels WHERE source = 'buyer_thumb' AND labeler_id = $2`, uh, e.user)
+			UNION SELECT trace_id FROM eval_labels WHERE source = 'buyer_thumb' AND labeler_id = $2`, uh, user)
 		if err != nil {
 			return err
 		}
@@ -163,7 +126,7 @@ func (c *Consumer) Handle(ctx context.Context, rec consume.Record) error {
 		if _, err := tx.Exec(ctx, `DELETE FROM eval_behaviour WHERE user_hmac = $1`, uh); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `DELETE FROM eval_pending_feedback WHERE principal_id = $1`, e.user); err != nil {
+		if _, err := tx.Exec(ctx, `DELETE FROM eval_pending_feedback WHERE principal_id = $1`, user); err != nil {
 			return err
 		}
 		if err := store.EnqueueScorePurge(ctx, tx, traces); err != nil {
@@ -179,13 +142,13 @@ func (c *Consumer) Handle(ctx context.Context, rec consume.Record) error {
 			return err
 		}
 		tomb := "erased-" + hex.EncodeToString(raw[:])
-		if _, err := tx.Exec(ctx, `UPDATE eval_labels SET labeler_id = $2 WHERE labeler_id = $1 AND source <> 'buyer_thumb'`, e.user, tomb); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE eval_labels SET labeler_id = $2 WHERE labeler_id = $1 AND source <> 'buyer_thumb'`, user, tomb); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `UPDATE eval_tasks SET labeler_id = $2 WHERE labeler_id = $1`, e.user, tomb); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE eval_tasks SET labeler_id = $2 WHERE labeler_id = $1`, user, tomb); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `UPDATE eval_labeler_weights SET labeler_id = $2 WHERE labeler_id = $1`, e.user, tomb); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE eval_labeler_weights SET labeler_id = $2 WHERE labeler_id = $1`, user, tomb); err != nil {
 			return err
 		}
 	}
