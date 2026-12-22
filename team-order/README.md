@@ -108,7 +108,7 @@ An admin acts as the seller on `UpdateOrderStatus`. A target the caller may neve
 |---|---|---|
 | Pending | Approved | seller or admin, system (answer window passed), dispute resolved for the buyer |
 | Pending | Rejected | seller or admin |
-| Approved | Refunded | seller or admin, dispute (order paid online only) |
+| Approved | Refunded | seller or admin, or dispute; in every case only when the order was paid online (`paid_at` set) |
 | Approved | Rejected | seller or admin |
 | Rejected | Approved | dispute only (`ReapproveReturn`) |
 
