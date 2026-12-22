@@ -72,18 +72,14 @@ def evaluate_generation(events, settings: Settings) -> dict:
     from pyspark.sql import functions as F  # noqa: PLC0415
 
     evaluator = ModelEvaluator(k_values=[5, 10, 20])
-    raw_interactions = []
-    try:
-        raw_interactions = [
-            {
-                "user_id": r["user_id"],
-                "listing_id": r["listing_id"],
-                "timestamp": float(r["timestamp"] if r["timestamp"] is not None else 0.0),
-            }
-            for r in timestamped_interactions(events).collect()
-        ]
-    except Exception as exc:
-        log.warning("could not extract timestamped interactions: %s", exc)
+    raw_interactions = [
+        {
+            "user_id": r["user_id"],
+            "listing_id": r["listing_id"],
+            "timestamp": float(r["timestamp"] if r["timestamp"] is not None else 0.0),
+        }
+        for r in timestamped_interactions(events).collect()
+    ]
 
     holdout = leave_last_new_item_out(raw_interactions)
     if not holdout.actual:
