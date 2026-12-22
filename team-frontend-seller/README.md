@@ -74,6 +74,8 @@ npm run dev          # http://localhost:3001
 | `npm test` | `vitest run` |
 | `npm run check` | PR gate: `biome check .` + `tsc --noEmit` + `node scripts/check-tokens.mjs` + `vitest run` |
 
+The tests need Node >= 22.12 (vitest 5, jsdom 26, the versions `fe-platform` uses).
+
 CI: `.github/workflows/team-frontend-seller-ci.yml` (check, build, `docker build` from this directory alone).
 
 ## 7. Spec and verification

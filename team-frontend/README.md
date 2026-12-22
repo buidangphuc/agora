@@ -116,7 +116,7 @@ npm run dev          # http://localhost:3000
 | `npm test` | `vitest run` (jsdom, `vitest.setup.ts`) |
 | `npm run check` | **PR gate**: `biome check .` + `tsc --noEmit` + `node scripts/check-tokens.mjs` + `vitest run` |
 
-`UI_SYSTEM_DESIGN.md` section 7 requires `npm run check` on every PR touching this repo. Node >= 20 (Dockerfile uses node 22).
+`UI_SYSTEM_DESIGN.md` section 7 requires `npm run check` on every PR touching this repo. The tests need Node >= 22.12 (vitest 5, jsdom 26, the versions `fe-platform` uses); CI and the Dockerfile use node 22.
 
 ### UI system
 

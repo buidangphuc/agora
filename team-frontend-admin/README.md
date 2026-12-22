@@ -56,6 +56,8 @@ npm run build
 docker build -t team-frontend-admin:local .
 ```
 
+The tests need Node >= 22.12 (vitest 5, jsdom 26, the versions `fe-platform` uses).
+
 Shared packages come from `vendor/*.tgz`, written by `npm run vendor` in `fe-platform` (checked by `npm run vendor:check` there). After a revendor, rewrite the `integrity` of the four `@fe-platform/*` entries in `package-lock.json` from the new tarballs and run `npm ci`.
 
 | Variable | Default | Meaning |
