@@ -3,7 +3,7 @@ module github.com/buidangphuc/team-audit
 go 1.26.0
 
 require (
-	github.com/buidangphuc/agora/platform-core/packages/go-sdk v1.1.0
+	github.com/buidangphuc/agora/platform-core/packages/go-sdk v1.1.1
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.11.0
 	google.golang.org/grpc v1.84.0

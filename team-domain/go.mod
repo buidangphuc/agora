@@ -24,7 +24,7 @@ require (
 )
 
 require (
-	github.com/buidangphuc/agora/platform-core/packages/go-sdk v1.1.0
+	github.com/buidangphuc/agora/platform-core/packages/go-sdk v1.1.1
 	go.opentelemetry.io/proto/otlp v1.11.0
 	golang.org/x/text v0.44.0
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260928230214-8a89bd6388cc

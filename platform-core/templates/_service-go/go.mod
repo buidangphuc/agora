@@ -11,7 +11,7 @@ module github.com/your-org/team-service
 go 1.26.0
 
 require (
-	github.com/buidangphuc/agora/platform-core/packages/go-sdk v1.1.0
+	github.com/buidangphuc/agora/platform-core/packages/go-sdk v1.1.1
 	google.golang.org/grpc v1.84.0
 	google.golang.org/protobuf v1.36.12
 )
