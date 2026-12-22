@@ -12,9 +12,13 @@ reply was lost.
 - Checkout stores the attempt's flash hold ids on `order_sagas.flash_holds` before the first commit, removes each id
   after its release succeeded, and keeps the saga PENDING until none is left. The reservation sweep releases them.
 - The claim to Cancelled marks the order (`orders.flash_release_owed`); the mark is cleared once every release
-  succeeded, and the reservation sweep repeats the rest.
+  succeeded, and a sweep of its own repeats the rest: one batch per tick, stopping when promotion does not answer, so
+  it never holds up the stock release. An order placed without a flash hold (`orders.flash_held`) is not marked.
+- A failed checkout that placed no order frees its idempotency key even while a recorded release is owed, so the
+  buyer's retry starts a new attempt instead of getting `CHECKOUT_IN_PROGRESS` until the reservation TTL.
 - `voucher_code` goes through the platform voucher slot. Vouchers are held after the flash holds of every group.
-- Migrations 0029 (saga column), 0030 (order column) and 0031 (partial index, concurrent). No backfill.
+- Migrations 0029 (saga column), 0030 (order column), 0031 (partial index, concurrent) and 0033 (`orders.flash_held`). No
+  backfill.
 - No proto change, no new RPC, no new configuration.
 
 ## Capabilities
@@ -24,6 +28,8 @@ none
 
 ### Modified Capabilities
 - `order-advertised-price`: flash holds survive a crash or a failed release and are returned by the sweep.
+- `order-checkout-correctness`: the key of a failed checkout is reusable while a recorded release is still owed.
+- `order-service-runtime`: the owed flash releases run as a separate sweep component.
 - `order-multishop-checkout`: `CreateOrder` treats `voucher_code` as the platform voucher, and a lost reply leaves no hold.
 
 ## Impact
@@ -42,13 +48,16 @@ Releasing flash holds of orders cancelled before migration 0030; changing how lo
 
 - Release is at least once. team-promotion releases a hold once per id, so a repeat changes nothing.
 - The sweep leaves a cancel alone until one release timeout after its claim.
-- A keyed checkout whose flash release is still owed keeps its key until the sweep settles it, like an owed voucher.
+- A keyed checkout that owes a recorded voucher or flash release frees its key at once. It keeps the key when the
+  placement outcome is unknown or the owed hold could not be recorded.
+- An owed flash release pass makes at most one failing call per tick while team-promotion is down.
 
 ## Data classification
 
 | Field | Where | Class | Purpose | Retention |
 |---|---|---|---|---|
 | flash hold ids (order, listing and variant ids) | `order_sagas.flash_holds` | pseudonymous business record | return campaign stock | with the saga row |
+| flash hold taken | `orders.flash_held` | operational state | mark only orders that owe a release | with the order row |
 | release mark | `orders.flash_release_owed` | operational state | retry the release | with the order row |
 
 No personal data is added, logged or sent.
@@ -59,4 +68,6 @@ No personal data is added, logged or sent.
 - Abuse: releasing the units of a live order to oversell. The sweep reads only PENDING sagas and orders whose own claim
   to Cancelled set the mark, and a placed saga is COMPLETED in the placement transaction.
 - Abuse: using a shop code on another shop's goods. The platform slot refuses every code whose scope is not PLATFORM.
+- Abuse: replaying a key to get a second order. The key is cleared only on a saga that is still PENDING; placement
+  completes the saga in its own transaction, and a new attempt takes the key through the unique index.
 - Authorization is unchanged.

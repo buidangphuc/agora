@@ -10110,6 +10110,160 @@ features:
     status: not-testable
     notes: "VERIFIED BY team-order `internal/order` `TestSweepReleasesFlashHoldsOfACancelThatCrashed`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
 
+  - id: order.adv-only-orders-with-a-flash-hold-owe-a-release
+    title: "Advertised price: Only orders with a flash hold owe a release"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-hold-recovery."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a placed flash-priced order and a placed regular-priced order are cancelled and team-order stops before any release"
+      - "Then the flash-priced order is marked as owing its release and the regular-priced one is not"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestCancelMarksOnlyOrdersThatTookAFlashHold`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order.adv-owed-flash-releases-run-one-batch-per-tick
+    title: "Advertised price: Owed flash releases run one batch per tick"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-hold-recovery."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When 103 cancelled orders owe a flash release and the flash release sweep ticks twice"
+      - "Then the first tick handles 100 orders and the second the other 3"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestOwedFlashSweepHandlesOneBatchPerTick`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order.adv-owed-flash-releases-stop-when-promotion-does-not-answer
+    title: "Advertised price: Owed flash releases stop when promotion does not answer"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-hold-recovery."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When three cancelled orders owe a flash release and `ReleaseFlashSaleStock` answers `UNAVAILABLE` or `DEADLINE_EXCEEDED`"
+      - "Then the tick makes one call, and later ticks settle every order once team-promotion answers"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestOwedFlashSweepStopsAtTheFirstTransportFailure`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order.adv-refused-releases-do-not-starve-newer-orders
+    title: "Advertised price: Refused releases do not starve newer orders"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-hold-recovery."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When the releases of the 100 oldest owing orders keep failing with a non-transport error"
+      - "Then the next tick settles the newer order behind them, and the refused ones are tried again afterwards"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestOwedFlashSweepIsNotStarvedByRefusedReleases`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order.adv-a-hanging-promotion-does-not-delay-the-stock-sweep
+    title: "Advertised price: A hanging promotion does not delay the stock sweep"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-hold-recovery."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a tick of the flash release sweep hangs on team-promotion"
+      - "Then the reservation sweep keeps ticking"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/app` `TestHangingFlashReleasePassDoesNotHoldUpTheStockSweep`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order.adv-the-stock-sweep-makes-no-flash-call-for-cancelled-orders
+    title: "Advertised price: The stock sweep makes no flash call for cancelled orders"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-hold-recovery."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a cancelled order owes a flash release and the reservation sweep runs"
+      - "Then no `ReleaseFlashSaleStock` call is made by that sweep"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestReservationSweepMakesNoFlashCallForCancelledOrders`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order.key-a-retry-runs-while-a-flash-release-is-still-owed
+    title: "Checkout key: A retry runs while a flash release is still owed"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-hold-recovery."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a keyed checkout fails after its flash holds were taken, one flash release fails, and the buyer retries with the same key"
+      - "Then the retry places its order, the failed attempt stays PENDING with the owed hold recorded, and a later sweep releases that hold and none of the new order"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestKeyedRetryRunsWhileAFlashReleaseIsStillOwed`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order.key-a-retry-runs-while-a-voucher-release-is-still-owed
+    title: "Checkout key: A retry runs while a voucher release is still owed"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-hold-recovery."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a keyed checkout fails, its voucher releases fail, and the buyer retries with the same key"
+      - "Then the retry places its orders and the failed attempt keeps its recorded voucher holds"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestKeyedRetryRunsWhileAVoucherReleaseIsStillOwed`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order.key-concurrent-retries-during-a-sweep-place-one-order
+    title: "Checkout key: Concurrent retries during a sweep place one order"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-hold-recovery."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When six retries with the key of a failed attempt that owes a flash release run at the same time as the reservation sweep"
+      - "Then exactly one order exists, and each retry returns it or fails with `aborted`"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestConcurrentKeyedRetriesAndSweepPlaceOneOrder`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order.key-an-unknown-placement-outcome-keeps-the-key
+    title: "Checkout key: An unknown placement outcome keeps the key"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-hold-recovery."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When placement fails, the order lookup fails too, and the buyer retries with the same key"
+      - "Then the retry fails with `aborted` and nothing was released"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestUnknownPlacementKeepsTheIdempotencyKey`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order.key-an-owed-release-that-could-not-be-recorded-keeps-the-key
+    title: "Checkout key: An owed release that could not be recorded keeps the key"
+    persona: buyer
+    priority: P1
+    summary: "Unit-verified scenario of change order-hold-recovery."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a keyed checkout cannot record its flash holds, their release fails, and the buyer retries with the same key"
+      - "Then the retry fails with `aborted`"
+    tags: [order, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/order` `TestUnrecordedOwedReleaseKeepsTheIdempotencyKey`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
   - id: order.ols-a-partial-refund-keeps-the-sold-count
     title: "A partial refund keeps the sold count"
     persona: buyer
