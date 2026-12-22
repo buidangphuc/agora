@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"github.com/jackc/pgx/v5/pgconn"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -16,6 +17,9 @@ import (
 // with errors.Is, its gRPC code and, optionally, the client-facing message.
 // An empty Message sends Target.Error(): the sentinel's own text, never the
 // wrapped chain, so driver or upstream detail does not reach the caller.
+// A Reason (UPPER_SNAKE_CASE, stable, for clients to branch on) with its Domain
+// (the service name) adds a google.rpc.ErrorInfo detail to the status and logs
+// the matched error; set both or neither.
 type Rule struct {
 	Target  error
 	Code    codes.Code
@@ -31,11 +35,15 @@ type ErrorTable struct {
 	rules []Rule
 }
 
-var errOKRule = errors.New("a rule must not map an error to codes.OK")
+var (
+	errOKRule     = errors.New("a rule must not map an error to codes.OK")
+	errHalfReason = errors.New("a rule needs both Reason and Domain, or neither")
+)
 
 // NewErrorTable returns a table that tries rules in the given order. It
-// returns an error for a rule with a nil Target, which would match nothing, or
-// with codes.OK, which would report a failure as success.
+// returns an error for a rule with a nil Target, which would match nothing,
+// with codes.OK, which would report a failure as success, or with only one of
+// Reason and Domain.
 func NewErrorTable(rules ...Rule) (ErrorTable, error) {
 	for i, r := range rules {
 		if r.Target == nil {
@@ -43,6 +51,9 @@ func NewErrorTable(rules ...Rule) (ErrorTable, error) {
 		}
 		if r.Code == codes.OK {
 			return ErrorTable{}, fmt.Errorf("grpcx: error rule %d: %w", i, errOKRule)
+		}
+		if (r.Reason == "") != (r.Domain == "") {
+			return ErrorTable{}, fmt.Errorf("grpcx: error rule %d: %w", i, errHalfReason)
 		}
 	}
 	return ErrorTable{rules: slices.Clone(rules)}, nil
@@ -69,7 +80,9 @@ var safeWrappedMessages = map[codes.Code]string{
 // codes.Canceled and codes.DeadlineExceeded and are logged at Info, not as
 // errors: the caller went away or ran out of time. An error matching a table
 // rule takes the first matching rule's code and its Message, or the Target's
-// text when the Message is empty. A Postgres unique violation maps to
+// text when the Message is empty; a rule with a Reason also attaches an
+// ErrorInfo detail and logs the error at Info with the method, code and reason.
+// A Postgres unique violation maps to
 // codes.AlreadyExists. An error wrapping a gRPC status with code NotFound,
 // InvalidArgument, FailedPrecondition, AlreadyExists, ResourceExhausted,
 // Unavailable, DeadlineExceeded or Canceled keeps that code with a fixed
@@ -99,11 +112,7 @@ func Status(ctx context.Context, logger *slog.Logger, err error, t ErrorTable) e
 	}
 	for _, rule := range t.rules {
 		if errors.Is(err, rule.Target) {
-			msg := rule.Message
-			if msg == "" {
-				msg = rule.Target.Error()
-			}
-			return status.Error(rule.Code, msg)
+			return ruleStatus(ctx, logger, err, rule)
 		}
 	}
 	var pgErr *pgconn.PgError
@@ -122,4 +131,21 @@ func Status(ctx context.Context, logger *slog.Logger, err error, t ErrorTable) e
 	}
 	logger.ErrorContext(ctx, "unhandled error", "err", err)
 	return status.Error(codes.Internal, internalMessage)
+}
+
+func ruleStatus(ctx context.Context, logger *slog.Logger, err error, rule Rule) error {
+	msg := rule.Message
+	if msg == "" {
+		msg = rule.Target.Error()
+	}
+	st := status.New(rule.Code, msg)
+	if rule.Reason == "" {
+		return st.Err()
+	}
+	logger.InfoContext(ctx, "error rule matched",
+		"method", grpcMethod(ctx), "code", rule.Code.String(), "reason", rule.Reason, "err", err)
+	if withInfo, derr := st.WithDetails(&errdetails.ErrorInfo{Reason: rule.Reason, Domain: rule.Domain}); derr == nil {
+		st = withInfo
+	}
+	return st.Err()
 }
