@@ -239,16 +239,18 @@ func (s *OrderService) commitDomainReservations(ctx context.Context, reservation
 // voucher holds, and marks the saga COMPENSATED. A saga that still owes a voucher
 // or flash release stays PENDING for the sweep, but frees its idempotency key when
 // every owed release is recorded on it. It reads the durable reservation set and
-// runs on a fresh background context (AD3).
+// runs on fresh background contexts, one per phase (AD3).
 func (s *OrderService) failAndCompensate(ctx context.Context, sagaID string, keyed bool, flash flashReleaseOutcome, voucherReservationIDs ...string) {
-	bg, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.releaseCfg.timeout)
-	defer cancel()
-	all, err := s.sagaRepo.ListReservationsBySaga(bg, sagaID)
+	load, cancelLoad := context.WithTimeout(context.WithoutCancel(ctx), s.releaseCfg.timeout)
+	defer cancelLoad()
+	all, err := s.sagaRepo.ListReservationsBySaga(load, sagaID)
 	if err != nil {
-		s.logger.ErrorContext(bg, "failed to load reservations for compensation; the sweep will release them",
+		s.logger.ErrorContext(load, "failed to load reservations for compensation; the sweep will release them",
 			"saga_id", sagaID, "err", err)
 	}
 	s.compensate(ctx, all)
+	bg, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.releaseCfg.timeout)
+	defer cancel()
 	recorded := err == nil && flash.recorded
 	if len(voucherReservationIDs) > 0 {
 		if rerr := s.sagaRepo.RecordVoucherHolds(bg, sagaID, voucherReservationIDs); rerr != nil {
