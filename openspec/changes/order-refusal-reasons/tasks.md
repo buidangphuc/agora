@@ -18,4 +18,4 @@
 
 - [x] 4.1 `openspec validate order-refusal-reasons --strict`, `spec_sync.py order-refusal-reasons --strict`
 - [x] 4.2 Full suites of team-order, team-frontend and team-frontend-seller
-- [x] 4.3 `ci_local.sh specs features repo`
+- [x] 4.3 `ci_local.sh specs features`
