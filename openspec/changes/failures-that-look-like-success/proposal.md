@@ -15,6 +15,8 @@ Three failures are reported as something else (plan `plans/agora-next/plan.md`, 
 - team-eval decodes the event with the generated types and returns a permanent error on malformed input, so it is parked
   on `identity.events.team-eval.dlq`. `eval_erasure_malformed_total` still counts it. The capability `eval-service-ops`
   is not archived yet, so scenario EO-14 is updated in the open change `eval-labeling-service`.
+  That change is locked: the edit waits for human re-approval, and its digest in `LOCK.md` stays unchanged until then.
+  The dead-letter topic did not exist; compose and gitops now create it, with 7-day retention in gitops.
 - team-search parks an event with a negative count or stock, a rating outside 0 to 5, or a missing `changed_at` or
   `occurred_at` at once. This reverses the documented retry. The deltas also name the topic the indexer really uses,
   `search-indexer.<topic>.dlq`.
@@ -33,7 +35,8 @@ none
 
 - `team-ai/app/modules/business/recommendation`, `team-eval/internal/erasure`, `team-eval/proto/platform/events`,
   `team-search/internal/events`, and the FEATURES and README of the three units.
-- No contract, migration or configuration change.
+- `docker-compose.services.yaml` and `platform-gitops/platform/infra/redpanda.yaml`: one new dead-letter topic.
+- No contract, migration or service setting change.
 
 ## Non-goals
 

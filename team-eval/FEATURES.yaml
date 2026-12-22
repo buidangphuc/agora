@@ -2827,6 +2827,7 @@ features:
     unit:
       - "team-eval/internal/erasure/consumer_test.go::TestMalformedEventIsPermanent_EO14"
       - "team-eval/internal/erasure/consumer_test.go::TestUnreadableEventIsPermanentAndCounted_EO14"
+      - "team-eval/internal/app/erasure_test.go::TestMalformedErasureIsParkedAndTheNextIsApplied_EO14"
   notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-15-an-erased-labeller-loses-attribution
   title: EO-15 An erased labeller loses attribution
