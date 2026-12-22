@@ -29,19 +29,16 @@ type pgSubscriptionTx struct {
 }
 
 func (t *pgSubscriptionTx) Get(ctx context.Context) (SellerSubscription, error) {
-	if _, err := t.tx.Exec(ctx,
-		`INSERT INTO seller_subscriptions (id, seller_id, plan_id, status) VALUES ($1, $2, $3, $4)
-		 ON CONFLICT (seller_id) DO NOTHING`,
-		NewID(), t.sellerID, FreePlan().ID, SubscriptionStatusExpired); err != nil {
-		return SellerSubscription{}, fmt.Errorf("insert subscription placeholder: %w", err)
+	if _, err := t.tx.Exec(ctx, `SELECT 1 FROM seller_subscriptions WHERE seller_id = $1 FOR UPDATE`, t.sellerID); err != nil {
+		return SellerSubscription{}, fmt.Errorf("lock subscription: %w", err)
 	}
 	q := `SELECT ` + subscriptionCols + `
 		FROM seller_subscriptions s
 		JOIN subscription_plans p ON p.id = s.plan_id
-		WHERE s.seller_id = $1 FOR UPDATE OF s`
+		WHERE s.seller_id = $1`
 	var out SellerSubscription
 	if err := scanSubscription(t.tx.QueryRow(ctx, q, t.sellerID), &out); err != nil {
-		return SellerSubscription{}, fmt.Errorf("lock subscription for seller %q: %w", t.sellerID, err)
+		return SellerSubscription{}, fmt.Errorf("read locked subscription: %w", err)
 	}
 	return out, nil
 }
@@ -65,6 +62,12 @@ func (t *pgSubscriptionTx) UpdatePeriod(ctx context.Context, p SubscriptionPerio
 }
 
 func (r *PostgresSubscriptionRepository) WithSellerLock(ctx context.Context, sellerID string, fn func(ctx context.Context, tx SubscriptionTx) error) error {
+	if _, err := r.pool.Exec(ctx,
+		`INSERT INTO seller_subscriptions (id, seller_id, plan_id, status) VALUES ($1, $2, $3, $4)
+		 ON CONFLICT (seller_id) DO NOTHING`,
+		NewID(), sellerID, FreePlan().ID, SubscriptionStatusExpired); err != nil {
+		return fmt.Errorf("insert subscription placeholder: %w", err)
+	}
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin subscription tx: %w", err)

@@ -108,6 +108,12 @@ func (s *Service) Subscribe(ctx context.Context, sellerID, planID string) (store
 }
 
 func (s *Service) Cancel(ctx context.Context, sellerID string) (store.SellerSubscription, error) {
+	if _, err := s.repo.GetActiveSubscriptionBySeller(ctx, sellerID); err != nil {
+		if errors.Is(err, store.ErrSubscriptionNotFound) {
+			return store.SellerSubscription{}, ErrNoPaidPlan
+		}
+		return store.SellerSubscription{}, err
+	}
 	var out store.SellerSubscription
 	err := s.repo.WithSellerLock(ctx, sellerID, func(ctx context.Context, tx store.SubscriptionTx) error {
 		cur, err := tx.Get(ctx)

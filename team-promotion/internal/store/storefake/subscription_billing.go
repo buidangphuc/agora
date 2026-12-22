@@ -19,14 +19,8 @@ type fakeSubscriptionTx struct {
 func (t *fakeSubscriptionTx) Get(_ context.Context) (store.SellerSubscription, error) {
 	if !t.loaded {
 		t.r.mu.RLock()
-		row, ok := t.r.subs[t.seller]
+		row := t.r.subs[t.seller]
 		t.r.mu.RUnlock()
-		if !ok {
-			row = store.SellerSubscription{
-				ID: store.NewID(), SellerID: t.seller, PlanID: store.FreePlan().ID,
-				Status: store.SubscriptionStatusExpired, CreatedAt: time.Now(),
-			}
-		}
 		t.row, t.loaded = row, true
 	}
 	return t.withTier(t.row), nil
@@ -68,6 +62,14 @@ func (r *InMemorySubscriptionRepository) WithSellerLock(ctx context.Context, sel
 	lock := r.sellerLock(sellerID)
 	lock.Lock()
 	defer lock.Unlock()
+	r.mu.Lock()
+	if _, ok := r.subs[sellerID]; !ok {
+		r.subs[sellerID] = store.SellerSubscription{
+			ID: store.NewID(), SellerID: sellerID, PlanID: store.FreePlan().ID,
+			Status: store.SubscriptionStatusExpired, CreatedAt: time.Now(),
+		}
+	}
+	r.mu.Unlock()
 	tx := &fakeSubscriptionTx{r: r, seller: sellerID}
 	if err := fn(ctx, tx); err != nil {
 		return err
