@@ -12,7 +12,7 @@ metadata:
 
 The MAIN session orchestrates and runs `feature-run` for every slice (subagents cannot spawn
 subagents). It writes only `plans/<id>/**` and `metrics/runs/**`; code/tests come from the
-feature-run workers. `ROOT` = main tree, `PY=$ROOT/platform-e2e/.venv/bin/python`.
+feature-run workers. `ROOT` = main tree, `WT=$ROOT-<id>` (integration worktree, a sibling of the main tree), `PY=$ROOT/platform-e2e/.venv/bin/python`.
 
 ## Inputs
 - `id` — initiative with `plans/<id>/{00-spec.md, slices.yaml, LOCK.md}`.
@@ -42,19 +42,19 @@ Run every test/coverage/gate command below through the `gate-digest` skill (`scr
      A same-wave overlap error (the hot files noted in 00-spec) → move the later slice to the
      next wave and re-run until clean. Write the final wave table to the state file.
 2. **Branches.** One local integration branch in its own worktree:
-   `git worktree add .claude/worktrees/<id> -b asdlc/<id> main`. Each slice's feature-run
+   `git worktree add $WT -b asdlc/<id> main`. Each slice's feature-run
    worktree branches from `asdlc/<id>` as it stands when the slice's wave starts, so it sees all
    its dependencies. Never touch the user's branch.
 3. **Build each wave.** Run `feature-run` for every slice of the wave (base = `asdlc/<id>`,
    `packet` = its packet). Slices of one wave run side by side: put the same step of all slices
    into ONE message of parallel Agent calls (all e2e-authors, then all test-authors, …), each with
-   its own worktree. feature-run's step 6 (human approval) is deferred to step 5 below; its
+   its own worktree. feature-run's step 6 (human approval) is deferred to step 6 below; its
    round-3 escalations still STOP the affected slice, and its dependents wait.
    After a slice reaches feature-run step 5 with pass:
    ```bash
    $PY scripts/validate_plan.py plans/<id> --audit plans/<id>/wave<N>-task<M>-<slice>.md --base <slice base sha>
-   git -C .claude/worktrees/<id> merge --no-ff asdlc/<slice>     # local integration branch only
-   $PY scripts/devenv/agora_env.py up <id> --slices plans/<id>/slices.yaml --src .claude/worktrees/<id>
+   git -C $WT merge --no-ff asdlc/<slice>     # local integration branch only
+   $PY scripts/devenv/agora_env.py up <id> --slices plans/<id>/slices.yaml --src $WT
    $PY scripts/devenv/agora_env.py e2e <id> <slice's .feature paths>
    ```
    The initiative env `<id>` (its own compose project, images `:<id>`) is rebuilt after each merge;
@@ -62,7 +62,7 @@ Run every test/coverage/gate command below through the `gate-digest` skill (`scr
    e2e goes back to the task that owns the scenario.
    Audit fail (files outside the write-set) → back to that slice's implementer, counts as a round.
    A merge conflict means the write-set analysis was wrong → STOP (human).
-4. **Converge** in `.claude/worktrees/<id>` (branch `asdlc/<id>`), all must pass:
+4. **Converge** in `$WT` (branch `asdlc/<id>`), all must pass:
    ```bash
    make -C platform-e2e features-check VENV=$ROOT/platform-e2e/.venv/bin/
    $PY scripts/devenv/agora_env.py e2e <id> <every slice's .feature paths>   # the full suite runs on main after merge (step 7)
@@ -77,7 +77,7 @@ Run every test/coverage/gate command below through the `gate-digest` skill (`scr
    values as prod, deployed by ArgoCD on the local kind cluster into namespace `e2e-<id>` (own infra):
    ```bash
    $PY scripts/devenv/agora_env.py down <id>                               # free RAM: the compose env is done
-   $PY scripts/devenv/agora_env.py preview up <id> --slices plans/<id>/slices.yaml --src .claude/worktrees/<id> [--ui]
+   $PY scripts/devenv/agora_env.py preview up <id> --slices plans/<id>/slices.yaml --src $WT [--ui]
    $PY scripts/devenv/agora_env.py preview e2e <id>                         # smoke
    $PY scripts/devenv/agora_env.py preview e2e <id> <slice .feature paths that only use BASE_URL/GATEWAY_URL>
    ```
@@ -101,7 +101,7 @@ Run every test/coverage/gate command below through the `gate-digest` skill (`scr
 - `decide.py` `ENGINE_DOWN` / missing → reviewers use their own checklists (LLM fallback); the
   converge table shows `ENGINE_DOWN (LLM fallback)` per affected gate.
 - A slice escalates (3 rounds) → finish independent slices of the wave, hold its dependents,
-  report at step 5 or earlier if nothing else can progress.
+  report at step 6 or earlier if nothing else can progress.
 - Initiative env cannot start (`agora_env.py up` fails: missing main image, busy port) → steps 1-3
   continue up to unit level; e2e is marked `e2e=not run (env down)`.
 - Spec defect found while building → do not patch the spec here; run `spec-clarify` (human),
@@ -115,4 +115,4 @@ Run every test/coverage/gate command below through the `gate-digest` skill (`scr
 
 ## Outputs
 Packets + state in `plans/<id>/`, branch `asdlc/<id>` with all slices merged and green, metrics
-jsonl, and the step-5 approval table.
+jsonl, and the step-6 approval table.

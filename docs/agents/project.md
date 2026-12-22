@@ -52,7 +52,7 @@
 <!-- read by: everyone. Things that look alike but must not be confused. -->
 - `.github/workflows/` at repo root is the only live CI; there are no nested per-repo workflows.
 - Two compose stacks: main (`mainx`, built only from `origin/main` by `agora_env.py promote`) and one feature env per change/initiative (project = its id). Build worktree code into a feature env, never into `:local` — a stale image gives a wrong-reason red.
-- `.claude/worktrees/<change>/` lacks gitignored artifacts (stubs, node_modules, `platform-e2e/.venv` symlink — never commit it); red_first temp worktrees report false "red at head" for stub-dependent tests.
+- A change worktree (`../agora-<change>/`) lacks gitignored artifacts (stubs, node_modules, `platform-e2e/.venv` symlink — never commit it); red_first temp worktrees report false "red at head" for stub-dependent tests.
 - `plans/`: initiatives (ASDLC) plus `plans/mlops/` (older free-form plan). ASDLC process docs: `docs/asdlc/`.
 - Two ADR-0006 files: `platform-core/docs/ADR/0006-rs256-jwks-auth.md` (auth) and `fe-platform/docs/ADR/0006-three-apps-on-the-platform.md` (three frontend apps).
 - Frontend FEATURES ownership: entries routed under `/seller` or `/sell` live in `team-frontend-seller/FEATURES.yaml`, under `/admin` in `team-frontend-admin/FEATURES.yaml`, the rest in `team-frontend/FEATURES.yaml`; `features.py` discovers every `*/FEATURES.yaml`.

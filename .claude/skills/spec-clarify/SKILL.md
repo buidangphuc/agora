@@ -1,6 +1,6 @@
 ---
 name: spec-clarify
-description: Before an OpenSpec change is locked, find the ambiguities that would make its e2e tests guessable (missing trigger or actor, unmeasurable outcome, missing error or permission case, unclear data classification), ask the human at most 8 numbered questions with a suggested default each, and record the answers in the change's design.md "Clarifications" section. Use after team-spec-author / spec-quality-reviewer and before the human lock (initiative-plan step 3d), or whenever a change "looks done" but its scenarios could be tested two ways.
+description: Before an OpenSpec change is locked, find the ambiguities that would make its e2e tests guessable (missing trigger or actor, unmeasurable outcome, missing error or permission case, unclear data classification), ask the human at most 8 numbered questions with a suggested default each, and record the answers in the change's design.md "Clarifications" section. Use after team-spec-author / spec-quality-reviewer and before the human lock (initiative-plan step 4d), or whenever a change "looks done" but its scenarios could be tested two ways.
 allowed-tools: Bash, Read, Edit, Write, Glob, Grep
 license: MIT
 metadata:

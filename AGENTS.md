@@ -111,15 +111,15 @@ Shared library (not a service): **`platform-core/packages/py-modelregistry`** (p
   create/update/delete it publishes a `ListingChanged` event to Kafka
   `listing.events`. `team-search` consumes and upserts/deletes into OpenSearch —
   a rebuildable read-model (replay the topic to rebuild; it holds nothing the
-  events don't carry). Search/recommendation stay lexical for now; embeddings
-  come later "when there's enough data".
+  events don't carry). Search is hybrid by default:
+  lexical plus semantic (k-NN on embeddings from modelserve), fused by RRF; see `team-search/README.md`.
 - **Proto distribution (ADR-0001).** Each consumer repo **vendors** `proto/` and
   runs `buf generate` **in its own tree**. Generated code is gitignored.
   platform-core never writes into a service repo.
 
-## 5. Local run (Docker-only)
+## 5. Local run
 
-Go and buf are **not installed on the host** — all Go/proto work runs in Docker.
+Go tests and `buf` run on the host (commands in `docs/agents/project.md`).
 Infra + services run on the compose network `platform-core_default` (compose
 project name `platform-core`).
 
@@ -144,7 +144,7 @@ identity `:50053`, engagement `:50054`, promotion `:50061`, referral `:50062`, v
 opensearch `9200`, otel-collector `4317`, MLflow `5050` (backed by `postgres-mlflow`, which has
 no host port — reach it only from the compose network), Langfuse `3030` (compose profile `langfuse`, off by default).
 
-Gateway env (must match reality): `HTTP_PORT`, `UPSTREAM_{AI,ANALYTICS,AUDIT,CHAT,
+Gateway env (must match reality): `HTTP_PORT`, `UPSTREAM_{AI,ANALYTICS,AUDIT,CHAT,EVAL,
 ENGAGEMENT,IDENTITY,LISTING,NOTIFICATION,ORDER,PAYMENT,PROMOTION,RECOMMENDATION,REFERRAL,
 SEARCH,SHARING,VERIFICATION}_ADDR`, `JWKS_URL`, `RATE_LIMIT_RPS/BURST`, `CORS_ORIGINS`,
 `OTEL_EXPORTER_OTLP_ENDPOINT`. (No shared `JWT_SECRET` — ADR-0006 made the gateway
@@ -210,8 +210,8 @@ service behind the gateway; it never requires a new repo.
   Resources/lifecycle (pgxpool + health); gRPC transport + interceptors;
   in-process gRPC tests on ephemeral ports. `gofmt` + `go vet` + `go test` clean.
 - **Go dependency pins** (all modules `go 1.26`; do not bump without checking): franz-go
-  `v1.18.0`, opensearch-go/v2 `v2.3.0`, golang-jwt/v5 `v5.2.2`, rs/cors `v1.11.0`,
-  golang.org/x/time `v0.5.0`.
+  `v1.22.1`, opensearch-go/v2 `v2.3.0`, golang-jwt/v5 `v5.2.2`, rs/cors `v1.11.0`,
+  golang.org/x/time `v0.11.0`.
 - **Frontend**: three Next.js 15 App Router apps (buyer `team-frontend` :3000,
   `team-frontend-seller` :3001, `team-frontend-admin` :3002;
   `fe-platform/docs/ADR/0006-three-apps-on-the-platform.md`, not the platform-core
@@ -242,22 +242,14 @@ where things are.
 Still open: **real** payments/wallet/boost (mock only — policy §7), search
 ranking + recommendation surfacing (waiting on data), RabbitMQ task wiring,
 service-to-service **zero-trust** (mTLS / services reject non-gateway
-`x-principal-*` — ADR-0010 adds the interim NetworkPolicy), token refresh/revoke,
+`x-principal-*` — ADR-0010 adds the interim NetworkPolicy),
 automated key-rotation scheduling.
 
-(Now built — no longer open seams: product images upload, buyer↔seller chat,
-orders + distributed saga + returns, mock payments/wallet/payout, in-app
-notifications, and team-ai wired via the gateway. See §2.)
-
-RS256/JWKS issuer-verifier rotation is now **built** (ADR-0006): identity signs
-RS256 + serves JWKS; the gateway verifies by `kid` against the cached keyset.
-Automated key-rotation scheduling and downstream zero-trust self-verify remain
-deferred (above).
 
 ## 9b. Spec-driven development (OpenSpec) — how to add a feature
 
-New requirements flow through **OpenSpec** (`openspec/`), not ad-hoc. speckit is
-retired. Pipeline: `requirement → change → (code ∥ e2e) → gate → archive`, designed
+New requirements flow through **OpenSpec** (`openspec/`), not ad-hoc.
+Pipeline: `requirement → change → (code ∥ e2e) → gate → archive`, designed
 so many changes/agents run in parallel (each change is an isolated
 `openspec/changes/<id>/`).
 
@@ -281,6 +273,6 @@ so many changes/agents run in parallel (each change is an isolated
 - `platform-core/docs/ARCHITECTURE.md` — the 3 rules + protocol-per-hop.
 - `platform-core/docs/UI_SYSTEM_DESIGN.md` — 3-tier design tokens, component taxonomy & Next.js SSR frontend architecture.
 - `platform-core/docs/AGENT_GUIDE.md` — contract workflow + merge gate.
-- `platform-core/docs/ADR/000{1..5}-*.md` — proto distribution, async broker,
-  auth model, observability, search read-model.
+- `platform-core/docs/ADR/` — ADRs 0001 to 0019: proto distribution, async broker,
+  auth, observability, search read-model, saga, zero-trust, model serving, Go services and more.
 - Each repo's `README.md` + `.agents/*/SKILL.md` (where present).
