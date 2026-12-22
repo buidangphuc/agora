@@ -13,7 +13,8 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const raw = (await searchParams).returnUrl;
+  const sp = await searchParams;
+  const raw = typeof sp.next === "string" ? sp.next : sp.returnUrl;
   const candidate = typeof raw === "string" ? raw : "";
   const safe = safeReturnUrl(candidate);
   const returnUrl = candidate !== "" && safe === candidate ? safe : undefined;
