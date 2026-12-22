@@ -28,6 +28,14 @@ describe("next.config headers", () => {
     expect(csp?.value).toContain("default-src 'self'");
   });
 
+  it("forbids framing on every page", async () => {
+    const csp = (await rules())
+      .filter((r) => r.source === "/((?!auth/handoff).*)")
+      .flatMap((r) => r.headers)
+      .find((h) => h.key === "Content-Security-Policy");
+    expect(csp?.value).toContain("frame-ancestors 'none'");
+  });
+
   // Scenario: Referrer hygiene: a weaker Referrer-Policy value is not configured
   it("weaker Referrer-Policy is not configured", async () => {
     const all = await rules();
