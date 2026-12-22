@@ -1,5 +1,5 @@
 import { builtinModules } from "node:module";
-import { relative } from "node:path";
+import { posix, relative } from "node:path";
 import ts from "typescript";
 import { read } from "./walk.mjs";
 
@@ -114,8 +114,17 @@ const CONTRACT_FORBIDDEN = [
   /^@fe-platform\//,
 ];
 
-function contractForbids(spec) {
+function leavesContract(path, spec) {
+  if (!/^\.{1,2}(?:\/|$)/.test(spec)) return false;
+  const inside = path.slice(
+    path.lastIndexOf("packages/contract/") + "packages/contract/".length,
+  );
+  return /^\.\.(?:\/|$)/.test(posix.join(posix.dirname(inside), spec));
+}
+
+function contractForbids(path, spec) {
   return (
+    leavesContract(path, spec) ||
     CONTRACT_FORBIDDEN.some((re) => re.test(spec)) ||
     builtinModules.includes(spec)
   );
@@ -145,7 +154,7 @@ export function scanImports(file, text) {
     ) {
       out.push({ line, rule: "package-imports-app", spec });
     }
-    if (isContract && contractForbids(spec)) {
+    if (isContract && contractForbids(path, spec)) {
       out.push({ line, rule: "contract-imports-platform", spec });
     }
     if (
