@@ -19,6 +19,10 @@ spec:
         app: mlflow
     spec:
       serviceAccountName: mlflow
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
       containers:
         - name: mlflow
           image: localhost:5001/platform-mlflow
@@ -33,6 +37,8 @@ spec:
               --serve-artifacts
               --allowed-hosts 'localhost:*,127.0.0.1:*,mlflow:*,mlflow.marketplace.svc:*,mlflow.marketplace.svc.cluster.local:*'
           env:
+            - name: HOME
+              value: "/tmp"
             - name: MLFLOW_S3_ENDPOINT_URL
               value: "http://minio.marketplace.svc:9000"
             - name: POSTGRES_USER
