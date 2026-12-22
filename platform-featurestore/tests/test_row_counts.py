@@ -3,7 +3,7 @@ import json
 import pytest
 from conftest import h, write_inputs
 
-from featurestore import cli
+from featurestore import cli, online
 from featurestore.settings import ConfigError, Settings
 
 FIRST = {"AS_OF": "2026-10-09T12:00:00Z"}
@@ -102,3 +102,34 @@ def test_max_row_drop_setting(env):
     for bad in ("-1", "101", "half"):
         with pytest.raises(ConfigError):
             Settings.from_env({**env, "FEATURESTORE_MAX_ROW_DROP_PCT": bad})
+
+
+def test_a_shrunken_run_that_dies_in_the_online_write_is_not_a_baseline(dirs, env, redis, monkeypatch):
+    write_inputs(dirs[0], views(10))
+    assert materialize(env, redis, **FIRST) == 0
+    write_inputs(dirs[0], views(2))
+
+    def down(*_):
+        raise ConnectionError("redis down")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(online, "write_view", down)
+        with pytest.raises(ConnectionError):
+            materialize(env, redis, **SECOND)
+    assert materialize(env, redis, **THIRD) == 3
+
+
+def test_parity_on_an_accepted_drop_passes_with_the_default_threshold(dirs, env, redis):
+    write_inputs(dirs[0], views(10))
+    assert materialize(env, redis, **FIRST) == 0
+    write_inputs(dirs[0], views(2))
+    assert materialize(env, redis, **SECOND, FEATURESTORE_MAX_ROW_DROP_PCT="100") == 0
+    assert cli.main(["parity"], env, redis) == 0
+
+
+def test_parity_on_a_refused_drop_still_fails(dirs, env, redis):
+    write_inputs(dirs[0], views(10))
+    assert materialize(env, redis, **FIRST) == 0
+    write_inputs(dirs[0], views(2))
+    assert materialize(env, redis, **SECOND) == 3
+    assert cli.main(["parity"], env, redis) == 3
