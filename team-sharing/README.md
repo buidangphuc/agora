@@ -8,7 +8,7 @@ Layout: `cmd/server` (loads `internal/config`, calls `internal/app`) -> `interna
 
 ## Contract
 
-Served: `platform.sharing.v1.SharingService` (`proto/platform/sharing/v1/sharing.proto`) on `:50065`, plus the standard gRPC health service (overall status for readiness, `liveness` for the livenessProbe) and gRPC reflection only when `GRPC_REFLECTION_ENABLED=true` in a local or test `ENV`. The only caller is `team-gateway` (`UPSTREAM_SHARING_ADDR`, default `team-sharing-svc:50065`), which exposes it over Connect and forwards the principal as `x-principal-{id,type,scopes}` metadata.
+Served: `platform.sharing.v1.SharingService` (`platform-core/packages/proto/platform/sharing/v1/sharing.proto`) on `:50065`, plus the standard gRPC health service (overall status for readiness, `liveness` for the livenessProbe) and gRPC reflection only when `GRPC_REFLECTION_ENABLED=true` in a local or test `ENV`. The only caller is `team-gateway` (`UPSTREAM_SHARING_ADDR`, default `team-sharing-svc:50065`), which exposes it over Connect and forwards the principal as `x-principal-{id,type,scopes}` metadata.
 
 | RPC | Authorization | Behaviour |
 |---|---|---|

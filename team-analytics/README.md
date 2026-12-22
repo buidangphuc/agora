@@ -4,7 +4,7 @@ Analytics bounded context: a Go worker that consumes `analytics.events`, `order.
 
 ## 1. Contract
 
-Served: `platform.analytics.v1.AnalyticsQueryService` (`proto/platform/analytics/v1/analytics.proto`), plus the standard gRPC Health service and optional reflection. The query service is registered only when `WAREHOUSE_DRIVER=duckdb`; with `bigquery` only Health is served (`cmd/consumer/main.go`).
+Served: `platform.analytics.v1.AnalyticsQueryService` (`platform-core/packages/proto/platform/analytics/v1/analytics.proto`), plus the standard gRPC Health service and optional reflection. The query service is registered only when `WAREHOUSE_DRIVER=duckdb`; with `bigquery` only Health is served (`cmd/consumer/main.go`).
 
 | RPC | Authorization (`internal/query/service.go`) |
 |---|---|

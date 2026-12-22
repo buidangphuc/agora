@@ -10,7 +10,7 @@ or card is ever contacted. `method` values (COD, MoMo, bank, card) are labels on
 
 ## Contract
 
-Proto: `proto/platform/payment/v1/payment.proto`, service `platform.payment.v1.PaymentService`
+Proto: `platform-core/packages/proto/platform/payment/v1/payment.proto`, service `platform.payment.v1.PaymentService`
 (14 RPCs). Plus `grpc.health.v1.Health`, and gRPC reflection when `GRPC_REFLECTION_ENABLED=true`.
 
 The service does not verify tokens. The gateway verifies the JWT (ADR-0006) and forwards
@@ -219,7 +219,7 @@ The **wallet ledger is the single source of truth** for seller money:
 - **Ledger** (`wallet_ledger`): single-entry signed rows, never deleted or amended, except that a `PAYOUT` row's status moves from `PENDING` to `COMPLETED` or `REJECTED` when `ResolvePayout` resolves it (not double-entry, no bank
   fields). Balance is computed as `SUM(amount)`. Entry types: `ORDER_SETTLEMENT`, `PAYOUT`,
   `REFUND_DEDUCTION`, `SUBSCRIPTION_FEE` (written by `ChargeSellerFee`), `COMMISSION` and `COMMISSION_REVERSAL` (written by settlement and refund) and `PLATFORM_VOUCHER_CLAWBACK` (written by refund); statuses `PENDING`, `COMPLETED`, `REJECTED`.
-  The proto enum also defines `AD_SPEND` (`proto/platform/payment/v1/payment.proto:53`); contract only, nothing writes it.
+  The proto enum also defines `AD_SPEND` (`platform-core/packages/proto/platform/payment/v1/payment.proto:57`); contract only, nothing writes it.
 - **`payout_requests`** only records bank details and status for a payout, linked to the ledger
   debit that funded it (`ledger_entry_id`), with the idempotency key and, once resolved, the
   reason, the resolver's fingerprint and the time. The debit and the row are written in one store transaction; there is no

@@ -6,7 +6,7 @@ Status: deployed service (root `docker-compose.services.yaml`, `team-domain-svc:
 
 ## Contract
 
-Served: `platform.listing.v1.ListingService` (`proto/platform/listing/v1/listing.proto`), port `50051` (`GRPC_PORT`). The principal comes from gateway-forwarded metadata `x-principal-id`, `x-principal-type`, `x-principal-scopes` (ADR-0003); this service does no JWT verification. Handlers enforce scopes with `interceptor.RequireScopes` / `RequireServiceScope` (`internal/interceptor/auth.go`). No principal gives `Unauthenticated`; a missing scope gives `PermissionDenied`.
+Served: `platform.listing.v1.ListingService` (`platform-core/packages/proto/platform/listing/v1/listing.proto`), port `50051` (`GRPC_PORT`). The principal comes from gateway-forwarded metadata `x-principal-id`, `x-principal-type`, `x-principal-scopes` (ADR-0003); this service does no JWT verification. Handlers enforce scopes with `interceptor.RequireScopes` / `RequireServiceScope` (`internal/interceptor/auth.go`). No principal gives `Unauthenticated`; a missing scope gives `PermissionDenied`.
 
 | RPC | Authorization | Notes |
 |---|---|---|

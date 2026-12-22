@@ -30,7 +30,6 @@ app/
     messaging/          kafka/, listing_indexer/
     platform/           identity/, rate_limit/, quota/, model_server/
   transport/grpc/       Servicers, interceptors, error mapping, scopes
-proto/                  Vendored platform-core proto contract
 docs/                   usage.md, adr/, agents/
 evals/                  Eval cases for the eval gate
 ops/

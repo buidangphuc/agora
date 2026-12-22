@@ -105,7 +105,7 @@ Run `make help` for every target. The main ones:
 
 ```bash
 make dev                    # run local API with uvicorn reload
-make proto                  # generate the gRPC stubs from proto/
+make proto                  # generate the gRPC stubs from platform-core/packages/proto
 make test                   # run full pytest suite
 make eval                   # run the eval gate, then the assistant L1 suite (evals/README.md)
 make smoke-langfuse         # exercise the Langfuse callback against the local stack
