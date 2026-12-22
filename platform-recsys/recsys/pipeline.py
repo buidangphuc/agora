@@ -206,7 +206,18 @@ def _apply_all(candidates: list[tuple[str, int]]) -> None:
 
 
 def run(settings: Settings | None = None, redis_client=None, qdrant_client=None) -> dict:
-    """Run the full pipeline. Returns a summary dict of what was produced.
+    """Run the full pipeline (see ``_run``). A run that is refused or fails at any point refreshes the TTL
+    of the serving and previous generations before its error is raised again."""
+    settings = settings or load_settings()
+    try:
+        return _run(settings, redis_client, qdrant_client)
+    except Exception:
+        _refresh_ttl(settings, redis_client)
+        raise
+
+
+def _run(settings: Settings, redis_client=None, qdrant_client=None) -> dict:
+    """The pipeline itself. Returns a summary dict of what was produced.
 
     Order: validate and resolve every input, the item_attributes snapshot first (exit 2) → registry
     pre-flight (exit 1) → train ALS, evaluate it → only when it is ``promotable``: the GBDT and
@@ -217,7 +228,6 @@ def run(settings: Settings | None = None, redis_client=None, qdrant_client=None)
     ``redis_client`` / ``qdrant_client`` are injectable for tests; by default the job connects from
     the settings.
     """
-    settings = settings or load_settings()
     settings.validate_for_training()
     model_version = resolve_model_version(settings)
     attributes = attributes_load.load_attributes(settings)
