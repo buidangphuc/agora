@@ -8,6 +8,8 @@
 
 - [x] 2.1 Refuse an empty required view and a sharp row drop in `materialize` and `parity`, test first
 - [x] 2.2 `FEATURESTORE_MAX_ROW_DROP_PCT` in settings, compose and README
+- [x] 2.3 Mark a refused run before the online write and record its threshold for `parity`, test first
+- [x] 2.4 `platform-e2e`: accept an empty early snapshot in the nightly chain, test first; give the order and erasure scenarios a visitor's view
 
 ## 3. Documentation
 

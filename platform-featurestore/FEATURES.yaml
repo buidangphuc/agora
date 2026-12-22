@@ -1076,6 +1076,45 @@ features:
         - "platform-featurestore/tests/test_row_counts.py::test_a_retry_is_not_compared_with_the_refused_run"
     notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
 
+  - id: featurestore.a-shrunken-run-that-fails-online-is-not-a-baseline
+    title: "A shrunken run that fails online is not a baseline"
+    persona: guest
+    priority: P1
+    summary: "A shrunken run that fails online is not a baseline"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a run with a sharp drop fails while writing to Redis, and the job runs again on the same inputs with a later `AS_OF`"
+      - "Then the second run exits 3"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-featurestore/tests/test_row_counts.py::test_a_shrunken_run_that_dies_in_the_online_write_is_not_a_baseline"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: featurestore.parity-agrees-with-the-run-it-checks
+    title: "Parity agrees with the run it checks"
+    persona: guest
+    priority: P1
+    summary: "Parity agrees with the run it checks"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a run accepted a drop with `FEATURESTORE_MAX_ROW_DROP_PCT=100` and `python -m featurestore parity` runs with the default threshold"
+      - "Then it exits 0, while on a run refused for the same drop it exits 3"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-featurestore/tests/test_row_counts.py::test_parity_on_an_accepted_drop_passes_with_the_default_threshold"
+        - "platform-featurestore/tests/test_row_counts.py::test_parity_on_a_refused_drop_still_fails"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
   - id: featurestore.an-operator-accepts-a-real-drop
     title: "An operator accepts a real drop"
     persona: guest

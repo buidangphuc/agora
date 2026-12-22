@@ -11,7 +11,7 @@ from pathlib import Path
 import pyarrow.parquet as pq
 
 from featurestore.online import read_row
-from featurestore.settings import ConfigError
+from featurestore.settings import ConfigError, Settings
 
 REQUIRED_VIEWS = ("user_activity", "item_popularity")
 
@@ -113,6 +113,13 @@ def check_row_counts(manifest: dict, previous: dict | None, max_drop_pct: int) -
                 RowCountRefusal(name, version, rows, prev, f"dropped_more_than_{max_drop_pct}_percent")
             )
     return out
+
+
+def row_count_refusals(settings: Settings, manifest: dict) -> list[RowCountRefusal]:
+    """Judge a manifest by the threshold its run used, so `parity` agrees with the run that wrote it."""
+    previous = previous_manifest(settings.offline_dir, manifest["as_of"])
+    max_drop = manifest.get("max_row_drop_pct", settings.max_row_drop_pct)
+    return check_row_counts(manifest, previous, max_drop)
 
 
 def check_manifest(r, offline_dir: Path, manifest: dict, n: int) -> list[Mismatch]:

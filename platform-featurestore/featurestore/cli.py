@@ -18,11 +18,6 @@ def _redis(settings: Settings, client):
     return redis.Redis.from_url(settings.redis_url, decode_responses=True)
 
 
-def _row_count_refusals(settings: Settings, manifest: dict) -> list[parity.RowCountRefusal]:
-    previous = parity.previous_manifest(settings.offline_dir, manifest["as_of"])
-    return parity.check_row_counts(manifest, previous, settings.max_row_drop_pct)
-
-
 def main(argv: list[str] | None = None, env: dict | None = None, redis_client=None) -> int:
     args = sys.argv[1:] if argv is None else argv
     if len(args) != 1 or args[0] not in ("materialize", "parity", "lock", "dataset"):
@@ -54,15 +49,13 @@ def main(argv: list[str] | None = None, env: dict | None = None, redis_client=No
             # Compare online values with the snapshot files this run wrote (not the
             # in-memory rows), so a Parquet write or type problem fails the run too.
             manifest.pop("_rows", None)
-            refusals = _row_count_refusals(settings, manifest)
-            if refusals:
-                job.write_manifest(settings, {**manifest, "row_counts_refused": True})
+            refusals = parity.row_count_refusals(settings, manifest)
             mismatches = parity.check_manifest(r, settings.offline_dir, manifest, settings.parity_sample)
             for v in manifest["views"]:
                 print(f"materialized {v['name']}@v{v['version']} rows={v['rows']} as_of={manifest['as_of']}")
         else:
             manifest = parity.latest_manifest(settings.offline_dir)
-            refusals = _row_count_refusals(settings, manifest)
+            refusals = parity.row_count_refusals(settings, manifest)
             mismatches = parity.check_manifest(r, settings.offline_dir, manifest, settings.parity_sample)
     except ConfigError as exc:
         print(f"error: {exc}", file=sys.stderr)

@@ -358,7 +358,10 @@ def fs_keys(aue_world, name):
     )
 )
 def seeded_everywhere(aue_world, name):
+    """Also posts a visitor's view, so the later materialize run has a user left after the erasure."""
     uid = aue_world.actors[name].user_id
+    marker = uuid.uuid4().hex[:10]
+    _post_views([_beacon(_listing(aue_world, "L1"), marker, f"e2e-aue-anon-{marker}")], None)
     _seed_recsys(aue_world, name)
     fs_keys(aue_world, name)
     key = f"chat:session:{quote(uid, safe='')}:1"

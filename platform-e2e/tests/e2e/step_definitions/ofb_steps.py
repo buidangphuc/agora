@@ -27,6 +27,7 @@ from tests.e2e.flows import fsm_job_flow as fsm
 from tests.e2e.flows import ofb_flow as ofb
 from tests.e2e.support import efe_support as e
 from tests.e2e.support import oic_order_support as oic
+from tests.e2e.support import tii_support as tii
 from tests.e2e.support.oic_order_support import Actor, OicWorld, register
 
 EXPORT_WAIT_S = float(os.getenv("OFB_EXPORT_WAIT_S", "390"))
@@ -55,11 +56,17 @@ _SHARED: Shared | None = None
 
 
 def _shared() -> Shared:
-    """A new buyer pays one order of two listings (one seller), once per module."""
+    """A new buyer pays one order of two listings (one seller), once per module.
+
+    A visitor's view comes first: the job refuses a run in which no listing has any activity.
+    """
     global _SHARED
     if _SHARED is None:
         w = OicWorld()
         e.seller_with_listings(w, 2)
+        view = tii.view(f"e2e-ofb-{uuid.uuid4().hex[:10]}", listingId=e.listing_id(w, "L1"))
+        resp = tii.post_track([view])
+        assert resp.status_code == 202, (resp.status_code, resp.text[:300])
         buyer = register(w, "b1", "buyer")
         oic.post(w, buyer, oic.CART, "ClearCart", {})
         oic.ensure_address(w, buyer)

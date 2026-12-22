@@ -45,7 +45,7 @@ the job. 7-day windows are `(AS_OF - 7d, AS_OF]`. Current favourites/follows use
 
 **Offline output.** `<offline dir>/<view>/v<ver>/as_of=<YYYYMMDDTHHMMSSZ>.parquet` (entity column plus feature columns)
 and `<offline dir>/runs/<YYYYMMDDTHHMMSSZ>/manifest.json` (`as_of`, `materialized_at`, `input_watermark`, per-view
-`rows`/`definition_sha256`/`snapshot`, input files with size and mtime). Earlier runs are kept.
+`rows`/`definition_sha256`/`snapshot`, input files with size and mtime, `max_row_drop_pct`, `row_counts_refused`). Earlier runs are kept.
 
 **Online output.** `fs:<view>:v<ver>:<entity_id>` = flat JSON `{feature: value}` with TTL; then `fs:<view>:current`
 (the version) and `fs:<view>:meta` (JSON `as_of`, `materialized_at`, `input_watermark`), written last. Timestamps are
@@ -58,8 +58,11 @@ Parity also checks the manifest's row counts and refuses the run (exit 3, `row c
 reason=..`) when `user_activity` or `item_popularity` has no rows, or when any view lost more than
 `FEATURESTORE_MAX_ROW_DROP_PCT` percent of its rows (default 50; exactly 50 passes, 100 turns the check off) against the
 previous manifest: the greatest earlier `as_of` that was not itself refused. A refused run is marked
-`row_counts_refused` in its manifest, so a retry does not accept the drop. If the drop is real, run once with
-`FEATURESTORE_MAX_ROW_DROP_PCT=100`; that run becomes the new baseline. The check runs after the online write.
+`row_counts_refused` when its manifest is written, before the online write, so a retry does not accept the drop even if
+the run died in Redis. If the drop is real, run `materialize` once with `FEATURESTORE_MAX_ROW_DROP_PCT=100`; that run
+becomes the new baseline. The manifest records the threshold as `max_row_drop_pct` and `parity` uses it, so `parity`
+needs no override (a manifest without the field is judged by the environment). A refused run still writes its snapshot and
+its online keys, then exits 3.
 
 | Command | Does |
 | --- | --- |
@@ -120,6 +123,7 @@ The compose `featurestore-job` service (profile `featurestore`) is owned by the 
 
 - Features are at most one export cycle behind the warehouse (`PARQUET_EXPORT_INTERVAL_SECONDS`).
 - Users without events or facts before `AS_OF` have no row at all.
+- An `AS_OF` before the first event gives empty required views: the snapshot is written and the run exits 3.
 - `user_key` equals the user id for logged-in users and `anon:<id>` otherwise; engagement facts join on `user_id`.
 
 ## Links

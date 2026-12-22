@@ -33,13 +33,14 @@ none
 - `platform-recsys/recsys/{pipeline,publish}.py`, `platform-featurestore/featurestore/{cli,job,parity,settings}.py`,
   `docker-compose.services.yaml`, both READMEs and FEATURES.yaml files.
 - A real drop above the threshold needs one run with a higher `FEATURESTORE_MAX_ROW_DROP_PCT`; until then every run is
-  refused. The check runs after the online write, like the rest of parity.
+  refused. A refused run is marked before the online write but still writes its keys, like the rest of parity.
+- `platform-e2e`: the nightly chain accepts an early snapshot refused only because no event is that old.
 
 ## Non-goals
 
-Moving the row count check before the online write; retrying failed cleanup steps (the next publish drops what is left).
+Stopping the online write of a refused run; retrying failed cleanup steps (the next publish drops what is left).
 
 ## Data classification
 
-No new data. Manifests gain a boolean; the new log lines and refusal lines hold view names, counts and error class names,
+No new data. Manifests gain a boolean and the threshold; the new log lines and refusal lines hold view names, counts and error class names,
 never a user id.

@@ -11,7 +11,7 @@ import duckdb
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from featurestore import inputs, online
+from featurestore import inputs, online, parity
 from featurestore.registry import View
 from featurestore.settings import Settings
 
@@ -89,7 +89,9 @@ def materialize(settings: Settings, views: list[View], r, now: datetime | None =
         **meta,
         "views": entries,
         "inputs": inputs.input_stats(settings.input_dir),
+        "max_row_drop_pct": settings.max_row_drop_pct,
     }
+    manifest["row_counts_refused"] = bool(parity.row_count_refusals(settings, manifest))
     write_manifest(settings, manifest)
     for v in views:
         if v.entity == "user_key":
