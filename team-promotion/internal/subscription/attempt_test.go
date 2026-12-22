@@ -175,3 +175,80 @@ func TestSubscribeRetryAfterPriceChangeKeepsPaidPlan(t *testing.T) {
 	}
 	wantSingleFee(t, pay, 199000)
 }
+
+func openAttempt(t *testing.T, f *billingFixture) (store.ChargeAttempt, bool) {
+	t.Helper()
+	var got store.ChargeAttempt
+	var ok bool
+	err := f.repo.WithSellerLock(t.Context(), "seller-1", func(ctx context.Context, tx store.SubscriptionTx) error {
+		var err error
+		got, ok, err = tx.Attempt(ctx)
+		return err
+	})
+	if err != nil {
+		t.Fatalf("read attempt: %v", err)
+	}
+	return got, ok
+}
+
+func TestSubscribeWithoutChargeAfterLostUpgradeReplyResumesPaidPlan(t *testing.T) {
+	// Scenario: Keeping or lowering the plan after a lost upgrade response starts the paid plan
+	for _, requested := range []string{"plan_pro", "plan_free"} {
+		t.Run(requested, func(t *testing.T) {
+			f := newBilling(t)
+			seed(t, f.repo, "seller-1", activeRow("plan_pro", f.now.Add(-10*day), f.now.Add(20*day)))
+			subscribeLosingReply(t, f, "plan_premium")
+
+			sub, err := f.svc.Subscribe(t.Context(), "seller-1", requested)
+			if err != nil {
+				t.Fatalf("Subscribe(%s): %v", requested, err)
+			}
+			wantSingleFee(t, f.pay, 499000)
+			if sub.PlanID != "plan_premium" || sub.PeriodSeq != 2 || sub.PendingPlanID != requested || !sub.CurrentPeriodEnd.Equal(f.now.Add(30*day)) {
+				t.Fatalf("subscription = %+v, want the paid plan_premium seq 2 with pending %s", sub, requested)
+			}
+			if got, ok := openAttempt(t, f); ok {
+				t.Fatalf("attempt = %+v, want none", got)
+			}
+		})
+	}
+}
+
+func TestSubscribeFreeAfterLostFirstReplyResumesPaidPlan(t *testing.T) {
+	// Scenario: Keeping or lowering the plan after a lost upgrade response starts the paid plan
+	f := newBilling(t)
+	subscribeLosingReply(t, f, "plan_pro")
+
+	sub, err := f.svc.Subscribe(t.Context(), "seller-1", "plan_free")
+	if err != nil {
+		t.Fatalf("Subscribe(free): %v", err)
+	}
+	wantSingleFee(t, f.pay, 199000)
+	if sub.PlanID != "plan_pro" || sub.Status != store.SubscriptionStatusActive || sub.PendingPlanID != "plan_free" {
+		t.Fatalf("subscription = %+v, want the paid plan_pro with pending plan_free", sub)
+	}
+}
+
+func TestSubscribeWithoutChargeRemovesUnbookedAttempt(t *testing.T) {
+	// Scenario: Keeping the plan after an upgrade that was never booked removes the attempt
+	f := newBilling(t)
+	seed(t, f.repo, "seller-1", activeRow("plan_pro", f.now.Add(-10*day), f.now.Add(20*day)))
+	f.pay.SetError(status.Error(codes.Unavailable, "down"))
+	for _, plan := range []string{"plan_premium", "plan_pro"} {
+		if _, err := f.svc.Subscribe(t.Context(), "seller-1", plan); !errors.Is(err, ErrPaymentUnavailable) {
+			t.Fatalf("Subscribe(%s) err = %v, want ErrPaymentUnavailable", plan, err)
+		}
+	}
+	f.pay.SetError(nil)
+
+	sub, err := f.svc.Subscribe(t.Context(), "seller-1", "plan_pro")
+	if err != nil {
+		t.Fatalf("Subscribe(pro): %v", err)
+	}
+	if sub.PlanID != "plan_pro" || sub.PeriodSeq != 1 || !sub.AutoRenew || len(f.pay.Fees()) != 0 {
+		t.Fatalf("subscription = %+v fees %d, want plan_pro seq 1 and no fee", sub, len(f.pay.Fees()))
+	}
+	if got, ok := openAttempt(t, f); ok {
+		t.Fatalf("attempt = %+v, want none", got)
+	}
+}
