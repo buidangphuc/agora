@@ -3,9 +3,9 @@ name: team-frontend-seller-ci
 on:
   push:
     branches: [main]
-    paths: ["team-frontend-seller/**", ".github/workflows/team-frontend-seller-ci.yml"]
+    paths: ["team-frontend-seller/**", "platform-core/packages/proto/**", ".github/workflows/team-frontend-seller-ci.yml"]
   pull_request:
-    paths: ["team-frontend-seller/**", ".github/workflows/team-frontend-seller-ci.yml"]
+    paths: ["team-frontend-seller/**", "platform-core/packages/proto/**", ".github/workflows/team-frontend-seller-ci.yml"]
   workflow_dispatch:
 
 permissions:
