@@ -1791,38 +1791,6 @@ features:
         - "team-frontend/src/features/home/data.test.ts::reports a failed feed, not an empty one, when the gateway call rejects"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: discovery.countdown-ticks-without-layout-shift
-    title: "Countdown ticks without layout shift"
-    persona: buyer
-    priority: P2
-    summary: "Countdown ticks without layout shift"
-    entry_route: /
-    services: [team-frontend]
-    preconditions:
-      login: buyer
-    acceptance:
-      - "When a real `endsAt` is passed and the countdown advances from 00:59:59 to 01:00:00"
-      - "Then the clock's bounding box width and height are unchanged"
-    tags: [buyer]
-    status: not-testable
-    notes: "Verified by the Vitest test team-frontend/src/features/home/FlashSaleSection.test.tsx › CountdownClock › ticks without changing its box. NOT E2E-REACHABLE: FlashSaleSection/CountdownClock are not mounted on any route until a promotion source exists."
-
-  - id: discovery.no-listings-hides-the-section
-    title: "No listings hides the section"
-    persona: buyer
-    priority: P2
-    summary: "No listings hides the section"
-    entry_route: /
-    services: [team-frontend]
-    preconditions:
-      login: buyer
-    acceptance:
-      - "When `FlashSaleSection` receives an empty list"
-      - "Then it renders nothing"
-    tags: [buyer]
-    status: not-testable
-    notes: "Verified by the Vitest test team-frontend/src/features/home/FlashSaleSection.test.tsx › FlashSaleSection › renders nothing for an empty list. NOT E2E-REACHABLE: FlashSaleSection is not mounted on any route."
-
   - id: discovery.server-action-failure-shows-an-error-toast
     title: "Server action failure shows an error toast"
     persona: buyer
