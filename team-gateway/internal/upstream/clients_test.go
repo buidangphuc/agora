@@ -18,7 +18,7 @@ func TestConnectParamsAreBoundedByDialTimeout(t *testing.T) {
 	if got := connectParams(0).Backoff.MaxDelay; got != 2*time.Second {
 		t.Fatalf("zero timeout falls back to 2s, got %v", got)
 	}
-	if n := len(dialOptions(time.Second)); n != 3 {
-		t.Fatalf("dialOptions = %d, want creds + stats + connect params", n)
+	if n := len(dialOptions(time.Second)); n != 4 {
+		t.Fatalf("dialOptions = %d, want creds + stats + connect params + keepalive", n)
 	}
 }

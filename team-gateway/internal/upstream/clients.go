@@ -11,6 +11,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/backoff"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/keepalive"
 
 	aiv1 "github.com/buidangphuc/team-gateway/generated/platform/ai/v1"
 	analyticsv1 "github.com/buidangphuc/team-gateway/generated/platform/analytics/v1"
@@ -29,6 +30,11 @@ import (
 	searchv1 "github.com/buidangphuc/team-gateway/generated/platform/search/v1"
 	sharingv1 "github.com/buidangphuc/team-gateway/generated/platform/sharing/v1"
 	verificationv1 "github.com/buidangphuc/team-gateway/generated/platform/verification/v1"
+)
+
+const (
+	keepaliveTime    = 30 * time.Second
+	keepaliveTimeout = 10 * time.Second
 )
 
 // Clients is the routing table: one gRPC client per upstream service.
@@ -102,6 +108,7 @@ func dialOptions(timeout time.Duration) []grpc.DialOption {
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
 		grpc.WithConnectParams(connectParams(timeout)),
+		grpc.WithKeepaliveParams(keepalive.ClientParameters{Time: keepaliveTime, Timeout: keepaliveTimeout}),
 	}
 }
 

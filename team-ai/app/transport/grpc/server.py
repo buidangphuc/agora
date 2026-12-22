@@ -18,6 +18,11 @@ from app.transport.grpc.interceptors.rate_limit import (
 from app.transport.grpc.interceptors.tracing import TracingInterceptor
 from app.transport.grpc.registry import GrpcServiceRegistration
 
+_KEEPALIVE_OPTIONS = (
+    ("grpc.http2.min_ping_interval_without_data_ms", 5000),
+    ("grpc.keepalive_permit_without_calls", 1),
+)
+
 _HEALTH_SERVICE = health_pb2.DESCRIPTOR.services_by_name["Health"].full_name
 
 
@@ -54,7 +59,8 @@ def build_grpc_server(
             TracingInterceptor(),
             AuthInterceptor(),
             RateLimitInterceptor(rate_limiter, methods=methods),
-        )
+        ),
+        options=_KEEPALIVE_OPTIONS,
     )
     for registration in registrations:
         registration.register(server)
