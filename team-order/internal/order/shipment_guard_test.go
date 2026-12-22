@@ -135,8 +135,23 @@ func TestUpdateOrderStatusShipsCODFromPending(t *testing.T) {
 	if err != nil {
 		t.Fatalf("shipping through UpdateOrderStatus must create the shipment: %v", err)
 	}
-	if sh.TrackingCode != "" || sh.Carrier == "" || len(sh.Checkpoints) != 1 {
-		t.Fatalf("want a carrier, one checkpoint and no tracking code, got %+v", sh)
+	if sh.TrackingCode != "" || sh.Carrier != "" || len(sh.Checkpoints) != 1 {
+		t.Fatalf("want one checkpoint, no carrier and no tracking code, got %+v", sh)
+	}
+	if d := sh.Checkpoints[0].Description; d != "Người bán đã bàn giao kiện hàng cho đơn vị vận chuyển" {
+		t.Fatalf("the checkpoint must not name a carrier, got %q", d)
+	}
+}
+
+func TestCreateShipmentWithoutACarrierUsesTheDefault(t *testing.T) {
+	svc, _, ships, _ := shipmentRig(t, store.OrderStatusPaid)
+	if _, err := svc.CreateShipment(context.Background(), "ord_s", "", "TRK-DEF"); err != nil {
+		t.Fatal(err)
+	}
+	sh, err := ships.GetShipmentByOrderID(context.Background(), "ord_s")
+	if err != nil || sh.Carrier != "SPX" || len(sh.Checkpoints) != 1 ||
+		sh.Checkpoints[0].Description != "Người bán đã bàn giao kiện hàng cho đơn vị vận chuyển SPX" {
+		t.Fatalf("want the default carrier on the shipment and its checkpoint, got %v %+v", err, sh)
 	}
 }
 
