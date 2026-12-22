@@ -1,0 +1,114 @@
+# Context map
+
+The marketplace has ten bounded contexts. A context is one language and one data boundary; it can hold more than one
+deployable unit. Decision and the rule for creating or merging a service: [ADR-0020](ADR/0020-bounded-contexts-and-service-boundaries.md).
+
+[`contexts.yaml`](contexts.yaml) is the machine-readable form: the context and subdomain kind of every unit, the
+allowed synchronous calls with the setting that carries each address, and the unit that owns a spec. It wins where
+this page differs. `scripts/repo_doctor.py` checks it:
+
+- fails when a `team-*`, `platform-*` or `fe-*` directory is not in the map;
+- fails when `docker-compose.services.yaml` gives a unit the address of another unit and the call is not declared, or
+  sets an `UPSTREAM_*_ADDR` that names no unit;
+- fails when `team-ai` code reads an `*_ADDR` setting that no declared `team-ai` call names;
+- warns when a declared call is used neither by compose nor by the caller's code.
+
+It reads compose and names, not call sites. An address in a GitOps manifest, or one hard-coded in a Go service, is not
+seen.
+
+## Contexts
+
+| Context | Units (subdomain kind) | Data owned |
+|---|---|---|
+| Identity & Trust | `team-identity` (generic), `team-verification` (supporting) | `identity_db`: users, sessions, consents, addresses, login history, handoff codes. `verification_db`: KYC submissions, documents and upload grants, plus the encrypted KYC bucket |
+| Catalog & Discovery | `team-domain`, `team-search` (core) | `listing_db`: listings, variants, categories, storefronts, bundles, stock reservations. `search_db`: saved searches, plus the OpenSearch read model |
+| Ordering | `team-order` (core) | `order_db`: carts, orders, sagas, shipments, returns, listing sales |
+| Payment | `team-payment` (supporting; money, so held to the core standard) | `payment_db`: transactions, refunds, seller wallets, wallet ledger, payout requests |
+| Promotion & Growth | `team-promotion`, `team-referral`, `team-sharing` (core) | `promotion_db`: vouchers, flash sales, ad campaigns, seller subscriptions. `referral_db`: codes, referrals, rewards. `sharing_db`: share links |
+| Community | `team-engagement` (supporting) | `engagement_db`: reviews, Q&A, favorites, follows, collections, view history, disputes, reports, loyalty accounts, check-ins |
+| Messaging | `team-chat`, `team-notification` (supporting) | `chat_db`: threads, messages, quick replies. `notification_db`: notifications, preferences, alert subscriptions |
+| AI | `team-ai`, `team-eval`, `platform-modelserve`, `platform-langfuse`, `platform-finetune`, `platform-recsys`, `platform-featurestore` (core) | `eval_db`: labels, judge scores, trace snapshots. Qdrant collections, Redis features |
+| Analytics | `team-analytics`, `platform-forecast` (supporting) | Warehouse, Parquet exports, forecasts in Redis DB 3 |
+| Audit | `team-audit` (generic) | `audit_db`: audit events |
+
+Outside the contexts: `team-gateway` (edge), the three `team-frontend*` apps (delivery), and `platform-core`,
+`platform-gitops`, `platform-e2e`, `fe-platform` (shared contract and tooling).
+
+Engagement is separate from Messaging, and Analytics from AI, because no service call or event connects them.
+
+## Synchronous calls
+
+| Caller | Callee and use |
+|---|---|
+| order | domain (listing, bundle, stock), identity (address), promotion (voucher and flash-sale holds), audit |
+| promotion | domain (listing), order (completed order), payment (seller fee), audit |
+| domain | promotion (seller entitlements), ai (listing screening), audit |
+| payment | order (order), verification (KYC gate on payouts), audit |
+| identity | order and payment (open obligations before account deletion), audit |
+| engagement | order (order, return request), audit |
+| notification | domain (storefront names), identity (profile names) |
+| chat | domain (listing owner) |
+| verification | audit |
+| search | ai (tag classification in the indexer), modelserve (embeddings, reranking) |
+| eval | identity (consent) |
+| ai | domain (listing), search (listings, stock), modelserve (embeddings), eval (run history, from an offline script) |
+| langfuse | gateway and ai (offline experiments) |
+
+The gateway calls every service, the web apps call only the gateway, and `platform-e2e` calls the web apps and the gateway.
+
+The root compose does not set the address for search to modelserve, ai to eval, or the langfuse experiments; those calls
+run only where the setting is supplied.
+
+Two facts follow:
+
+- The 27 calls that `team-*` services make to each other while serving users or consuming events all cross a context
+  boundary. Merging services inside a context would remove none of them.
+- Identity & Trust, Catalog & Discovery, Ordering, Payment and Promotion & Growth call each other in a cycle, so they
+  share one availability: if one is down, the flows that call it stop. The declared list keeps the cycle from growing.
+  Reducing it needs its own design.
+
+## Events
+
+| Topic | Producer | Consumers |
+|---|---|---|
+| `listing.events` | domain | search, engagement, notification, analytics, ai (listing indexer) |
+| `order.events` | order | payment, notification, referral, search, analytics |
+| `payment.events` | payment | order |
+| `engagement.events` | engagement | order, search, analytics |
+| `referral.events` | referral | promotion |
+| `chat.events` | chat | notification |
+| `identity.events` | identity | `UserErased`: ai, analytics, chat, domain, engagement, eval, notification, order, payment, promotion, referral, search, sharing, verification and recsys. `UserRegistered`: promotion, referral. `UserStatusChanged`: domain. `SessionRevoked`: gateway |
+| `analytics.events` | gateway | analytics, recsys (nearline) |
+| `promotion.events` | promotion | none |
+
+One side is missing for these event types:
+
+- `UserRoleGranted` and `ReferralRewardReleased` are published and have no consumer.
+- `ListingBaseInfoChanged` and `ListingPricingChanged` (search) and `ListingStatusChanged` (search, engagement) are
+  handled and have no producer.
+
+## Relationships
+
+| Upstream | Downstream | Type |
+|---|---|---|
+| Identity & Trust | all | Published language (`identity.events`) and open host service. Mutual with Ordering and Payment through the obligations check |
+| Catalog & Discovery | Ordering | Customer/supplier: Ordering drives stock reserve, commit and release |
+| Promotion & Growth | Ordering | Partnership: holds are part of the checkout saga, and promotion reads orders back |
+| Ordering | Payment | Partnership through events in both directions; payment also reads orders |
+| Promotion & Growth | Catalog & Discovery | Customer/supplier for entitlements; mutual, because promotion reads listings |
+| Payment | Promotion & Growth | Customer/supplier for seller fees |
+| Identity & Trust (KYC) | Payment | Customer/supplier: payout gate |
+| Ordering, Community | Catalog & Discovery (search) | Conformist read model fed by events |
+| Catalog & Discovery, Ordering | Messaging | Conformist consumer |
+| Ordering | Community | Customer/supplier; `DisputeResolved` flows back |
+| AI | Catalog & Discovery | Customer/supplier for screening, tags and embeddings; the assistant reads the catalog back |
+| Audit | order, promotion, domain, payment, identity, engagement, verification | Open host service; the caller fails closed |
+| all | Analytics | Conformist consumer |
+
+## Known weak spots
+
+- `team-engagement` is the least cohesive unit: disputes lean to Ordering, loyalty and check-ins to Promotion & Growth.
+- `team-promotion` also holds seller monetisation (`internal/subscription`, `internal/sponsored`).
+- `team-verification` has no direct call to or from `team-identity`; the grouping is by language.
+- `team-sharing` has no backend link to `team-promotion` or `team-referral`; its links serve referral invites.
+- `chat.proto` carries both buyer-seller chat and AI token streaming, which the gateway routes to `team-ai`.
