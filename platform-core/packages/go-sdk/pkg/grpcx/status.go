@@ -20,6 +20,8 @@ type Rule struct {
 	Target  error
 	Code    codes.Code
 	Message string
+	Reason  string
+	Domain  string
 }
 
 // ErrorTable is an ordered list of Rules; the first rule whose Target matches
