@@ -21,7 +21,7 @@ func okBuilder(_ context.Context, m store.ChatMessage) (outbox.Row, error) {
 func TestDeniedSenderEnqueuesNoEvent(t *testing.T) {
 	ctx := context.Background()
 	repo := newFakeRepo(okBuilder)
-	svc := chat.NewService(repo, quiet())
+	svc := chat.NewService(repo, testOwners(), quiet())
 	th, err := svc.GetOrCreateThread(ctx, "buyer-1", "seller-1", "l1", "t", "")
 	if err != nil {
 		t.Fatal(err)
@@ -50,7 +50,7 @@ func TestSendMessagePassesRecipientAndSellerToOutbox(t *testing.T) {
 		got = append(got, m.SenderID+">"+m.RecipientID+"@"+m.SellerID)
 		return okBuilder(ctx, m)
 	})
-	svc := chat.NewService(repo, quiet())
+	svc := chat.NewService(repo, testOwners(), quiet())
 	th, _ := svc.GetOrCreateThread(ctx, "buyer-1", "seller-1", "l1", "t", "")
 	_, _ = svc.SendMessage(ctx, th.ID, "buyer-1", "b", "q")
 	_, _ = svc.SendMessage(ctx, th.ID, "seller-1", "s", "a")
@@ -64,7 +64,7 @@ func TestSendMessageOutboxFailureStoresNothing(t *testing.T) {
 	repo := newFakeRepo(func(context.Context, store.ChatMessage) (outbox.Row, error) {
 		return outbox.Row{}, errors.New("boom")
 	})
-	svc := chat.NewService(repo, quiet())
+	svc := chat.NewService(repo, testOwners(), quiet())
 	th, _ := svc.GetOrCreateThread(ctx, "buyer-1", "seller-1", "l1", "t", "")
 	if _, err := svc.SendMessage(ctx, th.ID, "buyer-1", "b", "hello"); err == nil {
 		t.Fatal("expected the send to fail")
@@ -78,7 +78,7 @@ func TestSendMessageOutboxFailureStoresNothing(t *testing.T) {
 func TestSearchMessagesBlankQueryIsEmpty(t *testing.T) {
 	ctx := context.Background()
 	repo := newFakeRepo(nil)
-	svc := chat.NewService(repo, quiet())
+	svc := chat.NewService(repo, testOwners(), quiet())
 	th, _ := svc.GetOrCreateThread(ctx, "buyer-1", "seller-1", "l1", "t", "")
 	_, _ = svc.SendMessage(ctx, th.ID, "buyer-1", "b", "needle")
 	for _, q := range []string{"   ", "", "\t\n"} {

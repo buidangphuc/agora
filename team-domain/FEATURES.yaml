@@ -4564,3 +4564,515 @@ features:
     status: automated
     covered_by: "domain/seller_erasure.feature::Other event types are ignored"
     notes: "domain-seller-erasure: e2e test_seller_erasure.py::test_other_event_types_are_ignored"
+
+  - id: listing.reservation.a-non-published-listing-cannot-be-reserved
+    title: "A non-published listing cannot be reserved"
+    persona: seller
+    priority: P1
+    summary: "A non-published listing cannot be reserved (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "Given five listings with stock 5 in status `draft`, `pending_review`, `rejected`, `banned` and `held`"
+      - "When the order service reserves 1 unit of each with a new reservation id"
+      - "Then each call fails `FAILED_PRECONDITION`, every stock stays 5 and no reservation row exists"
+    tags: [seller, inventory]
+    status: automated
+    covered_by: "listing/listing_stock_edits.feature::A non-published listing cannot be reserved"
+    notes: "listing-stock-and-tracking-integrity (inventory-reservations): e2e written from the spec, not yet run against a stack; the live run is the final gate. Unit level: team-domain `internal/store` `TestPG_ReserveStockIdempotent_NonPublishedRefused`."
+
+  - id: listing.reservation.a-published-listing-is-reserved
+    title: "A published listing is reserved"
+    persona: seller
+    priority: P1
+    summary: "A published listing is reserved (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "When the order service reserves 2 units of a published listing with stock 5"
+      - "Then the call succeeds and the stock is 3"
+    tags: [seller, inventory, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (inventory-reservations): VERIFIED BY team-domain `internal/rpc` `TestReserveStock_Success`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.reservation.a-retry-after-the-listing-left-published-stays-a-no-op
+    title: "A retry after the listing left published stays a no-op"
+    persona: seller
+    priority: P1
+    summary: "A retry after the listing left published stays a no-op (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "Given an active reservation R of 2 units on a published listing, and the listing is then banned"
+      - "When the order service retries `ReserveStock` with R and the same listing and quantity"
+      - "Then the call succeeds and the stock is unchanged by the retry"
+    tags: [seller, inventory, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (inventory-reservations): VERIFIED BY team-domain `internal/store` `TestPG_ReserveStockIdempotent_NonPublishedExistingIDNoop`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.reservation.a-ban-committed-first-wins-over-a-concurrent-reserve
+    title: "A ban committed first wins over a concurrent reserve"
+    persona: seller
+    priority: P1
+    summary: "A ban committed first wins over a concurrent reserve (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "When a ban of a published listing and a reserve of it run concurrently"
+      - "Then either the reserve completes before the ban, or it fails `FAILED_PRECONDITION`, and no reservation exists on a banned listing that was created after the ban committed"
+    tags: [seller, inventory, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (inventory-reservations): VERIFIED BY team-domain `internal/store` `TestPG_ReserveRacingBanNeverReservesBannedListing`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.reservation.reserve-stays-service-only
+    title: "Reserve stays service-only"
+    persona: seller
+    priority: P1
+    summary: "Reserve stays service-only (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "When a user principal calls `ReserveStock` on a published listing"
+      - "Then the call fails `PERMISSION_DENIED`"
+    tags: [seller, inventory, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (inventory-reservations): VERIFIED BY team-domain `internal/rpc` `TestReserveStock_UserPrincipalDenied`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.image-upload.an-allowed-content-type-gets-a-url-that-binds-it
+    title: "An allowed content type gets a URL that binds it"
+    persona: seller
+    priority: P1
+    summary: "An allowed content type gets a URL that binds it (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "When a seller calls `GetImageUploadUrl` with `image/png` and filename `a.png`"
+      - "Then the key ends in `.png`, the URL query has `X-Amz-SignedHeaders` `content-type;host`, and a PUT of a PNG with `Content-Type: image/png` to `upload_url` returns 2xx"
+    tags: [seller, listing, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (listing-image-upload): VERIFIED BY team-domain `internal/objects` `TestPresignedUploadSignsContentType`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.image-upload.a-put-with-another-content-type-is-refused-by-storage
+    title: "A PUT with another content type is refused by storage"
+    persona: seller
+    priority: P1
+    summary: "A PUT with another content type is refused by storage (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "When the seller PUTs to that `upload_url` with `Content-Type: text/html`"
+      - "Then storage refuses with 403 and no object exists under the key"
+    tags: [seller, listing]
+    status: automated
+    covered_by: "listing/listing_image_upload.feature::A PUT with another content type is refused by storage"
+    notes: "listing-stock-and-tracking-integrity (listing-image-upload): e2e written from the spec, not yet run against a stack; the live run is the final gate."
+
+  - id: listing.image-upload.the-filename-extension-cannot-choose-the-stored-type
+    title: "The filename extension cannot choose the stored type"
+    persona: seller
+    priority: P1
+    summary: "The filename extension cannot choose the stored type (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "When a seller calls `GetImageUploadUrl` with `image/png` and filename `x.html`"
+      - "Then the key ends in `.png`"
+    tags: [seller, listing, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (listing-image-upload): VERIFIED BY team-domain `internal/objects` `TestPresignedUploadIgnoresClientExtension`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.image-upload.a-content-type-outside-the-list-is-refused
+    title: "A content type outside the list is refused"
+    persona: seller
+    priority: P1
+    summary: "A content type outside the list is refused (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "When a seller calls `GetImageUploadUrl` with `image/svg+xml`, with `text/html`, and with an empty content type"
+      - "Then each call fails `INVALID_ARGUMENT` and returns no `upload_url`"
+    tags: [seller, listing]
+    status: automated
+    covered_by: "listing/listing_image_upload.feature::A content type outside the list is refused"
+    notes: "listing-stock-and-tracking-integrity (listing-image-upload): e2e written from the spec, not yet run against a stack; the live run is the final gate. Unit level: team-domain `internal/rpc` `TestGetImageUploadUrl_DisallowedContentType`."
+
+  - id: listing.image-upload.every-allowed-type-is-accepted
+    title: "Every allowed type is accepted"
+    persona: seller
+    priority: P1
+    summary: "Every allowed type is accepted (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "When a seller calls `GetImageUploadUrl` with each of `image/jpeg`, `image/png`, `image/webp` and `image/gif`"
+      - "Then each succeeds with the matching extension"
+    tags: [seller, listing, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (listing-image-upload): VERIFIED BY team-domain `internal/objects` `TestPresignedUploadAllowListExtensions`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.image-upload.a-caller-without-the-write-scope-is-denied
+    title: "A caller without the write scope is denied"
+    persona: seller
+    priority: P1
+    summary: "A caller without the write scope is denied (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "When a user without `listing.write` calls `GetImageUploadUrl`"
+      - "Then the call fails `PERMISSION_DENIED`"
+    tags: [seller, listing, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (listing-image-upload): VERIFIED BY team-domain `internal/rpc` `TestGetImageUploadUrl_RequiresWriteScope`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.stock-edits.a-stale-edit-form-does-not-restore-sold-stock
+    title: "A stale edit form does not restore sold stock"
+    persona: seller
+    priority: P1
+    summary: "A stale edit form does not restore sold stock (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "Given a listing created with stock 10 whose stock is 7 after a reservation of 3"
+      - "When the owner calls `UpdateListing` with a new title, `Listing.stock` 10 and no `stock_delta`"
+      - "Then the stored stock is 7, the title is new and the `ListingChanged` outbox row carries stock 7"
+    tags: [seller, listing]
+    status: automated
+    covered_by: "listing/listing_stock_edits.feature::A stale edit form does not restore sold stock"
+    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): e2e written from the spec, not yet run against a stack; the live run is the final gate. Unit level: team-domain `internal/store` `TestUpdateTxDoesNotWriteStockFromTheRequest_Postgres`."
+
+  - id: listing.stock-edits.a-restock-adds-to-the-current-stock
+    title: "A restock adds to the current stock"
+    persona: seller
+    priority: P1
+    summary: "A restock adds to the current stock (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "Given a listing whose stock is 7"
+      - "When the owner calls `UpdateListing` with `stock_delta` 5"
+      - "Then the response and the stored stock are 12 and the outbox row carries stock 12"
+    tags: [seller, listing, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY team-domain `internal/listing` `TestUpdateWithEventAppliesStockDelta`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.stock-edits.a-sale-and-a-restock-racing-both-survive
+    title: "A sale and a restock racing both survive"
+    persona: seller
+    priority: P1
+    summary: "A sale and a restock racing both survive (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "Given a listing with stock 10"
+      - "When a reservation of 3 and an `UpdateListing` with `stock_delta` 5 run concurrently"
+      - "Then the final stock is 12 in either order"
+    tags: [seller, listing, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY team-domain `internal/store` `TestStockDeltaAndReserveRaceKeepsBoth_Postgres`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.stock-edits.a-delta-below-zero-is-refused-and-nothing-is-written
+    title: "A delta below zero is refused and nothing is written"
+    persona: seller
+    priority: P1
+    summary: "A delta below zero is refused and nothing is written (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "Given a listing with stock 7 and title \"A\""
+      - "When the owner calls `UpdateListing` with title \"B\" and `stock_delta` -8"
+      - "Then the call fails `FAILED_PRECONDITION`, the stock is 7, the title is still \"A\" and no outbox row is written"
+    tags: [seller, listing]
+    status: automated
+    covered_by: "listing/listing_stock_edits.feature::A delta below zero is refused and nothing is written"
+    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): e2e written from the spec, not yet run against a stack; the live run is the final gate. Unit level: team-domain `internal/store` `TestStockDeltaBelowZeroRollsBackUpdate_Postgres`."
+
+  - id: listing.stock-edits.a-delta-cannot-withdraw-units-held-by-a-reservation
+    title: "A delta cannot withdraw units held by a reservation"
+    persona: seller
+    priority: P1
+    summary: "A delta cannot withdraw units held by a reservation (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "Given a listing created with stock 10 and an active reservation of 4 (stock 6)"
+      - "When the owner sends `stock_delta` -7, and then `stock_delta` -6"
+      - "Then the first call fails `FAILED_PRECONDITION` with stock 6, the second succeeds with stock 0, and releasing the reservation afterwards makes stock 4"
+    tags: [seller, listing, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY team-domain `internal/store` `TestStockDeltaCannotTakeReservedUnits_Postgres`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.stock-edits.a-delta-of-exactly-minus-the-stock-is-accepted
+    title: "A delta of exactly minus the stock is accepted"
+    persona: seller
+    priority: P1
+    summary: "A delta of exactly minus the stock is accepted (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "Given a listing with stock 7"
+      - "When the owner sends `stock_delta` -7"
+      - "Then the stock is 0"
+    tags: [seller, listing, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY team-domain `internal/store` `TestStockDeltaToExactlyZero_Postgres`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.stock-edits.a-delta-that-overflows-is-invalid
+    title: "A delta that overflows is invalid"
+    persona: seller
+    priority: P1
+    summary: "A delta that overflows is invalid (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "Given a listing with stock 2147483647"
+      - "When the owner sends `stock_delta` 1"
+      - "Then the call fails `INVALID_ARGUMENT` and the stock is unchanged"
+    tags: [seller, listing, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY team-domain `internal/store` `TestStockDeltaOverflowInvalidArgument_Postgres`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.stock-edits.a-non-owner-cannot-change-stock
+    title: "A non-owner cannot change stock"
+    persona: seller
+    priority: P1
+    summary: "A non-owner cannot change stock (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "When a seller who does not own the listing calls `UpdateListing` with `stock_delta` 5"
+      - "Then the call fails `PERMISSION_DENIED` and the stock is unchanged; a caller without `listing.write` fails `PERMISSION_DENIED` and an anonymous caller `UNAUTHENTICATED`"
+    tags: [seller, listing, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY team-domain `internal/rpc` `TestUpdateListingStockDeltaNonOwnerDenied`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.stock-edits.a-held-or-banned-listing-refuses-a-stock-delta
+    title: "A held or banned listing refuses a stock delta"
+    persona: seller
+    priority: P1
+    summary: "A held or banned listing refuses a stock delta (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "Given the owner's listing is `held`"
+      - "When the owner sends `stock_delta` 5"
+      - "Then the call fails `FAILED_PRECONDITION` and the stock is unchanged"
+    tags: [seller, listing, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY team-domain `internal/listing` `TestUpdateWithEventHeldRefusesStockDelta`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.stock-edits.an-admin-stock-edit-is-audited-with-the-delta
+    title: "An admin stock edit is audited with the delta"
+    persona: seller
+    priority: P1
+    summary: "An admin stock edit is audited with the delta (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "When an admin calls `UpdateListing` with `stock_delta` -2 on another seller's listing"
+      - "Then the audit event `listing.admin_update` is written first with metadata `stock_delta` `-2`, and when the audit store is down the call fails `UNAVAILABLE` and the stock is unchanged"
+    tags: [seller, listing, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY team-domain `internal/rpc` `TestAdminUpdateListingAuditCarriesStockDelta`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.stock-edits.a-seller-edit-reaches-search-through-the-delta
+    title: "A seller edit reaches search through the delta"
+    persona: seller
+    priority: P1
+    summary: "A seller edit reaches search through the delta (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "Given a published listing whose search stock is 8"
+      - "When the seller restocks through the gateway so that the stored stock becomes 50"
+      - "Then within 30 seconds `SearchListings` returns that listing with `stock` 50"
+    tags: [seller, listing]
+    status: automated
+    covered_by: "search/search_stock_read_model.feature::A seller's stock edit is reflected in search"
+    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): e2e written from the spec, not yet run against a stack; the live run is the final gate."
+
+  - id: listing.stock-edits.an-update-keeps-variant-ids-and-their-stock
+    title: "An update keeps variant ids and their stock"
+    persona: seller
+    priority: P1
+    summary: "An update keeps variant ids and their stock (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "Given a listing with variants V1 (stock 5) and V2 (stock 3), and a reservation of 2 on V1 (V1 stock 3)"
+      - "When the owner updates the listing with V1 and V2 carrying their ids, stock 5 and 3, and a new title"
+      - "Then V1 and V2 keep their ids, their stock stays 3 and 3, and releasing the reservation makes V1 stock 5"
+    tags: [seller, listing, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY team-domain `internal/store` `TestUpdateKeepsVariantIdsAndStock_Postgres`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.stock-edits.a-variant-restock-is-a-delta
+    title: "A variant restock is a delta"
+    persona: seller
+    priority: P1
+    summary: "A variant restock is a delta (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "Given variant V1 with stock 3"
+      - "When the owner sends `variant_stock_deltas` of V1 +4"
+      - "Then V1 stock is 7 and the base stock is unchanged"
+    tags: [seller, listing, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY team-domain `internal/listing` `TestUpdateWithEventAppliesVariantStockDelta`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.stock-edits.a-variant-delta-below-zero-rolls-back-the-whole-update
+    title: "A variant delta below zero rolls back the whole update"
+    persona: seller
+    priority: P1
+    summary: "A variant delta below zero rolls back the whole update (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "Given variant V1 with stock 3 and a listing titled \"A\""
+      - "When the owner sends title \"B\", `stock_delta` +10 and a V1 delta of -4"
+      - "Then the call fails `FAILED_PRECONDITION` and the title, the base stock and V1 stock are all unchanged"
+    tags: [seller, listing, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY team-domain `internal/store` `TestVariantDeltaBelowZeroRollsBackEverything_Postgres`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.stock-edits.a-new-variant-takes-its-initial-stock
+    title: "A new variant takes its initial stock"
+    persona: seller
+    priority: P1
+    summary: "A new variant takes its initial stock (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "When the owner updates the listing with one extra variant without an id and stock 6"
+      - "Then the variant is stored with a new id and stock 6 and the existing variants are unchanged"
+    tags: [seller, listing, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY team-domain `internal/store` `TestUpdateInsertsNewVariantWithInitialStock_Postgres`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.stock-edits.a-foreign-or-duplicated-variant-id-is-invalid
+    title: "A foreign or duplicated variant id is invalid"
+    persona: seller
+    priority: P1
+    summary: "A foreign or duplicated variant id is invalid (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "When the owner sends a variant id of another listing in `listing.variants`, or an unknown id in `variant_stock_deltas`, or the same variant id twice in `variant_stock_deltas`"
+      - "Then each call fails `INVALID_ARGUMENT` and nothing is written"
+    tags: [seller, listing, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY team-domain `internal/listing` `TestUpdateWithEventRejectsUnknownOrDuplicateVariantIds`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.stock-edits.a-variant-with-an-active-reservation-cannot-be-removed
+    title: "A variant with an active reservation cannot be removed"
+    persona: seller
+    priority: P1
+    summary: "A variant with an active reservation cannot be removed (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "Given variant V1 has an active reservation"
+      - "When the owner updates the listing without V1"
+      - "Then the call fails `FAILED_PRECONDITION` and V1 still exists; the same update succeeds once the reservation is released and then V1 is gone"
+    tags: [seller, listing]
+    status: automated
+    covered_by: "listing/listing_stock_edits.feature::A variant with an active reservation cannot be removed"
+    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): e2e written from the spec, not yet run against a stack; the live run is the final gate. Unit level: team-domain `internal/store` `TestVariantRemovalRefusedWithActiveReservation_Postgres`."
+
+  - id: listing.stock-edits.a-removal-racing-a-reserve-cannot-lose-the-reservation
+    title: "A removal racing a reserve cannot lose the reservation"
+    persona: seller
+    priority: P1
+    summary: "A removal racing a reserve cannot lose the reservation (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "When an update removing V2 and a reservation on V2 run concurrently"
+      - "Then either the removal fails `FAILED_PRECONDITION` or the reserve fails, and no active reservation points at a missing variant"
+    tags: [seller, listing, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY team-domain `internal/store` `TestVariantRemovalRacingReserve_Postgres`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.stock-edits.a-client-chosen-id-is-ignored
+    title: "A client-chosen id is ignored"
+    persona: seller
+    priority: P1
+    summary: "A client-chosen id is ignored (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "When a seller calls `CreateListing` twice with `listing.id` \"mine\" and two different titles"
+      - "Then both succeed with two different server-generated uuid ids and no listing has the id \"mine\""
+    tags: [seller, listing, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY team-domain `internal/listing` `TestCreateWithEventIgnoresClientId`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.stock-edits.an-empty-or-overlong-title-is-refused
+    title: "An empty or overlong title is refused"
+    persona: seller
+    priority: P1
+    summary: "An empty or overlong title is refused (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "When a seller calls `CreateListing` with title \"   \", and then with a 201-character title"
+      - "Then both calls fail `INVALID_ARGUMENT` and no row is written; a 200-character title succeeds"
+    tags: [seller, listing, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY team-domain `internal/rpc` `TestCreateListingTitleBounds`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.stock-edits.a-price-of-zero-or-below-is-refused
+    title: "A price of zero or below is refused"
+    persona: seller
+    priority: P1
+    summary: "A price of zero or below is refused (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "When a seller calls `CreateListing` with price 0, with price -1, and with price 1000000000001"
+      - "Then each call fails `INVALID_ARGUMENT`; price 1 and price 1000000000000 succeed"
+    tags: [seller, listing, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY team-domain `internal/rpc` `TestCreateListingPriceBounds`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.stock-edits.negative-stock-and-negative-variant-price-are-refused-a-zero-variant-p
+    title: "Negative stock and negative variant price are refused, a zero variant price is kept"
+    persona: seller
+    priority: P1
+    summary: "Negative stock and negative variant price are refused, a zero variant price is kept (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "When a seller calls `CreateListing` with stock -1, and with a variant of price -1, and with a variant of price 0"
+      - "Then the first two fail `INVALID_ARGUMENT`; the third succeeds and the variant keeps price 0"
+    tags: [seller, listing, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY team-domain `internal/rpc` `TestCreateListingStockAndVariantPriceBounds`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.stock-edits.an-update-is-validated-like-a-create
+    title: "An update is validated like a create"
+    persona: seller
+    priority: P1
+    summary: "An update is validated like a create (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "When the owner calls `UpdateListing` with price 0, and then with an empty title"
+      - "Then both fail `INVALID_ARGUMENT` and the stored listing is unchanged"
+    tags: [seller, listing, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY team-domain `internal/rpc` `TestUpdateListingFieldBounds`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: listing.stock-edits.a-caller-without-the-write-scope-is-denied-before-validation
+    title: "A caller without the write scope is denied before validation"
+    persona: seller
+    priority: P1
+    summary: "A caller without the write scope is denied before validation (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "When a user without `listing.write` calls `CreateListing` with price 0"
+      - "Then the call fails `PERMISSION_DENIED`"
+    tags: [seller, listing, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): VERIFIED BY team-domain `internal/rpc` `TestCreateListingRequiresWriteScopeBeforeValidation`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."

@@ -1,5 +1,6 @@
 from app.modules.business.ai_assistant.schemas import ProductCard
 from app.modules.business.ai_assistant.shopping import MockAssistantReplier
+from app.modules.business.ai_assistant.untrusted import with_data_rule
 
 
 async def test_mock_replier_names_first_card_title_and_is_stable():
@@ -54,7 +55,7 @@ async def test_llm_replier_sends_the_model_target_override_to_the_model():
 
     reply = await replier.compose("giày", _CARDS, model_target="openai:fake-b")
 
-    assert llm.calls[-1][1] == {"target": "openai:fake-b"}
+    assert llm.calls[-1][1] == {"timeout": 1.0, "target": "openai:fake-b"}
     assert reply.backend == "llm_router"
 
 
@@ -67,7 +68,7 @@ async def test_llm_replier_without_overrides_uses_the_default_chain():
 
     await replier.compose("giày", _CARDS)
 
-    assert llm.calls[-1][1] == {}
+    assert llm.calls[-1][1] == {"timeout": 1.0}
     assert prompts.versions == []
 
 
@@ -82,4 +83,4 @@ async def test_llm_replier_fetches_the_prompt_version_override():
     await replier.compose("giày", _CARDS, prompt_version=3)
 
     assert prompts.versions == [3]
-    assert llm.calls[-1][0][0] == ("system", "Prompt version three.")
+    assert llm.calls[-1][0][0] == ("system", with_data_rule("Prompt version three."))

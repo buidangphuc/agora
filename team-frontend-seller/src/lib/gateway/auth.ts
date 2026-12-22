@@ -6,7 +6,7 @@
  */
 import { Code, ConnectError, type Interceptor } from "@connectrpc/connect";
 
-import type { ClientContext } from "./client-context.js";
+import { type ClientContext, ambientClientIp } from "./client-context.js";
 
 export const AUTHORIZATION_HEADER = "authorization";
 export const REQUEST_ID_HEADER = "x-request-id";
@@ -31,8 +31,9 @@ export function authInterceptor(ctx: RequestContext = {}): Interceptor {
     if (token) {
       req.header.set(AUTHORIZATION_HEADER, `bearer ${token}`);
     }
-    if (ctx.client?.ip) {
-      req.header.set(FORWARDED_FOR_HEADER, ctx.client.ip);
+    const ip = ctx.client?.ip ?? (await ambientClientIp());
+    if (ip) {
+      req.header.set(FORWARDED_FOR_HEADER, ip);
     }
     if (ctx.client?.userAgent) {
       req.header.set(USER_AGENT_HEADER, ctx.client.userAgent);

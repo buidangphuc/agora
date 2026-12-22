@@ -2,6 +2,7 @@ package events
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"google.golang.org/protobuf/proto"
@@ -24,17 +25,17 @@ func NewListingSalesHandler(idx index.Index) consume.Handler {
 	return func(ctx context.Context, rec consume.Record) error {
 		var env eventsv1.EventEnvelope
 		if err := proto.Unmarshal(rec.Value, &env); err != nil {
-			return fmt.Errorf("unmarshal envelope: %w", err)
+			return consume.Permanent(fmt.Errorf("unmarshal envelope: %w", err))
 		}
 		if env.GetType() != listingSalesChangedType {
 			return nil
 		}
 		var ev orderv1.ListingSalesChanged
 		if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {
-			return fmt.Errorf("unmarshal ListingSalesChanged: %w", err)
+			return consume.Permanent(fmt.Errorf("unmarshal ListingSalesChanged: %w", err))
 		}
 		if ev.GetListingId() == "" {
-			return fmt.Errorf("ListingSalesChanged has no listing id")
+			return consume.Permanent(errors.New("ListingSalesChanged has no listing id"))
 		}
 		if ev.GetSoldCount() < 0 {
 			return fmt.Errorf("ListingSalesChanged %q: negative sold_count %d", ev.GetListingId(), ev.GetSoldCount())
@@ -50,17 +51,17 @@ func NewListingRatingHandler(idx index.Index) consume.Handler {
 	return func(ctx context.Context, rec consume.Record) error {
 		var env eventsv1.EventEnvelope
 		if err := proto.Unmarshal(rec.Value, &env); err != nil {
-			return fmt.Errorf("unmarshal envelope: %w", err)
+			return consume.Permanent(fmt.Errorf("unmarshal envelope: %w", err))
 		}
 		if env.GetType() != listingRatingChangedType {
 			return nil
 		}
 		var ev engagementv1.ListingRatingChanged
 		if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {
-			return fmt.Errorf("unmarshal ListingRatingChanged: %w", err)
+			return consume.Permanent(fmt.Errorf("unmarshal ListingRatingChanged: %w", err))
 		}
 		if ev.GetListingId() == "" {
-			return fmt.Errorf("ListingRatingChanged has no listing id")
+			return consume.Permanent(errors.New("ListingRatingChanged has no listing id"))
 		}
 		if avg := ev.GetAverageRating(); !(avg >= 0 && avg <= maxRating) {
 			return fmt.Errorf("ListingRatingChanged %q: average_rating %v outside 0..5", ev.GetListingId(), avg)

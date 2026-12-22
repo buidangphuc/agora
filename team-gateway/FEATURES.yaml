@@ -3897,3 +3897,499 @@ features:
     status: automated
     covered_by: "security/eval_gateway_routes.feature::The eval address is set in the compose file"
     notes: "needs rebuild; capability gateway-service-runtime; scenario(s) in security/eval_gateway_routes.feature: The eval address is set in the compose file"
+
+  - id: gateway.heh-anonymous-callers-behind-one-trusted-proxy-get-separate-buckets
+    title: "Anonymous callers behind one trusted proxy get separate buckets"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: Anonymous callers behind one trusted proxy get separate buckets"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the socket peer is a `TRUSTED_PROXIES` address and anonymous client A (`X-Forwarded-For: 203.0.113.9`) sends 41 unary calls at once against `RATE_LIMIT_BURST` 40, then anonymous client B (`X-Forwarded-For: 203.0.113.10`) sends one call"
+      - "Then A's calls 1 to 40 are forwarded, A's call 41 is answered `resource_exhausted`, and B's call is forwarded"
+    tags: [gateway-edge-hardening, security, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (edge-stream-and-http-policy): scenario \"Anonymous callers behind one trusted proxy get separate buckets\". VERIFIED BY team-gateway `internal/edge` `TestAnonymousUnaryLimitKeyedByForwardedClientIP`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-an-anonymous-stream-is-limited-by-the-forwarded-client-ip
+    title: "An anonymous stream is limited by the forwarded client IP"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: An anonymous stream is limited by the forwarded client IP"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the socket peer is a trusted proxy and anonymous client A opens more `StreamChat`-style streams at once than the burst, then client B opens one"
+      - "Then at least one of A's streams ends with `resource_exhausted` and B's stream is served"
+    tags: [gateway-edge-hardening, security, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (edge-stream-and-http-policy): scenario \"An anonymous stream is limited by the forwarded client IP\". VERIFIED BY team-gateway `internal/edge` `TestAnonymousStreamLimitKeyedByForwardedClientIP`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-a-forwarded-address-from-an-untrusted-peer-is-ignored-permission
+    title: "A forwarded address from an untrusted peer is ignored (permission)"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: A forwarded address from an untrusted peer is ignored (permission)"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a peer that is not in `TRUSTED_PROXIES` sends anonymous calls with a different `X-Forwarded-For` value on each call"
+      - "Then every call is charged to the one bucket of the peer's own address and the 41st call is answered `resource_exhausted`"
+    tags: [gateway-edge-hardening, security, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (edge-stream-and-http-policy): scenario \"A forwarded address from an untrusted peer is ignored (permission)\". VERIFIED BY team-gateway `internal/edge` `TestAnonymousLimitIgnoresForwardedForFromUntrustedPeer`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-a-trusted-proxy-that-forwards-no-client-ip-falls-back-to-its-own-addre
+    title: "A trusted proxy that forwards no client IP falls back to its own address (boundary)"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: A trusted proxy that forwards no client IP falls back to its own address (boundary)"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a trusted peer sends anonymous calls with no `X-Forwarded-For`"
+      - "Then the calls are charged to the bucket of the peer address, as before"
+    tags: [gateway-edge-hardening, security, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (edge-stream-and-http-policy): scenario \"A trusted proxy that forwards no client IP falls back to its own address (boundary)\". VERIFIED BY team-gateway `internal/edge` `TestAnonymousLimitFallsBackToPeerWithoutForwardedFor`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-an-authenticated-caller-is-limited-by-user-id-not-by-ip
+    title: "An authenticated caller is limited by user id, not by IP"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: An authenticated caller is limited by user id, not by IP"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When one signed-in user sends calls from two different forwarded client IPs and a second user sends from the first user's IP"
+      - "Then the first user's calls share one bucket across both IPs and the second user's bucket is untouched"
+    tags: [gateway-edge-hardening, security, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (edge-stream-and-http-policy): scenario \"An authenticated caller is limited by user id, not by IP\". VERIFIED BY team-gateway `internal/edge` `TestAuthenticatedLimitKeyedByUserNotIP`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-the-existing-anonymous-bucket-behaviour-is-unchanged-for-direct-caller
+    title: "The existing anonymous bucket behaviour is unchanged for direct callers"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: The existing anonymous bucket behaviour is unchanged for direct callers"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When one anonymous client IP sends 41 `RefreshSession` calls at once with no proxy in front"
+      - "Then calls 1 to 40 are forwarded and call 41 is answered `resource_exhausted`"
+    tags: [gateway-edge-hardening, security, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (edge-stream-and-http-policy): scenario \"The existing anonymous bucket behaviour is unchanged for direct callers\". VERIFIED BY team-gateway `internal/edge` `TestRefreshSessionAnonymousRateLimited`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-an-oversized-request-to-a-public-unary-rpc-is-refused
+    title: "An oversized request to a public unary RPC is refused"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: An oversized request to a public unary RPC is refused"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When an anonymous caller posts a 4 MiB + 1 byte message to a public unary RPC such as `SearchService/Search`"
+      - "Then the call fails with `resource_exhausted` and the upstream receives no call"
+    tags: [gateway-edge-hardening, security, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (edge-stream-and-http-policy): scenario \"An oversized request to a public unary RPC is refused\". VERIFIED BY team-gateway `internal/edge` `TestOversizedUnaryRequestRefusedBeforeUpstream`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-a-request-at-the-cap-is-forwarded-boundary
+    title: "A request at the cap is forwarded (boundary)"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: A request at the cap is forwarded (boundary)"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a caller posts a message of exactly 4 194 304 bytes to a unary RPC"
+      - "Then the gateway forwards it to the upstream"
+    tags: [gateway-edge-hardening, security, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (edge-stream-and-http-policy): scenario \"A request at the cap is forwarded (boundary)\". VERIFIED BY team-gateway `internal/edge` `TestUnaryRequestAtCapIsForwarded`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-chat-keeps-its-smaller-cap
+    title: "Chat keeps its smaller cap"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: Chat keeps its smaller cap"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a logged-in buyer calls a `ChatService` procedure with a 20 000-byte message and another service with a 20 000-byte message"
+      - "Then the chat call fails with `resource_exhausted` and the other call is forwarded"
+    tags: [gateway-edge-hardening, security, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (edge-stream-and-http-policy): scenario \"Chat keeps its smaller cap\". VERIFIED BY team-gateway `internal/edge` `TestChatKeepsStreamMaxBytesWhileOthersGetDefaultCap`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-every-registered-handler-has-a-read-cap
+    title: "Every registered handler has a read cap"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: Every registered handler has a read cap"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the edge registers its Connect handlers"
+      - "Then each registered service path refuses a message over its cap, and no handler allows an unbounded size"
+    tags: [gateway-edge-hardening, security, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (edge-stream-and-http-policy): scenario \"Every registered handler has a read cap\". VERIFIED BY team-gateway `internal/edge` `TestEveryServiceHandlerHasReadCap`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-the-server-times-out-idle-connections-but-never-a-stream
+    title: "The server times out idle connections but never a stream"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: The server times out idle connections but never a stream"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the HTTP server is constructed"
+      - "Then `IdleTimeout` is 120 s, `ReadHeaderTimeout` is 10 s, `ReadTimeout` and `WriteTimeout` are 0, and a stream that stays open longer than `IdleTimeout` is not closed by it"
+    tags: [gateway-edge-hardening, security, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (edge-stream-and-http-policy): scenario \"The server times out idle connections but never a stream\". VERIFIED BY team-gateway `internal/app` `TestServerTimeoutsAreIdleOnlyAndNeverCutStreams`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-settings-still-list-exactly-the-declared-keys
+    title: "Settings still list exactly the declared keys"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: Settings still list exactly the declared keys"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the declared env keys are compared with `.env.example`"
+      - "Then they are the same set and neither the cap nor the idle timeout appears as a key"
+    tags: [gateway-edge-hardening, security, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (edge-stream-and-http-policy): scenario \"Settings still list exactly the declared keys\". VERIFIED BY team-gateway `internal/config` `TestEnvExampleInSync`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-a-flood-of-anonymous-opens-is-throttled
+    title: "A flood of anonymous opens is throttled"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: A flood of anonymous opens is throttled"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When one anonymous client IP opens 60 `/api/events/live?room=global` connections back to back against `RATE_LIMIT_BURST` 40"
+      - "Then the first 40 are served and the later ones are answered HTTP 429, and the broker holds no subscription for the refused ones"
+    tags: [gateway-edge-hardening, security, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (edge-stream-and-http-policy): scenario \"A flood of anonymous opens is throttled\". VERIFIED BY team-gateway `internal/edge` `TestSSEOpenIsRateLimitedPerClientIP`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-a-refused-open-leaves-no-room-behind
+    title: "A refused open leaves no room behind"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: A refused open leaves no room behind"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When an anonymous client whose bucket is empty requests `room=listing:never-seen-before`"
+      - "Then the answer is HTTP 429 and the broker has no entry for that room"
+    tags: [gateway-edge-hardening, security, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (edge-stream-and-http-policy): scenario \"A refused open leaves no room behind\". VERIFIED BY team-gateway `internal/edge` `TestSSERefusedOpenCreatesNoRoom`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-a-connection-logs-one-edge-request-line-and-echoes-the-request-id
+    title: "A connection logs one edge.request line and echoes the request id"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: A connection logs one edge.request line and echoes the request id"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a client opens `/api/events/live?room=global` with `X-Request-Id` \"sse-req-1\" and then closes it"
+      - "Then the response carries `X-Request-Id` \"sse-req-1\" and exactly one `edge.request` line with that id is written after the close"
+    tags: [gateway-edge-hardening, security, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (edge-stream-and-http-policy): scenario \"A connection logs one edge.request line and echoes the request id\". VERIFIED BY team-gateway `internal/edge` `TestSSEWritesOneEdgeRequestLineAtClose`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-events-still-stream-through-the-wrapper
+    title: "Events still stream through the wrapper"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: Events still stream through the wrapper"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a client holds an open public-room connection and the broker publishes an event to the room"
+      - "Then the client receives the event without waiting for the connection to close"
+    tags: [gateway-edge-hardening, security, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (edge-stream-and-http-policy): scenario \"Events still stream through the wrapper\". VERIFIED BY team-gateway `internal/edge` `TestSSEStillFlushesThroughEdgeWrapper`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-credential-rules-are-unchanged-permission
+    title: "Credential rules are unchanged (permission)"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: Credential rules are unchanged (permission)"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When an anonymous client requests `room=user:<other id>` and a signed-in user requests another user's room"
+      - "Then both are refused exactly as before, and a public room stays open past token expiry"
+    tags: [gateway-edge-hardening, security, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (edge-stream-and-http-policy): scenario \"Credential rules are unchanged (permission)\". VERIFIED BY team-gateway `internal/edge` `TestSSEPublicRoomsAndRoomAuthorizationUnchanged`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-a-long-coupon-is-truncated-and-not-rejected
+    title: "A long coupon is truncated and not rejected"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: A long coupon is truncated and not rejected"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a visitor posts a `purchase` beacon whose `coupon` is 5 000 characters"
+      - "Then the response is 202 accepted 1 and the published `TrackingEvent.coupon` is exactly 128 characters"
+    tags: [gateway-edge-hardening, tracking, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (edge-tracking-collector): scenario \"A long coupon is truncated and not rejected\". VERIFIED BY team-gateway `internal/edge` `TestTrackTruncatesFreeTextFields`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-an-email-in-a-free-text-field-is-masked
+    title: "An email in a free-text field is masked"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: An email in a free-text field is masked"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a visitor posts a beacon whose `itemListName` is \"buyer a@example.com phone 0912345678\" and whose `coupon` and `paymentType` carry the same text"
+      - "Then none of the published fields contains the email address or the phone number"
+    tags: [gateway-edge-hardening, tracking, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (edge-tracking-collector): scenario \"An email in a free-text field is masked\". VERIFIED BY team-gateway `internal/edge` `TestTrackScrubsRemainingFreeTextFields`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-currency-is-capped-at-8-runes-boundary
+    title: "Currency is capped at 8 runes (boundary)"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: Currency is capped at 8 runes (boundary)"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a visitor posts beacons with `currency` \"VND\", an 8-character value and a 9-character value"
+      - "Then the first two are published unchanged and the third is published truncated to 8 characters"
+    tags: [gateway-edge-hardening, tracking, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (edge-tracking-collector): scenario \"Currency is capped at 8 runes (boundary)\". VERIFIED BY team-gateway `internal/edge` `TestTrackCurrencyCapBoundary`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-multi-byte-text-is-truncated-on-a-rune-boundary
+    title: "Multi-byte text is truncated on a rune boundary"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: Multi-byte text is truncated on a rune boundary"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a visitor posts a `coupon` of 200 Vietnamese characters"
+      - "Then the published value is 128 characters and valid UTF-8"
+    tags: [gateway-edge-hardening, tracking, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (edge-tracking-collector): scenario \"Multi-byte text is truncated on a rune boundary\". VERIFIED BY team-gateway `internal/edge` `TestTrackTruncatesOnRuneBoundary`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-existing-bounds-and-scrubbing-are-unchanged
+    title: "Existing bounds and scrubbing are unchanged"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: Existing bounds and scrubbing are unchanged"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the existing bounds, scrubbing and mixed-batch tests run"
+      - "Then they pass unchanged, and a beacon with a 129-character id is still dropped while the rest of its batch is accepted"
+    tags: [gateway-edge-hardening, tracking, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (edge-tracking-collector): scenario \"Existing bounds and scrubbing are unchanged\". VERIFIED BY team-gateway `internal/edge` `TestTrackBounds`, team-gateway `internal/edge` `TestTrackScrubsPublishedFields`, team-gateway `internal/edge` `TestTrackMixedBatchDropsOnlyInvalid`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-a-partition-whose-records-all-aged-out-is-caught-up-at-once
+    title: "A partition whose records all aged out is caught up at once"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: A partition whose records all aged out is caught up at once"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the gateway starts against a broker whose `identity.events` partition 0 has start offset 120 and end offset 120 (retention removed every record) and partition 1 has start offset 0 and end offset 3 with 3 records"
+      - "Then the revocation check returns an error until the 3 records of partition 1 are applied, then returns nil, and it never waits for a record of partition 0"
+    tags: [gateway-edge-hardening, runtime, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (gateway-service-runtime): scenario \"A partition whose records all aged out is caught up at once\". VERIFIED BY team-gateway `internal/revocation` `TestCaughtUpIgnoresPartitionWithAllRecordsAgedOut`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-a-topic-whose-every-partition-aged-out-is-caught-up-at-once
+    title: "A topic whose every partition aged out is caught up at once"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: A topic whose every partition aged out is caught up at once"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the gateway starts against a broker whose `identity.events` has end offset 500 and start offset 500 on every partition"
+      - "Then the revocation check returns nil within 10 s"
+    tags: [gateway-edge-hardening, runtime, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (gateway-service-runtime): scenario \"A topic whose every partition aged out is caught up at once\". VERIFIED BY team-gateway `internal/revocation` `TestFullyAgedOutTopicIsCaughtUpImmediately`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-a-partition-with-unread-records-is-still-waited-for
+    title: "A partition with unread records is still waited for"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: A partition with unread records is still waited for"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the gateway starts against a partition with start offset 100 and end offset 105 and the consumer has applied offsets up to 102"
+      - "Then the revocation check still returns an error naming the consumer, and returns nil once offset 104 is applied"
+    tags: [gateway-edge-hardening, runtime, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (gateway-service-runtime): scenario \"A partition with unread records is still waited for\". VERIFIED BY team-gateway `internal/revocation` `TestCaughtUpWaitsForRecordsAfterStartOffset`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-the-lag-gauge-grows-while-the-consumer-is-stalled
+    title: "The lag gauge grows while the consumer is stalled"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: The lag gauge grows while the consumer is stalled"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the consumer has applied every record (lag 0), the fetch loop then receives nothing while 7 new records are produced, and the next end-offset poll runs"
+      - "Then within 10 s `gateway_revocation_consumer_lag` reads 7 and returns to 0 once the 7 records are applied"
+    tags: [gateway-edge-hardening, runtime, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (gateway-service-runtime): scenario \"The lag gauge grows while the consumer is stalled\". VERIFIED BY team-gateway `internal/revocation` `TestLagGaugeGrowsWhenConsumerStalls`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-a-partition-that-never-returned-a-record-reports-its-lag
+    title: "A partition that never returned a record reports its lag"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: A partition that never returned a record reports its lag"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a partition has start offset 0 and end offset 4 and the consumer has applied nothing from it"
+      - "Then `gateway_revocation_consumer_lag` reads 4"
+    tags: [gateway-edge-hardening, runtime, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (gateway-service-runtime): scenario \"A partition that never returned a record reports its lag\". VERIFIED BY team-gateway `internal/revocation` `TestLagGaugeCountsPartitionWithNoAppliedRecord`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-concurrent-requests-after-the-ttl-cause-one-fetch
+    title: "Concurrent requests after the TTL cause one fetch"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: Concurrent requests after the TTL cause one fetch"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the cache is older than `JWKS_CACHE_TTL` and 50 requests with tokens of a cached `kid` are verified concurrently while the JWKS server is healthy"
+      - "Then all 50 verify with the cached key without waiting for the fetch and the JWKS server receives exactly 1 request"
+    tags: [gateway-edge-hardening, runtime, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (gateway-service-runtime): scenario \"Concurrent requests after the TTL cause one fetch\". VERIFIED BY team-gateway `internal/token` `TestExpiredCacheRefreshIsSingleFlight`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-a-slow-identity-does-not-stall-token-verification
+    title: "A slow identity does not stall token verification"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: A slow identity does not stall token verification"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the cache is older than `JWKS_CACHE_TTL`, the JWKS server takes 5 s to answer, and a token of a cached `kid` is verified"
+      - "Then `Verify` returns the claims in under 200 ms"
+    tags: [gateway-edge-hardening, runtime, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (gateway-service-runtime): scenario \"A slow identity does not stall token verification\". VERIFIED BY team-gateway `internal/token` `TestStaleKeyServedWhileRefreshIsSlow`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-a-failed-refresh-is-not-retried-by-every-request
+    title: "A failed refresh is not retried by every request"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: A failed refresh is not retried by every request"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the cache is stale, the JWKS server answers 503, and 100 requests with tokens of a cached `kid` are verified within 10 s"
+      - "Then all 100 verify with the stale keys and the JWKS server receives at most 1 request in that 10 s, and a request after the 10 s triggers one more attempt"
+    tags: [gateway-edge-hardening, runtime, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (gateway-service-runtime): scenario \"A failed refresh is not retried by every request\". VERIFIED BY team-gateway `internal/token` `TestFailedRefreshBacksOff`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
+
+  - id: gateway.heh-stale-keys-keep-verifying-through-an-identity-outage
+    title: "Stale keys keep verifying through an identity outage"
+    persona: guest
+    priority: P1
+    summary: "Scenario of change gateway-edge-hardening: Stale keys keep verifying through an identity outage"
+    entry_route: /
+    services: [team-gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When identity is unreachable for longer than `JWKS_CACHE_TTL` after a successful first fetch"
+      - "Then tokens of the cached `kid` keep verifying and a token of an unknown `kid` is refused with `unauthenticated` after at most one shared 5 s attempt per 10 s"
+    tags: [gateway-edge-hardening, runtime, unit]
+    status: not-testable
+    notes: "gateway-edge-hardening (gateway-service-runtime): scenario \"Stale keys keep verifying through an identity outage\". VERIFIED BY team-gateway `internal/token` `TestUnknownKidDuringOutageIsRefusedWithOneAttempt`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."

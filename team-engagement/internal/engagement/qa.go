@@ -103,18 +103,17 @@ func (s *QAService) GetQuestion(ctx context.Context, id string) (store.ProductQu
 func (s *QAService) ListQuestionsByListing(
 	ctx context.Context,
 	listingID string,
-	page, pageSize int,
+	offset, pageSize int,
 ) ([]store.ProductQuestion, int64, error) {
 	listingID = strings.TrimSpace(listingID)
 	if listingID == "" {
 		return nil, 0, ErrEmptyListing
 	}
-	if page < 1 {
-		page = 1
+	if offset < 0 {
+		offset = 0
 	}
 	if pageSize < 1 || pageSize > 100 {
 		pageSize = 20
 	}
-	offset := (page - 1) * pageSize
 	return s.repo.ListQuestionsByListing(ctx, listingID, offset, pageSize)
 }

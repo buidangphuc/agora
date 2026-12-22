@@ -253,10 +253,8 @@ def summary_numbers(world: World, sub: int, disc: int, ship: int, total: int) ->
 @then("the continue action and the total row did not move")
 def nothing_moved(world: World) -> None:
     page = world.page
-    assert (
-        abs(top(page.get_by_role("link", name="Tiếp tục").first) - world.state.extra["d2_cta_top"])
-        < 1
-    )
+    cta = top(page.get_by_role("link", name="Tiếp tục").first) - world.state.extra["d2_cta_top"]
+    assert abs(cta) < 1, f"the continue action moved by {cta}px"
     moved = top(page.get_by_test_id("order-total")) - world.state.extra["d2_total_top"]
     assert abs(moved) < 1, f"the total row moved by {moved}px"
 

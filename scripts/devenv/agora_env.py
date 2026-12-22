@@ -36,6 +36,10 @@ FRONTEND_ARGS = {
     "team-frontend-seller": {"NEXT_PUBLIC_GATEWAY_URL": "gw", "NEXT_PUBLIC_MEDIA_BASE_URL": "media", "NEXT_PUBLIC_BUYER_APP_URL": "buyer"},
     "team-frontend-admin": {"NEXT_PUBLIC_GATEWAY_URL": "gw"},
 }
+FRONTEND_ORIGINS = {
+    "team-frontend": {"NEXT_PUBLIC_BUYER_APP_URL": 3000},
+    "team-frontend-seller": {"NEXT_PUBLIC_SELLER_APP_URL": 3001},
+}
 IMAGE_RE = re.compile(r"^(team-[a-z0-9-]+|platform-[a-z0-9-]+|agora-[a-z0-9-]+|tei-fake|modelserve-router)$")
 CODE_DEFAULTS = {
     "team-domain": {"STORAGE_ENDPOINT": "localhost:9000", "STORAGE_PUBLIC_BASE_URL": "http://localhost:9000/listing-images"},
@@ -332,6 +336,7 @@ def make_override(env, services, owners, pm):
         declared = {k: str(v) for k, v in (s.get("environment") or {}).items() if v is not None}
         current = {**{k: v for k, v in CODE_DEFAULTS.get(name, {}).items() if k not in (s.get("environment") or {})}, **declared}
         changed = {k: rewrite_local(v, pm) for k, v in current.items() if rewrite_local(v, pm) != v}
+        changed.update({k: f"http://localhost:{pm.get(port, port)}" for k, port in FRONTEND_ORIGINS.get(name, {}).items()})
         if name == "redpanda":
             changed["RPK_BROKERS"] = RPK_BROKERS
         if changed:

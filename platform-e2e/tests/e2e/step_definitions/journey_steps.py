@@ -374,9 +374,9 @@ def listing_published_and_visible_in_seller(world: World) -> None:
 
 @when("the seller updates the listing price and inventory stock")
 def seller_updates_price_and_inventory(world: World) -> None:
-    world.service_factory.listing.update_listing(
-        world.state.listing.listing_id, price=1_350_000, stock=150
-    )
+    listing_id = world.state.listing.listing_id
+    world.service_factory.listing.update_listing(listing_id, price=1_350_000)
+    world.service_factory.listing.set_stock(listing_id, 150)
 
 
 @then("the updated listing details are saved successfully")

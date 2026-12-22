@@ -23,6 +23,8 @@ const (
 	orderPaidType = "platform.order.v1.OrderPaidEvent"
 	maxItems      = 200
 	retryBudget   = 25 * time.Second
+	stuckClaimAge = 5 * time.Minute
+	releaseBound  = 5 * time.Second
 )
 
 // Sender delivers a Measurement Protocol body.
@@ -41,6 +43,7 @@ type RelayConfig struct {
 	Now      func() time.Time
 	Logger   *slog.Logger
 	KeyFP    *kafkax.Fingerprinter
+	Purgers  []Purger
 }
 
 // ConsumerOptions returns the SDK consumer options for the relay: one record
@@ -57,6 +60,7 @@ type Relay struct {
 	failed   map[string]int64
 	skipped  map[string]int64
 	paidMiss int64
+	stuck    int64
 	locks    map[string]*orderLock
 }
 
@@ -92,6 +96,44 @@ func (r *Relay) PaidAtMissingCount() int64 {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return r.paidMiss
+}
+
+// StuckClaims returns the gauge ga4_relay_stuck_claims set by the last PurgeTick.
+func (r *Relay) StuckClaims() int64 {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.stuck
+}
+
+// PurgeTick purges expired rows, then sets the stuck-claim gauge and warns with
+// the count when a claim has had no outcome for over five minutes.
+func (r *Relay) PurgeTick(ctx context.Context) error {
+	for _, p := range r.cfg.Purgers {
+		n, err := p.Purge(ctx)
+		if err != nil {
+			return fmt.Errorf("ga4 relay retention purge: %w", err)
+		}
+		r.logger().InfoContext(ctx, "ga4 relay retention purge", "deleted", n)
+	}
+	n, err := r.cfg.Ledger.StuckClaims(ctx, stuckClaimAge)
+	if err != nil {
+		return fmt.Errorf("ga4 relay stuck claims: %w", err)
+	}
+	r.mu.Lock()
+	r.stuck = n
+	r.mu.Unlock()
+	if n > 0 {
+		r.logger().WarnContext(ctx, "ga4 relay stuck claims", "count", n)
+	}
+	return nil
+}
+
+func (r *Relay) release(ctx context.Context, orderID string) {
+	rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), releaseBound)
+	defer cancel()
+	if err := r.cfg.Ledger.Release(rctx, orderID); err != nil {
+		r.logger().WarnContext(rctx, "ga4 relay claim release failed", "err", err)
+	}
 }
 
 func (r *Relay) lock(orderID string) func() {
@@ -176,6 +218,14 @@ func (r *Relay) handle(ctx context.Context, rec consume.Record) error {
 		r.incSkipped("no_client_id")
 		return nil
 	}
+	claimed, err := r.cfg.Ledger.Claim(ctx, orderID)
+	if err != nil {
+		return err
+	}
+	if !claimed {
+		r.incSkipped("claimed")
+		return nil
+	}
 	if ev.GetPaidAt() == nil {
 		r.mu.Lock()
 		r.paidMiss++
@@ -183,11 +233,13 @@ func (r *Relay) handle(ctx context.Context, rec consume.Record) error {
 	}
 	body, err := buildPayload(clientID, &ev)
 	if err != nil {
+		r.release(ctx, orderID)
 		return err
 	}
 	if err := r.cfg.Sender.Send(ctx, body); err != nil {
 		var se *SendError
 		if errors.As(err, &se) {
+			r.release(ctx, orderID)
 			return r.deadLetter(rec, se.Reason, err)
 		}
 		return err

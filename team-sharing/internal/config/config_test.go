@@ -16,7 +16,8 @@ const testDSN = "postgres://test:pass@localhost:5432/db"
 var managedKeys = []string{
 	"ENV", "LOG_LEVEL", "LOG_JSON", "GRPC_HOST", "GRPC_PORT", "SHUTDOWN_GRACE",
 	"SHUTDOWN_DRAIN_DELAY", "GRPC_REFLECTION_ENABLED", "DATABASE_URL", "DB_MAX_CONNS",
-	"DATABASE_ENABLED", "OTEL_ENABLED", "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_SERVICE_NAME",
+	"DATABASE_ENABLED", "KAFKA_BROKERS", "IDENTITY_EVENTS_TOPIC", "KAFKA_ERASURE_CONSUMER_GROUP",
+	"LOG_KEY_FP_SECRET", "OTEL_ENABLED", "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_SERVICE_NAME",
 }
 
 func cleanEnv(t *testing.T) {
@@ -35,6 +36,7 @@ func baseEnv(t *testing.T, env string) {
 	t.Setenv("ENV", env)
 	t.Setenv("GRPC_PORT", "50099")
 	t.Setenv("DATABASE_URL", testDSN)
+	t.Setenv("KAFKA_BROKERS", "localhost:9092")
 }
 
 func TestEnvExampleInSync(t *testing.T) {
@@ -68,6 +70,32 @@ func TestConfigLoad(t *testing.T) {
 	}
 	if s.ShutdownGrace != 10*time.Second {
 		t.Errorf("ShutdownGrace = %v, want default 10s", s.ShutdownGrace)
+	}
+	if s.Events.IdentityTopic != "identity.events" {
+		t.Errorf("Events.IdentityTopic = %q, want identity.events", s.Events.IdentityTopic)
+	}
+	if s.Events.ErasureConsumerGroup != "team-sharing-erasure" {
+		t.Errorf("Events.ErasureConsumerGroup = %q, want team-sharing-erasure", s.Events.ErasureConsumerGroup)
+	}
+	if s.Kafka.Brokers == "" {
+		t.Error("Kafka.Brokers empty, want the local default")
+	}
+}
+
+func TestStrictEnvRequiresKafkaBrokers(t *testing.T) {
+	baseEnv(t, "prod")
+	os.Unsetenv("KAFKA_BROKERS")
+	_, err := config.Load()
+	if err == nil || !strings.Contains(err.Error(), "KAFKA_BROKERS") {
+		t.Fatalf("err = %v, want an error naming KAFKA_BROKERS", err)
+	}
+	t.Setenv("KAFKA_BROKERS", "broker-1:9092,broker-2:9092")
+	s, err := config.Load()
+	if err != nil {
+		t.Fatalf("Load with brokers: %v", err)
+	}
+	if s.Kafka.Brokers != "broker-1:9092,broker-2:9092" {
+		t.Errorf("Kafka.Brokers = %q", s.Kafka.Brokers)
 	}
 }
 

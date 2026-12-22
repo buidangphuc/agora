@@ -25,7 +25,7 @@ func Migrations() fs.FS {
 	return sub
 }
 
-func NewEventID() string { return "audit_" + uuid.NewString()[:8] }
+func NewEventID() string { return "audit_" + uuid.NewString() }
 
 type Postgres struct {
 	pool *pgxpool.Pool

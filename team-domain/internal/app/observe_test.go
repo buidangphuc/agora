@@ -176,7 +176,7 @@ func TestRequestIDAndTraceparentContinuity(t *testing.T) {
 	ctx = principal(ctx, "admin-1", "user", "listing.write", "admin")
 	ctx = metadata.AppendToOutgoingContext(ctx, "x-request-id", "req-42", "traceparent", inboundParent)
 	_, err := listingv1.NewListingServiceClient(r.conn).UpdateListing(ctx, &listingv1.UpdateListingRequest{Listing: &listingv1.Listing{
-		Id: "L-trace", Title: "new", Currency: "VND", Status: listingv1.ListingStatus_LISTING_STATUS_PUBLISHED, Stock: 1,
+		Id: "L-trace", Title: "new", Currency: "VND", Price: 100, Status: listingv1.ListingStatus_LISTING_STATUS_PUBLISHED, Stock: 1,
 	}}, grpc.WaitForReady(true))
 	if err != nil {
 		t.Fatalf("admin UpdateListing: %v", err)

@@ -73,7 +73,13 @@ export const ListingService = {
      * to PUBLISHED; a seller cannot undo a rejection by writing status. A listing
      * that is BANNED or HELD fails with FAILED_PRECONDITION. An admin writing
      * their own listing follows the seller path. Writes are still audited;
-     * PERMISSION_DENIED for non-owners.
+     * PERMISSION_DENIED for non-owners. Stock changes only through the explicit
+     * signed deltas stock_delta and variant_stock_deltas; Listing.stock and
+     * Variant.stock on an existing row are ignored. Variants are matched by id
+     * (name, sku, price and image updated, stock untouched); a variant without an
+     * id is inserted with its initial stock; a variant id that is not the
+     * listing's is INVALID_ARGUMENT; a variant absent from the request is removed
+     * only when it has no active reservation (FAILED_PRECONDITION otherwise).
      *
      * @generated from rpc platform.listing.v1.ListingService.UpdateListing
      */
@@ -98,7 +104,11 @@ export const ListingService = {
       kind: MethodKind.Unary,
     },
     /**
-     * GetImageUploadUrl generates a presigned URL to upload a product image.
+     * GetImageUploadUrl generates a presigned URL to upload a product image. The
+     * content type must be image/jpeg, image/png, image/webp or image/gif
+     * (INVALID_ARGUMENT otherwise); the object key extension is derived from the
+     * content type and the client filename extension is ignored; content-type is
+     * a signed header, so storage refuses a PUT with another content type.
      *
      * @generated from rpc platform.listing.v1.ListingService.GetImageUploadUrl
      */

@@ -3020,3 +3020,117 @@ features:
   status: not-testable
   notes: 'Unit-verified, no e2e (needs a forced interleaving between two workers): `team-eval/internal/erasure/ingest_test.go`
     `TestInflightIngestCannotRecreateErasedData`'
+
+- id: eval.batch-erased-user
+  title: "A batch never stores an erased user's items"
+  persona: admin
+  priority: P1
+  summary: "ai-safety-integrity (eval-batches): CreateBatch takes the ingest lock per user and skips erased users' items."
+  entry_route: "/"
+  services: [team-eval]
+  acceptance:
+    - "Given real traces of a user who is erased after the snapshot"
+    - "When an admin creates a batch"
+    - "Then no item of that user is stored and GetBatchReport shows the shortfall"
+  tags: [eval, eval-batches, ai-safety-integrity]
+  status: automated
+  covered_by: "eval/labeling_batches.feature::EB-30 An erasure committed during the fetch leaves no item (A batch never stores an erased user's items)"
+  notes: "ai-safety-integrity: e2e written red-first, not yet run live (the orchestrator runs it at the final gate). Unit-verified: team-eval internal/rpc TestCreateBatchSkipsUserErasedAfterDraw, TestCreateBatchWithoutErasedUsersStoresAll, TestCreateBatchKeepsSyntheticAndGold, TestCreateBatchSkipsDoublesOfErasedUsers, TestCreateBatchRequiresAdminBeforeAnyLock; internal/store TestCreateBatchLockOrdersWithErasure_Postgres, TestCreateBatchLocksDistinctUsersInSortedOrder, TestCreateBatchLockFailureRollsBack_Postgres."
+
+- id: ai.eval-batches.an-erasure-waits-for-an-insert-in-flight-and-then-deletes-it
+  title: "An erasure waits for an insert in flight and then deletes its rows"
+  persona: buyer
+  priority: P1
+  summary: "An erasure waits for an insert in flight and then deletes its rows (change ai-safety-integrity)"
+  entry_route: /
+  services: [team-eval]
+  acceptance:
+    - "When a `CreateBatch` insert transaction holding U's ingest lock is running and an erasure of U starts"
+    - "Then the erasure blocks until the insert commits, then deletes the inserted items of U's traces"
+  tags: [ai, unit]
+  status: not-testable
+  notes: "ai-safety-integrity (eval-batches): VERIFIED BY team-eval internal/store TestCreateBatchLockOrdersWithErasure_Postgres. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
+
+- id: ai.eval-batches.a-batch-of-users-who-are-not-erased-is-unchanged
+  title: "A batch of users who are not erased is unchanged"
+  persona: buyer
+  priority: P1
+  summary: "A batch of users who are not erased is unchanged (change ai-safety-integrity)"
+  entry_route: /
+  services: [team-eval]
+  acceptance:
+    - "When no drawn trace belongs to an erased user"
+    - "Then the batch holds the requested size and every drawn trace is stored"
+  tags: [ai, unit]
+  status: not-testable
+  notes: "ai-safety-integrity (eval-batches): VERIFIED BY team-eval internal/rpc TestCreateBatchWithoutErasedUsersStoresAll. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
+
+- id: ai.eval-batches.synthetic-and-gold-items-take-no-lock-and-are-kept
+  title: "Synthetic and gold items take no lock and are kept"
+  persona: buyer
+  priority: P1
+  summary: "Synthetic and gold items take no lock and are kept (change ai-safety-integrity)"
+  entry_route: /
+  services: [team-eval]
+  acceptance:
+    - "When a batch holds synthetic traces, hand gold items and consensus gold items and another user is erased"
+    - "Then all of them are stored and no per-user lock is taken for them"
+  tags: [ai, unit]
+  status: not-testable
+  notes: "ai-safety-integrity (eval-batches): VERIFIED BY team-eval internal/rpc TestCreateBatchKeepsSyntheticAndGold. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
+
+- id: ai.eval-batches.several-items-of-one-user-take-one-lock
+  title: "Several items of one user take one lock"
+  persona: buyer
+  priority: P1
+  summary: "Several items of one user take one lock (change ai-safety-integrity)"
+  entry_route: /
+  services: [team-eval]
+  acceptance:
+    - "When 5 drawn traces belong to the same `user_hmac`"
+    - "Then the lock is taken once and the order of locks over several users is sorted by `user_hmac`"
+  tags: [ai, unit]
+  status: not-testable
+  notes: "ai-safety-integrity (eval-batches): VERIFIED BY team-eval internal/store TestCreateBatchLocksDistinctUsersInSortedOrder. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
+
+- id: ai.eval-batches.a-double-of-a-skipped-item-is-skipped
+  title: "A double of a skipped item is skipped"
+  persona: buyer
+  priority: P1
+  summary: "A double of a skipped item is skipped (change ai-safety-integrity)"
+  entry_route: /
+  services: [team-eval]
+  acceptance:
+    - "When a double of an item whose user is erased was drawn"
+    - "Then neither the item nor its double is stored"
+  tags: [ai, unit]
+  status: not-testable
+  notes: "ai-safety-integrity (eval-batches): VERIFIED BY team-eval internal/rpc TestCreateBatchSkipsDoublesOfErasedUsers. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
+
+- id: ai.eval-batches.a-non-admin-cannot-create-a-batch
+  title: "A non-admin cannot create a batch"
+  persona: buyer
+  priority: P1
+  summary: "A non-admin cannot create a batch (change ai-safety-integrity)"
+  entry_route: /
+  services: [team-eval]
+  acceptance:
+    - "When a labeller with only `eval.label` calls `CreateBatch`"
+    - "Then the call fails PERMISSION_DENIED, no lock is taken and no batch row exists"
+  tags: [ai, unit]
+  status: not-testable
+  notes: "ai-safety-integrity (eval-batches): VERIFIED BY team-eval internal/rpc TestCreateBatchRequiresAdminBeforeAnyLock. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
+
+- id: ai.eval-batches.a-store-failure-while-locking-stores-nothing
+  title: "A store failure while locking stores nothing"
+  persona: buyer
+  priority: P1
+  summary: "A store failure while locking stores nothing (change ai-safety-integrity)"
+  entry_route: /
+  services: [team-eval]
+  acceptance:
+    - "When taking a user's lock fails inside the insert transaction"
+    - "Then the call fails INTERNAL and neither a batch row nor an item row exists"
+  tags: [ai, unit]
+  status: not-testable
+  notes: "ai-safety-integrity (eval-batches): VERIFIED BY team-eval internal/store TestCreateBatchLockFailureRollsBack_Postgres. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."

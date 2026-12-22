@@ -76,6 +76,7 @@ type rig struct {
 	clk    *fakeClock
 	logs   *bytes.Buffer
 	fp     *kafkax.Fingerprinter
+	purge  []Purger
 }
 
 func newRig(t *testing.T) *rig {
@@ -95,7 +96,7 @@ func newRig(t *testing.T) *rig {
 
 func (g *rig) rebuild() {
 	lg := logx.NewTo(g.logs, sdkconfig.Runtime{Env: "test", LogLevel: "debug", LogJSON: true}, "test")
-	g.r = NewRelay(RelayConfig{Mappings: g.maps, Ledger: g.ledger, Sender: g.snd, Now: g.clk.Now, Logger: lg, KeyFP: g.fp})
+	g.r = NewRelay(RelayConfig{Mappings: g.maps, Ledger: g.ledger, Sender: g.snd, Now: g.clk.Now, Logger: lg, KeyFP: g.fp, Purgers: g.purge})
 }
 
 func (g *rig) mapBuyer(t *testing.T, buyer, client string) {
@@ -293,8 +294,8 @@ func TestRelay_FailedSendNotRecordedAsSent(t *testing.T) { // Scenarios: A perma
 	if err := g.r.Handle(context.Background(), m); !errors.Is(err, ErrDeadLetter) {
 		t.Fatalf("err = %v, want wrapping ErrDeadLetter", err)
 	}
-	if ok, _ := g.ledger.Sent(context.Background(), "o3"); ok {
-		t.Fatal("o3 recorded as sent after permanent failure")
+	if st := ledgerState(t, g.ledger, "o3"); st != "" {
+		t.Fatalf("o3 ledger state after permanent failure = %q, want no row", st)
 	}
 	if g.r.FailedCount("4xx") != 1 {
 		t.Fatalf("failed{4xx} = %d, want 1", g.r.FailedCount("4xx"))
@@ -339,8 +340,8 @@ func TestHandle4xxIsPermanent(t *testing.T) { // Scenario: A permanent 4xx is de
 	if g.r.FailedCount("4xx") != 1 {
 		t.Fatalf("failed{4xx} = %d, want 1", g.r.FailedCount("4xx"))
 	}
-	if ok, _ := g.ledger.Sent(context.Background(), "o2"); ok {
-		t.Fatal("o2 must not be in the ledger")
+	if st := ledgerState(t, g.ledger, "o2"); st != "" {
+		t.Fatalf("o2 ledger state = %q, want no row", st)
 	}
 }
 
@@ -367,6 +368,9 @@ func TestHandleExhaustedRetriesIsPermanent(t *testing.T) { // Scenario: Exhauste
 	}
 	if g.r.FailedCount("exhausted") != 1 {
 		t.Fatalf("failed{exhausted} = %d, want 1", g.r.FailedCount("exhausted"))
+	}
+	if st := ledgerState(t, g.ledger, "o5"); st != "" {
+		t.Fatalf("o5 ledger state after exhausted retries = %q, want no row", st)
 	}
 }
 
@@ -538,8 +542,16 @@ func testFP(t *testing.T) *kafkax.Fingerprinter {
 
 type failingLedger struct {
 	Ledger
-	sentErr error
-	markErr error
+	sentErr  error
+	markErr  error
+	claimErr error
+}
+
+func (l failingLedger) Claim(ctx context.Context, id string) (bool, error) {
+	if l.claimErr != nil {
+		return false, l.claimErr
+	}
+	return l.Ledger.Claim(ctx, id)
 }
 
 func (l failingLedger) Sent(ctx context.Context, id string) (bool, error) {
@@ -749,5 +761,201 @@ func TestRelay_ItemCurrencyFallsBackToOrderCurrency(t *testing.T) { // Scenario:
 	g.handle(t, paidMsg(t, e, 1))
 	if c := decode(t, g.snd.bodies[0]).Events[0].Params.Items[0].Currency; c != "USD" {
 		t.Fatalf("item currency = %q, want order currency USD", c)
+	}
+}
+
+type hookSender struct {
+	fn func(body []byte) error
+}
+
+func (h hookSender) Send(_ context.Context, body []byte) error { return h.fn(body) }
+
+func TestRelayClaimsBeforeSending(t *testing.T) { // Scenario: The claim is written before the send
+	g := newRig(t)
+	g.mapBuyer(t, "b1", "222.2")
+	var during string
+	g.snd = nil
+	g.r = NewRelay(RelayConfig{
+		Mappings: g.maps, Ledger: g.ledger, Now: g.clk.Now, Logger: slog.New(slog.DiscardHandler), KeyFP: g.fp,
+		Sender: hookSender{fn: func([]byte) error {
+			during = ledgerState(t, g.ledger, "o5")
+			return nil
+		}},
+	})
+	g.handle(t, paidMsg(t, paid("o5", "b1", 100, nil, item("l1", "", 1, 100)), 1))
+	if during != "claimed" {
+		t.Fatalf("ledger state during the request = %q, want claimed", during)
+	}
+	if st := ledgerState(t, g.ledger, "o5"); st != "sent" {
+		t.Fatalf("ledger state after the 2xx = %q, want sent", st)
+	}
+}
+
+func TestRelayMarkSentFailureNeverResends(t *testing.T) { // Scenario: A ledger failure after the 2xx does not send twice
+	boom := errors.New("disk full")
+	g := newRig(t)
+	g.mapBuyer(t, "b1", "222.2")
+	inner := g.ledger
+	g.ledger = failingLedger{Ledger: inner, markErr: boom}
+	g.rebuild()
+	m := paidMsg(t, paid("o6", "b1", 100, nil, item("l1", "", 1, 100)), 1)
+	if err := g.r.Handle(context.Background(), m); !errors.Is(err, boom) {
+		t.Fatalf("first Handle err = %v, want the ledger error", err)
+	}
+	for i := 0; i < 3; i++ {
+		if err := g.r.Handle(context.Background(), m); err != nil {
+			t.Fatalf("redelivery %d: %v", i+1, err)
+		}
+	}
+	if g.snd.count() != 1 {
+		t.Fatalf("requests = %d, want exactly 1", g.snd.count())
+	}
+	if st := ledgerState(t, inner, "o6"); st != "claimed" {
+		t.Fatalf("ledger state = %q, want claimed", st)
+	}
+}
+
+func TestRelaySkipsOrderAlreadyInLedger(t *testing.T) { // Scenario: An order already in the ledger is never sent
+	g := newRig(t)
+	g.mapBuyer(t, "b1", "222.2")
+	ctx := context.Background()
+	m := paidMsg(t, paid("o7", "b1", 100, nil, item("l1", "", 1, 100)), 1)
+	if ok, err := g.ledger.Claim(ctx, "o7"); err != nil || !ok {
+		t.Fatalf("seed claim = %v,%v", ok, err)
+	}
+	g.handle(t, m)
+	if g.snd.count() != 0 || g.r.SkippedCount("claimed") != 1 {
+		t.Fatalf("claimed row: requests=%d skipped{claimed}=%d, want 0 and 1", g.snd.count(), g.r.SkippedCount("claimed"))
+	}
+	if err := g.ledger.MarkSent(ctx, "o7"); err != nil {
+		t.Fatal(err)
+	}
+	g.handle(t, m)
+	if g.snd.count() != 0 || g.r.SkippedCount("claimed") != 1 {
+		t.Fatalf("sent row: requests=%d skipped{claimed}=%d, want 0 and 1", g.snd.count(), g.r.SkippedCount("claimed"))
+	}
+}
+
+func TestRelayClaimFailureSendsNothing(t *testing.T) { // Scenario: A claim failure sends nothing
+	boom := errors.New("ledger down")
+	g := newRig(t)
+	g.mapBuyer(t, "b1", "222.2")
+	inner := g.ledger
+	g.ledger = failingLedger{Ledger: inner, claimErr: boom}
+	g.rebuild()
+	m := paidMsg(t, paid("o8", "b1", 100, nil, item("l1", "", 1, 100)), 1)
+	err := g.r.Handle(context.Background(), m)
+	if !errors.Is(err, boom) || errors.Is(err, ErrDeadLetter) {
+		t.Fatalf("err = %v, want the ledger error without ErrDeadLetter", err)
+	}
+	if g.snd.count() != 0 || g.r.FailedCount("store") != 1 {
+		t.Fatalf("requests=%d failed{store}=%d, want 0 and 1", g.snd.count(), g.r.FailedCount("store"))
+	}
+	g.ledger = inner
+	g.rebuild()
+	g.handle(t, m)
+	if g.snd.count() != 1 {
+		t.Fatalf("requests after recovery = %d, want exactly 1", g.snd.count())
+	}
+}
+
+func TestRelayDeadLetterReplaySendsAfterDefiniteFailure(t *testing.T) { // Scenario: A dead-letter replay sends after a definite failure
+	g := newRig(t)
+	g.mapBuyer(t, "b1", "222.2")
+	g.snd.errs = []error{&SendError{Reason: "4xx", Status: 400, Attempts: 1}}
+	m := paidMsg(t, paid("o9", "b1", 100, nil, item("l1", "", 1, 100)), 1)
+	if err := g.r.Handle(context.Background(), m); !errors.Is(err, ErrDeadLetter) {
+		t.Fatalf("err = %v, want wrapping ErrDeadLetter", err)
+	}
+	if st := ledgerState(t, g.ledger, "o9"); st != "" {
+		t.Fatalf("claim of the failed attempt = %q, want deleted before the record is committed", st)
+	}
+	g.handle(t, m)
+	if g.snd.count() != 2 {
+		t.Fatalf("requests = %d, want 2 (1 rejected + exactly 1 on replay)", g.snd.count())
+	}
+	if st := ledgerState(t, g.ledger, "o9"); st != "sent" {
+		t.Fatalf("state after replay = %q, want sent", st)
+	}
+}
+
+func claimAt(t *testing.T, g *rig, orderID string) {
+	t.Helper()
+	if ok, err := g.ledger.Claim(context.Background(), orderID); err != nil || !ok {
+		t.Fatalf("Claim(%s) = %v,%v", orderID, ok, err)
+	}
+}
+
+func stuckRig(t *testing.T) *rig {
+	t.Helper()
+	g := newRig(t)
+	g.purge = []Purger{asPurger(t, g.ledger), asPurger(t, g.maps)}
+	g.rebuild()
+	g.mapBuyer(t, "b1", "222.2")
+	return g
+}
+
+func TestPurgeTickCountsStuckClaims(t *testing.T) { // Scenario: A stuck claim raises the gauge and logs a count
+	g := stuckRig(t)
+	claimAt(t, g, "o10")
+	g.clk.Advance(6 * time.Minute)
+	if err := g.r.PurgeTick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := g.r.StuckClaims(); got != 1 {
+		t.Fatalf("ga4_relay_stuck_claims = %d, want 1", got)
+	}
+	var warn []string
+	for _, line := range strings.Split(strings.TrimSpace(g.logs.String()), "\n") {
+		if strings.Contains(line, `"level":"WARN"`) {
+			warn = append(warn, line)
+		}
+	}
+	if len(warn) != 1 || !strings.Contains(warn[0], `"count":1`) {
+		t.Fatalf("WARN records = %v, want exactly one carrying count 1", warn)
+	}
+	if strings.Contains(g.logs.String(), "o10") || strings.Contains(g.logs.String(), "b1") {
+		t.Fatalf("log carries an order or buyer id: %s", g.logs.String())
+	}
+	g.handle(t, paidMsg(t, paid("o10", "b1", 100, nil, item("l1", "", 1, 100)), 1))
+	if g.snd.count() != 0 {
+		t.Fatalf("redelivery of a stuck claim sent %d requests, want 0", g.snd.count())
+	}
+}
+
+func TestPurgeTickIgnoresFreshClaims(t *testing.T) { // Scenario: A fresh claim is not stuck
+	g := stuckRig(t)
+	claimAt(t, g, "o11")
+	g.clk.Advance(4*time.Minute + 59*time.Second)
+	if err := g.r.PurgeTick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := g.r.StuckClaims(); got != 0 {
+		t.Fatalf("ga4_relay_stuck_claims = %d, want 0", got)
+	}
+	if strings.Contains(g.logs.String(), `"level":"WARN"`) {
+		t.Fatalf("unexpected WARN record: %s", g.logs.String())
+	}
+}
+
+func TestStuckClaimGaugeFallsAfterPurge(t *testing.T) { // Scenario: The gauge falls when a claim is resolved
+	g := stuckRig(t)
+	claimAt(t, g, "o12")
+	g.clk.Advance(6 * time.Minute)
+	if err := g.r.PurgeTick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := g.r.StuckClaims(); got != 1 {
+		t.Fatalf("before expiry gauge = %d, want 1", got)
+	}
+	g.clk.Advance(91 * 24 * time.Hour)
+	if err := g.r.PurgeTick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := g.r.StuckClaims(); got != 0 {
+		t.Fatalf("after the purge gauge = %d, want 0", got)
+	}
+	if st := ledgerState(t, g.ledger, "o12"); st != "" {
+		t.Fatalf("expired claim still in the ledger: %q", st)
 	}
 }

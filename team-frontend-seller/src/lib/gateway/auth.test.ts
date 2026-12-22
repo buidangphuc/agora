@@ -1,5 +1,17 @@
 import { Code, ConnectError } from "@connectrpc/connect";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const inbound = vi.hoisted(() => ({
+  headers: null as Record<string, string> | null,
+}));
+
+vi.mock("next/headers", () => ({
+  headers: async () => {
+    if (!inbound.headers) throw new Error("outside a request scope");
+    const h = inbound.headers;
+    return { get: (k: string) => h[k.toLowerCase()] ?? null };
+  },
+}));
 
 import {
   AUTHORIZATION_HEADER,
@@ -91,6 +103,54 @@ describe("authInterceptor", () => {
     req2.header.set(REQUEST_ID_HEADER, "already-here");
     await authInterceptor({ requestId: "ignored" })(next)(req2);
     expect(req2.header.get(REQUEST_ID_HEADER)).toBe("already-here");
+  });
+});
+
+describe("ambient client IP", () => {
+  afterEach(() => {
+    inbound.headers = null;
+    vi.unstubAllEnvs();
+  });
+
+  it("forwards the ambient client IP on every call", async () => {
+    vi.stubEnv("TRUSTED_PROXY_HOPS", "1");
+    inbound.headers = {
+      "x-forwarded-for": "203.0.113.9",
+      "user-agent": "Mozilla/5.0",
+    };
+    const next = vi.fn(async (req) => req);
+    const req = makeReq();
+
+    await authInterceptor({})(next)(req);
+
+    expect(req.header.get(FORWARDED_FOR_HEADER)).toBe("203.0.113.9");
+    expect(req.header.has(USER_AGENT_HEADER)).toBe(false);
+    expect(req.header.has(AUTHORIZATION_HEADER)).toBe(false);
+  });
+
+  it("explicit client context takes precedence", async () => {
+    vi.stubEnv("TRUSTED_PROXY_HOPS", "1");
+    inbound.headers = { "x-forwarded-for": "198.51.100.4" };
+    const next = vi.fn(async (req) => req);
+    const req = makeReq();
+
+    await authInterceptor({
+      client: { ip: "203.0.113.9", userAgent: "AgoraTest/2" },
+    })(next)(req);
+
+    expect(req.header.get(FORWARDED_FOR_HEADER)).toBe("203.0.113.9");
+    expect(req.header.get(USER_AGENT_HEADER)).toBe("AgoraTest/2");
+  });
+
+  it("sends no forwarded-for outside a request", async () => {
+    inbound.headers = null;
+    const next = vi.fn(async (req) => req);
+    const req = makeReq();
+
+    await authInterceptor({ token: "t" })(next)(req);
+
+    expect(req.header.has(FORWARDED_FOR_HEADER)).toBe(false);
+    expect(next).toHaveBeenCalledOnce();
   });
 });
 

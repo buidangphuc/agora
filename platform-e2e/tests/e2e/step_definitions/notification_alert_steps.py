@@ -29,6 +29,8 @@ from src.pages import NotificationsPage
 from src.pages.listing_detail_page import ListingDetailPage
 from src.utils import data as fake
 from tests.e2e.flows import login_via_api, seed_listing
+from tests.e2e.flows.oic_inv_flow import checkout as oic_checkout
+from tests.e2e.flows.oic_inv_flow import fill_cart, make_buyer
 from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
@@ -42,6 +44,8 @@ _NOTIF_ENUM = {
     "back_in_stock": "NOTIFICATION_TYPE_BACK_IN_STOCK",
 }
 _DELIVERY_POLL_SECONDS = 75
+_STOCK_POLL_SECONDS = 30
+_SETTLE_SECONDS = 5
 
 
 # ── Gateway helpers ──────────────────────────────────────────────────────
@@ -100,6 +104,22 @@ def _update_listing(world: World, seller_token: str, listing_id: str, **changes)
     )
     cur.update(changes)
     return svc.post("/platform.listing.v1.ListingService/UpdateListing", {"listing": cur})
+
+
+def _set_stock(world: World, seller_token: str, listing_id: str, target: int) -> dict:
+    """UpdateListing carrying the signed delta from the stock just read to `target`."""
+    svc = _api(world, seller_token)
+    cur = (
+        svc.post("/platform.listing.v1.ListingService/GetListing", {"id": listing_id}).get(
+            "listing"
+        )
+        or {}
+    )
+    delta = target - int(cur.get("stock", 0))
+    return svc.post(
+        "/platform.listing.v1.ListingService/UpdateListing",
+        {"listing": cur, "stockDelta": delta},
+    )
 
 
 def _poll_for_notification(
@@ -196,6 +216,58 @@ def buyer_subscribed_for_delivery(world: World, kind: str) -> None:
     world.state.extra["alert_kind"] = kind
 
 
+@given(
+    parsers.parse(
+        'a buyer subscribed to a "{kind}" alert on a listing that orders then sell out'
+    )
+)
+def buyer_subscribed_listing_sold_out_by_orders(world: World, kind: str) -> None:
+    _seller, listing = _seed_seller_and_listing(world, price=2_000_000, stock=3)
+    buyer = _login_fresh_buyer(world)
+    _subscribe_alert(world, buyer.token, listing.listing_id, kind)
+    world.state.extra["alert_kind"] = kind
+    purchaser = make_buyer(world)
+    fill_cart(world, purchaser, [(listing.listing_id, 3)])
+    oic_checkout(world, purchaser)
+    seller_view = _api(world)
+    deadline = time.time() + _STOCK_POLL_SECONDS
+    stock = -1
+    while time.time() < deadline:
+        got = seller_view.post(
+            "/platform.listing.v1.ListingService/GetListing", {"id": listing.listing_id}
+        ).get("listing")
+        stock = int((got or {}).get("stock", 0))
+        if stock == 0:
+            break
+        time.sleep(1)
+    assert stock == 0, f"orders did not take the listing to stock 0 (stock {stock})"
+
+
+@when("the seller restocks the sold-out listing through the gateway")
+def seller_restocks_sold_out(world: World) -> None:
+    seller = world.state.seeded_seller
+    listing_id = world.state.listing.listing_id
+    _set_stock(world, seller.token, listing_id, 10)
+    world.logger.info(f"Seller restocked {listing_id} (0 -> 10)")
+
+
+@then(parsers.parse('the buyer receives exactly one "{kind}" notification for that listing'))
+def buyer_receives_exactly_one(world: World, kind: str) -> None:
+    listing_id = world.state.listing.listing_id
+    assert _poll_for_notification(world, kind, listing_id, _DELIVERY_POLL_SECONDS), (
+        f"no {kind} notification for listing {listing_id} within {_DELIVERY_POLL_SECONDS}s"
+    )
+    time.sleep(_SETTLE_SECONDS)
+    svc = _api(world, world.state.current_user.token)
+    resp = svc.post(ep.NOTIFICATION_LIST, {"pageSize": 50})
+    matching = [
+        n
+        for n in resp.get("notifications", [])
+        if str(n.get("type")) == _NOTIF_ENUM[kind] and n.get("linkUrl") == f"/listing/{listing_id}"
+    ]
+    assert len(matching) == 1, f"expected one {kind} notification, got {len(matching)}: {matching}"
+
+
 @when("the seller lowers the listing price")
 def seller_lowers_price(world: World) -> None:
     seller = world.state.seeded_seller
@@ -209,9 +281,9 @@ def seller_restocks(world: World) -> None:
     seller = world.state.seeded_seller
     listing_id = world.state.listing.listing_id
     # Establish the 0 baseline the consumer needs, then restock.
-    _update_listing(world, seller.token, listing_id, stock=0)
+    _set_stock(world, seller.token, listing_id, 0)
     time.sleep(2)
-    _update_listing(world, seller.token, listing_id, stock=8)
+    _set_stock(world, seller.token, listing_id, 8)
     world.logger.info(f"Seller restocked {listing_id} (0 -> 8)")
 
 

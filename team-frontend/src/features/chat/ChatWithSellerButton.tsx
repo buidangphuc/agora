@@ -2,6 +2,7 @@
 
 import { useAsyncAction } from "@fe-platform/ui";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 import { loginPath } from "@/features/auth/domain/returnUrlShared";
 
@@ -19,30 +20,39 @@ export function ChatWithSellerButton({
   const router = useRouter();
   const connect = useAsyncAction();
   const loading = connect.isRunning;
+  const [error, setError] = useState("");
 
   async function handleChat() {
     if (!loggedIn) {
       router.push(loginPath(`/listing/${listingId}`));
       return;
     }
+    setError("");
     await connect.run(async () => {
       const res = await getOrCreateThreadAction(sellerId, listingId);
       if (res.ok && res.threadId) {
         router.push(`/chat?thread=${res.threadId}`);
       } else {
-        alert(res.message || "Không thể kết nối với người bán.");
+        setError(res.message || "Không thể kết nối với người bán.");
       }
     });
   }
 
   return (
-    <button
-      type="button"
-      disabled={loading}
-      onClick={handleChat}
-      className="inline-flex items-center gap-1.5 rounded-lg border border-action-primary bg-primary-50 px-4 py-2 text-sm font-semibold text-action-primary transition hover:bg-primary-100 disabled:opacity-60"
-    >
-      💬 {loading ? "Đang kết nối..." : "Chat với người bán"}
-    </button>
+    <>
+      <button
+        type="button"
+        disabled={loading}
+        onClick={handleChat}
+        className="inline-flex items-center gap-1.5 rounded-lg border border-action-primary bg-primary-50 px-4 py-2 text-sm font-semibold text-action-primary transition hover:bg-primary-100 disabled:opacity-60"
+      >
+        💬 {loading ? "Đang kết nối..." : "Chat với người bán"}
+      </button>
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
+    </>
   );
 }

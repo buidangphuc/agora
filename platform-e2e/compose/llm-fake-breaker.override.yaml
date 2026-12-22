@@ -9,3 +9,5 @@ services:
   team-ai:
     environment:
       LLM_BREAKER_FAILURE_THRESHOLD: "2"
+      ASSISTANT_BACKEND: llm_router
+      ASSISTANT_GUARD_ENABLED: "false"

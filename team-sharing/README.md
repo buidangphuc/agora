@@ -1,10 +1,10 @@
 # team-sharing
 
-Go gRPC service that owns the **short shareable links** bounded context: it mints a short code for a `(target_type, target_id)` pair, stores UTM parameters and Open Graph preview metadata with it, and counts every resolve. It is a deployed service (compose: `team-sharing-svc`, gRPC `:50065`, no host port published) with its own Postgres database `sharing_db` (Rule 3, database per service). It calls no other service and produces/consumes no events.
+Go gRPC service that owns the **short shareable links** bounded context: it mints a short code for a `(target_type, target_id)` pair, stores UTM parameters and Open Graph preview metadata with it, and counts every resolve. It is a deployed service (compose: `team-sharing-svc`, gRPC `:50065`, no host port published) with its own Postgres database `sharing_db` (Rule 3, database per service). It calls no other service, produces no events and consumes `identity.events` only to blank the creator of an erased user's links.
 
 Go 1.26 (`go.mod`; the Dockerfile builds with `golang:1.26`), module `github.com/buidangphuc/team-sharing`, built on `platform-core/packages/go-sdk` at a tagged release, currently `v1.1.0` (ADR-0016). The service always uses Postgres; there is no memory mode.
 
-Layout: `cmd/server` (loads `internal/config`, calls `internal/app`) -> `internal/app` (wiring: logx, otelx, healthx, postgres, grpcx, lifecycle) -> `internal/rpc` (gRPC handler, principal metadata, error mapping) -> `internal/sharelink` (validation, short-code minting, OG defaults, `Repository` port) -> `internal/store` (Postgres).
+Layout: `cmd/server` (loads `internal/config`, calls `internal/app`) -> `internal/app` (wiring: logx, otelx, healthx, postgres, grpcx, lifecycle) -> `internal/rpc` (gRPC handler, principal metadata, error mapping) -> `internal/sharelink` (validation, short-code minting, OG defaults, `Repository` port) -> `internal/store` (Postgres); `internal/events` holds the `identity.events` erasure consumer.
 
 ## Contract
 
@@ -12,14 +12,14 @@ Served: `platform.sharing.v1.SharingService` (`proto/platform/sharing/v1/sharing
 
 | RPC | Authorization | Behaviour |
 |---|---|---|
-| `CreateShareLink(target_type, target_id, utm)` | None required. Anonymous callers are accepted; if the forwarded principal is authenticated, its id is stored as `created_by` (`''` when anonymous). | `InvalidArgument` if `target_type` or `target_id` is empty. Mints a 7-char base62 code (crypto/rand), retries up to 5 times on collision. Returns `short_code`. |
+| `CreateShareLink(target_type, target_id, utm)` | None required. Anonymous callers are accepted; if the forwarded principal is authenticated, its id is stored as `created_by` (`''` when anonymous). | `InvalidArgument` if `target_type` or `target_id` is empty, if `target_type` is not one of `listing`, `shop`, `seller`, `referral`, if `target_id` is over 128 runes, or if `utm` has more than 10 keys, a key over 32 runes or a value over 128 runes (checked before the store; the message names the field, never the value). Mints a 7-char base62 code (crypto/rand), retries up to 5 times on collision. Returns `short_code`. |
 | `ResolveShareLink(short_code)` | None, anonymous by design (anyone with the code can unfurl it). | `InvalidArgument` on empty code, `NotFound` on unknown code. Atomically increments `click_count` and returns target, UTM, `og_meta` and the post-increment `click_count`. |
 
-Consumes: nothing (no upstream RPCs). `target_type`/`target_id` are opaque strings, never validated against the owning service.
+Consumes: no upstream RPCs. `target_id` is never checked against the owning service; only its length is.
 
 ## Events
 
-None. There is no Kafka or RabbitMQ code in this repo.
+Produces none. Consumes `identity.events` (`IDENTITY_EVENTS_TOPIC`) in group `KAFKA_ERASURE_CONSUMER_GROUP` (`team-sharing-erasure`) and acts only on `platform.identity.v1.UserErased`: one statement sets `share_links.created_by` to `''` for the erased user's links (rows, codes, targets and click counts stay, replays change nothing, the empty and `anonymous` ids never match). An undecodable envelope or a `UserErased` with an empty `user_id` goes to `identity.events.sharing.dlq` without retry; other event types are skipped. Offsets commit after the statement committed. Logged keys are fingerprints (`LOG_KEY_FP_SECRET`), never the raw id. Readiness stays Postgres only, so a Kafka outage does not flip health.
 
 ## Data
 
@@ -39,7 +39,7 @@ Migrations are in `migrations/` (`001_create_share_links`, `002_share_links_crea
 
 ## Configuration
 
-`internal/config.Settings` is composed of the go-sdk config groups (`Runtime`, `GRPC`, `Postgres`, `OTel`) and loaded with `sdkconfig.Load`. `.env.example` lists exactly these variables; the code does not load `.env` itself.
+`internal/config.Settings` is composed of the go-sdk config groups (`Runtime`, `GRPC`, `Postgres`, `Kafka`, `OTel`) plus the `Events` group and loaded with `sdkconfig.Load`. `.env.example` lists exactly these variables; the code does not load `.env` itself.
 
 | Var | Default | Meaning |
 |---|---|---|
@@ -53,6 +53,10 @@ Migrations are in `migrations/` (`001_create_share_links`, `002_share_links_crea
 | `SHUTDOWN_DRAIN_DELAY` | `0s` | Delay between NOT_SERVING and stop |
 | `DATABASE_URL` | none (example: `postgres://sharing_svc:sharing_pass@localhost:5447/sharing_db?sslmode=disable`) | Required. Postgres DSN |
 | `DB_MAX_CONNS` | `10` | Postgres pool size |
+| `KAFKA_BROKERS` | `localhost:19092` in `.env.example` | Kafka brokers; defaults to `localhost:9092` in a local `ENV`, required in staging and prod |
+| `IDENTITY_EVENTS_TOPIC` | `identity.events` | Topic the erasure consumer reads |
+| `KAFKA_ERASURE_CONSUMER_GROUP` | `team-sharing-erasure` | Consumer group of the erasure consumer |
+| `LOG_KEY_FP_SECRET` | none | Optional key for the log fingerprints of record keys |
 | `OTEL_ENABLED` | `false` | Enable OpenTelemetry export |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | `localhost:4317` | OTLP endpoint |
 | `OTEL_SERVICE_NAME` | `team-sharing` | OTel service name |
@@ -75,13 +79,13 @@ Standalone: start a Postgres with `sharing_db`/`sharing_svc`, apply `migrations/
 
 ## Build, test and lint
 
-Targets come from `../platform-core/make/go-service.mk` (lint config from the go-sdk `.golangci.yml`); `make check` is the local gate. `make tidy` runs `go mod tidy`. Unit tests cover config, app, rpc, sharelink and store.
+Targets come from `../platform-core/make/go-service.mk` (lint config from the go-sdk `.golangci.yml`); `make check` is the local gate. `make tidy` runs `go mod tidy`. Unit tests cover config, app, rpc, sharelink, events and store.
 
 ## Spec and verification
 
 - Feature catalogue: `team-sharing/FEATURES.yaml`. End-to-end coverage lives in `platform-e2e`: share-link scenarios are in `tests/e2e/features/services/new_services.feature` and `tests/e2e/features/journeys/buyer_full_funnel_journey.feature`, with steps in `tests/e2e/step_definitions/test_new_services.py`.
 - Verify with `make -C platform-e2e features-check` and, for an OpenSpec change, `make -C platform-e2e spec-check CHANGE=<id>`.
-- Changes go through OpenSpec (`openspec/changes/<id>`) per the root README's ASDLC. No open change currently targets sharing.
+- Changes go through OpenSpec (`openspec/changes/<id>`) per the root README's ASDLC. The open change `engagement-side-integrity` covers the target validation and the erasure consumer.
 
 ## Gotchas
 

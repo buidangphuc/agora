@@ -17,6 +17,9 @@ resources:
     memory: 256Mi
 env:
   ENV: "local"
+  KAFKA_BROKERS: "redpanda.marketplace.svc:9092"
+  IDENTITY_EVENTS_TOPIC: "identity.events"
+  KAFKA_ERASURE_CONSUMER_GROUP: "team-sharing-erasure"
 probes:
   livenessService: liveness
 migrate:

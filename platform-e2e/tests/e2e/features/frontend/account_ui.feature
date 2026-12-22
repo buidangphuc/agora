@@ -1,6 +1,6 @@
 @buyer
 Feature: Account and auth screens - forms, feedback, URL state and layout
-  ui-phase-account: validated login/register forms, address-book mutations with feedback, KYC,
+  ui-phase-account: validated login/register forms, address-book mutations with feedback,
   referral, following, favorites and notifications. Needs the full stack (a signed-in buyer
   backed by the gateway); every assertion is on the rendered UI or on what the browser sent.
 
@@ -71,20 +71,6 @@ Feature: Account and auth screens - forms, feedback, URL state and layout
     And the form submission is slowed down
     When the buyer confirms "Thu hồi" on the other device's session
     Then the confirm button is pending, a success toast appears and that row shows "Đã thu hồi" without a Revoke button
-
-  # ── KYC ───────────────────────────────────────────────────────────────
-  Scenario: Submitting a KYC document
-    Given a signed-in buyer on the verification page
-    When the buyer enters a reference and presses "Gửi hồ sơ xác minh"
-    Then a success toast appears, the field is cleared and the status tag reads as pending
-
-  Scenario: Status is not conveyed by colour alone
-    Given a signed-in buyer on the verification page
-    Then the status tag contains text that states the status
-
-  Scenario: Status colours are semantic
-    Given an admin has verified one buyer and rejected another
-    Then the pending, verified and rejected status tags use the promo, success and danger tokens and not the brand colour
 
   # ── Referral ──────────────────────────────────────────────────────────
   Scenario: Redeeming an invalid code

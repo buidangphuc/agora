@@ -3362,3 +3362,187 @@ features:
     status: automated
     covered_by: "search/listing_stock_lookup.feature::A 10-id lookup is fast"
     notes: "search/listing_stock_lookup.feature::A 10-id lookup is fast."
+
+  - id: search.page-bound.a-page-inside-the-window-is-served
+    title: "A page inside the window is served"
+    persona: buyer
+    priority: P1
+    summary: "A page inside the window is served (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-search]
+    acceptance:
+      - "When a client searches with cursor `9950` and page size 50"
+      - "Then the call succeeds"
+    tags: [buyer, search, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (search-service-runtime): VERIFIED BY team-search `internal/rpc` `TestSearchPageAtWindowEdgeIsServed`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: search.page-bound.a-page-beyond-the-window-is-invalid
+    title: "A page beyond the window is invalid"
+    persona: buyer
+    priority: P1
+    summary: "A page beyond the window is invalid (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-search]
+    acceptance:
+      - "When a client searches with cursor `9951` and page size 50, and another with cursor `1000000`"
+      - "Then both fail `InvalidArgument` with `page out of range` and no OpenSearch request is made"
+    tags: [buyer, search, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (search-service-runtime): VERIFIED BY team-search `internal/rpc` `TestSearchPageBeyondWindowInvalidArgument`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: search.page-bound.a-saved-search-listing-is-bounded-the-same-way
+    title: "A saved-search listing is bounded the same way"
+    persona: buyer
+    priority: P1
+    summary: "A saved-search listing is bounded the same way (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-search]
+    acceptance:
+      - "When a user calls `ListSavedSearches` with cursor `20000`"
+      - "Then the call fails `InvalidArgument`"
+    tags: [buyer, search, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (search-service-runtime): VERIFIED BY team-search `internal/rpc` `TestListSavedSearchesBeyondWindowInvalidArgument`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: search.page-bound.a-malformed-cursor-still-means-offset-zero
+    title: "A malformed cursor still means offset zero"
+    persona: buyer
+    priority: P1
+    summary: "A malformed cursor still means offset zero (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-search]
+    acceptance:
+      - "When a client searches with cursor `abc` or `-5`"
+      - "Then the call succeeds and returns the first page"
+    tags: [buyer, search, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (search-service-runtime): VERIFIED BY team-search `internal/rpc` `TestSearchMalformedCursorIsOffsetZero`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: search.page-bound.deep-paging-inside-the-window-in-hybrid-mode-reports-lexical
+    title: "Deep paging inside the window in hybrid mode reports lexical"
+    persona: buyer
+    priority: P1
+    summary: "Deep paging inside the window in hybrid mode reports lexical (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-search]
+    acceptance:
+      - "When a client requests hybrid mode with an offset of `HYBRID_FUSION_WINDOW` (200) and page size 10"
+      - "Then the call succeeds and `model_version` equals `lexical@v1`"
+    tags: [buyer, search, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (search-service-runtime): VERIFIED BY team-search `internal/rpc` `TestHybridDeepPagingStillReportsLexical`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: search.runtime-integrity.an-undecodable-record-is-parked-without-retry
+    title: "An undecodable record is parked without retry"
+    persona: buyer
+    priority: P1
+    summary: "An undecodable record is parked without retry (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-search]
+    acceptance:
+      - "When the indexer consumes a record whose value is not an `EventEnvelope`, and a `ListingStockChanged` with an empty `listing_id`"
+      - "Then the handler runs exactly once for each and `listing.events.dlq` receives both records unchanged"
+    tags: [buyer, search, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (search-service-runtime): VERIFIED BY `team-search/internal/app` `TestIndexerParksUndecodableRecordWithoutRetry`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: search.saved-search-erasure.the-user-s-saved-searches-are-deleted
+    title: "The user's saved searches are deleted"
+    persona: buyer
+    priority: P1
+    summary: "The user's saved searches are deleted (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-search]
+    acceptance:
+      - "When a `UserErased` event is consumed for a user with 3 saved searches"
+      - "Then zero `saved_searches` rows of that user remain and `ListSavedSearches` for a new session of that id returns none"
+    tags: [buyer, search, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (search-user-erasure): VERIFIED BY team-search `internal/store` `TestDeleteByUserRemovesAllRows_Postgres`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: search.saved-search-erasure.other-users-saved-searches-are-untouched
+    title: "Other users' saved searches are untouched"
+    persona: buyer
+    priority: P1
+    summary: "Other users' saved searches are untouched (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-search]
+    acceptance:
+      - "When a `UserErased` event for user A is consumed and user B has 2 saved searches"
+      - "Then both rows of B remain"
+    tags: [buyer, search, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (search-user-erasure): VERIFIED BY team-search `internal/store` `TestDeleteByUserKeepsOtherUsers_Postgres`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: search.saved-search-erasure.a-user-with-no-saved-searches-is-a-no-op
+    title: "A user with no saved searches is a no-op"
+    persona: buyer
+    priority: P1
+    summary: "A user with no saved searches is a no-op (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-search]
+    acceptance:
+      - "When a `UserErased` event is consumed for a user with no rows"
+      - "Then the handler returns no error and nothing is published to the DLQ"
+    tags: [buyer, search, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (search-user-erasure): VERIFIED BY team-search `internal/events` `TestErasureUnknownUserIsNoOp`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: search.saved-search-erasure.other-identity-events-and-other-topics-are-ignored
+    title: "Other identity events and other topics are ignored"
+    persona: buyer
+    priority: P1
+    summary: "Other identity events and other topics are ignored (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-search]
+    acceptance:
+      - "When a `UserStatusChanged` event is consumed, or a `UserErased` record is produced to a topic other than `identity.events`"
+      - "Then no saved search is deleted and nothing is published to the DLQ"
+    tags: [buyer, search, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (search-user-erasure): VERIFIED BY team-search `internal/events` `TestErasureIgnoresOtherEventTypes`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: search.saved-search-erasure.a-user-cannot-erase-another-user-s-saved-searches
+    title: "A user cannot erase another user's saved searches"
+    persona: buyer
+    priority: P1
+    summary: "A user cannot erase another user's saved searches (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-search]
+    acceptance:
+      - "When a signed-in user calls `DeleteSavedSearch` with the id of another user's saved search"
+      - "Then the call fails `NotFound` and the row remains"
+    tags: [buyer, search, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (search-user-erasure): VERIFIED BY team-search `internal/rpc` `TestSavedSearchOwnerIsolation`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: search.saved-search-erasure.saved-searches-are-gone-end-to-end
+    title: "Saved searches are gone end to end"
+    persona: buyer
+    priority: P1
+    summary: "Saved searches are gone end to end (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-search]
+    acceptance:
+      - "Given a user with a saved search and an erasure completed by identity"
+      - "When the `UserErased` event reaches team-search"
+      - "Then within 60 seconds the user's `saved_searches` rows are gone"
+    tags: [buyer, search]
+    status: automated
+    covered_by: "search/search_user_erasure.feature::Saved searches are gone end to end"
+    notes: "listing-stock-and-tracking-integrity (search-user-erasure): e2e written from the spec, not yet run against a stack; the live run is the final gate."
+
+  - id: search.stock-read-model.a-stock-event-with-no-listing-id-is-parked-at-once
+    title: "A stock event with no listing id is parked at once"
+    persona: buyer
+    priority: P1
+    summary: "A stock event with no listing id is parked at once (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-search]
+    acceptance:
+      - "When a `ListingStockChanged` with an empty `listing_id` is published to `listing.events`"
+      - "Then within 10 seconds that record appears on the indexer DLQ and no document changes"
+    tags: [buyer, search, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (search-stock-read-model): VERIFIED BY team-search `internal/events` `TestListingEventHandler_MalformedStockEventReturnsError` and `internal/app` `TestIndexerParksUndecodableRecordWithoutRetry`. Not producible end to end through the gateway: needs a raw Kafka publish of a malformed event."

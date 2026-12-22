@@ -4,6 +4,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from app.bootstrap.state import get_health_service
 from app.core import grpc_metrics
 from app.modules.business.ai_assistant import metrics as assistant_metrics
+from app.modules.business.chat import metrics as chat_metrics
 
 router = APIRouter(tags=["health"])
 
@@ -27,7 +28,7 @@ async def _readiness(request: Request) -> JSONResponse | dict[str, object]:
 
 async def _metrics() -> PlainTextResponse:
     return PlainTextResponse(
-        grpc_metrics.render() + assistant_metrics.render(),
+        grpc_metrics.render() + assistant_metrics.render() + chat_metrics.render(),
         media_type="text/plain; version=0.0.4",
     )
 

@@ -19,6 +19,7 @@ type testHooks struct {
 	HealthInterval time.Duration
 	DLQProducer    func(role string, p consume.DLQProducer)
 	WrapLedger     func(l ga4relay.Ledger) ga4relay.Ledger
+	WrapMappings   func(m ga4relay.MappingStore) ga4relay.MappingStore
 	Relay          func(r *ga4relay.Relay)
 }
 

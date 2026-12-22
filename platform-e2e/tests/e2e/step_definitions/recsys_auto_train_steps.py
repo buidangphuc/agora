@@ -152,6 +152,11 @@ def stale_snapshot(world: World) -> None:
     _ctx(world)["age_hours"] = 26
 
 
+@given("the newest dataset snapshot is 100 minutes old")
+def recent_snapshot(world: World) -> None:
+    _ctx(world)["age_hours"] = 100 / 60
+
+
 @given("a dataset of fifty users keyed u-0001 to u-0050")
 def keyed_dataset(world: World) -> None:
     _ctx(world)["dataset"] = "keyed"

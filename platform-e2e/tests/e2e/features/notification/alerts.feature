@@ -16,3 +16,8 @@ Feature: Price-drop and back-in-stock alert subscriptions
     When the buyer enables the "back_in_stock" alert on the listing
     Then the "back_in_stock" alert toggle is active
     And the notifications center lists a "back_in_stock" alert subscription
+
+  Scenario: Back in stock after orders sold the listing out
+    Given a buyer subscribed to a "back_in_stock" alert on a listing that orders then sell out
+    When the seller restocks the sold-out listing through the gateway
+    Then the buyer receives exactly one "back_in_stock" notification for that listing

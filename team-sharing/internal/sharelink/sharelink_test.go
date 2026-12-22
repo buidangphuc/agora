@@ -3,6 +3,7 @@ package sharelink_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 
@@ -59,7 +60,7 @@ func TestResolveIncrementsClickCount(t *testing.T) {
 	svc := newService()
 	ctx := context.Background()
 
-	created, err := svc.CreateShareLink(ctx, "", "storefront", "shop_9", nil)
+	created, err := svc.CreateShareLink(ctx, "", "shop", "shop_9", nil)
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
@@ -201,5 +202,95 @@ func TestCreateRetriesOnCollisionThenSucceeds(t *testing.T) {
 	}
 	if repo.attempts != 5 || len(got.ShortCode) != 7 {
 		t.Fatalf("attempts=%d code=%q", repo.attempts, got.ShortCode)
+	}
+}
+
+func (r *fakeRepo) stored() int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return len(r.links)
+}
+
+func TestCreateRejectsTargetTypeOutsideAllowList(t *testing.T) {
+	repo := newFakeRepo()
+	svc := sharelink.NewService(repo)
+	for _, tt := range []string{"evil", "Listing", "listing "} {
+		_, err := svc.CreateShareLink(context.Background(), "", tt, "l1", nil)
+		if !errors.Is(err, sharelink.ErrInvalidTargetType) {
+			t.Fatalf("target_type %q: err = %v, want ErrInvalidTargetType", tt, err)
+		}
+		if !strings.Contains(err.Error(), "target_type") || strings.Contains(err.Error(), "evil") {
+			t.Fatalf("error text %q must name the field and not the value", err.Error())
+		}
+	}
+	if repo.attempts != 0 || repo.stored() != 0 {
+		t.Fatalf("store touched: attempts=%d rows=%d", repo.attempts, repo.stored())
+	}
+}
+
+func TestCreateAcceptsEveryAllowedTargetType(t *testing.T) {
+	svc := newService()
+	for _, tt := range []string{"listing", "shop", "seller", "referral"} {
+		created, err := svc.CreateShareLink(context.Background(), "", tt, "id-1", nil)
+		if err != nil {
+			t.Fatalf("%s: %v", tt, err)
+		}
+		got, err := svc.ResolveShareLink(context.Background(), created.ShortCode)
+		if err != nil || got.TargetType != tt {
+			t.Fatalf("%s: resolved %+v err=%v", tt, got, err)
+		}
+	}
+}
+
+func TestCreateTargetIDCapBoundary(t *testing.T) {
+	repo := newFakeRepo()
+	svc := sharelink.NewService(repo)
+	if _, err := svc.CreateShareLink(context.Background(), "", "listing", strings.Repeat("ạ", 128), nil); err != nil {
+		t.Fatalf("128 runes: %v", err)
+	}
+	before := repo.stored()
+	_, err := svc.CreateShareLink(context.Background(), "", "listing", strings.Repeat("ạ", 129), nil)
+	if !errors.Is(err, sharelink.ErrTargetIDTooLong) {
+		t.Fatalf("129 runes: err = %v, want ErrTargetIDTooLong", err)
+	}
+	if !strings.Contains(err.Error(), "target_id") {
+		t.Fatalf("error text %q must name target_id", err.Error())
+	}
+	if repo.stored() != before {
+		t.Fatal("a row was stored for the oversized target_id")
+	}
+}
+
+func TestCreateUTMBounds(t *testing.T) {
+	svc := newService()
+	ten := map[string]string{}
+	for i := 0; i < 10; i++ {
+		ten[strings.Repeat("k", i+1)] = "v"
+	}
+	if _, err := svc.CreateShareLink(context.Background(), "", "listing", "l1", ten); err != nil {
+		t.Fatalf("10 keys: %v", err)
+	}
+	eleven := map[string]string{}
+	for i := 0; i < 11; i++ {
+		eleven[strings.Repeat("k", i+1)] = "v"
+	}
+	secretKey := strings.Repeat("K", 33)
+	secretValue := strings.Repeat("V", 129)
+	for name, utm := range map[string]map[string]string{
+		"eleven keys": eleven,
+		"long key":    {secretKey: "v"},
+		"long value":  {"k": secretValue},
+	} {
+		_, err := svc.CreateShareLink(context.Background(), "", "listing", "l1", utm)
+		if !errors.Is(err, sharelink.ErrInvalidUTM) {
+			t.Fatalf("%s: err = %v, want ErrInvalidUTM", name, err)
+		}
+		if !strings.Contains(err.Error(), "utm") || strings.Contains(err.Error(), secretKey) || strings.Contains(err.Error(), secretValue) {
+			t.Fatalf("%s: error text %q must name utm and not its contents", name, err.Error())
+		}
+	}
+	atCap := map[string]string{strings.Repeat("k", 32): strings.Repeat("v", 128)}
+	if _, err := svc.CreateShareLink(context.Background(), "", "listing", "l1", atCap); err != nil {
+		t.Fatalf("32-rune key and 128-rune value: %v", err)
 	}
 }

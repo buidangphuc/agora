@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { GettingStartedCard } from "./GettingStartedCard";
+import { GettingStartedSkeleton } from "./SellerSkeletons";
 import type { GettingStartedSources } from "./domain/gettingStarted";
 
 const FULL = { displayName: "Shop An", bannerUrl: "https://cdn/b.png" };
@@ -75,5 +76,26 @@ describe("GettingStartedCard", () => {
     }
     expect(banner.getAttribute("data-state")).toBe("todo");
     expect(screen.queryByText(/KYC/i)).toBeNull();
+  });
+
+  it("skeleton lays out the same rows as the card and hides them", async () => {
+    const card = await renderCard(
+      sources({ storefront: async () => ({ ...FULL, bannerUrl: "" }) }),
+    );
+    const rows = (root: HTMLElement) =>
+      Array.from(root.querySelectorAll("li")).map((li) => [
+        li.className,
+        li.firstElementChild?.textContent,
+      ]);
+    const cardRows = rows(card.container);
+    expect(cardRows).toHaveLength(4);
+    card.unmount();
+
+    const skeleton = render(<GettingStartedSkeleton />);
+    expect(rows(skeleton.container)).toEqual(cardRows);
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(
+      screen.getByText("Bắt đầu bán hàng").closest('[aria-hidden="true"]'),
+    ).toHaveClass("invisible");
   });
 });

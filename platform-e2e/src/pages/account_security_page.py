@@ -22,7 +22,7 @@ class AccountSecurityPage(BasePage):
     @property
     def nav_link(self) -> Locator:
         """The "Bảo Mật" header link (visible only when authenticated)."""
-        return self.page.get_by_role("link", name="Bảo Mật")
+        return self.page.get_by_role("link", name="Bảo Mật", exact=True)
 
     # ── Section locators (selected by visible Vietnamese text / role) ─────
     @property

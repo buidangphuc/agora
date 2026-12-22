@@ -5,9 +5,9 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"net/url"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -15,6 +15,15 @@ import (
 
 	"github.com/buidangphuc/team-domain/internal/config"
 )
+
+var ErrContentTypeNotAllowed = errors.New("content type not allowed")
+
+var allowedImageTypes = map[string]string{
+	"image/jpeg": ".jpg",
+	"image/png":  ".png",
+	"image/webp": ".webp",
+	"image/gif":  ".gif",
+}
 
 // StorageClient provides presigned upload URLs and public access URLs for product media.
 type StorageClient interface {
@@ -53,22 +62,11 @@ func PublicBase(cfg config.Storage) string {
 // GetPresignedUploadURL generates a presigned S3 PUT URL valid for 15 minutes.
 func (s *S3Storage) GetPresignedUploadURL(
 	_ context.Context,
-	contentType, filename string,
+	contentType, _ string,
 ) (uploadURL, imageKey, publicURL string, err error) {
-	ext := filepath.Ext(filename)
-	if ext == "" {
-		switch contentType {
-		case "image/jpeg", "image/jpg":
-			ext = ".jpg"
-		case "image/png":
-			ext = ".png"
-		case "image/webp":
-			ext = ".webp"
-		case "image/gif":
-			ext = ".gif"
-		default:
-			ext = ".jpg"
-		}
+	ext, ok := allowedImageTypes[contentType]
+	if !ok {
+		return "", "", "", ErrContentTypeNotAllowed
 	}
 	imageKey = fmt.Sprintf("%s%s", uuid.New().String(), ext)
 
@@ -104,12 +102,12 @@ func (s *S3Storage) GetPresignedUploadURL(
 	query.Set("X-Amz-Credential", credential)
 	query.Set("X-Amz-Date", amzDate)
 	query.Set("X-Amz-Expires", fmt.Sprintf("%d", expires))
-	query.Set("X-Amz-SignedHeaders", "host")
+	query.Set("X-Amz-SignedHeaders", "content-type;host")
 
 	canonicalQuery := query.Encode()
 
-	canonicalHeaders := fmt.Sprintf("host:%s\n", host)
-	signedHeaders := "host"
+	canonicalHeaders := fmt.Sprintf("content-type:%s\nhost:%s\n", contentType, host)
+	signedHeaders := "content-type;host"
 	payloadHash := "UNSIGNED-PAYLOAD"
 
 	canonicalRequest := fmt.Sprintf(

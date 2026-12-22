@@ -32,9 +32,20 @@ type ErasureResult struct {
 	Erased  int
 	Failed  int
 	Skipped int
+	Blocked int
 }
 
-func (r *PostgresUserRepository) ScheduleDeletion(ctx context.Context, userID, keepSessionID string, now time.Time, window time.Duration) (DeletionSchedule, error) {
+type DueCursor struct {
+	EraseAfter time.Time
+	ID         string
+}
+
+type DueErasure struct {
+	ID         string
+	EraseAfter time.Time
+}
+
+func (r *PostgresUserRepository) ScheduleDeletion(ctx context.Context, userID, keepSessionID string, now time.Time, window time.Duration, revoke EnqueueFn) (DeletionSchedule, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return DeletionSchedule{}, fmt.Errorf("begin schedule deletion: %w", err)
@@ -57,15 +68,14 @@ func (r *PostgresUserRepository) ScheduleDeletion(ctx context.Context, userID, k
 	if _, err := tx.Exec(ctx, `UPDATE users SET deletion_requested_at = $2, erase_after = $3 WHERE id = $1`, userID, now, eraseAfter); err != nil {
 		return DeletionSchedule{}, fmt.Errorf("schedule deletion: %w", err)
 	}
-	tag, err := tx.Exec(ctx, `UPDATE sessions SET revoked = true, revoked_at = now(), refresh_hash = NULL, prev_refresh_hash = NULL
-		WHERE user_id = $1 AND id <> $2 AND NOT revoked`, userID, keepSessionID)
+	revoked, err := r.revokeSessions(ctx, tx, userID, keepSessionID, revoke)
 	if err != nil {
-		return DeletionSchedule{}, fmt.Errorf("revoke other sessions: %w", err)
+		return DeletionSchedule{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return DeletionSchedule{}, fmt.Errorf("commit schedule deletion: %w", err)
 	}
-	return DeletionSchedule{RequestedAt: now, EraseAfter: eraseAfter, Created: true, SessionsRevoked: int(tag.RowsAffected())}, nil
+	return DeletionSchedule{RequestedAt: now, EraseAfter: eraseAfter, Created: true, SessionsRevoked: revoked}, nil
 }
 
 func (r *PostgresUserRepository) CancelDeletion(ctx context.Context, userID string) error {
@@ -80,43 +90,34 @@ func (r *PostgresUserRepository) CancelDeletion(ctx context.Context, userID stri
 	return nil
 }
 
-func (r *PostgresUserRepository) EraseDue(ctx context.Context, now time.Time, limit int, enqueue ErasedEnqueueFn) (ErasureResult, error) {
-	rows, err := r.pool.Query(ctx, `SELECT id FROM users
+func (r *PostgresUserRepository) ListDueErasures(ctx context.Context, now time.Time, after DueCursor, limit int) ([]DueErasure, error) {
+	var afterAt *time.Time
+	if !after.EraseAfter.IsZero() {
+		afterAt = &after.EraseAfter
+	}
+	rows, err := r.pool.Query(ctx, `SELECT id, erase_after FROM users
 		WHERE erase_after IS NOT NULL AND erase_after <= $1 AND status <> 'deleted'
-		ORDER BY erase_after, id LIMIT $2`, now, limit)
+		  AND ($2::timestamptz IS NULL OR (erase_after, id) > ($2::timestamptz, $3::text))
+		ORDER BY erase_after, id LIMIT $4`, now, afterAt, after.ID, limit)
 	if err != nil {
-		return ErasureResult{}, fmt.Errorf("list due erasures: %w", err)
+		return nil, fmt.Errorf("list due erasures: %w", err)
 	}
-	var ids []string
+	defer rows.Close()
+	var out []DueErasure
 	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			return ErasureResult{}, fmt.Errorf("scan due erasure: %w", err)
+		var d DueErasure
+		if err := rows.Scan(&d.ID, &d.EraseAfter); err != nil {
+			return nil, fmt.Errorf("scan due erasure: %w", err)
 		}
-		ids = append(ids, id)
+		out = append(out, d)
 	}
-	rows.Close()
 	if err := rows.Err(); err != nil {
-		return ErasureResult{}, fmt.Errorf("list due erasures: %w", err)
+		return nil, fmt.Errorf("list due erasures: %w", err)
 	}
-
-	var res ErasureResult
-	for _, id := range ids {
-		erased, err := r.eraseOne(ctx, id, now, enqueue)
-		switch {
-		case err != nil:
-			res.Failed++
-		case erased:
-			res.Erased++
-		default:
-			res.Skipped++
-		}
-	}
-	return res, nil
+	return out, nil
 }
 
-func (r *PostgresUserRepository) eraseOne(ctx context.Context, id string, now time.Time, enqueue ErasedEnqueueFn) (bool, error) {
+func (r *PostgresUserRepository) EraseOne(ctx context.Context, id string, now time.Time, revoke EnqueueFn, enqueue ErasedEnqueueFn) (bool, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return false, err
@@ -131,6 +132,10 @@ func (r *PostgresUserRepository) eraseOne(ctx context.Context, id string, now ti
 		if errors.Is(err, pgx.ErrNoRows) {
 			return false, nil
 		}
+		return false, err
+	}
+
+	if _, err := r.revokeSessions(ctx, tx, id, "", revoke); err != nil {
 		return false, err
 	}
 

@@ -71,6 +71,37 @@ func userErasedEnqueue(failFor string) store.ErasedEnqueueFn {
 	}
 }
 
+func revokeEnqueue(sess store.Session) (store.OutboxRow, error) {
+	return store.OutboxRow{EventID: "evt-rev-" + sess.ID, AggregateType: "User", AggregateID: sess.UserID, EventType: "SessionRevoked", Payload: []byte(sess.ID)}, nil
+}
+
+func eraseDue(ctx context.Context, repo *store.PostgresUserRepository, now time.Time, limit int, enqueue store.ErasedEnqueueFn) (store.ErasureResult, error) {
+	var res store.ErasureResult
+	var cursor store.DueCursor
+	for {
+		page, err := repo.ListDueErasures(ctx, now, cursor, limit)
+		if err != nil {
+			return res, err
+		}
+		for _, d := range page {
+			erased, err := repo.EraseOne(ctx, d.ID, now, revokeEnqueue, enqueue)
+			switch {
+			case err != nil:
+				res.Failed++
+			case erased:
+				res.Erased++
+			default:
+				res.Skipped++
+			}
+		}
+		if len(page) < limit {
+			return res, nil
+		}
+		last := page[len(page)-1]
+		cursor = store.DueCursor{EraseAfter: last.EraseAfter, ID: last.ID}
+	}
+}
+
 var base = time.Date(2026, 11, 20, 12, 0, 0, 0, time.UTC)
 
 // Scenario: Migration: deletion columns and deleted status (tasks 1.1)
@@ -110,7 +141,7 @@ func TestEraseDueErasesDueAccount(t *testing.T) {
 	markDue(t, pool, "u-due", base.Add(-49*time.Hour), base.Add(-time.Hour))
 
 	var gotRoles []string
-	res, err := repo.EraseDue(ctx, base, 100, func(e store.Erasure) (store.OutboxRow, error) {
+	res, err := eraseDue(ctx, repo, base, 100, func(e store.Erasure) (store.OutboxRow, error) {
 		gotRoles = e.Roles
 		return userErasedEnqueue("")(e)
 	})
@@ -148,7 +179,7 @@ func TestEraseDueWritesUserErasedWithErasure(t *testing.T) {
 	seedUser(t, pool, "u-ev", "'{buyer}'")
 	markDue(t, pool, "u-ev", base.Add(-49*time.Hour), base.Add(-time.Hour))
 
-	if _, err := repo.EraseDue(ctx, base, 100, userErasedEnqueue("")); err != nil {
+	if _, err := eraseDue(ctx, repo, base, 100, userErasedEnqueue("")); err != nil {
 		t.Fatalf("EraseDue: %v", err)
 	}
 	if n := intOf(t, pool, `SELECT count(*) FROM identity_outbox_events WHERE event_type = 'UserErased' AND aggregate_id = 'u-ev' AND aggregate_type = 'User' AND status = 'pending'`); n != 1 {
@@ -157,7 +188,7 @@ func TestEraseDueWritesUserErasedWithErasure(t *testing.T) {
 
 	seedUser(t, pool, "u-ev2", "'{buyer}'")
 	markDue(t, pool, "u-ev2", base.Add(-49*time.Hour), base.Add(-time.Hour))
-	if _, err := repo.EraseDue(ctx, base, 100, userErasedEnqueue("u-ev2")); err != nil {
+	if _, err := eraseDue(ctx, repo, base, 100, userErasedEnqueue("u-ev2")); err != nil {
 		t.Fatalf("EraseDue: %v", err)
 	}
 	if n := intOf(t, pool, `SELECT count(*) FROM identity_outbox_events WHERE aggregate_id = 'u-ev2'`); n != 0 {
@@ -177,7 +208,7 @@ func TestEraseDueKeepsConsentAndSellerTermsProof(t *testing.T) {
 	seedFootprint(t, pool, "u-proof")
 	markDue(t, pool, "u-proof", base.Add(-49*time.Hour), base.Add(-time.Hour))
 
-	if _, err := repo.EraseDue(ctx, base, 100, userErasedEnqueue("")); err != nil {
+	if _, err := eraseDue(ctx, repo, base, 100, userErasedEnqueue("")); err != nil {
 		t.Fatalf("EraseDue: %v", err)
 	}
 	if n := intOf(t, pool, `SELECT count(*) FROM consents WHERE user_id = 'u-proof'`); n != 1 {
@@ -197,7 +228,7 @@ func TestEraseDueIgnoresNotYetDue(t *testing.T) {
 	seedFootprint(t, pool, "u-future")
 	markDue(t, pool, "u-future", base.Add(-time.Hour), base.Add(47*time.Hour))
 
-	res, err := repo.EraseDue(ctx, base, 100, userErasedEnqueue(""))
+	res, err := eraseDue(ctx, repo, base, 100, userErasedEnqueue(""))
 	if err != nil {
 		t.Fatalf("EraseDue: %v", err)
 	}
@@ -227,7 +258,7 @@ func TestEraseDueIgnoresCancelledAccount(t *testing.T) {
 		t.Fatal("cancel must clear both timestamps")
 	}
 
-	res, err := repo.EraseDue(ctx, base, 100, userErasedEnqueue(""))
+	res, err := eraseDue(ctx, repo, base, 100, userErasedEnqueue(""))
 	if err != nil {
 		t.Fatalf("EraseDue: %v", err)
 	}
@@ -247,7 +278,7 @@ func TestEraseDueIsIdempotent(t *testing.T) {
 	seedUser(t, pool, "u-idem", "'{buyer}'")
 	markDue(t, pool, "u-idem", base.Add(-49*time.Hour), base.Add(-time.Hour))
 
-	first, err := repo.EraseDue(ctx, base, 100, userErasedEnqueue(""))
+	first, err := eraseDue(ctx, repo, base, 100, userErasedEnqueue(""))
 	if err != nil || first.Erased != 1 {
 		t.Fatalf("first sweep = %+v, %v", first, err)
 	}
@@ -255,7 +286,7 @@ func TestEraseDueIsIdempotent(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT username FROM users WHERE id = 'u-idem'`).Scan(&name); err != nil {
 		t.Fatal(err)
 	}
-	second, err := repo.EraseDue(ctx, base.Add(time.Hour), 100, userErasedEnqueue(""))
+	second, err := eraseDue(ctx, repo, base.Add(time.Hour), 100, userErasedEnqueue(""))
 	if err != nil || second.Erased != 0 {
 		t.Fatalf("second sweep = %+v, %v", second, err)
 	}
@@ -279,7 +310,7 @@ func TestEraseDueOneFailureDoesNotStopBatch(t *testing.T) {
 		markDue(t, pool, id, base.Add(-49*time.Hour), base.Add(-time.Hour))
 	}
 
-	res, err := repo.EraseDue(ctx, base, 100, userErasedEnqueue("u-b2"))
+	res, err := eraseDue(ctx, repo, base, 100, userErasedEnqueue("u-b2"))
 	if err != nil {
 		t.Fatalf("EraseDue must not return an error for one failing account: %v", err)
 	}
@@ -320,7 +351,7 @@ func TestEraseDueSkipsLockedRows(t *testing.T) {
 	var eerr error
 	go func() {
 		defer close(done)
-		res, eerr = repo.EraseDue(ctx, base, 100, userErasedEnqueue(""))
+		res, eerr = eraseDue(ctx, repo, base, 100, userErasedEnqueue(""))
 	}()
 	select {
 	case <-done:
@@ -342,7 +373,7 @@ func TestErasedUsernameIsNotFoundByLookup(t *testing.T) {
 	repo := store.NewPostgresUserRepository(pool)
 	seedUser(t, pool, "u-name", "'{buyer}'")
 	markDue(t, pool, "u-name", base.Add(-49*time.Hour), base.Add(-time.Hour))
-	if _, err := repo.EraseDue(ctx, base, 100, userErasedEnqueue("")); err != nil {
+	if _, err := eraseDue(ctx, repo, base, 100, userErasedEnqueue("")); err != nil {
 		t.Fatalf("EraseDue: %v", err)
 	}
 	if _, err := repo.GetByUsername(ctx, "u-name"); !errors.Is(err, store.ErrNotFound) {
@@ -365,7 +396,7 @@ func TestScheduleDeletionRevokesOtherSessionsKeepsCurrent(t *testing.T) {
 		execAll(t, pool, `INSERT INTO sessions (id, user_id) VALUES ($1, $2)`, s[0], s[1])
 	}
 
-	got, err := repo.ScheduleDeletion(ctx, "u-sch", "s-cur", base, 48*time.Hour)
+	got, err := repo.ScheduleDeletion(ctx, "u-sch", "s-cur", base, 48*time.Hour, revokeEnqueue)
 	if err != nil {
 		t.Fatalf("ScheduleDeletion: %v", err)
 	}
@@ -399,13 +430,13 @@ func TestScheduleDeletionFailureRevokesNothing(t *testing.T) {
 		IF NEW.erase_after IS NOT NULL THEN RAISE EXCEPTION 'scheduling denied'; END IF; RETURN NEW; END $$`)
 	execAll(t, pool, `CREATE TRIGGER deny_deletion_schedule BEFORE UPDATE ON users FOR EACH ROW EXECUTE FUNCTION deny_deletion_schedule()`)
 
-	if _, err := repo.ScheduleDeletion(ctx, "u-fail", "s-cur", base, 48*time.Hour); err == nil {
+	if _, err := repo.ScheduleDeletion(ctx, "u-fail", "s-cur", base, 48*time.Hour, revokeEnqueue); err == nil {
 		t.Fatal("expected scheduling to fail")
 	}
 	if n := intOf(t, pool, `SELECT count(*) FROM sessions WHERE user_id = 'u-fail' AND revoked`); n != 0 {
 		t.Fatalf("sessions revoked despite failed scheduling = %d", n)
 	}
-	if _, err := repo.ScheduleDeletion(ctx, "u-ghost", "s-cur", base, 48*time.Hour); !errors.Is(err, store.ErrNotFound) {
+	if _, err := repo.ScheduleDeletion(ctx, "u-ghost", "s-cur", base, 48*time.Hour, revokeEnqueue); !errors.Is(err, store.ErrNotFound) {
 		t.Fatalf("unknown user err = %v, want ErrNotFound", err)
 	}
 }
@@ -417,11 +448,11 @@ func TestScheduleDeletionKeepsFirstDeadline(t *testing.T) {
 	repo := store.NewPostgresUserRepository(pool)
 	seedUser(t, pool, "u-rep", "'{buyer}'")
 
-	first, err := repo.ScheduleDeletion(ctx, "u-rep", "", base, 48*time.Hour)
+	first, err := repo.ScheduleDeletion(ctx, "u-rep", "", base, 48*time.Hour, revokeEnqueue)
 	if err != nil || !first.Created {
 		t.Fatalf("first = %+v, %v", first, err)
 	}
-	second, err := repo.ScheduleDeletion(ctx, "u-rep", "", base.Add(10*time.Hour), 48*time.Hour)
+	second, err := repo.ScheduleDeletion(ctx, "u-rep", "", base.Add(10*time.Hour), 48*time.Hour, revokeEnqueue)
 	if err != nil {
 		t.Fatalf("second: %v", err)
 	}
@@ -443,7 +474,7 @@ func TestCancelDeletionNothingPendingIsRejected(t *testing.T) {
 	if err := repo.CancelDeletion(ctx, "u-nop"); !errors.Is(err, store.ErrNoPendingDeletion) {
 		t.Fatalf("cancel with nothing pending err = %v, want ErrNoPendingDeletion", err)
 	}
-	if _, err := repo.ScheduleDeletion(ctx, "u-nop", "", base, 48*time.Hour); err != nil {
+	if _, err := repo.ScheduleDeletion(ctx, "u-nop", "", base, 48*time.Hour, revokeEnqueue); err != nil {
 		t.Fatalf("schedule: %v", err)
 	}
 	if err := repo.CancelDeletion(ctx, "u-nop"); err != nil {
@@ -451,5 +482,140 @@ func TestCancelDeletionNothingPendingIsRejected(t *testing.T) {
 	}
 	if err := repo.CancelDeletion(ctx, "u-nop"); !errors.Is(err, store.ErrNoPendingDeletion) {
 		t.Fatalf("second cancel err = %v, want ErrNoPendingDeletion", err)
+	}
+}
+
+func seedSessions(t testing.TB, pool *pgxpool.Pool, user string, ids ...string) {
+	t.Helper()
+	for _, id := range ids {
+		execAll(t, pool, `INSERT INTO sessions (id, user_id) VALUES ($1, $2)`, id, user)
+	}
+}
+
+func revokedRows(t testing.TB, pool *pgxpool.Pool, user string) int {
+	t.Helper()
+	return intOf(t, pool, `SELECT count(*) FROM identity_outbox_events WHERE aggregate_id = $1 AND event_type = 'SessionRevoked'`, user)
+}
+
+func TestScheduleDeletionEnqueuesSessionRevokedPerRevokedSession(t *testing.T) {
+	ctx := context.Background()
+	pool := latestPool(t)
+	repo := store.NewPostgresUserRepository(pool)
+	seedUser(t, pool, "u-ann", "'{buyer}'")
+	seedSessions(t, pool, "u-ann", "s-cur", "s-b", "s-c")
+	if _, err := repo.ScheduleDeletion(ctx, "u-ann", "s-cur", base, 48*time.Hour, revokeEnqueue); err != nil {
+		t.Fatal(err)
+	}
+	if n := revokedRows(t, pool, "u-ann"); n != 2 {
+		t.Fatalf("SessionRevoked rows = %d, want 2", n)
+	}
+	if n := intOf(t, pool, `SELECT count(*) FROM identity_outbox_events WHERE event_id = 'evt-rev-s-cur'`); n != 0 {
+		t.Fatal("the caller's session must not be announced")
+	}
+}
+
+func TestScheduleDeletionRepeatEnqueuesNothing(t *testing.T) {
+	ctx := context.Background()
+	pool := latestPool(t)
+	repo := store.NewPostgresUserRepository(pool)
+	seedUser(t, pool, "u-rep2", "'{buyer}'")
+	seedSessions(t, pool, "u-rep2", "s-cur", "s-b")
+	if _, err := repo.ScheduleDeletion(ctx, "u-rep2", "s-cur", base, 48*time.Hour, revokeEnqueue); err != nil {
+		t.Fatal(err)
+	}
+	seedSessions(t, pool, "u-rep2", "s-late")
+	got, err := repo.ScheduleDeletion(ctx, "u-rep2", "s-cur", base.Add(time.Hour), 48*time.Hour, revokeEnqueue)
+	if err != nil || got.Created {
+		t.Fatalf("repeat = %+v, %v", got, err)
+	}
+	if n := revokedRows(t, pool, "u-rep2"); n != 1 {
+		t.Fatalf("SessionRevoked rows = %d, want 1", n)
+	}
+}
+
+func TestScheduleDeletionRollbackLeavesNoOutboxRow(t *testing.T) {
+	ctx := context.Background()
+	pool := latestPool(t)
+	repo := store.NewPostgresUserRepository(pool)
+	seedUser(t, pool, "u-rb", "'{buyer}'")
+	seedSessions(t, pool, "u-rb", "s-cur", "s-a", "s-b")
+	calls := 0
+	failing := func(s store.Session) (store.OutboxRow, error) {
+		calls++
+		if calls == 2 {
+			return store.OutboxRow{}, errors.New("boom")
+		}
+		return revokeEnqueue(s)
+	}
+	if _, err := repo.ScheduleDeletion(ctx, "u-rb", "s-cur", base, 48*time.Hour, failing); err == nil {
+		t.Fatal("expected failure")
+	}
+	if n := intOf(t, pool, `SELECT count(*) FROM identity_outbox_events WHERE aggregate_id = 'u-rb'`); n != 0 {
+		t.Fatalf("outbox rows = %d, want 0", n)
+	}
+	if n := intOf(t, pool, `SELECT count(*) FROM sessions WHERE user_id = 'u-rb' AND revoked`); n != 0 {
+		t.Fatalf("revoked sessions = %d, want 0", n)
+	}
+	if n := intOf(t, pool, `SELECT count(*) FROM users WHERE id = 'u-rb' AND erase_after IS NULL`); n != 1 {
+		t.Fatal("timestamps stored despite the rollback")
+	}
+}
+
+func TestEraseOneEnqueuesSessionRevokedBeforeUserErased(t *testing.T) {
+	ctx := context.Background()
+	pool := latestPool(t)
+	repo := store.NewPostgresUserRepository(pool)
+	seedUser(t, pool, "u-eo", "'{buyer}'")
+	seedSessions(t, pool, "u-eo", "s-1", "s-2", "s-gone")
+	execAll(t, pool, `UPDATE sessions SET revoked = true WHERE id = 's-gone'`)
+	markDue(t, pool, "u-eo", base.Add(-49*time.Hour), base.Add(-time.Hour))
+
+	var order []string
+	revoke := func(s store.Session) (store.OutboxRow, error) {
+		order = append(order, "revoked:"+s.ID)
+		return revokeEnqueue(s)
+	}
+	enqueue := func(e store.Erasure) (store.OutboxRow, error) {
+		order = append(order, "erased")
+		return userErasedEnqueue("")(e)
+	}
+	erased, err := repo.EraseOne(ctx, "u-eo", base, revoke, enqueue)
+	if err != nil || !erased {
+		t.Fatalf("EraseOne = %v, %v", erased, err)
+	}
+	if got := strings.Join(order, ","); got != "revoked:s-1,revoked:s-2,erased" {
+		t.Fatalf("enqueue order = %s", got)
+	}
+	if n := revokedRows(t, pool, "u-eo"); n != 2 {
+		t.Fatalf("SessionRevoked rows = %d, want 2", n)
+	}
+	if n := intOf(t, pool, `SELECT count(*) FROM sessions WHERE user_id = 'u-eo'`); n != 0 {
+		t.Fatal("sessions remain after erasure")
+	}
+}
+
+func TestEraseOneRechecksStillDueUnderLock(t *testing.T) {
+	ctx := context.Background()
+	pool := latestPool(t)
+	repo := store.NewPostgresUserRepository(pool)
+	seedUser(t, pool, "u-cx", "'{buyer}'")
+	seedSessions(t, pool, "u-cx", "s-1")
+	markDue(t, pool, "u-cx", base.Add(-49*time.Hour), base.Add(-time.Hour))
+	page, err := repo.ListDueErasures(ctx, base, store.DueCursor{}, 10)
+	if err != nil || len(page) != 1 {
+		t.Fatalf("due = %v, %v", page, err)
+	}
+	if err := repo.CancelDeletion(ctx, "u-cx"); err != nil {
+		t.Fatal(err)
+	}
+	erased, err := repo.EraseOne(ctx, page[0].ID, base, revokeEnqueue, userErasedEnqueue(""))
+	if err != nil || erased {
+		t.Fatalf("EraseOne after cancel = %v, %v, want false", erased, err)
+	}
+	if n := intOf(t, pool, `SELECT count(*) FROM users WHERE id = 'u-cx' AND status <> 'deleted'`); n != 1 {
+		t.Fatal("cancelled account was erased")
+	}
+	if n := intOf(t, pool, `SELECT count(*) FROM identity_outbox_events WHERE aggregate_id = 'u-cx'`); n != 0 {
+		t.Fatal("events written for a cancelled account")
 	}
 }

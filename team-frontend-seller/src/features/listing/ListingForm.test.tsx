@@ -459,3 +459,120 @@ describe("ListingForm plan cap", () => {
     expect(screen.queryByRole("link", { name: "Nâng cấp gói" })).toBeNull();
   });
 });
+
+describe("ListingForm stock adjust", () => {
+  const editDefaults = {
+    id: "l1",
+    title: "Phone",
+    price: 5,
+    stock: 3,
+    categoryId: "cat1",
+    variants: [{ id: "v1", name: "Red", stock: 2 }],
+  };
+  const renderEdit = () =>
+    render(
+      <ListingForm
+        listingId="l1"
+        categories={categories}
+        submitLabel="Lưu thay đổi"
+        defaults={editDefaults}
+      />,
+    );
+  const submitEdit = () =>
+    fireEvent.submit(
+      screen
+        .getByRole("button", { name: "Lưu thay đổi" })
+        .closest("form") as HTMLFormElement,
+    );
+
+  it("edit form shows stock read-only and sends only the delta", async () => {
+    vi.mocked(saveListingAction).mockResolvedValue({
+      ok: true,
+      message: "ok",
+      id: "l1",
+    });
+    renderEdit();
+    expect(screen.queryByLabelText(/Kho hàng/)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Điều chỉnh tồn kho$/), {
+      target: { value: "5" },
+    });
+    expect(screen.getByText(/Tồn kho sau khi lưu: 8/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Điều chỉnh tồn kho \(Red\)/), {
+      target: { value: "-1" },
+    });
+    submitEdit();
+    await waitFor(() => expect(saveListingAction).toHaveBeenCalled());
+    const sent = vi.mocked(saveListingAction).mock.calls[0][1] as FormData;
+    expect(sent.get("stockDelta")).toBe("5");
+    expect(JSON.parse(String(sent.get("variantStockDeltas")))).toEqual([
+      { variantId: "v1", delta: -1 },
+    ]);
+    expect(sent.get("stock")).toBe("3");
+  });
+
+  it("negative result is blocked inline", () => {
+    renderEdit();
+    fireEvent.change(screen.getByLabelText(/Điều chỉnh tồn kho$/), {
+      target: { value: "-4" },
+    });
+    fireEvent.blur(screen.getByLabelText(/Điều chỉnh tồn kho$/));
+    submitEdit();
+    expect(saveListingAction).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/Điều chỉnh tồn kho$/)).toBeInvalid();
+    expect(
+      screen.getByText("Tồn kho sau điều chỉnh không được âm."),
+    ).toBeInTheDocument();
+  });
+
+  it("server stock conflict shows reload message", async () => {
+    const message =
+      "Tồn kho đã thay đổi hoặc đang được giữ cho đơn hàng. Hãy tải lại trang rồi điều chỉnh lại.";
+    vi.mocked(saveListingAction).mockResolvedValue({
+      ok: false,
+      message,
+      error: message,
+    });
+    renderEdit();
+    fireEvent.change(screen.getByLabelText(/Điều chỉnh tồn kho$/), {
+      target: { value: "-2" },
+    });
+    submitEdit();
+    await screen.findByText(message);
+    expect(screen.getByLabelText(/Điều chỉnh tồn kho$/)).toHaveValue(-2);
+  });
+
+  it("a new variant row keeps an initial stock field", () => {
+    renderEdit();
+    fireEvent.click(screen.getByRole("button", { name: "Thêm phân loại" }));
+    expect(screen.getAllByLabelText(/^Kho$/)).toHaveLength(1);
+  });
+});
+
+describe("ListingForm upload", () => {
+  it("upload PUT carries the requested content type", async () => {
+    vi.mocked(getUploadUrlAction).mockResolvedValue({
+      ok: true,
+      message: "",
+      uploadUrl: "http://put",
+      imageKey: "k1",
+      publicUrl: "http://pub",
+    });
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<ListingForm categories={categories} />);
+    const input = document.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    fireEvent.change(input, {
+      target: {
+        files: [new File(["x"], "a.webp", { type: "image/webp" })],
+      },
+    });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(getUploadUrlAction).toHaveBeenCalledWith("image/webp", "a.webp");
+    expect(fetchMock.mock.calls[0][1].headers["Content-Type"]).toBe(
+      "image/webp",
+    );
+    vi.unstubAllGlobals();
+  });
+});

@@ -130,3 +130,36 @@ def served_by_primary_twice(world: World) -> None:
     for label in ("probe", "follow-up"):
         reply = apr.stream(token, f"the {label}", tagged=apr.tag())
         assert apr.answered_by(reply) == "primary", f"{label}: {reply.describe()}"
+
+
+def _assistant_budget() -> float:
+    return float(apr.ai_setting("ASSISTANT_TIMEOUT_SECONDS", "8"))
+
+
+@when(
+    "the primary hangs through LLM_BREAKER_FAILURE_THRESHOLD consecutive shopping assistant requests "
+    "and then becomes healthy"
+)
+def hang_then_heal(world: World) -> None:
+    x = _x(world)
+    apr.fake_set_mode(primary="hang")
+    for _ in range(_threshold()):
+        apr.assistant_call(x["apr_token"], f"find a lamp {apr.tag()}")
+    apr.fake_set_mode(primary="ok")
+    x["apr_failed_at"] = time.monotonic()
+
+
+@then(
+    "the next shopping assistant request made within the cooldown reaches the first fallback "
+    "without the primary being called"
+)
+def assistant_served_by_fallback(world: World) -> None:
+    x = _x(world)
+    x["apr_tag"] = apr.tag()
+    resp = apr.assistant_call(x["apr_token"], f"find a lamp {x['apr_tag']}")
+    waited = time.monotonic() - x["apr_failed_at"]
+    assert resp.status_code == 200, resp.text
+    assert waited < _cooldown(), f"the cooldown ({_cooldown()}s) had already elapsed ({waited:.1f}s)"
+    models = apr.fake_models(x["apr_tag"])
+    assert "fb1" in models, f"the first fallback was not called: {models}"
+    assert "primary" not in models, "the open breaker's target was called"

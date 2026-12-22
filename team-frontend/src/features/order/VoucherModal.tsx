@@ -114,11 +114,14 @@ export function VoucherModal({
   platformAvailable?: ViewVoucher[];
   myVouchers?: ViewVoucher[];
 }) {
-  const platformOffers = [
-    ...new Map(
-      [...myVouchers, ...platformAvailable].map((v) => [v.code, v]),
-    ).values(),
-  ];
+  const [offers] = useState(() => ({
+    shop: available,
+    platform: [
+      ...new Map(
+        [...myVouchers, ...platformAvailable].map((v) => [v.code, v]),
+      ).values(),
+    ],
+  }));
   const router = useRouter();
   const [pending, setPending] = useState<{
     scope: CheckoutVoucherScope;
@@ -175,7 +178,7 @@ export function VoucherModal({
                 label={`Mã giảm giá của shop ${g.sellerId}`}
                 appliedCode={code}
                 quote={shopQuote(g.sellerId, code)}
-                available={available[g.sellerId] ?? []}
+                available={offers.shop[g.sellerId] ?? []}
                 onApply={(c) => {
                   setPending({
                     scope: CheckoutVoucherScope.SHOP,
@@ -209,7 +212,7 @@ export function VoucherModal({
           label="Mã giảm giá của sàn"
           appliedCode={state.pv}
           quote={platformQuote}
-          available={platformOffers}
+          available={offers.platform}
           onApply={(c) => {
             setPending({
               scope: CheckoutVoucherScope.PLATFORM,

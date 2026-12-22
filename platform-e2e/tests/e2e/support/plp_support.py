@@ -42,6 +42,10 @@ def price_for(amount: int) -> int:
     return amount if amount >= FREE_SHIPPING_FROM else amount - SHIPPING_FEE
 
 
+def net_of_commission(amount: int) -> int:
+    return amount - (price_for(amount) + 10) // 20
+
+
 def seller_with_listing(w: OicWorld, amount: int, name: str = "L", stock: int = 200) -> Actor:
     """The scenario's seller (created on first use) and a published listing whose order pays `amount`."""
     seller = w.actors.get("seller") or o.register(w, "seller", "seller")

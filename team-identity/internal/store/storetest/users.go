@@ -98,17 +98,87 @@ func (r *InMemoryUserRepository) GetByIDs(_ context.Context, ids []string) ([]st
 	return out, nil
 }
 
-func (r *InMemoryUserRepository) UpdatePassword(_ context.Context, userID, newPasswordHash string) error {
+func (r *InMemoryUserRepository) UpdatePassword(_ context.Context, userID, newPasswordHash, keepSessionID string, revoke store.EnqueueFn) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	u, ok := r.byID[userID]
 	if !ok {
 		return store.ErrNotFound
 	}
+	return r.commitPassword(u, newPasswordHash, keepSessionID, revoke, nil)
+}
+
+func (r *InMemoryUserRepository) ResetPassword(_ context.Context, tokenHash, newPasswordHash string, now time.Time, revoke store.EnqueueFn) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	t, ok := r.tokens[tokenHash]
+	if !ok {
+		return store.ErrTokenNotFound
+	}
+	if t.Used {
+		return store.ErrTokenAlreadyUsed
+	}
+	if now.After(t.ExpiresAt) {
+		return store.ErrTokenExpired
+	}
+	u, ok := r.byID[t.UserID]
+	if !ok {
+		return store.ErrTokenNotFound
+	}
+	return r.commitPassword(u, newPasswordHash, "", revoke, func() {
+		for h, tok := range r.tokens {
+			if tok.UserID == u.ID && !tok.Used {
+				tok.Used = true
+				r.tokens[h] = tok
+			}
+		}
+	})
+}
+
+func (r *InMemoryUserRepository) commitPassword(u store.User, newPasswordHash, keepSessionID string, revoke store.EnqueueFn, extra func()) error {
+	var rows []store.OutboxRow
+	revoked := map[string]store.Session{}
+	if r.sessions != nil {
+		r.sessions.mu.Lock()
+		defer r.sessions.mu.Unlock()
+		var live []store.Session
+		for _, s := range r.sessions.sessions {
+			if s.UserID == u.ID && !s.Revoked && s.ID != keepSessionID {
+				live = append(live, s)
+			}
+		}
+		sort.Slice(live, func(i, j int) bool {
+			if !live[i].CreatedAt.Equal(live[j].CreatedAt) {
+				return live[i].CreatedAt.Before(live[j].CreatedAt)
+			}
+			return live[i].ID < live[j].ID
+		})
+		for _, s := range live {
+			if r.sessions.FailOutbox {
+				return fmt.Errorf("outbox write failed")
+			}
+			s.Revoked = true
+			s.RefreshHash, s.PrevRefreshHash = "", ""
+			row, err := revoke(s)
+			if err != nil {
+				return fmt.Errorf("build revoke event: %w", err)
+			}
+			rows = append(rows, row)
+			revoked[s.ID] = s
+		}
+	}
+	if extra != nil {
+		extra()
+	}
 	u.PasswordHash = newPasswordHash
 	u.MustChangePassword = false
-	r.byID[userID] = u
-	r.byName[u.Username] = u
+	r.store(u)
+	if r.sessions != nil {
+		for id, s := range revoked {
+			r.sessions.sessions[id] = s
+		}
+		r.sessions.outbox = append(r.sessions.outbox, rows...)
+	}
 	return nil
 }
 
@@ -127,18 +197,6 @@ func (r *InMemoryUserRepository) GetResetToken(_ context.Context, tokenHash stri
 		return store.PasswordResetToken{}, store.ErrTokenNotFound
 	}
 	return token, nil
-}
-
-func (r *InMemoryUserRepository) MarkResetTokenUsed(_ context.Context, tokenHash string) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	token, ok := r.tokens[tokenHash]
-	if !ok {
-		return store.ErrTokenNotFound
-	}
-	token.Used = true
-	r.tokens[tokenHash] = token
-	return nil
 }
 
 func (r *InMemoryUserRepository) store(u store.User) {

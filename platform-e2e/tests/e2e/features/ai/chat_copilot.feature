@@ -33,3 +33,13 @@ Feature: Seller chat copilot
     Given the seller has a published listing with stock 5
     When the seller makes 200 sequential copilot calls about the listing
     Then the 95th percentile latency is at most 300 ms
+
+  Scenario: A request without a bearer token is refused
+    When a client posts to the copilot route of team-ai without an Authorization header
+    Then team-ai answers HTTP 401
+
+  @destructive
+  Scenario: A seller_id that is not the caller's is refused before lookup
+    Given team-ai accepts a service key with listing.write for seller "svc-a"
+    When the key of "svc-a" posts to the copilot route with seller_id "svc-b" and an unknown listing id
+    Then team-ai answers HTTP 403

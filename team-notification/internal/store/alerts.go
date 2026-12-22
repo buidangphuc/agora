@@ -15,7 +15,7 @@ func NewAlerts(q Querier) *Alerts { return &Alerts{q: q} }
 
 func (r *Alerts) Create(ctx context.Context, sub *notificationv1.AlertSubscription) (*notificationv1.AlertSubscription, error) {
 	if sub.Id == "" {
-		sub.Id = "alert_" + uuid.NewString()[:8]
+		sub.Id = "alert_" + uuid.NewString()
 	}
 	const q = `
 		INSERT INTO alert_subscriptions (id, user_id, listing_id, type)

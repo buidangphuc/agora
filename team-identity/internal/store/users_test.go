@@ -53,7 +53,7 @@ func TestInMemoryUserRepository(t *testing.T) {
 	}
 
 	// 5. UpdatePassword
-	err = repo.UpdatePassword(ctx, "u123", "newhash")
+	err = repo.UpdatePassword(ctx, "u123", "newhash", "", nil)
 	if err != nil {
 		t.Fatalf("unexpected error updating password: %v", err)
 	}
@@ -83,9 +83,9 @@ func TestInMemoryUserRepository(t *testing.T) {
 		t.Errorf("unexpected token data: %+v", gotToken)
 	}
 
-	err = repo.MarkResetTokenUsed(ctx, "hash123")
+	err = repo.ResetPassword(ctx, "hash123", "resethash", time.Now(), nil)
 	if err != nil {
-		t.Fatalf("unexpected error marking token used: %v", err)
+		t.Fatalf("unexpected error resetting password: %v", err)
 	}
 
 	usedToken, _ := repo.GetResetToken(ctx, "hash123")

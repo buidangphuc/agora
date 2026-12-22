@@ -72,11 +72,13 @@ export function ShopStorefrontView({
               sellerId={sellerId}
               initialFollowing={initialFollowing}
             />
-            <ChatWithSellerButton
-              sellerId={sellerId}
-              listingId={listings[0]?.id ?? ""}
-              loggedIn={loggedIn}
-            />
+            {listings[0] && (
+              <ChatWithSellerButton
+                sellerId={sellerId}
+                listingId={listings[0].id}
+                loggedIn={loggedIn}
+              />
+            )}
           </>
         }
       />

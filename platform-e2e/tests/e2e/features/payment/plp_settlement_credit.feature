@@ -11,7 +11,7 @@ Feature: A paid order credits its seller exactly once, from the order's own fact
     When "b1" pays a new order of "L"
     Then within the settle window the seller has exactly 1 ORDER_SETTLEMENT entry of 500000 with status COMPLETED
     And that entry references the payment transaction of the order
-    And the seller's balance grew by 500000
+    And the seller's balance grew by 475000
 
   Scenario: Paying an already paid order again does not credit twice
     Given a seller with a listing "L" whose order pays 500000
@@ -41,7 +41,7 @@ Feature: A paid order credits its seller exactly once, from the order's own fact
     And the payment read by "b1" is CANCELLED
     When a sentinel order of the seller is credited
     Then the seller has exactly 0 ORDER_SETTLEMENT entries of 500000
-    And the seller's balance equals the amounts of the credited orders
+    And the seller's balance equals the amounts of the credited orders less commission
 
   # @destructive: produces a record onto the shared order.events topic (replay); serial lane only.
   @destructive
@@ -52,7 +52,7 @@ Feature: A paid order credits its seller exactly once, from the order's own fact
     When the OrderPaidEvent record of the order is produced to order.events again, byte for byte
     And a sentinel order of the seller is credited
     Then the seller has exactly 1 ORDER_SETTLEMENT entry of 500000
-    And the seller's balance equals the amounts of the credited orders
+    And the seller's balance equals the amounts of the credited orders less commission
 
   # @destructive: stops team-payment, moves its consumer group back with rpk and starts it again; serial lane only.
   @destructive
@@ -84,7 +84,7 @@ Feature: A paid order credits its seller exactly once, from the order's own fact
     When the seller ships the order
     And the OrderShipped event of the order is on order.events
     And a sentinel order of the seller is credited
-    Then the seller's ledger holds only 2 ORDER_SETTLEMENT entries
+    Then the seller's ledger holds only 2 ORDER_SETTLEMENT entries and their commission
 
   Scenario: The ledger store refuses a second settlement credit for one payment
     Given a seller with a listing "L" whose order pays 500000

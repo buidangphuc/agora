@@ -20,7 +20,7 @@ anonymous principal or an empty id gives `Unauthenticated`; a non-user (service)
 
 | RPC | Behaviour |
 |---|---|
-| `ListNotifications` | Caller's notifications, newest first. `page_size` defaults to 20, `page_number` to 1 (1-based); returns `total_unread`. |
+| `ListNotifications` | Caller's notifications, newest first. `page_size` defaults to 20, `page_number` to 1 (1-based); returns `total_unread`, the caller's unread count regardless of page (equal to `GetUnreadCount`). |
 | `MarkAsRead` | Empty `id` marks all of the caller's notifications read. A non-empty id that is missing or belongs to another user gives `NotFound`. |
 | `GetUnreadCount` | Caller's unread count. |
 | `SubscribeAlert` | `listing_id` and a non-`UNSPECIFIED` `AlertType` are required. Idempotent per (user, listing, type). |
@@ -49,7 +49,7 @@ Consumed only (it produces no events except dead-letter records). Each record va
 
 | Topic | Envelope `type` | Effect | DLQ |
 |---|---|---|---|
-| `listing.events` | `platform.listing.v1.ListingChanged`; `platform.listing.v1.ListingStockChanged` | `ListingChanged` self-diffs the snapshot against the stored last-seen price and stock. A price decrease notifies `PRICE_DROP` subscribers; a stock move from 0 to positive notifies `BACK_IN_STOCK` subscribers. A first-ever snapshot (no prior) never fires. `ListingStockChanged` sends the owner one `SYSTEM` low-stock notification when stock falls to `LOW_STOCK_THRESHOLD` or below, re-armed when stock rises above it (state in `listing_low_stock_state`). | `listing.events.dlq` |
+| `listing.events` | `platform.listing.v1.ListingChanged`; `platform.listing.v1.ListingStockChanged` | `ListingChanged` self-diffs the snapshot against the stored last-seen price and stock. A price decrease notifies `PRICE_DROP` subscribers; a stock move from 0 to positive notifies `BACK_IN_STOCK` subscribers. A first-ever snapshot (no prior) never fires. `ListingStockChanged` (caused by orders) only stores the last-seen stock, creating the baseline for an unseen listing, and never fires back-in-stock, so only a seller edit that takes stock from 0 to positive alerts. It also sends the owner one `SYSTEM` low-stock notification when stock falls to `LOW_STOCK_THRESHOLD` or below, re-armed when stock rises above it (state in `listing_low_stock_state`). | `listing.events.dlq` |
 | `chat.events` | `platform.chat.v1.ChatMessage` | One `CHAT` notification to `recipient_id` (never the sender; skipped if `recipient_id` is empty). Link `/chat/{thread_id}`. | `chat.events.dlq` |
 | `identity.events` (`IDENTITY_EVENTS_TOPIC`) | `platform.identity.v1.UserErased` | Deletes the user's `notifications`, `alert_subscriptions` and `notification_prefs` rows (`internal/store/erase_pg.go`). Group `KAFKA_ERASURE_CONSUMER_GROUP`. | `identity.events.notification.dlq` |
 | `order.events` | `platform.order.v1.OrderShipped` | One `ORDER` notification to `buyer_id` with carrier and tracking code. Link `/account/orders/{order_id}`. The other order types are listed below. | `order.events.dlq` |
@@ -82,6 +82,8 @@ Database `notification_db` on the shared Postgres (user `notification_svc`). Mig
 | 003 | `notification_prefs` | One row per user: `prefs` JSONB, `digest_freq` int, `updated_at`; index on `digest_freq`. |
 | 004 | `processed_events`, `listing_last_seen` | Durable consumer state: dedupe ledger `(consumer, event_id)`, and last `price` (BIGINT) and `stock` (INT) per listing, each nullable (null means unknown prior). |
 | 005 | `listing_low_stock_state` | Per listing: `seller_id`, `title`, and `low` (whether stock is currently at or below the threshold). |
+
+Notification ids are `noti_` and alert ids `alert_` followed by a full UUID.
 
 Consumer state is durable, so a restart neither re-notifies a redelivered event nor loses the price and stock
 baseline. The service always wires the Postgres stores.

@@ -2,13 +2,19 @@
  * Listing field rules shared by the form (blur/submit) and saveListingAction,
  * so the inline message and the server message are the same text.
  */
-export type SellField = "title" | "price" | "stock" | "categoryId";
+export type SellField =
+  | "title"
+  | "price"
+  | "stock"
+  | "stockDelta"
+  | "categoryId";
 export type FieldErrors = Partial<Record<SellField, string>>;
 
 export interface ListingFields {
   title: string;
   price: number;
   stock: number;
+  stockDelta?: number;
   categoryId: string;
 }
 
@@ -16,8 +22,11 @@ export const FIELD_MESSAGES: Record<SellField, string> = {
   title: "Tiêu đề bắt buộc.",
   price: "Giá không hợp lệ.",
   stock: "Tồn kho không hợp lệ.",
+  stockDelta: "Số điều chỉnh phải là số nguyên.",
   categoryId: "Chọn ngành hàng.",
 };
+
+export const NEGATIVE_RESULT_MESSAGE = "Tồn kho sau điều chỉnh không được âm.";
 
 /** Errors for the required fields: title, price > 0, stock >= 0, category. */
 export function validateListingFields(f: ListingFields): FieldErrors {
@@ -28,6 +37,17 @@ export function validateListingFields(f: ListingFields): FieldErrors {
   }
   if (!Number.isFinite(f.stock) || f.stock < 0) {
     errors.stock = FIELD_MESSAGES.stock;
+  }
+  if (f.stockDelta !== undefined) {
+    if (!Number.isInteger(f.stockDelta)) {
+      errors.stockDelta = FIELD_MESSAGES.stockDelta;
+    } else if (
+      f.stockDelta !== 0 &&
+      Number.isFinite(f.stock) &&
+      f.stock + f.stockDelta < 0
+    ) {
+      errors.stockDelta = NEGATIVE_RESULT_MESSAGE;
+    }
   }
   if (!f.categoryId.trim()) errors.categoryId = FIELD_MESSAGES.categoryId;
   return errors;

@@ -55,6 +55,7 @@ class ChatServicer(chat_pb2_grpc.ChatServiceServicer):
                 ),
                 request_id=request_id,
                 deadline_seconds=context.time_remaining(),
+                principal_type=principal.type if principal else "user",
             ):
                 yield chat_pb2.StreamChatResponse(delta=delta, done=False)
         except grpc.aio.AbortError:

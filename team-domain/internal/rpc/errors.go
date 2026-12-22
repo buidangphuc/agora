@@ -11,6 +11,7 @@ import (
 
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/grpcx"
 	"github.com/buidangphuc/team-domain/internal/listing"
+	"github.com/buidangphuc/team-domain/internal/objects"
 	"github.com/buidangphuc/team-domain/internal/store"
 )
 
@@ -41,6 +42,15 @@ func newErrorTable() grpcx.ErrorTable {
 		grpcx.Rule{Target: store.ErrStatusChanged, Code: codes.FailedPrecondition, Message: msgStatusChange},
 		grpcx.Rule{Target: store.ErrReservationReleased, Code: codes.FailedPrecondition},
 		grpcx.Rule{Target: store.ErrListingNotReservable, Code: codes.FailedPrecondition, Message: msgNotReservable},
+		grpcx.Rule{Target: store.ErrStockBelowZero, Code: codes.FailedPrecondition},
+		grpcx.Rule{Target: store.ErrVariantReserved, Code: codes.FailedPrecondition},
+		grpcx.Rule{Target: store.ErrStockOverflow, Code: codes.InvalidArgument},
+		grpcx.Rule{Target: store.ErrVariantInvalid, Code: codes.InvalidArgument},
+		grpcx.Rule{Target: listing.ErrTitleInvalid, Code: codes.InvalidArgument},
+		grpcx.Rule{Target: listing.ErrPriceInvalid, Code: codes.InvalidArgument},
+		grpcx.Rule{Target: listing.ErrStockInvalid, Code: codes.InvalidArgument},
+		grpcx.Rule{Target: listing.ErrVariantPriceInvalid, Code: codes.InvalidArgument},
+		grpcx.Rule{Target: objects.ErrContentTypeNotAllowed, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: store.ErrReservationMismatch, Code: codes.FailedPrecondition, Message: msgReusedID},
 		grpcx.Rule{Target: listing.ErrTransitionNotAllowed, Code: codes.FailedPrecondition, Message: msgStatusDecide},
 		grpcx.Rule{Target: listing.ErrForbidden, Code: codes.PermissionDenied},

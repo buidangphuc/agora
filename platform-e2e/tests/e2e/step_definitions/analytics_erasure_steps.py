@@ -698,7 +698,11 @@ def _ai_keys(w, uid: str) -> list[str]:
     quota = aue.team_ai_env("QUOTA_REDIS_PREFIX", "quota")
     rate = aue.team_ai_env("RATE_LIMIT_REDIS_PREFIX", "rate-limit")
     sessions = [f"chat:session:{quote(uid, safe='')}:{i}" for i in (1, 2, 3)]
-    return sessions + [f"{quota}:c:user:{uid}:e2e:1", f"{rate}:principal:user:{uid}:1"]
+    return sessions + [
+        f"{quota}:c:user:{uid}:chat:e2e",
+        f"{quota}:i:user:{uid}:chat:e2e:reply-1",
+        f"{rate}:principal:user:{uid}:1",
+    ]
 
 
 @given(parsers.parse('a team-ai user "{name}" with three chat sessions, a quota counter and a rate-limit counter'))
@@ -739,7 +743,7 @@ def team_ai_kept(aue_world, name):
     if want:
         assert want in present, f"{want} was deleted"
     else:
-        assert len(present) == 5, present
+        assert len(present) == len(_ai_keys(aue_world, _uid(aue_world, name))), present
 
 
 @then("the team-ai erasure consumer group has no lag")

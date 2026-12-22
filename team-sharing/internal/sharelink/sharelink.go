@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"math/big"
 	"time"
+	"unicode/utf8"
 )
 
 // Validation errors, mapped to InvalidArgument by the handler.
@@ -19,7 +20,49 @@ var (
 	ErrEmptyTargetType = errors.New("target_type is required")
 	ErrEmptyTargetID   = errors.New("target_id is required")
 	ErrEmptyShortCode  = errors.New("short_code is required")
+
+	ErrInvalidTargetType = errors.New("target_type is not supported")
+	ErrTargetIDTooLong   = errors.New("target_id is too long")
+	ErrInvalidUTM        = errors.New("utm is invalid")
 )
+
+const (
+	maxTargetIDRunes = 128
+	maxUTMKeys       = 10
+	maxUTMKeyRunes   = 32
+	maxUTMValueRunes = 128
+)
+
+var allowedTargetTypes = map[string]struct{}{
+	"listing":  {},
+	"shop":     {},
+	"seller":   {},
+	"referral": {},
+}
+
+func validateTarget(targetType, targetID string, utm map[string]string) error {
+	if targetType == "" {
+		return ErrEmptyTargetType
+	}
+	if targetID == "" {
+		return ErrEmptyTargetID
+	}
+	if _, ok := allowedTargetTypes[targetType]; !ok {
+		return ErrInvalidTargetType
+	}
+	if utf8.RuneCountInString(targetID) > maxTargetIDRunes {
+		return ErrTargetIDTooLong
+	}
+	if len(utm) > maxUTMKeys {
+		return ErrInvalidUTM
+	}
+	for k, v := range utm {
+		if utf8.RuneCountInString(k) > maxUTMKeyRunes || utf8.RuneCountInString(v) > maxUTMValueRunes {
+			return ErrInvalidUTM
+		}
+	}
+	return nil
+}
 
 var (
 	ErrShareLinkNotFound = errors.New("share link not found")
@@ -71,11 +114,8 @@ func NewService(repo Repository) *Service {
 // utm may be nil (stored as empty). createdBy is the authenticated principal id
 // ("" for anonymous callers); the link itself is a public artifact.
 func (s *Service) CreateShareLink(ctx context.Context, createdBy, targetType, targetID string, utm map[string]string) (*ShareLink, error) {
-	if targetType == "" {
-		return nil, ErrEmptyTargetType
-	}
-	if targetID == "" {
-		return nil, ErrEmptyTargetID
+	if err := validateTarget(targetType, targetID, utm); err != nil {
+		return nil, err
 	}
 
 	if utm == nil {

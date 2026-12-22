@@ -7,8 +7,10 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 
@@ -30,6 +32,61 @@ type KeywordMatcher interface {
 // Screener is the AI screen (*screen.AIClient satisfies it).
 type Screener interface {
 	ScreenListing(ctx context.Context, in screen.ScreenInput) (*aiv1.ScreenListingResponse, error)
+}
+
+var (
+	ErrTitleInvalid        = errors.New("title must be 1 to 200 characters")
+	ErrPriceInvalid        = errors.New("price must be between 1 and 1000000000000")
+	ErrStockInvalid        = errors.New("stock must not be negative")
+	ErrVariantPriceInvalid = errors.New("variant price must not be negative")
+)
+
+const (
+	maxTitleRunes = 200
+	maxPrice      = 1_000_000_000_000
+)
+
+func validateListing(l store.Listing) error {
+	title := strings.TrimSpace(l.Title)
+	if n := utf8.RuneCountInString(title); n < 1 || n > maxTitleRunes {
+		return ErrTitleInvalid
+	}
+	if l.Price < 1 || l.Price > maxPrice {
+		return ErrPriceInvalid
+	}
+	for _, v := range l.Variants {
+		if v.Price < 0 {
+			return ErrVariantPriceInvalid
+		}
+	}
+	return nil
+}
+
+func validateCreate(l store.Listing) error {
+	if err := validateListing(l); err != nil {
+		return err
+	}
+	if l.Stock < 0 {
+		return ErrStockInvalid
+	}
+	for _, v := range l.Variants {
+		if v.Stock < 0 {
+			return ErrStockInvalid
+		}
+	}
+	return nil
+}
+
+func validateUpdate(l store.Listing) error {
+	if err := validateListing(l); err != nil {
+		return err
+	}
+	for _, v := range l.Variants {
+		if v.ID == "" && v.Stock < 0 {
+			return ErrStockInvalid
+		}
+	}
+	return nil
 }
 
 // ErrForbidden is returned when a caller tries to modify a listing they do not
@@ -163,14 +220,15 @@ func (s *ListingService) Delete(ctx context.Context, id, ownerID string, isAdmin
 }
 
 // CreateWithEvent stores a new listing and records its domain event in the same
-// transaction. It assigns a server-side id when the caller left one empty and
-// sets the owner, then hands the persisted listing to enqueue (which builds the
-// EventEnvelope) inside the write tx. When no transactional writer is wired it
-// falls back to a plain create with no event.
+// transaction. It always assigns a new server-side id (a client-supplied one is
+// ignored), validates the fields and sets the owner, then hands the persisted
+// listing to enqueue (which builds the EventEnvelope) inside the write tx. When
+// no transactional writer is wired it falls back to a plain create with no event.
 func (s *ListingService) CreateWithEvent(ctx context.Context, l store.Listing, ownerID string, enqueue store.EnqueueFn) (store.Listing, error) {
-	if l.ID == "" {
-		l.ID = uuid.NewString()
+	if err := validateCreate(l); err != nil {
+		return store.Listing{}, err
 	}
+	l.ID = uuid.NewString()
 	l.SellerID = ownerID
 	l.Status = createStatus(l.Status)
 	if l.Status == "published" {
@@ -196,6 +254,12 @@ func (s *ListingService) UpdateWithEvent(ctx context.Context, l store.Listing, o
 	if existing.SellerID != ownerID && !isAdmin {
 		return store.Listing{}, ErrForbidden
 	}
+	if err := validateUpdate(l); err != nil {
+		return store.Listing{}, err
+	}
+	if isAdmin && isLockedStatus(existing.Status) && (l.StockDelta != 0 || len(l.VariantStockDeltas) > 0) {
+		return store.Listing{}, ErrStatusLocked
+	}
 	if !isAdmin {
 		if err := s.resolveSellerUpdate(ctx, existing, &l); err != nil {
 			return store.Listing{}, err
@@ -210,7 +274,10 @@ func (s *ListingService) UpdateWithEvent(ctx context.Context, l store.Listing, o
 	var updated store.Listing
 	ev := auditx.Event{
 		ActorID: ownerID, Action: "listing.admin_update", TargetType: "listing", TargetID: existing.ID,
-		Metadata: map[string]string{"seller_id": existing.SellerID, "status": strings.ToLower(l.Status)},
+		Metadata: map[string]string{
+			"seller_id": existing.SellerID, "status": strings.ToLower(l.Status),
+			"stock_delta": strconv.FormatInt(int64(l.StockDelta), 10),
+		},
 	}
 	err = s.audit.Do(ctx, ev, func(ctx context.Context) error {
 		var werr error

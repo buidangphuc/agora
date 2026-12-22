@@ -93,7 +93,7 @@ user or service, `principal_fp`, an HMAC fingerprint of the id under `LOG_KEY_FP
 id is replaced by `[redacted]` in logged upstream error text.
 
 Rate limiting is a per-instance token bucket (`RATE_LIMIT_RPS` / `RATE_LIMIT_BURST`), keyed by
-principal id, or by client IP for anonymous callers. Idle buckets are evicted after 10 minutes.
+principal id, or for anonymous callers by the trusted-proxy client IP (the `X-Forwarded-For` entry honoured only from a `TRUSTED_PROXIES` peer, else the socket peer) on every Connect call, stream and plain-HTTP route. Idle buckets are evicted after 10 minutes.
 With N replicas the effective limit is N times higher (TODO ADR-0010).
 
 ### Edge HTTP endpoints
@@ -102,7 +102,7 @@ With N replicas the effective limit is N times higher (TODO ADR-0010).
 |---|---|---|
 | `GET /healthz` | none | `200 ok` |
 | `POST /api/track` | none; principal resolved from the `Authorization` bearer or the `session` cookie, anonymous if absent or invalid | Accepts one beacon object or an array of up to 100 (body capped at 64 KiB, `413` above). Each beacon is validated on its own: an unknown `type`, an `ai_interaction` whose properties are not exactly `surface` and `action` from their closed sets, or an over-long field drops only that beacon. A malformed body, an empty batch, or a batch with no valid beacon gets `400`. Otherwise each valid beacon becomes a `TrackingEvent` and the response is `202` with `{accepted, dropped}`, even if the Kafka produce fails (logged). Accepted types (`beaconEventTypes`, `collector.go`): browse and commerce `view`, `click`, `add_to_cart`, `impression`, `remove_from_cart`, `begin_checkout`, `apply_promotion`, `search_filter`, `favorite`, `share`, `view_cart`, `add_shipping_info`, `add_payment_info`, `purchase`; activation and loop `sign_up`, `login`, `follow_seller`, `referral_redeem`, `daily_check_in`, `alert_subscribe`, `ai_interaction`; GA4 aliases `view_item`, `select_item`, `view_item_list`. Consent: the `agora_consent` cookie (`v=1&a=0|1&m=0|1&p=0|1&ts=<epoch>`, parsed in `consent_cookie.go`) is stamped on every event. A missing or malformed cookie means all denied (version 0). Only `a=1` keeps `gaClientId`. Nothing is dropped for denied consent. |
-| `GET /api/events/live?room=<room>` (SSE) | Per room, see below. A browser `EventSource` cannot set headers, so the `session` cookie is honored when `Authorization` is absent. | Sends a `connected` event, then a heartbeat every 15 s, then any message broadcast to the room (nothing broadcasts yet, see Known gaps). The handler sets no CORS headers (no wildcard); CORS comes from the gateway-wide `CORS_ORIGINS` middleware. |
+| `GET /api/events/live?room=<room>` (SSE) | Per room, see below. A browser `EventSource` cannot set headers, so the `session` cookie is honored when `Authorization` is absent. | Charges the per-identity bucket on open (`429` when empty, no room created), echoes `X-Request-Id` and writes one `edge.request` line when the connection ends. Sends a `connected` event, then a heartbeat every 15 s, then any message broadcast to the room (nothing broadcasts yet, see Known gaps). The handler sets no CORS headers (no wildcard); CORS comes from the gateway-wide `CORS_ORIGINS` middleware. |
 | `GET /api/admin/metrics` (cockpit) | Bearer only. No token or anonymous: `401`. Invalid token: `401`. No `admin` scope: `403`. All checked before any upstream call. | Shapes a fixed payload from three sources, fetched concurrently: Prometheus (fixed PromQL set, `PROMETHEUS_URL`), team-analytics admin RPCs (24 h order total, revenue, recent paid orders) and Jaeger (recent traces, fixed query: service `team-gateway`, last 1 h, limit 5, 2 s timeout). The browser supplies no query. A missing or unreachable source yields `null` figures, `prometheus_available=false` or empty `recent_orders` / `recent_traces`, never fabricated values. |
 
 SSE room rules (`SSEHandler.authorizeRoom`, `realtime.go`):
@@ -146,6 +146,7 @@ claim is denylisted. There is no call to identity.
   gateway runs but stays NOT_SERVING.
 - OTel gauges (exported only when `OTEL_ENABLED=true`): `gateway_revocation_consumer_up`
   (alert on `0`), `gateway_revocation_consumer_lag`, `gateway_revocation_denylist_size`.
+- A partition whose start offset equals its end offset (empty, or every record aged out) counts as caught up; only partitions with `end > start` are waited for. The lag gauge is recomputed every 5 s from polled end offsets minus the next offset to apply, so a stalled consumer reports a growing lag.
 - Tokens without a `sid` (service tokens) are never checked against the denylist.
 
 ## Data
@@ -194,7 +195,7 @@ is not covered by that gate.
 | `STREAM_REVOCATION_CHECK_SECONDS` | `5` | How often an open stream re-checks its session against the revocation denylist; a revoked session or expired token ends it with `unauthenticated` (also an authenticated `/api/events/live` SSE room: final `event: unauthenticated`, then close) |
 | `GRPC_REFLECTION_ENABLED` | `false` | gRPC reflection; refused when `ENV` is staging/production |
 | `JWKS_URL` | none, **required** | team-identity `/.well-known/jwks.json` (`.env.example` uses `http://localhost:50063/...`) |
-| `JWKS_CACHE_TTL` | `300` | Seconds, must be > 0. Also refreshed on an unknown `kid` (at most once per 10 s). |
+| `JWKS_CACHE_TTL` | `300` | Seconds, must be > 0. Also refreshed on an unknown `kid` (at most once per 10 s). Refreshes are single-flight; a stale cache serves a cached `kid` at once and refreshes in the background; a failed fetch is not retried for 10 s. |
 | `PUBLIC_SCOPES` | `listing.read,search:read` | Scopes of anonymous callers (comma-separated) |
 | `RATE_LIMIT_RPS` | `20` | Per principal or per IP |
 | `RATE_LIMIT_BURST` | `40` | |
@@ -271,6 +272,7 @@ versions. This repo has no CI workflow of its own; run `make check` before openi
   boot: a background task retries every 5 s until the first fetch succeeds, and readiness stays
   NOT_SERVING until then.
 - The gateway only verifies tokens. Never assume it enforces an RPC's scope; check the service.
+- Request size and idle limits are constants, not settings: every service handler refuses a request message over 4 MiB (`resource_exhausted`, chat keeps `STREAM_MAX_REQUEST_BYTES`), and the HTTP server has `ReadHeaderTimeout` 10 s and `IdleTimeout` 120 s with no `ReadTimeout` or `WriteTimeout` (they would cut streams and SSE).
 - State is per replica: rate-limit buckets, the denylist and the SSE registry are in memory.
 
 ## Known gaps

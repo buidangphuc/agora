@@ -137,8 +137,12 @@ def seller_edits_stock(world: World, stock: int) -> None:
     lid = s.listing(world, MAIN).id
     seller = s.seller_of(world)
     current = s.ok_json(s.post(s.LISTING + "GetListing", {"id": lid}))["listing"]
-    current["stock"] = stock
-    s.ok_json(s.post(s.LISTING + "UpdateListing", {"listing": current}, seller.token))
+    delta = stock - int(current.get("stock", 0))
+    s.ok_json(
+        s.post(
+            s.LISTING + "UpdateListing", {"listing": current, "stockDelta": delta}, seller.token
+        )
+    )
 
 
 @when("a buyer runs that query with the in-stock filter in semantic mode, then in hybrid mode")

@@ -19,12 +19,12 @@ not check scopes except in `GetPublicProfiles` (`identity.read`), `AccountAdminS
 | Service / RPC | Rule in this service |
 |---|---|
 | `AuthService.Register` | No principal check. Role `seller` or `buyer`; anything else (including `admin` and `labeler`) becomes `buyer`. Username non-empty, password >= 4 chars. Creates a session and returns a token with `sid`. |
-| `AuthService.Login` | No principal check. Creates a session, returns token. Wrong credentials: `UNAUTHENTICATED`. For an account with `users.must_change_password` the result has `must_change_password=true` and the token carries no scopes; `RefreshSession` keeps both until the password is changed (`internal/identity/auth.go:267`, `internal/identity/refresh.go:112`). |
+| `AuthService.Login` | No principal check. Creates a session, returns token. Wrong credentials: `UNAUTHENTICATED`; an unknown username, or an account whose stored hash is empty (erased), first runs one bcrypt compare against a fixed dummy hash so it costs the same as a wrong password and returns the same error (`internal/identity/auth.go`). For an account with `users.must_change_password` the result has `must_change_password=true` and the token carries no scopes; `RefreshSession` keeps both until the password is changed (`internal/identity/auth.go:267`, `internal/identity/refresh.go:112`). |
 | `AuthService.Register` | Public. Optional `referral_code`: trimmed, kept (case preserved) only when it matches `^[A-Za-z0-9_-]{1,32}$`, otherwise dropped, never rejected; the response is identical for valid, unknown and malformed codes. The user row and a `UserRegistered` outbox row commit in one transaction; a duplicate username writes no event (`internal/identity/auth.go`). |
 | `AuthService.GetMyAccount` | `RequireUser` (`UNAUTHENTICATED` anonymous, `PERMISSION_DENIED` service principal). No request fields; returns `{user_id, created_at}` of the verified principal only; `NOT_FOUND` when the row is missing. |
-| `AuthService.ChangePassword` | `RequirePrincipal` and a `PRINCIPAL_TYPE_USER` principal (`PERMISSION_DENIED` for service principals). Always targets the principal's id; `user_id` in the request body is ignored, except that a caller with a forced change naming another user is `PERMISSION_DENIED` (`internal/rpc/auth.go:99`). Verifies the old password; during a forced change the new password must differ from the old one (`INVALID_ARGUMENT`, `internal/identity/auth.go:307`). |
-| `AuthService.RequestPasswordReset` | No principal check. Returns `expires_at` (15 min TTL, SHA-256 hash stored); the raw reset token is returned in the response only when `PASSWORD_RESET_EXPOSE_TOKEN=true` (dev/e2e; startup refuses it when `ENV=prod`). |
-| `AuthService.ResetPassword` | No principal check. Token must exist, be unused and unexpired. |
+| `AuthService.ChangePassword` | `RequirePrincipal` and a `PRINCIPAL_TYPE_USER` principal (`PERMISSION_DENIED` for service principals). Always targets the principal's id; `user_id` in the request body is ignored, except that a caller with a forced change naming another user is `PERMISSION_DENIED` (`internal/rpc/auth.go:99`). Verifies the old password; during a forced change the new password must differ from the old one (`INVALID_ARGUMENT`, `internal/identity/auth.go:307`). The new hash, the revocation of every other non-revoked session and one `SessionRevoked` outbox row per revoked session commit in one transaction (user row `FOR UPDATE`); the caller's session (`x-principal-sid`) stays, so a forced-change refresh keeps working, and without a session id every session is revoked. A wrong old password revokes nothing. |
+| `AuthService.RequestPasswordReset` | No principal check. Returns `expires_at` (15 min TTL on the service clock, SHA-256 hash stored); the raw reset token is returned in the response only when `PASSWORD_RESET_EXPOSE_TOKEN=true` (dev/e2e; startup refuses it when `ENV=prod`). An unknown username answers success with `expires_at` now plus 15 min and an empty `reset_token` (also with exposure on), creates no row and logs nothing; a lookup error other than not-found is returned as an error. |
+| `AuthService.ResetPassword` | No principal check. Token must exist, be unused and unexpired (inclusive at `expires_at`, service clock). The new password is hashed first (a short password never burns the token), then one transaction locks the user, claims the token with `UPDATE ... WHERE NOT used AND expires_at >= now RETURNING`, sets the hash, marks the user's other unused reset tokens used and revokes every session with one `SessionRevoked` row each. Of concurrent calls with one token exactly one wins; a failure rolls the claim back. With no row claimed a follow-up read keeps `already used`, `expired` and unknown token distinct. |
 | `AuthService.RefreshSession` | No principal check; the refresh token is the credential. Rotates the refresh token (10 s grace replay, reuse revokes the session). `PERMISSION_DENIED` for a `SUSPENDED` or `BANNED` account. |
 | `AuthService.CreateHandoffCode` | `RequireUser` plus the caller's session id from `x-principal-sid` (`UNAUTHENTICATED` without one). Target app `HANDOFF_APP_BUYER` or `HANDOFF_APP_SELLER` (unspecified or unknown is `INVALID_ARGUMENT`); the account must be `ACTIVE` (`PERMISSION_DENIED` otherwise). Mints a 43-character base64url code, stores only its SHA-256 hash bound to the user, the source session and the target app, TTL 60 s, at most 10 live codes per user (`RESOURCE_EXHAUSTED` above). Writes an `auth.handoff_mint` audit event in the same transaction (fails closed) (`internal/identity/handoff.go:57`). |
 | `AuthService.PeekHandoffCode` | No principal check; the code is the credential. Returns the username and expiry without consuming the code. Any unknown, expired, redeemed or wrong-target code, an inactive account or a revoked source session is the same `UNAUTHENTICATED` (`internal/identity/handoff.go:197`). |
@@ -82,7 +82,7 @@ Upstream: team-audit `AuditService.WriteAuditEvent` (`UPSTREAM_AUDIT_ADDR`), use
 | Produces | `identity.events` | `platform.identity.v1.UserErased` in an `EventEnvelope` (one per account the erasure sweeper erases, same transaction; payload `user_id`, `roles`, `erased_at`; internal only; `internal/identity/erasure_sweeper.go:18`) | user id |
 | Consumes | none | | |
 
-`RevokeSession` inserts the outbox row in the same transaction as `sessions.revoked = true`. The
+`RevokeSession` inserts the outbox row in the same transaction as `sessions.revoked = true`. So do `ChangePassword`, `ResetPassword`, `RequestAccountDeletion` (every session except the caller's) and account erasure (every non-revoked session, enqueued before `UserErased`); already revoked sessions are not announced again. The
 SDK outbox relayer (`pkg/outbox`) always runs and publishes pending rows to `IDENTITY_EVENTS_TOPIC`
 keyed by the user id, with `event-id`, `event-type`, `x-request-id` and `traceparent` headers. A broker
 outage never parks a row: transient failures retry without a limit and only a permanent record error
@@ -114,7 +114,7 @@ Retention: `sessions` and `login_history` rows are purged by a background sweepe
 `SESSION_RETENTION` (default 30d) and `LOGIN_HISTORY_RETENTION` (default 180d), in batches every
 `SESSION_SWEEP_INTERVAL`. Invalid (zero, negative, unparseable) values stop startup.
 
-Account erasure: every `ACCOUNT_ERASURE_SWEEP_INTERVAL` the erasure sweeper takes users whose `erase_after` has passed, deletes their `user_addresses`, `sessions`, `login_history`, `handoff_codes` and `password_reset_tokens` rows, blanks the password hash and roles, sets status `deleted` and enqueues `UserErased`, one transaction per user (`internal/store/account_deletion.go:119`). `consents` rows are kept.
+Account erasure: every `ACCOUNT_ERASURE_SWEEP_INTERVAL` the erasure sweeper takes users whose `erase_after` has passed, deletes their `user_addresses`, `sessions`, `login_history`, `handoff_codes` and `password_reset_tokens` rows, blanks the password hash and roles, sets status `deleted` and enqueues `UserErased`, one transaction per user (`internal/store/account_deletion.go:119`). `consents` rows are kept. Before each erasure the sweeper asks the same order and payment obligation sources as `RequestAccountDeletion` (open orders, open returns, wallet balance, pending payouts); an account with a blocker, or whose source is unreachable, is skipped for that tick with its request untouched and re-checked on every later tick (no cap, no auto-cancel). The tick lists due accounts in keyset pages (`erase_after`, id) so blocked accounts never starve others, and logs only the count (`accounts_deferred`). `EraseOne` re-locks the row `FOR UPDATE SKIP LOCKED` and re-checks it is still due; the check-to-erase window stays open.
 
 All user-owned tables reference `users(id)` with `ON DELETE CASCADE`. Migrations are never run by the
 service at boot. Run `server migrate up` (the `team-identity-migrate` job in the root compose does
@@ -234,7 +234,7 @@ Postgres-backed tests start a throwaway container through the SDK `testkit` and 
 
 ## Spec and verification
 
-`FEATURES.yaml` (456 features: 220 `automated`, 45 `planned`, 191 `not-testable`; login, register, password reset, addresses, logout, the RS256/JWKS
+`FEATURES.yaml` (491 features: 269 `automated`, 222 `not-testable`; login, register, password reset, addresses, logout, the RS256/JWKS
 set including key rotation, session revocation/device+IP, SSO hand-off and seller onboarding) maps each feature to its platform-e2e
 scenario in `covered_by`. Verify with `make -C platform-e2e features-check`, and for an OpenSpec
 change `make -C platform-e2e spec-check CHANGE=<id>`. Changes go through OpenSpec
@@ -263,8 +263,7 @@ then implement, per the root README's ASDLC. `PublicProfileService` has no `FEAT
 - There is no out-of-band delivery (email/SMS) of the reset token, so with the default
   `PASSWORD_RESET_EXPOSE_TOKEN=false` a caller of `RequestPasswordReset` never receives it. With it
   `true` (dev/e2e) the RPC allows takeover of any account by username.
-- Unknown usernames in `RequestPasswordReset` return `NOT_FOUND`, which allows username enumeration; the
-  same applies to `Register` conflicts (`ALREADY_EXISTS`).
+- `Register` conflicts (`ALREADY_EXISTS`) still allow username enumeration; unknown usernames at `Login` and `RequestPasswordReset` no longer do (a residual timing gap remains for reset: no insert). There is no account lockout.
 - Display name is the username; there is no separate profile field.
 
 ## Links

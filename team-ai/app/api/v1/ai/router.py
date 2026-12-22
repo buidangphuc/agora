@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Request
 
 from app.bootstrap.state import get_app_resources
+from app.core.errors import ForbiddenError
 from app.modules.business.ai_assistant.schemas import (
     ChatCopilotRequest,
     ChatCopilotResponse,
@@ -23,21 +24,29 @@ from app.modules.business.tag_classifier.schemas import (
     PromoteTagRequest,
     PromoteTagResponse,
 )
-from app.modules.platform.identity.auth import require_scopes
+from app.modules.platform.identity.auth import require_principal, require_scopes
+from app.modules.platform.identity.schemas import Principal
+from app.transport.grpc.scopes import ADMIN_SCOPE, LISTING_WRITE_SCOPE
 
-# The assistant routes take no principal: deliberate parity with team-ai, whose gateway
-# authenticates. The tag routes are internal and gated by scope.
 router = APIRouter(tags=["ai"])
 
 
-@router.post("/assistant", response_model=ShoppingAssistantResponse)
+@router.post(
+    "/assistant",
+    response_model=ShoppingAssistantResponse,
+    dependencies=[Depends(require_principal)],
+)
 async def shopping_assistant(
     payload: ShoppingAssistantRequest, request: Request
 ) -> ShoppingAssistantResponse:
     return await get_app_resources(request.app).ai_assistant.shopping.answer(payload)
 
 
-@router.post("/magic-listing", response_model=MagicListingResponse)
+@router.post(
+    "/magic-listing",
+    response_model=MagicListingResponse,
+    dependencies=[Depends(require_scopes(LISTING_WRITE_SCOPE))],
+)
 async def magic_listing(
     payload: MagicListingRequest, request: Request
 ) -> MagicListingResponse:
@@ -46,9 +55,20 @@ async def magic_listing(
 
 @router.post("/chat-copilot", response_model=ChatCopilotResponse)
 async def chat_copilot(
-    payload: ChatCopilotRequest, request: Request
+    payload: ChatCopilotRequest,
+    request: Request,
+    principal: Annotated[Principal, Depends(require_scopes(LISTING_WRITE_SCOPE))],
 ) -> ChatCopilotResponse:
-    return await get_app_resources(request.app).ai_assistant.copilot.suggest(payload)
+    if (
+        payload.seller_id
+        and payload.seller_id != principal.id
+        and ADMIN_SCOPE not in principal.scopes
+    ):
+        raise ForbiddenError(
+            "seller_id does not match the caller", code="insufficient_scope"
+        )
+    bound = payload.model_copy(update={"seller_id": payload.seller_id or principal.id})
+    return await get_app_resources(request.app).ai_assistant.copilot.suggest(bound)
 
 
 @router.post(

@@ -14,7 +14,7 @@ from loguru import logger
 from app.core.errors import RateLimitError
 from app.core.redaction import RedactionPolicy
 from app.core.resilience import error_status_code
-from app.modules.ai.llm.langfuse import LLMTraceContext
+from app.modules.ai.llm.langfuse import LangfuseLLMTracker, LLMTraceContext
 from app.modules.ai.llm.prompt import PromptProvider
 from app.modules.ai.llm.runtime import (
     LLMDeadlineExceeded,
@@ -24,6 +24,8 @@ from app.modules.ai.llm.runtime import (
 )
 from app.modules.ai.llm.session import SessionStore, Turn
 from app.modules.ai.llm.usage import UsageAccumulator
+from app.modules.business.ai_assistant.claims import has_unverified_claim
+from app.modules.business.chat import metrics
 from app.modules.business.chat.errors import (
     ChatDeadlineExceeded,
     ChatError,
@@ -46,6 +48,7 @@ class LLMChatService:
         quota_policy: QuotaPolicy,
         sessions: SessionStore,
         prompts: PromptProvider,
+        tracker: LangfuseLLMTracker | None = None,
     ) -> None:
         self._llm = llm
         self._first_token_timeout = first_token_timeout
@@ -53,6 +56,7 @@ class LLMChatService:
         self._quota_policy = quota_policy
         self._sessions = sessions
         self._prompts = prompts
+        self._tracker = tracker
         self._redaction = RedactionPolicy.for_llm_input()
 
     async def stream(
@@ -63,6 +67,7 @@ class LLMChatService:
         principal_id: str,
         request_id: str,
         deadline_seconds: float | None,
+        principal_type: str = "user",
     ) -> AsyncIterator[str]:
         message = self._redaction.redact_text(message)
         stateful = bool(principal_id and session_id)
@@ -70,7 +75,10 @@ class LLMChatService:
         messages = await self._build_messages(message, history)
         # Fresh key per call: a client-supplied request id repeated by a caller
         # would otherwise hand back the earlier reservation and never charge.
-        reservation = await self._reserve(principal_id, uuid.uuid4().hex)
+        reservation = await self._reserve(
+            f"{principal_type}:{principal_id}" if principal_id else "",
+            uuid.uuid4().hex,
+        )
 
         context = LLMTraceContext(
             session_id=session_id or None,
@@ -114,8 +122,27 @@ class LLMChatService:
         await self._settle(reservation, refund=not reply)
         text = "".join(reply)
         self._report_usage(request_id, target, usage, messages, text)
+        self._check_claims(text, context)
         if stateful and text:
             await self._remember(principal_id, session_id, Turn(message, text))
+
+    def _check_claims(self, text: str, context: LLMTraceContext) -> None:
+        try:
+            if not text or not has_unverified_claim(text):
+                return
+            metrics.record_unverified_claim()
+            if self._tracker is not None:
+                self._tracker.export_trace(
+                    LLMTraceContext(
+                        run_name="chat_claim_check",
+                        session_id=context.session_id,
+                        user_id=context.user_id,
+                        request_id=context.request_id,
+                        tags=(*context.tags, "unverified_claim"),
+                    )
+                )
+        except Exception as exc:
+            logger.warning("chat.claim_check_failed error={}", type(exc).__name__)
 
     async def _build_messages(self, message: str, history: list[Turn]) -> list[Any]:
         from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
@@ -143,14 +170,14 @@ class LLMChatService:
             logger.warning("chat.session.append_failed error={}", type(exc).__name__)
 
     async def _reserve(
-        self, principal_id: str, idempotency_key: str
+        self, subject_id: str, idempotency_key: str
     ) -> QuotaReservation | None:
         """One reply unit; None when unmetered or the quota backend failed."""
-        if self._quota is None or not principal_id:
+        if self._quota is None or not subject_id:
             return None
         try:
             return await self._quota.reserve(
-                subject_id=principal_id,
+                subject_id=subject_id,
                 resource=self._quota_policy.resource,
                 cost=1,
                 policy=self._quota_policy,

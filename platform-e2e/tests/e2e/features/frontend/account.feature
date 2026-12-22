@@ -11,8 +11,9 @@ Feature: Account screens
 
   Scenario: Menu navigation is a real navigation
     Given a signed-in buyer on the account security page
-    When the buyer opens "Xác minh" from the account menu
-    Then the account menu marks "Xác minh" as the current page
+    When the buyer opens "Giới thiệu" from the account menu
+    Then the browser is on "/account/referral"
+    And the account menu marks "Giới thiệu" as the current page
     When the buyer goes back in the browser
     Then the account menu marks "Bảo mật" as the current page
 
@@ -33,12 +34,6 @@ Feature: Account screens
     When the buyer asks to delete the second address
     And the buyer confirms the deletion
     Then the second address is no longer listed
-
-  Scenario: Every KYC control has an accessible name
-    Given a signed-in buyer on the verification page
-    Then the document type select is named "Loại giấy tờ"
-    And the document reference input is named "Mã tham chiếu tài liệu"
-    And the submit button is disabled until a reference is typed
 
   Scenario: The notification tab survives a reload
     Given a signed-in buyer on the notifications page

@@ -52,7 +52,10 @@ func (h *Handler) ListSavedSearches(ctx context.Context, req *searchv1.ListSaved
 	if err != nil {
 		return nil, err
 	}
-	from, size := decodePage(req.GetPage())
+	from, size, err := decodePage(req.GetPage())
+	if err != nil {
+		return nil, err
+	}
 	items, total, err := h.saved.List(ctx, p.ID, size, from)
 	if err != nil {
 		return nil, h.fail(ctx, err)

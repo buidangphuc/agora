@@ -136,9 +136,7 @@ func Run(ctx context.Context, s config.Settings) error {
 	mux.Handle(healthHandler(health.Server()))
 	mux.Handle("/", corsMW.Handler(edgeMux))
 
-	srv := &http.Server{Addr: s.Addr(), Handler: mux, ReadHeaderTimeout: 10 * time.Second, Protocols: new(http.Protocols)}
-	srv.Protocols.SetHTTP1(true)
-	srv.Protocols.SetUnencryptedHTTP2(true)
+	srv := newHTTPServer(s.Addr(), mux)
 
 	opts := lifecycle.Options{
 		ShutdownGrace: s.ShutdownGrace,
@@ -155,6 +153,15 @@ func Run(ctx context.Context, s config.Settings) error {
 		lifecycle.Func(health.Run),
 		lifecycle.Func(func(ctx context.Context) error { return primeJWKS(ctx, verifier, logger) }),
 	)
+}
+
+const serverIdleTimeout = 120 * time.Second
+
+func newHTTPServer(addr string, handler http.Handler) *http.Server {
+	srv := &http.Server{Addr: addr, Handler: handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: serverIdleTimeout, Protocols: new(http.Protocols)}
+	srv.Protocols.SetHTTP1(true)
+	srv.Protocols.SetUnencryptedHTTP2(true)
+	return srv
 }
 
 func primeJWKS(ctx context.Context, v *token.Verifier, logger *slog.Logger) error {

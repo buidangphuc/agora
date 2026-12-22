@@ -7121,3 +7121,456 @@ features:
     status: automated
     covered_by: "identity/labeler_role.feature::Labeler is denied"
     notes: "eval-labeler-role spec_sync: e2e scenario identity/labeler_role.feature::Labeler is denied"
+
+  - id: auth.session-integrity.concurrent-use-of-one-token-succeeds-once
+    title: "Concurrent use of one token succeeds once"
+    persona: guest
+    priority: P1
+    summary: "Concurrent use of one token succeeds once (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "Concurrent use of one token succeeds once (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (auth): VERIFIED BY team-identity `team-identity/internal/store/password_pg_test.go` TestResetPasswordTxConcurrentSameTokenOneWinner. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: auth.session-integrity.a-failure-after-the-claim-leaves-the-token-usable
+    title: "A failure after the claim leaves the token usable"
+    persona: guest
+    priority: P1
+    summary: "A failure after the claim leaves the token usable (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "A failure after the claim leaves the token usable (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (auth): VERIFIED BY team-identity `team-identity/internal/store/password_pg_test.go` TestResetPasswordTxRollsBackClaimOnFailure. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: auth.session-integrity.a-used-token-is-refused
+    title: "A used token is refused"
+    persona: guest
+    priority: P1
+    summary: "A used token is refused (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "A used token is refused (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (auth): VERIFIED BY team-identity `team-identity/internal/identity/auth_reset_test.go` TestResetPassword_UsedTokenRefused. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: auth.session-integrity.expiry-follows-the-service-clock-and-is-inclusive
+    title: "Expiry follows the service clock and is inclusive"
+    persona: guest
+    priority: P1
+    summary: "Expiry follows the service clock and is inclusive (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "Expiry follows the service clock and is inclusive (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (auth): VERIFIED BY team-identity `team-identity/internal/identity/auth_reset_test.go` TestResetPassword_ExpiryUsesServiceClock. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: auth.session-integrity.other-outstanding-tokens-die-with-a-successful-reset
+    title: "Other outstanding tokens die with a successful reset"
+    persona: guest
+    priority: P1
+    summary: "Other outstanding tokens die with a successful reset (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "Other outstanding tokens die with a successful reset (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (auth): VERIFIED BY team-identity `team-identity/internal/store/password_pg_test.go` TestResetPasswordTxInvalidatesOtherTokens. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: auth.session-integrity.an-unknown-token-changes-nothing
+    title: "An unknown token changes nothing"
+    persona: guest
+    priority: P1
+    summary: "An unknown token changes nothing (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "An unknown token changes nothing (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (auth): VERIFIED BY team-identity `team-identity/internal/identity/auth_reset_test.go` TestResetPassword_UnknownTokenChangesNothing. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: auth.session-integrity.a-short-password-does-not-burn-the-token
+    title: "A short password does not burn the token"
+    persona: guest
+    priority: P1
+    summary: "A short password does not burn the token (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "A short password does not burn the token (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (auth): VERIFIED BY team-identity `team-identity/internal/identity/auth_reset_test.go` TestResetPassword_ShortPasswordKeepsToken. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: auth.session-integrity.changing-the-password-revokes-other-sessions-and-keeps-the-current-one
+    title: "Changing the password revokes other sessions and keeps the current one"
+    persona: guest
+    priority: P1
+    summary: "Changing the password revokes other sessions and keeps the current one (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "Changing the password revokes other sessions and keeps the current one (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (auth): VERIFIED BY team-identity `team-identity/internal/rpc/auth_test.go` TestChangePasswordRevokesOtherSessionsKeepsCaller. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: auth.session-integrity.the-forced-change-flow-keeps-the-caller-s-refresh-token
+    title: "The forced-change flow keeps the caller's refresh token"
+    persona: guest
+    priority: P1
+    summary: "The forced-change flow keeps the caller's refresh token (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "The forced-change flow keeps the caller's refresh token (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (auth): VERIFIED BY team-identity `team-identity/internal/rpc/forced_password_change_test.go` TestForcedChange_RefreshDoesNotLiftForcedChange. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: auth.session-integrity.a-reset-revokes-every-session
+    title: "A reset revokes every session"
+    persona: guest
+    priority: P1
+    summary: "A reset revokes every session (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "A reset revokes every session (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (auth): VERIFIED BY team-identity `team-identity/internal/store/password_pg_test.go` TestResetPasswordTxRevokesAllSessionsWithEvents. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: auth.session-integrity.a-wrong-old-password-revokes-nothing
+    title: "A wrong old password revokes nothing"
+    persona: guest
+    priority: P1
+    summary: "A wrong old password revokes nothing (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "A wrong old password revokes nothing (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (auth): VERIFIED BY team-identity `team-identity/internal/identity/auth_reset_test.go` TestChangePassword_WrongOldPasswordRevokesNothing. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: auth.session-integrity.a-failing-enqueue-rolls-the-password-change-back
+    title: "A failing enqueue rolls the password change back"
+    persona: guest
+    priority: P1
+    summary: "A failing enqueue rolls the password change back (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "A failing enqueue rolls the password change back (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (auth): VERIFIED BY team-identity `team-identity/internal/store/password_pg_test.go` TestUpdatePasswordTxRollsBackWhenEnqueueFails. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: auth.session-integrity.already-revoked-sessions-are-not-announced-again
+    title: "Already revoked sessions are not announced again"
+    persona: guest
+    priority: P1
+    summary: "Already revoked sessions are not announced again (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "Already revoked sessions are not announced again (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (auth): VERIFIED BY team-identity `team-identity/internal/store/password_pg_test.go` TestUpdatePasswordTxSkipsAlreadyRevoked. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: auth.session-integrity.a-call-without-a-session-id-revokes-all-sessions
+    title: "A call without a session id revokes all sessions"
+    persona: guest
+    priority: P1
+    summary: "A call without a session id revokes all sessions (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "A call without a session id revokes all sessions (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (auth): VERIFIED BY team-identity `team-identity/internal/identity/auth_reset_test.go` TestChangePassword_NoCallerSessionRevokesAll. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: auth.session-integrity.a-concurrent-login-never-leaves-an-old-password-session-alive
+    title: "A concurrent login never leaves an old-password session alive"
+    persona: guest
+    priority: P1
+    summary: "A concurrent login never leaves an old-password session alive (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "A concurrent login never leaves an old-password session alive (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (auth): VERIFIED BY team-identity `team-identity/internal/store/password_pg_test.go` TestUpdatePasswordTxSerialisesAgainstCreateSession. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: auth.session-integrity.an-unknown-username-costs-one-bcrypt-comparison
+    title: "An unknown username costs one bcrypt comparison"
+    persona: guest
+    priority: P1
+    summary: "An unknown username costs one bcrypt comparison (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "An unknown username costs one bcrypt comparison (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (auth): VERIFIED BY team-identity `team-identity/internal/identity/auth_enumeration_test.go` TestLoginUnknownUsernameRunsDummyCompare. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: auth.session-integrity.a-deleted-account-answers-like-an-unknown-username
+    title: "A deleted account answers like an unknown username"
+    persona: guest
+    priority: P1
+    summary: "A deleted account answers like an unknown username (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "A deleted account answers like an unknown username (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (auth): VERIFIED BY team-identity `team-identity/internal/identity/deleted_account_test.go` TestLoginToDeletedAccountFailsLikeUnknownUsername. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: auth.session-integrity.a-wrong-password-and-a-right-password-are-unchanged
+    title: "A wrong password and a right password are unchanged"
+    persona: guest
+    priority: P1
+    summary: "A wrong password and a right password are unchanged (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "A wrong password and a right password are unchanged (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (auth): VERIFIED BY team-identity `team-identity/internal/identity/auth_login_events_test.go` TestLoginRecordsEvents. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: auth.session-integrity.password-reset-for-an-unknown-username-reports-success
+    title: "Password reset for an unknown username reports success"
+    persona: guest
+    priority: P1
+    summary: "Password reset for an unknown username reports success (change identity-session-integrity)"
+    entry_route: /login
+    services: [team-identity, team-gateway]
+    preconditions:
+      login: guest
+    api:
+      exercised: [identity.v1.RequestPasswordReset]
+    acceptance:
+      - "See spec scenario: Password reset for an unknown username reports success"
+    tags: [auth]
+    status: automated
+    covered_by: "auth/password_reset_privacy.feature::Password reset for an unknown username reports success"
+    notes: "Unit level: team-identity/internal/rpc/auth_test.go TestRequestPasswordResetUnknownUserSucceedsWithoutToken."
+
+  - id: auth.session-integrity.password-reset-for-a-known-user-still-issues-a-token
+    title: "Password reset for a known user still issues a token"
+    persona: guest
+    priority: P1
+    summary: "Password reset for a known user still issues a token (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "Password reset for a known user still issues a token (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (auth): VERIFIED BY team-identity `team-identity/internal/rpc/auth_test.go` TestRequestPasswordResetAndResetPasswordHandler. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: auth.session-integrity.an-empty-username-is-refused
+    title: "An empty username is refused"
+    persona: guest
+    priority: P1
+    summary: "An empty username is refused (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "An empty username is refused (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (auth): VERIFIED BY team-identity `team-identity/internal/rpc/auth_test.go` TestRequestPasswordResetEmptyUsernameInvalid. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: auth.session-integrity.the-unknown-username-path-writes-no-log-of-the-name
+    title: "The unknown-username path writes no log of the name"
+    persona: guest
+    priority: P1
+    summary: "The unknown-username path writes no log of the name (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "The unknown-username path writes no log of the name (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (auth): VERIFIED BY team-identity `team-identity/internal/rpc/password_reset_log_test.go` TestPasswordResetLogsCarryNoPersonalData. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: identity.account-deletion.each-revoked-session-is-announced
+    title: "Each revoked session is announced"
+    persona: buyer
+    priority: P1
+    summary: "Each revoked session is announced (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "Each revoked session is announced (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (identity-account-deletion): VERIFIED BY team-identity `team-identity/internal/store/account_deletion_pg_test.go` TestScheduleDeletionEnqueuesSessionRevokedPerRevokedSession. Not producible end to end: needs a controlled obligation source, fault injection, log capture or a direct outbox assertion."
+
+  - id: identity.account-deletion.a-repeated-request-announces-nothing
+    title: "A repeated request announces nothing"
+    persona: buyer
+    priority: P1
+    summary: "A repeated request announces nothing (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "A repeated request announces nothing (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (identity-account-deletion): VERIFIED BY team-identity `team-identity/internal/store/account_deletion_pg_test.go` TestScheduleDeletionRepeatEnqueuesNothing. Not producible end to end: needs a controlled obligation source, fault injection, log capture or a direct outbox assertion."
+
+  - id: identity.account-deletion.rolled-back-scheduling-leaves-no-event
+    title: "Rolled-back scheduling leaves no event"
+    persona: buyer
+    priority: P1
+    summary: "Rolled-back scheduling leaves no event (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "Rolled-back scheduling leaves no event (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (identity-account-deletion): VERIFIED BY team-identity `team-identity/internal/store/account_deletion_pg_test.go` TestScheduleDeletionRollbackLeavesNoOutboxRow. Not producible end to end: needs a controlled obligation source, fault injection, log capture or a direct outbox assertion."
+
+  - id: identity.account-deletion.every-live-session-is-announced-before-usererased
+    title: "Every live session is announced before UserErased"
+    persona: buyer
+    priority: P1
+    summary: "Every live session is announced before UserErased (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "Every live session is announced before UserErased (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (identity-account-deletion): VERIFIED BY team-identity `team-identity/internal/store/account_deletion_pg_test.go` TestEraseOneEnqueuesSessionRevokedBeforeUserErased. Not producible end to end: needs a controlled obligation source, fault injection, log capture or a direct outbox assertion."
+
+  - id: identity.account-deletion.an-open-obligation-defers-erasure
+    title: "An open obligation defers erasure"
+    persona: buyer
+    priority: P1
+    summary: "An open obligation defers erasure (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "An open obligation defers erasure (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (identity-account-deletion): VERIFIED BY team-identity `team-identity/internal/identity/erasure_sweeper_test.go` TestEraserOpenObligationDefersErasure. Not producible end to end: needs a controlled obligation source, fault injection, log capture or a direct outbox assertion."
+
+  - id: identity.account-deletion.erasure-proceeds-once-the-obligation-is-gone
+    title: "Erasure proceeds once the obligation is gone"
+    persona: buyer
+    priority: P1
+    summary: "Erasure proceeds once the obligation is gone (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "Erasure proceeds once the obligation is gone (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (identity-account-deletion): VERIFIED BY team-identity `team-identity/internal/identity/erasure_sweeper_test.go` TestEraserErasesAfterObligationClears. Not producible end to end: needs a controlled obligation source, fault injection, log capture or a direct outbox assertion."
+
+  - id: identity.account-deletion.an-unreachable-obligation-source-defers-erasure
+    title: "An unreachable obligation source defers erasure"
+    persona: buyer
+    priority: P1
+    summary: "An unreachable obligation source defers erasure (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "An unreachable obligation source defers erasure (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (identity-account-deletion): VERIFIED BY team-identity `team-identity/internal/identity/erasure_sweeper_test.go` TestEraserObligationSourceErrorFailsClosed. Not producible end to end: needs a controlled obligation source, fault injection, log capture or a direct outbox assertion."
+
+  - id: identity.account-deletion.a-blocked-account-does-not-starve-the-others
+    title: "A blocked account does not starve the others"
+    persona: buyer
+    priority: P1
+    summary: "A blocked account does not starve the others (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "A blocked account does not starve the others (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (identity-account-deletion): VERIFIED BY team-identity `team-identity/internal/identity/erasure_sweeper_test.go` TestEraserBlockedAccountsDoNotStarveOthers. Not producible end to end: needs a controlled obligation source, fault injection, log capture or a direct outbox assertion."
+
+  - id: identity.account-deletion.cancellation-during-deferral-wins
+    title: "Cancellation during deferral wins"
+    persona: buyer
+    priority: P1
+    summary: "Cancellation during deferral wins (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "Cancellation during deferral wins (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (identity-account-deletion): VERIFIED BY team-identity `team-identity/internal/store/account_deletion_pg_test.go` TestEraseOneRechecksStillDueUnderLock. Not producible end to end: needs a controlled obligation source, fault injection, log capture or a direct outbox assertion."
+
+  - id: identity.account-deletion.skips-are-logged-without-identifiers
+    title: "Skips are logged without identifiers"
+    persona: buyer
+    priority: P1
+    summary: "Skips are logged without identifiers (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "Skips are logged without identifiers (unit-verified)"
+    tags: [auth, unit]
+    status: not-testable
+    notes: "identity-session-integrity (identity-account-deletion): VERIFIED BY team-identity `team-identity/internal/identity/erasure_sweeper_test.go` TestEraserSkipLogCarriesCountOnly. Not producible end to end: needs a controlled obligation source, fault injection, log capture or a direct outbox assertion."
+
+  - id: auth.session-integrity.changing-the-password-revokes-the-other-sessions
+    title: "Changing the password revokes the other sessions"
+    persona: buyer
+    priority: P1
+    summary: "Changing the password cuts off every other session and keeps the caller's (change identity-session-integrity)"
+    entry_route: /account
+    services: [team-identity, team-gateway]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [identity.v1.ChangePassword, identity.v1.RefreshSession]
+    acceptance:
+      - "See spec scenario: Changing the password revokes other sessions and keeps the current one"
+    tags: [auth, buyer]
+    status: automated
+    covered_by: "auth/password_reset_privacy.feature::Changing the password revokes the other sessions"
+    notes: "Unit level: team-identity/internal/rpc/auth_test.go TestChangePasswordRevokesOtherSessionsKeepsCaller."
+
+  - id: identity.auth.a-lookup-failure-is-not-masked-as-success
+    title: "A lookup failure is not masked as success"
+    persona: buyer
+    priority: P1
+    summary: "A lookup failure is not masked as success (change identity-session-integrity)"
+    entry_route: /
+    services: [team-identity]
+    acceptance:
+      - "When the user lookup fails with a database error"
+      - "Then `RequestPasswordReset` returns an error, not success"
+    tags: [identity, unit]
+    status: not-testable
+    notes: "identity-session-integrity (auth): VERIFIED BY team-identity `internal/identity` `TestIssuePasswordReset_LookupErrorReturned`. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."

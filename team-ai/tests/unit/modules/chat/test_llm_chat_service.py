@@ -7,6 +7,7 @@ from langchain_core.messages import AIMessageChunk, HumanMessage, SystemMessage
 from loguru import logger
 
 from app.core.errors import ServiceUnavailableError
+from app.modules.ai.llm.langfuse import LLMTraceContext
 from app.modules.ai.llm.prompt import STATIC_SYSTEM_PROMPT, PromptProvider
 from app.modules.ai.llm.runtime import (
     LLMDeadlineExceeded,
@@ -14,6 +15,10 @@ from app.modules.ai.llm.runtime import (
     LLMStreamInterrupted,
 )
 from app.modules.ai.llm.session import InMemorySessionStore, Turn
+from app.modules.business.chat import (
+    metrics as chat_metrics,
+    service as chat_service_module,
+)
 from app.modules.business.chat.errors import (
     ChatDeadlineExceeded,
     ChatInterrupted,
@@ -60,6 +65,14 @@ def _sessions() -> InMemorySessionStore:
     return InMemorySessionStore(ttl_seconds=100, max_turns=5, max_chars=1000)
 
 
+class _FakeTracker:
+    def __init__(self) -> None:
+        self.exported: list[LLMTraceContext] = []
+
+    def export_trace(self, context: LLMTraceContext) -> None:
+        self.exported.append(context)
+
+
 def _service(llm: Any, *, quota=None, sessions=None, prompts=None, **kw):
     return LLMChatService(
         cast(LLMInstance, llm),
@@ -68,6 +81,7 @@ def _service(llm: Any, *, quota=None, sessions=None, prompts=None, **kw):
         quota_policy=POLICY,
         sessions=sessions or _sessions(),
         prompts=prompts or PromptProvider(None),
+        tracker=kw.get("tracker"),
     )
 
 
@@ -84,7 +98,7 @@ async def _collect(service, message="hi", **kw) -> list[str]:
     ]
 
 
-async def _used(quota, principal="u1") -> int:
+async def _used(quota, principal="user:u1") -> int:
     usage = await quota.get_usage(
         subject_id=principal, resource=CHAT_QUOTA_RESOURCE, policy=POLICY
     )
@@ -352,3 +366,88 @@ async def test_prompt_fallback_is_used_as_system_prompt():
     await _collect(_service(llm, prompts=PromptProvider(None, fallback="custom")))
 
     assert llm.calls[0]["input"][0].content == "custom"
+
+
+async def test_quota_subject_is_caller_key():
+    quota = _quota()
+
+    await _collect(_service(_FakeLLM(["x"]), quota=quota))
+
+    assert await _used(quota, "user:u1") == 1
+    assert await _used(quota, "u1") == 0
+
+
+@pytest.fixture
+def claim_metrics():
+    chat_metrics.reset()
+    yield chat_metrics
+    chat_metrics.reset()
+
+
+async def test_unverified_claim_reply_is_tagged_not_blocked(claim_metrics):
+    tracker = _FakeTracker()
+    parts = ["Sản phẩm này ", "bảo hành ", "chính hãng 12 tháng"]
+
+    deltas = await _collect(_service(_FakeLLM(parts), tracker=tracker), request_id="rq")
+
+    assert deltas == parts
+    [context] = tracker.exported
+    assert "unverified_claim" in context.tags
+    assert context.request_id == "rq"
+    assert "chat_unverified_claim_total 1" in claim_metrics.render()
+
+
+async def test_plain_reply_is_not_tagged(claim_metrics):
+    tracker = _FakeTracker()
+
+    await _collect(_service(_FakeLLM(["Giá là 100k, còn hàng"]), tracker=tracker))
+
+    assert tracker.exported == []
+    assert "chat_unverified_claim_total 0" in claim_metrics.render()
+
+
+async def test_claim_check_error_never_fails_stream(claim_metrics, monkeypatch, logs):
+    def boom(text: str) -> bool:
+        raise RuntimeError("secret reply text")
+
+    monkeypatch.setattr(chat_service_module, "has_unverified_claim", boom)
+    quota = _quota()
+    sessions = _sessions()
+
+    deltas = await _collect(
+        _service(
+            _FakeLLM(["bảo hành 12 tháng"]),
+            quota=quota,
+            sessions=sessions,
+            tracker=_FakeTracker(),
+        )
+    )
+
+    assert deltas == ["bảo hành 12 tháng"]
+    assert await _used(quota) == 1
+    assert len(await sessions.load("u1", "s1")) == 1
+    assert "chat_unverified_claim_total 0" in claim_metrics.render()
+    assert all("secret reply text" not in r["message"] for r in logs)
+    assert any("RuntimeError" in r["message"] for r in logs)
+
+
+async def test_failed_stream_is_not_claim_checked(claim_metrics, monkeypatch):
+    calls: list[str] = []
+
+    def spy(text: str) -> bool:
+        calls.append(text)
+        return True
+
+    monkeypatch.setattr(chat_service_module, "has_unverified_claim", spy)
+    tracker = _FakeTracker()
+    service = _service(
+        _FakeLLM(["bảo hành ", "chính hãng", LLMStreamInterrupted()]),
+        tracker=tracker,
+    )
+
+    with pytest.raises(ChatInterrupted):
+        await _collect(service)
+
+    assert calls == []
+    assert tracker.exported == []
+    assert "chat_unverified_claim_total 0" in claim_metrics.render()

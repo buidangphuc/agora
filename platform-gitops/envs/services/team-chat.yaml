@@ -23,6 +23,7 @@ env:
   KAFKA_CHAT_TOPIC: "chat.events"
   OUTBOX_POLL_INTERVAL: "1s"
   OUTBOX_BATCH_SIZE: "100"
+  UPSTREAM_DOMAIN_ADDR: "team-domain:50051"
 probes:
   livenessService: liveness
 migrate:

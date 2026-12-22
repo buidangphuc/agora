@@ -196,8 +196,11 @@ func (s *DisputeService) ResolveDispute(
 	var updated store.Dispute
 	err = s.gate.Do(ctx, ev, func(ctx context.Context) error {
 		if status == store.DisputeStatusInvestigating {
-			u, err := s.repo.UpdateDispute(ctx, existing)
+			u, err := s.repo.UpdateDispute(ctx, existing, prev)
 			if err != nil {
+				if errors.Is(err, store.ErrDisputeNotInState) {
+					return err
+				}
 				return fmt.Errorf("update dispute: %w", err)
 			}
 			updated = u

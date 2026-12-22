@@ -6,9 +6,13 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/buidangphuc/team-chat/internal/store"
+	"github.com/buidangphuc/team-chat/internal/upstream"
 )
+
+const maxContentRunes = 4000
 
 var (
 	ErrEmptySender      = errors.New("sender_id is required")
@@ -16,18 +20,22 @@ var (
 	ErrEmptyThreadID    = errors.New("thread_id is required")
 	ErrUnauthorizedChat = errors.New("user is not a participant in this chat thread")
 	ErrSelfChat         = errors.New("cannot create chat thread with oneself")
+	ErrEmptyListing     = errors.New("listing_id is required")
+	ErrNotListingOwner  = errors.New("seller is not the owner of the listing")
+	ErrContentTooLong   = errors.New("content too long")
 )
 
 type Service struct {
 	repo   store.ChatRepository
+	owners upstream.ListingOwner
 	logger *slog.Logger
 }
 
-func NewService(repo store.ChatRepository, logger *slog.Logger) *Service {
+func NewService(repo store.ChatRepository, owners upstream.ListingOwner, logger *slog.Logger) *Service {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &Service{repo: repo, logger: logger}
+	return &Service{repo: repo, owners: owners, logger: logger}
 }
 
 func (s *Service) GetOrCreateThread(
@@ -37,8 +45,18 @@ func (s *Service) GetOrCreateThread(
 	if buyerID == "" || sellerID == "" {
 		return store.ChatThread{}, errors.New("buyer_id and seller_id are required")
 	}
+	if listingID == "" {
+		return store.ChatThread{}, ErrEmptyListing
+	}
 	if buyerID == sellerID {
 		return store.ChatThread{}, ErrSelfChat
+	}
+	owner, err := s.owners.OwnerOf(ctx, listingID)
+	if err != nil {
+		return store.ChatThread{}, err
+	}
+	if owner != sellerID {
+		return store.ChatThread{}, ErrNotListingOwner
 	}
 	return s.repo.GetOrCreateThread(ctx, buyerID, sellerID, listingID, listingTitle, listingImage)
 }
@@ -146,6 +164,9 @@ func (s *Service) SendRichMessage(
 	}
 	if thread.BuyerID != senderID && thread.SellerID != senderID {
 		return store.ChatMessage{}, ErrUnauthorizedChat
+	}
+	if utf8.RuneCountInString(content) > maxContentRunes {
+		return store.ChatMessage{}, ErrContentTooLong
 	}
 
 	msg := store.ChatMessage{

@@ -186,3 +186,44 @@ func TestReturnRequestedUnknownOrder(t *testing.T) {
 		t.Fatalf("outbox changed from %d to %d", before, n)
 	}
 }
+
+func TestOrderCompletedForErasedReferrerIsNoOp(t *testing.T) {
+	e := newEnv(t)
+	invitedPair(t, e)
+	if err := e.repo.EraseUser(context.Background(), "alice"); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := e.completed(t, "oc-1", "o1", "bob", windowEnd); err != nil {
+		t.Fatalf("OrderCompleted for an erased referrer = %v, want success", err)
+	}
+
+	if _, err := e.repo.GetRewardByOrder(context.Background(), "o1"); err == nil {
+		t.Fatal("a reward was created for an erased referrer")
+	}
+	if ref, _ := e.repo.GetReferral(context.Background(), "bob"); ref.Status != store.StatusAttributed {
+		t.Fatalf("referral = %s, want ATTRIBUTED", ref.Status)
+	}
+	if has, _ := e.repo.HasCompletedOrder(context.Background(), "bob"); !has {
+		t.Fatal("the buyer's completed-order fact was not stored")
+	}
+}
+
+func TestReturnRequestedForErasedReferrerIsNoOp(t *testing.T) {
+	e := newEnv(t)
+	invitedPair(t, e)
+	e.mustComplete(t, "o1", "bob", t0.Add(time.Hour))
+	if n, err := e.repo.ReleaseDue(context.Background(), store.ReleaseInput{At: t0.Add(2 * time.Hour), DailyCap: 5, LifetimeCap: 50, Location: time.UTC}); err != nil || n != 1 {
+		t.Fatalf("release = %d, %v", n, err)
+	}
+	if err := e.repo.EraseUser(context.Background(), "alice"); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := e.returned(t, "rr-1", "o1"); err != nil {
+		t.Fatalf("ReturnRequested for an erased referrer = %v, want success", err)
+	}
+	if rw, _ := e.repo.GetRewardByOrder(context.Background(), "o1"); rw.Status != store.RewardReleased {
+		t.Fatalf("reward = %s, want RELEASED", rw.Status)
+	}
+}

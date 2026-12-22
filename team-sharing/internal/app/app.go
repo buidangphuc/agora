@@ -9,12 +9,14 @@ import (
 
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/grpcx"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/healthx"
+	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/kafkax"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/lifecycle"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/logx"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/otelx"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/postgres"
 
 	"github.com/buidangphuc/team-sharing/internal/config"
+	"github.com/buidangphuc/team-sharing/internal/events"
 	"github.com/buidangphuc/team-sharing/internal/rpc"
 	"github.com/buidangphuc/team-sharing/internal/sharelink"
 	"github.com/buidangphuc/team-sharing/internal/store"
@@ -58,8 +60,9 @@ func run(ctx context.Context, s config.Settings, repo sharelink.Repository) (err
 	stack.Push(func(context.Context) error { pool.Close(); return nil })
 	health.Register("postgres", postgres.Checker(pool))
 
+	pg := store.NewPostgres(pool)
 	if repo == nil {
-		repo = store.NewPostgres(pool)
+		repo = pg
 	}
 	handler, err := rpc.NewHandler(sharelink.NewService(repo), logger)
 	if err != nil {
@@ -72,13 +75,34 @@ func run(ctx context.Context, s config.Settings, repo sharelink.Repository) (err
 	})
 	rpc.Register(srv, handler)
 
+	var fp *kafkax.Fingerprinter
+	if s.Events.LogKeyFPSecret != "" {
+		if fp, err = kafkax.NewFingerprinter(s.Events.LogKeyFPSecret); err != nil {
+			return fmt.Errorf("log key fingerprint: %w", err)
+		}
+	}
+	dlq, err := kafkax.NewProducer(s.Kafka)
+	if err != nil {
+		return fmt.Errorf("kafka: %w", err)
+	}
+	stack.Push(func(context.Context) error { dlq.Close(); return nil })
+	identityClient, err := events.NewIdentityClient(s.Kafka, s.Events.ErasureConsumerGroup, s.Events.IdentityTopic)
+	if err != nil {
+		return fmt.Errorf("kafka: %w", err)
+	}
+	stack.Push(func(context.Context) error { identityClient.Close(); return nil })
+	erasureConsumer, err := events.NewIdentityConsumer(identityClient, pg, dlq, s.Events.IdentityTopic, fp, logger)
+	if err != nil {
+		return fmt.Errorf("consumer %s: %w", s.Events.ErasureConsumerGroup, err)
+	}
+
 	return lifecycle.Run(ctx, lifecycle.Options{
 		ShutdownGrace: s.ShutdownGrace,
 		DrainDelay:    s.DrainDelay,
 		OnShutdown:    []func(){health.Drain},
 		Closers:       []func(context.Context) error{stack.Close},
 		Logger:        logger,
-	}, health, grpcx.Serve(srv, s.GRPC))
+	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), erasureConsumer))
 }
 
 func dropAnonymousPrincipal(ctx context.Context, req any, _ *grpc.UnaryServerInfo, next grpc.UnaryHandler) (any, error) {

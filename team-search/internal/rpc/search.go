@@ -24,6 +24,7 @@ import (
 const (
 	defaultPageSize = 10
 	maxPageSize     = 50
+	maxResultWindow = 10000
 	defaultSuggest  = 5
 	maxSuggest      = 20
 	maxMinRating    = 5
@@ -106,7 +107,10 @@ func (h *Handler) SearchListings(ctx context.Context, req *searchv1.SearchListin
 	if err != nil {
 		return nil, err
 	}
-	from, size := decodePage(req.GetPage())
+	from, size, err := decodePage(req.GetPage())
+	if err != nil {
+		return nil, err
+	}
 
 	var res index.SearchResult
 	modelVersion := string(retrieval.ModeLexical)
@@ -222,10 +226,13 @@ func toFacetBuckets(buckets []index.FacetBucket) []*searchv1.FacetBucket {
 	return out
 }
 
-func decodePage(p *commonv1.PageRequest) (from, size int) {
+func decodePage(p *commonv1.PageRequest) (from, size int, err error) {
 	size = pagination.Clamp(int(p.GetPageSize()), defaultPageSize, maxPageSize)
-	if n, err := strconv.Atoi(p.GetCursor()); err == nil && n >= 0 {
+	if n, convErr := strconv.Atoi(p.GetCursor()); convErr == nil && n >= 0 {
 		from = n
 	}
-	return from, size
+	if from+size > maxResultWindow {
+		return 0, 0, status.Error(codes.InvalidArgument, "page out of range")
+	}
+	return from, size, nil
 }

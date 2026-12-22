@@ -167,3 +167,49 @@ func TestListPageBoundary_SavedSearchesListNewestFirstWithATotal(t *testing.T) {
 		t.Errorf("unknown user: items=%d total=%d err=%v, want empty/0/nil", len(items), total, err)
 	}
 }
+
+// Scenario: The user's saved searches are deleted.
+func TestDeleteByUserRemovesAllRows_Postgres(t *testing.T) {
+	ctx := t.Context()
+	repo, _ := openStore(ctx, t, migratedDSN(t))
+	for i := 0; i < 3; i++ {
+		if _, err := repo.Create(ctx, store.SavedSearch{UserID: "erased", Query: fmt.Sprintf("q%d", i)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	n, err := repo.DeleteByUser(ctx, "erased")
+	if err != nil {
+		t.Fatalf("DeleteByUser: %v", err)
+	}
+	if n != 3 {
+		t.Errorf("deleted = %d, want 3", n)
+	}
+	items, total, err := repo.List(ctx, "erased", 10, 0)
+	if err != nil || total != 0 || len(items) != 0 {
+		t.Fatalf("list after delete = %d items, total %d, err %v", len(items), total, err)
+	}
+	if n, err := repo.DeleteByUser(ctx, "erased"); err != nil || n != 0 {
+		t.Errorf("second DeleteByUser = %d, %v; want 0, nil", n, err)
+	}
+}
+
+// Scenario: Other users' saved searches are untouched.
+func TestDeleteByUserKeepsOtherUsers_Postgres(t *testing.T) {
+	ctx := t.Context()
+	repo, _ := openStore(ctx, t, migratedDSN(t))
+	if _, err := repo.Create(ctx, store.SavedSearch{UserID: "a", Query: "qa"}); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 2; i++ {
+		if _, err := repo.Create(ctx, store.SavedSearch{UserID: "b", Query: fmt.Sprintf("qb%d", i)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := repo.DeleteByUser(ctx, "a"); err != nil {
+		t.Fatalf("DeleteByUser: %v", err)
+	}
+	items, total, err := repo.List(ctx, "b", 10, 0)
+	if err != nil || total != 2 || len(items) != 2 {
+		t.Fatalf("user b after erasing a = %d items, total %d, err %v", len(items), total, err)
+	}
+}

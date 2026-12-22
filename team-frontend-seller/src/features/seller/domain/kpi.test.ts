@@ -11,6 +11,8 @@ describe("deriveWorkplaceKpis (seller-server-paging-ui: KPIs of a large catalogu
     const kpis = deriveWorkplaceKpis({
       listingsTotal: 2000,
       publishedTotal: 1200,
+      firstPageStocks: [],
+      overdueCount: 0,
       statusCounts: {
         [OrderStatus.PENDING]: 7,
         [OrderStatus.PAID]: 5,
@@ -30,6 +32,8 @@ describe("deriveWorkplaceKpis (seller-server-paging-ui: KPIs of a large catalogu
     const kpis = deriveWorkplaceKpis({
       listingsTotal: 0,
       publishedTotal: 0,
+      firstPageStocks: [],
+      overdueCount: 0,
       statusCounts: { [OrderStatus.COMPLETED]: 3 },
     });
     expect(byKey(kpis)["to-ship"]).toBe(0);
@@ -39,6 +43,8 @@ describe("deriveWorkplaceKpis (seller-server-paging-ui: KPIs of a large catalogu
     const kpis = deriveWorkplaceKpis({
       listingsTotal: 10,
       publishedTotal: 4,
+      firstPageStocks: [],
+      overdueCount: 0,
       statusCounts: null,
     });
     expect(kpis.map((k) => k.key)).toContain("total");
@@ -50,6 +56,8 @@ describe("deriveWorkplaceKpis (seller-server-paging-ui: KPIs of a large catalogu
     const kpis = deriveWorkplaceKpis({
       listingsTotal: null,
       publishedTotal: null,
+      firstPageStocks: null,
+      overdueCount: 0,
       statusCounts: { [OrderStatus.PAID]: 2 },
     });
     expect(kpis.map((k) => k.key)).toEqual(["to-ship"]);
@@ -57,8 +65,41 @@ describe("deriveWorkplaceKpis (seller-server-paging-ui: KPIs of a large catalogu
       deriveWorkplaceKpis({
         listingsTotal: null,
         publishedTotal: null,
+        firstPageStocks: null,
+        overdueCount: 0,
         statusCounts: null,
       }),
     ).toEqual([]);
+  });
+
+  it("[KPI row reflects the seller's data] low stock counts first-page listings with stock of 5 or less", () => {
+    const kpis = deriveWorkplaceKpis({
+      listingsTotal: 4,
+      publishedTotal: 4,
+      firstPageStocks: [0, 5, 6, 50],
+      overdueCount: 0,
+      statusCounts: {},
+    });
+    expect(kpis.map((k) => k.key)).toEqual([
+      "total",
+      "published",
+      "low-stock",
+      "to-ship",
+    ]);
+    expect(byKey(kpis)["low-stock"]).toBe(2);
+  });
+
+  it("[Order lifecycle: overdue shipments are highlighted] to-ship carries the overdue note only above zero", () => {
+    const toShip = (overdueCount: number) =>
+      deriveWorkplaceKpis({
+        listingsTotal: null,
+        publishedTotal: null,
+        firstPageStocks: null,
+        overdueCount,
+        statusCounts: { [OrderStatus.PAID]: 3 },
+      })[0];
+    expect(toShip(1)).toMatchObject({ note: "Quá hạn: 1", tone: "danger" });
+    expect(toShip(0)).not.toHaveProperty("note");
+    expect(toShip(0)).not.toHaveProperty("tone");
   });
 });

@@ -55,7 +55,7 @@ def test_pipeline_evaluates_and_promotes_initial_model(tmp_path, reg):
     assert summary["dataset"] == {
         "name": "als_interactions",
         "version": 1,
-        "as_of": "20261005T020000Z",
+        "as_of": "2026-10-05T02:00:00Z",
         "sha256": manifest["file_sha256"],
     }
     # the metrics of the run are the version's metrics

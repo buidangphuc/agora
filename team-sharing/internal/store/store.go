@@ -83,3 +83,12 @@ func (r *Postgres) Resolve(ctx context.Context, shortCode string) (*sharelink.Sh
 	}
 	return &link, nil
 }
+
+func (r *Postgres) BlankCreator(ctx context.Context, userID string) (int64, error) {
+	const q = `UPDATE share_links SET created_by = '' WHERE created_by = $1 AND $1 <> ''`
+	tag, err := r.pool.Exec(ctx, q, userID)
+	if err != nil {
+		return 0, err
+	}
+	return tag.RowsAffected(), nil
+}

@@ -56,7 +56,7 @@ storage outage returns a retryable error; a malformed event is permanent. Dead l
 
 A retention sweeper runs hourly: documents of a `REJECTED` submission 90 days after review, and of
 a superseded submission 90 days after `superseded_at`, are deleted from storage first and then marked
-`deleted_at`; a failed object delete is retried on the next run.
+`deleted_at`; a failed object delete is retried on the next run. The same tick also sweeps abandoned upload grants: rows with `used_at IS NULL` and `expires_at` more than 1 hour in the past (`abandonedMargin`) are listed in key-ordered batches, the object is deleted first (an absent object counts as deleted), then the row, only while `used_at IS NULL`, so a submission racing the sweep keeps its grant. A failed object delete keeps the row for the next tick and never stops the batch.
 
 ## Data
 
@@ -132,8 +132,8 @@ Lint config comes from the go-sdk `.golangci.yml`.
 
 ## Spec and verification
 
-- `FEATURES.yaml` (repo root) has 28 features: 6 `automated` (the self-approval, approval, rejection and audit
-  scenarios) and 22 `not-testable` unit-level entries.
+- `FEATURES.yaml` (repo root) has 126 features: 52 `automated` (self-approval, approval, rejection, KYC documents and audit
+  scenarios) and 74 `not-testable` unit-level entries.
 - E2E coverage: `platform-e2e/tests/e2e/features/services/verification_access.feature` and
   `services/verification_kyc_audit.feature`.
   Verify with `make -C platform-e2e features-check`, and for a change

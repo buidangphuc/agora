@@ -19,7 +19,7 @@ import (
 func TestConfiguredReservationTTLDrivesExpiry(t *testing.T) {
 	ctx := context.Background()
 	newRepo := func() *storetest.InMemoryListingRepository {
-		return storetest.NewInMemoryListingRepository(store.Listing{ID: "L1", Currency: "VND", Stock: 10})
+		return storetest.NewInMemoryListingRepository(store.Listing{ID: "L1", Currency: "VND", Status: "published", Stock: 10})
 	}
 
 	repoS := newRepo()
@@ -89,7 +89,7 @@ func (b *syncBuffer) String() string {
 // Run logs the effective TTL and interval at start (as Go duration strings, in
 // the JSON format the service runs with) and ticks at the configured interval.
 func TestSweeperRunLogsEffectiveValuesAndTicks(t *testing.T) {
-	repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "L1", Currency: "VND", Stock: 10})
+	repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "L1", Currency: "VND", Status: "published", Stock: 10})
 	svc := listing.NewListingService(repo).WithReservationTTL(time.Millisecond)
 	if err := svc.ReserveStockIdempotent(context.Background(), "r1", "L1", "", 4); err != nil {
 		t.Fatalf("reserve: %v", err)

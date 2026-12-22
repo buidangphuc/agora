@@ -27,6 +27,7 @@ import (
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/testkit"
 
 	eventsv1 "github.com/buidangphuc/team-search/generated/platform/events/v1"
+	identityv1 "github.com/buidangphuc/team-search/generated/platform/identity/v1"
 	listingv1 "github.com/buidangphuc/team-search/generated/platform/listing/v1"
 	"github.com/buidangphuc/team-search/internal/config"
 	"github.com/buidangphuc/team-search/internal/events"
@@ -481,14 +482,16 @@ func (s *indexStub) isEnsured() bool {
 	return s.ensured
 }
 
-func indexerSettings(brokers, osURL string) config.IndexerSettings {
+func indexerSettings(t *testing.T, brokers, osURL string) config.IndexerSettings {
+	t.Helper()
 	return config.IndexerSettings{
+		Postgres:      sdkconfig.Postgres{URL: testkit.Schema(t, testkit.SharedPostgres(t)), MaxConns: 2},
 		Runtime:       sdkconfig.Runtime{Env: "local", LogLevel: "info", LogJSON: true},
 		OpenSearch:    config.OpenSearch{URL: osURL, Index: "listings"},
 		Retrieval:     config.Retrieval{ModelServerURL: "http://127.0.0.1:1"},
 		Taxonomy:      config.Taxonomy{AIAddr: "127.0.0.1:1"},
 		Kafka:         sdkconfig.Kafka{Brokers: brokers},
-		Events:        config.Events{ConsumerGroup: "run-indexer-group", ListingTopic: idxTopic, OrderTopic: "order.events", EngagementTopic: "engagement.events"},
+		Events:        config.Events{ConsumerGroup: "run-indexer-group", ListingTopic: idxTopic, OrderTopic: "order.events", EngagementTopic: "engagement.events", IdentityTopic: erasureTopic, ErasureConsumerGroup: "run-erasure-group"},
 		LogKeyFP:      sdkconfig.LogKeyFP{Secret: fpSecret},
 		Tombstone:     config.Tombstone{TTL: time.Hour, PurgeInterval: time.Hour},
 		ShutdownGrace: 5 * time.Second,
@@ -510,7 +513,7 @@ func TestRunIndexerStopsOnCancel(t *testing.T) {
 	stub := &indexStub{updates: map[string]string{}}
 	srv := httptest.NewServer(stub)
 	t.Cleanup(srv.Close)
-	s := indexerSettings(brokers, srv.URL)
+	s := indexerSettings(t, brokers, srv.URL)
 
 	cancel, done := startRunIndexer(t, s)
 	testkit.Eventually(t, idxWait, stub.isEnsured)
@@ -539,7 +542,7 @@ func TestRunIndexerIngestsWhileClassifierIsDown(t *testing.T) {
 	stub := &indexStub{updates: map[string]string{}}
 	srv := httptest.NewServer(stub)
 	t.Cleanup(srv.Close)
-	s := indexerSettings(brokers, srv.URL)
+	s := indexerSettings(t, brokers, srv.URL)
 
 	cancel, done := startRunIndexer(t, s)
 	testkit.Eventually(t, idxWait, stub.isEnsured)
@@ -584,7 +587,7 @@ func TestRunIndexerFailsStartupOnAnEmptyTopic_BR7(t *testing.T) {
 			stub := &indexStub{updates: map[string]string{}}
 			srv := httptest.NewServer(stub)
 			t.Cleanup(srv.Close)
-			s := indexerSettings(brokers, srv.URL)
+			s := indexerSettings(t, brokers, srv.URL)
 			mutate(&s)
 			_, done := startRunIndexer(t, s)
 			select {
@@ -599,5 +602,112 @@ func TestRunIndexerFailsStartupOnAnEmptyTopic_BR7(t *testing.T) {
 				t.Fatal("RunIndexer kept running with an empty topic instead of failing startup")
 			}
 		})
+	}
+}
+
+// Scenario: An undecodable record is parked without retry.
+func TestIndexerParksUndecodableRecordWithoutRetry(t *testing.T) {
+	brokers := testkit.Redpanda(t)
+	garbage := []byte{0xff, 0xff, 0xff}
+	noID := envelope(t, "platform.listing.v1.ListingStockChanged", &listingv1.ListingStockChanged{Stock: 3})
+	produceRecord(t, brokers, idxTopic, []byte("k-garbage"), garbage)
+	produceRecord(t, brokers, idxTopic, []byte("k-noid"), noID)
+
+	idx := &countingStockIndex{}
+	inner := events.NewListingEventHandler(idx, nil, &taxonomy.MockClassifier{})
+	probe := newProbe()
+	handler := func(ctx context.Context, r consume.Record) error {
+		probe.hit()
+		return inner(ctx, r)
+	}
+	dlq, err := kafkax.NewProducer(sdkconfig.Kafka{Brokers: brokers}, kgo.AllowAutoTopicCreation())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(dlq.Close)
+
+	r := startConsumer(t, brokers, "permanent-group", handler, dlq, testLogger(io.Discard))
+	got := testkit.ReadAll(t, brokers, idxDLQTopic, 2, idxWait)
+	if len(got) != 2 {
+		t.Fatalf("dlq records = %d, want 2", len(got))
+	}
+	if !bytes.Equal(got[0].Value, garbage) || !bytes.Equal(got[1].Value, noID) {
+		t.Error("dlq values differ from the original records")
+	}
+	if n := probe.count(); n != 2 {
+		t.Errorf("handler calls = %d, want exactly 2 (one per record, no retry)", n)
+	}
+	if n := idx.updates(); n != 0 {
+		t.Errorf("an unparsable record reached the index %d times", n)
+	}
+	if err := r.stop(t); err != nil {
+		t.Errorf("Run after cancel = %v, want nil", err)
+	}
+}
+
+const erasureTopic = "identity.events"
+
+type flakyEraser struct {
+	mu       sync.Mutex
+	failures int
+	calls    int
+	deleted  []string
+}
+
+func (f *flakyEraser) DeleteByUser(_ context.Context, userID string) (int64, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls++
+	if f.calls <= f.failures {
+		return 0, errors.New("postgres unavailable")
+	}
+	f.deleted = append(f.deleted, userID)
+	return 1, nil
+}
+
+func (f *flakyEraser) snapshot() (int, []string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.calls, append([]string(nil), f.deleted...)
+}
+
+// Scenario: A store failure rolls back and is retried.
+func TestErasureStoreFailureIsRetried(t *testing.T) {
+	brokers := testkit.Redpanda(t)
+	const user = "user-erase-raw-id"
+	value := envelope(t, "platform.identity.v1.UserErased", &identityv1.UserErased{UserId: user})
+	produceRecord(t, brokers, erasureTopic, []byte(user), value)
+
+	st := &flakyEraser{failures: 2}
+	logs := &logBuf{}
+	client, err := kafkax.NewConsumerClient(sdkconfig.Kafka{Brokers: brokers}, "erasure-group", []string{erasureTopic},
+		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()), kgo.AllowAutoTopicCreation())
+	if err != nil {
+		t.Fatal(err)
+	}
+	dlq := testkit.NewRecorder()
+	c, err := newErasureConsumer(client, st, dlq, erasureTopic, fingerprinter(t), testLogger(logs), idxBudget*10)
+	if err != nil {
+		client.Close()
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- c.Run(ctx) }()
+	t.Cleanup(func() { cancel(); <-done; client.Close() })
+
+	testkit.Eventually(t, idxWait, func() bool {
+		_, deleted := st.snapshot()
+		return len(deleted) == 1
+	})
+	calls, deleted := st.snapshot()
+	if calls < 3 || deleted[0] != user {
+		t.Errorf("calls = %d, deleted = %v; want at least 3 calls and one erasure of the user", calls, deleted)
+	}
+	if n := len(dlq.Records()); n != 0 {
+		t.Errorf("dead-letter records = %d, want 0", n)
+	}
+	if strings.Contains(logs.String(), user) {
+		t.Errorf("a log line contains the raw user id:\n%s", logs.String())
 	}
 }

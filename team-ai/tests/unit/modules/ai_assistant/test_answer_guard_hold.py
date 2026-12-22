@@ -40,7 +40,8 @@ class FakeJudge:
         self.requests.append(messages)
         step = self.script.pop(0) if len(self.script) > 1 else self.script[0]
         if step == "hang":
-            await asyncio.Event().wait()
+            async with asyncio.timeout(kwargs.get("timeout")):
+                await asyncio.Event().wait()
         if isinstance(step, Exception):
             raise step
         return SimpleNamespace(content=step)
@@ -195,9 +196,11 @@ class _Grounding:
 class _Replier:
     def __init__(self):
         self.inputs = []
+        self.kwargs = []
 
-    async def compose(self, message, cards):
+    async def compose(self, message, cards, **kwargs):
         self.inputs.append(message)
+        self.kwargs.append(kwargs)
         return AssistantReply(f"reply-{len(self.inputs)}", "llm_router")
 
 
@@ -220,6 +223,8 @@ async def test_service_returns_regenerated_reply_with_critique_in_replier_input(
     assert resp.reply_text == "reply-2"
     assert len(replier.inputs) == 2
     assert "price not in grounding" in replier.inputs[1]
+    assert replier.kwargs[0] == {}
+    assert replier.kwargs[1] == {"fallback_message": "giá bao nhiêu"}
 
 
 async def test_service_two_failures_return_configured_safe_answer():
@@ -251,3 +256,122 @@ async def test_service_guard_disabled_returns_replier_text_with_zero_judge_calls
     )
     assert judge.requests == []
     assert resp.reply_text == "reply-1"
+
+
+class _ScriptedLLM:
+    def __init__(self, *script):
+        self.script = list(script)
+        self.calls = []
+
+    async def ainvoke(self, messages, **kwargs):
+        self.calls.append(messages)
+        step = self.script.pop(0) if len(self.script) > 1 else self.script[0]
+        if isinstance(step, Exception):
+            raise step
+        return SimpleNamespace(content=step)
+
+
+GOOD_REPLY = "Mình gợi ý **Giày chạy bộ A** giá 450.000đ nhé!"
+WRONG_PRODUCT_REPLY = "Mình gợi ý **Sản phẩm không có** giá 450.000đ nhé!"
+
+
+def _llm_service(llm, judge):
+    from app.modules.business.ai_assistant.shopping import LLMAssistantReplier
+
+    return ShoppingAssistantService(
+        _Grounding(GroundedCards(cards=CARDS)),
+        LLMAssistantReplier(llm, timeout_seconds=1.0),
+        redaction=RedactionPolicy(mode="redacted"),
+        guard=_guard(judge),
+    )
+
+
+async def test_regeneration_fallback_never_contains_critique():
+    """Scenario: A failed regeneration falls back to the original question."""
+    llm = _ScriptedLLM(GOOD_REPLY, TimeoutError())
+    resp = await _llm_service(llm, FakeJudge(FAIL, PASS)).answer(
+        ShoppingAssistantRequest(message="giá bao nhiêu")
+    )
+    assert len(llm.calls) == 2
+    assert "giá bao nhiêu" in resp.reply_text
+    assert "price not in grounding" not in resp.reply_text
+    assert "Giám khảo phản hồi" not in resp.reply_text
+
+
+async def test_rejected_regeneration_fallback_never_contains_critique():
+    """Scenario: A regeneration rejected by the card check falls back to the original question."""
+    llm = _ScriptedLLM(GOOD_REPLY, WRONG_PRODUCT_REPLY)
+    resp = await _llm_service(llm, FakeJudge(FAIL, PASS)).answer(
+        ShoppingAssistantRequest(message="giá bao nhiêu")
+    )
+    assert len(llm.calls) == 2
+    assert "giá bao nhiêu" in resp.reply_text
+    assert "price not in grounding" not in resp.reply_text
+    assert "Giám khảo phản hồi" not in resp.reply_text
+
+
+class _ScopedJudge:
+    def __init__(self):
+        self.requests = []
+
+    async def ainvoke(self, messages, **kwargs):
+        self.requests.append(messages)
+        system = messages[0][1]
+        reply = messages[1][1]
+        follows_scope = "tình trạng còn hàng" in system and "fail" in system
+        if follows_scope and "còn hàng" in reply:
+            return SimpleNamespace(
+                content=json.dumps(
+                    {"verdict": "fail", "critique": "stock claim not verifiable"}
+                )
+            )
+        return SimpleNamespace(content=PASS)
+
+
+async def test_judge_prompt_limits_scope_to_price_and_title():
+    """Scenario: The judge prompt names what it can check."""
+    judge = FakeJudge(PASS)
+    await _hold(_guard(judge), Regen([]), feature="price")
+    system = judge.requests[0][0][1]
+    human = judge.requests[0][1][1]
+    assert "giá" in system and "tên" in system
+    for fact in ("còn hàng", "COD", "đổi trả"):
+        assert fact in system
+    assert '"fail"' in system
+    assert "Giày chạy bộ A" in human and "450000" in human
+
+
+async def test_unverifiable_stock_claim_ends_in_safe_answer():
+    """Scenario: An unverifiable stock claim is failed."""
+    config = {"stock": FeatureGuard(mode="hold", safe_answer="SAFE-STOCK")}
+    judge = _ScopedJudge()
+    guard = AnswerGuard(judge, config=config, timeout_seconds=1.0)
+
+    async def regenerate(critique):
+        return AssistantReply("Dạ còn hàng, đủ size ạ", "llm_router")
+
+    outcome = await guard.hold(
+        feature="stock",
+        question="còn hàng không",
+        reply=AssistantReply("Dạ còn hàng, đủ size ạ", "llm_router"),
+        cards=CARDS,
+        regenerate=regenerate,
+    )
+    assert outcome.reply.text == "SAFE-STOCK"
+    assert outcome.verdict == "fail"
+    assert len(judge.requests) == 2
+
+
+async def test_price_only_reply_passes_unchanged():
+    """Scenario: A reply that asserts nothing unverifiable still passes."""
+    judge = _ScopedJudge()
+    guard = AnswerGuard(judge, config=CONFIG, timeout_seconds=1.0)
+    outcome = await guard.hold(
+        feature="price",
+        question="giá bao nhiêu",
+        reply=AssistantReply("**Giày chạy bộ A** giá 450.000đ", "llm_router"),
+        cards=CARDS,
+        regenerate=Regen([]),
+    )
+    assert outcome.reply.text == "**Giày chạy bộ A** giá 450.000đ"
+    assert outcome.verdict == "pass"

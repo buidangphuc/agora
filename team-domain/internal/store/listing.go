@@ -27,8 +27,13 @@ var (
 	// ErrReservationIDRequired: ReserveStockIdempotent was called without a
 	// reservation id. There is no ledger-less reserve path.
 	ErrReservationIDRequired = errors.New("reservation id required")
-	// ErrListingNotReservable: a new reservation targeted a held listing.
+	// ErrListingNotReservable: a new reservation targeted a listing that is not published.
 	ErrListingNotReservable = errors.New("listing not reservable")
+
+	ErrStockBelowZero  = errors.New("stock cannot go below zero")
+	ErrStockOverflow   = errors.New("stock exceeds the maximum")
+	ErrVariantInvalid  = errors.New("variant id does not belong to the listing")
+	ErrVariantReserved = errors.New("variant has an active reservation")
 
 	// ErrListingCapReached: the seller is at or over the plan listing cap.
 	ErrListingCapReached = errors.New("seller listing cap reached")
@@ -61,6 +66,11 @@ type Variant struct {
 	ImageURL  string
 }
 
+type VariantStockDelta struct {
+	VariantID string
+	Delta     int32
+}
+
 // Listing is the persistence-layer domain value. It is intentionally decoupled
 // from the generated protobuf Listing: the handler maps between wire and domain
 // so the contract and the storage model can evolve independently.
@@ -76,6 +86,9 @@ type Listing struct {
 	CategoryID  string    // category ID
 	Stock       int32     // base stock if no variants
 	Variants    []Variant // product variants
+
+	StockDelta         int32
+	VariantStockDeltas []VariantStockDelta
 
 	// Moderation state (columns added by migration 0011).
 	ModerationReasonCode string

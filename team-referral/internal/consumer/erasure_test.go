@@ -61,7 +61,6 @@ func TestErasureConsumerDeletesIdentityKeepsLedger(t *testing.T) {
 	if referrals != 2 || totals.PendingXU == 0 {
 		t.Fatalf("seed: referrals=%d totals=%+v", referrals, totals)
 	}
-	rewardsBefore, _ := e.repo.ListRewards(ctx, "U", 50, 0)
 
 	h := e.erasure()
 	if err := h(ctx, erasedRecord(t, "ev-1", "U")); err != nil {
@@ -73,11 +72,11 @@ func TestErasureConsumerDeletesIdentityKeepsLedger(t *testing.T) {
 	if n, _ := e.repo.CountReferralsByReferrer(ctx, "U"); n != referrals {
 		t.Errorf("REF-1 attributions = %d, want %d kept", n, referrals)
 	}
-	if got, _ := e.repo.RewardTotals(ctx, "U"); got != totals {
-		t.Errorf("REF-1 reward totals = %+v, want %+v kept", got, totals)
+	if got, _ := e.repo.RewardTotals(ctx, "U"); got != (store.RewardTotals{}) {
+		t.Errorf("REF-1 reward totals = %+v, want the pending reward voided", got)
 	}
-	if got, _ := e.repo.ListRewards(ctx, "U", 50, 0); len(got) != len(rewardsBefore) {
-		t.Errorf("REF-1 reward rows = %d, want %d", len(got), len(rewardsBefore))
+	if rw, err := e.repo.GetRewardByOrder(ctx, "o-r1"); err != nil || rw.Status != store.RewardVoid || rw.AmountXU != 10000 {
+		t.Errorf("REF-1 reward = %+v, %v; want the row kept as VOID with its amount", rw, err)
 	}
 	if c, a, o := e.hasIdentity("W"); !c || !a || !o {
 		t.Errorf("REF-3 W rows changed: code=%v account=%v first-order=%v", c, a, o)

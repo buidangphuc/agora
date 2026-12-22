@@ -87,24 +87,47 @@ class LLMInstance:
         role: ModelRole = "default",
         context: LLMTraceContext | None = None,
         target: str | None = None,
+        timeout: float | None = None,
     ) -> BaseMessage:
         if target:
-            return await self._invoke_target(target, input, context)
+            return await self._invoke_target(target, input, context, timeout)
         deadline_seconds = self.router.settings.LLM_CHAIN_DEADLINE_SECONDS
         loop = asyncio.get_running_loop()
-        deadline = loop.time() + deadline_seconds
+        started = loop.time()
+        deadline = started + deadline_seconds
+        caller_deadline = None if timeout is None else started + timeout
         last_error: Exception | None = None
         for target in self.router.chain(role):
-            remaining = deadline - loop.time()
+            now = loop.time()
+            remaining = deadline - now
             if remaining <= 0:
                 raise LLMDeadlineExceeded(deadline_seconds) from last_error
+            limit = remaining
+            by_caller = False
+            if caller_deadline is not None and caller_deadline - now <= remaining:
+                limit = caller_deadline - now
+                by_caller = True
+                if limit <= 0:
+                    raise TimeoutError("LLM call exceeded its caller budget") from (
+                        last_error
+                    )
             if not self.router.try_acquire(target, role):
                 continue
             try:
-                async with asyncio.timeout(remaining) as budget:
+                async with asyncio.timeout(limit) as budget:
                     message = await self._call(target, input, context)
+            except asyncio.CancelledError:
+                self.router.release(target, role=role)
+                raise
             except Exception as exc:
                 if budget.expired():
+                    if by_caller:
+                        self.router.record_error(
+                            target, error=TimeoutError(), role=role
+                        )
+                        raise TimeoutError(
+                            "LLM call exceeded its caller budget"
+                        ) from exc
                     self.router.release(target, role=role)
                     raise LLMDeadlineExceeded(deadline_seconds) from exc
                 self.router.record_error(target, error=exc, role=role)
@@ -272,12 +295,17 @@ class LLMInstance:
         target: str,
         input: Any,
         context: LLMTraceContext | None,
+        timeout: float | None = None,
     ) -> BaseMessage:
         deadline_seconds = self.router.settings.LLM_CHAIN_DEADLINE_SECONDS
+        by_caller = timeout is not None and timeout <= deadline_seconds
+        limit = timeout if by_caller and timeout is not None else deadline_seconds
         try:
-            async with asyncio.timeout(deadline_seconds):
+            async with asyncio.timeout(limit):
                 return await self._call(target, input, context)
         except TimeoutError as exc:
+            if by_caller:
+                raise
             raise LLMDeadlineExceeded(deadline_seconds) from exc
 
     async def _call(

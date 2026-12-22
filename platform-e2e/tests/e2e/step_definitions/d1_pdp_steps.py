@@ -28,6 +28,7 @@ from tests.e2e.step_definitions.d1_gates_steps import FRONTEND, _run
 from tests.e2e.step_definitions.follow_seller_steps import _principal_id
 from tests.e2e.step_definitions.pdp_streaming_steps import _record_beacons
 from tests.e2e.support import review_order_support as ros
+from tests.e2e.support.plan_support import set_seller_plan
 from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
@@ -1007,6 +1008,7 @@ def listings_description_sweep(world: World) -> None:
     token = AuthService().register(
         fake.unique_username("pdp_sweep"), SETTINGS.seed_password, "seller"
     )
+    set_seller_plan(token)
     svc = ListingService(token=token)
     _x(world)["pdp_sweep"] = {
         length: svc.create_listing(

@@ -1,6 +1,10 @@
 package config
 
-import sdkconfig "github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/config"
+import (
+	"errors"
+
+	sdkconfig "github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/config"
+)
 
 type OTel struct {
 	Enabled     bool   `env:"OTEL_ENABLED" default:"false"`
@@ -16,6 +20,17 @@ type Events struct {
 	LogKeyFPSecret       string `env:"LOG_KEY_FP_SECRET"`
 }
 
+type Domain struct {
+	Addr string `env:"UPSTREAM_DOMAIN_ADDR"`
+}
+
+func (d Domain) Validate() error {
+	if d.Addr == "" {
+		return errors.New("UPSTREAM_DOMAIN_ADDR is required")
+	}
+	return nil
+}
+
 type Settings struct {
 	sdkconfig.Runtime
 	sdkconfig.GRPC
@@ -23,6 +38,7 @@ type Settings struct {
 	Kafka    sdkconfig.Kafka
 	Outbox   sdkconfig.Outbox
 	Events   Events
+	Domain   Domain
 	OTel     OTel
 }
 

@@ -91,6 +91,16 @@ export interface CreateListingInput {
   }[];
 }
 
+export interface VariantStockDeltaInput {
+  variantId: string;
+  delta: number;
+}
+
+export interface UpdateListingInput extends CreateListingInput {
+  stockDelta?: number;
+  variantStockDeltas?: VariantStockDeltaInput[];
+}
+
 export interface ListingPage {
   items: ViewListing[];
   nextCursor: string;
@@ -332,9 +342,13 @@ export async function createListing(
 /** Seller updates one of their own listings (server enforces ownership). */
 export async function updateListing(
   id: string,
-  input: CreateListingInput,
+  input: UpdateListingInput,
 ): Promise<ViewListing> {
   const res = await gateway().listing.updateListing({
+    stockDelta: input.stockDelta ?? 0,
+    variantStockDeltas: (input.variantStockDeltas ?? [])
+      .filter((d) => d.delta !== 0)
+      .map((d) => ({ variantId: d.variantId, delta: d.delta })),
     listing: {
       id,
       title: input.title,
@@ -344,14 +358,14 @@ export async function updateListing(
       status: statusFromLabel(input.status),
       imageKeys: input.imageKeys ?? [],
       categoryId: input.categoryId ?? "",
-      stock: input.stock ?? 0,
+      stock: 0,
       variants: (input.variants ?? []).map((v) => ({
         id: v.id ?? "",
         listingId: id,
         name: v.name,
         sku: v.sku ?? "",
         price: BigInt(Math.trunc(v.price ?? 0)),
-        stock: v.stock ?? 0,
+        stock: v.id ? 0 : (v.stock ?? 0),
         imageUrl: v.imageUrl ?? "",
       })),
     },

@@ -12,6 +12,7 @@ import {
   listListings,
   listMyListings,
   suggest,
+  updateListing,
   upsertStorefront,
 } from "./listings.js";
 
@@ -326,5 +327,70 @@ describe("Seller shop UI: listMyListings filters", () => {
       theme: "dark",
       displayName: "Tiem",
     });
+  });
+});
+
+describe("listing stock writes", () => {
+  const base: CreateListingInput = {
+    title: "Phone",
+    description: "A phone",
+    price: 5000000,
+    currency: "VND",
+    status: "published",
+    categoryId: "c1",
+  };
+
+  it("updateListing sends a stock delta and no absolute stock", async () => {
+    const rpc = vi.fn().mockResolvedValue({ listing: protoListing });
+    stub({ listing: { updateListing: rpc } });
+
+    await updateListing("l1", { ...base, stock: 99, stockDelta: 5 });
+    const arg = rpc.mock.calls[0][0];
+    expect(arg.stockDelta).toBe(5);
+    expect(arg.listing.stock ?? 0).toBe(0);
+
+    await updateListing("l1", { ...base, stock: 99, stockDelta: 0 });
+    const noop = rpc.mock.calls[1][0];
+    expect(noop.stockDelta ?? 0).toBe(0);
+    expect(noop.listing.stock ?? 0).toBe(0);
+  });
+
+  it("updateListing sends variant deltas only for existing variants", async () => {
+    const rpc = vi.fn().mockResolvedValue({ listing: protoListing });
+    stub({ listing: { updateListing: rpc } });
+
+    await updateListing("l1", {
+      ...base,
+      variants: [
+        { id: "v1", name: "Red", stock: 40 },
+        { id: "v2", name: "Blue", stock: 7 },
+        { name: "Green", stock: 12 },
+      ],
+      variantStockDeltas: [
+        { variantId: "v1", delta: -3 },
+        { variantId: "v2", delta: 0 },
+      ],
+    });
+    const arg = rpc.mock.calls[0][0];
+    expect(arg.variantStockDeltas).toEqual([{ variantId: "v1", delta: -3 }]);
+    const sent = arg.listing.variants;
+    expect(sent[0]).toMatchObject({ id: "v1" });
+    expect(sent[0].stock ?? 0).toBe(0);
+    expect(sent[1].stock ?? 0).toBe(0);
+    expect(sent[2]).toMatchObject({ id: "", name: "Green", stock: 12 });
+  });
+
+  it("createListing sends initial stock", async () => {
+    const rpc = vi.fn().mockResolvedValue({ listing: protoListing });
+    stub({ listing: { createListing: rpc } });
+
+    await createListing({
+      ...base,
+      stock: 8,
+      variants: [{ name: "Red", stock: 4 }],
+    });
+    const arg = rpc.mock.calls[0][0];
+    expect(arg.listing.stock).toBe(8);
+    expect(arg.listing.variants[0].stock).toBe(4);
   });
 });

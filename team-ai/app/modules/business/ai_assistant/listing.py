@@ -106,14 +106,14 @@ def _generate_seo_title(title_hint: str, cat_name: str) -> str:
     # Capitalize nicely
     clean = " ".join(w.capitalize() for w in clean.split())
     if "Thời Trang" in cat_name:
-        return f"[{clean}] Form Rộng Unisex Cao Cấp Thoáng Mát Chuẩn Xu Hướng"
+        return f"[{clean}] Form Rộng Unisex Thoáng Mát Chuẩn Xu Hướng"
     if "Điện Tử" in cat_name:
-        return f"{clean} Chính Hãng - Bảo Hành 12 Tháng - Thiết Kế Hiện Đại"
+        return f"{clean} Thiết Kế Hiện Đại Gọn Nhẹ"
     if "Nhà Cửa" in cat_name:
-        return f"{clean} Đa Năng Tiện Lợi Chất Liệu Cao Cấp Độ Bền Cao"
+        return f"{clean} Đa Năng Tiện Lợi Chất Liệu Cao Cấp"
     if "Sắc Đẹp" in cat_name:
-        return f"{clean} Dưỡng Ẩm Chuyên Sâu Chính Hãng An Toàn Mọi Loại Da"
-    return f"{clean} Cao Cấp Chính Hãng - Tiện Lợi Đa Năng Giá Tốt"
+        return f"{clean} Dưỡng Ẩm Chuyên Sâu"
+    return f"{clean} Cao Cấp Tiện Lợi Đa Năng"
 
 
 def _generate_seo_description(
@@ -121,12 +121,12 @@ def _generate_seo_description(
 ) -> str:
     return f"""### 🌟 **{generated_title}**
 
-Chào mừng bạn đến với gian hàng chính hãng! Sản phẩm **{title_hint}** được thiết kế hiện đại, chất lượng vượt trội nhằm mang lại trải nghiệm tốt nhất cho người dùng.
+Chào mừng bạn đến với gian hàng! Sản phẩm **{title_hint}** được thiết kế hiện đại, chất lượng vượt trội nhằm mang lại trải nghiệm tốt nhất cho người dùng.
 
 ---
 
 #### 📌 **ĐẶC ĐIỂM NỔI BẬT**
-- ✅ **Chất lượng cao cấp:** Gia công tỉ mỉ, kiểm định chất lượng nghiêm ngặt trước khi xuất xưởng.
+- ✅ **Chất lượng cao cấp:** Gia công tỉ mỉ, chú trọng từng chi tiết.
 - ✅ **Thiết kế thông minh:** Tối ưu hóa tính thẩm mỹ và công năng sử dụng hàng ngày.
 - ✅ **Độ bền vượt trội:** Sử dụng vật liệu an toàn, thân thiện và bền đẹp theo thời gian.
 - ✅ **Dễ dàng sử dụng & vệ sinh:** Phù hợp với mọi đối tượng và nhu cầu sử dụng.
@@ -135,8 +135,8 @@ Chào mừng bạn đến với gian hàng chính hãng! Sản phẩm **{title_h
 
 #### 📐 **THÔNG SỐ KỸ THUẬT & PHÂN LOẠI**
 - **Ngành hàng:** {cat_name}
-- **Tình trạng:** Mới 100% nguyên seal / full box
-- **Xuất xứ:** Chính hãng / Nhập khẩu tiêu chuẩn
+- **Tình trạng:** Người bán bổ sung
+- **Xuất xứ:** Người bán bổ sung
 - **Màu sắc & Kích thước:** Đa dạng tuỳ chọn theo phân loại sản phẩm.
 
 ---
@@ -148,10 +148,8 @@ Chào mừng bạn đến với gian hàng chính hãng! Sản phẩm **{title_h
 
 ---
 
-#### 🛡️ **CHÍNH SÁCH BÁN HÀNG & BẢO HÀNH**
-- 🔄 **Đổi trả 1-1 trong 7 ngày** nếu có lỗi do nhà sản xuất (hàng nguyên tem mác).
-- 🚚 **Giao hàng toàn quốc:** Đóng gói chống sốc kỹ càng, hỗ trợ đồng kiểm khi nhận hàng.
-- 💬 **Hỗ trợ 24/7:** Đội ngũ CSKH sẵn sàng tư vấn và giải đáp mọi thắc mắc của bạn qua chat.
+#### 🛒 **THÔNG TIN BÁN HÀNG**
+- Người bán bổ sung điều kiện giao hàng và chính sách áp dụng cho sản phẩm tại mục này.
 """
 
 
@@ -174,11 +172,5 @@ def _estimate_price_range(title_hint: str) -> tuple[int, int]:
 
 def _generate_tags(title_hint: str) -> list[str]:
     words = [w.lower() for w in re.findall(r"\w+", title_hint) if len(w) > 1]
-    base_tags = [
-        "chính hãng",
-        "cao cấp",
-        "freeship",
-        "bảo hành uy tín",
-        "giao hàng nhanh",
-    ]
+    base_tags = ["cao cấp", "tiện lợi", "thiết kế hiện đại"]
     return list(dict.fromkeys(words + base_tags))[:8]

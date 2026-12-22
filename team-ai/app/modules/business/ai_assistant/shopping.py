@@ -23,6 +23,11 @@ from app.modules.business.ai_assistant.schemas import (
     ShoppingAssistantResponse,
 )
 from app.modules.business.ai_assistant.text import strip_accents
+from app.modules.business.ai_assistant.untrusted import (
+    listing_block,
+    tagged,
+    with_data_rule,
+)
 
 MOCK_BACKEND: Final = "mock"
 LLM_BACKEND: Final = "llm_router"
@@ -50,6 +55,7 @@ class AssistantReplier(Protocol):
         *,
         model_target: str | None = None,
         prompt_version: int | None = None,
+        fallback_message: str | None = None,
     ) -> AssistantReply: ...
 
 
@@ -61,8 +67,10 @@ class MockAssistantReplier:
         *,
         model_target: str | None = None,
         prompt_version: int | None = None,
+        fallback_message: str | None = None,
     ) -> AssistantReply:
-        return AssistantReply(_build_assistant_reply(message, cards), MOCK_BACKEND)
+        text = message if fallback_message is None else fallback_message
+        return AssistantReply(_build_assistant_reply(text, cards), MOCK_BACKEND)
 
 
 ASSISTANT_SYSTEM_PROMPT_NAME: Final = "team-ai/assistant-system"
@@ -104,32 +112,37 @@ class LLMAssistantReplier:
         *,
         model_target: str | None = None,
         prompt_version: int | None = None,
+        fallback_message: str | None = None,
     ) -> AssistantReply:
+        fallback = message if fallback_message is None else fallback_message
         facts = "\n".join(
-            f"- {c.title} | giá {c.price} {c.currency}"
-            + (f" | đánh giá {c.rating_text}" if c.rating_text else "")
+            "- "
+            + listing_block(
+                c.title,
+                f" | giá {c.price} {c.currency}"
+                + (f" | đánh giá {c.rating_text}" if c.rating_text else ""),
+            )
             for c in cards
         )
         system = ASSISTANT_SYSTEM_PROMPT
         if prompt_version is not None and self._prompts is not None:
             system = await self._prompts.system_prompt(version=prompt_version)
         messages = [
-            ("system", system),
-            ("human", f"Câu hỏi: {message}\nSản phẩm:\n{facts}"),
+            ("system", with_data_rule(system)),
+            ("human", f"{tagged('question', message)}\nSản phẩm:\n{facts}"),
         ]
         llm_kwargs: dict[str, Any] = {"target": model_target} if model_target else {}
         try:
-            result = await asyncio.wait_for(
-                self._llm.ainvoke(messages, **llm_kwargs),
-                timeout=self._timeout_seconds,
+            result = await self._llm.ainvoke(
+                messages, timeout=self._timeout_seconds, **llm_kwargs
             )
             text = str(result.content).strip()
         except Exception as exc:
             logger.warning("shopping_assistant.llm_failed error={}", type(exc).__name__)
-            return await self._fallback.compose(message, cards)
+            return await self._fallback.compose(fallback, cards)
         if not _reply_matches_cards(text, cards):
             logger.warning("shopping_assistant.llm_reply_rejected")
-            return await self._fallback.compose(message, cards)
+            return await self._fallback.compose(fallback, cards)
         return AssistantReply(text, LLM_BACKEND)
 
 
@@ -220,6 +233,7 @@ class ShoppingAssistantService:
                     return await self._replier.compose(
                         f"{safe_query}\n\nGiám khảo phản hồi: {critique}",
                         cards,
+                        fallback_message=safe_query,
                         **compose_kwargs,
                     )
 

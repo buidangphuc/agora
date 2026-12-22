@@ -15,12 +15,14 @@ import (
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/lifecycle"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/logx"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/otelx"
+	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/postgres"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/upstream"
 
 	"github.com/buidangphuc/team-search/internal/config"
 	"github.com/buidangphuc/team-search/internal/events"
 	"github.com/buidangphuc/team-search/internal/index"
 	"github.com/buidangphuc/team-search/internal/retrieval"
+	"github.com/buidangphuc/team-search/internal/store"
 	"github.com/buidangphuc/team-search/internal/taxonomy"
 	"github.com/buidangphuc/team-search/internal/tombstone"
 )
@@ -80,6 +82,12 @@ func RunIndexer(ctx context.Context, s config.IndexerSettings) (err error) {
 		return fmt.Errorf("fingerprinter: %w", err)
 	}
 
+	pool, err := postgres.Open(ctx, s.Postgres)
+	if err != nil {
+		return fmt.Errorf("postgres: %w", err)
+	}
+	stack.Push(func(context.Context) error { pool.Close(); return nil })
+
 	type source struct {
 		topic   string
 		handler consume.Handler
@@ -89,7 +97,7 @@ func RunIndexer(ctx context.Context, s config.IndexerSettings) (err error) {
 		{s.Events.OrderTopic, events.NewListingSalesHandler(idx)},
 		{s.Events.EngagementTopic, events.NewListingRatingHandler(idx)},
 	}
-	runners := make([]lifecycle.Component, 0, len(sources)+1)
+	runners := make([]lifecycle.Component, 0, len(sources)+2)
 	for _, src := range sources {
 		if strings.TrimSpace(src.topic) == "" {
 			return errors.New("kafka topic is empty: set KAFKA_LISTING_TOPIC, KAFKA_ORDER_TOPIC and KAFKA_ENGAGEMENT_TOPIC")
@@ -109,6 +117,23 @@ func RunIndexer(ctx context.Context, s config.IndexerSettings) (err error) {
 		runners = append(runners, cons)
 	}
 
+	if strings.TrimSpace(s.Events.IdentityTopic) == "" {
+		return errors.New("IDENTITY_EVENTS_TOPIC is empty")
+	}
+	erasureClient, err := kafkax.NewConsumerClient(s.Kafka, s.Events.ErasureConsumerGroup, []string{s.Events.IdentityTopic},
+		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()),
+		kgo.AllowAutoTopicCreation(),
+	)
+	if err != nil {
+		return fmt.Errorf("kafka consumer client for %s: %w", s.Events.IdentityTopic, err)
+	}
+	stack.Push(func(context.Context) error { erasureClient.Close(); return nil })
+	erasure, err := newErasureConsumer(erasureClient, store.NewPostgresSavedSearchRepository(pool), dlq, s.Events.IdentityTopic, fp, logger, indexerRetryBudget)
+	if err != nil {
+		return err
+	}
+	runners = append(runners, erasure)
+
 	purge, err := lifecycle.Every(s.Tombstone.PurgeInterval, func(ctx context.Context) error {
 		return tombstone.Purge(ctx, idx, s.Tombstone.TTL, logger, nil)
 	}, lifecycle.WithLogger(logger))
@@ -117,7 +142,7 @@ func RunIndexer(ctx context.Context, s config.IndexerSettings) (err error) {
 	}
 
 	logger.InfoContext(ctx, "indexer consuming",
-		"topics", []string{s.Events.ListingTopic, s.Events.OrderTopic, s.Events.EngagementTopic},
+		"topics", []string{s.Events.ListingTopic, s.Events.OrderTopic, s.Events.EngagementTopic, s.Events.IdentityTopic},
 		"group", s.Events.ConsumerGroup,
 		"opensearch_index", s.OpenSearch.Index,
 	)
@@ -131,6 +156,16 @@ func RunIndexer(ctx context.Context, s config.IndexerSettings) (err error) {
 func newIndexerConsumer(client *kgo.Client, h consume.Handler, dlq consume.DLQProducer, topic string, fp *kafkax.Fingerprinter, logger *slog.Logger, retryBudget time.Duration) (*consume.Consumer, error) {
 	return consume.NewConsumer(client, h, dlq, consume.Options{
 		DLQTopic:       "search-indexer." + topic + ".dlq",
+		KeyFP:          fp,
+		Logger:         logger,
+		RetryBudget:    retryBudget,
+		MaxPollRecords: 1,
+	})
+}
+
+func newErasureConsumer(client *kgo.Client, saved events.UserEraser, dlq consume.DLQProducer, topic string, fp *kafkax.Fingerprinter, logger *slog.Logger, retryBudget time.Duration) (*consume.Consumer, error) {
+	return consume.NewConsumer(client, events.NewErasureHandler(saved, topic, fp, logger), dlq, consume.Options{
+		DLQTopic:       topic + ".search.dlq",
 		KeyFP:          fp,
 		Logger:         logger,
 		RetryBudget:    retryBudget,

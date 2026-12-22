@@ -46,7 +46,10 @@ func mapErr(ctx context.Context, err error) error {
 	switch {
 	case errors.Is(err, sharelink.ErrEmptyTargetType),
 		errors.Is(err, sharelink.ErrEmptyTargetID),
-		errors.Is(err, sharelink.ErrEmptyShortCode):
+		errors.Is(err, sharelink.ErrEmptyShortCode),
+		errors.Is(err, sharelink.ErrInvalidTargetType),
+		errors.Is(err, sharelink.ErrTargetIDTooLong),
+		errors.Is(err, sharelink.ErrInvalidUTM):
 		return status.Error(codes.InvalidArgument, err.Error())
 	case errors.Is(err, sharelink.ErrShareLinkNotFound):
 		return status.Error(codes.NotFound, err.Error())

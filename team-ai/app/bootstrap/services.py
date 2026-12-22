@@ -76,8 +76,8 @@ class _RoleJudge:
         self._llm = llm
         self._role = role
 
-    async def ainvoke(self, messages: Any) -> Any:
-        return await self._llm.ainvoke(messages, role=self._role)
+    async def ainvoke(self, messages: Any, **kwargs: Any) -> Any:
+        return await self._llm.ainvoke(messages, role=self._role, **kwargs)
 
 
 @dataclass

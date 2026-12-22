@@ -120,3 +120,12 @@ Feature: Labelling batches are sampled at random, stratified and served as shuff
     And the drained queue "q" reported remaining 10 down to 1 and then 6 down to 1
     When "labeler-1" calls NextTask
     Then the response carries no task and remaining 0
+
+  Scenario: EB-30 An erasure committed during the fetch leaves no item (A batch never stores an erased user's items)
+    Given 10 synthetic traces for feature "price" scenario "one_match" are snapshotted
+    And 5 real traces for feature "price" are snapshotted
+    And the owner of the real traces is erased after the snapshot
+    When "admin-root" creates batch "b1" with size=15 audience=BOTH features=price
+    Then the batch report of "b1" shows size 10
+    When "admin-root" drains every task of the queue as "q1"
+    Then the drained queue "q1" holds 10 distinct items

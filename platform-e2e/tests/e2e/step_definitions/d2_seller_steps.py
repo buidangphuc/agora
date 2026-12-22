@@ -72,7 +72,7 @@ def seller_with_low_stock(world: World, count: int, low: int) -> None:
     s = d2.seed_seller_session(world, listings=count)
     from src.api.services import ListingService
 
-    ListingService(token=s["token"]).update_listing(s["listings"][0]["id"], stock=low)
+    ListingService(token=s["token"]).set_stock(s["listings"][0]["id"], low)
 
 
 @given(parsers.parse("a d2 seller has {count:d} published listings"))
@@ -146,37 +146,35 @@ def seller_lands(world: World, path: str) -> None:
 
 
 # ── Table list: pagination, links ────────────────────────────────────────
+@when("the d2 seller follows the next page link of the product table")
+def seller_next_page(world: World) -> None:
+    page = world.page
+    nav = page.get_by_role("navigation", name="Phân trang", exact=True)
+    link = nav.get_by_role("link", name="Trang sau")
+    expect(link).to_be_visible(timeout=timeouts.NAVIGATION)
+    work(world).wait_until_interactive(link)
+    link.click()
+
+
 @then(
-    "rows 21 to 40 are shown, page 2 is current and the previous and next links point at pages 1 and 3"
+    "rows 21 to 40 are shown, page 2 is current, the first page link drops the cursor and the next link points at page 3"
 )
 def seller_page_two(world: World) -> None:
     page = world.page
-    expect(page.locator("tbody tr")).to_have_count(20, timeout=timeouts.NAVIGATION)
-    nav = page.get_by_role("navigation", name="Phân trang", exact=True)
-    expect(nav.locator('[aria-current="page"]')).to_have_text("2")
-    prev = nav.get_by_role("link", name="Trang trước")
-    nxt = nav.get_by_role("link", name="Trang sau")
-    assert "page=3" in nxt.get_attribute("href"), nxt.get_attribute("href")
-    prev_href = prev.get_attribute("href")
-    assert "page=2" not in prev_href and "page=3" not in prev_href, prev_href
-
-    def titles_on(path: str) -> list[str]:
-        work(world).goto(app_url(world.settings, path))
-        rows = page.locator("tbody tr")
-        expect(rows.first).to_be_visible(timeout=timeouts.NAVIGATION)
-        return [t for t in (row.get_by_role("link").first.inner_text() for row in rows.all()) if t]
-
-    second = titles_on("/seller?page=2")
-    first = titles_on(prev_href)
-    third = titles_on("/seller?page=3")
-    assert (len(first), len(second), len(third)) == (20, 20, 5), (
-        len(first),
-        len(second),
-        len(third),
+    expect(page).to_have_url(
+        re.compile(r".*/seller\?(?=.*cursor=)(?=.*page=2).*"), timeout=timeouts.NAVIGATION
     )
-    everything = first + second + third
-    assert len(set(everything)) == 45, "pages overlap"
-    assert set(everything) == {item["title"] for item in seller(world)["listings"]}
+    nav = page.get_by_role("navigation", name="Phân trang", exact=True)
+    expect(nav.locator('[aria-current="page"]')).to_have_text("Trang 2")
+    ordered = [i["title"] for i in sorted(seller(world)["listings"], key=lambda i: i["id"])]
+    rows = page.locator("tbody tr")
+    expect(rows).to_have_count(20, timeout=timeouts.NAVIGATION)
+    shown = [row.get_by_role("link").first.inner_text().strip() for row in rows.all()]
+    assert shown == ordered[20:40], (shown, ordered[20:40])
+    nxt = nav.get_by_role("link", name="Trang sau").get_attribute("href")
+    assert "page=3" in nxt and "cursor=" in nxt, nxt
+    first_href = nav.get_by_role("link", name="Trang đầu").get_attribute("href")
+    assert first_href == "/seller", first_href
 
 
 @when("the d2 seller activates the title link of the first product row")

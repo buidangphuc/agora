@@ -47,6 +47,8 @@ type AdminDeps struct {
 	Langfuse   langfuse.API
 	Metrics    *metrics.Metrics
 	Thresholds reliability.Thresholds
+
+	IngestLocker store.IngestLocker
 }
 
 type AdminService struct {
@@ -62,7 +64,11 @@ func NewAdminService(d AdminDeps) *AdminService {
 	if th == (reliability.Thresholds{}) {
 		th = reliability.DefaultThresholds()
 	}
-	s := &AdminService{store: store.New(d.Pool), metrics: d.Metrics, th: th}
+	var opts []store.Option
+	if d.IngestLocker != nil {
+		opts = append(opts, store.WithIngestLocker(d.IngestLocker))
+	}
+	s := &AdminService{store: store.New(d.Pool, opts...), metrics: d.Metrics, th: th}
 	if g, ok := d.Langfuse.(langfuse.TraceGetter); ok {
 		s.lf = g
 	}
@@ -114,7 +120,9 @@ func (s *AdminService) CreateBatch(ctx context.Context, r *evalv1.CreateBatchReq
 		return nil, status.Error(codes.Internal, "read snapshots")
 	}
 	pool := make([]sampling.Candidate, 0, len(snaps))
+	hmacOf := make(map[string]string, len(snaps))
 	for _, sn := range snaps {
+		hmacOf[sn.TraceID] = sn.UserHMAC
 		pool = append(pool, sampling.CandidateFromTrace(langfuse.Trace{ID: sn.TraceID, Tags: sn.Tags}))
 	}
 	aud, audName := audienceOf(r.GetAudience())
@@ -132,13 +140,16 @@ func (s *AdminService) CreateBatch(ctx context.Context, r *evalv1.CreateBatchReq
 	if err != nil {
 		return nil, status.Error(codes.Unavailable, "langfuse unavailable")
 	}
+	for i := range drawn {
+		items[i].UserHMAC = hmacOf[items[i].TraceID]
+	}
 	for i := len(drawn); i < len(items); i++ {
 		items[i].Kind = "gold"
 		items[i].Expected = handExpected[items[i].TraceID]
 	}
 	items = append(items, consensus...)
 	if aud != sampling.AudienceReal {
-		extra, err := s.doubles(ctx, r, pool, items)
+		extra, err := s.doubles(ctx, r, pool, items, hmacOf)
 		if err != nil {
 			return nil, status.Error(codes.Unavailable, "langfuse unavailable")
 		}
@@ -154,7 +165,7 @@ func (s *AdminService) CreateBatch(ctx context.Context, r *evalv1.CreateBatchReq
 	return &evalv1.CreateBatchResponse{BatchId: id}, nil
 }
 
-func (s *AdminService) doubles(ctx context.Context, r *evalv1.CreateBatchRequest, pool []sampling.Candidate, taken []store.NewItem) ([]store.NewItem, error) {
+func (s *AdminService) doubles(ctx context.Context, r *evalv1.CreateBatchRequest, pool []sampling.Candidate, taken []store.NewItem, hmacOf map[string]string) ([]store.NewItem, error) {
 	used := make(map[string]bool, len(taken))
 	for _, it := range taken {
 		used[it.TraceID] = true
@@ -179,6 +190,7 @@ func (s *AdminService) doubles(ctx context.Context, r *evalv1.CreateBatchRequest
 	}
 	for i := range items {
 		items[i].Kind = "double"
+		items[i].UserHMAC = hmacOf[items[i].TraceID]
 	}
 	return items, nil
 }

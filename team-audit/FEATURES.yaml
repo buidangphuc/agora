@@ -1132,3 +1132,55 @@ features:
     - unit
     status: not-testable
     notes: "VERIFIED BY `team-audit/internal/rpc` `TestPanicIsRecoveredAsInternal`. Not producible end to end through the gateway (unit, database, log or boot level)."
+
+  - id: audit-runtime.event-id.generated-ids-carry-a-full-uuid
+    title: "Generated ids carry a full UUID"
+    persona: admin
+    priority: P1
+    summary: "Generated ids carry a full UUID (change identity-session-integrity)"
+    entry_route: /
+    services: [team-audit]
+    acceptance:
+      - "Generated ids carry a full UUID (unit-verified)"
+    tags: [audit, unit]
+    status: not-testable
+    notes: "identity-session-integrity (audit-service-runtime): VERIFIED BY team-audit `team-audit/internal/store/id_test.go` TestNewEventIDIsFullUUID. Not producible end to end through the gateway (unit, database or id-space level)."
+
+  - id: audit-runtime.event-id.many-events-never-collide-on-id
+    title: "Many events never collide on id"
+    persona: admin
+    priority: P1
+    summary: "Many events never collide on id (change identity-session-integrity)"
+    entry_route: /
+    services: [team-audit]
+    acceptance:
+      - "Many events never collide on id (unit-verified)"
+    tags: [audit, unit]
+    status: not-testable
+    notes: "identity-session-integrity (audit-service-runtime): VERIFIED BY team-audit `team-audit/internal/store/id_test.go` TestNewEventIDHundredThousandDistinct. Not producible end to end through the gateway (unit, database or id-space level)."
+
+  - id: audit-runtime.event-id.a-duplicate-primary-key-still-returns-alreadyexists
+    title: "A duplicate primary key still returns AlreadyExists"
+    persona: admin
+    priority: P1
+    summary: "A duplicate primary key still returns AlreadyExists (change identity-session-integrity)"
+    entry_route: /
+    services: [team-audit]
+    acceptance:
+      - "A duplicate primary key still returns AlreadyExists (unit-verified)"
+    tags: [audit, unit]
+    status: not-testable
+    notes: "identity-session-integrity (audit-service-runtime): VERIFIED BY team-audit `team-audit/internal/rpc/errors_test.go` TestUniqueViolationMapsToAlreadyExists. Not producible end to end through the gateway (unit, database or id-space level)."
+
+  - id: audit-runtime.event-id.previously-stored-short-ids-stay-readable
+    title: "Previously stored short ids stay readable"
+    persona: admin
+    priority: P1
+    summary: "Previously stored short ids stay readable (change identity-session-integrity)"
+    entry_route: /
+    services: [team-audit]
+    acceptance:
+      - "Previously stored short ids stay readable (unit-verified)"
+    tags: [audit, unit]
+    status: not-testable
+    notes: "identity-session-integrity (audit-service-runtime): VERIFIED BY team-audit `team-audit/internal/store/id_test.go` TestLegacyShortIDRowStillListed. Not producible end to end through the gateway (unit, database or id-space level)."

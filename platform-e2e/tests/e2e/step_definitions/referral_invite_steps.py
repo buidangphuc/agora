@@ -19,6 +19,7 @@ from urllib.parse import parse_qs, quote, urlsplit
 from zoneinfo import ZoneInfo
 
 import httpx
+import pytest
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Locator, Response, expect
 from pytest_bdd import given, parsers, then, when
@@ -43,6 +44,7 @@ from src.pages.register_page import RegisterPage
 from src.utils import data as fake
 from tests.e2e.flows import login_via_api
 from tests.e2e.support import d2_support as d2
+from tests.e2e.support import review_order_support as ros
 from tests.e2e.support import user_enforcement_support as ue
 from tests.e2e.support.world import World
 
@@ -62,6 +64,19 @@ HCM = ZoneInfo("Asia/Ho_Chi_Minh")
 
 def _x(world: World) -> dict[str, Any]:
     return world.state.extra
+
+
+def _sharing_sql(sql: str) -> None:
+    res = subprocess.run(
+        [
+            "docker", "exec", ros.postgres_container(), "psql", "-U", "postgres",
+            "-d", "sharing_db", "-v", "ON_ERROR_STOP=1", "-c", sql,
+        ],
+        capture_output=True,
+        text=True,
+        timeout=90,
+    )  # fmt: skip
+    assert res.returncode == 0, f"psql failed: {res.stderr.strip()[:400]}"
 
 
 def _until(fn: Callable[[], Any], *, timeout_s: float, what: str, interval_s: float = 1.0) -> Any:
@@ -386,10 +401,16 @@ def listing_link_with_extra_key(world: World, source: str, key: str, value: str)
 @given(parsers.parse('a share link of target type "{target_type}" with utm_source "{source}"'))
 def odd_type_link(world: World, target_type: str, source: str) -> None:
     _, token = _new_buyer()
-    res = SharingService(token=token).create_share_link(
-        target_type, f"t-{uuid.uuid4().hex[:8]}", {"utm_source": source}
-    )
+    service = SharingService(token=token)
+    target_id = f"t-{uuid.uuid4().hex[:8]}"
+    with pytest.raises(GatewayError, match="target_type is not supported"):
+        service.create_share_link(target_type, target_id, {"utm_source": source})
+    res = service.create_share_link("listing", target_id, {"utm_source": source})
     assert res.get("shortCode"), res
+    _sharing_sql(
+        f"UPDATE share_links SET target_type = {ros.sql_lit(target_type)} "
+        f"WHERE short_code = {ros.sql_lit(res['shortCode'])}"
+    )
     _short(world, res["shortCode"])
 
 

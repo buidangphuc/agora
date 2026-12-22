@@ -1,6 +1,8 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { GettingStartedPanel } from "./GettingStartedCard";
 import { KpiRow } from "./KpiRow";
+import { GETTING_STARTED_STEPS } from "./domain/gettingStarted";
 
 /** Same footprint as SellerPageHeader: breadcrumb line, title, description. */
 export function HeaderSkeleton() {
@@ -72,15 +74,29 @@ export function FormCardSkeleton({ lines = 5 }: { lines?: number }) {
   );
 }
 
-/** Placeholder for the getting started card. */
+const PENDING_STEPS = GETTING_STARTED_STEPS.map((step) => ({
+  ...step,
+  state: "todo" as const,
+}));
+
+/** Placeholder for the getting started card: the hidden card keeps its height. */
 export function GettingStartedSkeleton() {
   return (
-    <div aria-busy="true" data-testid="getting-started-skeleton">
-      <Card>
-        <CardContent>
-          <Skeleton variant="text" lines={4} />
-        </CardContent>
-      </Card>
+    <div
+      aria-busy="true"
+      data-testid="getting-started-skeleton"
+      className="relative"
+    >
+      <div aria-hidden="true" className="invisible">
+        <GettingStartedPanel steps={PENDING_STEPS} />
+      </div>
+      <div className="absolute inset-0">
+        <Card>
+          <CardContent>
+            <Skeleton variant="text" lines={4} />
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

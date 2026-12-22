@@ -193,6 +193,62 @@ func TestPostgresAnonymousCreatorStoredAsEmpty(t *testing.T) {
 	}
 }
 
+func TestBlankCreatorKeepsLinksAndOthers(t *testing.T) {
+	ctx := context.Background()
+	r := store.NewPostgres(openPool(t, migratedDB(t)))
+	for _, l := range []sharelink.ShareLink{
+		{ShortCode: "u000001", CreatedBy: "user-u"},
+		{ShortCode: "u000002", CreatedBy: "user-u"},
+		{ShortCode: "u000003", CreatedBy: "user-u"},
+		{ShortCode: "w000001", CreatedBy: "user-w"},
+		{ShortCode: "a000001", CreatedBy: ""},
+	} {
+		l.TargetType, l.TargetID = "listing", "l-"+l.ShortCode
+		if _, err := r.Create(ctx, &l); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := r.Resolve(ctx, "u000001"); err != nil {
+		t.Fatal(err)
+	}
+
+	n, err := r.BlankCreator(ctx, "user-u")
+	if err != nil || n != 3 {
+		t.Fatalf("BlankCreator = %d, %v, want 3", n, err)
+	}
+	for _, code := range []string{"u000001", "u000002", "u000003"} {
+		got, err := r.Resolve(ctx, code)
+		if err != nil {
+			t.Fatalf("%s no longer resolves: %v", code, err)
+		}
+		if got.CreatedBy != "" || got.TargetType != "listing" || got.TargetID != "l-"+code {
+			t.Fatalf("%s = %+v", code, got)
+		}
+	}
+	first, _ := r.Resolve(ctx, "u000001")
+	if first.ClickCount != 3 {
+		t.Fatalf("click_count = %d, want 3 (1 before, 2 resolves after)", first.ClickCount)
+	}
+	other, _ := r.Resolve(ctx, "w000001")
+	if other.CreatedBy != "user-w" {
+		t.Fatalf("other user's link created_by = %q", other.CreatedBy)
+	}
+
+	again, err := r.BlankCreator(ctx, "user-u")
+	if err != nil || again != 0 {
+		t.Fatalf("replay = %d, %v, want 0", again, err)
+	}
+	for _, id := range []string{"", "anonymous"} {
+		if n, err := r.BlankCreator(ctx, id); err != nil || n != 0 {
+			t.Fatalf("BlankCreator(%q) = %d, %v, want 0", id, n, err)
+		}
+	}
+	anon, _ := r.Resolve(ctx, "a000001")
+	if anon.CreatedBy != "" {
+		t.Fatalf("anonymous link changed: %+v", anon)
+	}
+}
+
 func TestMigrationsApply(t *testing.T) {
 	ctx := context.Background()
 	url := testkit.Postgres(t)

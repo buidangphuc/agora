@@ -54,7 +54,8 @@ class Judge:
     async def ainvoke(self, messages, *args, **kwargs):
         step = self.script.pop(0) if len(self.script) > 1 else self.script[0]
         if step == "hang":
-            await asyncio.Event().wait()
+            async with asyncio.timeout(kwargs.get("timeout")):
+                await asyncio.Event().wait()
         return SimpleNamespace(content=step)
 
 

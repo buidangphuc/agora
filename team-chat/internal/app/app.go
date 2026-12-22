@@ -17,11 +17,13 @@ import (
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/outbox"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/postgres"
 
+	listingv1 "github.com/buidangphuc/team-chat/generated/platform/listing/v1"
 	"github.com/buidangphuc/team-chat/internal/chat"
 	"github.com/buidangphuc/team-chat/internal/config"
 	"github.com/buidangphuc/team-chat/internal/events"
 	"github.com/buidangphuc/team-chat/internal/rpc"
 	"github.com/buidangphuc/team-chat/internal/store"
+	"github.com/buidangphuc/team-chat/internal/upstream"
 )
 
 const (
@@ -33,6 +35,7 @@ const (
 
 type Options struct {
 	NewPublisher  func(sdkconfig.Kafka) (outbox.Publisher, error)
+	ListingOwner  upstream.ListingOwner
 	PurgeInterval time.Duration
 }
 
@@ -90,7 +93,16 @@ func RunWithOptions(ctx context.Context, s config.Settings, o Options) (err erro
 	}
 
 	repo := store.NewPostgresChatRepository(pool, store.WithMessageOutbox(events.BuildMessageOutboxRow))
-	h, err := rpc.NewHandler(chat.NewService(repo, logger), logger)
+	owners := o.ListingOwner
+	if owners == nil {
+		domainConn, err := upstream.Dial(s.Domain.Addr)
+		if err != nil {
+			return fmt.Errorf("domain: %w", err)
+		}
+		stack.Push(func(context.Context) error { return domainConn.Close() })
+		owners = upstream.NewListingOwner(listingv1.NewListingServiceClient(domainConn))
+	}
+	h, err := rpc.NewHandler(chat.NewService(repo, owners, logger), logger)
 	if err != nil {
 		return err
 	}

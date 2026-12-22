@@ -1777,3 +1777,81 @@ features:
     tags: [verification, kyc-documents]
     status: automated
     covered_by: "verification/kyc_documents.feature::Unauthenticated upload URL request is refused at the edge"
+
+  - id: verification.kyc-abandoned-grants.an-expired-unsubmitted-grant-and-its-object-are-removed
+    title: "An expired unsubmitted grant and its object are removed"
+    persona: seller
+    priority: P1
+    summary: "An expired unsubmitted grant and its object are removed (change identity-session-integrity)"
+    entry_route: /
+    services: [team-verification]
+    acceptance:
+      - "An expired unsubmitted grant and its object are removed (unit-verified)"
+    tags: [verification, kyc-documents, unit]
+    status: not-testable
+    notes: "identity-session-integrity (kyc-documents): VERIFIED BY team-verification `team-verification/internal/retention/abandoned_test.go` TestSweepsAbandonedGrantAndObject. Not producible end to end: needs a controlled clock, storage fault injection or a race between the sweeper and a submission."
+
+  - id: verification.kyc-abandoned-grants.a-grant-expired-less-than-an-hour-ago-is-kept
+    title: "A grant expired less than an hour ago is kept"
+    persona: seller
+    priority: P1
+    summary: "A grant expired less than an hour ago is kept (change identity-session-integrity)"
+    entry_route: /
+    services: [team-verification]
+    acceptance:
+      - "A grant expired less than an hour ago is kept (unit-verified)"
+    tags: [verification, kyc-documents, unit]
+    status: not-testable
+    notes: "identity-session-integrity (kyc-documents): VERIFIED BY team-verification `team-verification/internal/retention/abandoned_test.go` TestAbandonedGrantInsideMarginKept. Not producible end to end: needs a controlled clock, storage fault injection or a race between the sweeper and a submission."
+
+  - id: verification.kyc-abandoned-grants.a-submitted-grant-is-never-swept
+    title: "A submitted grant is never swept"
+    persona: seller
+    priority: P1
+    summary: "A submitted grant is never swept (change identity-session-integrity)"
+    entry_route: /
+    services: [team-verification]
+    acceptance:
+      - "A submitted grant is never swept (unit-verified)"
+    tags: [verification, kyc-documents, unit]
+    status: not-testable
+    notes: "identity-session-integrity (kyc-documents): VERIFIED BY team-verification `team-verification/internal/retention/abandoned_test.go` TestUsedGrantNeverSwept. Not producible end to end: needs a controlled clock, storage fault injection or a race between the sweeper and a submission."
+
+  - id: verification.kyc-abandoned-grants.object-delete-failure-keeps-the-row-and-is-retried
+    title: "Object delete failure keeps the row and is retried"
+    persona: seller
+    priority: P1
+    summary: "Object delete failure keeps the row and is retried (change identity-session-integrity)"
+    entry_route: /
+    services: [team-verification]
+    acceptance:
+      - "Object delete failure keeps the row and is retried (unit-verified)"
+    tags: [verification, kyc-documents, unit]
+    status: not-testable
+    notes: "identity-session-integrity (kyc-documents): VERIFIED BY team-verification `team-verification/internal/retention/abandoned_test.go` TestAbandonedGrantRetriedAfterStorageFailure. Not producible end to end: needs a controlled clock, storage fault injection or a race between the sweeper and a submission."
+
+  - id: verification.kyc-abandoned-grants.a-grant-whose-object-was-never-uploaded-is-removed
+    title: "A grant whose object was never uploaded is removed"
+    persona: seller
+    priority: P1
+    summary: "A grant whose object was never uploaded is removed (change identity-session-integrity)"
+    entry_route: /
+    services: [team-verification]
+    acceptance:
+      - "A grant whose object was never uploaded is removed (unit-verified)"
+    tags: [verification, kyc-documents, unit]
+    status: not-testable
+    notes: "identity-session-integrity (kyc-documents): VERIFIED BY team-verification `team-verification/internal/retention/abandoned_test.go` TestAbandonedGrantWithoutObjectRemoved. Not producible end to end: needs a controlled clock, storage fault injection or a race between the sweeper and a submission."
+
+  - id: verification.kyc-abandoned-grants.a-grant-used-during-the-sweep-survives
+    title: "A grant used during the sweep survives"
+    persona: seller
+    priority: P1
+    summary: "A grant used during the sweep survives (change identity-session-integrity)"
+    entry_route: /
+    services: [team-verification]
+    acceptance:
+      - "A grant used during the sweep survives (unit-verified)"
+    tags: [verification, kyc-documents, unit]
+    status: not-testable
+    notes: "identity-session-integrity (kyc-documents): VERIFIED BY team-verification `team-verification/internal/store/abandoned_pg_test.go` TestDeleteAbandonedGrantSkipsUsed. Not producible end to end: needs a controlled clock, storage fault injection or a race between the sweeper and a submission."

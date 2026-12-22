@@ -13,7 +13,22 @@ import (
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/outbox"
 
 	"github.com/buidangphuc/team-chat/internal/store"
+	"github.com/buidangphuc/team-chat/internal/upstream"
 )
+
+type mapOwners map[string]string
+
+func testOwners() mapOwners {
+	return mapOwners{"listing-100": "seller-1", "listing-1": "seller-1", "listing-2": "seller-2", "l1": "seller-1"}
+}
+
+func (m mapOwners) OwnerOf(_ context.Context, listingID string) (string, error) {
+	owner, ok := m[listingID]
+	if !ok {
+		return "", upstream.ErrListingNotFound
+	}
+	return owner, nil
+}
 
 type outboxBuilder func(context.Context, store.ChatMessage) (outbox.Row, error)
 

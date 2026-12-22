@@ -9,9 +9,18 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/team-verification/internal/objects"
+	"github.com/buidangphuc/team-verification/internal/store"
 )
 
-const defaultBatchSize = 100
+const (
+	defaultBatchSize = 100
+	abandonedMargin  = time.Hour
+)
+
+type abandonedGrants interface {
+	ListAbandonedGrants(ctx context.Context, expiredBefore time.Time, afterKey string, limit int) ([]store.Grant, error)
+	DeleteAbandonedGrant(ctx context.Context, key string) (bool, error)
+}
 
 type Config struct {
 	Retention time.Duration
@@ -19,10 +28,11 @@ type Config struct {
 	BatchSize int
 }
 
-type SweepResult struct{ Documents int }
+type SweepResult struct{ Documents, AbandonedGrants int }
 
 type Sweeper struct {
 	pool   *pgxpool.Pool
+	grants abandonedGrants
 	objs   objects.Store
 	cfg    Config
 	logger *slog.Logger
@@ -32,7 +42,7 @@ func NewSweeper(pool *pgxpool.Pool, objs objects.Store, cfg Config, logger *slog
 	if cfg.BatchSize <= 0 {
 		cfg.BatchSize = defaultBatchSize
 	}
-	return &Sweeper{pool: pool, objs: objs, cfg: cfg, logger: logger}
+	return &Sweeper{pool: pool, grants: store.NewPostgresKycRepo(pool), objs: objs, cfg: cfg, logger: logger}
 }
 
 func (s *Sweeper) SweepOnce(ctx context.Context, now time.Time) (SweepResult, error) {
@@ -64,10 +74,44 @@ func (s *Sweeper) SweepOnce(ctx context.Context, now time.Time) (SweepResult, er
 			break
 		}
 	}
+	abandoned, abandonedErrs := s.sweepAbandonedGrants(ctx, now)
+	res.AbandonedGrants = abandoned
+	errs = append(errs, abandonedErrs...)
 	if len(errs) > 0 {
-		s.logger.WarnContext(ctx, "kyc retention sweep incomplete", "failures", len(errs), "deleted", res.Documents)
+		s.logger.WarnContext(ctx, "kyc retention sweep incomplete", "failures", len(errs), "deleted", res.Documents, "abandoned_deleted", res.AbandonedGrants)
 	}
 	return res, errors.Join(errs...)
+}
+
+func (s *Sweeper) sweepAbandonedGrants(ctx context.Context, now time.Time) (int, []error) {
+	cutoff := now.Add(-abandonedMargin)
+	var errs []error
+	deleted := 0
+	after := ""
+	for {
+		grants, err := s.grants.ListAbandonedGrants(ctx, cutoff, after, s.cfg.BatchSize)
+		if err != nil {
+			return deleted, append(errs, err)
+		}
+		for _, g := range grants {
+			after = g.ObjectKey
+			if err := s.objs.Delete(ctx, g.ObjectKey); err != nil {
+				errs = append(errs, err)
+				continue
+			}
+			ok, err := s.grants.DeleteAbandonedGrant(ctx, g.ObjectKey)
+			if err != nil {
+				errs = append(errs, err)
+				continue
+			}
+			if ok {
+				deleted++
+			}
+		}
+		if len(grants) < s.cfg.BatchSize {
+			return deleted, errs
+		}
+	}
 }
 
 func (s *Sweeper) due(ctx context.Context, cutoff time.Time) ([]string, error) {

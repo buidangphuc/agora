@@ -267,3 +267,26 @@ func TestSweepPurgesProcessedEventsOlderThanSevenDays(t *testing.T) {
 		t.Fatalf("fresh event was purged: registered_at moved to %v", at)
 	}
 }
+
+func TestSweepVoidsRewardOfErasedReferrer(t *testing.T) {
+	f := newFixture()
+	ctx := context.Background()
+	erasedCode, _ := f.svc.CreateCode(ctx, "alice")
+	f.invitee(t, "alice", erasedCode, "bob", "o1", t0.Add(-10*time.Second))
+	liveCode, _ := f.svc.CreateCode(ctx, "carol")
+	f.invitee(t, "carol", liveCode, "dave", "o2", t0.Add(-10*time.Second))
+	f.repo.RemoveCodeRow("alice")
+
+	if n := f.sweep(t, t0); n != 1 {
+		t.Fatalf("Sweep released %d, want 1", n)
+	}
+	if got := f.status(t, "o1"); got != store.RewardVoid {
+		t.Fatalf("erased referrer's reward = %s, want VOID", got)
+	}
+	if got := f.status(t, "o2"); got != store.RewardReleased {
+		t.Fatalf("live referrer's reward = %s, want RELEASED", got)
+	}
+	if rows := f.releasedRows(); rows != 1 {
+		t.Fatalf("%d ReferralRewardReleased rows, want 1", rows)
+	}
+}

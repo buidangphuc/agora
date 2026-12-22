@@ -168,11 +168,11 @@ def listing_stock(w: OicWorld, name: str) -> int:
 
 
 def set_listing_stock(w: OicWorld, name: str, stock: int) -> None:
-    """Seller restocks (full-replacement UpdateListing, as the seller UI does)."""
+    """Seller brings the stock to ``stock`` with a signed delta from the stock just read."""
     entry = w.listings[name]
     cur = ok(post(w, None, LISTING, "GetListing", {"id": entry["id"]}))["listing"]
-    cur["stock"] = stock
-    ok(post(w, entry["seller"], LISTING, "UpdateListing", {"listing": cur}))
+    delta = stock - int(cur.get("stock", 0))
+    ok(post(w, entry["seller"], LISTING, "UpdateListing", {"listing": cur, "stockDelta": delta}))
 
 
 def wait_stock(

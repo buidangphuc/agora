@@ -118,7 +118,9 @@ spec:
               rpk topic alter-config analytics.ga4-relay.dlq --set retention.ms=604800000 -X brokers="$BROKERS"
               for t in analytics.events.dlq listing.events.analytics.dlq identity.events.dlq \
                        referral.identity.dlq referral.order.dlq \
-                       identity.events.promotion.dlq referral.events.promotion.dlq; do
+                       identity.events.promotion.dlq referral.events.promotion.dlq \
+                       identity.events.search.dlq identity.events.sharing.dlq \
+                       identity.events.analytics-relay.dlq; do
                 rpk topic create "$t" -X brokers="$BROKERS" -p 1 -r 1 -c retention.ms=604800000 || true
                 rpk topic alter-config "$t" --set retention.ms=604800000 -X brokers="$BROKERS"
               done

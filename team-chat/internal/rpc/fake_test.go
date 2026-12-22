@@ -9,11 +9,62 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/auth"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/outbox"
 
 	"github.com/buidangphuc/team-chat/internal/events"
 	"github.com/buidangphuc/team-chat/internal/store"
+	"github.com/buidangphuc/team-chat/internal/upstream"
 )
+
+type ownerCall struct {
+	listingID string
+	principal string
+}
+
+type fakeOwners struct {
+	mu     sync.Mutex
+	owners map[string]string
+	err    error
+	calls  []ownerCall
+}
+
+func newFakeOwners() *fakeOwners {
+	return &fakeOwners{owners: map[string]string{"l-1": "seller-1", "l-2": "seller-2", "l-3": "seller-1"}}
+}
+
+func (f *fakeOwners) set(listingID, sellerID string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.owners[listingID] = sellerID
+}
+
+func (f *fakeOwners) failWith(err error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.err = err
+}
+
+func (f *fakeOwners) callCount() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return len(f.calls)
+}
+
+func (f *fakeOwners) OwnerOf(ctx context.Context, listingID string) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	p, _ := auth.FromContext(ctx)
+	f.calls = append(f.calls, ownerCall{listingID: listingID, principal: p.ID})
+	if f.err != nil {
+		return "", f.err
+	}
+	owner, ok := f.owners[listingID]
+	if !ok {
+		return "", upstream.ErrListingNotFound
+	}
+	return owner, nil
+}
 
 type pageCall struct {
 	offset int

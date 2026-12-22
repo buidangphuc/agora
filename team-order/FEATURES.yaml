@@ -9436,3 +9436,121 @@ features:
     tags: [order, unit]
     status: not-testable
     notes: "VERIFIED BY team-order `internal/order` `TestSweepTreatsRefusedCommitAsSettled`. Service-level only, no e2e scenario."
+
+  - id: notification.runtime-integrity.an-anonymous-caller-is-unauthenticated
+    title: "An anonymous caller is unauthenticated"
+    persona: buyer
+    priority: P1
+    summary: "An anonymous caller is unauthenticated (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When an anonymous caller calls `ListNotifications`"
+      - "Then the call fails `Unauthenticated`"
+    tags: [buyer, notification]
+    status: automated
+    covered_by: "order/shipment_tracking_access.feature::An anonymous caller is unauthenticated"
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): e2e written from the spec, not yet run against a stack; the live run is the final gate. Unit level: team-notification `internal/rpc` `TestListNotificationsAnonymousUnauthenticated`."
+
+  - id: order.shipment-tracking-access.the-buyer-and-the-seller-read-the-tracking-of-their-order
+    title: "The buyer and the seller read the tracking of their order"
+    persona: buyer
+    priority: P1
+    summary: "The buyer and the seller read the tracking of their order (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "Given an order of buyer B and seller S with a shipment and two checkpoints"
+      - "When B calls `GetShipmentTracking` by `order_id`, and S calls it by `tracking_code`"
+      - "Then both receive the shipment with its two checkpoints"
+    tags: [buyer, order]
+    status: automated
+    covered_by: "order/shipment_tracking_access.feature::The buyer and the seller read the tracking of their order"
+    notes: "listing-stock-and-tracking-integrity (order-read-access): e2e written from the spec, not yet run against a stack; the live run is the final gate. Unit level: team-order `internal/rpc` `TestGetShipmentTrackingBuyerAndSellerAllowed`."
+
+  - id: order.shipment-tracking-access.a-service-with-order-read-and-an-admin-may-read-it
+    title: "A service with order.read and an admin may read it"
+    persona: buyer
+    priority: P1
+    summary: "A service with order.read and an admin may read it (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a service principal with scope `order.read`, and an admin principal, call `GetShipmentTracking` by `shipment_id`"
+      - "Then both receive the shipment"
+    tags: [buyer, order, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (order-read-access): VERIFIED BY team-order `internal/rpc` `TestGetShipmentTrackingServiceAndAdminAllowed`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: order.shipment-tracking-access.a-stranger-gets-nothing-by-any-lookup-key
+    title: "A stranger gets nothing by any lookup key"
+    persona: buyer
+    priority: P1
+    summary: "A stranger gets nothing by any lookup key (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "Given an order of buyer B with a shipment"
+      - "When user X, who is neither its buyer nor its seller, calls `GetShipmentTracking` by `order_id`, by `shipment_id` and by `tracking_code`"
+      - "Then each call fails `PermissionDenied` and the response carries no carrier, location or description"
+    tags: [buyer, order]
+    status: automated
+    covered_by: "order/shipment_tracking_access.feature::A stranger gets nothing by any lookup key"
+    notes: "listing-stock-and-tracking-integrity (order-read-access): e2e written from the spec, not yet run against a stack; the live run is the final gate. Unit level: team-order `internal/rpc` `TestGetShipmentTrackingStrangerPermissionDenied`."
+
+  - id: order.shipment-tracking-access.a-service-without-order-read-is-denied
+    title: "A service without order.read is denied"
+    persona: buyer
+    priority: P1
+    summary: "A service without order.read is denied (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a service principal with no `order.read` scope calls `GetShipmentTracking`"
+      - "Then the call fails `PermissionDenied`"
+    tags: [buyer, order, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (order-read-access): VERIFIED BY team-order `internal/rpc` `TestGetShipmentTrackingServiceWithoutScopeDenied`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: order.shipment-tracking-access.an-anonymous-caller-is-unauthenticated
+    title: "An anonymous caller is unauthenticated"
+    persona: buyer
+    priority: P1
+    summary: "An anonymous caller is unauthenticated (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a caller with no principal, and a caller with principal id `anonymous`, call `GetShipmentTracking` with a valid tracking code"
+      - "Then both fail `Unauthenticated`"
+    tags: [buyer, order]
+    status: automated
+    covered_by: "order/shipment_tracking_access.feature::An anonymous caller is unauthenticated"
+    notes: "listing-stock-and-tracking-integrity (order-read-access): e2e written from the spec, not yet run against a stack; the live run is the final gate. Unit level: team-order `internal/rpc` `TestGetShipmentTrackingAnonymousUnauthenticated`."
+
+  - id: order.shipment-tracking-access.an-empty-request-or-an-unknown-shipment-is-rejected
+    title: "An empty request or an unknown shipment is rejected"
+    persona: buyer
+    priority: P1
+    summary: "An empty request or an unknown shipment is rejected (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When an authenticated user calls `GetShipmentTracking` with no key, and then with an unknown `tracking_code`"
+      - "Then the first fails `InvalidArgument` and the second `NotFound`"
+    tags: [buyer, order, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (order-read-access): VERIFIED BY team-order `internal/rpc` `TestGetShipmentTrackingInvalidAndUnknown`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+
+  - id: order.runtime-integrity.shipment-tracking-is-no-longer-an-anonymous-exception
+    title: "Shipment tracking is no longer an anonymous exception"
+    persona: buyer
+    priority: P1
+    summary: "Shipment tracking is no longer an anonymous exception (change listing-stock-and-tracking-integrity)"
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When `GetShipmentTracking` is called with principal id `anonymous`, and with no principal"
+      - "Then both calls fail `Unauthenticated`, while `CalculateShippingFee` with principal id `anonymous` still succeeds"
+    tags: [buyer, order, unit]
+    status: not-testable
+    notes: "listing-stock-and-tracking-integrity (order-service-runtime): VERIFIED BY team-order `internal/rpc` `TestGetShipmentTrackingAnonymousUnauthenticated`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."

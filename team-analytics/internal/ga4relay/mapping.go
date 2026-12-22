@@ -13,6 +13,7 @@ import (
 
 	analyticsv1 "github.com/buidangphuc/team-analytics/generated/platform/analytics/v1"
 	eventsv1 "github.com/buidangphuc/team-analytics/generated/platform/events/v1"
+	"github.com/buidangphuc/team-analytics/internal/warehouse"
 )
 
 // mappingTTL is how long a buyer -> GA client id mapping lives after the last
@@ -78,4 +79,19 @@ func (h *MappingHandler) Handle(ctx context.Context, rec consume.Record) error {
 		return nil
 	}
 	return h.store.Put(ctx, principalID, te.GetGaClientId())
+}
+
+type mappingEraser struct{ store MappingStore }
+
+// NewMappingEraser adapts a MappingStore to the user-erasure consumer: erasing
+// a user deletes their client id mapping.
+func NewMappingEraser(store MappingStore) warehouse.UserEraser {
+	return mappingEraser{store: store}
+}
+
+func (e mappingEraser) EraseUser(ctx context.Context, userID string) (warehouse.EraseCounts, error) {
+	if err := e.store.Delete(ctx, userID); err != nil {
+		return nil, err
+	}
+	return warehouse.EraseCounts{}, nil
 }

@@ -101,7 +101,7 @@ func (h *AuthHandler) ChangePassword(ctx context.Context, req *identityv1.Change
 			return nil, status.Error(codes.PermissionDenied, "cannot change another user's password")
 		}
 	}
-	if err := h.svc.ChangePassword(ctx, p.ID, req.GetOldPassword(), req.GetNewPassword()); err != nil {
+	if err := h.svc.ChangePassword(ctx, p.ID, callerSID(ctx), req.GetOldPassword(), req.GetNewPassword()); err != nil {
 		return nil, statusErr(ctx, h.logger, err)
 	}
 	return &identityv1.ChangePasswordResponse{Success: true}, nil
@@ -112,9 +112,11 @@ func (h *AuthHandler) RequestPasswordReset(ctx context.Context, req *identityv1.
 	if err != nil {
 		return nil, statusErr(ctx, h.logger, err)
 	}
-	h.logger.InfoContext(ctx, "password_reset.issued",
-		"expires_at", iss.ExpiresAt.Unix(),
-		"token_fingerprint", identity.TokenFingerprint(iss.Token))
+	if iss.Token != "" {
+		h.logger.InfoContext(ctx, "password_reset.issued",
+			"expires_at", iss.ExpiresAt.Unix(),
+			"token_fingerprint", identity.TokenFingerprint(iss.Token))
+	}
 	resp := &identityv1.RequestPasswordResetResponse{ExpiresAt: iss.ExpiresAt.Unix()}
 	if h.exposeResetToken {
 		resp.ResetToken = iss.Token

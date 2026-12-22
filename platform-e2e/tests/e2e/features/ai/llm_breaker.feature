@@ -26,3 +26,10 @@ Feature: Each target has a breaker that counts transient failures and recovers
     And the primary's breaker has been opened by consecutive 500 answers
     When the cooldown elapses and the primary is healthy again
     Then the next chat request is served by the primary, and so is the one after it
+
+  @destructive
+  Scenario: A slow primary opens its breaker through the caller budget
+    Given a freshly registered buyer for the LLM checks
+    And every fake target is healthy and the primary's breaker is closed
+    When the primary hangs through LLM_BREAKER_FAILURE_THRESHOLD consecutive shopping assistant requests and then becomes healthy
+    Then the next shopping assistant request made within the cooldown reaches the first fallback without the primary being called

@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -76,6 +77,7 @@ type AuthService struct {
 	signer   *token.Signer
 	ttl      time.Duration
 	now      func() time.Time
+	compare  func(hash, password []byte) error
 
 	handoff    HandoffRepository
 	handoffTTL time.Duration
@@ -89,6 +91,26 @@ type AuthService struct {
 func (s *AuthService) WithClock(now func() time.Time) *AuthService {
 	s.now = now
 	return s
+}
+
+func (s *AuthService) WithPasswordComparer(compare func(hash, password []byte) error) *AuthService {
+	s.compare = compare
+	return s
+}
+
+var dummyPasswordHash = sync.OnceValue(func() []byte {
+	h, err := bcrypt.GenerateFromPassword([]byte("dummy-password-for-unknown-users"), bcrypt.DefaultCost)
+	if err != nil {
+		return nil
+	}
+	return h
+})
+
+func (s *AuthService) comparePassword(hash, password []byte) error {
+	if s.compare != nil {
+		return s.compare(hash, password)
+	}
+	return bcrypt.CompareHashAndPassword(hash, password)
 }
 
 func (s *AuthService) clock() time.Time {
@@ -232,11 +254,16 @@ func (s *AuthService) Login(ctx context.Context, username, password string) (Aut
 	u, err := s.repo.GetByUsername(ctx, strings.TrimSpace(username))
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
+			_ = s.comparePassword(dummyPasswordHash(), []byte(password))
 			return AuthResult{}, ErrInvalidCredentials
 		}
 		return AuthResult{}, err
 	}
-	if bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(password)) != nil {
+	if u.PasswordHash == "" {
+		_ = s.comparePassword(dummyPasswordHash(), []byte(password))
+		return AuthResult{}, ErrInvalidCredentials
+	}
+	if s.comparePassword([]byte(u.PasswordHash), []byte(password)) != nil {
 		s.recordLogin(ctx, u.ID, false)
 		return AuthResult{}, ErrInvalidCredentials
 	}
@@ -292,7 +319,7 @@ func (s *AuthService) issue(ctx context.Context, u store.User) (AuthResult, erro
 }
 
 // ChangePassword verifies old password and updates user's password with new hash.
-func (s *AuthService) ChangePassword(ctx context.Context, userID, oldPassword, newPassword string) error {
+func (s *AuthService) ChangePassword(ctx context.Context, userID, keepSessionID, oldPassword, newPassword string) error {
 	userID = strings.TrimSpace(userID)
 	if userID == "" || len(newPassword) < 4 || oldPassword == "" {
 		return ErrInvalidInput
@@ -311,8 +338,10 @@ func (s *AuthService) ChangePassword(ctx context.Context, userID, oldPassword, n
 	if err != nil {
 		return err
 	}
-	return s.repo.UpdatePassword(ctx, userID, string(newHash))
+	return s.repo.UpdatePassword(ctx, userID, string(newHash), keepSessionID, s.revokedEvent(ctx, s.clock()))
 }
+
+const resetTokenTTL = 15 * time.Minute
 
 // ResetIssue is a freshly issued password-reset token plus the facts safe to log.
 type ResetIssue struct {
@@ -337,21 +366,25 @@ func (s *AuthService) IssuePasswordReset(ctx context.Context, username string) (
 	if username == "" {
 		return ResetIssue{}, ErrInvalidInput
 	}
+	now := s.clock()
+	expiresAt := now.Add(resetTokenTTL)
 	u, err := s.repo.GetByUsername(ctx, username)
 	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			return ResetIssue{ExpiresAt: expiresAt}, nil
+		}
 		return ResetIssue{}, err
 	}
 
 	rawToken := uuid.NewString()
 	tokenHash := hashToken(rawToken)
-	expiresAt := time.Now().Add(15 * time.Minute)
 
 	err = s.repo.CreateResetToken(ctx, store.PasswordResetToken{
 		TokenHash: tokenHash,
 		UserID:    u.ID,
 		ExpiresAt: expiresAt,
 		Used:      false,
-		CreatedAt: time.Now(),
+		CreatedAt: now,
 	})
 	if err != nil {
 		return ResetIssue{}, err
@@ -365,33 +398,21 @@ func (s *AuthService) ResetPassword(ctx context.Context, rawToken, newPassword s
 	if rawToken == "" || len(newPassword) < 4 {
 		return ErrInvalidInput
 	}
-
-	tokenHash := hashToken(rawToken)
-	t, err := s.repo.GetResetToken(ctx, tokenHash)
-	if err != nil {
-		if errors.Is(err, store.ErrTokenNotFound) {
-			return ErrInvalidToken
-		}
-		return err
-	}
-
-	if t.Used {
-		return ErrTokenAlreadyUsed
-	}
-	if time.Now().After(t.ExpiresAt) {
-		return ErrTokenExpired
-	}
-
 	newHash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
 	if err != nil {
 		return err
 	}
-
-	if err := s.repo.UpdatePassword(ctx, t.UserID, string(newHash)); err != nil {
-		return err
+	now := s.clock()
+	err = s.repo.ResetPassword(ctx, hashToken(rawToken), string(newHash), now, s.revokedEvent(ctx, now))
+	switch {
+	case errors.Is(err, store.ErrTokenNotFound):
+		return ErrInvalidToken
+	case errors.Is(err, store.ErrTokenAlreadyUsed):
+		return ErrTokenAlreadyUsed
+	case errors.Is(err, store.ErrTokenExpired):
+		return ErrTokenExpired
 	}
-
-	return s.repo.MarkResetTokenUsed(ctx, tokenHash)
+	return err
 }
 
 // TokenFingerprint is a short, non-reversible identifier for a reset token (the

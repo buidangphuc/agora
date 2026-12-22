@@ -31,6 +31,9 @@ const ErrorInfo = proto3.makeMessageType("google.rpc.ErrorInfo", [
   { no: 2, name: "domain", kind: "scalar", T: 9 },
 ]);
 
+const STOCK_CONFLICT_MESSAGE =
+  "Tồn kho đã thay đổi hoặc đang được giữ cho đơn hàng. Hãy tải lại trang rồi điều chỉnh lại.";
+
 const PENDING_MESSAGE = "Tin đăng đã được gửi và đang chờ kiểm duyệt.";
 
 function failState(
@@ -53,6 +56,13 @@ function readInput(formData: FormData) {
         .filter(Boolean);
     }
   }
+  const variantDeltasRaw = formData.get("variantStockDeltas");
+  let variantStockDeltas: { variantId: string; delta: number }[] = [];
+  if (typeof variantDeltasRaw === "string" && variantDeltasRaw.trim() !== "") {
+    try {
+      variantStockDeltas = JSON.parse(variantDeltasRaw);
+    } catch {}
+  }
   const variantsRaw = formData.get("variants");
   let variants = [];
   if (typeof variantsRaw === "string" && variantsRaw.trim() !== "") {
@@ -69,6 +79,8 @@ function readInput(formData: FormData) {
     imageKeys,
     categoryId: String(formData.get("categoryId") ?? "").trim(),
     stock: Number(formData.get("stock") ?? 0),
+    stockDelta: Number(formData.get("stockDelta") || 0),
+    variantStockDeltas,
     variants,
   };
 }
@@ -169,6 +181,9 @@ export async function saveListingAction(
       };
     }
     if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
+      if (input.stockDelta !== 0 || input.variantStockDeltas.length > 0) {
+        return failState(STOCK_CONFLICT_MESSAGE);
+      }
       return failState(
         "Tin đăng đang bị khóa hoặc tạm ẩn nên không thể chỉnh sửa.",
       );

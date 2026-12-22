@@ -357,7 +357,7 @@ func TestOrderHandler_Shipment(t *testing.T) {
 	}
 
 	// 2. Get Shipment Tracking
-	trackResp, err := h.GetShipmentTracking(context.Background(), &orderv1.GetShipmentTrackingRequest{
+	trackResp, err := h.GetShipmentTracking(incomingPrincipalCtx("buyer_1", "buyer"), &orderv1.GetShipmentTrackingRequest{
 		TrackingCode: "SPX-VN-999888",
 	})
 	if err != nil {

@@ -1145,7 +1145,9 @@ export class Variant extends Message<Variant> {
   price = protoInt64.zero;
 
   /**
-   * available inventory count
+   * Available inventory count. On CreateListing it is the initial stock; on
+   * UpdateListing it is the initial stock only of a variant without an id and is
+   * ignored for an existing variant (use VariantStockDelta).
    *
    * @generated from field: int32 stock = 6;
    */
@@ -1736,7 +1738,8 @@ export class Listing extends Message<Listing> {
   categoryId = "";
 
   /**
-   * Stock count for base listing (when no variants).
+   * Stock count for base listing (when no variants). On CreateListing it is the
+   * initial stock; on UpdateListing it is ignored (use stock_delta).
    *
    * @generated from field: int32 stock = 10;
    */
@@ -2242,11 +2245,28 @@ export class CreateListingResponse extends Message<CreateListingResponse> {
  */
 export class UpdateListingRequest extends Message<UpdateListingRequest> {
   /**
-   * Full replacement of the listing identified by `listing.id`.
+   * Full replacement of the listing identified by `listing.id`, except stock.
    *
    * @generated from field: platform.listing.v1.Listing listing = 1;
    */
   listing?: Listing;
+
+  /**
+   * Signed change to the base listing stock, applied in the update's
+   * transaction; 0 means no change. A delta that would leave stock below zero
+   * (which includes units held by active reservations) fails the whole update
+   * with FAILED_PRECONDITION; a result above 2147483647 is INVALID_ARGUMENT.
+   *
+   * @generated from field: int32 stock_delta = 2;
+   */
+  stockDelta = 0;
+
+  /**
+   * Signed stock changes for existing variants of the listing.
+   *
+   * @generated from field: repeated platform.listing.v1.VariantStockDelta variant_stock_deltas = 3;
+   */
+  variantStockDeltas: VariantStockDelta[] = [];
 
   constructor(data?: PartialMessage<UpdateListingRequest>) {
     super();
@@ -2257,6 +2277,8 @@ export class UpdateListingRequest extends Message<UpdateListingRequest> {
   static readonly typeName = "platform.listing.v1.UpdateListingRequest";
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: "listing", kind: "message", T: Listing },
+    { no: 2, name: "stock_delta", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 3, name: "variant_stock_deltas", kind: "message", T: VariantStockDelta, repeated: true },
   ]);
 
   static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): UpdateListingRequest {
@@ -2273,6 +2295,54 @@ export class UpdateListingRequest extends Message<UpdateListingRequest> {
 
   static equals(a: UpdateListingRequest | PlainMessage<UpdateListingRequest> | undefined, b: UpdateListingRequest | PlainMessage<UpdateListingRequest> | undefined): boolean {
     return proto3.util.equals(UpdateListingRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message platform.listing.v1.VariantStockDelta
+ */
+export class VariantStockDelta extends Message<VariantStockDelta> {
+  /**
+   * Id of an existing variant of the listing; any other id is INVALID_ARGUMENT.
+   *
+   * @generated from field: string variant_id = 1;
+   */
+  variantId = "";
+
+  /**
+   * Signed change to the variant stock; 0 is a no-op. Same bounds as
+   * UpdateListingRequest.stock_delta.
+   *
+   * @generated from field: int32 delta = 2;
+   */
+  delta = 0;
+
+  constructor(data?: PartialMessage<VariantStockDelta>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = "platform.listing.v1.VariantStockDelta";
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: "variant_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "delta", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+  ]);
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): VariantStockDelta {
+    return new VariantStockDelta().fromBinary(bytes, options);
+  }
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): VariantStockDelta {
+    return new VariantStockDelta().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): VariantStockDelta {
+    return new VariantStockDelta().fromJsonString(jsonString, options);
+  }
+
+  static equals(a: VariantStockDelta | PlainMessage<VariantStockDelta> | undefined, b: VariantStockDelta | PlainMessage<VariantStockDelta> | undefined): boolean {
+    return proto3.util.equals(VariantStockDelta, a, b);
   }
 }
 

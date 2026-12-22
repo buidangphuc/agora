@@ -19,10 +19,11 @@ class _FakeLLM:
         self.delay = delay
         self.inputs: list[Any] = []
 
-    async def ainvoke(self, input: Any, **_kwargs: Any) -> AIMessage:
+    async def ainvoke(self, input: Any, **kwargs: Any) -> AIMessage:
         self.inputs.append(input)
         if self.delay:
-            await asyncio.sleep(self.delay)
+            async with asyncio.timeout(kwargs.get("timeout")):
+                await asyncio.sleep(self.delay)
         if isinstance(self.reply, Exception):
             raise self.reply
         return AIMessage(content=self.reply)

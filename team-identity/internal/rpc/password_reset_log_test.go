@@ -39,12 +39,16 @@ func TestRequestPasswordReset_LogsIssuanceWithFingerprintNotToken(t *testing.T) 
 	if strings.Contains(out, res.ResetToken) {
 		t.Errorf("raw reset token leaked into log:\n%s", out)
 	}
-	// A failed request (unknown user) issues nothing and logs nothing.
-	buf.Reset()
-	if _, err := h.RequestPasswordReset(ctx, &identityv1.RequestPasswordResetRequest{Username: "nobody"}); err == nil {
-		t.Fatal("expected error")
+}
+
+func TestPasswordResetLogsCarryNoPersonalData(t *testing.T) {
+	var buf bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	h := rpc.NewAuthHandler(newMemSvc(t)).WithLogger(logger).WithExposeResetToken(true)
+	if _, err := h.RequestPasswordReset(context.Background(), &identityv1.RequestPasswordResetRequest{Username: "nobody-by-that-name"}); err != nil {
+		t.Fatal(err)
 	}
-	if strings.Contains(buf.String(), "password_reset.issued") {
-		t.Errorf("failed request must not log issuance: %s", buf.String())
+	if strings.Contains(buf.String(), "nobody-by-that-name") || strings.Contains(buf.String(), "password_reset.issued") {
+		t.Errorf("unknown-username path logged identifying data: %s", buf.String())
 	}
 }

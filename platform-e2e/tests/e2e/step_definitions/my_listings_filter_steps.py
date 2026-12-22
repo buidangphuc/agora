@@ -22,6 +22,7 @@ from tests.e2e.support.oic_order_support import (
     post,
     register,
 )
+from tests.e2e.support.plan_support import set_seller_plan
 
 FLAGGED = "Replica screen-review-marker"
 ACTORS = {"seller": "seller", "buyer": "buyer", "other seller": "other"}
@@ -79,7 +80,11 @@ def _seed(w: OicWorld, owner: Actor, kind: str, titles: list[str]) -> list[str]:
 
 
 def _owner(w: OicWorld, name: str = "seller") -> Actor:
-    return w.actors.get(name) or register(w, name, "seller")
+    if name in w.actors:
+        return w.actors[name]
+    owner = register(w, name, "seller")
+    set_seller_plan(owner.token)
+    return owner
 
 
 @given(parsers.parse("a seller owns {p:d} published, {d:d} draft and {r:d} rejected listings"))
@@ -236,6 +241,9 @@ def obtain_cursor(mlf: OicWorld, spec: str, n: int) -> None:
     mlf.data["cursor"] = (body.get("page") or {}).get("nextCursor", "")
     mlf.data["cursor_id"] = (body.get("listings") or [{}])[-1].get("id", "")
     assert mlf.data["cursor"] and mlf.data["cursor_id"], body
+    published = mlf.data["ids"]["published"]
+    while not any(i > mlf.data["cursor_id"] for i in published):
+        published += _seed(mlf, _owner(mlf), "published", [f"Item published {len(published)}"])
 
 
 @when(parsers.parse('the seller reuses that cursor with statuses "{spec}"'))

@@ -11,6 +11,7 @@ class ChatService(Protocol):
         principal_id: str,
         request_id: str,
         deadline_seconds: float | None,
+        principal_type: str = "user",
     ) -> AsyncIterator[str]:
         """Yield text deltas of one reply; raises ``ChatError`` subclasses.
 

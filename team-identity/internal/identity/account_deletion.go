@@ -31,7 +31,7 @@ func (e *DeletionBlockedError) Error() string {
 
 type DeletionRepository interface {
 	GetByID(ctx context.Context, id string) (store.User, error)
-	ScheduleDeletion(ctx context.Context, userID, keepSessionID string, now time.Time, window time.Duration) (store.DeletionSchedule, error)
+	ScheduleDeletion(ctx context.Context, userID, keepSessionID string, now time.Time, window time.Duration, revoke store.EnqueueFn) (store.DeletionSchedule, error)
 	CancelDeletion(ctx context.Context, userID string) error
 	DeletionEraseAfter(ctx context.Context, userID string) (time.Time, error)
 }
@@ -45,6 +45,7 @@ type AccountDeletionDeps struct {
 	Users       DeletionRepository
 	Obligations ObligationSource
 	Window      time.Duration
+	SessionTTL  time.Duration
 	Now         func() time.Time
 	Gate        *auditx.Gate
 }
@@ -53,6 +54,7 @@ type AccountDeletionService struct {
 	users       DeletionRepository
 	obligations ObligationSource
 	window      time.Duration
+	sessionTTL  time.Duration
 	now         func() time.Time
 	gate        *auditx.Gate
 }
@@ -66,7 +68,7 @@ func NewAccountDeletionService(deps AccountDeletionDeps) *AccountDeletionService
 	if gate == nil {
 		gate = auditx.NewGate(nil, nil)
 	}
-	return &AccountDeletionService{users: deps.Users, obligations: deps.Obligations, window: deps.Window, now: now, gate: gate}
+	return &AccountDeletionService{users: deps.Users, obligations: deps.Obligations, window: deps.Window, sessionTTL: deps.SessionTTL, now: now, gate: gate}
 }
 
 func (s *AccountDeletionService) Request(ctx context.Context, userID, sessionID, password string) (time.Time, error) {
@@ -77,13 +79,29 @@ func (s *AccountDeletionService) Request(ctx context.Context, userID, sessionID,
 	if bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(password)) != nil {
 		return time.Time{}, ErrDeletionPasswordMismatch
 	}
-	uo, err := s.obligations.UserObligations(ctx, userID)
+	cats, err := obligationCategories(ctx, s.obligations, userID)
 	if err != nil {
-		return time.Time{}, fmt.Errorf("%w: order: %s", ErrObligationsUnavailable, err.Error())
+		return time.Time{}, err
 	}
-	po, err := s.obligations.PayoutObligations(ctx, userID)
+	if len(cats) > 0 {
+		return time.Time{}, &DeletionBlockedError{Categories: cats}
+	}
+	now := s.now()
+	sch, err := s.users.ScheduleDeletion(ctx, userID, sessionID, now, s.window, sessionRevokedEnqueue(requestIDFromCtx(ctx), now, s.sessionTTL))
 	if err != nil {
-		return time.Time{}, fmt.Errorf("%w: payment: %s", ErrObligationsUnavailable, err.Error())
+		return time.Time{}, err
+	}
+	return sch.EraseAfter, nil
+}
+
+func obligationCategories(ctx context.Context, src ObligationSource, userID string) ([]string, error) {
+	uo, err := src.UserObligations(ctx, userID)
+	if err != nil {
+		return nil, fmt.Errorf("%w: order: %s", ErrObligationsUnavailable, err.Error())
+	}
+	po, err := src.PayoutObligations(ctx, userID)
+	if err != nil {
+		return nil, fmt.Errorf("%w: payment: %s", ErrObligationsUnavailable, err.Error())
 	}
 	var cats []string
 	if uo.OpenBuyerOrders > 0 || uo.OpenSellerOrders > 0 {
@@ -98,14 +116,7 @@ func (s *AccountDeletionService) Request(ctx context.Context, userID, sessionID,
 	if po.PendingPayouts > 0 {
 		cats = append(cats, "pending payouts")
 	}
-	if len(cats) > 0 {
-		return time.Time{}, &DeletionBlockedError{Categories: cats}
-	}
-	sch, err := s.users.ScheduleDeletion(ctx, userID, sessionID, s.now(), s.window)
-	if err != nil {
-		return time.Time{}, err
-	}
-	return sch.EraseAfter, nil
+	return cats, nil
 }
 
 func (s *AccountDeletionService) Cancel(ctx context.Context, userID string) error {

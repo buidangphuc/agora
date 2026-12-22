@@ -27,7 +27,7 @@ func TestReserveStockIdempotent(t *testing.T) {
 	ctx := context.Background()
 
 	t.Run("double reserve with same reservation_id decrements once", func(t *testing.T) {
-		repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "L1", Currency: "VND", Stock: 10})
+		repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "L1", Currency: "VND", Status: "published", Stock: 10})
 		svc := listing.NewListingService(repo)
 
 		if err := svc.ReserveStockIdempotent(ctx, "res-1", "L1", "", 3); err != nil {
@@ -55,7 +55,7 @@ func TestReserveStockIdempotent(t *testing.T) {
 	})
 
 	t.Run("insufficient stock is refused and records no reservation", func(t *testing.T) {
-		repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "L2", Currency: "VND", Stock: 1})
+		repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "L2", Currency: "VND", Status: "published", Stock: 1})
 		svc := listing.NewListingService(repo)
 
 		if err := svc.ReserveStockIdempotent(ctx, "res-x", "L2", "", 5); !errors.Is(err, store.ErrOutOfStock) {
@@ -81,7 +81,7 @@ func TestReserveStockIdempotent(t *testing.T) {
 // TestSweepOnlyRestoresActiveReservations).
 func TestSweepExpiredReservations(t *testing.T) {
 	ctx := context.Background()
-	repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "L1", Currency: "VND", Stock: 10})
+	repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "L1", Currency: "VND", Status: "published", Stock: 10})
 	svc := listing.NewListingService(repo)
 	sweeper := listing.NewReservationSweeper(svc, 0, nil)
 
@@ -130,7 +130,7 @@ func TestSweepExpiredReservations(t *testing.T) {
 // back) and leaves stock unchanged; active and committed ids stay idempotent.
 func TestReserveStockIdempotent_ReleasedIDFails(t *testing.T) {
 	ctx := context.Background()
-	repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "L1", Currency: "VND", Stock: 10})
+	repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "L1", Currency: "VND", Status: "published", Stock: 10})
 	svc := listing.NewListingService(repo)
 
 	if err := svc.ReserveStockIdempotent(ctx, "r1", "L1", "", 3); err != nil {
@@ -157,7 +157,7 @@ func TestReserveStockIdempotent_ReleasedIDFails(t *testing.T) {
 }
 
 func TestReserveStockIdempotent_EmptyIDRequired(t *testing.T) {
-	repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "L1", Currency: "VND", Stock: 10})
+	repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "L1", Currency: "VND", Status: "published", Stock: 10})
 	svc := listing.NewListingService(repo)
 	if err := svc.ReserveStockIdempotent(context.Background(), "", "L1", "", 3); !errors.Is(err, store.ErrReservationIDRequired) {
 		t.Fatalf("got %v, want ErrReservationIDRequired", err)
@@ -172,7 +172,7 @@ func TestReserveStockIdempotent_EmptyIDRequired(t *testing.T) {
 // a second time.
 func TestSweepOnlyRestoresActiveReservations(t *testing.T) {
 	ctx := context.Background()
-	repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "L1", Currency: "VND", Stock: 10})
+	repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "L1", Currency: "VND", Status: "published", Stock: 10})
 	svc := listing.NewListingService(repo)
 	sweeper := listing.NewReservationSweeper(svc, 0, nil)
 

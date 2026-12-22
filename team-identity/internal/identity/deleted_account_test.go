@@ -33,6 +33,20 @@ func TestLoginToDeletedAccountFailsLikeUnknownUsername(t *testing.T) {
 	if err == nil || unknownErr == nil || err.Error() != unknownErr.Error() {
 		t.Fatalf("deleted error %v differs from unknown-user error %v", err, unknownErr)
 	}
+
+	users := storetest.NewInMemoryUserRepository()
+	if _, err := users.Create(context.Background(), store.User{ID: "u-erased", Username: "deleted_0123456789abcdef", Status: store.StatusDeleted}); err != nil {
+		t.Fatal(err)
+	}
+	spy := &compareSpy{}
+	svc := newSvc(t, users, storetest.NewInMemorySessionRepository()).WithPasswordComparer(spy.compare)
+	_, erasedErr := svc.Login(context.Background(), "deleted_0123456789abcdef", "password123")
+	if erasedErr == nil || erasedErr.Error() != unknownErr.Error() {
+		t.Fatalf("erased error %v differs from unknown-user error %v", erasedErr, unknownErr)
+	}
+	if len(spy.hashes) != 1 {
+		t.Fatalf("comparisons for an empty hash = %d, want 1", len(spy.hashes))
+	}
 }
 
 // Scenario: identity.account-deletion-login-to-an-erased-account-fails (Refresh)
@@ -100,7 +114,7 @@ type pendingRepo struct {
 	eraseAfter time.Time
 }
 
-func (p *pendingRepo) ScheduleDeletion(_ context.Context, _, _ string, now time.Time, w time.Duration) (store.DeletionSchedule, error) {
+func (p *pendingRepo) ScheduleDeletion(_ context.Context, _, _ string, now time.Time, w time.Duration, _ store.EnqueueFn) (store.DeletionSchedule, error) {
 	p.eraseAfter = now.Add(w)
 	return store.DeletionSchedule{RequestedAt: now, EraseAfter: p.eraseAfter, Created: true}, nil
 }

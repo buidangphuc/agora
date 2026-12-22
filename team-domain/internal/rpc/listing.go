@@ -233,6 +233,10 @@ func (h *ListingHandler) UpdateListing(
 	}
 	ownerID, isAdmin := principalOwner(ctx)
 	l := fromWire(req.GetListing())
+	l.StockDelta = req.GetStockDelta()
+	for _, d := range req.GetVariantStockDeltas() {
+		l.VariantStockDeltas = append(l.VariantStockDeltas, store.VariantStockDelta{VariantID: d.GetVariantId(), Delta: d.GetDelta()})
+	}
 	updated, err := h.svc.UpdateWithEvent(ctx, l, ownerID, isAdmin,
 		h.enqueueListingChanged(ctx, listingv1.ChangeType_CHANGE_TYPE_UPDATED))
 	if err != nil {

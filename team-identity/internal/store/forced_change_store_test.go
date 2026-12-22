@@ -11,7 +11,7 @@ import (
 func TestUpdatePasswordClearsMustChangeFlagPg(t *testing.T) { // scenario: ChangePassword is allowed while a change is forced
 	e := newRegEnv(t)
 	createLabeler(t, e, "lab9", "labeler.nine")
-	if err := e.users.UpdatePassword(context.Background(), "lab9", "$argon2id$new-hash"); err != nil {
+	if err := e.users.UpdatePassword(context.Background(), "lab9", "$argon2id$new-hash", "", revokeEnqueue); err != nil {
 		t.Fatalf("UpdatePassword: %v", err)
 	}
 	u, err := e.users.GetByID(context.Background(), "lab9")
@@ -35,7 +35,7 @@ func TestUpdatePasswordClearsMustChangeFlagInMemory(t *testing.T) { // scenario:
 	if _, err := repo.Create(ctx, store.User{ID: "l9", Username: "twin.nine", PasswordHash: "h", Roles: []string{"labeler"}, MustChangePassword: true}); err != nil {
 		t.Fatalf("create: %v", err)
 	}
-	if err := repo.UpdatePassword(ctx, "l9", "h2"); err != nil {
+	if err := repo.UpdatePassword(ctx, "l9", "h2", "", nil); err != nil {
 		t.Fatalf("UpdatePassword: %v", err)
 	}
 	u, err := repo.GetByID(ctx, "l9")

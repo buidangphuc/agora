@@ -6,10 +6,12 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net/url"
+	"slices"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -22,6 +24,7 @@ import (
 	"github.com/buidangphuc/team-eval/internal/config"
 	"github.com/buidangphuc/team-eval/internal/langfuse"
 	"github.com/buidangphuc/team-eval/internal/rpc"
+	"github.com/buidangphuc/team-eval/internal/store"
 )
 
 type seed struct {
@@ -29,12 +32,24 @@ type seed struct {
 	feature   string
 	scenario  string
 	synthetic bool
+	user      string
+}
+
+func (s seed) hmac() string {
+	if s.user != "" {
+		return s.user
+	}
+	if s.synthetic {
+		return ""
+	}
+	return "hmac-" + s.id
 }
 
 type fakeLangfuse struct {
 	mu     sync.Mutex
 	traces []langfuse.Trace
 	fail   error
+	onGet  func(id string)
 }
 
 func (f *fakeLangfuse) ListTraces(_ context.Context, q langfuse.TracesQuery) (langfuse.TracePage, error) {
@@ -68,6 +83,12 @@ func (f *fakeLangfuse) ListTraces(_ context.Context, q langfuse.TracesQuery) (la
 
 func (f *fakeLangfuse) GetTrace(_ context.Context, id string) (langfuse.Trace, error) {
 	f.mu.Lock()
+	hook := f.onGet
+	f.mu.Unlock()
+	if hook != nil {
+		hook(id)
+	}
+	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.fail != nil {
 		return langfuse.Trace{}, f.fail
@@ -92,6 +113,12 @@ func (f *fakeLangfuse) setFail(err error) {
 	f.fail = err
 }
 
+func (f *fakeLangfuse) setOnGet(fn func(id string)) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.onGet = fn
+}
+
 func (f *fakeLangfuse) add(tr ...langfuse.Trace) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -107,7 +134,7 @@ func traceFor(s seed) langfuse.Trace {
 		}
 	}
 	return langfuse.Trace{
-		ID: s.id, Timestamp: time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC), UserID: "hmac-" + s.id,
+		ID: s.id, Timestamp: time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC), UserID: s.hmac(),
 		Tags: tags, RequestID: "req-" + s.id, GuardVerdict: "pass",
 		Question: "question " + s.id, Answer: "answer " + s.id, Cards: []byte(`[{"title":"A","price":100,"currency":"VND","image_url":"u"}]`),
 		Context: "context " + s.id,
@@ -171,7 +198,9 @@ func snapshot(t *testing.T, pool *pgxpool.Pool, seeds ...seed) {
 	reqs := make([]string, 0, len(seeds))
 	feats := make([]string, 0, len(seeds))
 	tags := make([]string, 0, len(seeds))
+	users := make([]string, 0, len(seeds))
 	for _, s := range seeds {
+		users = append(users, s.hmac())
 		tr := traceFor(s)
 		ids = append(ids, s.id)
 		reqs = append(reqs, tr.RequestID)
@@ -187,8 +216,8 @@ func snapshot(t *testing.T, pool *pgxpool.Pool, seeds ...seed) {
 	}
 	_, err := pool.Exec(context.Background(), `
 INSERT INTO eval_trace_snapshots (trace_id, request_id, user_hmac, tags, feature, trace_ts)
-SELECT i, r, 'hmac-' || i, string_to_array(g, ','), f, now()
-FROM unnest($1::text[], $2::text[], $3::text[], $4::text[]) AS u(i, r, f, g)`, ids, reqs, feats, tags)
+SELECT i, r, h, string_to_array(g, ','), f, now()
+FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[]) AS u(i, r, f, g, h)`, ids, reqs, feats, tags, users)
 	if err != nil {
 		t.Fatalf("seed snapshots: %v", err)
 	}
@@ -203,6 +232,43 @@ func env(t *testing.T, seeds ...seed) (*rpc.AdminService, *pgxpool.Pool, *fakeLa
 	}
 	snapshot(t, pool, seeds...)
 	return rpc.NewAdminService(rpc.AdminDeps{Pool: pool, Langfuse: lf}), pool, lf
+}
+
+type recLocker struct {
+	mu    sync.Mutex
+	calls []string
+}
+
+func (l *recLocker) LockUserForIngest(ctx context.Context, tx pgx.Tx, userHMAC string) (bool, error) {
+	l.mu.Lock()
+	l.calls = append(l.calls, userHMAC)
+	l.mu.Unlock()
+	return store.LockUserForIngest(ctx, tx, userHMAC)
+}
+
+func (l *recLocker) locked() []string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return slices.Clone(l.calls)
+}
+
+func envLocked(t *testing.T, seeds ...seed) (*rpc.AdminService, *pgxpool.Pool, *fakeLangfuse, *recLocker) {
+	t.Helper()
+	pool := newDB(t)
+	lf := &fakeLangfuse{}
+	for _, s := range seeds {
+		lf.add(traceFor(s))
+	}
+	snapshot(t, pool, seeds...)
+	l := &recLocker{}
+	return rpc.NewAdminService(rpc.AdminDeps{Pool: pool, Langfuse: lf, IngestLocker: l}), pool, lf, l
+}
+
+func tombstone(t *testing.T, pool *pgxpool.Pool, userHMAC string) {
+	t.Helper()
+	if _, err := pool.Exec(context.Background(), `INSERT INTO eval_erased_users (user_hmac) VALUES ($1) ON CONFLICT DO NOTHING`, userHMAC); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func asAdmin() context.Context {

@@ -93,7 +93,7 @@ func TestAuthService(t *testing.T) {
 			t.Fatalf("unexpected register error: %v", err)
 		}
 
-		err = svc.ChangePassword(ctx, reg.UserID, "oldpass123", "newpass456")
+		err = svc.ChangePassword(ctx, reg.UserID, "", "oldpass123", "newpass456")
 		if err != nil {
 			t.Fatalf("unexpected change password error: %v", err)
 		}
@@ -117,7 +117,7 @@ func TestAuthService(t *testing.T) {
 			t.Fatalf("unexpected register error: %v", err)
 		}
 
-		err = svc.ChangePassword(ctx, reg.UserID, "wrongoldpass", "newpass456")
+		err = svc.ChangePassword(ctx, reg.UserID, "", "wrongoldpass", "newpass456")
 		if err == nil {
 			t.Errorf("expected error with wrong old password")
 		}
@@ -129,14 +129,14 @@ func TestAuthService(t *testing.T) {
 			t.Fatalf("unexpected register error: %v", err)
 		}
 
-		err = svc.ChangePassword(ctx, reg.UserID, "oldpass123", "12")
+		err = svc.ChangePassword(ctx, reg.UserID, "", "oldpass123", "12")
 		if err == nil {
 			t.Errorf("expected error with short new password")
 		}
 	})
 
 	t.Run("ChangePassword non-existent user fails", func(t *testing.T) {
-		err := svc.ChangePassword(ctx, "non-existent-user-id", "oldpass123", "newpass456")
+		err := svc.ChangePassword(ctx, "non-existent-user-id", "", "oldpass123", "newpass456")
 		if err == nil {
 			t.Errorf("expected error for non-existent user")
 		}
@@ -160,10 +160,10 @@ func TestAuthService(t *testing.T) {
 		}
 	})
 
-	t.Run("RequestPasswordReset non-existent user fails", func(t *testing.T) {
-		_, _, err := svc.RequestPasswordReset(ctx, "non_existent_reset_user")
-		if err == nil {
-			t.Errorf("expected error requesting reset for non-existent user")
+	t.Run("RequestPasswordReset non-existent user succeeds without a token", func(t *testing.T) {
+		token, _, err := svc.RequestPasswordReset(ctx, "non_existent_reset_user")
+		if err != nil || token != "" {
+			t.Errorf("token %q err %v, want success with an empty token", token, err)
 		}
 	})
 

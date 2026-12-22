@@ -3,9 +3,11 @@ package revocation
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"log/slog"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -302,4 +304,156 @@ func TestRevocationGaugesReportConsumerState(t *testing.T) {
 	testkit.Eventually(t, 10*time.Second, func() bool {
 		return gauge(t, reader, "gateway_revocation_consumer_up") == 1 && gauge(t, reader, "gateway_revocation_denylist_size") == 2
 	})
+}
+
+func createTopicN(t *testing.T, brokers, topic string, partitions int32) {
+	t.Helper()
+	cl, err := kgo.NewClient(kgo.SeedBrokers(brokers))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cl.Close()
+	req := kmsg.NewPtrCreateTopicsRequest()
+	rt := kmsg.NewCreateTopicsRequestTopic()
+	rt.Topic = topic
+	rt.NumPartitions = partitions
+	rt.ReplicationFactor = 1
+	req.Topics = append(req.Topics, rt)
+	resp, err := req.RequestWith(context.Background(), cl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tr := range resp.Topics {
+		if tr.ErrorCode != 0 {
+			t.Fatalf("create topic %s: error code %d", topic, tr.ErrorCode)
+		}
+	}
+}
+
+func produceTo(t *testing.T, brokers, topic string, partition int32, n int, sidPrefix string) {
+	t.Helper()
+	cl, err := kgo.NewClient(kgo.SeedBrokers(brokers), kgo.RecordPartitioner(kgo.ManualPartitioner()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cl.Close()
+	recs := make([]*kgo.Record, 0, n)
+	for i := 0; i < n; i++ {
+		sid := fmt.Sprintf("%s-%d", sidPrefix, i)
+		recs = append(recs, &kgo.Record{Topic: topic, Partition: partition, Value: envelope(t, sessionRevokedType, revoked(sid, time.Now().Add(time.Hour)))})
+	}
+	if err := cl.ProduceSync(context.Background(), recs...).FirstErr(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func deleteRecordsBefore(t *testing.T, brokers, topic string, partition int32, offset int64) {
+	t.Helper()
+	cl, err := kgo.NewClient(kgo.SeedBrokers(brokers))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cl.Close()
+	req := kmsg.NewPtrDeleteRecordsRequest()
+	rt := kmsg.NewDeleteRecordsRequestTopic()
+	rt.Topic = topic
+	rp := kmsg.NewDeleteRecordsRequestTopicPartition()
+	rp.Partition = partition
+	rp.Offset = offset
+	rt.Partitions = append(rt.Partitions, rp)
+	req.Topics = append(req.Topics, rt)
+	req.TimeoutMillis = 10000
+	resp, err := req.RequestWith(context.Background(), cl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tr := range resp.Topics {
+		for _, pr := range tr.Partitions {
+			if pr.ErrorCode != 0 {
+				t.Fatalf("delete records: error code %d", pr.ErrorCode)
+			}
+		}
+	}
+}
+
+func TestCaughtUpIgnoresPartitionWithAllRecordsAgedOut(t *testing.T) {
+	brokers := testkit.Redpanda(t)
+	const topic = "identity.events.aged"
+	createTopicN(t, brokers, topic, 2)
+	produceTo(t, brokers, topic, 0, 120, "old")
+	deleteRecordsBefore(t, brokers, topic, 0, 120)
+	produceTo(t, brokers, topic, 1, 3, "live")
+
+	d := NewDenylist()
+	c := newTestConsumer(t, brokers, topic, d, nil)
+	start(t, c)
+	testkit.Eventually(t, 10*time.Second, c.CaughtUp)
+	if d.Len() != 3 {
+		t.Fatalf("caught up with %d of 3 live revocations applied", d.Len())
+	}
+}
+
+func TestFullyAgedOutTopicIsCaughtUpImmediately(t *testing.T) {
+	brokers := testkit.Redpanda(t)
+	const topic = "identity.events.allaged"
+	createTopicN(t, brokers, topic, 2)
+	for p := int32(0); p < 2; p++ {
+		produceTo(t, brokers, topic, p, 10, "old")
+		deleteRecordsBefore(t, brokers, topic, p, 10)
+	}
+
+	c := newTestConsumer(t, brokers, topic, NewDenylist(), nil)
+	start(t, c)
+	testkit.Eventually(t, 10*time.Second, c.CaughtUp)
+}
+
+func TestCaughtUpWaitsForRecordsAfterStartOffset(t *testing.T) {
+	u := newCatchUp(map[int32]int64{0: 100}, map[int32]int64{0: 105})
+	if u.done() {
+		t.Fatal("a partition with unread records must be pending")
+	}
+	for off := int64(100); off <= 102; off++ {
+		u.observe(0, off)
+	}
+	if u.done() {
+		t.Fatal("caught up after offset 102 of 104")
+	}
+	u.observe(0, 104)
+	if !u.done() {
+		t.Fatal("not caught up after offset 104")
+	}
+}
+
+func TestLagGaugeCountsPartitionWithNoAppliedRecord(t *testing.T) {
+	c := &Consumer{list: NewDenylist(), starts: map[int32]int64{}, ends: map[int32]int64{}, next: map[int32]int64{}}
+	c.setOffsets(map[int32]int64{0: 0}, map[int32]int64{0: 4})
+	if lag := c.Stats().Lag; lag != 4 {
+		t.Fatalf("lag = %d, want 4", lag)
+	}
+}
+
+func TestLagGaugeGrowsWhenConsumerStalls(t *testing.T) {
+	brokers := testkit.Redpanda(t)
+	const topic = "identity.events.lag"
+	createTopic(t, brokers, topic)
+	produceTo(t, brokers, topic, 0, 3, "s")
+
+	d := NewDenylist()
+	c := newTestConsumer(t, brokers, topic, d, nil)
+	var bump atomic.Int64
+	listReal := c.offsets
+	c.offsets = func(ctx context.Context) (map[int32]int64, map[int32]int64, error) {
+		starts, ends, err := listReal(ctx)
+		for p := range ends {
+			ends[p] += bump.Load()
+		}
+		return starts, ends, err
+	}
+	start(t, c)
+	testkit.Eventually(t, 10*time.Second, func() bool { return c.CaughtUp() && c.Stats().Lag == 0 })
+
+	bump.Store(7)
+	testkit.Eventually(t, 10*time.Second, func() bool { return c.Stats().Lag == 7 })
+	bump.Store(0)
+	testkit.Eventually(t, 10*time.Second, func() bool { return c.Stats().Lag == 0 })
 }

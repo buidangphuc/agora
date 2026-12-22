@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgconn"
@@ -24,14 +25,24 @@ import (
 	commonv1 "github.com/buidangphuc/team-chat/generated/platform/common/v1"
 	"github.com/buidangphuc/team-chat/internal/chat"
 	"github.com/buidangphuc/team-chat/internal/rpc"
+	"github.com/buidangphuc/team-chat/internal/upstream"
 )
+
+var handlerOwners sync.Map
+
+func ownersOf(h *rpc.Handler) *fakeOwners {
+	o, _ := handlerOwners.Load(h)
+	return o.(*fakeOwners)
+}
 
 func newHandlerWith(t testing.TB, repo *fakeRepo, logger *slog.Logger) *rpc.Handler {
 	t.Helper()
-	h, err := rpc.NewHandler(chat.NewService(repo, logger), logger)
+	owners := newFakeOwners()
+	h, err := rpc.NewHandler(chat.NewService(repo, owners, logger), logger)
 	if err != nil {
 		t.Fatalf("NewHandler: %v", err)
 	}
+	handlerOwners.Store(h, owners)
 	return h
 }
 
@@ -191,13 +202,138 @@ func TestPermissionDeniedLeaksNoParticipantIDs(t *testing.T) {
 // Scenario: A thread with oneself or without a seller is rejected
 func TestGetOrCreateThreadRejectsEmptyAndSelfSeller(t *testing.T) {
 	h, repo := setup(t)
-	_, err := h.GetOrCreateThread(userCtx("buyer-1"), &chatv1.GetOrCreateThreadRequest{SellerId: ""})
+	_, err := h.GetOrCreateThread(userCtx("buyer-1"), &chatv1.GetOrCreateThreadRequest{SellerId: "", ListingId: "l-1"})
 	wantCode(t, "empty seller", err, codes.InvalidArgument)
-	_, err = h.GetOrCreateThread(userCtx("buyer-1"), &chatv1.GetOrCreateThreadRequest{SellerId: "buyer-1"})
+	_, err = h.GetOrCreateThread(userCtx("buyer-1"), &chatv1.GetOrCreateThreadRequest{SellerId: "buyer-1", ListingId: "l-1"})
 	wantCode(t, "self seller", err, codes.InvalidArgument)
 	if len(repo.threads) != 0 {
 		t.Fatalf("threads created: %d", len(repo.threads))
 	}
+	if n := ownersOf(h).callCount(); n != 0 {
+		t.Fatalf("domain calls = %d, want 0", n)
+	}
+}
+
+// Scenario: A thread without a listing is rejected
+func TestGetOrCreateThreadRequiresListingId(t *testing.T) {
+	h, repo := setup(t)
+	_, err := h.GetOrCreateThread(userCtx("buyer-1"), &chatv1.GetOrCreateThreadRequest{SellerId: "seller-1"})
+	wantCode(t, "no listing", err, codes.InvalidArgument)
+	if n := ownersOf(h).callCount(); n != 0 {
+		t.Fatalf("domain calls = %d, want 0", n)
+	}
+	if len(repo.threads) != 0 {
+		t.Fatalf("threads created: %d", len(repo.threads))
+	}
+}
+
+// Scenario: Another user cannot be named as seller
+func TestGetOrCreateThreadRefusesSellerThatDoesNotOwnListing(t *testing.T) {
+	h, repo := setup(t)
+	ownersOf(h).set("L1", "S1")
+	_, err := h.GetOrCreateThread(userCtx("buyer-1"), &chatv1.GetOrCreateThreadRequest{SellerId: "S2", ListingId: "L1"})
+	wantCode(t, "not owner", err, codes.InvalidArgument)
+	if msg := status.Convert(err).Message(); strings.Contains(msg, "S1") || strings.Contains(msg, "S2") {
+		t.Fatalf("message %q names an id", msg)
+	}
+	if len(repo.threads) != 0 || len(repo.outboxRows()) != 0 {
+		t.Fatalf("state written: threads=%d rows=%d", len(repo.threads), len(repo.outboxRows()))
+	}
+}
+
+// Scenario: An unknown or unpublished listing is NotFound
+func TestGetOrCreateThreadListingNotFound(t *testing.T) {
+	h, repo := setup(t)
+	ownersOf(h).failWith(upstream.ErrListingNotFound)
+	_, err := h.GetOrCreateThread(userCtx("buyer-1"), &chatv1.GetOrCreateThreadRequest{SellerId: "seller-1", ListingId: "l-1"})
+	wantCode(t, "not found", err, codes.NotFound)
+	if len(repo.threads) != 0 {
+		t.Fatalf("threads created: %d", len(repo.threads))
+	}
+}
+
+// Scenario: A domain outage fails only thread creation
+func TestGetOrCreateThreadDomainUnavailable(t *testing.T) {
+	h, repo := setup(t)
+	threadID := newThread(t, h, "buyer-1", "seller-1", "l-1")
+	ownersOf(h).failWith(upstream.ErrDomainUnavailable)
+	_, err := h.GetOrCreateThread(userCtx("buyer-1"), &chatv1.GetOrCreateThreadRequest{SellerId: "seller-1", ListingId: "l-3"})
+	wantCode(t, "outage", err, codes.Unavailable)
+	if _, err := h.SendMessage(userCtx("buyer-1"), &chatv1.SendMessageRequest{ThreadId: threadID, Content: "still works"}); err != nil {
+		t.Fatalf("SendMessage during outage: %v", err)
+	}
+	if _, err := h.GetThreadMessages(userCtx("seller-1"), &chatv1.GetThreadMessagesRequest{ThreadId: threadID}); err != nil {
+		t.Fatalf("GetThreadMessages during outage: %v", err)
+	}
+	if len(repo.threads) != 1 {
+		t.Fatalf("threads = %d, want 1", len(repo.threads))
+	}
+}
+
+// Scenario: An existing thread without a listing stays usable
+func TestThreadWithoutListingStaysUsable(t *testing.T) {
+	h, repo := setup(t)
+	th, err := repo.GetOrCreateThread(context.Background(), "buyer-1", "seller-1", "", "t", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.SendMessage(userCtx("buyer-1"), &chatv1.SendMessageRequest{ThreadId: th.ID, Content: "hi"}); err != nil {
+		t.Fatalf("SendMessage: %v", err)
+	}
+	if _, err := h.GetThreadMessages(userCtx("buyer-1"), &chatv1.GetThreadMessagesRequest{ThreadId: th.ID}); err != nil {
+		t.Fatalf("GetThreadMessages: %v", err)
+	}
+	if n := ownersOf(h).callCount(); n != 0 {
+		t.Fatalf("domain calls = %d, want 0", n)
+	}
+}
+
+// Scenario: An anonymous caller is refused before the domain is asked
+func TestGetOrCreateThreadAnonymousSkipsDomain(t *testing.T) {
+	h, _ := setup(t)
+	client := dial(t, h)
+	anon := metadata.NewOutgoingContext(context.Background(), metadata.Pairs("x-principal-id", "anonymous", "x-principal-type", "anonymous"))
+	_, err := client.GetOrCreateThread(anon, &chatv1.GetOrCreateThreadRequest{SellerId: "seller-1", ListingId: "l-1"})
+	wantCode(t, "anonymous", err, codes.Unauthenticated)
+	if n := ownersOf(h).callCount(); n != 0 {
+		t.Fatalf("domain calls = %d, want 0", n)
+	}
+}
+
+// Scenario: Content above the cap is refused
+func TestSendMessageRejectsContentOverCap(t *testing.T) {
+	h, repo := setup(t)
+	threadID := newThread(t, h, "buyer-1", "seller-1", "l-1")
+	_, err := h.SendMessage(userCtx("buyer-1"), &chatv1.SendMessageRequest{ThreadId: threadID, Content: strings.Repeat("a", 4001)})
+	wantCode(t, "over cap", err, codes.InvalidArgument)
+	if msg := status.Convert(err).Message(); msg != "content too long" {
+		t.Fatalf("message = %q", msg)
+	}
+	if len(repo.storedMessages(threadID)) != 0 || len(repo.outboxRows()) != 0 {
+		t.Fatal("state written by over-cap send")
+	}
+}
+
+// Scenario: Content at the cap is accepted
+func TestSendMessageAcceptsContentAtCap(t *testing.T) {
+	h, repo := setup(t)
+	threadID := newThread(t, h, "buyer-1", "seller-1", "l-1")
+	content := strings.Repeat("ệ", 4000)
+	if _, err := h.SendMessage(userCtx("buyer-1"), &chatv1.SendMessageRequest{ThreadId: threadID, Content: content}); err != nil {
+		t.Fatalf("SendMessage at cap: %v", err)
+	}
+	msgs := repo.storedMessages(threadID)
+	if len(msgs) != 1 || msgs[0].Content != content {
+		t.Fatalf("stored = %d messages", len(msgs))
+	}
+}
+
+// Scenario: The cap counts after the participant check
+func TestSendMessageOverCapNonParticipantDenied(t *testing.T) {
+	h, _ := setup(t)
+	threadID := newThread(t, h, "buyer-1", "seller-1", "l-1")
+	_, err := h.SendMessage(userCtx("intruder-99"), &chatv1.SendMessageRequest{ThreadId: threadID, Content: strings.Repeat("a", 4001)})
+	wantCode(t, "non participant", err, codes.PermissionDenied)
 }
 
 // Scenario: An empty message is rejected
@@ -586,9 +722,12 @@ func TestChatHandler_GetOrCreateThread(t *testing.T) {
 	wantCode(t, "anonymous", err, codes.Unauthenticated)
 	a := newThread(t, h, "buyer-1", "seller-1", "l-1")
 	b := newThread(t, h, "buyer-1", "seller-1", "l-1")
-	c := newThread(t, h, "buyer-1", "seller-1", "l-2")
+	c := newThread(t, h, "buyer-1", "seller-1", "l-3")
 	if a != b || a == c {
 		t.Fatalf("ids a=%s b=%s c=%s", a, b, c)
+	}
+	if calls := ownersOf(h).calls; len(calls) == 0 || calls[0].listingID != "l-1" || calls[0].principal != "buyer-1" {
+		t.Fatalf("domain calls = %+v", calls)
 	}
 	res, err := h.GetOrCreateThread(userCtx("buyer-1"), &chatv1.GetOrCreateThreadRequest{SellerId: "seller-1", ListingId: "l-1"})
 	if err != nil || res.GetThread().GetBuyerId() != "buyer-1" || res.GetThread().GetSellerId() != "seller-1" {

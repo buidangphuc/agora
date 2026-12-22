@@ -13,7 +13,7 @@ import (
 
 func newReleaseSvc(t *testing.T, stock int32) (*listing.ListingService, *storetest.InMemoryListingRepository) {
 	t.Helper()
-	repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "L1", Currency: "VND", Stock: stock})
+	repo := storetest.NewInMemoryListingRepository(store.Listing{ID: "L1", Currency: "VND", Status: "published", Stock: stock})
 	return listing.NewListingService(repo), repo
 }
 

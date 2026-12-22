@@ -18,6 +18,7 @@ from app.modules.business.ai_assistant.shopping import (
     AssistantReply,
     ShoppingAssistantService,
 )
+from app.modules.business.ai_assistant.untrusted import with_data_rule
 
 KEY = "hmac-key-1"
 FLAG = "assistant-arm"
@@ -226,7 +227,8 @@ class FakeJudge:
     async def ainvoke(self, messages, *args, **kwargs):
         self.calls += 1
         if self.step == "hang":
-            await asyncio.Event().wait()
+            async with asyncio.timeout(kwargs.get("timeout")):
+                await asyncio.Event().wait()
         return SimpleNamespace(content=self.step)
 
 
@@ -438,7 +440,7 @@ async def test_prompt_version_override_is_passed_to_the_llm_call_selects_that_pr
     await replier.compose("giày", CARDS, prompt_version=3)
     assert len(llm.calls) == 1
     assert prompts.versions == [3]
-    assert llm.calls[0]["messages"][0] == ("system", "prompt v3")
+    assert llm.calls[0]["messages"][0] == ("system", with_data_rule("prompt v3"))
 
 
 async def test_no_override_sends_no_target_or_version_to_the_llm_control_values():

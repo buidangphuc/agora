@@ -17,14 +17,18 @@ import {
   buildListHref,
   parseListParams,
 } from "@/features/seller/domain/listParams";
+import { isOverdue } from "@/features/seller/domain/shipBy";
 import { LISTINGS_PAGE_SIZE } from "@/features/seller/listingsPage";
 import { ListingStatus } from "@/generated/platform/listing/v1/listing_pb.js";
+import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
 import { getStorefront, listMyListings } from "@/lib/gateway/listings";
 import { type ViewOrder, listSellerOrdersPage } from "@/lib/gateway/orders";
 import { listMyCampaigns, listMyShopVouchers } from "@/lib/gateway/promotion";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 
 export const dynamic = "force-dynamic";
+
+const TO_SHIP_ROWS = 100;
 
 const STATUS_FILTERS: Record<string, ListingStatus[]> = {
   published: [ListingStatus.PUBLISHED],
@@ -49,26 +53,39 @@ export default async function SellerPage(props: {
   const params = parseListParams(searchParams, LISTING_STATUSES);
 
   const statuses = STATUS_FILTERS[params.status] ?? [];
-  const [pageResult, totalResult, publishedResult, ordersResult] =
-    await Promise.allSettled([
-      listMyListings({
-        cursor: params.cursor,
-        pageSize: LISTINGS_PAGE_SIZE,
-        statuses,
-        query: params.q,
-      }),
-      listMyListings({ pageSize: 1 }),
-      listMyListings({ pageSize: 1, statuses: [ListingStatus.PUBLISHED] }),
-      listSellerOrdersPage({ pageSize: RECENT_ORDERS }),
-    ]);
+  const [
+    pageResult,
+    firstPageResult,
+    publishedResult,
+    ordersResult,
+    toShipResult,
+  ] = await Promise.allSettled([
+    listMyListings({
+      cursor: params.cursor,
+      pageSize: LISTINGS_PAGE_SIZE,
+      statuses,
+      query: params.q,
+    }),
+    listMyListings({ pageSize: LISTINGS_PAGE_SIZE }),
+    listMyListings({ pageSize: 1, statuses: [ListingStatus.PUBLISHED] }),
+    listSellerOrdersPage({ pageSize: RECENT_ORDERS }),
+    listSellerOrdersPage({
+      statuses: [OrderStatus.PENDING, OrderStatus.PAID],
+      pageSize: TO_SHIP_ROWS,
+    }),
+  ]);
 
   const listings = settled(pageResult);
+  const firstPage = settled(firstPageResult);
   const orderPage = settled(ordersResult);
   const orders: ViewOrder[] | null = orderPage ? orderPage.orders : null;
 
   const kpis = deriveWorkplaceKpis({
-    listingsTotal: settled(totalResult)?.total ?? null,
+    listingsTotal: firstPage?.total ?? null,
     publishedTotal: settled(publishedResult)?.total ?? null,
+    firstPageStocks: firstPage?.items.map((l) => l.stock) ?? null,
+    overdueCount:
+      settled(toShipResult)?.orders.filter((o) => isOverdue(o)).length ?? 0,
     statusCounts: orderPage ? orderPage.statusCounts : null,
   });
   const here = buildListHref("/seller", { q: params.q, status: params.status });
@@ -107,6 +124,11 @@ export default async function SellerPage(props: {
               tone: k.tone,
             }))}
           />
+          {firstPage !== null && firstPage.total > firstPage.items.length && (
+            <p className="text-xs text-text-secondary">
+              "Sắp hết hàng" tính trên {LISTINGS_PAGE_SIZE} sản phẩm đầu tiên.
+            </p>
+          )}
         </section>
       )}
       {kpis.length === 0 && (

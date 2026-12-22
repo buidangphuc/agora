@@ -1,7 +1,9 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
-from typing import Protocol
+from typing import Final, Protocol
+
+MAX_FIELD_CHARS: Final = 8000
 
 
 class ScreenVerdict(str, Enum):
