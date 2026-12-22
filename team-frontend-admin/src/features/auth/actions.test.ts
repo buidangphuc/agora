@@ -238,9 +238,15 @@ describe("admin logoutAction", () => {
     expect(seen.calls[0]?.method).toBe("RevokeSession");
     expect(seen.calls[0]?.headers.get("authorization")).toBe(`bearer ${tok}`);
     expect(refreshSession).not.toHaveBeenCalled();
-    expect(jar.delete).toHaveBeenCalledWith("admin_session");
-    expect(jar.delete).toHaveBeenCalledWith("admin_refresh");
-    expect(jar.delete).not.toHaveBeenCalledWith("session");
+    expect(jar.delete).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "admin_session" }),
+    );
+    expect(jar.delete).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "admin_refresh" }),
+    );
+    expect(jar.delete).not.toHaveBeenCalledWith(
+      expect.objectContaining({ name: "session" }),
+    );
     expect(redirect).toHaveBeenCalledWith("/login");
   });
 
@@ -258,8 +264,12 @@ describe("admin logoutAction", () => {
     await logoutAction();
 
     expect(seen.calls.map((c) => c.method)).toEqual(["RevokeSession"]);
-    expect(jar.delete).toHaveBeenCalledWith("admin_session");
-    expect(jar.delete).toHaveBeenCalledWith("admin_refresh");
+    expect(jar.delete).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "admin_session" }),
+    );
+    expect(jar.delete).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "admin_refresh" }),
+    );
     expect(redirect).toHaveBeenCalledWith("/login");
   });
 
@@ -277,7 +287,9 @@ describe("admin logoutAction", () => {
 
     await logoutAction();
 
-    const deleted = vi.mocked(jar.delete).mock.calls.map((c) => c[0]);
+    const deleted = vi
+      .mocked(jar.delete)
+      .mock.calls.map(([c]) => (typeof c === "string" ? c : c.name));
     expect(new Set(deleted)).toEqual(
       new Set(["admin_session", "admin_refresh"]),
     );
@@ -299,7 +311,51 @@ describe("admin logoutAction", () => {
     const jar = await freshJar();
     jar.set("admin_session", jwt({ sid: "sess-A", exp: future() }));
     await expect(logoutAction()).resolves.toBeUndefined();
-    expect(jar.delete).toHaveBeenCalledWith("admin_session");
-    expect(jar.delete).toHaveBeenCalledWith("admin_refresh");
+    expect(jar.delete).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "admin_session" }),
+    );
+    expect(jar.delete).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "admin_refresh" }),
+    );
+  });
+});
+
+describe("logout over https", () => {
+  afterEach(() => {
+    vi.mocked(headers).mockImplementation(
+      () => new Map<string, string>() as never,
+    );
+  });
+
+  it("a login without a forced change deletes the flag cookie with Secure", async () => {
+    vi.mocked(headers).mockImplementation(
+      () => new Map([["x-forwarded-proto", "https"]]) as never,
+    );
+    stubAuth(
+      vi.fn().mockResolvedValue({
+        result: { token: jwt({ exp: future() }), refreshToken: "rt" },
+      }),
+    );
+    const jar = await cookies();
+    vi.mocked(jar.delete).mockClear();
+    await loginAction(initial, form({ username: "root", password: "pw" }));
+    expect(jar.delete).toHaveBeenCalledWith({
+      name: "__Host-admin_session.mcp",
+      path: "/",
+      secure: true,
+    });
+  });
+
+  it("deletes the __Host- cookies with Secure and Path=/", async () => {
+    vi.mocked(headers).mockImplementation(
+      () => new Map([["x-forwarded-proto", "https"]]) as never,
+    );
+    const jar = await cookies();
+    vi.mocked(jar.delete).mockClear();
+    await logoutAction();
+    expect(vi.mocked(jar.delete).mock.calls.map((c) => c[0])).toEqual([
+      { name: "__Host-admin_session", path: "/", secure: true },
+      { name: "__Host-admin_refresh", path: "/", secure: true },
+    ]);
   });
 });

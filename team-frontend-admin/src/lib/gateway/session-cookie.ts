@@ -7,6 +7,8 @@ import {
   isSecureRequest as secureRequest,
 } from "@fe-platform/session";
 
+export { deletedCookie } from "@fe-platform/session";
+
 export const adminSession = defineSession("admin");
 
 export const SESSION_COOKIE = adminSession.cookies.access;

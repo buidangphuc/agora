@@ -25,8 +25,8 @@ vi.mock("next/headers", () => {
     set: vi.fn((name: string, value: string) => {
       store.set(name, value);
     }),
-    delete: vi.fn((name: string) => {
-      store.delete(name);
+    delete: vi.fn((cookie: string | { name: string }) => {
+      store.delete(typeof cookie === "string" ? cookie : cookie.name);
     }),
   };
   return {

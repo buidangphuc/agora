@@ -12,6 +12,7 @@ import { scopesOfToken } from "@/lib/gateway/scopes";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 import {
   accessCookieOptions,
+  deletedCookie,
   isSecureRequest,
   mustChangeCookieName,
   refreshCookieOptions,
@@ -116,7 +117,7 @@ export async function changePasswordAction(
   if (refreshToken) {
     jar.set(names.refresh, refreshToken, refreshCookieOptions(secure));
   }
-  jar.delete(mustChangeCookieName(names));
+  jar.delete(deletedCookie(mustChangeCookieName(names), secure));
   const scopes = scopesOfToken(token) ?? [];
   return redirect(scopes.includes("admin") ? ADMIN_HOME : "/label");
 }

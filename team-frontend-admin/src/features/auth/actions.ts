@@ -13,6 +13,7 @@ import { revokeOwnSession, sessionIdOf } from "@/lib/gateway/revoke";
 import { scopesOfToken } from "@/lib/gateway/scopes";
 import {
   accessCookieOptions,
+  deletedCookie,
   isSecureRequest,
   mustChangeCookieName,
   refreshCookieOptions,
@@ -56,7 +57,7 @@ async function setSession(
   if (mustChange) {
     jar.set(mustChangeCookieName(names), "1", refreshCookieOptions(secure));
   } else {
-    jar.delete(mustChangeCookieName(names));
+    jar.delete(deletedCookie(mustChangeCookieName(names), secure));
   }
 }
 
@@ -122,6 +123,7 @@ export async function loginAction(
 
 export async function logoutAction() {
   const h = await headers();
+  const secure = isSecureRequest(h);
   const names = sessionCookieNames(h);
   const jar = await cookies();
   try {
@@ -137,7 +139,7 @@ export async function logoutAction() {
     const sid = bearer ? sessionIdOf(bearer) : undefined;
     if (bearer && sid) await revokeOwnSession(sid, bearer, client);
   } catch {}
-  jar.delete(names.access);
-  jar.delete(names.refresh);
+  jar.delete(deletedCookie(names.access, secure));
+  jar.delete(deletedCookie(names.refresh, secure));
   redirect("/login");
 }

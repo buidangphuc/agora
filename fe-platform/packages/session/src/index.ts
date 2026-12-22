@@ -7,6 +7,7 @@ export {
 export {
   cookieNames,
   cookieOptions,
+  deletedCookie,
   isSecureRequest,
   type CookieNames,
   type CookieOptions,

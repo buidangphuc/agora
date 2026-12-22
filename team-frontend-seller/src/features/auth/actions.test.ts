@@ -251,7 +251,9 @@ describe("registerAction", () => {
 describe("logoutAction", () => {
   it("clears the session cookie and redirects home", async () => {
     await logoutAction();
-    expect((await cookies()).delete).toHaveBeenCalledWith("seller_session");
+    expect((await cookies()).delete).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "seller_session" }),
+    );
     expect(redirect).toHaveBeenCalledWith("/");
   });
 });
@@ -404,8 +406,12 @@ describe("logoutAction revokes the server session (frontend-session-continuity)"
     return jar;
   }
   function expectCleared(jar: Awaited<ReturnType<typeof cookies>>) {
-    expect(jar.delete).toHaveBeenCalledWith("seller_session");
-    expect(jar.delete).toHaveBeenCalledWith("seller_refresh");
+    expect(jar.delete).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "seller_session" }),
+    );
+    expect(jar.delete).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "seller_refresh" }),
+    );
     expect(redirect).toHaveBeenCalledWith("/");
   }
 
@@ -427,7 +433,9 @@ describe("logoutAction revokes the server session (frontend-session-continuity)"
 
     await logoutAction();
 
-    const deleted = vi.mocked(jar.delete).mock.calls.map((c) => c[0]);
+    const deleted = vi
+      .mocked(jar.delete)
+      .mock.calls.map(([c]) => (typeof c === "string" ? c : c.name));
     expect(new Set(deleted)).toEqual(
       new Set(["seller_session", "seller_refresh"]),
     );
@@ -1102,7 +1110,32 @@ describe("logoutAction client context (frontend-session-client-context)", () => 
       userAgent: "AgoraTest/2",
     });
     expect(revokeOwnSession).not.toHaveBeenCalled();
-    expect(jar.delete).toHaveBeenCalledWith("seller_session");
-    expect(jar.delete).toHaveBeenCalledWith("seller_refresh");
+    expect(jar.delete).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "seller_session" }),
+    );
+    expect(jar.delete).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "seller_refresh" }),
+    );
+  });
+});
+
+describe("logout over https", () => {
+  afterEach(() => {
+    vi.mocked(headers).mockImplementation(
+      () => new Map<string, string>() as never,
+    );
+  });
+
+  it("deletes the __Host- cookies with Secure and Path=/", async () => {
+    vi.mocked(headers).mockImplementation(
+      () => new Map([["x-forwarded-proto", "https"]]) as never,
+    );
+    const jar = await cookies();
+    vi.mocked(jar.delete).mockClear();
+    await logoutAction();
+    expect(vi.mocked(jar.delete).mock.calls.map((c) => c[0])).toEqual([
+      { name: "__Host-seller_session", path: "/", secure: true },
+      { name: "__Host-seller_refresh", path: "/", secure: true },
+    ]);
   });
 });

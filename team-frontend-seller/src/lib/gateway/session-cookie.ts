@@ -7,6 +7,8 @@ import {
 
 import { sellerSession } from "../session-config";
 
+export { deletedCookie } from "@fe-platform/session";
+
 export const SESSION_COOKIE = sellerSession.cookies.access;
 export const REFRESH_COOKIE = sellerSession.cookies.refresh;
 
