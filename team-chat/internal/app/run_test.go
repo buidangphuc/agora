@@ -34,6 +34,7 @@ import (
 
 	chatv1 "github.com/buidangphuc/team-chat/generated/platform/chat/v1"
 	eventsv1 "github.com/buidangphuc/team-chat/generated/platform/events/v1"
+	identityv1 "github.com/buidangphuc/team-chat/generated/platform/identity/v1"
 	"github.com/buidangphuc/team-chat/internal/app"
 	"github.com/buidangphuc/team-chat/internal/config"
 	"github.com/buidangphuc/team-chat/internal/upstream"
@@ -749,5 +750,57 @@ func TestPurgeFailureDoesNotStopService(t *testing.T) {
 	raw, _ := logs.records(t)
 	if !strings.Contains(raw, "purge blocked by test") {
 		t.Errorf("purge failure cause not logged; output:\n%s", raw)
+	}
+}
+
+func userErased(t *testing.T, userID string) []byte {
+	t.Helper()
+	payload, err := proto.Marshal(&identityv1.UserErased{UserId: userID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := proto.Marshal(&eventsv1.EventEnvelope{EventId: "evt-erase-" + userID, Type: "platform.identity.v1.UserErased", Payload: payload})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
+func TestUserErasedIsAppliedOnlyFromTheIdentityTopic(t *testing.T) {
+	url := migratedURL(t)
+	brokers := testkit.Redpanda(t)
+	s := chatSettings(testkit.FreePort(t), url)
+	s.Kafka.Brokers = brokers
+	r := startWith(t, s, app.Options{})
+	waitServing(t, r)
+
+	thread := newThread(t, r, "seller-1", "listing-1")
+	send(t, r, thread, "from buyer")
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	c := chatv1.NewChatServiceClient(r.conn)
+	if _, err := c.SendMessage(asUser(ctx, "seller-1"), &chatv1.SendMessageRequest{ThreadId: thread, Content: "from seller"}); err != nil {
+		t.Fatalf("seller reply: %v", err)
+	}
+
+	testkit.Produce(t, brokers, s.Events.ChatTopic, "buyer-1", userErased(t, "buyer-1"))
+	testkit.Produce(t, brokers, "order.events", "buyer-1", userErased(t, "buyer-1"))
+	testkit.Produce(t, brokers, "identity.events", "seller-1", userErased(t, "seller-1"))
+
+	contents := func() map[string]string {
+		res, err := c.GetThreadMessages(asUser(ctx, "buyer-1"), &chatv1.GetThreadMessagesRequest{ThreadId: thread})
+		if err != nil {
+			t.Fatalf("GetThreadMessages: %v", err)
+		}
+		out := map[string]string{}
+		for _, m := range res.GetMessages() {
+			out[m.GetSenderId()] = m.GetContent()
+		}
+		return out
+	}
+	testkit.Eventually(t, 30*time.Second, func() bool { return contents()["seller-1"] != "from seller" })
+	time.Sleep(2 * time.Second)
+	if got := contents()["buyer-1"]; got != "from buyer" {
+		t.Fatalf("buyer message = %q after a UserErased on another topic, want it untouched", got)
 	}
 }

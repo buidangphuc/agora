@@ -152,7 +152,7 @@ describe("CreateVoucherForm", () => {
     );
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByTestId("voucher-created")).toBeNull();
-    expect(screen.getByLabelText(/^Mã voucher/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Mã voucher/)).toHaveValue("SALE11");
   });
 
   it("V27 keeps the dialog open with the promotion-down message, not the audit one", async () => {

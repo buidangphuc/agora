@@ -396,3 +396,51 @@ func TestGetGrantUnknownKey(t *testing.T) {
 		t.Errorf("%s: err = %v, want ErrNotFound", sc, err)
 	}
 }
+
+func TestListSubmissionsCountsEachSubmissionsDocuments(t *testing.T) {
+	ctx := context.Background()
+	repo := store.NewPostgresKycRepo(migratedPool(t))
+	for i, c := range []struct {
+		user string
+		keys []string
+	}{{"u-three", []string{"kyc/u-three/a", "kyc/u-three/b", "kyc/u-three/c"}}, {"u-one", []string{"kyc/u-one/a"}}} {
+		seed(ctx, t, repo, c.user, c.keys...)
+		sub := &store.Submission{ID: fmt.Sprintf("kyc_%d", i), UserID: c.user, DocType: "national_id", Status: store.StatusPending}
+		if _, err := repo.SubmitWithDocuments(ctx, sub, c.keys, t0, okVerify); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	got, err := repo.ListSubmissions(ctx, store.ListFilter{Status: store.StatusPending, Limit: 10})
+	if err != nil {
+		t.Fatal(err)
+	}
+	counts := map[string]int{}
+	for _, s := range got {
+		counts[s.UserID] = s.DocumentCount
+	}
+	if len(got) != 2 || counts["u-three"] != 3 || counts["u-one"] != 1 {
+		t.Fatalf("document counts = %v over %d rows, want u-three:3 u-one:1", counts, len(got))
+	}
+}
+
+func TestReviewWithReasonStoresTheRejectionOnce(t *testing.T) {
+	ctx := context.Background()
+	repo := store.NewPostgresKycRepo(migratedPool(t))
+	if _, err := repo.Create(ctx, pending("kyc_1", "u-1")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.ReviewWithReason(ctx, "kyc_1", store.StatusRejected, "document_expired", t0); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.ReviewWithReason(ctx, "kyc_1", store.StatusVerified, "", t0.Add(time.Hour)); !errors.Is(err, store.ErrAlreadyReviewed) {
+		t.Fatalf("second review err = %v, want ErrAlreadyReviewed", err)
+	}
+	got, err := repo.GetByID(ctx, "kyc_1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Status != store.StatusRejected || got.ReasonCode != "document_expired" || got.ReviewedAt == nil || !got.ReviewedAt.Equal(t0) {
+		t.Fatalf("stored = %+v, want REJECTED document_expired reviewed at %s", got, t0)
+	}
+}

@@ -24,7 +24,12 @@ def test_first_run_creates_everything(settings):
         assert {"type": "boolean", "column": "isRootObservation", "operator": "=", "value": True} in rule[
             "filter"
         ]
-        assert rule["filter"][0]["value"] == ["chat", "assistant"]
+        assert rule["filter"][0] == {
+            "type": "arrayOptions",
+            "column": "tags",
+            "operator": "any of",
+            "value": ["chat", "assistant"],
+        }
         assert len(rule["evaluatorAssignments"]) == 1
     assert "chat-mock" in fake.datasets
     assert len(fake.items) == len(d.load_dataset_items())
@@ -183,7 +188,12 @@ def test_numeric_evaluators_migrated_in_place_then_idempotent(settings):
     assert set(fake.rules) == set(rule_ids.values())
     for name, rule_id in rule_ids.items():
         rule = fake.rules[rule_id]
-        assert rule["filter"][0]["value"] == ["chat", "assistant"]
+        assert rule["filter"][0] == {
+            "type": "arrayOptions",
+            "column": "tags",
+            "operator": "any of",
+            "value": ["chat", "assistant"],
+        }
         assert {"type": "boolean", "column": "isRootObservation", "operator": "=", "value": True} in rule[
             "filter"
         ]
@@ -244,7 +254,12 @@ def test_numeric_migration_when_patch_rejects_type_change_creates_new_version_ne
         assigned = fake.evaluators[rule["evaluatorAssignments"][0]["evaluatorId"]]
         assert assigned["name"] == name
         assert assigned["outputDefinition"]["dataType"] == "CATEGORICAL"
-        assert rule["filter"][0]["value"] == ["chat", "assistant"]
+        assert rule["filter"][0] == {
+            "type": "arrayOptions",
+            "column": "tags",
+            "operator": "any of",
+            "value": ["chat", "assistant"],
+        }
     fake.write_calls.clear()
     run_bootstrap(fake.api(settings), settings)
     assert fake.write_calls == []

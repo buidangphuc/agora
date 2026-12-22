@@ -56,6 +56,40 @@ func runStatusCASContract(t *testing.T, repo store.OrderRepository, outboxRows f
 		t.Fatalf("paid_at must persist: %+v", got)
 	}
 
+	for range 4 {
+		o3, err := repo.CreateOrder(ctx, store.Order{BuyerID: "b", SellerID: "s", TotalAmount: 10})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := repo.UpdateOrderStatusFrom(ctx, o3.ID, store.OrderStatusPaid, fromPending, ""); err != nil {
+			t.Fatal(err)
+		}
+		targets := []store.OrderStatus{store.OrderStatusShipped, store.OrderStatusCancelled}
+		errs := make([]error, len(targets))
+		start := make(chan struct{})
+		var race sync.WaitGroup
+		for i, to := range targets {
+			race.Add(1)
+			go func() {
+				defer race.Done()
+				<-start
+				_, errs[i] = repo.UpdateOrderStatusFrom(ctx, o3.ID, to, []store.OrderStatus{store.OrderStatusPaid}, "")
+			}()
+		}
+		close(start)
+		race.Wait()
+		winner := 0
+		if errs[0] != nil {
+			winner = 1
+		}
+		if errs[winner] != nil || !errors.Is(errs[1-winner], store.ErrStatusConflict) {
+			t.Fatalf("cancel racing a shipment: %v / %v, want exactly one winner", errs[0], errs[1])
+		}
+		if got, err := repo.GetOrder(ctx, o3.ID); err != nil || got.Status != targets[winner] {
+			t.Fatalf("stored status %v (%v), want the winner's %v", got.Status, err, targets[winner])
+		}
+	}
+
 	// Two racing cancels: exactly one wins.
 	o2, _ := repo.CreateOrder(ctx, store.Order{BuyerID: "b", SellerID: "s", TotalAmount: 10})
 	var wg sync.WaitGroup

@@ -6,6 +6,11 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/apache/arrow-go/v18/arrow"
+	"github.com/apache/arrow-go/v18/arrow/array"
+	"github.com/apache/arrow-go/v18/arrow/memory"
+	"github.com/apache/arrow-go/v18/parquet/pqarrow"
+
 	"github.com/buidangphuc/team-eval/internal/analytics"
 )
 
@@ -72,6 +77,64 @@ func TestArmAggregates_ER19(t *testing.T) {
 		if cart == nil || !near(*cart, want[1]) {
 			t.Errorf("arm %s add_to_cart_rate = %v, want %v", arm, cart, want[1])
 		}
+	}
+}
+
+func writeExport(t *testing.T, path string, events []analytics.Event) {
+	t.Helper()
+	schema := arrow.NewSchema([]arrow.Field{
+		{Name: "action", Type: arrow.BinaryTypes.String},
+		{Name: "principal_id", Type: arrow.BinaryTypes.String},
+		{Name: "impression_id", Type: arrow.BinaryTypes.String},
+	}, nil)
+	b := array.NewRecordBuilder(memory.DefaultAllocator, schema)
+	defer b.Release()
+	for _, e := range events {
+		for i, v := range []string{e.Action, e.PrincipalID, e.ImpressionID} {
+			b.Field(i).(*array.StringBuilder).Append(v)
+		}
+	}
+	rec := b.NewRecord()
+	defer rec.Release()
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, err := pqarrow.NewFileWriter(schema, f, nil, pqarrow.DefaultWriterProps())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Write(rec); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestPullReadsParquetExportDir(t *testing.T) {
+	pool := newDB(t)
+	for _, id := range []string{"p1", "p2", "p3"} {
+		seed(t, pool, trace{id: id, user: "h-" + id, arm: "A"})
+	}
+	dir := t.TempDir()
+	writeExport(t, filepath.Join(dir, "ai_events_1.parquet"), []analytics.Event{
+		ev("impression", "u1", "req-p1"), ev("card_click", "u1", "req-p1"),
+		ev("impression", "u2", "req-p2"), ev("add_to_cart", "u2", "req-p2"),
+		ev("impression", "u3", "req-p3"), ev("card_click", "u3", "req-p3"),
+	})
+	p := analytics.New(analytics.Config{Pool: pool, Consent: &fakeConsent{granted: map[string]bool{"u1": true, "u2": true}}, Dir: dir})
+	pull(t, p)
+
+	if got := p.Stats(); got.Errors != 0 || got.DroppedNoConsent != 1 {
+		t.Fatalf("stats = %+v, want no errors and 1 unconsented row dropped", got)
+	}
+	if got := behaviourLabels(t, pool); len(got) != 2 || got["p1"] != "pass" || got["p2"] != "pass" {
+		t.Errorf("labels = %v, want p1 and p2 pass", got)
+	}
+	_, click, cart, _, _, _ := armMetrics(t, pool, "A", "2026-11-30")
+	if click == nil || !near(*click, 0.5) || cart == nil || !near(*cart, 0.5) {
+		t.Errorf("card_click_rate = %v, add_to_cart_rate = %v, want 0.5 and 0.5", click, cart)
 	}
 }
 

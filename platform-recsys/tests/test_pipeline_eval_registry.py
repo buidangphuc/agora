@@ -49,6 +49,8 @@ def test_pipeline_evaluates_and_promotes_initial_model(tmp_path, reg):
     assert reg.aliases(ALS) == {"champion": v} and outcome(reg, ALS, v) == "promoted"
     tags = reg.tags(ALS, v)
     assert tags["lineage.eval_protocol"] == EVAL_PROTOCOL
+    assert summary["model_version"] == "g1"
+    assert summary["reason"] and summary["reason"] == tags["gate.reason"]
     manifest = json.loads((tmp_path / "as_of=20261005T020000Z.manifest.json").read_text())
     lineage = " ".join(val for k, val in tags.items() if k.startswith("lineage."))
     assert manifest["file_sha256"] in lineage and manifest["as_of"] in lineage
@@ -120,3 +122,32 @@ def test_evaluation_model_never_trains_on_the_holdout(tmp_path, monkeypatch):
     assert not heldout & eval_training, heldout & eval_training
     assert metrics["eval_protocol"] == EVAL_PROTOCOL
     assert metrics["test_events"] == 3
+
+
+def test_published_model_trains_on_the_held_out_pairs_and_the_evaluation_model_does_not(
+    tmp_path, reg, monkeypatch
+):
+    import recsys.pipeline as pipeline
+    from recsys.evals.holdout import EVAL_PROTOCOL
+
+    write_dataset(tmp_path, sample_rows())
+    trained_on: list[set] = []
+    real_index = pipeline.index_interactions
+
+    def recording_index(triples, cfg):
+        trained_on.append({(r["user_key"], r["listing_id"]) for r in triples.collect()})
+        return real_index(triples, cfg)
+
+    monkeypatch.setattr(pipeline, "index_interactions", recording_index)
+
+    summary = run(
+        settings(tmp_path, "g1", reg, gate_max_list_overlap=1.0),
+        redis_client=FakeRedis(),
+        qdrant_client=FakeQdrantClient(),
+    )
+
+    heldout = {("u1", "l3"), ("u2", "l3"), ("u3", "l1")}
+    published, evaluation = trained_on
+    assert heldout <= published
+    assert evaluation == published - heldout
+    assert summary["metrics"]["eval_protocol"] == EVAL_PROTOCOL

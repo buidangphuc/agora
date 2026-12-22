@@ -105,6 +105,9 @@ func TestPostgresReservationBindCommitRelease(t *testing.T) {
 	if ok, err := rrepo.Release(ctx, "b"); err != nil || !ok {
 		t.Fatalf("repeat release: ok=%v err=%v", ok, err)
 	}
+	if n := live(expires.Add(-time.Second)); n != 0 {
+		t.Fatalf("released hold still counts toward the quota: live = %d", n)
+	}
 	if err := rrepo.Bind(ctx, "b", "o-b", now); !errors.Is(err, store.ErrReservationNotBindable) {
 		t.Fatalf("bind released = %v, want ErrReservationNotBindable", err)
 	}
@@ -119,5 +122,36 @@ func TestPostgresReservationBindCommitRelease(t *testing.T) {
 	}
 	if used() != 1 {
 		t.Fatalf("final used = %d, want 1", used())
+	}
+}
+
+func TestPostgresReservationHeldBeforeDeactivationStillCommitsAndReleases(t *testing.T) {
+	pool := newTestPool(t)
+	ctx := t.Context()
+	now := time.Date(2026, 12, 18, 3, 0, 0, 0, time.UTC)
+	vrepo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	rrepo := store.NewPostgresReservationRepository(pool)
+	v, err := vrepo.Create(ctx, store.Voucher{Code: "STOP1", Scope: 2, DiscountType: 2, DiscountValue: 1000, Quota: 5, Active: true}, voucherEvent)
+	if err != nil {
+		t.Fatalf("voucher create: %v", err)
+	}
+	for _, id := range []string{"commit-me", "release-me"} {
+		if _, _, err := rrepo.Create(ctx, store.Reservation{ReservationID: id, VoucherID: v.ID, BuyerID: "b-" + id, DiscountAmount: 10, Status: store.ReservationReserved, ExpiresAt: now.Add(15 * time.Minute)}); err != nil {
+			t.Fatalf("create %s: %v", id, err)
+		}
+	}
+	if stopped, err := vrepo.Deactivate(ctx, v.ID, now); err != nil || stopped.Active {
+		t.Fatalf("Deactivate: %+v %v", stopped, err)
+	}
+
+	if ok, err := rrepo.Commit(ctx, "commit-me", now); err != nil || !ok {
+		t.Fatalf("commit after deactivation: ok=%v err=%v", ok, err)
+	}
+	if ok, err := rrepo.Release(ctx, "release-me"); err != nil || !ok {
+		t.Fatalf("release after deactivation: ok=%v err=%v", ok, err)
+	}
+	got, err := vrepo.GetByID(ctx, v.ID)
+	if err != nil || got.Used != 1 {
+		t.Fatalf("used = %d, %v; want 1", got.Used, err)
 	}
 }

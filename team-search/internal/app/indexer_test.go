@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -26,9 +27,11 @@ import (
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/logx"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/testkit"
 
+	engagementv1 "github.com/buidangphuc/team-search/generated/platform/engagement/v1"
 	eventsv1 "github.com/buidangphuc/team-search/generated/platform/events/v1"
 	identityv1 "github.com/buidangphuc/team-search/generated/platform/identity/v1"
 	listingv1 "github.com/buidangphuc/team-search/generated/platform/listing/v1"
+	orderv1 "github.com/buidangphuc/team-search/generated/platform/order/v1"
 	"github.com/buidangphuc/team-search/internal/config"
 	"github.com/buidangphuc/team-search/internal/events"
 	"github.com/buidangphuc/team-search/internal/index"
@@ -443,6 +446,7 @@ func TestIndexerEmptyKeyIsFingerprinted(t *testing.T) {
 type indexStub struct {
 	mu      sync.Mutex
 	updates map[string]string
+	purges  []string
 	ensured bool
 }
 
@@ -464,9 +468,24 @@ func (s *indexStub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.updates[strings.TrimPrefix(r.URL.Path, "/listings/_update/")] = string(raw)
 		s.mu.Unlock()
 		_, _ = io.WriteString(w, `{"result":"created"}`)
+	case r.Method == http.MethodPost && r.URL.Path == "/listings/_delete_by_query":
+		raw, _ := io.ReadAll(r.Body)
+		s.mu.Lock()
+		s.purges = append(s.purges, string(raw))
+		s.mu.Unlock()
+		_, _ = io.WriteString(w, `{"deleted":0}`)
 	default:
 		http.NotFound(w, r)
 	}
+}
+
+func (s *indexStub) purge() (string, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(s.purges) == 0 {
+		return "", false
+	}
+	return s.purges[0], true
 }
 
 func (s *indexStub) update(id string) (string, bool) {
@@ -602,6 +621,113 @@ func TestRunIndexerFailsStartupOnAnEmptyTopic_BR7(t *testing.T) {
 				t.Fatal("RunIndexer kept running with an empty topic instead of failing startup")
 			}
 		})
+	}
+}
+
+func startIndexerWithStub(t *testing.T, mutate func(*config.IndexerSettings)) (*indexStub, string) {
+	t.Helper()
+	brokers := testkit.Redpanda(t)
+	stub := &indexStub{updates: map[string]string{}}
+	srv := httptest.NewServer(stub)
+	t.Cleanup(srv.Close)
+	s := indexerSettings(t, brokers, srv.URL)
+	if mutate != nil {
+		mutate(&s)
+	}
+	cancel, done := startRunIndexer(t, s)
+	t.Cleanup(func() {
+		cancel()
+		select {
+		case <-done:
+		case <-time.After(s.ShutdownGrace + 5*time.Second):
+			t.Error("RunIndexer did not stop")
+		}
+	})
+	testkit.Eventually(t, idxWait, stub.isEnsured)
+	return stub, brokers
+}
+
+func TestRunIndexerAppliesRatingEventsFromTheEngagementTopic(t *testing.T) {
+	stub, brokers := startIndexerWithStub(t, nil)
+	produceRecord(t, brokers, "engagement.events", []byte("l-rated"), envelope(t,
+		"platform.engagement.v1.ListingRatingChanged",
+		&engagementv1.ListingRatingChanged{ListingId: "l-rated", AverageRating: 4, ReviewCount: 1, ChangedAt: timestamppb.New(time.Unix(1700000000, 0))}))
+
+	var body string
+	testkit.Eventually(t, idxWait, func() bool {
+		var ok bool
+		body, ok = stub.update("l-rated")
+		return ok
+	})
+	var got struct {
+		ScriptedUpsert bool `json:"scripted_upsert"`
+		Script         struct {
+			Params struct {
+				Avg     float64 `json:"avg"`
+				Reviews int64   `json:"reviews"`
+			} `json:"params"`
+		} `json:"script"`
+	}
+	if err := json.Unmarshal([]byte(body), &got); err != nil {
+		t.Fatal(err)
+	}
+	if !got.ScriptedUpsert || got.Script.Params.Avg != 4 || got.Script.Params.Reviews != 1 {
+		t.Errorf("rating update = %s, want a scripted upsert with avg 4 and reviews 1", body)
+	}
+}
+
+func TestRunIndexerParksMalformedSalesAndRatingEvents(t *testing.T) {
+	stub, brokers := startIndexerWithStub(t, nil)
+	at := timestamppb.New(time.Unix(1700000000, 0))
+	sales := envelope(t, "platform.order.v1.ListingSalesChanged",
+		&orderv1.ListingSalesChanged{ListingId: "l-bad-sales", SoldCount: -1, ChangedAt: at})
+	rating := envelope(t, "platform.engagement.v1.ListingRatingChanged",
+		&engagementv1.ListingRatingChanged{ListingId: "l-bad-rating", AverageRating: 7, ReviewCount: 1, ChangedAt: at})
+	produceRecord(t, brokers, "order.events", []byte("l-bad-sales"), sales)
+	produceRecord(t, brokers, "engagement.events", []byte("l-bad-rating"), rating)
+
+	for dlqTopic, want := range map[string][]byte{
+		"search-indexer.order.events.dlq":      sales,
+		"search-indexer.engagement.events.dlq": rating,
+	} {
+		got := testkit.ReadAll(t, brokers, dlqTopic, 1, idxWait)
+		if len(got) != 1 || !bytes.Equal(got[0].Value, want) {
+			t.Errorf("%s: records = %d, want the original event", dlqTopic, len(got))
+		}
+	}
+	for _, id := range []string{"l-bad-sales", "l-bad-rating"} {
+		if body, ok := stub.update(id); ok {
+			t.Errorf("malformed event for %s reached the index: %s", id, body)
+		}
+	}
+}
+
+func TestRunIndexerPurgesExpiredDocumentsOnItsInterval(t *testing.T) {
+	const ttl = 10 * time.Minute
+	started := time.Now()
+	stub, _ := startIndexerWithStub(t, func(s *config.IndexerSettings) {
+		s.Tombstone = config.Tombstone{TTL: ttl, PurgeInterval: 100 * time.Millisecond}
+	})
+
+	var body string
+	testkit.Eventually(t, idxWait, func() bool {
+		var ok bool
+		body, ok = stub.purge()
+		return ok
+	})
+	for _, field := range []string{"tombstoned_at", "pending_at"} {
+		m := regexp.MustCompile(`"` + field + `":\{"lt":(\d+)\}`).FindStringSubmatch(body)
+		if m == nil {
+			t.Fatalf("purge body has no %s cutoff: %s", field, body)
+		}
+		ms, err := strconv.ParseInt(m[1], 10, 64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cutoff := time.UnixMilli(ms)
+		if cutoff.Before(started.Add(-ttl-time.Second)) || cutoff.After(time.Now().Add(-ttl+time.Second)) {
+			t.Errorf("%s cutoff = %v, want now minus %v", field, cutoff, ttl)
+		}
 	}
 }
 

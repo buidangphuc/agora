@@ -178,6 +178,9 @@ describe("SearchResultsBlock", () => {
     loadSearch.mockResolvedValue(ok({ items: [], total: 0 }));
     render(await SearchResultsBlock({ state: state({ q: "zzzzzz" }) }));
     expect(screen.getByText("Không tìm thấy sản phẩm")).toBeInTheDocument();
+    expect(
+      screen.getByText("Hãy thử từ khóa khác hoặc bỏ bớt bộ lọc."),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Xóa bộ lọc" })).toHaveAttribute(
       "href",
       "/search",

@@ -14,6 +14,7 @@ from app.bootstrap.addons.erasure import ErasureAddon
 from app.bootstrap.resources import ApplicationResources
 from app.modules.messaging.kafka.consumer import supervise
 from tests.factories import build_test_settings
+from tests.unit.modules.erasure.test_erasure_consumer import record, user_erased
 
 
 class _Idle:
@@ -88,3 +89,40 @@ async def test_aue_31_open_consumes_identity_events_and_parks_on_team_ai_dlq() -
 
     assert source.stopped is True
     assert sink.stopped is True
+
+
+class _OneErasure(_Idle):
+    def __init__(self, user_id: str) -> None:
+        super().__init__()
+        self._pending = [record(user_erased(user_id))]
+        self.committed = asyncio.Event()
+
+    async def getone(self):
+        if self._pending:
+            return self._pending.pop()
+        await asyncio.Event().wait()
+        raise AssertionError("unreachable")
+
+    async def commit(self, record) -> None:
+        self.committed.set()
+
+
+async def test_aue_28_configured_quota_and_rate_limit_prefixes_are_erased() -> None:
+    source = _OneErasure("user-u")
+    redis = FakeAsyncRedis(decode_responses=True)
+    erased = ["q-custom:c:user:user-u:chat:1", "r-custom:user:user-u:1"]
+    kept = ["q-custom:c:user:user-v:chat:1", "r-custom:user:user-v:1"]
+    for key in erased + kept:
+        await redis.set(key, "1")
+    resources = ApplicationResources()
+    resources.redis = redis  # type: ignore[assignment]
+    addon = ErasureAddon(build_source=lambda **_: source, build_dlq=lambda **_: _Idle())
+    settings = build_test_settings(
+        QUOTA_REDIS_PREFIX="q-custom", RATE_LIMIT_REDIS_PREFIX="r-custom"
+    )
+
+    async with AsyncExitStack() as stack:
+        await addon.open(resources, settings, stack)
+        await asyncio.wait_for(source.committed.wait(), 2)
+
+    assert sorted([k async for k in redis.scan_iter(match="*")]) == sorted(kept)

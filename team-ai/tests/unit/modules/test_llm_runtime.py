@@ -13,6 +13,7 @@ from app.core.errors import ServiceUnavailableError
 from app.core.resilience import BreakerState, is_transient_error
 from app.modules.ai.llm.langfuse import LLMTraceContext
 from app.modules.ai.llm.runtime import LLMDeadlineExceeded, build_llm_instance
+from app.modules.business.ai_assistant.shopping import LLMAssistantReplier
 
 
 class _StatusError(Exception):
@@ -442,3 +443,15 @@ async def test_outside_cancellation_releases_lease_without_failure(test_settings
     assert breaker.failure_count == failures_before
     assert breaker.state is BreakerState.HALF_OPEN
     assert breaker._probe_lease_until is None
+
+
+async def test_assistant_replier_budget_opens_the_slow_primary_breaker(test_settings):
+    instance = _budget_instance(
+        test_settings, {"primary": 1}, LLM_BREAKER_COOLDOWN_SECONDS=30
+    )
+    replier = LLMAssistantReplier(instance, timeout_seconds=0.05)
+
+    for _ in range(2):
+        await replier.compose("giày", [])
+
+    assert instance.router._breakers[("default", "primary")].state is BreakerState.OPEN

@@ -64,6 +64,14 @@ describe("design tokens", () => {
     );
     expect(declaration(css, ":root", "--color-action-primary")).toBe(BRAND);
     expect(BRAND).toBe(palette["primary-600"]);
+
+    const users = await build("text-action-primary border-action-primary");
+    expect(declaration(users, ".text-action-primary", "color")).toContain(
+      "var(--color-action-primary)",
+    );
+    expect(
+      declaration(users, ".border-action-primary", "border-color"),
+    ).toContain("var(--color-action-primary)");
   });
 
   it("Tier 2: every platform semantic name is defined on :root and exposed as a colour", async () => {

@@ -71,6 +71,19 @@ describe("SellerSidebar", () => {
   });
 });
 
+describe("seller print layout", () => {
+  it("hides the sidebar and the mobile top bar when printing", () => {
+    render(<SellerSidebar shop={shop} />);
+    render(<SellerNavDrawer shop={shop} />);
+    expect(screen.getByRole("complementary")).toHaveClass("print:hidden");
+    expect(
+      screen
+        .getByRole("button", { name: "Mở menu người bán" })
+        .closest(".print\\:hidden"),
+    ).not.toBeNull();
+  });
+});
+
 describe("SellerNavDrawer", () => {
   it("opens the navigation in a dialog and closes it on navigation", () => {
     const { rerender } = render(<SellerNavDrawer shop={shop} />);

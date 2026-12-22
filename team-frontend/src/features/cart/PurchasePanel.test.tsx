@@ -215,6 +215,24 @@ describe("PurchasePanel guest login routing", () => {
     expect(addToCartAction).toHaveBeenCalledTimes(1);
   });
 
+  it("returning to the page after login adds nothing until the shopper clicks again", async () => {
+    const user = setupUser();
+    vi.mocked(addToCartAction).mockResolvedValueOnce(guest as never);
+    const first = renderPanel({ ...twoVariants, id: "abc" }, "v2");
+    await user.click(inlineAdd());
+    first.unmount();
+
+    vi.mocked(addToCartAction).mockResolvedValue({ ok: true } as never);
+    await act(async () => {
+      renderPanel({ ...twoVariants, id: "abc" }, "v2");
+    });
+    expect(addToCartAction).toHaveBeenCalledTimes(1);
+
+    await user.click(inlineAdd());
+    expect(addToCartAction).toHaveBeenCalledTimes(2);
+    expect(addToCartAction).toHaveBeenLastCalledWith("abc", "v2", 1);
+  });
+
   it("guest buy now routes to login, not /checkout, no toast, no tracking", async () => {
     const user = setupUser();
     vi.mocked(addToCartAction).mockResolvedValue(guest as never);

@@ -83,20 +83,27 @@ func TestIdempotencyKeyForwardedAndValidated(t *testing.T) {
 
 func TestRequestIDIsValidatedBeforeForwarding(t *testing.T) {
 	client, up := newHeaderFixture(t)
-	call := func(rid string) {
+	call := func(rid string) string {
 		req := connect.NewRequest(&orderv1.CreateOrderRequest{})
 		req.Header().Set("X-Request-Id", rid)
-		if _, err := client.CreateOrder(context.Background(), req); err != nil {
+		res, err := client.CreateOrder(context.Background(), req)
+		if err != nil {
 			t.Fatal(err)
 		}
+		return res.Header().Get("X-Request-Id")
 	}
 
-	call("req-123.abc_Z")
+	if got := call("req-123.abc_Z"); got != "req-123.abc_Z" {
+		t.Fatalf("response X-Request-Id = %q, want the inbound id echoed", got)
+	}
 	if got := up.md.Get("x-request-id"); len(got) != 1 || got[0] != "req-123.abc_Z" {
 		t.Fatalf("safe id must pass through, got %v", got)
 	}
 	for _, bad := range []string{"has space", "a\"b", strings.Repeat("x", 65), "khóa", "<script>"} {
-		call(bad)
+		echoed := call(bad)
+		if echoed == bad || len(echoed) != 32 {
+			t.Errorf("unsafe id %q answered with X-Request-Id %q, want a fresh generated id", bad, echoed)
+		}
 		got := up.md.Get("x-request-id")
 		if len(got) != 1 || got[0] == bad || len(got[0]) != 32 {
 			t.Errorf("unsafe id %q forwarded as %v, want a fresh generated id", bad, got)

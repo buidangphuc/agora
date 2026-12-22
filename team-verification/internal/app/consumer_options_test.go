@@ -26,3 +26,9 @@ func TestErasureConsumerRetriesByA25sBudgetOnePollRecord(t *testing.T) {
 		t.Fatalf("one poll takes up to %s, must stay under the 60s rebalance timeout", got)
 	}
 }
+
+func TestKycDocumentRetentionIsNinetyDays(t *testing.T) {
+	if kycRetention != 90*24*time.Hour {
+		t.Fatalf("kycRetention = %s, want 90 days", kycRetention)
+	}
+}

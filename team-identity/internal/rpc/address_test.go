@@ -84,3 +84,25 @@ func TestAddressHandler(t *testing.T) {
 		}
 	})
 }
+
+func TestListAddressesReturnsOnlyTheCallersOwn(t *testing.T) {
+	h := rpc.NewAddressHandler(storetest.NewInMemoryAddressRepository(), nil)
+	as := func(id string) context.Context {
+		return withPrincipal(context.Background(), &commonv1.Principal{Id: id, Type: commonv1.PrincipalType_PRINCIPAL_TYPE_USER})
+	}
+	created, err := h.CreateAddress(as("buyer-b2"), &identityv1.CreateAddressRequest{RecipientName: "B2", Phone: "0912345678", Street: "1 Le Loi", City: "Ha Noi"})
+	if err != nil {
+		t.Fatalf("CreateAddress: %v", err)
+	}
+	other, err := h.ListAddresses(as("buyer-b1"), &identityv1.ListAddressesRequest{})
+	if err != nil {
+		t.Fatalf("ListAddresses: %v", err)
+	}
+	if n := len(other.GetAddresses()); n != 0 {
+		t.Fatalf("buyer-b1 sees %d addresses of buyer-b2", n)
+	}
+	own, err := h.ListAddresses(as("buyer-b2"), &identityv1.ListAddressesRequest{})
+	if err != nil || len(own.GetAddresses()) != 1 || own.GetAddresses()[0].GetId() != created.GetAddress().GetId() {
+		t.Fatalf("owner list = %v, %v", own.GetAddresses(), err)
+	}
+}

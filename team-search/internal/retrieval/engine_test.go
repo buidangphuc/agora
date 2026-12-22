@@ -3,6 +3,7 @@ package retrieval_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -141,11 +142,90 @@ func TestEngine_FailOpenWhenEmbeddingFails(t *testing.T) {
 	}
 }
 
+type countingEmbed struct {
+	retrieval.MockEmbedClient
+	calls int
+}
+
+func (c *countingEmbed) Embed(ctx context.Context, text string) ([]float32, error) {
+	c.calls++
+	return c.MockEmbedClient.Embed(ctx, text)
+}
+
+type stalledEmbed struct{ retrieval.MockEmbedClient }
+
+func (s *stalledEmbed) Embed(ctx context.Context, text string) ([]float32, error) {
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-time.After(5 * time.Second):
+		return s.MockEmbedClient.Embed(ctx, text)
+	}
+}
+
+func TestEngine_SlowEmbeddingDegradesToLexical(t *testing.T) {
+	idx := &fakeIndex{
+		lexHits: []index.Hit{{ListingID: "lex-item", Score: 5}},
+		vecHits: []index.Hit{{ListingID: "sem-item", Score: 0.95}},
+	}
+	engine := retrieval.NewEngine(idx, &stalledEmbed{}, nil, config.Retrieval{EnableHybridSearch: true, HybridFusionWindow: 200})
+	started := time.Now()
+	res, mode, _, err := engine.Execute(context.Background(), retrieval.SearchParams{
+		Query: "shoes", SearchMode: searchv1.SearchMode_SEARCH_MODE_HYBRID, Size: 10,
+	})
+	if err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+	if took := time.Since(started); took > 4*time.Second {
+		t.Errorf("search took %v, want it to give up on the embedding", took)
+	}
+	if mode != retrieval.ModeLexical || len(res.Hits) != 1 || res.Hits[0].ListingID != "lex-item" {
+		t.Errorf("mode = %q hits = %+v, want the lexical result", mode, res.Hits)
+	}
+}
+
+type brokenReorder struct{}
+
+func (brokenReorder) Rerank(_ context.Context, _ string, docs []retrieval.RerankDoc) ([]string, error) {
+	ids := make([]string, len(docs))
+	for i, d := range docs {
+		ids[len(docs)-1-i] = d.ID
+	}
+	return ids, errors.New("rerank 500")
+}
+
+func TestEngine_RerankFailureKeepsRRFOrder(t *testing.T) {
+	order := func(rerank retrieval.RerankClient) []string {
+		idx := &fakeIndex{
+			lexHits: []index.Hit{{ListingID: "a", Score: 5}, {ListingID: "b", Score: 3}},
+			vecHits: []index.Hit{{ListingID: "b", Score: 0.95}, {ListingID: "c", Score: 0.9}},
+		}
+		engine := retrieval.NewEngine(idx, &retrieval.MockEmbedClient{Dim: 4}, rerank, config.Retrieval{
+			EnableHybridSearch: true, EnableReranker: rerank != nil, HybridFusionWindow: 200,
+		})
+		res, _, _, err := engine.Execute(context.Background(), retrieval.SearchParams{
+			Query: "shoes", SearchMode: searchv1.SearchMode_SEARCH_MODE_HYBRID, Size: 10,
+		})
+		if err != nil {
+			t.Fatalf("Execute: %v", err)
+		}
+		var ids []string
+		for _, h := range res.Hits {
+			ids = append(ids, h.ListingID)
+		}
+		return ids
+	}
+	want, got := order(nil), order(brokenReorder{})
+	if len(want) != 3 || !slices.Equal(got, want) {
+		t.Errorf("order with a failing reranker = %v, want the RRF order %v", got, want)
+	}
+}
+
 func TestEngine_DeepPaginationFallsBackToBM25(t *testing.T) {
 	idx := &fakeIndex{
 		lexHits: []index.Hit{{ListingID: "deep-item", Score: 1.0}},
 	}
-	embed := &retrieval.MockEmbedClient{Dim: 4}
+	embed := &countingEmbed{MockEmbedClient: retrieval.MockEmbedClient{Dim: 4}}
 	cfg := config.Retrieval{
 		EnableHybridSearch: true,
 		HybridFusionWindow: 200,
@@ -168,6 +248,9 @@ func TestEngine_DeepPaginationFallsBackToBM25(t *testing.T) {
 	if idx.vecCalled {
 		t.Errorf("expected vector strategy to be skipped on deep pagination (>200)")
 	}
+	if embed.calls != 0 {
+		t.Errorf("deep pagination embedded the query %d times", embed.calls)
+	}
 	if len(res.Hits) != 1 || res.Hits[0].ListingID != "deep-item" {
 		t.Errorf("unexpected hits: %+v", res.Hits)
 	}
@@ -177,7 +260,7 @@ func TestEngine_ExplicitLexicalMode(t *testing.T) {
 	idx := &fakeIndex{
 		lexHits: []index.Hit{{ListingID: "lex-only", Score: 2.0}},
 	}
-	embed := &retrieval.MockEmbedClient{Dim: 4}
+	embed := &countingEmbed{MockEmbedClient: retrieval.MockEmbedClient{Dim: 4}}
 	cfg := config.Retrieval{EnableHybridSearch: true}
 
 	engine := retrieval.NewEngine(idx, embed, nil, cfg)
@@ -192,6 +275,9 @@ func TestEngine_ExplicitLexicalMode(t *testing.T) {
 	}
 	if !idx.lexCalled || idx.vecCalled {
 		t.Errorf("expected only lexical called, got lex=%v, vec=%v", idx.lexCalled, idx.vecCalled)
+	}
+	if embed.calls != 0 {
+		t.Errorf("lexical mode embedded the query %d times", embed.calls)
 	}
 	if len(res.Hits) != 1 || res.Hits[0].ListingID != "lex-only" {
 		t.Errorf("unexpected hits: %+v", res.Hits)

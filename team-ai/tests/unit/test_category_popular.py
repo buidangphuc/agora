@@ -1,3 +1,4 @@
+import pytest
 from fakeredis import aioredis
 
 from app.modules.business.recommendation.schemas import RecommendationQuery
@@ -102,3 +103,25 @@ async def test_hidden_listings_of_the_category_never_appear(tmp_path):
         RecommendationQuery(placement_id="cat", seed_listing_id="seed")
     )
     assert [i.listing_id for i in result.items] == ["shown"]
+
+
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        ({"seed_listing_id": "seed"}, ["c1-a", "c1-b"]),
+        ({"context_listing_ids": ["a", "b"]}, ["c1-a", "c1-b", "c2-a"]),
+    ],
+    ids=["seed category", "cart categories"],
+)
+async def test_shipped_cart_cross_sell_falls_back_to_popular_of_the_category(
+    query, expected
+):
+    redis = aioredis.FakeRedis(decode_responses=True)
+    await seed_popular(redis, _POPULAR)
+    service = build_service(Source(categories=_CATEGORIES), redis)
+
+    result = await service.recommend(
+        RecommendationQuery(placement_id="cart_cross_sell", **query)
+    )
+
+    assert sorted(i.listing_id for i in result.items) == expected

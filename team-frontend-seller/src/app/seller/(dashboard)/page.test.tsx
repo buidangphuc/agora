@@ -1,4 +1,10 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ListingStatus } from "@/generated/platform/listing/v1/listing_pb.js";
@@ -11,8 +17,9 @@ import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import SellerLoading from "./loading";
 import SellerPage from "./page";
 
+const replace = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: vi.fn() }),
+  useRouter: () => ({ replace }),
   usePathname: () => "/seller",
   redirect: vi.fn(),
   notFound: vi.fn(),
@@ -429,7 +436,36 @@ describe("/seller Workplace", () => {
 
   it("shows the empty product state with a call to action", async () => {
     await renderPage();
-    expect(screen.getByText("Shop chưa có sản phẩm")).toBeInTheDocument();
+    const empty = screen.getByText("Shop chưa có sản phẩm").closest("div");
+    expect(
+      within(empty as HTMLElement).getByRole("link", { name: "Thêm sản phẩm" }),
+    ).toHaveAttribute("href", "/seller/new");
+  });
+
+  it("puts the four KPI cells in one row on desktop", async () => {
+    await renderPage();
+    expect(kpiRow()).toHaveClass("lg:grid-cols-4");
+    expect(kpiRow().children).toHaveLength(4);
+  });
+
+  it("writes the product search into the URL without a page parameter", async () => {
+    givenListings([listing(1)]);
+    await renderPage({ page: "2" });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Tìm sản phẩm" }), {
+      target: { value: "iphone" },
+    });
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith("/seller?q=iphone"),
+    );
+  });
+
+  it("offers clearing the filter when a search matches no product", async () => {
+    await renderPage({ q: "zzz-no-such-product" });
+    expect(screen.getByText("Không có kết quả")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Xoá bộ lọc" })).toHaveAttribute(
+      "href",
+      "/seller",
+    );
   });
 
   it("an Alert with retry replaces the table when the list read fails", async () => {

@@ -16,6 +16,7 @@ import (
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/consume"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/kafkax"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/testkit"
+	identityv1 "github.com/buidangphuc/team-engagement/generated/platform/identity/v1"
 	"github.com/buidangphuc/team-engagement/internal/events"
 	"github.com/buidangphuc/team-engagement/internal/store/storetest"
 )
@@ -432,5 +433,40 @@ func TestSuccessPassesRawKeyToHandler(t *testing.T) {
 		if lvl, _ := r["level"].(string); lvl == "WARN" || lvl == "ERROR" {
 			t.Fatalf("unexpected failure log on success: %v", r)
 		}
+	}
+}
+
+func TestMalformedIdentityRecordsAreDeadLettered(t *testing.T) {
+	brokers := testkit.Redpanda(t)
+	const topic = "identity.events.malformed"
+	noID := envelopeOf(t, "evt-no-id", userErasedType, &identityv1.UserErased{}, t0)
+	garbage := []byte("not a proto \xff\xff")
+	testkit.Produce(t, brokers, topic, "k-no-id", noID)
+	testkit.Produce(t, brokers, topic, "k-garbage", garbage)
+
+	client, err := events.NewIdentityClient(config.Kafka{Brokers: brokers}, "g-identity-malformed", topic)
+	if err != nil {
+		t.Fatal(err)
+	}
+	eraser := &fakeEraser{}
+	dlq := testkit.NewRecorder()
+	c, err := events.NewIdentityConsumer(client, eraser, dlq, topic, nil, slog.New(slog.DiscardHandler))
+	if err != nil {
+		client.Close()
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- c.Run(ctx) }()
+	t.Cleanup(func() { cancel(); <-done; client.Close() })
+
+	testkit.Eventually(t, waitFor, func() bool { return len(dlq.Records()) == 2 })
+	for i, want := range [][]byte{noID, garbage} {
+		if got := dlq.Records()[i]; got.Topic != topic+".engagement.dlq" || string(got.Value) != string(want) {
+			t.Errorf("dlq record %d = topic %q value %q", i, got.Topic, got.Value)
+		}
+	}
+	if ids := eraser.ids(); len(ids) != 0 {
+		t.Errorf("eraser called with %v, want nothing applied", ids)
 	}
 }

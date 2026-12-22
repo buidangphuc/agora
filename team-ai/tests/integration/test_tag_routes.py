@@ -1,5 +1,7 @@
 """Tag routes: scopes on every route, team-ai bodies."""
 
+import base64
+
 import pytest
 
 from app.bootstrap.application import create_app
@@ -110,3 +112,26 @@ async def test_explore_then_promote_then_list():
     assert promoted.json()["total_promoted"] == 1
     by_slug = {t["slug"]: t for t in listed.json()["tags"]}
     assert "77 w" in by_slug["cong-suat-77w"]["synonyms"]
+
+
+def _segment(claims: str) -> str:
+    return base64.urlsafe_b64encode(claims.encode()).decode().rstrip("=")
+
+
+async def test_session_jwt_is_refused_and_leaves_the_taxonomy_unchanged():
+    session = {
+        "Authorization": f"Bearer {_segment('{"alg":"RS256"}')}.{_segment('{"sub":"buyer-1"}')}.c2lnbmF0dXJl"
+    }
+    async with api_client_for(_app()) as client:
+        await client.post(f"{BASE}/tags/explore", json=_EXPLORE, headers=ADMIN)
+        before = await client.get(f"{BASE}/tags", headers=ADMIN)
+        read = await client.get(f"{BASE}/tags", headers=session)
+        promote = await client.post(
+            f"{BASE}/tags/promote",
+            json={"tag_slugs": ["cong-suat-77w"]},
+            headers=session,
+        )
+        after = await client.get(f"{BASE}/tags", headers=ADMIN)
+
+    assert (read.status_code, promote.status_code) == (401, 401)
+    assert after.json()["tags"] == before.json()["tags"]

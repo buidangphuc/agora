@@ -75,6 +75,16 @@ describe("ShopPage", () => {
     });
   });
 
+  it("hands the ?sort= of the URL to the storefront view", async () => {
+    render(
+      await ShopPage({
+        params: Promise.resolve({ id: "s1" }),
+        searchParams: Promise.resolve({ sort: "price_asc" }),
+      }),
+    );
+    expect(view.mock.calls[0][0]).toMatchObject({ sort: "price_asc" });
+  });
+
   it("never falls back to other shops' listings when the search fails", async () => {
     searchListings.mockRejectedValue(new Error("down"));
     render(

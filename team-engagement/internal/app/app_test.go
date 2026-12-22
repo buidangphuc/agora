@@ -2,6 +2,9 @@ package app_test
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"io/fs"
 	"net"
@@ -16,6 +19,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/twmb/franz-go/pkg/kgo"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -24,6 +28,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/auth"
 	sdkconfig "github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/config"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/healthx"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/migrate"
@@ -31,9 +36,11 @@ import (
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/testkit"
 	engagementv1 "github.com/buidangphuc/team-engagement/generated/platform/engagement/v1"
 	eventsv1 "github.com/buidangphuc/team-engagement/generated/platform/events/v1"
+	identityv1 "github.com/buidangphuc/team-engagement/generated/platform/identity/v1"
 	listingv1 "github.com/buidangphuc/team-engagement/generated/platform/listing/v1"
 	"github.com/buidangphuc/team-engagement/internal/app"
 	"github.com/buidangphuc/team-engagement/internal/config"
+	"github.com/buidangphuc/team-engagement/internal/store"
 	"github.com/buidangphuc/team-engagement/migrations"
 )
 
@@ -260,14 +267,21 @@ func buildServer(t *testing.T) string {
 }
 
 type failingPublisher struct {
-	mu     sync.Mutex
-	failOn string
-	topics []string
+	mu        sync.Mutex
+	failOn    string
+	topics    []string
+	recovered bool
+	sent      []*kgo.Record
 }
 
 func (p *failingPublisher) PublishRecord(_ context.Context, r *kgo.Record) error {
 	p.mu.Lock()
 	p.topics = append(p.topics, r.Topic)
+	if p.recovered {
+		p.sent = append(p.sent, r)
+		p.mu.Unlock()
+		return nil
+	}
 	p.mu.Unlock()
 	if p.failOn == "" || strings.HasSuffix(r.Topic, p.failOn) {
 		return errors.New("publish refused by test")
@@ -449,6 +463,201 @@ func TestKafkaOutageKeepsReadinessAndQueuesFact(t *testing.T) {
 	}
 	if got := healthStatus(r, ""); got != grpc_health_v1.HealthCheckResponse_SERVING {
 		t.Fatalf("readiness = %v after the call, want SERVING", got)
+	}
+}
+
+func (p *failingPublisher) recoverBroker() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.recovered = true
+}
+
+func (p *failingPublisher) published(t *testing.T, eventType string) []*eventsv1.EventEnvelope {
+	t.Helper()
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	var out []*eventsv1.EventEnvelope
+	for _, r := range p.sent {
+		env := &eventsv1.EventEnvelope{}
+		if err := proto.Unmarshal(r.Value, env); err != nil {
+			t.Fatal(err)
+		}
+		if r.Topic == "engagement.events" && env.GetType() == eventType {
+			out = append(out, env)
+		}
+	}
+	return out
+}
+
+func TestFactsQueuedWhileKafkaIsDownArePublishedOnce(t *testing.T) {
+	url := migratedURL(t)
+	pub := &failingPublisher{}
+	r := start(t, engSettings(testkit.FreePort(t), url, deadBroker), app.Options{
+		NewPublisher: func(sdkconfig.Kafka) (outbox.Publisher, error) { return pub, nil },
+	})
+	waitServing(t, r)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if _, err := engagementv1.NewEngagementServiceClient(r.conn).FollowSeller(asBuyer(ctx, "buyer-1"),
+		&engagementv1.FollowSellerRequest{SellerId: "seller-1"}); err != nil {
+		t.Fatalf("FollowSeller with Kafka down = %v, want OK", err)
+	}
+	pool, err := pgxpool.New(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	outStore, err := outbox.NewStore(pool, "engagement_outbox_events")
+	if err != nil {
+		t.Fatal(err)
+	}
+	reviewCtx := auth.WithPrincipal(ctx, auth.Principal{ID: "buyer-1", Type: auth.TypeUser, Scopes: []string{"engagement:write"}})
+	if _, err := store.NewPostgresReviewRepository(pool, outStore).CreateReview(reviewCtx, store.Review{
+		ListingID: "L1", UserID: "buyer-1", OrderID: "O1", Rating: 4, VerifiedPurchase: true, SellerID: "seller-1",
+	}); err != nil {
+		t.Fatalf("CreateReview: %v", err)
+	}
+
+	count := func(where string) int {
+		var n int
+		if err := pool.QueryRow(context.Background(), `SELECT count(*) FROM engagement_outbox_events WHERE `+where).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	testkit.Eventually(t, 20*time.Second, func() bool { return count(`attempts > 0`) > 0 })
+	if n := count(`status <> 'pending'`); n != 0 {
+		t.Fatalf("%d rows left pending state while the broker is down", n)
+	}
+	pub.recoverBroker()
+	testkit.Eventually(t, 60*time.Second, func() bool { return count(`status <> 'published'`) == 0 })
+	time.Sleep(time.Second)
+
+	follows := pub.published(t, "platform.engagement.v1.SellerFollowed")
+	ratings := pub.published(t, "platform.engagement.v1.ListingRatingChanged")
+	if len(follows) != 1 || len(ratings) != 1 {
+		t.Fatalf("published SellerFollowed = %d, ListingRatingChanged = %d, want one each", len(follows), len(ratings))
+	}
+	var rating engagementv1.ListingRatingChanged
+	if err := proto.Unmarshal(ratings[0].GetPayload(), &rating); err != nil {
+		t.Fatal(err)
+	}
+	if rating.GetListingId() != "L1" || rating.GetReviewCount() != 1 || rating.GetAverageRating() != 4 {
+		t.Errorf("rating event = %v, want L1 with 1 review of average 4", &rating)
+	}
+}
+
+func TestListingConsumerFingerprintsKeysWithTheConfiguredSecret(t *testing.T) {
+	url := migratedURL(t)
+	if _, err := dial(t, url).Exec(context.Background(), `ALTER TABLE seller_listings RENAME TO seller_listings_broken`); err != nil {
+		t.Fatal(err)
+	}
+	brokers := testkit.Redpanda(t)
+	s := engSettings(testkit.FreePort(t), url, brokers)
+	s.Runtime.LogLevel = "info"
+	s.Events.ConsumerGroup = "team-engagement-redact-test"
+	s.Events.ListingTopic = "listing.events.redact"
+	s.Events.IdentityTopic = "identity.events.redact"
+	s.Events.ErasureConsumerGroup = "team-engagement-redact-erasure"
+	testkit.Produce(t, brokers, s.Events.ListingTopic, "seller-123", listingPublished(t))
+
+	logFile, err := os.CreateTemp(t.TempDir(), "log")
+	if err != nil {
+		t.Fatal(err)
+	}
+	stdout := os.Stdout
+	os.Stdout = logFile
+	t.Cleanup(func() { os.Stdout = stdout })
+	pub := &failingPublisher{failOn: "never-fails"}
+	r := start(t, s, app.Options{
+		NewPublisher:        func(sdkconfig.Kafka) (outbox.Publisher, error) { return pub, nil },
+		ConsumerRetryBudget: 300 * time.Millisecond,
+	})
+	logs := func() string {
+		b, err := os.ReadFile(logFile.Name())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	testkit.Eventually(t, 60*time.Second, func() bool { return strings.Contains(logs(), "consume: record dead-lettered") })
+	r.stop(t)
+	os.Stdout = stdout
+
+	mac := hmac.New(sha256.New, []byte(s.LogKeyFP.Secret))
+	mac.Write([]byte("seller-123"))
+	want := `"key_fp":"` + hex.EncodeToString(mac.Sum(nil))[:12] + `"`
+	failures := 0
+	for _, line := range strings.Split(logs(), "\n") {
+		if !strings.Contains(line, "consume: handler failed") {
+			continue
+		}
+		failures++
+		if !strings.Contains(line, want) {
+			t.Errorf("handler failure log lacks %s: %s", want, line)
+		}
+	}
+	if failures == 0 {
+		t.Fatalf("no handler failure log: %s", logs())
+	}
+	if strings.Contains(logs(), "seller-123") {
+		t.Errorf("raw record key in the logs: %s", logs())
+	}
+}
+
+func userErased(t *testing.T, userID string) []byte {
+	t.Helper()
+	payload, err := proto.Marshal(&identityv1.UserErased{UserId: userID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := proto.Marshal(&eventsv1.EventEnvelope{
+		EventId: "evt-erase-" + userID, Type: "platform.identity.v1.UserErased", OccurredAt: timestamppb.Now(), Payload: payload,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
+func TestErasureIsReachableOnlyThroughTheIdentityTopic(t *testing.T) {
+	url := migratedURL(t)
+	db := dial(t, url)
+	for _, user := range []string{"user-target", "user-control"} {
+		if _, err := db.Exec(context.Background(), `INSERT INTO favorites (user_id, listing_id) VALUES ($1,'L1')`, user); err != nil {
+			t.Fatal(err)
+		}
+	}
+	favorites := func(user string) int {
+		var n int
+		if err := db.QueryRow(context.Background(), `SELECT count(*) FROM favorites WHERE user_id = $1`, user).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	brokers := testkit.Redpanda(t)
+	s := engSettings(testkit.FreePort(t), url, brokers)
+	s.Events.ConsumerGroup = "team-engagement-topic-test"
+	s.Events.ListingTopic = "listing.events.topic"
+	s.Events.IdentityTopic = "identity.events.topic"
+	s.Events.ErasureConsumerGroup = "team-engagement-topic-erasure"
+	testkit.Produce(t, brokers, s.Events.ListingTopic, "user-target", userErased(t, "user-target"))
+	testkit.Produce(t, brokers, s.Events.ListingTopic, "listing-park", listingPublished(t))
+	testkit.Produce(t, brokers, s.Events.IdentityTopic, "user-control", userErased(t, "user-control"))
+
+	r := start(t, s, app.Options{NewPublisher: downPublisher})
+	waitServing(t, r)
+
+	testkit.Eventually(t, 60*time.Second, func() bool {
+		var listings int
+		if err := db.QueryRow(context.Background(), `SELECT count(*) FROM seller_listings WHERE listing_id = 'listing-park'`).Scan(&listings); err != nil {
+			t.Fatal(err)
+		}
+		return listings == 1 && favorites("user-control") == 0
+	})
+	if n := favorites("user-target"); n != 1 {
+		t.Errorf("favourites of the user erased on the listing topic = %d, want 1", n)
 	}
 }
 

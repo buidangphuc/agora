@@ -224,3 +224,38 @@ func TestFlashHoldStoreFailureIsInternal(t *testing.T) {
 	_, err = f.fc.ReleaseFlashSaleStock(orderSvc(t), &promotionv1.ReleaseFlashSaleStockRequest{ReservationId: "r1"})
 	check("release", err)
 }
+
+func TestReserveRefusalReasonsReachTheCallerAndHoldNothing(t *testing.T) {
+	f := startHoldServer(t, nil)
+	live := f.seed(t, "", 5)
+	if r, err := f.fc.ReserveFlashSaleStock(orderSvc(t), reserveReq("first", live, 4)); err != nil || !r.GetReserved() {
+		t.Fatalf("first reserve: %v %+v", err, r)
+	}
+	ended, err := f.campaigns.Create(t.Context(), store.FlashSaleCampaign{
+		ListingID: "l2", SalePrice: 90000, StockCap: 5,
+		StartsAt: time.Now().Add(-2 * time.Hour), EndsAt: time.Now().Add(-time.Hour),
+	}, campaignRow)
+	if err != nil {
+		t.Fatalf("seed ended: %v", err)
+	}
+	cheaper := reserveReq("price", live, 1)
+	cheaper.ExpectedSalePrice--
+	for _, tc := range []struct {
+		reason    string
+		req       *promotionv1.ReserveFlashSaleStockRequest
+		campaign  store.FlashSaleCampaign
+		remaining int64
+	}{
+		{"not_active", reserveReq("ended", ended, 1), ended, 5},
+		{"price_changed", cheaper, live, 1},
+		{"insufficient_stock", reserveReq("many", live, 2), live, 1},
+	} {
+		r, err := f.fc.ReserveFlashSaleStock(orderSvc(t), tc.req)
+		if err != nil || r.GetReserved() || r.GetReason() != tc.reason {
+			t.Errorf("reserve = %+v, %v; want refused with %q", r, err, tc.reason)
+		}
+		if got := f.remaining(t, tc.campaign); got != tc.remaining {
+			t.Errorf("%s: remaining = %d, want %d", tc.reason, got, tc.remaining)
+		}
+	}
+}

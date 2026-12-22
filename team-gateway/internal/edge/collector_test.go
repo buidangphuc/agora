@@ -169,6 +169,9 @@ func TestHandleTrackEcommerceBatchAndGA4Aliases(t *testing.T) {
 	if ev2.GetTransactionId() != "order-999" || ev2.GetShippingTier() != "SPX_EXPRESS" || ev2.GetPaymentType() != "MOCK_WALLET" {
 		t.Errorf("mismatched ecommerce fields on ev2: %+v", ev2)
 	}
+	if ev2.GetEventGroupId() != "group-abc" || ev2.GetCurrency() != "VND" || ev2.GetPrice() != 100000 {
+		t.Errorf("purchase group/currency/price = %q %q %v", ev2.GetEventGroupId(), ev2.GetCurrency(), ev2.GetPrice())
+	}
 }
 
 func TestHandleTrackExceedsBatchLimit(t *testing.T) {

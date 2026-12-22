@@ -76,6 +76,8 @@ func newListing(pool *pgxpool.Pool) consume.Handler {
 func TestPriceDrop_MatchingSubscription_CreatesOneNotification(t *testing.T) {
 	pool := newDB(t)
 	subscribe(t, pool, "user_a", "listing_1", priceDrop)
+	subscribe(t, pool, "user_b", "listing_2", priceDrop)
+	subscribe(t, pool, "user_b", "listing_1", backInStock)
 	h := newListing(pool)
 
 	mustDeliver(t, h, priceEvent(t, "evt_1", "listing_1", 100))
@@ -87,6 +89,9 @@ func TestPriceDrop_MatchingSubscription_CreatesOneNotification(t *testing.T) {
 	n := one(t, pool, "user_a")
 	if n.GetType() != notificationv1.NotificationType_NOTIFICATION_TYPE_PRICE_DROP {
 		t.Fatalf("type = %v, want PRICE_DROP", n.GetType())
+	}
+	if got := totalNotifications(t, pool); got != 1 {
+		t.Fatalf("notifications = %d, want only the subscriber's", got)
 	}
 }
 

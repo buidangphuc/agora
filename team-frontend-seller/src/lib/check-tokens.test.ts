@@ -1,7 +1,9 @@
 // @vitest-environment node
+import { fileURLToPath } from "node:url";
+
 import { describe, expect, it } from "vitest";
 
-import { scanSource } from "../../scripts/check-tokens.mjs";
+import { scanSource, scanTree } from "../../scripts/check-tokens.mjs";
 
 const tokens = (src: string) => scanSource(src).map((v) => v.token);
 
@@ -80,5 +82,11 @@ describe("token lint matcher", () => {
         ),
       ),
     ).toEqual([]);
+  });
+});
+
+describe("seller source tree", () => {
+  it("has no token lint violation", () => {
+    expect(scanTree(fileURLToPath(new URL("..", import.meta.url)))).toEqual([]);
   });
 });

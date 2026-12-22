@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { Writable } from "node:stream";
 import { renderToPipeableStream } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -16,6 +18,14 @@ const gate = vi.hoisted(() => {
   return { promise, release: () => release(), isReleased: () => released };
 });
 
+vi.mock("next/headers", () => ({
+  cookies: () => {
+    throw new Error("metadata must not read cookies");
+  },
+  headers: () => {
+    throw new Error("metadata must not read request headers");
+  },
+}));
 vi.mock("@/features/home/FeedBlock", () => ({
   FeedBlock: () => {
     if (!gate.isReleased()) throw gate.promise;
@@ -66,7 +76,7 @@ vi.mock("@/features/recommendations/RecommendationsRow", () => ({
   RecommendationsRow: () => null,
 }));
 
-import HomePage from "./page";
+import HomePage, { generateMetadata } from "./page";
 
 function collect(): { sink: Writable; text: () => string } {
   let out = "";
@@ -151,5 +161,25 @@ describe("HomePage streaming", () => {
     expect(shell).toContain("Mua ngay");
     expect(shell).not.toContain("WELCOME_PANEL");
     expect(text()).toContain("WELCOME_PANEL");
+  });
+});
+
+describe("HomePage metadata", () => {
+  it("uses the default title, a Vietnamese description and the site root as canonical", () => {
+    const md = generateMetadata();
+    expect(md.title).toEqual({ absolute: "Agora | Sàn thương mại điện tử" });
+    expect(md.description).toContain("sàn thương mại điện tử");
+    expect(md.alternates?.canonical).toBe("http://localhost:3000/");
+  });
+
+  it("takes canonical and og:url from the site config, never from the request Host", () => {
+    const md = generateMetadata();
+    expect(md.alternates?.canonical).toBe("http://localhost:3000/");
+    expect(md.openGraph?.url).toBe("http://localhost:3000/");
+  });
+
+  it("ships the icon file that Next links as the favicon", () => {
+    const icon = readFileSync(join(__dirname, "../../icon.svg"), "utf8");
+    expect(icon.trimStart()).toMatch(/^(<\?xml[^>]*>\s*)?<svg[\s>]/);
   });
 });

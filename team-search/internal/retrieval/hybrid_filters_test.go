@@ -99,3 +99,18 @@ func TestEngine_FusedEqualsLexicalReusesLexicalFacets(t *testing.T) {
 		t.Errorf("unexpected re-aggregation: ids=%v facets=%+v", idx.facetIDs, res.Facets)
 	}
 }
+
+func TestEngine_DegradedResponseKeepsLexicalFacets(t *testing.T) {
+	idx := &osLikeIndex{fakeIndex: fakeIndex{
+		lexHits: []index.Hit{{ListingID: "a", Score: 3}, {ListingID: "b", Score: 2}},
+	}}
+	engine := retrieval.NewEngine(idx, failingEmbed{}, nil, config.Retrieval{EnableHybridSearch: true, HybridFusionWindow: 200})
+	res, mode, _, err := engine.Execute(context.Background(), hybridQ)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []index.FacetBucket{{Key: "cat-1", Count: 2}}
+	if mode != retrieval.ModeLexical || !reflect.DeepEqual(res.Facets.Categories, want) || res.Total != 2 {
+		t.Errorf("mode = %q total = %d facets = %+v, want the lexical facets of both listings", mode, res.Total, res.Facets)
+	}
+}

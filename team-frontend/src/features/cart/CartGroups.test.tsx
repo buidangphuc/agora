@@ -63,6 +63,22 @@ describe("CartGroups", () => {
     expect(screen.queryByText(/Shop #/)).not.toBeInTheDocument();
   });
 
+  it("puts only the shop name in each shop header", () => {
+    render(
+      <CartGroups
+        groups={groupByShop([
+          item("a", "s1", "Shop Alpha"),
+          item("b", "s2", "Shop Beta"),
+        ])}
+      />,
+    );
+    expect(
+      screen
+        .getAllByTestId("cart-shop-group")
+        .map((card) => card.firstElementChild?.textContent),
+    ).toEqual(["Shop Alpha", "Shop Beta"]);
+  });
+
   it("falls back to Shop #<6 chars> only for an empty name", () => {
     render(
       <CartGroups groups={groupByShop([item("a", "zyxwvu123456", "")])} />,

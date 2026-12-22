@@ -29,6 +29,16 @@ describe("OrderStatusTabs", () => {
     ).toHaveTextContent("8");
   });
 
+  it("scrolls the tab strip instead of widening a 375px page", () => {
+    render(
+      <OrderStatusTabs
+        active="all"
+        counts={{} as Parameters<typeof OrderStatusTabs>[0]["counts"]}
+      />,
+    );
+    expect(screen.getByRole("list")).toHaveClass("overflow-x-auto");
+  });
+
   it("marks the active tab", () => {
     render(<OrderStatusTabs active="shipped" counts={counts} />);
     expect(screen.getByRole("link", { name: /Đang giao/ })).toHaveAttribute(

@@ -164,6 +164,8 @@ describe("AddressModal", () => {
     const submit = screen.getByRole("button", { name: "Thêm mới" });
     expect(submit).toHaveAttribute("aria-busy", "true");
     expect(submit).toBeDisabled();
+    await user.click(submit);
+    expect(createAddressAction).toHaveBeenCalledTimes(1);
     release({ ok: true });
   });
 });

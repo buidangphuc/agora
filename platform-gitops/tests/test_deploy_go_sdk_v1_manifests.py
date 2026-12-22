@@ -362,6 +362,7 @@ class Strategy(unittest.TestCase):
     def test_strategy_value_renders_recreate_deployment(self):
         dep = workload(helm("team-order", sets=["strategy.type=Recreate"]))
         self.assertEqual(dep["spec"]["strategy"]["type"], "Recreate")
+        self.assertNotIn("strategy", workload(helm("team-order"))["spec"])
 
     def test_no_committed_recreate_strategy(self):
         self.assertEqual(yq_json((ROOT / "charts/service/values.yaml").read_text()).get("strategy"), {})

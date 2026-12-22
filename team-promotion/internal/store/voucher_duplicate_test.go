@@ -27,6 +27,10 @@ func TestPostgresVoucherCreateDuplicateCodeIsTyped_V18(t *testing.T) {
 	if !errors.Is(err, store.ErrDuplicateCode) {
 		t.Fatalf("second create err = %v, want errors.Is ErrDuplicateCode", err)
 	}
+	var rows int
+	if err := pool.QueryRow(t.Context(), `SELECT count(*) FROM vouchers WHERE code = 'DUPT1'`).Scan(&rows); err != nil || rows != 1 {
+		t.Fatalf("rows with the duplicated code = %d, %v; want 1", rows, err)
+	}
 }
 
 func TestPostgresVoucherCreateOtherFailureIsNotDuplicate_V18(t *testing.T) {

@@ -383,6 +383,9 @@ func TestErasedUsernameIsNotFoundByLookup(t *testing.T) {
 	if err != nil || !deletedName.MatchString(u.Username) || u.Status != store.StatusDeleted {
 		t.Fatalf("GetByID after erasure = %+v, %v", u, err)
 	}
+	if _, err := repo.Create(ctx, store.User{ID: "u-reuse", Username: "u-name", PasswordHash: "h", Roles: []string{"buyer"}}); err != nil {
+		t.Fatalf("create with the former username: %v", err)
+	}
 }
 
 // Scenario: Scheduling revokes other sessions: Other sessions are revoked, current stays

@@ -13,13 +13,14 @@ const mocked = vi.hoisted(() => ({
     username?: string;
   },
   pending: false,
+  action: vi.fn(),
 }));
 
 vi.mock("react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react")>()),
   useActionState: (_action: unknown, _initial: AuthState) => [
     mocked.state,
-    vi.fn(),
+    mocked.action,
   ],
 }));
 vi.mock("react-dom", async (importOriginal) => ({
@@ -34,6 +35,7 @@ import { RegisterForm } from "./RegisterForm";
 beforeEach(() => {
   mocked.state = { ok: false };
   mocked.pending = false;
+  mocked.action.mockClear();
 });
 
 function submit(): boolean {
@@ -51,6 +53,7 @@ describe("LoginForm", () => {
     expect(screen.getByText("Vui lòng nhập tên đăng nhập.")).toBeVisible();
     expect(username).toHaveAttribute("aria-invalid", "true");
     expect(username).toHaveFocus();
+    expect(mocked.action).not.toHaveBeenCalled();
   });
 
   it("lets a filled form through (the server action runs)", async () => {
@@ -62,6 +65,7 @@ describe("LoginForm", () => {
     // runs the action instead), so assert on validation feedback, not the
     // event's default-prevented flag.
     submit();
+    expect(mocked.action).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Vui lòng nhập mật khẩu.")).toBeNull();
     expect(screen.queryByText("Vui lòng nhập tên đăng nhập.")).toBeNull();
   });
@@ -148,6 +152,11 @@ describe("RegisterForm", () => {
       "aria-invalid",
       "true",
     );
+    expect(screen.getByLabelText(/Mật khẩu/)).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(mocked.action).not.toHaveBeenCalled();
   });
 
   it("keeps role, button text and the field names e2e relies on", () => {

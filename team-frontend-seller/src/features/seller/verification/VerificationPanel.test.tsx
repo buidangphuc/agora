@@ -54,6 +54,11 @@ describe("VerificationPanel", () => {
       />,
     );
     expect(screen.getByText("Bị từ chối")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Tài liệu mờ hoặc không đọc được, vui lòng chụp lại rõ nét",
+      ),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/document_unreadable/)).toBeNull();
     expect(fileInputs(container)).toBe(1);
   });

@@ -239,6 +239,36 @@ describe("/checkout page redirects and gates", () => {
   });
 });
 
+describe("/checkout guest with a cart selection", () => {
+  it("returns to the same selection after login", async () => {
+    vi.mocked(getPrincipal).mockReturnValue(null);
+    expect(await redirectOf({ items: "ci1" })).toBe(
+      "/login?returnUrl=%2Fcheckout%3Fitems%3Dci1",
+    );
+    expect(getCart).not.toHaveBeenCalled();
+  });
+});
+
+describe("/checkout order summary shipping row", () => {
+  it("shows Freeship in the group and the summary when every group ships free", async () => {
+    setPreview(
+      preview({
+        groups: [group("s1", { shippingFee: 0, isFreeShipping: true })],
+        itemsSubtotal: 500000,
+        shippingFee: 0,
+        totalAmount: 500000,
+      }),
+    );
+    await go({ step: "shipping", addr: "a1" });
+    expect(
+      within(screen.getByTestId("checkout-group-s1")).getByText("Freeship"),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("order-summary")).getByText("Freeship"),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("/checkout groups and totals from the preview", () => {
   const twoShops = () => {
     vi.mocked(getCart).mockResolvedValue({
@@ -455,13 +485,25 @@ describe("/checkout groups and totals from the preview", () => {
         },
       }),
     );
+    const { checkoutAction } = await import("@/features/order/actions");
+    vi.mocked(checkoutAction).mockResolvedValue({ ok: false, error: "x" });
     await go({ step: "confirm", addr: "a1" });
     expect(screen.getByText(/Người Preview/)).toBeInTheDocument();
     expect(screen.getByText(/99 Phố Preview/)).toBeInTheDocument();
+    expect(screen.queryByText(/1 Đường A/)).toBeNull();
     expect(screen.getAllByTestId(/^checkout-group-/)).toHaveLength(2);
-    expect(
-      screen.getAllByRole("button", { name: "Đặt hàng" }).length,
-    ).toBeGreaterThanOrEqual(1);
+    const { setupUser } = await import("@/test/user");
+    await setupUser().click(
+      screen.getAllByRole("button", { name: "Đặt hàng" })[0] as HTMLElement,
+    );
+    expect(checkoutAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        confirmedAddress: expect.objectContaining({
+          recipientName: "Người Preview",
+          street: "99 Phố Preview",
+        }),
+      }),
+    );
   });
 });
 

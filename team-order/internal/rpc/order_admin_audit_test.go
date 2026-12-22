@@ -85,6 +85,21 @@ func forceFailRig(t testing.TB, w *fakeAudit, st store.OrderStatus) (*rpc.OrderH
 	return newHandler(t, newSvc(t, repo, nil, nil, nil, nil, nil, nil), nil, nil, opts(w)...), repo
 }
 
+func TestBuyerCannotShipThroughUpdateOrderStatus(t *testing.T) {
+	w := &fakeAudit{}
+	h, repo := forceFailRig(t, w, store.OrderStatusPaid)
+	_, err := h.UpdateOrderStatus(buyerUser(), &orderv1.UpdateOrderStatusRequest{Id: "ord_1", Status: orderv1.OrderStatus_ORDER_STATUS_SHIPPED})
+	if status.Code(err) != codes.PermissionDenied {
+		t.Fatalf("want PermissionDenied, got %v", err)
+	}
+	if got := repo.orders["ord_1"].Status; got != store.OrderStatusPaid {
+		t.Fatalf("status = %v, want PAID", got)
+	}
+	if w.n() != 0 {
+		t.Fatalf("audit calls = %d, want 0", w.n())
+	}
+}
+
 // Scenario: Order audit: Admin force-fails an order
 func TestForceFailSagaWritesAuditEvent(t *testing.T) {
 	w := &fakeAudit{}

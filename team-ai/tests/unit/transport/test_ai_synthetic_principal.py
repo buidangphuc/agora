@@ -120,14 +120,14 @@ async def test_user_principal_named_like_the_service_is_not_synthetic():
 
 
 async def test_missing_principal_is_never_synthetic():
-    """Scenario: A missing principal is never synthetic."""
-    async with _serving() as (stub, recorder):
-        try:
+    """Scenarios: A missing principal is refused, leaves no trace and is never synthetic."""
+    tracker = _ExportRecorder(fail=False)
+    async with _serving_traced(tracker) as stub:
+        with pytest.raises(grpc.aio.AioRpcError) as refused:
             await _call(stub, _md(None, ""))
-        except grpc.aio.AioRpcError:
-            pytest.skip("anonymous callers are rejected before the servicer")
 
-    assert "synthetic" not in _tags(recorder)
+    assert refused.value.code() == grpc.StatusCode.UNAUTHENTICATED
+    assert tracker.contexts == []
 
 
 class _ExportRecorder:

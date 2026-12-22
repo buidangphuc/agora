@@ -60,3 +60,17 @@ describe("seller pages live in the seller app", () => {
     }
   });
 });
+
+describe("removed buyer routes", () => {
+  it.each([
+    ["/api/assistant/stream", ["api/assistant/stream"]],
+    [
+      "/account/verification",
+      ["(shop)/account/verification", "account/verification"],
+    ],
+  ])("%s has no route in the buyer app", (_url, dirs) => {
+    for (const dir of dirs) {
+      expect(existsSync(join(SRC, "app", dir)), dir).toBe(false);
+    }
+  });
+});

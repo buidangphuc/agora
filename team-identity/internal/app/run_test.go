@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/golang-jwt/jwt/v5"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/health/grpc_health_v1"
@@ -397,3 +398,60 @@ func TestShutdownStopsSweeperBeforePoolCloses(t *testing.T) {
 }
 
 var _ outbox.Publisher = (*testkit.Recorder)(nil)
+
+func TestLoginTokenCarriesRS256AndTheConfiguredKID(t *testing.T) {
+	r := start(t, newSettings(t, migratedURL(t), deadBroker))
+	waitServing(t, r)
+	userID, _ := registerBuyer(t, r, "rhea")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	login, err := identityv1.NewAuthServiceClient(r.conn).Login(ctx, &identityv1.LoginRequest{Username: "rhea", Password: testPassword})
+	if err != nil {
+		t.Fatalf("Login: %v", err)
+	}
+	claims := jwt.MapClaims{}
+	tok, _, err := jwt.NewParser().ParseUnverified(login.GetResult().GetToken(), claims)
+	if err != nil {
+		t.Fatalf("parse token: %v", err)
+	}
+	if tok.Header["alg"] != "RS256" || tok.Header["kid"] != "test-kid" {
+		t.Errorf("header alg=%v kid=%v, want RS256 and test-kid", tok.Header["alg"], tok.Header["kid"])
+	}
+	if claims["sub"] != userID || claims["name"] != "rhea" {
+		t.Errorf("sub=%v name=%v, want %s and rhea", claims["sub"], claims["name"], userID)
+	}
+	for _, k := range []string{"typ", "scopes"} {
+		if _, ok := claims[k]; !ok {
+			t.Errorf("claim %q is missing: %v", k, claims)
+		}
+	}
+}
+
+func TestSessionSweeperRunsAtStart(t *testing.T) {
+	url := migratedURL(t)
+	execSQL(t, url, `INSERT INTO users (id, username, password_hash) VALUES ('u-sweep', 'sweep-user', 'h')`)
+	execSQL(t, url, `INSERT INTO sessions (id, user_id, revoked, revoked_at) VALUES ('s-old', 'u-sweep', true, now() - interval '31 days')`)
+	execSQL(t, url, `INSERT INTO sessions (id, user_id) VALUES ('s-live', 'u-sweep')`)
+	execSQL(t, url, `INSERT INTO login_history (id, user_id, ip, user_agent, success, created_at) VALUES ('lh-old', 'u-sweep', 'ip', 'ua', true, now() - interval '181 days'), ('lh-new', 'u-sweep', 'ip', 'ua', true, now())`)
+	r := start(t, newSettings(t, url, deadBroker))
+	waitServing(t, r)
+
+	db := dial(t, url)
+	count := func(sql string) (n int) {
+		if err := db.QueryRow(context.Background(), sql).Scan(&n); err != nil {
+			t.Fatalf("query %q: %v", sql, err)
+		}
+		return n
+	}
+	testkit.Eventually(t, 30*time.Second, func() bool {
+		return count(`SELECT count(*) FROM sessions WHERE id = 's-old'`) == 0 &&
+			count(`SELECT count(*) FROM login_history WHERE id = 'lh-old'`) == 0
+	})
+	if n := count(`SELECT count(*) FROM sessions WHERE id = 's-live'`); n != 1 {
+		t.Errorf("live session rows = %d, want 1", n)
+	}
+	if n := count(`SELECT count(*) FROM login_history WHERE id = 'lh-new'`); n != 1 {
+		t.Errorf("recent login rows = %d, want 1", n)
+	}
+}

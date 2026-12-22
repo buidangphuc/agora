@@ -12,6 +12,7 @@ import (
 
 	eventsv1 "github.com/buidangphuc/team-order/generated/platform/events/v1"
 	orderv1 "github.com/buidangphuc/team-order/generated/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/team-order/generated/platform/payment/v1"
 	"github.com/buidangphuc/team-order/internal/rpc"
 	"github.com/buidangphuc/team-order/internal/store"
 )
@@ -245,4 +246,78 @@ func TestUpdateOrderStatusSellerCompletionEmitsSellerOrderCompleted(t *testing.T
 	if n, by := e.completedCount(t, o.ID); n != 1 || by[0] != orderv1.CompletedBy_COMPLETED_BY_SELLER {
 		t.Fatalf("want one SELLER OrderCompleted, got %d %v", n, by)
 	}
+}
+
+func TestGetOrder_LifecycleDeadlinesOnTheWire(t *testing.T) {
+	const autoComplete, shipBy = 7 * 24 * time.Hour, 48 * time.Hour
+	outbox := newPGOutbox(t.Context(), t)
+	orders := outbox.orders(store.WithAutoCompleteAfter(autoComplete), store.WithShipByAfter(shipBy))
+	h := newHandler(t, newSvc(t, orders, nil, outbox.returns(), nil, nil, nil, nil), nil, nil)
+	read := func(t *testing.T, id string) *orderv1.Order {
+		t.Helper()
+		res, err := h.GetOrder(incomingPrincipalCtx("buyer_1", "buyer"), &orderv1.GetOrderRequest{Id: id})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.GetOrder()
+	}
+	place := func(t *testing.T) store.Order {
+		t.Helper()
+		o, err := orders.CreateOrder(t.Context(), store.Order{
+			BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 5000, Currency: "VND",
+			PaymentMethod: int32(paymentv1.PaymentMethod_PAYMENT_METHOD_MOCK_MOMO),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return o
+	}
+	near := func(t *testing.T, name string, got, want time.Time) {
+		t.Helper()
+		if d := got.Sub(want).Abs(); d > time.Millisecond {
+			t.Fatalf("%s = %v, want %v", name, got, want)
+		}
+	}
+	move := func(t *testing.T, id string, to, from store.OrderStatus) {
+		t.Helper()
+		if _, err := orders.UpdateOrderStatusFrom(t.Context(), id, to, []store.OrderStatus{from}, "T"); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	t.Run("cash on delivery gets ship_by at placement", func(t *testing.T) {
+		saga, _, err := outbox.sagas().CreateSaga(t.Context(), store.Saga{BuyerID: "buyer_1"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		placed, err := orders.PlaceOrders(t.Context(), saga.ID, []store.PlacedOrder{{Order: store.Order{
+			BuyerID: "buyer_1", SellerID: "seller_1", TotalAmount: 5000,
+			PaymentMethod: int32(paymentv1.PaymentMethod_PAYMENT_METHOD_COD),
+		}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		w := read(t, placed[0].ID)
+		if w.GetShipBy() == nil {
+			t.Fatal("ship_by is unset")
+		}
+		near(t, "ship_by", w.GetShipBy().AsTime(), w.GetCreatedAt().AsTime().Add(shipBy))
+	})
+
+	t.Run("online payment stamps ship_by and shipping stamps auto_complete_at", func(t *testing.T) {
+		o := place(t)
+		move(t, o.ID, store.OrderStatusPaid, store.OrderStatusPending)
+		w := read(t, o.ID)
+		if w.GetShipBy() == nil || w.GetPaidAt() == nil {
+			t.Fatalf("ship_by=%v paid_at=%v", w.GetShipBy(), w.GetPaidAt())
+		}
+		near(t, "ship_by", w.GetShipBy().AsTime(), w.GetPaidAt().AsTime().Add(shipBy))
+
+		move(t, o.ID, store.OrderStatusShipped, store.OrderStatusPaid)
+		w = read(t, o.ID)
+		if w.GetShippedAt() == nil || w.GetAutoCompleteAt() == nil {
+			t.Fatalf("shipped_at=%v auto_complete_at=%v", w.GetShippedAt(), w.GetAutoCompleteAt())
+		}
+		near(t, "auto_complete_at", w.GetAutoCompleteAt().AsTime(), w.GetShippedAt().AsTime().Add(autoComplete))
+	})
 }

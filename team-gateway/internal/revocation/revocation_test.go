@@ -8,6 +8,8 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/testkit"
+
 	eventsv1 "github.com/buidangphuc/team-gateway/generated/platform/events/v1"
 	identityv1 "github.com/buidangphuc/team-gateway/generated/platform/identity/v1"
 )
@@ -166,5 +168,24 @@ func TestRunWithUnreachableKafkaFailsOpen(t *testing.T) {
 	case <-done:
 	case <-time.After(5 * time.Second):
 		t.Fatal("Run did not stop after context cancellation")
+	}
+}
+
+func TestRunPrunesExpiredDenylistEntries(t *testing.T) {
+	if testing.Short() {
+		t.Skip("waits for the one minute prune tick")
+	}
+	d := NewDenylist()
+	d.Add("short-lived", time.Now().Add(2*time.Second))
+	d.Add("long-lived", time.Now().Add(time.Hour))
+	c := newTestConsumer(t, "127.0.0.1:1", "identity.events", d, nil)
+	if size := c.Stats().DenylistSize; size != 2 {
+		t.Fatalf("denylist size = %d, want 2", size)
+	}
+	start(t, c)
+
+	testkit.Eventually(t, 75*time.Second, func() bool { return c.Stats().DenylistSize == 1 })
+	if !d.Revoked("long-lived") {
+		t.Fatal("the unexpired entry must stay")
 	}
 }

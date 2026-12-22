@@ -502,3 +502,27 @@ describe("ProductDetailPage: report control", () => {
     ).toHaveAttribute("href", "/login?returnUrl=%2Flisting%2FL");
   });
 });
+
+describe("ProductDetailPage: shop rating summary", () => {
+  it("shows the seller's average when rated and Chưa có đánh giá when not", async () => {
+    vi.mocked(getShopRatingSummary).mockResolvedValue({
+      ...shopUnrated,
+      averageRating: 4.3,
+      reviewCount: 7,
+    });
+    const first = await renderPage();
+    expect(screen.getByTestId("shop-rating-summary")).toHaveTextContent(
+      "4.3 / 5.0",
+    );
+    expect(getShopRatingSummary).toHaveBeenCalledWith(
+      noVariantListing.sellerId,
+    );
+    first.unmount();
+
+    vi.mocked(getShopRatingSummary).mockResolvedValue(shopUnrated);
+    await renderPage();
+    expect(screen.getByTestId("shop-rating-summary")).toHaveTextContent(
+      "Chưa có đánh giá",
+    );
+  });
+});

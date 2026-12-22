@@ -259,6 +259,27 @@ describe("Magic Listing", () => {
     expect(screen.getByLabelText(/Giá bán/)).toHaveValue(4000000);
   });
 
+  it("submits the applied suggestion values", async () => {
+    vi.mocked(magicListingAction).mockResolvedValue({
+      ok: true,
+      data: suggestion,
+    });
+    vi.mocked(saveListingAction).mockResolvedValue({ ok: true } as never);
+    render(<ListingForm categories={categories} submitLabel="Đăng bán ngay" />);
+    fillValid();
+    fireEvent.click(screen.getByRole("button", { name: "Tạo gợi ý" }));
+    await screen.findByTestId("magic-suggestion");
+    fireEvent.click(screen.getByRole("button", { name: "Áp dụng tất cả" }));
+    submit();
+    await waitFor(() => expect(saveListingAction).toHaveBeenCalledTimes(1));
+    const sent = vi
+      .mocked(saveListingAction)
+      .mock.calls[0].find((arg) => arg instanceof FormData) as FormData;
+    expect(sent.get("title")).toBe("Phone Pro - Chính hãng");
+    expect(sent.get("description")).toBe("Mô tả AI");
+    expect(sent.get("price")).toBe("4000000");
+  });
+
   it("a failure shows an Alert with retry and leaves the form editable", async () => {
     vi.mocked(magicListingAction)
       .mockResolvedValueOnce({

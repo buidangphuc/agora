@@ -98,6 +98,10 @@ func TestImportOfAFixtureDayProducesSessions(t *testing.T) {
 	if len(users) != 2 {
 		t.Errorf("want 2 distinct users, got %v", users)
 	}
+	var daily int
+	if err := w.DB().QueryRow("SELECT events FROM ga4_events_daily WHERE CAST(day AS VARCHAR) = '2024-03-05' AND event_name = 'view_item'").Scan(&daily); err != nil || daily != 5 {
+		t.Errorf("ga4_events_daily view_item = %d, err = %v; want 5", daily, err)
+	}
 	// ended_at / ts of session u1/101: 10:00 .. 10:15
 	for _, s := range got {
 		if s.user == "u1" && s.sid == "101" {

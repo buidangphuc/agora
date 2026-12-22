@@ -34,6 +34,19 @@ def _run(path, version, reg, **kw):
     return run(settings(path, version, reg, **kw), redis_client=FakeRedis(), qdrant_client=FakeQdrantClient())
 
 
+def _rotated(rows):
+    newest_first = sorted({r["last_occurred_at"] for r in rows}, reverse=True)
+    users = sorted({r["user_key"] for r in rows})
+    seen: dict[str, int] = {}
+    out = []
+    for r in rows:
+        h = seen.get(r["user_key"], 0)
+        seen[r["user_key"]] = h + 1
+        at = newest_first[(h + users.index(r["user_key"])) % len(newest_first)]
+        out.append({**r, "last_occurred_at": at})
+    return out
+
+
 def _run_of(reg, version):
     mv = reg.client.get_model_version(ALS, str(version))
     return reg.client.get_run(mv.run_id).data
@@ -106,16 +119,17 @@ def test_a_drifted_run_is_flagged_and_still_decided_by_the_gate(tmp_path, reg):
 
 
 def test_a_zero_threshold_flags_every_feature_and_does_not_change_the_decision(tmp_path, reg):
-    write_dataset(tmp_path, als_rows())
-    _run(tmp_path, "g1", reg)
+    write_dataset(tmp_path / "d", als_rows())
+    _run(tmp_path / "d", "g1", reg)
+    write_dataset(tmp_path / "rot", _rotated(als_rows()))
 
-    summary = _run(tmp_path, "g2", reg, drift_alert_threshold=0.0)
+    summary = _run(tmp_path / "rot", "g2", reg, drift_alert_threshold=0.0)
 
     drift = summary["drift"]
     assert drift["is_drifted"] is True and drift["num_features_drifted"] == len(FEATURES)
     v = newest(reg, ALS)
     assert _run_of(reg, v).params["drift.status"] == drift["status"] == "drifted"
-    assert outcome(reg, ALS, v) == summary["decision"]  # same data, equal metrics: the gate's own verdict
+    assert summary["decision"] == "promoted" == outcome(reg, ALS, v)
 
 
 def test_the_prometheus_file_is_written_when_configured(tmp_path, reg):

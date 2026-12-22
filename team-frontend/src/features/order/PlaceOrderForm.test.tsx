@@ -8,6 +8,7 @@ import type { ViewVoucherQuote } from "@/lib/gateway/orders";
 import { setupUser } from "@/test/user";
 
 import { CheckoutPendingProvider } from "./CheckoutPending";
+import { CheckoutStepper } from "./CheckoutStepper";
 import {
   MobilePlaceOrderButton,
   PlaceOrderForm,
@@ -30,6 +31,8 @@ const nav = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 vi.mock("@/components/ui/ToastProvider", () => ({ useToast: () => toast }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: nav.push, refresh: nav.refresh }),
+  usePathname: () => "/checkout",
+  useSearchParams: () => new URLSearchParams("step=confirm&addr=a1"),
 }));
 vi.mock("./actions", () => ({ checkoutAction: vi.fn() }));
 vi.mock("@/lib/analytics", () => ({ trackEcommerce: vi.fn() }));
@@ -170,6 +173,31 @@ describe("PlaceOrderForm double-submit guard", () => {
       d.resolve({ ok: false, error: "x" });
       await d.promise;
     });
+  });
+
+  it("completed checkout steps stop being links while the order is in flight", async () => {
+    const user = setupUser();
+    const d = deferred();
+    vi.mocked(checkoutAction).mockReturnValue(d.promise);
+    render(
+      <CheckoutPendingProvider>
+        <CheckoutStepper />
+        <PlaceOrderForm {...props} />
+      </CheckoutPendingProvider>,
+    );
+    const stepLinks = () =>
+      screen.queryAllByRole("link", {
+        name: /Địa chỉ|Vận chuyển|Thanh toán/,
+      });
+    expect(stepLinks()).toHaveLength(3);
+    await user.click(screen.getByRole("button", { name: "Đặt hàng" }));
+    expect(stepLinks()).toHaveLength(0);
+
+    await act(async () => {
+      d.resolve({ ok: false, error: "x" });
+      await d.promise;
+    });
+    expect(stepLinks()).toHaveLength(3);
   });
 
   it("Enter in the form cannot bypass the guard while pending", async () => {

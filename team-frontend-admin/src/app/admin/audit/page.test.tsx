@@ -148,6 +148,7 @@ describe("AuditPage", () => {
     expect(screen.getByText(INVALID_RANGE)).toBeInTheDocument();
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.getByLabelText("Từ ngày")).toHaveValue("2026-10-05");
+    expect(screen.getByLabelText("Đến ngày")).toHaveValue("2026-10-01");
   });
 
   it("maps a rejected cursor to unavailable (Server-rejected cursor)", async () => {

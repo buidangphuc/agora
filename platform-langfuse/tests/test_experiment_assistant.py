@@ -1,4 +1,5 @@
 import json
+from concurrent import futures
 from types import SimpleNamespace
 
 import pytest
@@ -7,6 +8,7 @@ from langfuse_setup import experiment as legacy
 from langfuse_setup.assistant_experiment import run_assistant_experiment
 from langfuse_setup.cli import main
 from langfuse_setup.errors import StepError
+from langfuse_setup.team_ai import team_ai_caller
 from tests.conftest import SECRET, FakeLangfuse
 from tests.test_experiment import FakeDataset, FakeGateway, FakeSdk
 
@@ -382,3 +384,28 @@ def test_the_runner_image_installs_grpc_for_the_team_ai_caller():
     reqs = (root / "requirements.txt").read_text().splitlines()
     assert any(line.strip().startswith("grpcio") for line in reqs), reqs
     assert "grpcio" in (root / "pyproject.toml").read_text()
+
+
+def test_runner_calls_team_ai_as_the_synthetic_service_principal():
+    import grpc
+
+    seen = []
+
+    def reply(request, context):
+        seen.append(dict(context.invocation_metadata()))
+        return b'"\x03req'
+
+    server = grpc.server(futures.ThreadPoolExecutor(max_workers=1))
+    handler = grpc.unary_unary_rpc_method_handler(reply)
+    server.add_generic_rpc_handlers(
+        [grpc.method_handlers_generic_handler("platform.ai.v1.AIService", {"ShoppingAssistant": handler})]
+    )
+    port = server.add_insecure_port("127.0.0.1:0")
+    server.start()
+    try:
+        response = team_ai_caller(f"127.0.0.1:{port}")("cau hoi", "")
+    finally:
+        server.stop(None)
+    assert response.request_id == "req"
+    assert seen[0]["x-principal-id"] == "service-eval-synth"
+    assert seen[0]["x-principal-type"] == "service"

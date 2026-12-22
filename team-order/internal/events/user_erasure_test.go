@@ -11,6 +11,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/consume"
+	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/testkit"
 
 	eventsv1 "github.com/buidangphuc/team-order/generated/platform/events/v1"
 	identityv1 "github.com/buidangphuc/team-order/generated/platform/identity/v1"
@@ -182,5 +183,41 @@ func TestErasureConsumerLogsNoRawPersonalData(t *testing.T) {
 		if strings.Contains(buf.String(), raw) {
 			t.Fatalf("captured log contains raw personal data %q:\n%s", raw, buf.String())
 		}
+	}
+}
+
+func TestErasureLoopParksMalformedRecordsAndAppliesNothing(t *testing.T) {
+	e := newLoopEnv(t)
+	topic := "identity.events." + e.s.Events.PaymentGroup
+	e.s.Events.ErasureGroup = "team-order.erasure." + topic
+	e.s.Events.ErasureDLQ = "identity.events.order.dlq." + topic
+	r := newRig(t)
+	r.seedErasable("u-1")
+	before := r.snapshot()
+
+	noUser := userErased(t, "e-nouser", "")
+	garbage := []byte("not a valid envelope \xff\xff")
+	testkit.Produce(t, e.brokers, topic, "no-user", noUser.Value)
+	testkit.Produce(t, e.brokers, topic, "garbage", garbage)
+
+	dlq := testkit.NewRecorder()
+	client := e.client(t, e.s.Events.ErasureGroup, topic)
+	c, err := events.NewErasureKafkaConsumer(client, events.NewErasureConsumer(r.orders, quietLogger()).Handle, dlq, e.fp, e.s)
+	if err != nil {
+		t.Fatalf("erasure consumer: %v", err)
+	}
+	run := start(t, c, client)
+	testkit.Eventually(t, loopWait, func() bool { return len(dlq.Records()) == 2 })
+	if err := run.stop(t); err != nil {
+		t.Fatalf("consumer stopped with %v", err)
+	}
+	for i, want := range [][]byte{noUser.Value, garbage} {
+		got := dlq.Records()[i]
+		if got.Topic != e.s.Events.ErasureDLQ || !bytes.Equal(got.Value, want) {
+			t.Fatalf("DLQ record %d = topic %q value %q, want %q on %q", i, got.Topic, got.Value, want, e.s.Events.ErasureDLQ)
+		}
+	}
+	if after := r.snapshot(); after != before {
+		t.Fatalf("rows changed by malformed erasures\nbefore: %s\nafter: %s", before, after)
 	}
 }

@@ -3,6 +3,8 @@ package app_test
 import (
 	"context"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"os/exec"
 	"path/filepath"
 	"runtime"
@@ -12,12 +14,14 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/twmb/franz-go/pkg/kgo"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/health/grpc_health_v1"
 	reflectionpb "google.golang.org/grpc/reflection/grpc_reflection_v1"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 
 	sdkconfig "github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/config"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/healthx"
@@ -25,6 +29,8 @@ import (
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/testkit"
 
 	auditv1 "github.com/buidangphuc/team-verification/generated/platform/audit/v1"
+	eventsv1 "github.com/buidangphuc/team-verification/generated/platform/events/v1"
+	identityv1 "github.com/buidangphuc/team-verification/generated/platform/identity/v1"
 	"github.com/buidangphuc/team-verification/internal/app"
 	"github.com/buidangphuc/team-verification/internal/config"
 	"github.com/buidangphuc/team-verification/migrations"
@@ -362,5 +368,79 @@ func TestRuntimeDoesNotImportStoreFake(t *testing.T) {
 		if strings.HasSuffix(d, "/storetest") || strings.Contains(d, "/storetest/") {
 			t.Errorf("runtime binary imports %s", d)
 		}
+	}
+}
+
+func userErased(t *testing.T, eventID, user string) []byte {
+	t.Helper()
+	payload, err := proto.Marshal(&identityv1.UserErased{UserId: user})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := proto.Marshal(&eventsv1.EventEnvelope{EventId: eventID, Type: "platform.identity.v1.UserErased", Payload: payload})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+func TestRunAppliesDuplicateUserErasedWithoutDeadLettering(t *testing.T) {
+	url := testkit.Schema(t, testkit.SharedPostgres(t))
+	if err := migrate.Up(context.Background(), url, migrations.Files); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	ctx := context.Background()
+	db, err := pgx.Connect(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close(context.Background()) })
+	for _, user := range []string{"u-1", "u-2"} {
+		for _, q := range []string{
+			`INSERT INTO kyc_submissions (id, user_id, doc_type, doc_ref, status, created_at) VALUES ('s-' || $1, $1, 'id_card', 'kyc/' || $1 || '/a', 'VERIFIED', now())`,
+			`INSERT INTO kyc_documents (submission_id, doc_index, object_key, content_type, size_bytes) VALUES ('s-' || $1, 0, 'kyc/' || $1 || '/a', 'image/jpeg', 1)`,
+			`INSERT INTO kyc_upload_grants (object_key, user_id, content_type, size_bytes, issued_at, expires_at) VALUES ('kyc/' || $1 || '/b', $1, 'image/jpeg', 1, now(), now() + interval '15 minutes')`,
+		} {
+			if _, err := db.Exec(ctx, q, user); err != nil {
+				t.Fatalf("seed %s: %v", user, err)
+			}
+		}
+	}
+	rows := func(user string) (n int) {
+		if err := db.QueryRow(ctx, `SELECT (SELECT count(*) FROM kyc_submissions WHERE user_id=$1) +
+			(SELECT count(*) FROM kyc_upload_grants WHERE user_id=$1)`, user).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+
+	storage := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	t.Cleanup(storage.Close)
+	brokers := testkit.Redpanda(t)
+	s := settings(t, testkit.FreePort(t), url)
+	s.Kafka = sdkconfig.Kafka{Brokers: brokers}
+	s.Storage.Endpoint = strings.TrimPrefix(storage.URL, "http://")
+	waitServing(t, startApp(t, s))
+
+	testkit.Produce(t, brokers, s.Events.IdentityTopic, "u-1", userErased(t, "e-1", "u-1"))
+	testkit.Produce(t, brokers, s.Events.IdentityTopic, "u-1", userErased(t, "e-1", "u-1"))
+	testkit.Produce(t, brokers, s.Events.IdentityTopic, "u-1", userErased(t, "e-2", "u-2"))
+	testkit.Eventually(t, 60*time.Second, func() bool { return rows("u-2") == 0 })
+
+	if n := rows("u-1"); n != 0 {
+		t.Fatalf("rows left for the erased user = %d, want 0", n)
+	}
+	dlq, err := kgo.NewClient(kgo.SeedBrokers(brokers), kgo.ConsumeTopics(s.Events.IdentityDLQTopic),
+		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()), kgo.AllowAutoTopicCreation())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dlq.Close()
+	poll, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	if n := dlq.PollFetches(poll).NumRecords(); n != 0 {
+		t.Fatalf("DLQ holds %d records, want none", n)
 	}
 }

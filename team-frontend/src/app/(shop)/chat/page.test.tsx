@@ -1,3 +1,4 @@
+import { render, screen } from "@testing-library/react";
 import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,7 +12,14 @@ vi.mock("@/lib/gateway/chat", () => ({
   getThreadMessages: vi.fn(),
 }));
 vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn() }));
-vi.mock("@/features/chat/Chat", () => ({ Chat: () => null }));
+vi.mock("@/features/chat/actions", () => ({
+  chatCopilotAction: vi.fn(),
+  fetchThreadMessagesAction: vi.fn().mockResolvedValue([]),
+  listQuickRepliesAction: vi.fn().mockResolvedValue([]),
+  markThreadReadAction: vi.fn(),
+  searchMessagesAction: vi.fn().mockResolvedValue([]),
+  sendMessageAction: vi.fn(),
+}));
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
@@ -28,6 +36,16 @@ async function visit(searchParams: Record<string, string | string[]>) {
     ChatPage({ searchParams: Promise.resolve(searchParams) } as never),
   ).rejects.toThrow("NEXT_REDIRECT");
 }
+
+describe("/chat page", () => {
+  it("renders the message inbox for a signed-in buyer", async () => {
+    vi.mocked(getPrincipal).mockReturnValue({ id: "u", name: "t", scopes: [] });
+    vi.mocked(listThreads).mockResolvedValue([]);
+    render(await ChatPage({}));
+    expect(screen.getByText("Hộp thư tin nhắn")).toBeInTheDocument();
+    expect(redirect).not.toHaveBeenCalled();
+  });
+});
 
 describe("/chat page guard", () => {
   it("[Query string of the guarded page is preserved with repeated keys in order] redirects to login with path and query", async () => {

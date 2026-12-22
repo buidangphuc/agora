@@ -1,10 +1,16 @@
 import { render, screen, within } from "@testing-library/react";
+import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { listFollowedSellers } from "@/lib/gateway/engagement";
 import { searchListings } from "@/lib/gateway/search";
 import { getPrincipal } from "@/lib/gateway/session";
 
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn((url: string) => {
+    throw new Error(`NEXT_REDIRECT:${url}`);
+  }),
+}));
 vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn() }));
 vi.mock("@/lib/gateway/engagement", () => ({ listFollowedSellers: vi.fn() }));
 vi.mock("@/lib/gateway/search", () => ({ searchListings: vi.fn() }));
@@ -24,6 +30,15 @@ beforeEach(() => {
 });
 
 describe("/account/following", () => {
+  it("redirects an anonymous visitor to /login without reading the follow list", async () => {
+    vi.mocked(getPrincipal).mockReturnValue(null);
+    await expect(FollowingPage({})).rejects.toThrow("NEXT_REDIRECT");
+    expect(redirect).toHaveBeenCalledWith(
+      "/login?returnUrl=%2Faccount%2Ffollowing",
+    );
+    expect(listFollowedSellers).not.toHaveBeenCalled();
+  });
+
   it("defaults to the shops tab, selected without client JS", async () => {
     render(await FollowingPage({}));
     const tabs = screen.getByRole("navigation", { name: "Tabs" });

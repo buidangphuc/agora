@@ -136,3 +136,13 @@ def test_experiment_unknown_key_fails_at_load_placement_can_name_an_experiment_f
     )
     with pytest.raises(ValidationError):
         load_placements(f)
+
+
+def test_cart_cross_sell_ladder_ends_in_category_then_global_popular():
+    ladder = load_placements().get("cart_cross_sell").candidate_ladder
+
+    assert [step.strategy for step in ladder] == [
+        "cart_cross_similarity",
+        "category_popular",
+        "global_popular",
+    ]

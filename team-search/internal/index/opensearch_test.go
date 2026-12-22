@@ -302,6 +302,30 @@ func TestSortNewest_BothLegsUseCreatedAtThenID(t *testing.T) {
 	}
 }
 
+func TestSortPrice_BothLegsOrderByPrice(t *testing.T) {
+	for sortBy, want := range map[searchv1.SortBy]string{
+		searchv1.SortBy_SORT_BY_PRICE_ASC:  `"sort":[{"price":{"order":"asc"}}]`,
+		searchv1.SortBy_SORT_BY_PRICE_DESC: `"sort":[{"price":{"order":"desc"}}]`,
+	} {
+		for _, leg := range []string{"lexical", "vector"} {
+			var captured capturedRequest
+			idx := fakeOpenSearch(t, 200, `{"hits": {"total": {"value": 0}, "hits": []}}`, &captured)
+			var err error
+			if leg == "lexical" {
+				_, err = idx.Search(context.Background(), "x", nil, "", 0, 0, 0, sortBy, 0, 10)
+			} else {
+				_, err = idx.SearchVector(context.Background(), []float32{0.1}, nil, "", 0, 0, 0, sortBy, 0, 10)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(captured.body, want) {
+				t.Errorf("%s %v sort body: %s", leg, sortBy, captured.body)
+			}
+		}
+	}
+}
+
 // D4: in_stock=true becomes range stock > 0 in both legs (the k-NN leg inside
 // knn.filter), never a raw term on a non-existent field.
 func TestInStock_BecomesStockRangeInBothLegs(t *testing.T) {

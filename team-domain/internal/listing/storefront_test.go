@@ -314,6 +314,29 @@ func TestUpsertSixFeaturedSavedInOrder(t *testing.T) {
 	}
 }
 
+func TestGetKeepsFeaturedListingUnpublishedLater(t *testing.T) {
+	svc, _, spy := newFeatured()
+	ctx := context.Background()
+	if _, err := upsertSF(svc, store.Storefront{FeaturedListingIDs: []string{"A", "B", "C"}}); err != nil {
+		t.Fatalf("Upsert: %v", err)
+	}
+	b, err := spy.ListingRepository.Get(ctx, "B")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.Status = "draft"
+	if _, err := spy.Update(ctx, b); err != nil {
+		t.Fatal(err)
+	}
+	got, err := svc.Get(ctx, "seller-a", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ids := strings.Join(got.FeaturedListingIDs, ","); ids != "A,B,C" {
+		t.Fatalf("featured = %q, want A,B,C", ids)
+	}
+}
+
 // Scenario: A seventh featured listing is rejected
 func TestUpsertSevenFeaturedRejected(t *testing.T) {
 	svc, repo, _ := newFeatured()

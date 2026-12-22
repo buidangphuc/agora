@@ -65,3 +65,13 @@ describe("loadSearch request mapping", () => {
     expect(o.minRating ?? 0).toBe(0);
   });
 });
+
+describe("loadSearch failure", () => {
+  it("a rejected search is reported as ok:false, not as an empty result", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    searchListings.mockRejectedValue(new Error("search down"));
+    await expect(
+      loadSearch(searchKey(parseSearchParams({ q: "outage" }))),
+    ).resolves.toEqual({ ok: false });
+  });
+});

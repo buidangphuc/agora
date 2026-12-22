@@ -89,6 +89,28 @@ func TestUpdateListingStockDeltaErrorsMapToCodes(t *testing.T) {
 	}
 }
 
+func TestUpdateListingRemovingReservedVariantIsFailedPrecondition(t *testing.T) {
+	repo := storetest.NewInMemoryListingRepository(store.Listing{
+		ID: "L-1", Title: "orig", Currency: "VND", Price: 100, Status: "published", SellerID: "seller-a",
+		Variants: []store.Variant{{ID: "V1", Name: "v1", Price: 100, Stock: 5}, {ID: "V2", Name: "v2", Price: 100, Stock: 5}},
+	})
+	svc := listing.NewListingServiceWithOutbox(repo, storetest.NewInMemoryTxWriter(repo))
+	h := rpc.NewListingHandler(svc, nil, nil)
+	if err := svc.ReserveStockIdempotent(t.Context(), "r1", "L-1", "V1", 2); err != nil {
+		t.Fatalf("reserve: %v", err)
+	}
+	withoutV1 := &listingv1.UpdateListingRequest{Listing: &listingv1.Listing{
+		Id: "L-1", Title: "orig", Currency: "VND", Price: 100, Status: listingv1.ListingStatus_LISTING_STATUS_PUBLISHED,
+		Variants: []*listingv1.Variant{{Id: "V2", Name: "v2", Price: 100}},
+	}}
+	if _, err := h.UpdateListing(ownerCtx(), withoutV1); status.Code(err) != codes.FailedPrecondition {
+		t.Fatalf("code = %v (%v), want FailedPrecondition", status.Code(err), err)
+	}
+	if got, _ := repo.Get(t.Context(), "L-1"); len(got.Variants) != 2 {
+		t.Fatalf("variants = %+v, want both kept", got.Variants)
+	}
+}
+
 // Scenario: An admin stock edit is audited with the delta
 func TestAdminUpdateListingAuditCarriesStockDelta(t *testing.T) {
 	a := &metaAudit{}

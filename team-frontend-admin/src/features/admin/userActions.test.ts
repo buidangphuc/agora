@@ -139,6 +139,19 @@ describe("setUserStatusAction", () => {
     expect(JSON.stringify([a, b])).not.toContain("phiên.");
   });
 
+  it("reports an unrecorded change when the server is unavailable", async () => {
+    vi.mocked(setUserStatus).mockResolvedValue({ status: "unavailable" });
+    const res = await setUserStatusAction(
+      form({ status: "suspended", reason: "fraud", until: "2026-10-17T11:00" }),
+    );
+    expect(res).toEqual({
+      ok: false,
+      error:
+        "Hệ thống chưa ghi nhận được thao tác; trạng thái không thay đổi. Vui lòng thử lại sau.",
+    });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
   // Scenario: Users UI: Missing reason is refused locally
   it.each([""])("refuses an empty reason (%j)", async (reason) => {
     const res = await setUserStatusAction(form({ reason }));

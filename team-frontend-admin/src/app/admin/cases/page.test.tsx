@@ -181,6 +181,31 @@ describe("CasesPage", () => {
     );
   });
 
+  it("redirects an anonymous visitor of the KYC tab without reading the queue", async () => {
+    vi.mocked(getPrincipal).mockReturnValue(null);
+    vi.mocked(getToken).mockReturnValue(undefined);
+    expect(
+      await CasesPage({ searchParams: Promise.resolve({ tab: "kyc" }) }),
+    ).toBeNull();
+    expect(redirect).toHaveBeenCalledWith("/login?returnUrl=%2Fadmin%2Fcases");
+    expect(listKycSubmissions).not.toHaveBeenCalled();
+  });
+
+  it("shows the KYC queue to an admin only", async () => {
+    vi.mocked(getPrincipal).mockReturnValue(buyer);
+    const denied = render(
+      await CasesPage({ searchParams: Promise.resolve({ tab: "kyc" }) }),
+    );
+    expect(screen.getByText("Cần tài khoản Quản trị")).toBeInTheDocument();
+    expect(screen.queryByText("u-seller-9")).toBeNull();
+    expect(listKycSubmissions).not.toHaveBeenCalled();
+    denied.unmount();
+
+    vi.mocked(getPrincipal).mockReturnValue(admin);
+    render(await CasesPage({ searchParams: Promise.resolve({ tab: "kyc" }) }));
+    expect(screen.getByText("u-seller-9")).toBeInTheDocument();
+  });
+
   it("defaults to the reports tab with OPEN (Moderation UI: Default tab is reports with status OPEN)", async () => {
     render(await CasesPage({ searchParams: Promise.resolve({}) }));
     expect(listReports).toHaveBeenCalledTimes(1);

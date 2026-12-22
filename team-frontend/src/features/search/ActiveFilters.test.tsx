@@ -83,3 +83,21 @@ describe("ActiveFilters rating chip", () => {
     expect(screen.queryByRole("link", { name: /sao/ })).toBeNull();
   });
 });
+
+describe("ActiveFilters price chip", () => {
+  it("removing the price chip drops minPrice and maxPrice and keeps the query", () => {
+    render(
+      <ActiveFilters
+        state={parseSearchParams({
+          q: "ao",
+          minPrice: "100000",
+          maxPrice: "500000",
+        })}
+      />,
+    );
+    expect(screen.getByRole("link", { name: /^Bỏ lọc Giá/ })).toHaveAttribute(
+      "href",
+      "/search?q=ao",
+    );
+  });
+});

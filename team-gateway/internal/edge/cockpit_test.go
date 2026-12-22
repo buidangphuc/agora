@@ -6,10 +6,13 @@ import (
 	"crypto/rsa"
 	"encoding/json"
 	"errors"
+	"io"
+	"log/slog"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -24,6 +27,7 @@ import (
 	analyticsv1 "github.com/buidangphuc/team-gateway/generated/platform/analytics/v1"
 	"github.com/buidangphuc/team-gateway/internal/edge"
 	"github.com/buidangphuc/team-gateway/internal/token"
+	"github.com/buidangphuc/team-gateway/internal/upstream"
 )
 
 // cockpitFixture holds a JWKS-backed Edge so the handler's admin gate runs the
@@ -549,5 +553,73 @@ func TestCockpitTrackingQualityNull(t *testing.T) {
 	body := decodeCockpit(t, f, f.handler(edge.CockpitConfig{}, fa))
 	if body.TrackingQuality == nil || body.TrackingQuality.LastIngestedAt != nil {
 		t.Errorf("tracking_quality = %+v, want section with null last_ingested_at", body.TrackingQuality)
+	}
+}
+
+func TestCockpitExposesNoRawPrometheusQuery(t *testing.T) {
+	f := newCockpitFixture(t)
+	var mu sync.Mutex
+	var queries []string
+	prom := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		queries = append(queries, r.URL.Query().Get("query"))
+		mu.Unlock()
+		_, _ = w.Write([]byte(`{"status":"success","data":{"resultType":"vector","result":[{"metric":{"rpc_service":"platform.search.v1.SearchService","leak":"raw-label"},"value":[1700000000,"1"]}]}}`))
+	}))
+	t.Cleanup(prom.Close)
+	srv := httptest.NewServer(edge.NewMux(&upstream.Clients{}, f.edge, nil, edge.CockpitConfig{PrometheusURL: prom.URL}, slog.New(slog.DiscardHandler)))
+	t.Cleanup(srv.Close)
+	get := func(path string) (int, string) {
+		req, err := http.NewRequest(http.MethodGet, srv.URL+path, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Authorization", "Bearer "+f.token(t, "admin"))
+		res, err := srv.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		b, _ := io.ReadAll(res.Body)
+		return res.StatusCode, string(b)
+	}
+
+	code, body := get("/api/admin/metrics?query=attacker_promql")
+	if code != http.StatusOK {
+		t.Fatalf("cockpit = %d %s", code, body)
+	}
+	dec := json.NewDecoder(strings.NewReader(body))
+	dec.DisallowUnknownFields()
+	var shaped edge.CockpitMetricsResponse
+	if err := dec.Decode(&shaped); err != nil {
+		t.Fatalf("cockpit body is not the shaped response: %v: %s", err, body)
+	}
+	for _, raw := range []string{"resultType", "raw-label"} {
+		if strings.Contains(body, raw) {
+			t.Errorf("cockpit body carries raw Prometheus payload %q", raw)
+		}
+	}
+
+	mu.Lock()
+	sent := len(queries)
+	for _, q := range queries {
+		if strings.Contains(q, "attacker_promql") {
+			t.Errorf("client PromQL forwarded to Prometheus: %q", q)
+		}
+	}
+	mu.Unlock()
+	if sent == 0 {
+		t.Fatal("cockpit never queried Prometheus")
+	}
+
+	for _, path := range []string{"/api/v1/query?query=up", "/api/v1/query_range?query=up", "/api/admin/metrics/query?query=up", "/api/admin/prometheus"} {
+		if code, body := get(path); code != http.StatusNotFound {
+			t.Errorf("%s = %d %s, want 404", path, code, body)
+		}
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(queries) != sent {
+		t.Errorf("a raw query path reached Prometheus: %v", queries[sent:])
 	}
 }

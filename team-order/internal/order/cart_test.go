@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	listingv1 "github.com/buidangphuc/team-order/generated/platform/listing/v1"
 	promotionv1 "github.com/buidangphuc/team-order/generated/platform/promotion/v1"
@@ -351,5 +353,27 @@ func TestReorderUsesFlashPrice(t *testing.T) {
 	}
 	if subtotal != 350000 {
 		t.Errorf("subtotal = %d, want 350000", subtotal)
+	}
+}
+
+type deletedListingDomain struct{ *reorderFakeDomain }
+
+func (deletedListingDomain) GetListing(context.Context, *listingv1.GetListingRequest, ...grpc.CallOption) (*listingv1.GetListingResponse, error) {
+	return nil, status.Error(codes.NotFound, "listing not found")
+}
+
+func TestCartService_Reorder_DeletedListingFails(t *testing.T) {
+	orderRepo := &mockOrderServiceRepo{orders: map[string]store.Order{
+		"ord_1": {ID: "ord_1", BuyerID: "buyer_1", Items: []store.OrderItem{{ListingID: "lst_gone", Quantity: 1}}},
+	}}
+	cartRepo := fake.NewInMemoryCartRepository()
+	svc := newCart(t, cartRepo, orderRepo, deletedListingDomain{&reorderFakeDomain{}}, nil)
+
+	_, _, err := svc.Reorder(context.Background(), "buyer_1", "ord_1")
+	if status.Code(err) != codes.NotFound {
+		t.Fatalf("err = %v, want NotFound", err)
+	}
+	if items, _ := cartRepo.GetCart(context.Background(), "buyer_1"); len(items) != 0 {
+		t.Fatalf("cart = %v, want empty", items)
 	}
 }

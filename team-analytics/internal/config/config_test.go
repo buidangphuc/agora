@@ -361,6 +361,9 @@ func TestDefaultsOfNewKeys_ALocalENVFillsTheDefaults(t *testing.T) {
 	if s.Warehouse.Driver != config.DriverDuckDB {
 		t.Errorf("WAREHOUSE_DRIVER = %q, want duckdb", s.Warehouse.Driver)
 	}
+	if s.Warehouse.ParquetExportIntervalSeconds != 0 {
+		t.Errorf("PARQUET_EXPORT_INTERVAL_SECONDS = %d, want 0 (export off)", s.Warehouse.ParquetExportIntervalSeconds)
+	}
 	if s.Batch.MaxSize != 500 {
 		t.Errorf("BATCH_MAX_SIZE = %d, want 500", s.Batch.MaxSize)
 	}

@@ -29,6 +29,10 @@ describe("AiSurfacesPanel", () => {
     expect(within(panel).getByText("mock:v1|hybrid-v2")).toBeTruthy();
     expect(panel.textContent).toContain("40.0%");
     expect(panel.textContent).toContain("20.0%");
+    const cells = within(panel)
+      .getAllByRole("cell")
+      .map((c) => c.textContent);
+    for (const n of ["10", "4", "1", "2"]) expect(cells).toContain(n);
   });
 
   // Scenario: Zero shown has no share

@@ -77,6 +77,23 @@ func equalStrings(a, b []string) bool {
 	return true
 }
 
+func TestListByStatusExcludesOtherStatuses(t *testing.T) {
+	repo, _ := newPGRepo(t.Context(), t)
+	ctx := t.Context()
+	for id, st := range map[string]string{"L-draft": "draft", "L-pub": "published", "L-rejected": "rejected"} {
+		if _, err := repo.Create(ctx, store.Listing{ID: id, Title: id, Currency: "VND", Status: st, SellerID: "S1"}); err != nil {
+			t.Fatalf("seed %s: %v", id, err)
+		}
+	}
+	page, err := repo.List(ctx, "", 50, "published")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := ids(page.Items); !equalStrings(got, []string{"L-pub"}) || page.Total != 1 {
+		t.Fatalf("published list = %v total %d, want [L-pub] total 1", got, page.Total)
+	}
+}
+
 func TestExistingCursorFormatsAccepted(t *testing.T) {
 	repo, pool := newPGRepo(t.Context(), t)
 	ctx := t.Context()

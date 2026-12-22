@@ -250,8 +250,12 @@ class Replier:
         return AssistantReply("reply-1", "llm_router")
 
 
-def build(flipt, judge=None, message="xin chào"):
-    guard = AnswerGuard(judge, config=CONFIG, timeout_seconds=0.05) if judge else None
+def build(flipt, judge=None, message="xin chào", guard_timeout=0.05):
+    guard = (
+        AnswerGuard(judge, config=CONFIG, timeout_seconds=guard_timeout)
+        if judge
+        else None
+    )
     replier = Replier()
     grounding = Grounding()
     service = ShoppingAssistantService(
@@ -346,7 +350,7 @@ async def test_guard_override_changes_the_mode_to_flag():
     """Scenario: A guard override changes the mode."""
     attachment = {"guard_config": {"price": {"mode": "flag", "safe_answer": "x"}}}
     judge = FakeJudge("hang")
-    service, _, _ = build(Flipt(variant("b", attachment)), judge)
+    service, _, _ = build(Flipt(variant("b", attachment)), judge, guard_timeout=30)
     response, trace = await asyncio.wait_for(
         run(service, message="giá bao nhiêu"), timeout=0.5
     )

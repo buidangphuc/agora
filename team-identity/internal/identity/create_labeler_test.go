@@ -45,6 +45,18 @@ func (r *recAudit) all() []auditx.Event {
 type spyUsers struct {
 	*storetest.InMemoryUserRepository
 	registered int
+	consents   int
+}
+
+func (s *spyUsers) CreateRegisteredWithConsents(ctx context.Context, u store.User, code string, in []store.ConsentInput, enq store.RegisteredEnqueueFn) (store.User, error) {
+	s.registered++
+	s.consents += len(in)
+	return s.InMemoryUserRepository.CreateRegistered(ctx, u, code, enq)
+}
+
+func (s *spyUsers) AppendConsents(_ context.Context, _ string, in []store.ConsentInput) error {
+	s.consents += len(in)
+	return nil
 }
 
 func (s *spyUsers) CreateRegistered(ctx context.Context, u store.User, code string, enq store.RegisteredEnqueueFn) (store.User, error) {
@@ -161,6 +173,9 @@ func TestCreateLabelerDuplicateWritesNoNewAuditEntry(t *testing.T) { // scenario
 	if id != "" || otp != "" {
 		t.Fatalf("id=%q otp=%q, want empty", id, otp)
 	}
+	if n := len(aud.all()); n != 0 {
+		t.Fatalf("audit events = %d, want 0 for a rejected duplicate", n)
+	}
 	u, _ := users.GetByUsername(ctx, "taken")
 	if u.ID != "u1" || u.PasswordHash != "orig" || len(u.Roles) != 1 || u.Roles[0] != "buyer" {
 		t.Fatalf("existing account changed: %+v", u)
@@ -227,12 +242,16 @@ func TestCreateLabelerDoesNotLogOneTimePassword(t *testing.T) { // scenario: The
 
 func TestCreateLabelerWritesNoConsentRowsAndNoUserRegistered(t *testing.T) { // scenario: No terms or consent rows and no UserRegistered event
 	svc, users := labelerEnv(t, &recAudit{})
+	svc.WithLegalVersions([]string{"2026-11"}, []string{"2026-11"})
 	id, _, err := svc.CreateLabeler(context.Background(), "admin-1", "lab.quiet")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if users.registered != 0 {
 		t.Fatalf("CreateRegistered called %d times, want 0 (no UserRegistered)", users.registered)
+	}
+	if users.consents != 0 {
+		t.Fatalf("consent rows written = %d, want 0", users.consents)
 	}
 	if id == "" {
 		t.Fatal("empty id")

@@ -1,6 +1,39 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import {
+  Children,
+  type ReactElement,
+  type ReactNode,
+  isValidElement,
+} from "react";
+import { describe, expect, it, vi } from "vitest";
+
+import { ConsumerShell } from "./ConsumerShell";
+
+vi.mock("@/lib/gateway/cart", () => ({
+  getCart: async () => ({ totalItems: 0 }),
+}));
+vi.mock("@/lib/gateway/session", () => ({
+  getPrincipal: () => ({ id: "u1", name: "Buyer", scopes: [] }),
+}));
+vi.mock("@/features/auth/actions", () => ({ logoutAction: vi.fn() }));
+
+function findElement(
+  node: ReactNode,
+  match: (el: ReactElement) => boolean,
+): ReactElement | undefined {
+  for (const child of Children.toArray(node)) {
+    if (!isValidElement(child)) continue;
+    if (match(child)) return child;
+    const found = findElement(
+      (child.props as { children?: ReactNode }).children,
+      match,
+    );
+    if (found) return found;
+  }
+  return undefined;
+}
 
 // ConsumerShell is an async server component with an async child (AuthNav), which jsdom cannot
 // render, and jsdom has no layout; assert where the buy-bar space is reserved instead.
@@ -92,5 +125,38 @@ describe("buyer verification link", () => {
   it("[Buyer navigation has no verification link] the top bar has no link to /account/verification", () => {
     const shell = readFileSync(join(__dirname, "ConsumerShell.tsx"), "utf8");
     expect(shell).not.toContain("/account/verification");
+  });
+});
+
+describe("rendered shell", () => {
+  it("the signed-in nav links Bảo Mật to /account/security", async () => {
+    const tree = await ConsumerShell({ children: null });
+    const authNav = findElement(
+      tree,
+      (el) => typeof el.type === "function" && el.type.name === "AuthNav",
+    );
+    const AuthNav = authNav?.type as () => Promise<ReactElement>;
+    render(await AuthNav());
+    expect(screen.getByRole("link", { name: "Bảo Mật" })).toHaveAttribute(
+      "href",
+      "/account/security",
+    );
+  });
+
+  it("the footer shows the four labelled operator fields with the placeholder", async () => {
+    const tree = await ConsumerShell({ children: null });
+    const footer = findElement(tree, (el) => el.type === "footer");
+    render(footer as ReactElement);
+    const items = within(screen.getByTestId("operator-info")).getAllByRole(
+      "listitem",
+    );
+    expect(items.map((li) => li.textContent)).toEqual(
+      [
+        "Tên đơn vị vận hành",
+        "Mã số doanh nghiệp",
+        "Địa chỉ",
+        "Đăng ký với Bộ Công Thương",
+      ].map((label) => `${label}: [DO BỘ PHẬN PHÁP CHẾ CUNG CẤP]`),
+    );
   });
 });

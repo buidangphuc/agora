@@ -158,6 +158,17 @@ describe("/account/security", () => {
     expect(screen.getAllByText("Đã thu hồi")).toHaveLength(2);
   });
 
+  it("Escape dismisses the revoke confirm and the session stays revocable", async () => {
+    const user = setupUser();
+    render(await SecurityPage({}));
+    await user.click(screen.getByRole("button", { name: "Thu hồi" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(revokeSessionAction).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Thu hồi" })).toBeEnabled();
+  });
+
   it("a failed revoke toasts the error and keeps the confirm open", async () => {
     const user = setupUser();
     vi.mocked(revokeSessionAction).mockResolvedValue({

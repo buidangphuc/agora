@@ -83,6 +83,27 @@ func wireItem(c *orderv1.Cart, listing string) *orderv1.CartItem {
 	return nil
 }
 
+func TestClearCartEmptiesOnlyTheCallersCart(t *testing.T) {
+	r := newBundleRPCRig(t)
+	buyer, other := incomingPrincipalCtx("buyer_1", "buyer"), incomingPrincipalCtx("buyer_2", "buyer")
+	for _, ctx := range []context.Context{buyer, other} {
+		if _, err := r.h.AddBundleToCart(ctx, &orderv1.AddBundleToCartRequest{BundleId: "bnd_ab", Quantity: 1}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := r.h.ClearCart(buyer, &orderv1.ClearCartRequest{}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := r.h.GetCart(buyer, &orderv1.GetCartRequest{})
+	if err != nil || len(got.GetCart().GetItems()) != 0 {
+		t.Fatalf("caller cart = %v %v, want empty", got.GetCart(), err)
+	}
+	kept, err := r.h.GetCart(other, &orderv1.GetCartRequest{})
+	if err != nil || len(kept.GetCart().GetItems()) != 2 {
+		t.Fatalf("other buyer cart = %v %v, want 2 lines", kept.GetCart(), err)
+	}
+}
+
 // Scenario: Adding a bundle creates one tagged line per listing
 // Scenario: The discount is allocated exactly with the remainder on the last line
 func TestAddBundleToCartWireCart(t *testing.T) {

@@ -388,16 +388,21 @@ func TestUpsertStorefrontIgnoresBodySellerID(t *testing.T) {
 
 // TestUpsertStorefrontResendKeepsFields: scenario "Resending current values keeps all fields".
 func TestUpsertStorefrontResendKeepsFields(t *testing.T) {
-	h := newStorefrontHandler()
+	listings := storetest.NewInMemoryListingRepository(
+		store.Listing{ID: "A", SellerID: "seller_a", Status: "published"},
+		store.Listing{ID: "B", SellerID: "seller_a", Status: "published"},
+	)
+	sfSvc := listing.NewStorefrontService(storetest.NewInMemoryStorefrontRepository(), "http://localhost:9000/listing-images").WithListings(listings)
+	h := rpc.NewListingHandler(listing.NewListingService(listings), nil, nil).WithStorefront(sfSvc)
 	ctx := sellerCtx("seller_a")
 	banner := "http://localhost:9000/listing-images/banner-a.png"
 	if _, err := h.UpsertStorefront(ctx, &listingv1.UpsertStorefrontRequest{
-		Storefront: &listingv1.Storefront{Slug: "shop-a", BannerUrl: banner, Tagline: "old", Theme: "festive"},
+		Storefront: &listingv1.Storefront{Slug: "shop-a", BannerUrl: banner, Tagline: "old", Theme: "festive", FeaturedListingIds: []string{"B", "A"}},
 	}); err != nil {
 		t.Fatalf("first upsert: %v", err)
 	}
 	if _, err := h.UpsertStorefront(ctx, &listingv1.UpsertStorefrontRequest{
-		Storefront: &listingv1.Storefront{Slug: "shop-a", BannerUrl: banner, Tagline: "new", Theme: "festive"},
+		Storefront: &listingv1.Storefront{Slug: "shop-a", BannerUrl: banner, Tagline: "new", Theme: "festive", FeaturedListingIds: []string{"B", "A"}},
 	}); err != nil {
 		t.Fatalf("second upsert: %v", err)
 	}
@@ -408,6 +413,9 @@ func TestUpsertStorefrontResendKeepsFields(t *testing.T) {
 	got := res.GetStorefront()
 	if got.GetTagline() != "new" || got.GetBannerUrl() != banner || got.GetTheme() != "festive" {
 		t.Errorf("fields not kept: %+v", got)
+	}
+	if ids := strings.Join(got.GetFeaturedListingIds(), ","); ids != "B,A" {
+		t.Errorf("featured = %q, want B,A", ids)
 	}
 }
 

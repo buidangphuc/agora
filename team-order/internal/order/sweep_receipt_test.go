@@ -506,3 +506,18 @@ func TestSweepLifecycleRunsBothPasses(t *testing.T) {
 		t.Fatal("SweepLifecycle must auto-approve the unanswered return")
 	}
 }
+
+func TestSweepLifecycleCompletesAShippedOrderPastItsDeadline(t *testing.T) {
+	r := newRCRig(t)
+	o := r.shipped(t, true)
+
+	r.svc.SweepLifecycle(context.Background(), pastDeadline())
+
+	if got := r.order(t, o.ID); got.Status != store.OrderStatusCompleted || got.CompletedAt == nil {
+		t.Fatalf("order = %+v, want COMPLETED", got)
+	}
+	facts := r.completedFacts(t, o.ID)
+	if len(facts) != 1 || facts[0].GetCompletedBy() != orderv1.CompletedBy_COMPLETED_BY_SYSTEM {
+		t.Fatalf("OrderCompleted facts = %v, want one by the system", facts)
+	}
+}

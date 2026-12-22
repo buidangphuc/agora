@@ -85,6 +85,12 @@ func TestRecordEvalRunStoresSummary_EO01(t *testing.T) {
 	if commit != "abc123" || suite != "l1" || passed != 18 || total != 20 || tol != 0.1 {
 		t.Fatalf("stored %s %s %d/%d tol %v", commit, suite, passed, total, tol)
 	}
+	if err := pool.QueryRow(context.Background(), `SELECT passed, total FROM eval_dash.l1_pass_rate WHERE feature = 'price'`).Scan(&passed, &total); err != nil {
+		t.Fatalf("read run history view: %v", err)
+	}
+	if passed != 18 || total != 20 {
+		t.Fatalf("view shows %d of %d, want 18 of 20", passed, total)
+	}
 	if v, ok := sample(t, scrape(t, m), priceRate); !ok || v != 0.9 {
 		t.Fatalf("%s = %v (present %v), want 0.9", priceRate, v, ok)
 	}
