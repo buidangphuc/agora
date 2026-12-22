@@ -9,12 +9,10 @@ import {
 
 import { makeClients } from "./client.js";
 import {
-  createPayment,
   getOrderSettlement,
   getPayment,
   getPaymentMethodText,
   getPaymentStatusText,
-  processMockPayment,
   requestWalletPayout,
 } from "./payment.js";
 
@@ -26,10 +24,8 @@ vi.mock("./session.js", () => ({
 
 function stubPayment(rpcs: Record<string, ReturnType<typeof vi.fn>>) {
   const payment = {
-    createPayment: vi.fn(),
     getOrderSettlement: vi.fn(),
     getPayment: vi.fn(),
-    processMockPayment: vi.fn(),
     requestWalletPayout: vi.fn(),
     ...rpcs,
   };
@@ -68,33 +64,6 @@ describe("payment label helpers", () => {
 });
 
 describe("payment gateway wrapper", () => {
-  it("createPayment maps request and returns tx + paymentUrl", async () => {
-    const payment = stubPayment({
-      createPayment: vi
-        .fn()
-        .mockResolvedValue({ transaction: protoTx, paymentUrl: "http://pay" }),
-    });
-    const res = await createPayment("o1", PaymentMethod.MOCK_MOMO);
-    expect(payment.createPayment).toHaveBeenCalledWith({
-      orderId: "o1",
-      method: PaymentMethod.MOCK_MOMO,
-    });
-    expect(res.paymentUrl).toBe("http://pay");
-    expect(res.transaction).toMatchObject({
-      id: "tx1",
-      amount: 120000,
-      methodText: "Ví điện tử MoMo (Demo)",
-      statusText: "Chờ thanh toán",
-    });
-  });
-
-  it("createPayment throws when no transaction is returned", async () => {
-    stubPayment({ createPayment: vi.fn().mockResolvedValue({}) });
-    await expect(createPayment("o1", PaymentMethod.COD)).rejects.toThrow(
-      "create payment failed",
-    );
-  });
-
   it("getPayment maps the refunded amount and the refunds", async () => {
     stubPayment({
       getPayment: vi.fn().mockResolvedValue({
@@ -135,22 +104,6 @@ describe("payment gateway wrapper", () => {
   it("getPayment returns null on error", async () => {
     stubPayment({ getPayment: vi.fn().mockRejectedValue(new Error("x")) });
     await expect(getPayment("tx1")).resolves.toBeNull();
-  });
-
-  it("processMockPayment forwards flags and returns success + message", async () => {
-    const payment = stubPayment({
-      processMockPayment: vi.fn().mockResolvedValue({
-        transaction: protoTx,
-        success: true,
-        message: "ok",
-      }),
-    });
-    const res = await processMockPayment("tx1", true);
-    expect(payment.processMockPayment).toHaveBeenCalledWith({
-      transactionId: "tx1",
-      simulateSuccess: true,
-    });
-    expect(res).toMatchObject({ success: true, message: "ok" });
   });
 });
 
