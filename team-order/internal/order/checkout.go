@@ -115,7 +115,19 @@ func (s *OrderService) CreateOrdersFromCart(
 		}
 		slots.legacyCode = voucherCode
 	}
-	return s.runCheckout(ctx, saga, buyerID, shippingAddr, itemsToCheckout, paymentMethod, slots, flash)
+	if paymentMethod <= 0 {
+		paymentMethod = int32(paymentv1.PaymentMethod_PAYMENT_METHOD_COD)
+	}
+	return s.runCheckout(ctx, &checkoutState{
+		sagaID:        saga.ID,
+		buyerID:       buyerID,
+		address:       shippingAddr,
+		paymentMethod: paymentMethod,
+		slots:         slots,
+		flash:         flash,
+		expiresAt:     time.Now().Add(s.reservationTTL),
+		groups:        groupBySeller(itemsToCheckout),
+	})
 }
 
 // WithVouchers supplies the per-shop and platform voucher codes of a checkout.
@@ -187,6 +199,39 @@ func groupBySeller(items []store.CartItem) []*sellerGroup {
 	return out
 }
 
+type checkoutState struct {
+	sagaID        string
+	buyerID       string
+	address       store.Address
+	paymentMethod int32
+	slots         *voucherSlots
+	flash         map[string]flashLine
+	expiresAt     time.Time
+
+	groups       []*sellerGroup
+	voucherHolds []string
+	resolved     resolvedVouchers
+	quoted       map[string]quoteGroup
+	created      []store.Order
+}
+
+type checkoutStep struct {
+	name string
+	run  func(*OrderService, context.Context, *checkoutState) error
+}
+
+var checkoutSteps = []checkoutStep{
+	{"reserve_groups", (*OrderService).reserveGroups},
+	{"resolve_vouchers", (*OrderService).resolveCheckoutVouchers},
+	{"quote", (*OrderService).quoteGroups},
+	{"record_flash_holds", (*OrderService).recordCheckoutFlashHolds},
+	{"commit_flash", (*OrderService).commitCheckoutFlash},
+	{"commit_stock", (*OrderService).commitCheckoutStock},
+	{"record_voucher_holds", (*OrderService).recordCheckoutVoucherHolds},
+	{"bind_vouchers", (*OrderService).bindCheckoutVouchers},
+	{"place_orders", (*OrderService).placeOrders},
+}
+
 // runCheckout turns the selected cart items into orders, all of them or none
 // (design D6):
 //
@@ -199,200 +244,217 @@ func groupBySeller(items []store.CartItem) []*sellerGroup {
 // Any failure in A or B, or a definite failure in C, compensates every hold of the
 // attempt. An ambiguous C error is reconciled by looking the pre-generated order
 // ids up before anything is released.
-func (s *OrderService) runCheckout(
-	ctx context.Context,
-	saga store.Saga,
-	buyerID string,
-	shippingAddr store.Address,
-	items []store.CartItem,
-	paymentMethod int32,
-	slots *voucherSlots,
-	flash map[string]flashLine,
-) ([]store.Order, error) {
-	groups := groupBySeller(items)
-	expiresAt := time.Now().Add(s.reservationTTL)
-	if paymentMethod <= 0 {
-		paymentMethod = 1 // default COD
-	}
-
-	// voucherReservationIDs are the voucher holds placed for this checkout: a shop
-	// voucher under the order id it discounts, the platform voucher under
-	// platform:<saga id>, so compensation, cancel and the settle-time commit address
-	// the same hold.
-	var voucherReservationIDs []string
-	fail := func(cause error) ([]store.Order, error) {
-		flashReleased := s.releaseFlashHolds(ctx, saga.ID, groups)
-		s.failAndCompensate(ctx, saga.ID, flashReleased, voucherReservationIDs...)
-		return nil, cause
-	}
-
-	// Phase A — reserve every group.
-	for _, g := range groups {
-		if err := s.reserveGroup(ctx, g, buyerID, saga.ID, expiresAt); err != nil {
-			return fail(err)
+func (s *OrderService) runCheckout(ctx context.Context, c *checkoutState) ([]store.Order, error) {
+	for _, step := range checkoutSteps {
+		err := step.run(s, ctx, c)
+		if err == nil {
+			continue
 		}
-		// Flash holds follow the stock reservation; a refusal compensates all of it.
-		if s.orderFlash != nil {
-			for _, it := range g.items {
-				if fl, ok := flash[it.ID]; ok {
-					if err := s.holdFlashLine(ctx, buyerID, g, it, fl); err != nil {
-						return fail(err)
-					}
+		s.logger.WarnContext(ctx, "checkout step failed", "saga_id", c.sagaID, "step", step.name, "err", err)
+		if !errors.Is(err, ErrPlacementUnknown) {
+			flashReleased := s.releaseFlashHolds(ctx, c.sagaID, c.groups)
+			s.failAndCompensate(ctx, c.sagaID, flashReleased, c.voucherHolds...)
+		}
+		return nil, err
+	}
+	s.clearCart(ctx, c.buyerID, c.itemIDs())
+	return c.created, nil
+}
+
+func (s *OrderService) reserveGroups(ctx context.Context, c *checkoutState) error {
+	for _, g := range c.groups {
+		if err := s.reserveGroup(ctx, g, c.buyerID, c.sagaID, c.expiresAt); err != nil {
+			return err
+		}
+		if s.orderFlash == nil {
+			continue
+		}
+		for _, it := range g.items {
+			if fl, ok := c.flash[it.ID]; ok {
+				if err := s.holdFlashLine(ctx, c.buyerID, g, it, fl); err != nil {
+					return err
 				}
 			}
 		}
 	}
+	return nil
+}
 
-	var resolved resolvedVouchers
-	if slots != nil {
-		inputs := make([]quoteGroupInput, 0, len(groups))
-		for _, g := range groups {
-			inputs = append(inputs, quoteGroupInput{sellerID: g.sellerID, itemsSubtotal: g.itemsSubtotal})
-		}
-		var verr error
-		resolved, verr = s.resolveVouchers(ctx, voucherResolveInput{
-			buyerID:               buyerID,
-			groups:                inputs,
-			slots:                 *slots,
-			platformReservationID: "platform:" + saga.ID,
-			shopReservationID: func(sellerID string) string {
-				for _, g := range groups {
-					if g.sellerID == sellerID {
-						return g.orderID
-					}
-				}
-				return ""
-			},
-		})
-		voucherReservationIDs = append(voucherReservationIDs, resolved.holds...)
-		if verr != nil {
-			return fail(verr)
-		}
-		for _, g := range groups {
-			if o, ok := resolved.shops[g.sellerID]; ok && !o.valid {
-				return fail(fmt.Errorf("%w: %s", ErrVoucherRejected, o.reason))
-			}
-		}
-		for _, sl := range slots.shops {
-			if o, ok := resolved.shops[sl.sellerID]; ok && !o.valid {
-				return fail(fmt.Errorf("%w: %s", ErrVoucherRejected, o.reason))
-			}
-		}
-		if resolved.platform.code != "" && !resolved.platform.valid {
-			return fail(fmt.Errorf("%w: %s", ErrVoucherRejected, resolved.platform.reason))
-		}
+func (s *OrderService) resolveCheckoutVouchers(ctx context.Context, c *checkoutState) error {
+	if c.slots == nil {
+		return nil
 	}
+	inputs := make([]quoteGroupInput, 0, len(c.groups))
+	orderIDs := make(map[string]string, len(c.groups))
+	for _, g := range c.groups {
+		inputs = append(inputs, quoteGroupInput{sellerID: g.sellerID, itemsSubtotal: g.itemsSubtotal})
+		orderIDs[g.sellerID] = g.orderID
+	}
+	resolved, err := s.resolveVouchers(ctx, voucherResolveInput{
+		buyerID:               c.buyerID,
+		groups:                inputs,
+		slots:                 *c.slots,
+		platformReservationID: "platform:" + c.sagaID,
+		shopReservationID:     func(sellerID string) string { return orderIDs[sellerID] },
+	})
+	c.resolved = resolved
+	c.voucherHolds = append(c.voucherHolds, resolved.holds...)
+	if err != nil {
+		return err
+	}
+	return c.refusedVoucher()
+}
 
-	quoteInputs := make([]quoteGroupInput, 0, len(groups))
-	for _, g := range groups {
-		qg := quoteGroupInput{sellerID: g.sellerID, itemsSubtotal: g.itemsSubtotal}
-		if o, ok := resolved.shops[g.sellerID]; ok {
-			qg.shopVoucherCode, qg.shopDiscount = o.code, o.discount
+func (c *checkoutState) refusedVoucher() error {
+	sellers := make([]string, 0, len(c.groups)+len(c.slots.shops))
+	for _, g := range c.groups {
+		sellers = append(sellers, g.sellerID)
+	}
+	for _, sl := range c.slots.shops {
+		sellers = append(sellers, sl.sellerID)
+	}
+	for _, id := range sellers {
+		if o, ok := c.resolved.shops[id]; ok && !o.valid {
+			return fmt.Errorf("%w: %s", ErrVoucherRejected, o.reason)
 		}
-		quoteInputs = append(quoteInputs, qg)
 	}
-	quote := s.quoteCheckout(quoteInput{city: shippingAddr.City, platformDiscount: resolved.platform.discount, groups: quoteInputs})
-	quoted := make(map[string]quoteGroup, len(quote.groups))
-	for _, qg := range quote.groups {
-		quoted[qg.sellerID] = qg
+	if p := c.resolved.platform; p.code != "" && !p.valid {
+		return fmt.Errorf("%w: %s", ErrVoucherRejected, p.reason)
 	}
+	return nil
+}
 
-	// Phase B — make every reservation permanent in team-domain before any order
-	// row exists.
-	// Flash holds are committed first: a failure here leaves no domain commit to undo.
-	if ids := flashHoldIDs(groups); len(ids) > 0 {
-		if err := s.sagaRepo.RecordFlashHolds(ctx, saga.ID, ids); err != nil {
-			return fail(fmt.Errorf("record flash holds: %w", err))
+func (s *OrderService) quoteGroups(_ context.Context, c *checkoutState) error {
+	inputs := make([]quoteGroupInput, 0, len(c.groups))
+	for _, g := range c.groups {
+		in := quoteGroupInput{sellerID: g.sellerID, itemsSubtotal: g.itemsSubtotal}
+		if o, ok := c.resolved.shops[g.sellerID]; ok {
+			in.shopVoucherCode, in.shopDiscount = o.code, o.discount
 		}
+		inputs = append(inputs, in)
 	}
-	if err := s.commitFlashHolds(ctx, groups); err != nil {
-		return fail(err)
+	quote := s.quoteCheckout(quoteInput{city: c.address.City, platformDiscount: c.resolved.platform.discount, groups: inputs})
+	c.quoted = make(map[string]quoteGroup, len(quote.groups))
+	for _, g := range quote.groups {
+		c.quoted[g.sellerID] = g
 	}
+	return nil
+}
+
+func (s *OrderService) recordCheckoutFlashHolds(ctx context.Context, c *checkoutState) error {
+	ids := flashHoldIDs(c.groups)
+	if len(ids) == 0 {
+		return nil
+	}
+	if err := s.sagaRepo.RecordFlashHolds(ctx, c.sagaID, ids); err != nil {
+		return fmt.Errorf("record flash holds: %w", err)
+	}
+	return nil
+}
+
+func (s *OrderService) commitCheckoutFlash(ctx context.Context, c *checkoutState) error {
+	return s.commitFlashHolds(ctx, c.groups)
+}
+
+func (s *OrderService) commitCheckoutStock(ctx context.Context, c *checkoutState) error {
 	var all []store.Reservation
-	for _, g := range groups {
+	for _, g := range c.groups {
 		all = append(all, g.reservations...)
 	}
-	if err := s.commitDomainReservations(ctx, all); err != nil {
-		return fail(err)
-	}
+	return s.commitDomainReservations(ctx, all)
+}
 
-	if len(voucherReservationIDs) > 0 {
-		if err := s.sagaRepo.RecordVoucherHolds(ctx, saga.ID, voucherReservationIDs); err != nil {
-			return fail(fmt.Errorf("record voucher holds: %w", err))
-		}
+func (s *OrderService) recordCheckoutVoucherHolds(ctx context.Context, c *checkoutState) error {
+	if len(c.voucherHolds) == 0 {
+		return nil
 	}
-	if err := s.bindVouchers(ctx, bindingsFor(groups, voucherReservationIDs)); err != nil {
-		return fail(err)
+	if err := s.sagaRepo.RecordVoucherHolds(ctx, c.sagaID, c.voucherHolds); err != nil {
+		return fmt.Errorf("record voucher holds: %w", err)
 	}
+	return nil
+}
 
-	// Phase C — place every order and bind its reservations in one transaction.
-	placed := make([]store.PlacedOrder, 0, len(groups))
-	var checkedOut []string
-	for _, g := range groups {
-		qg := quoted[g.sellerID]
+func (s *OrderService) bindCheckoutVouchers(ctx context.Context, c *checkoutState) error {
+	return s.bindVouchers(ctx, bindingsFor(c.groups, c.voucherHolds))
+}
+
+func (s *OrderService) placeOrders(ctx context.Context, c *checkoutState) error {
+	placed := s.ordersToPlace(c)
+	created, err := s.placer.PlaceOrders(ctx, c.sagaID, placed)
+	if err == nil {
+		c.created = created
+		return nil
+	}
+	if errors.Is(err, store.ErrReservationLost) {
+		// Definite: the transaction rolled back because a reservation (or the
+		// attempt) is gone. Nothing was placed.
+		return fmt.Errorf("place orders: %w", err)
+	}
+	// An error is not proof that nothing was written (lost commit ack, deadline):
+	// find out before releasing anything.
+	s.logger.ErrorContext(ctx, "order placement failed; reconciling before compensating",
+		"saga_id", c.sagaID, "err", err)
+	existing, outcome := s.reconcilePlacement(ctx, placed)
+	switch outcome {
+	case placementAbsent:
+		return fmt.Errorf("place orders: %w", err)
+	case placementComplete:
+		s.logger.WarnContext(ctx, "placement reported an error but every order exists; treating the checkout as placed",
+			"saga_id", c.sagaID)
+		c.created = existing
+		return nil
+	default:
+		return fmt.Errorf("%w: %w", ErrPlacementUnknown, err)
+	}
+}
+
+func (s *OrderService) ordersToPlace(c *checkoutState) []store.PlacedOrder {
+	var deadline time.Duration
+	if c.paymentMethod != int32(paymentv1.PaymentMethod_PAYMENT_METHOD_COD) {
+		deadline = s.paymentDeadline
+	}
+	placed := make([]store.PlacedOrder, 0, len(c.groups))
+	for _, g := range c.groups {
+		qg := c.quoted[g.sellerID]
 		resIDs := make([]string, 0, len(g.reservations))
 		for _, r := range g.reservations {
 			resIDs = append(resIDs, r.ID)
-		}
-		var deadline time.Duration
-		if paymentMethod != int32(paymentv1.PaymentMethod_PAYMENT_METHOD_COD) {
-			deadline = s.paymentDeadline
 		}
 		placed = append(placed, store.PlacedOrder{
 			PaymentDeadline: deadline,
 			Order: store.Order{
 				ID:              g.orderID,
-				BuyerID:         buyerID,
+				BuyerID:         c.buyerID,
 				SellerID:        g.sellerID,
 				Status:          store.OrderStatusPending,
 				TotalAmount:     qg.totalAmount,
 				ItemsSubtotal:   g.itemsSubtotal,
 				ShippingFee:     qg.shippingFee,
-				PaymentMethod:   paymentMethod,
+				PaymentMethod:   c.paymentMethod,
 				Currency:        "VND",
-				ShippingAddress: shippingAddr,
+				ShippingAddress: c.address,
 				Items:           g.orderItems,
 				VoucherCode:     qg.shopVoucherCode,
 				DiscountAmount:  qg.shopDiscount + qg.platformDiscount,
 
-				CheckoutID:             saga.ID,
-				PlatformVoucherCode:    resolved.platform.code,
+				CheckoutID:             c.sagaID,
+				PlatformVoucherCode:    c.resolved.platform.code,
 				PlatformDiscountAmount: qg.platformDiscount,
 			},
 			ReservationIDs: resIDs,
 		})
+	}
+	return placed
+}
+
+func (c *checkoutState) itemIDs() []string {
+	var ids []string
+	for _, g := range c.groups {
 		for _, it := range g.items {
-			checkedOut = append(checkedOut, it.ID)
+			ids = append(ids, it.ID)
 		}
 	}
-
-	created, perr := s.placer.PlaceOrders(ctx, saga.ID, placed)
-	if perr != nil {
-		if errors.Is(perr, store.ErrReservationLost) {
-			// Definite: the transaction rolled back because a reservation (or the
-			// attempt) is gone. Nothing was placed.
-			return fail(fmt.Errorf("place orders: %w", perr))
-		}
-		// An error is not proof that nothing was written (lost commit ack, deadline):
-		// find out before releasing anything.
-		s.logger.ErrorContext(ctx, "order placement failed; reconciling before compensating",
-			"saga_id", saga.ID, "err", perr)
-		existing, outcome := s.reconcilePlacement(ctx, placed)
-		switch outcome {
-		case placementAbsent:
-			return fail(fmt.Errorf("place orders: %w", perr))
-		case placementComplete:
-			s.logger.WarnContext(ctx, "placement reported an error but every order exists; treating the checkout as placed",
-				"saga_id", saga.ID)
-			created = existing
-		default:
-			return nil, fmt.Errorf("%w: %w", ErrPlacementUnknown, perr)
-		}
-	}
-
-	// The orders exist; removing the checked-out items is best effort.
-	s.clearCart(ctx, buyerID, checkedOut)
-	return created, nil
+	return ids
 }
 
 // clearCart removes checked-out items on a fresh context (the orders already

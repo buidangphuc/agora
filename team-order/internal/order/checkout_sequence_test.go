@@ -1,7 +1,9 @@
 package order_test
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -275,6 +277,7 @@ type sequenceCase struct {
 	itemIDs   []string
 	buyer     string
 	salePrice int64
+	logs      io.Writer
 }
 
 type sequenceRun struct {
@@ -309,9 +312,13 @@ func (c sequenceCase) run(t *testing.T, mode string, failAt int) sequenceRun {
 		{ID: "ci_a", ListingID: "lst_a", Quantity: 2, SellerID: "sa", UnitPrice: 1000, Title: "A"},
 	}}
 	promo := newMsPromo(msCatalog())
-	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logs := c.logs
+	if logs == nil {
+		logs = io.Discard
+	}
+	logger := slog.New(slog.NewJSONHandler(logs, nil))
 	svc := newSvc(t, tapedOrders{orders, tp}, tapedCart{cart, tp}, nil, nil, tapedDomain{domain, tp},
-		tapedAddresses{&pvAddr{addrs: []*identityv1.Address{pvHome()}}, tp}, quiet,
+		tapedAddresses{&pvAddr{addrs: []*identityv1.Address{pvHome()}}, tp}, logger,
 		order.WithSagaRepository(tapedSagas{recorded, tp}),
 		order.WithOrderPlacer(tapedPlacer{fake.NewInMemoryOrderPlacer(orders, sagas), tp, orders, c.placement}),
 		order.WithPromotionClient(tapedPromo{promo, tp}),
@@ -441,5 +448,70 @@ func TestCheckoutCallSequence(t *testing.T) {
 		if g != w {
 			t.Fatalf("checkout call sequence changed at %s:%d (%s)\n got: %s\nwant: %s", golden, i+1, heading, g, w)
 		}
+	}
+}
+
+func TestCheckoutFailureLogsSagaAndStep(t *testing.T) {
+	steps := map[string]string{
+		"reservation.create":  "reserve_groups",
+		"stock.reserve":       "reserve_groups",
+		"flash.reserve":       "reserve_groups",
+		"reservation.status":  "place_orders",
+		"voucher.reserve":     "resolve_vouchers",
+		"saga.recordFlash":    "record_flash_holds",
+		"flash.commit":        "commit_flash",
+		"stock.commit":        "commit_stock",
+		"saga.recordVouchers": "record_voucher_holds",
+		"voucher.bind":        "bind_vouchers",
+		"orders.place":        "place_orders",
+	}
+	var logs bytes.Buffer
+	c := sequenceCase{
+		opts: []order.CheckoutOption{order.WithVouchers([]*orderv1.ShopVoucher{{SellerId: "sa", Code: "SHOPA"}}, "PLAT")},
+		logs: &logs,
+	}
+	failedSteps := func(mode string, at int) (sequenceRun, []string) {
+		logs.Reset()
+		r := c.run(t, mode, at)
+		var out []string
+		for _, line := range strings.Split(strings.TrimSpace(logs.String()), "\n") {
+			if !strings.Contains(line, "checkout step failed") {
+				continue
+			}
+			var rec struct {
+				SagaID string `json:"saga_id"`
+				Step   string `json:"step"`
+			}
+			if err := json.Unmarshal([]byte(line), &rec); err != nil {
+				t.Fatal(err)
+			}
+			if !tapeUUID.MatchString(rec.SagaID) {
+				t.Errorf("no saga id in %s", line)
+			}
+			if strings.Contains(line, "buyer_1") {
+				t.Errorf("raw buyer id in %s", line)
+			}
+			out = append(out, rec.Step)
+		}
+		return r, out
+	}
+
+	clean, failed := failedSteps("", 0)
+	if len(failed) != 0 {
+		t.Fatalf("a clean checkout logged failed steps %v", failed)
+	}
+	for i, call := range clean.calls {
+		verb, _, _ := strings.Cut(call, " ")
+		var want []string
+		if step := steps[verb]; step != "" {
+			want = []string{step}
+		}
+		if _, got := failedSteps("refuse", i+1); !slices.Equal(got, want) {
+			t.Errorf("failure at call %d %s: logged steps %v, want %v", i+1, verb, got, want)
+		}
+	}
+	c.placement = "partial"
+	if _, got := failedSteps("", 0); !slices.Equal(got, []string{"place_orders"}) {
+		t.Errorf("partial placement: logged steps %v, want place_orders", got)
 	}
 }
