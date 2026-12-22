@@ -7,19 +7,6 @@ import (
 	"testing"
 )
 
-func firstReleaseSection(t *testing.T) string {
-	t.Helper()
-	cl := readFile(t, "CHANGELOG.md")
-	loc := regexp.MustCompile(`(?m)^## `).FindAllStringIndex(cl, 2)
-	if len(loc) == 0 {
-		t.Fatalf("CHANGELOG.md has no release heading")
-	}
-	if len(loc) == 1 {
-		return cl[loc[0][0]:]
-	}
-	return cl[loc[0][0]:loc[1][0]]
-}
-
 func releaseSection(t *testing.T, version string) string {
 	t.Helper()
 	cl := readFile(t, "CHANGELOG.md")
@@ -52,7 +39,7 @@ func TestReleaseNotesDescribeGoalsG1ToG6(t *testing.T) {
 func TestReadmeDocumentsRelease(t *testing.T) {
 	rd := readFile(t, "README.md")
 	requireAll(t, "README.md", rd,
-		"go get "+wantModule+"@v1.1.0",
+		"go get "+wantModule+"@v1.1.1",
 		"mockdata", "auditx",
 		"MOCK_DATA", "UPSTREAM_AUDIT_ADDR", "LOG_KEY_FP_SECRET",
 		"enable flag",

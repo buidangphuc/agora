@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"runtime/debug"
+	"slices"
 	"sync"
 	"time"
 
@@ -203,8 +204,9 @@ func (s *Stack) Close(ctx context.Context) error {
 // and stops the dependents only after primary has returned. Cancelling the
 // parent context reaches primary alone, so work that primary drains on the way
 // out (in-flight RPCs that enqueue outbox rows, say) is still seen by the
-// dependents. A dependent that fails cancels primary. Run returns after all
-// of them have returned, with their errors joined.
+// dependents. A dependent that fails or panics cancels primary. Run returns
+// after all of them have returned, with their errors joined; cancellations are
+// left out when another error is present.
 func StopAfter(primary Component, dependents ...Component) Component {
 	return Func(func(ctx context.Context) error {
 		primaryCtx, cancelPrimary := context.WithCancel(ctx)
@@ -219,7 +221,7 @@ func StopAfter(primary Component, dependents ...Component) Component {
 		)
 		for _, d := range dependents {
 			wg.Go(func() {
-				if err := d.Run(depCtx); err != nil {
+				if err := runComponent(depCtx, d, slog.Default()); err != nil {
 					mu.Lock()
 					errs = append(errs, err)
 					mu.Unlock()
@@ -228,13 +230,20 @@ func StopAfter(primary Component, dependents ...Component) Component {
 			})
 		}
 
-		primaryErr := primary.Run(primaryCtx)
+		primaryErr := runComponent(primaryCtx, primary, slog.Default())
 		cancelDeps()
 		wg.Wait()
 
 		mu.Lock()
 		defer mu.Unlock()
-		return errors.Join(append([]error{primaryErr}, errs...)...)
+		all := append([]error{primaryErr}, errs...)
+		failures := slices.DeleteFunc(slices.Clone(all), func(err error) bool {
+			return err == nil || errors.Is(err, context.Canceled)
+		})
+		if len(failures) > 0 {
+			return errors.Join(failures...)
+		}
+		return errors.Join(all...)
 	})
 }
 

@@ -1,6 +1,6 @@
 # go-sdk
 
-Version: v1.1.0
+Version: v1.1.1
 
 Shared platform layer for Go services: config, logging, tracing, auth, health,
 lifecycle, Postgres, migrations, retries and the gRPC server chain.
@@ -22,15 +22,15 @@ All under `pkg/`.
 | `jwtx` | JWT claims and JWKS wire types shared by issuer and verifier. |
 | `idempotency` | The `idempotency-key` metadata key, `Validate` and `ErrInvalidKey`. |
 | `healthx` | `New(interval, logger) (*Health, error)` (interval must be positive); checker registry polled in the background; flips the gRPC health status; the `liveness` service reports process liveness and stays serving while a dependency is down; `Drain()` on shutdown. |
-| `lifecycle` | Runs `Run(ctx) error` components with an ordered, deadline-bound shutdown, `Stack` for closers, `StopAfter`, `Every(interval, fn, opts...) (Component, error)` with the `RunAtStart` and `WithLogger` options (a panicking task is logged and the next tick runs; a panicking component shuts `Run` down in order with an error), and `HTTP` (graceful HTTP server). Shutdown stays within one `ShutdownGrace` after the drain delay; `CloseGrace` (default a fifth of it, at most 2s) is reserved for the closers. |
+| `lifecycle` | Runs `Run(ctx) error` components with an ordered, deadline-bound shutdown, `Stack` for closers, `StopAfter`, `Every(interval, fn, opts...) (Component, error)` with the `RunAtStart` and `WithLogger` options (a panicking task is logged and the next tick runs; a panicking component, also one under `StopAfter`, shuts `Run` down in order with an error), and `HTTP` (graceful HTTP server). Shutdown stays within one `ShutdownGrace` after the drain delay; `CloseGrace` (default a fifth of it, at most 2s) is reserved for the closers. |
 | `postgres` | Pool open with ping, health checker, `WithTx` (deferred, time-bounded rollback on error, panic and `runtime.Goexit`). |
 | `migrate` | golang-migrate runner over a service's `migrations/` directory. |
 | `pagination` | `Clamp` and opaque offset page tokens. |
-| `grpcx` | Server builder (request-id, recovery, logging with `principal_fp`, auth, otelgrpc, health, reflection only when `GRPC_REFLECTION_ENABLED=true`, refused in staging and prod), serving that drains, and `Status` with an ordered `ErrorTable` (`NewErrorTable(Rule{Target, Code, Message}...) (ErrorTable, error)`, which rejects nil targets and `codes.OK`; first match wins; an empty `Message` sends the sentinel's text). `Status` returns only an error that itself is a gRPC status unchanged; a wrapped upstream status is sanitised (see v1.1.0 rules). Incoming `x-request-id` is kept only if it is at most 128 characters of `[A-Za-z0-9._-]`. |
-| `kafkax` | franz-go producer (30s default delivery timeout) and consumer clients with trace and request-id headers; a group client uses `BlockRebalanceOnPoll`; an empty group gives a group-less reader; `Checker` for health. |
+| `grpcx` | Server builder (request-id, recovery, logging with `principal_fp`, auth, otelgrpc, health, reflection only when `GRPC_REFLECTION_ENABLED=true`, refused in staging and prod), client keepalive pings accepted down to every 5s, serving that drains, and `Status` with an ordered `ErrorTable` (`NewErrorTable(Rule{Target, Code, Message}...) (ErrorTable, error)`, which rejects nil targets and `codes.OK`; first match wins; an empty `Message` sends the sentinel's text). `Status` returns only an error that itself is a gRPC status unchanged; a wrapped upstream status is sanitised (see v1.1.0 rules). Incoming `x-request-id` is kept only if it is at most 128 characters of `[A-Za-z0-9._-]`. |
+| `kafkax` | franz-go producer (30s default delivery timeout, honoured even when a broker hangs) and consumer clients with trace and request-id headers; a group client uses `BlockRebalanceOnPoll`; an empty group gives a group-less reader; `Checker` for health. |
 | `outbox` | Transactional outbox table (`SchemaSQL`), idempotent `EnqueueTx`, `Purge`, and a relayer that publishes through `Publisher.PublishRecord`, in order per aggregate, with capped-backoff retry (transient errors never park) and parking of record-level errors only (`Permanent`, `Store.Requeue`, `Store.RequeueParked`, `Store.Stats`), and exports the `outbox.rows` gauge by state. Rows carry the `kafkax` headers `event-id`, `event-type`, `x-request-id` and `traceparent` and an optional per-row topic. |
 | `consume` | `NewConsumer` and `NewBatchConsumer` (both return an error) with DLQ, `Permanent`, `Options.RetryBudget`, panic recovery and `Redrive` (command `cmd/dlq-redrive`); the handler ctx carries the trace and request id; one commit per fetch; `Record{Topic, Partition, Offset, Timestamp, Key, Value, Headers []Header}`; `NewDedupe` and `Dedupe` (`Seen`, `Processed`). |
-| `upstream` | `NewClient`: lazy gRPC client with principal and request-id propagation, round_robin balancing, `AsService`, per-call service principal, `WithDialOptions`. |
+| `upstream` | `NewClient`: lazy gRPC client with principal and request-id propagation, round_robin balancing, keepalive (30s, then 10s to answer), `AsService`, per-call service principal, `WithDialOptions`. |
 | `resilience` | `Retry` and `Breaker` return `(Policy, error)` with safe defaults for zero options; `Do`; `Retryable` is an allow-list. `Policy` is opaque. |
 | `flags` | OpenFeature client over Flipt that fails open; `BooleanEnabled(ctx, flag, def, opts...)` with `WithTargetingKey` and `WithAttributes`; `NewOrDisabled`. Built on `openfeature/isolated`, which upstream marks experimental. |
 | `mockdata` | `New(cfg config.MockData, known...)` declares the adapters a service can mock; `Select` picks the mock for an active name; `LogActive` logs the active adapters once at boot. Mock data, not mock services: the real service serves the mock data. |
@@ -41,11 +41,11 @@ All under `pkg/`.
 
 ## How a service adopts it
 
-1. Pick a release tag, for example `go-sdk/v1.1.0`.
+1. Pick a release tag, for example `go-sdk/v1.1.1`.
 2. Require it in the service `go.mod`:
 
    ```sh
-   go get github.com/buidangphuc/agora/platform-core/packages/go-sdk@v1.1.0
+   go get github.com/buidangphuc/agora/platform-core/packages/go-sdk@v1.1.1
    ```
 
    No `replace` and no vendored copy. The service Makefile includes `../platform-core/make/go-service.mk` and passes `../platform-core/packages/go-sdk/.golangci.yml` as the lint config.

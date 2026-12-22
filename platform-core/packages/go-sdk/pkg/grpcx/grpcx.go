@@ -14,6 +14,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/keepalive"
 	"google.golang.org/grpc/reflection"
 	"google.golang.org/grpc/status"
 
@@ -25,7 +26,11 @@ import (
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/reqctx"
 )
 
-const internalMessage = "internal error"
+const (
+	internalMessage = "internal error"
+
+	minClientPingInterval = 5 * time.Second
+)
 
 // ServerOptions configures NewServer.
 type ServerOptions struct {
@@ -40,7 +45,7 @@ type ServerOptions struct {
 
 // NewServer returns a gRPC server with the otelgrpc stats handler, the chain
 // request id, recovery, logging and auth (outermost first), the health service
-// and reflection.
+// and reflection. Client keepalive pings are accepted down to every 5s.
 func NewServer(o ServerOptions) *grpc.Server {
 	logger := o.Logger
 	if logger == nil {
@@ -58,6 +63,7 @@ func NewServer(o ServerOptions) *grpc.Server {
 	}
 	opts := []grpc.ServerOption{
 		grpc.StatsHandler(otelgrpc.NewServerHandler()),
+		grpc.KeepaliveEnforcementPolicy(keepalive.EnforcementPolicy{MinTime: minClientPingInterval, PermitWithoutStream: true}),
 		grpc.ChainUnaryInterceptor(
 			requestIDUnary(),
 			recovery.UnaryServerInterceptor(recovery.WithRecoveryHandlerContext(recoverPanic(logger))),

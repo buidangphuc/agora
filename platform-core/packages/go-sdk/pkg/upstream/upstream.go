@@ -9,6 +9,7 @@ import (
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/keepalive"
 	"google.golang.org/grpc/metadata"
 
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/auth"
@@ -22,6 +23,9 @@ const (
 	// deadlineMargin is what a bounded call leaves of the parent deadline for
 	// the caller's own remaining work after the call gives up.
 	deadlineMargin = 500 * time.Millisecond
+
+	keepaliveTime    = 30 * time.Second
+	keepaliveTimeout = 10 * time.Second
 
 	servicePrincipalType = "service"
 )
@@ -72,8 +76,10 @@ const defaultServiceConfig = `{"loadBalancingConfig":[{"round_robin":{}}]}`
 
 // NewClient creates a lazily connecting plaintext gRPC client with otelgrpc, the
 // request id forwarded, the principal forwarded or replaced (AsService), and
-// round_robin load balancing. Override the balancer with
-// WithDialOptions(grpc.WithDefaultServiceConfig(...)).
+// round_robin load balancing. A connection that is silent for 30s is pinged
+// while a call is active, or when the next call starts, and replaced when the
+// ping is not answered within 10s. Override either with WithDialOptions, for
+// example grpc.WithDefaultServiceConfig(...).
 func NewClient(addr string, opts ...Option) (*grpc.ClientConn, error) {
 	o := options{timeout: DefaultTimeout}
 	for _, opt := range opts {
@@ -82,6 +88,7 @@ func NewClient(addr string, opts ...Option) (*grpc.ClientConn, error) {
 	dial := append([]grpc.DialOption{
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithDefaultServiceConfig(defaultServiceConfig),
+		grpc.WithKeepaliveParams(keepalive.ClientParameters{Time: keepaliveTime, Timeout: keepaliveTimeout}),
 		grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
 		grpc.WithChainUnaryInterceptor(o.unary()),
 		grpc.WithChainStreamInterceptor(o.stream()),

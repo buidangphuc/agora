@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.1.1
+
+- `kafkax.Producer` returns from `Publish` and `PublishRecord` at the context deadline, or with `kgo.ErrRecordTimeout` at `RecordDeliveryTimeout`, when a broker hangs or dies mid-request. Before, they blocked until the broker answered, and the outbox relayer kept its row locked for as long. The client keeps the unresolved record until the broker or the delivery timeout settles it, so an abandoned publish no longer cancels records behind it on the partition.
+- `upstream.NewClient` pings a silent connection after 30 s and replaces it when no answer comes within 10 s. Before, a connection that died without a reset failed every call for up to about 15 minutes. `grpcx.NewServer` accepts client pings down to every 5 s.
+- A panic in a component under `lifecycle.StopAfter` is returned as an error, so `lifecycle.Run` drains and runs the closers instead of the process dying. `StopAfter` leaves out `context.Canceled` errors when another error is present, so a dependent's failure is no longer hidden by the cancellation of its siblings. An error that itself wraps `context.Canceled` still counts as a cancellation.
+- `consume` replaces record keys in error text in one pass. Before, short keys in a batch grew the message exponentially (24 one-digit keys gave 32 MB), in logs and in the `dlq-error` header.
+- Kafka spans no longer carry the record key in `messaging.kafka.message.key`.
+
+Upgrade notes:
+
+- A publish that ended on a deadline or a cancelled context may still be written later, so a retry can duplicate the record. Consumers dedupe on `event-id`, as at-least-once delivery already requires. A publish fails at once with `kgo.ErrMaxBuffered` when 10,000 records (`kgo.MaxBufferedRecords`) are unresolved, instead of waiting. The caller's record is updated (headers, offset) only when the publish succeeds.
+- A gRPC server without this keepalive policy (`go-sdk` before v1.1.1, or team-ai) closes a connection with `too_many_pings` after about two minutes of a call that carries no data in that time, or after several calls in a row that time out more than 30 s apart. Upgrade servers of long silent calls first, or override the client with `WithDialOptions(grpc.WithKeepaliveParams(...))`.
+- On Linux the client also resets a connection whose sent data stays unacknowledged for 10 s.
+
 ## v1.1.0
 
 - `consume.Options.RetryBudget`: a failing record is retried with backoff (100 ms doubling to `MaxBackoff`, 30 s by default) for a window counted from its first failure. With neither `MaxAttempts` nor `RetryBudget` set the window is `consume.DefaultRetryBudget` (5 minutes); a set `MaxAttempts` alone keeps the attempt-count behaviour, and with both set the first limit reached dead-letters the record. `BatchConsumer` follows the same rules.

@@ -527,3 +527,38 @@ func TestRunConvertsComponentPanicToError(t *testing.T) {
 		t.Fatalf("shutdown order = %v, want sibling stopped then closer", order)
 	}
 }
+
+func TestStopAfterPanicShutsDownInOrder(t *testing.T) {
+	untilDone := lifecycle.Func(func(ctx context.Context) error { <-ctx.Done(); return ctx.Err() })
+	boom := lifecycle.Func(func(context.Context) error { panic("boom") })
+
+	for name, c := range map[string]lifecycle.Component{
+		"dependent": lifecycle.StopAfter(untilDone, boom, untilDone),
+		"primary":   lifecycle.StopAfter(boom, untilDone),
+	} {
+		t.Run(name, func(t *testing.T) {
+			var drained, closed bool
+			err := result(t, runAsync(t.Context(), lifecycle.Options{
+				OnShutdown: []func(){func() { drained = true }},
+				Closers:    []func(context.Context) error{func(context.Context) error { closed = true; return nil }},
+			}, c))
+			if err == nil || !strings.Contains(err.Error(), "boom") {
+				t.Fatalf("Run = %v, want the panic as an error", err)
+			}
+			if !drained || !closed {
+				t.Fatalf("drained = %v, closed = %v, want both", drained, closed)
+			}
+		})
+	}
+}
+
+func TestStopAfterKeepsFailureNextToCancellation(t *testing.T) {
+	untilDone := lifecycle.Func(func(ctx context.Context) error { <-ctx.Done(); return ctx.Err() })
+	failure := errors.New("real failure")
+	failing := lifecycle.Func(func(context.Context) error { return failure })
+
+	err := result(t, runAsync(t.Context(), lifecycle.Options{}, lifecycle.StopAfter(untilDone, failing, untilDone)))
+	if !errors.Is(err, failure) {
+		t.Fatalf("Run = %v, want the real failure", err)
+	}
+}
