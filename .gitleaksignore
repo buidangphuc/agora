@@ -4,3 +4,42 @@
 ec773a79b2de7d5cef98515e3f259a622e676b52:scripts/asdlc/kev_eval/seed.py:jwt:324
 ec773a79b2de7d5cef98515e3f259a622e676b52:metrics/kev-eval/sets/real-s1-n20/units.json:jwt:713
 a988820a825349fee0826f3f4454f3be08116336:team-promotion/internal/rpc/helpers_test.go:generic-api-key:278
+
+# Reviewed 2026-12-22, none is a live credential. Env var, Vault property and Kubernetes key names,
+# test values, a detect-secrets hash and the local compose MinIO KMS key:
+09373a7606e1ad806b349875acd1e8f9cb211936:team-analytics/.env.example:generic-api-key:78
+1e3bfe8ace48fef0bdcd7a32ece6f3e3542497ca:team-identity/internal/config/signingkey.go:generic-api-key:20
+2695e4b52fb10b7950d55c3e9b384d9f62201368:team-analytics/internal/config/config_test.go:generic-api-key:144
+2a33686d264208a1912a546627c0dd1b2f23f4a6:team-analytics/internal/rpc/reports_test.go:generic-api-key:371
+362e7530834f08f2bd2409135c78fb9eded3cd21:team-gateway/internal/edge/edge_logging_test.go:generic-api-key:118
+4190978f7c03b1789e1c1fe4933d0406e27b7747:platform-gitops/platform/team-analytics/ga4-relay.yaml:generic-api-key:22
+4190978f7c03b1789e1c1fe4933d0406e27b7747:platform-gitops/platform/team-analytics/ga4-relay.yaml:generic-api-key:52
+454f32099a0ab6ff5683f93e5ee7dc951581bf9b:team-analytics/internal/app/relay_test.go:generic-api-key:80
+454f32099a0ab6ff5683f93e5ee7dc951581bf9b:team-analytics/internal/app/run_test.go:generic-api-key:151
+49897f9c356274ddb8ca0412ef8ec36ec6bbc363:team-ai/.secrets.baseline:generic-api-key:134
+49897f9c356274ddb8ca0412ef8ec36ec6bbc363:team-identity/internal/service/auth_test.go:generic-api-key:182
+51860256a52bd23ab0bcecf7021dce37f7ec493e:platform-gitops/tests/test_ga4_relay_manifests.py:generic-api-key:18
+69c3c28775a14dfeee7baa72270dc2f4d6da52b0:team-analytics/internal/config/config_test.go:generic-api-key:269
+69c3c28775a14dfeee7baa72270dc2f4d6da52b0:team-analytics/internal/config/config_test.go:generic-api-key:276
+69c3c28775a14dfeee7baa72270dc2f4d6da52b0:team-analytics/internal/config/config_test.go:generic-api-key:285
+6fe2bac7bc1086445c95d516cad4d6e395db8e6c:team-frontend-admin/src/lib/gateway/eval.test.ts:generic-api-key:155
+6fe2bac7bc1086445c95d516cad4d6e395db8e6c:team-frontend-admin/src/lib/gateway/eval.test.ts:generic-api-key:162
+7220233668191170d35a1c2ec9c5c40371b59a40:team-analytics/internal/config/config_test.go:generic-api-key:132
+745a4a0c3739fccdf71e8c16981c512ae7912028:tests/test_perf.py:generic-api-key:254
+7475e17836351bfdb48039f47c6ef38a88c522b1:team-frontend/src/features/search/SearchBlocks.test.tsx:generic-api-key:231
+8468a839f34120e0572261e5830b67f946644127:docker-compose.services.yaml:generic-api-key:31
+9f4d11bf58a0430ffeb51a3427a3b7051a694137:platform-gitops/platform/team-analytics-overlays/prod/kustomization.yaml:generic-api-key:29
+9f4d11bf58a0430ffeb51a3427a3b7051a694137:platform-gitops/platform/team-analytics-overlays/staging/kustomization.yaml:generic-api-key:29
+a3d7099a9d3fdc6c129be44184858fec1bd5d1ee:team-ai/tests/unit/transport/test_ai_servicer_errors.py:generic-api-key:18
+c2ba20e63ddc132828baefe3222759201e049c0c:team-frontend-admin/src/lib/gateway/eval.test.ts:generic-api-key:163
+c8ec6bc807159bc5e1e6a8c125b7fdb1b62e9cd9:team-analytics/internal/ga4relay/client_test.go:generic-api-key:17
+e55198bb89ed4476942fe1e69e0536f5a74b729e:team-ai/tests/unit/test_generate_cases.py:generic-api-key:24
+ef1ef9c8176467f3f9422917f81b6a49ffac795c:team-frontend-seller/src/features/seller/actions.test.ts:generic-api-key:438
+ef1ef9c8176467f3f9422917f81b6a49ffac795c:team-frontend-seller/src/lib/gateway/promotion.test.ts:generic-api-key:308
+ef1ef9c8176467f3f9422917f81b6a49ffac795c:team-frontend-seller/src/lib/gateway/promotion.test.ts:generic-api-key:323
+fd7c6f2f2f445e8737d45c087c9f83f5c81b6cd0:platform-core/infra/docker-compose.yaml:generic-api-key:266
+# The committed development JWT key (team-identity refuses it in a strict ENV) and a PEM header in a test:
+0cc0410a450c98851603ef6760288b37dabd9fba:team-identity/internal/config/config_test.go:private-key:459
+1e3bfe8ace48fef0bdcd7a32ece6f3e3542497ca:team-identity/internal/config/testdata/dev_signing_key.pem:private-key:2
+49897f9c356274ddb8ca0412ef8ec36ec6bbc363:docker-compose.services.yaml:private-key:264
+49897f9c356274ddb8ca0412ef8ec36ec6bbc363:platform-gitops/platform/vault-config/vault-config.yaml:private-key:43
