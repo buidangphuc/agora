@@ -31,6 +31,7 @@ type fakePromotion struct {
 	reason     string
 	reserveErr error
 	releaseErr error
+	onRelease  func()
 }
 
 func newFakePromotion(discount int64) *fakePromotion {
@@ -59,8 +60,15 @@ func (f *fakePromotion) CommitReservation(_ context.Context, in *promotionv1.Com
 
 func (f *fakePromotion) ReleaseReservation(_ context.Context, in *promotionv1.ReleaseReservationRequest, _ ...grpc.CallOption) (*promotionv1.ReleaseReservationResponse, error) {
 	f.mu.Lock()
-	defer f.mu.Unlock()
 	f.releasedIDs = append(f.releasedIDs, in.GetReservationId())
+	hook := f.onRelease
+	f.onRelease = nil
+	f.mu.Unlock()
+	if hook != nil {
+		hook()
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if f.releaseErr != nil {
 		return nil, f.releaseErr
 	}
