@@ -1,8 +1,10 @@
 package analytics_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log/slog"
 	"slices"
 	"strings"
 	"testing"
@@ -54,6 +56,15 @@ var (
 	}
 )
 
+func captureLogs(t *testing.T) *bytes.Buffer {
+	t.Helper()
+	var buf bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+	return &buf
+}
+
 func TestPullCallSequence(t *testing.T) {
 	base := newDB(t)
 	for _, id := range []string{"click", "cart", "seen", "denied-1", "denied-2"} {
@@ -76,10 +87,15 @@ func TestPullCallSequence(t *testing.T) {
 	stored := func() int {
 		return behaviourCount(t, base) + count(t, base, `SELECT count(*) FROM eval_ab_daily`)
 	}
-	expectFailure := func(what string, dropped uint64, want []string) {
+	logs := captureLogs(t)
+	expectFailure := func(what, step string, dropped uint64, want []string) {
 		t.Helper()
 		before := p.Stats()
+		logs.Reset()
 		pull(t, p)
+		if got := logs.String(); strings.Count(got, "\n") != 1 || !strings.Contains(got, "pull step "+step+":") {
+			t.Errorf("%s: log = %q, want one line naming step %s", what, got, step)
+		}
 		after := p.Stats()
 		if after.Errors != before.Errors+1 {
 			t.Errorf("%s: errors rose by %d, want 1", what, after.Errors-before.Errors)
@@ -97,14 +113,14 @@ func TestPullCallSequence(t *testing.T) {
 
 	reset(0, 0)
 	src.err = errors.New("export unreadable")
-	expectFailure("events", 0, readCalls[:1])
+	expectFailure("events", "read_events", 0, readCalls[:1])
 	src.err = nil
 
 	reset(1, 0)
-	expectFailure("snapshots", 0, readCalls)
+	expectFailure("snapshots", "load_snapshots", 0, readCalls)
 
 	reset(0, 1)
-	expectFailure("consent", 0, slices.Concat(readCalls, consentCalls[:1]))
+	expectFailure("consent", "check_consent", 0, slices.Concat(readCalls, consentCalls[:1]))
 
 	for i, statement := range storeCalls {
 		reset(i+2, 0)
@@ -112,7 +128,7 @@ func TestPullCallSequence(t *testing.T) {
 		if statement != "begin" && statement != "commit" {
 			want = append(want, "rollback")
 		}
-		expectFailure(statement, 2, want)
+		expectFailure(statement, "store", 2, want)
 	}
 
 	reset(0, 0)

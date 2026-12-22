@@ -1,8 +1,10 @@
 package rpc_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log/slog"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -62,6 +64,15 @@ func statusIs(err error, c codes.Code, msg string) bool {
 	return status.Code(err) == c && status.Convert(err).Message() == msg
 }
 
+func captureLogs(t *testing.T) *bytes.Buffer {
+	t.Helper()
+	var buf bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+	return &buf
+}
+
 func TestCreateBatchCallSequence(t *testing.T) {
 	seeds := append(synth("price", "one_match", 6), realSeeds("price", 1)...)
 	seeds = append(seeds, seed{id: "s-hand", feature: "stock", scenario: "one_match", synthetic: true, user: "hand-owner"})
@@ -88,10 +99,18 @@ func TestCreateBatchCallSequence(t *testing.T) {
 	}
 	r := req(4, evalv1.Audience_AUDIENCE_BOTH, "price")
 	r.GoldRatio, r.DoubleRatio = 0.5, 0.5
-	expectFailure := func(what string, c codes.Code, msg string, want []string) {
+	logs := captureLogs(t)
+	expectFailure := func(what, step string, c codes.Code, msg string, want []string) {
 		t.Helper()
+		logs.Reset()
 		if resp, err := svc.CreateBatch(asAdmin(), r); resp != nil || !statusIs(err, c, msg) {
 			t.Errorf("%s: got %v, %v, want %v %q", what, resp, err, c, msg)
+		}
+		if got := logs.String(); strings.Count(got, "\n") != 1 || !strings.Contains(got, "step="+step+" error=") {
+			t.Errorf("%s: log = %q, want one line with the cause and step %s", what, got, step)
+		}
+		if got := logs.String(); strings.Contains(got, "admin-1") || strings.Contains(got, "hmac-") {
+			t.Errorf("%s: log identifies a user: %q", what, got)
 		}
 		if got := tape.Calls(); !slices.Equal(got, want) {
 			t.Errorf("%s: calls =\n%s\nwant\n%s", what, strings.Join(got, "\n"), strings.Join(want, "\n"))
@@ -102,15 +121,15 @@ func TestCreateBatchCallSequence(t *testing.T) {
 	}
 
 	reset(1, 0)
-	expectFailure("snapshots", codes.Internal, "read snapshots", loadCalls)
+	expectFailure("snapshots", "draw_sample", codes.Internal, "read snapshots", loadCalls)
 	for i, statement := range goldCalls {
 		reset(i+2, 0)
-		expectFailure(statement, codes.Internal, "read gold pool", slices.Concat(loadCalls, goldCalls[:i+1]))
+		expectFailure(statement, "pick_gold", codes.Internal, "read gold pool", slices.Concat(loadCalls, goldCalls[:i+1]))
 	}
 	reset(0, 1)
-	expectFailure("fetch", codes.Unavailable, "langfuse unavailable", slices.Concat(loadCalls, goldCalls, fetchCalls))
+	expectFailure("fetch", "fetch_text", codes.Unavailable, "langfuse unavailable", slices.Concat(loadCalls, goldCalls, fetchCalls))
 	reset(0, int64(len(fetchCalls)+1))
-	expectFailure("fetch doubles", codes.Unavailable, "langfuse unavailable", slices.Concat(loadCalls, goldCalls, fetchCalls, doubleCalls))
+	expectFailure("fetch doubles", "add_doubles", codes.Unavailable, "langfuse unavailable", slices.Concat(loadCalls, goldCalls, fetchCalls, doubleCalls))
 	beforeStore := slices.Concat(loadCalls, goldCalls, fetchCalls, doubleCalls)
 	for i, statement := range storeCalls {
 		reset(1+len(goldCalls)+i+1, 0)
@@ -118,7 +137,7 @@ func TestCreateBatchCallSequence(t *testing.T) {
 		if statement != "begin" && statement != "commit" {
 			want = append(want, "rollback")
 		}
-		expectFailure(statement, codes.Internal, "store batch", want)
+		expectFailure(statement, "store_batch", codes.Internal, "store batch", want)
 	}
 
 	reset(0, 0)

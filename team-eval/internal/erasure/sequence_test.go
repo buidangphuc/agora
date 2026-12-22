@@ -45,6 +45,13 @@ var (
 	}
 )
 
+func stepNames() []string {
+	names := []string{"begin erasure", "step claim_event", "step lock_buyer", "step write_tombstone", "step collect_traces",
+		"step delete_feedback", "step delete_behaviour", "step delete_pending_votes", "step queue_score_purge"}
+	names = append(names, slices.Repeat([]string{"step delete_trace_data"}, 7)...)
+	return append(names, "step anonymise_labels", "step anonymise_tasks", "step anonymise_weights", "commit erasure")
+}
+
 func seedLabeler(t *testing.T, pool *pgxpool.Pool, user string) {
 	t.Helper()
 	exec(t, pool, `INSERT INTO eval_labels (labeler_id, trace_id, criterion, verdict, source) VALUES ($1, 't-other', 'helpful', 'pass', 'batch')`, user)
@@ -110,11 +117,18 @@ func TestErasureFailureAtEachStatementRollsBack(t *testing.T) {
 	ev := userErased(t, "e-1", "user-gone")
 	inTx := slices.Concat(claimCalls, buyerCalls, labelerCalls, []string{"commit"})
 	buyerBefore, labelerBefore := buyerRows(t, base, "user-gone", "t-gone"), labelerRows(t, base, "user-gone")
+	names := stepNames()
+	if len(names) != len(inTx) {
+		t.Fatalf("%d step names for %d statements", len(names), len(inTx))
+	}
 	for i, statement := range inTx {
 		tape.Reset(i + 1)
 		err := c.Handle(context.Background(), ev)
 		if !errors.Is(err, context.Canceled) || isPermanent(err) {
 			t.Fatalf("failure at %q: err = %v, want the retryable cause", statement, err)
+		}
+		if !strings.Contains(err.Error(), names[i]+":") {
+			t.Errorf("failure at %q: err = %v, want it to name %q", statement, err, names[i])
 		}
 		if strings.Contains(err.Error(), "user-gone") || strings.Contains(err.Error(), userHMAC("user-gone")) {
 			t.Errorf("failure at %q: error identifies the user: %v", statement, err)

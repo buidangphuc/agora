@@ -2,6 +2,7 @@ package analytics
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"sync/atomic"
 
@@ -71,6 +72,15 @@ type snapshot struct {
 	repeat  bool
 }
 
+type consentedReply struct {
+	impression *impression
+	snapshot   snapshot
+}
+
+type label struct {
+	labeler, verdict string
+}
+
 type armDay struct {
 	arm, day string
 }
@@ -90,8 +100,24 @@ func (p *Puller) PullOnce(ctx context.Context) error {
 func (p *Puller) pull(ctx context.Context) error {
 	events, err := p.source.Events(ctx)
 	if err != nil {
-		return err
+		return fmt.Errorf("pull step read_events: %w", err)
 	}
+	groups := groupByImpression(events)
+	snaps, err := p.snapshots(ctx, groups)
+	if err != nil {
+		return fmt.Errorf("pull step load_snapshots: %w", err)
+	}
+	replies, err := p.consentedReplies(ctx, groups, snaps)
+	if err != nil {
+		return fmt.Errorf("pull step check_consent: %w", err)
+	}
+	if err := p.store(ctx, behaviourLabels(replies), countByArmDay(replies)); err != nil {
+		return fmt.Errorf("pull step store: %w", err)
+	}
+	return nil
+}
+
+func groupByImpression(events []Event) map[string]*impression {
 	groups := map[string]*impression{}
 	for _, e := range events {
 		if e.ImpressionID == "" {
@@ -111,14 +137,12 @@ func (p *Puller) pull(ctx context.Context) error {
 			g.cart = true
 		}
 	}
-	snaps, err := p.snapshots(ctx, groups)
-	if err != nil {
-		return err
-	}
+	return groups
+}
+
+func (p *Puller) consentedReplies(ctx context.Context, groups map[string]*impression, snaps map[string]snapshot) ([]consentedReply, error) {
 	consent := map[string]bool{}
-	counts := map[armDay]*armCounts{}
-	labels := map[string]string{}
-	labeler := map[string]string{}
+	var out []consentedReply
 	for req, g := range groups {
 		s, ok := snaps[req]
 		if !ok {
@@ -126,9 +150,10 @@ func (p *Puller) pull(ctx context.Context) error {
 		}
 		granted, known := consent[g.principal]
 		if !known {
+			var err error
 			granted, err = p.consent.GetUserConsent(ctx, g.principal)
 			if err != nil {
-				return err
+				return nil, err
 			}
 			consent[g.principal] = granted
 		}
@@ -136,32 +161,45 @@ func (p *Puller) pull(ctx context.Context) error {
 			p.dropped.Add(1)
 			continue
 		}
-		if s.arm != "" && g.seen {
-			k := armDay{s.arm, s.day}
-			c := counts[k]
-			if c == nil {
-				c = &armCounts{}
-				counts[k] = c
-			}
-			c.impressions++
-			if g.click {
-				c.clicks++
-			}
-			if g.cart {
-				c.carts++
-			}
-		}
-		switch {
-		case g.click || g.cart:
-			labels[s.traceID] = "pass"
-		case s.repeat:
-			labels[s.traceID] = "fail"
-		default:
+		out = append(out, consentedReply{impression: g, snapshot: s})
+	}
+	return out, nil
+}
+
+func countByArmDay(replies []consentedReply) map[armDay]*armCounts {
+	counts := map[armDay]*armCounts{}
+	for _, r := range replies {
+		if r.snapshot.arm == "" || !r.impression.seen {
 			continue
 		}
-		labeler[s.traceID] = g.principal
+		k := armDay{r.snapshot.arm, r.snapshot.day}
+		c := counts[k]
+		if c == nil {
+			c = &armCounts{}
+			counts[k] = c
+		}
+		c.impressions++
+		if r.impression.click {
+			c.clicks++
+		}
+		if r.impression.cart {
+			c.carts++
+		}
 	}
-	return p.store(ctx, labels, labeler, counts)
+	return counts
+}
+
+func behaviourLabels(replies []consentedReply) map[string]label {
+	labels := map[string]label{}
+	for _, r := range replies {
+		switch {
+		case r.impression.click || r.impression.cart:
+			labels[r.snapshot.traceID] = label{r.impression.principal, "pass"}
+		case r.snapshot.repeat:
+			labels[r.snapshot.traceID] = label{r.impression.principal, "fail"}
+		}
+	}
+	return labels
 }
 
 func (p *Puller) snapshots(ctx context.Context, groups map[string]*impression) (map[string]snapshot, error) {
@@ -193,18 +231,18 @@ WHERE s.request_id = ANY($1) AND NOT ('synthetic' = ANY(s.tags))`, ids)
 	return out, rows.Err()
 }
 
-func (p *Puller) store(ctx context.Context, labels, labeler map[string]string, counts map[armDay]*armCounts) error {
+func (p *Puller) store(ctx context.Context, labels map[string]label, counts map[armDay]*armCounts) error {
 	tx, err := p.pool.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	for trace, verdict := range labels {
+	for trace, l := range labels {
 		if _, err := tx.Exec(ctx, `
 INSERT INTO eval_labels (labeler_id, trace_id, criterion, verdict, mode, source)
 VALUES ($1, $2, 'helpful', $3, 'covert', 'behaviour')
 ON CONFLICT (trace_id) WHERE source = 'behaviour'
-DO UPDATE SET verdict = EXCLUDED.verdict, labeler_id = EXCLUDED.labeler_id`, labeler[trace], trace, verdict); err != nil {
+DO UPDATE SET verdict = EXCLUDED.verdict, labeler_id = EXCLUDED.labeler_id`, l.labeler, trace, l.verdict); err != nil {
 			return err
 		}
 	}
