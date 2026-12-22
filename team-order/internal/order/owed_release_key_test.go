@@ -89,6 +89,40 @@ func TestKeyedRetryRunsWhileAVoucherReleaseIsStillOwed(t *testing.T) {
 	}
 }
 
+type deadlineSagas struct {
+	store.SagaRepository
+}
+
+func (d deadlineSagas) RecordVoucherHolds(ctx context.Context, id string, holds []string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return d.SagaRepository.RecordVoucherHolds(ctx, id, holds)
+}
+
+func TestKeyedRetryRunsAfterAStockReleaseUsedUpItsBudget(t *testing.T) {
+	r := newFulRig(t, func(in store.SagaRepository) store.SagaRepository { return deadlineSagas{in} }, "")
+	r.domain.CommitErr = func(string) error { return errors.New("domain down") }
+	var slow sync.Once
+	r.domain.ReleaseErr = func(string) error {
+		slow.Do(func() { time.Sleep(1100 * time.Millisecond) })
+		return status.Error(codes.DeadlineExceeded, "domain hangs")
+	}
+	r.promo.setErrors(nil, errPromotionDown)
+	if _, err := r.checkout(shopAndPlatform(), order.WithIdempotencyKey("K")); err == nil || errors.Is(err, order.ErrCheckoutInProgress) {
+		t.Fatalf("setup: the first attempt must fail on the domain commit, got %v", err)
+	}
+	failed := r.sagas.lastSagaID()
+	r.domain.CommitErr, r.domain.ReleaseErr = nil, nil
+
+	if sg := r.sagaOf(t, failed); sg.Status != store.SagaStatusPending || len(sg.VoucherHolds) != 2 {
+		t.Fatalf("a slow stock release must not lose the owed voucher holds: %+v", sg)
+	}
+	if got, err := r.checkout(order.WithIdempotencyKey("K")); err != nil || len(got) != 2 {
+		t.Fatalf("no order was placed, so the same key must start a new attempt: %v %d", err, len(got))
+	}
+}
+
 func TestConcurrentKeyedRetriesAndSweepPlaceOneOrder(t *testing.T) {
 	r := newHoldRig(t)
 	failed := r.failedAttemptOwingAFlashRelease(t, "K")
