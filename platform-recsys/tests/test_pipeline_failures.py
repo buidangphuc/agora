@@ -7,17 +7,21 @@ import pytest
 pytest.importorskip("pyspark")
 
 from recsys import registry_client  # noqa: E402
-from recsys.config import ConfigError  # noqa: E402
+from recsys.config import ConfigError, Settings  # noqa: E402
 from recsys.pipeline import evaluate_generation, run  # noqa: E402
+from recsys.publish import publish_generation  # noqa: E402
 from tests.dataset_fixture import write_dataset  # noqa: E402
 from tests.fakes import FakeQdrantClient, FakeRedis  # noqa: E402
-from tests.pipeline_fixture import (
+from tests.pipeline_fixture import (  # noqa: E402
+    ALS,
     als_rows,
+    outcome,
     registered_models,
     requires_spark,
     run_main,
+    seed_weak,
     settings,
-)  # noqa: E402
+)
 
 GENERATION_KEYS = [
     "recs:v1:gen:g2:popular",
@@ -122,3 +126,76 @@ def test_a_run_that_cannot_read_its_timestamps_exits_1(tmp_path, reg, monkeypatc
     assert "recsys-als" not in registered_models(reg)
     assert r.store["recs:v1:serving"] == "g2"
     assert _ttls(r) == {cfg.cache_ttl_seconds}
+
+
+class _QdrantPruneFailing(FakeQdrantClient):
+    def delete_collection(self, collection_name):
+        raise ConnectionError("qdrant went away")
+
+
+class _RedisCleanupFailing(FakeRedis):
+    def delete(self, *keys):
+        raise ConnectionError("redis went away")
+
+    def expire(self, key, seconds):
+        raise ConnectionError("redis went away")
+
+
+class _RedisPointerReadFailing(FakeRedis):
+    def get(self, key):
+        if self.evals and self.store.get("recs:v1:serving") == "g3":
+            raise ConnectionError("redis went away")
+        return super().get(key)
+
+
+@requires_spark
+@pytest.mark.parametrize(
+    ("redis_cls", "qdrant_cls"),
+    [
+        (FakeRedis, _QdrantPruneFailing),
+        (_RedisCleanupFailing, FakeQdrantClient),
+        (_RedisPointerReadFailing, FakeQdrantClient),
+    ],
+)
+def test_a_cleanup_failure_after_the_switch_does_not_reject_the_generation(
+    tmp_path, reg, caplog, redis_cls, qdrant_cls
+):
+    # RAT-51
+    write_dataset(tmp_path, als_rows())
+    old = seed_weak(reg, ALS)[ALS]
+    r, q = _serving_redis(redis_cls), qdrant_cls()
+    for name in ("item_als_vectors__g0", "user_als_vectors__g0"):
+        q.collections[name] = {}
+    r.set("recs:v1:gen:g0:popular", "[]", ex=5)
+
+    summary = run(settings(tmp_path, "g3", reg), redis_client=r, qdrant_client=q)
+
+    assert summary["decision"] == "promoted"
+    assert summary["serving"] == "g3" and summary["previous"] == "g2"
+    assert r.store["recs:v1:serving"] == "g3"
+    champion = reg.aliases(ALS)["champion"]
+    assert champion != old and outcome(reg, ALS, champion) == "promoted"
+    assert "is serving but" in caplog.text
+
+
+def test_a_failed_prune_still_refreshes_the_kept_generations():
+    # RAT-51
+    cfg = Settings(write_legacy_keys=False, als_rank=2)
+    r, q = _serving_redis(), _QdrantPruneFailing()
+    q.collections["item_als_vectors__g0"] = {}
+
+    published = publish_generation(
+        cfg,
+        "g3",
+        {"u1": [("l1", 1.0)]},
+        {},
+        [("l1", 1.0)],
+        item_rows=[("l1", [1.0, 0.0])],
+        user_rows=[("u1", [1.0, 0.0])],
+        redis_client=r,
+        qdrant_client=q,
+        attributes={},
+    )
+
+    assert published["serving"] == "g3" and published["dropped_collections"] == []
+    assert r.ttl("recs:v1:gen:g2:popular") == cfg.cache_ttl_seconds
