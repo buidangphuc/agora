@@ -82,7 +82,10 @@ beforeEach(() => {
   ]);
   vi.mocked(getListing).mockResolvedValue({ title: "Áo thun" } as never);
   vi.mocked(getNotificationPrefs).mockResolvedValue({
-    typeEnabled: { ORDER: true, CHAT: false },
+    typeEnabled: {
+      NOTIFICATION_TYPE_ORDER: true,
+      NOTIFICATION_TYPE_CHAT: false,
+    },
     digestFreq: DigestFrequency.OFF,
   });
 });
@@ -236,10 +239,19 @@ describe("alert subscriptions and preferences", () => {
     await user.click(screen.getByLabelText("Tin nhắn từ shop"));
     await user.click(screen.getByRole("button", { name: "Lưu tùy chọn" }));
     expect(updateNotificationPrefsAction).toHaveBeenCalledWith(
-      expect.objectContaining({ ORDER: true, CHAT: true }),
+      { NOTIFICATION_TYPE_ORDER: true, NOTIFICATION_TYPE_CHAT: true },
       DigestFrequency.OFF,
     );
     expect(toast.success).toHaveBeenCalledWith("Đã lưu tùy chọn thông báo.");
+  });
+
+  it("offers only the notification types a preference can turn off", async () => {
+    render(await NotificationsPage({}));
+    const group = screen.getByRole("group", { name: "Loại thông báo" });
+    const boxes = within(group).getAllByRole("checkbox");
+    expect(boxes).toHaveLength(2);
+    expect(boxes[0]).toHaveAccessibleName("Cập nhật đơn hàng");
+    expect(boxes[1]).toHaveAccessibleName("Tin nhắn từ shop");
   });
 
   it("the save button is busy and disabled until the preferences action resolves", async () => {

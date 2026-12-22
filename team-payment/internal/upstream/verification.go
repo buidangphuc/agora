@@ -12,6 +12,7 @@ import (
 	sdkupstream "github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/upstream"
 
 	verificationv1 "github.com/buidangphuc/team-payment/generated/platform/verification/v1"
+	"github.com/buidangphuc/team-payment/internal/rpcerr"
 )
 
 const (
@@ -43,7 +44,7 @@ func (g *PayoutGate) Require(ctx context.Context, sellerID string) error {
 		return status.Error(codes.Unavailable, "verification unavailable")
 	}
 	if resp.GetStatus() != verificationv1.VerificationStatus_VERIFICATION_STATUS_VERIFIED {
-		return status.Error(codes.FailedPrecondition, "seller verification required")
+		return rpcerr.New(codes.FailedPrecondition, "seller verification required", rpcerr.ReasonVerificationRequired)
 	}
 	return nil
 }

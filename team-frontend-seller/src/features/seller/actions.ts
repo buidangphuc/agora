@@ -1,5 +1,6 @@
 "use server";
 
+import { proto3 } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 
@@ -48,7 +49,20 @@ function messageOf(err: unknown, fallback: string): string {
 
 // ── Wallet ──────────────────────────────────────────────────────────────────
 
-const PAYOUT_VERIFY_REQUIRED = "Cần xác minh danh tính để rút tiền";
+const ErrorInfo = proto3.makeMessageType("google.rpc.ErrorInfo", [
+  { no: 1, name: "reason", kind: "scalar", T: 9 },
+  { no: 2, name: "domain", kind: "scalar", T: 9 },
+]);
+
+const PAYOUT_REFUSALS = new Map([
+  ["SELLER_VERIFICATION_REQUIRED", "Cần xác minh danh tính để rút tiền"],
+  [
+    "FUNDS_ON_HOLD",
+    "Số tiền này còn trong thời gian giữ để hoàn tiền, chưa thể rút.",
+  ],
+  ["INSUFFICIENT_BALANCE", "Số dư không đủ để rút số tiền này."],
+]);
+const PAYOUT_FAILED = "Yêu cầu rút tiền thất bại.";
 const PAYOUT_VERIFY_RETRY =
   "Chưa kiểm tra được trạng thái xác minh, vui lòng thử lại sau";
 
@@ -65,11 +79,12 @@ export async function requestWalletPayoutAction(
   } catch (err: unknown) {
     if (err instanceof ConnectError) {
       if (err.code === Code.FailedPrecondition) {
-        return fail(PAYOUT_VERIFY_REQUIRED);
+        const reason = err.findDetails(ErrorInfo)[0]?.reason ?? "";
+        return fail(PAYOUT_REFUSALS.get(reason) ?? PAYOUT_FAILED);
       }
       if (err.code === Code.Unavailable) return fail(PAYOUT_VERIFY_RETRY);
     }
-    return fail(messageOf(err, "Yêu cầu rút tiền thất bại."));
+    return fail(messageOf(err, PAYOUT_FAILED));
   }
   revalidatePath("/seller/wallet");
   return ok();

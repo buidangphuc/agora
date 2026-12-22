@@ -33,6 +33,13 @@ export function cookieNames(cfg: SessionConfig, secure: boolean): CookieNames {
   };
 }
 
+export function deletedCookie(
+  name: string,
+  secure: boolean,
+): { name: string; path: "/"; secure: boolean } {
+  return { name, path: "/", secure };
+}
+
 export function cookieOptions(
   cfg: SessionConfig,
   kind: "access" | "refresh",

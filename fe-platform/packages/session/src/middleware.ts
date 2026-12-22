@@ -1,6 +1,11 @@
 import { type NextRequest, NextResponse } from "next/server";
 import type { SessionConfig } from "./config";
-import { cookieNames, cookieOptions, isSecureRequest } from "./cookies";
+import {
+  cookieNames,
+  cookieOptions,
+  deletedCookie,
+  isSecureRequest,
+} from "./cookies";
 import { isUsableToken } from "./token";
 
 export const CODE_UNAUTHENTICATED = 16;
@@ -75,8 +80,8 @@ export function createSessionMiddleware(
     const clearBoth = () => {
       setCookie([names.access, names.refresh]);
       const res = next();
-      res.cookies.delete(names.access);
-      res.cookies.delete(names.refresh);
+      res.cookies.delete(deletedCookie(names.access, secure));
+      res.cookies.delete(deletedCookie(names.refresh, secure));
       return res;
     };
 
@@ -86,7 +91,7 @@ export function createSessionMiddleware(
       if (!raw) return next();
       setCookie([names.access]);
       const res = next();
-      res.cookies.delete(names.access);
+      res.cookies.delete(deletedCookie(names.access, secure));
       return res;
     }
 

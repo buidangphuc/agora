@@ -16,6 +16,7 @@ import (
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/grpcx"
 	paymentv1 "github.com/buidangphuc/team-payment/generated/platform/payment/v1"
 	"github.com/buidangphuc/team-payment/internal/payment"
+	"github.com/buidangphuc/team-payment/internal/rpcerr"
 	"github.com/buidangphuc/team-payment/internal/store"
 )
 
@@ -60,7 +61,6 @@ func NewHandler(svc *payment.Service, gate *auditx.Gate, payoutGate PayoutGate, 
 		grpcx.Rule{Target: payment.ErrResolutionReasonTooLong, Code: codes.InvalidArgument, Message: "reason must be at most 200 characters"},
 		grpcx.Rule{Target: payment.ErrInvalidPayoutKey, Code: codes.InvalidArgument, Message: payment.ErrInvalidPayoutKey.Error()},
 		grpcx.Rule{Target: payment.ErrOrderServiceUnavailable, Code: codes.Unavailable},
-		grpcx.Rule{Target: payment.ErrInsufficientBalance, Code: codes.FailedPrecondition, Message: "insufficient wallet balance"},
 		grpcx.Rule{Target: payment.ErrInvalidAmount, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: payment.ErrPayoutKeyConflict, Code: codes.AlreadyExists, Message: "idempotency_key was already used with a different amount"},
 		grpcx.Rule{Target: payment.ErrPayoutEntryMissing, Code: codes.FailedPrecondition, Message: "payout has no pending ledger entry"},
@@ -83,7 +83,10 @@ func Register(srv *grpc.Server, h *Handler) {
 
 func (h *Handler) fail(ctx context.Context, err error) error {
 	if held := (*store.FundsOnHoldError)(nil); errors.As(err, &held) {
-		return status.Error(codes.FailedPrecondition, held.Error())
+		return rpcerr.New(codes.FailedPrecondition, held.Error(), rpcerr.ReasonFundsOnHold)
+	}
+	if errors.Is(err, payment.ErrInsufficientBalance) {
+		return rpcerr.New(codes.FailedPrecondition, "insufficient wallet balance", rpcerr.ReasonInsufficientBalance)
 	}
 	return grpcx.Status(ctx, h.logger, err, h.errs)
 }

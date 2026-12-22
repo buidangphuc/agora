@@ -6,7 +6,12 @@ import {
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import type { SessionConfig } from "./config";
-import { cookieNames, cookieOptions, isSecureRequest } from "./cookies";
+import {
+  cookieNames,
+  cookieOptions,
+  deletedCookie,
+  isSecureRequest,
+} from "./cookies";
 import {
   type Principal,
   decodePrincipal,
@@ -79,10 +84,11 @@ export function createSessionServer<C>(
   }
 
   async function clearSession(): Promise<void> {
-    const n = await names();
+    const secure = isSecureRequest(await headers());
+    const n = cookieNames(cfg, secure);
     const jar = await cookies();
-    jar.delete(n.access);
-    jar.delete(n.refresh);
+    jar.delete(deletedCookie(n.access, secure));
+    jar.delete(deletedCookie(n.refresh, secure));
   }
 
   async function guarded<T>(

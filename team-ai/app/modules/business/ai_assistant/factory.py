@@ -62,7 +62,7 @@ def build_ai_assistant_services(
 def build_copilot_service(
     settings: Settings, listing_lookup: ListingPort | None
 ) -> ChatCopilotService:
-    redaction = RedactionPolicy(mode="redacted")
+    redaction = RedactionPolicy.for_llm_input()
     drafter = None
     if settings.COPILOT_BACKEND == "llm_router":
         if importlib.util.find_spec("langchain_core") is None:

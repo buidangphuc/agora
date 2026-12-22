@@ -128,6 +128,38 @@ describe("(d) session middleware behaviour", () => {
   });
 });
 
+describe("clearing __Host- cookies over https", () => {
+  const admin = createSessionMiddleware(SESSION_PRESETS.admin, { refresh });
+  const https = { "x-forwarded-proto": "https" };
+  const setCookies = (res: Response) => res.headers.getSetCookie();
+
+  it("clears both with Secure and Path=/ when the refresh is rejected", async () => {
+    refresh.mockRejectedValue(new RejectedError("expired"));
+    const res = await admin(
+      req(
+        { "__Host-admin_session": "bad", "__Host-admin_refresh": "R1" },
+        https,
+      ),
+    );
+    const sent = setCookies(res);
+    expect(sent.map((c) => c.split("=")[0])).toEqual([
+      "__Host-admin_session",
+      "__Host-admin_refresh",
+    ]);
+    for (const c of sent) {
+      expect(c).toMatch(/; Path=\/(;|$)/);
+      expect(c).toMatch(/; Secure(;|$)/);
+      expect(c).toContain("Expires=Thu, 01 Jan 1970");
+    }
+  });
+
+  it("clears a malformed access cookie with Secure", async () => {
+    const res = await admin(req({ "__Host-admin_session": "bad" }, https));
+    expect(setCookies(res)).toHaveLength(1);
+    expect(setCookies(res)[0]).toMatch(/; Secure(;|$)/);
+  });
+});
+
 describe("custom names", () => {
   it("honours overridden cookie names", async () => {
     const cfg = defineSession("buyer", {

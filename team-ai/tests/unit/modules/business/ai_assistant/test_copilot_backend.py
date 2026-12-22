@@ -223,6 +223,16 @@ async def test_prompt_has_no_ids_or_pii(monkeypatch: pytest.MonkeyPatch):
     assert PHONE not in prompt
 
 
+async def test_prompt_masks_a_national_id(monkeypatch: pytest.MonkeyPatch):
+    llm = FakeLLM(json.dumps(LLM_DRAFTS))
+    service = _llm_service(monkeypatch, llm, FakeListing(_facts(stock=12)))
+
+    await _suggest(service, message=f"{STOCK_Q} CCCD số 079203001234")
+
+    assert llm.inputs
+    assert "079203001234" not in llm.prompt_text()
+
+
 async def test_prompt_omits_other_sellers_listing(monkeypatch: pytest.MonkeyPatch):
     """Scenario: Listing owned by another seller (nothing of it in the prompt)"""
     llm = FakeLLM(json.dumps(LLM_DRAFTS))

@@ -32,6 +32,7 @@ const ok = (scopes: string[]) =>
 beforeEach(() => {
   jar.store.clear();
   jar.deleted.length = 0;
+  jar.deletedWith.length = 0;
   jar.secureProto = null;
 });
 
@@ -138,6 +139,15 @@ describe("setSession and clearSession", () => {
     expect([...jar.store.keys()]).toEqual([
       "__Host-admin_session",
       "__Host-admin_refresh",
+    ]);
+  });
+
+  it("clears __Host- cookies with the attributes a browser requires", async () => {
+    jar.secureProto = "https";
+    await admin.clearSession();
+    expect(jar.deletedWith).toEqual([
+      { name: "__Host-admin_session", path: "/", secure: true },
+      { name: "__Host-admin_refresh", path: "/", secure: true },
     ]);
   });
 

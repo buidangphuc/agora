@@ -164,11 +164,10 @@ export function ListingForm({
   // Rows carry a client key: a variant has no stable identity until saved.
   const nextRowKey = useRef(0);
   const newRowKey = () => `variant-${nextRowKey.current++}`;
+  const toRows = (saved: FormVariant[]): VariantRow[] =>
+    saved.map((v) => ({ key: v.id ?? newRowKey(), value: v }));
   const [rows, setRows] = useState<VariantRow[]>(() =>
-    (Array.isArray(defaults.variants) ? defaults.variants : []).map((v) => ({
-      key: v.id ?? newRowKey(),
-      value: v,
-    })),
+    toRows(Array.isArray(defaults.variants) ? defaults.variants : []),
   );
   const variants = rows.map((r) => r.value);
   const [stockDelta, setStockDelta] = useState("");
@@ -261,16 +260,12 @@ export function ListingForm({
     if (next.ok && id) {
       setStock(String(stockAfter));
       setStockDelta("");
-      setRows((prev) =>
-        prev.map((r) => {
-          const delta = toDelta(variantDeltas[r.key] ?? "");
-          if (!r.value.id || delta === 0) return r;
-          return {
-            ...r,
-            value: { ...r.value, stock: (r.value.stock ?? 0) + delta },
-          };
-        }),
-      );
+      if (next.variants) {
+        const unnamed = rows.filter(
+          (r) => !r.value.id && r.value.name.trim() === "",
+        );
+        setRows([...toRows(next.variants), ...unnamed]);
+      }
       setVariantDeltas({});
       setVariantDeltaTouched(false);
     }

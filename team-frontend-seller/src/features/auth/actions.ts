@@ -10,6 +10,7 @@ import { refreshSession } from "@/lib/gateway/refresh";
 import { revokeOwnSession, sessionIdOf } from "@/lib/gateway/revoke";
 import {
   accessCookieOptions,
+  deletedCookie,
   isSecureRequest,
   refreshCookieOptions,
   sessionCookieNames,
@@ -173,7 +174,9 @@ export async function registerAction(
 
 export async function logoutAction() {
   const jar = await cookies();
-  const names = sessionCookieNames(await headers());
+  const h = await headers();
+  const secure = isSecureRequest(h);
+  const names = sessionCookieNames(h);
   try {
     const client = clientContextFrom(await headers());
     let bearer: string | undefined;
@@ -189,7 +192,7 @@ export async function logoutAction() {
   } catch {
     // Best effort: logout must always clear the cookies.
   }
-  jar.delete(names.access);
-  jar.delete(names.refresh);
+  jar.delete(deletedCookie(names.access, secure));
+  jar.delete(deletedCookie(names.refresh, secure));
   redirect("/");
 }
