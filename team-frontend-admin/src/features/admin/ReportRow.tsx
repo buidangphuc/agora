@@ -3,11 +3,11 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { formatVnSeconds } from "@/domain/dateTime";
 
 import { CloseReportDialog } from "./CloseReportDialog";
 import { ModerateDialog } from "./ModerateDialog";
 import type { ReportItem } from "./ReportsView";
-import { formatVnSeconds } from "./domain/casesParams";
 
 const REASON_LABEL: Record<string, string> = {
   prohibited_item: "Hàng cấm",

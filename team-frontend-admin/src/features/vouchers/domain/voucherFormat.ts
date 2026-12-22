@@ -1,3 +1,4 @@
+import { formatVnDayFirst } from "@/domain/dateTime";
 import type { VoucherView } from "@/lib/gateway/vouchers";
 
 export type VoucherState =
@@ -21,22 +22,9 @@ export const SCOPE_LABEL: Record<VoucherView["scope"], string> = {
   unspecified: "Không xác định",
 };
 
-const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
-const pad = (n: number) => String(n).padStart(2, "0");
-
 export function formatVnDateTime(iso: string): string {
   if (!iso) return "Không đặt";
-  const t = new Date(iso).getTime();
-  if (Number.isNaN(t)) return iso;
-  const d = new Date(t + VN_OFFSET_MS);
-  return `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
-}
-
-export function toVnDateTimeLocal(iso: string): string {
-  const t = new Date(iso).getTime();
-  if (Number.isNaN(t)) return "";
-  const d = new Date(t + VN_OFFSET_MS);
-  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+  return formatVnDayFirst(iso) ?? iso;
 }
 
 export function describeUsage(v: Pick<VoucherView, "used" | "quota">): string {

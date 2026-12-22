@@ -3,6 +3,7 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { useEffect, useRef, useState } from "react";
 
+import { formatTime } from "@/domain/dateTime";
 import { trackEcommerce } from "@/lib/analytics";
 import { type AiProvenance, trackAiInteraction } from "@/lib/analytics/ai";
 import { readConsent } from "@/lib/consent/consent";
@@ -110,19 +111,13 @@ export function AssistantChat({
         id: `user_${Date.now()}`,
         sender: "user",
         text: query,
-        time: new Date().toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
+        time: formatTime(new Date()),
       };
 
       setMessages((prev) => [...prev, userMsg]);
       if (!textToSend) setInput("");
 
-      const now = new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      });
+      const now = formatTime(new Date());
       const aiId = `ai_${Date.now()}`;
 
       const result = await askAssistantAction(query, history);

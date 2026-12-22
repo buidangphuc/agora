@@ -1,3 +1,4 @@
+import { formatVnCampaignTime } from "@/domain/dateTime";
 import type { CreateCampaignInput } from "@/lib/gateway/campaigns";
 
 export interface CampaignDraft {
@@ -37,7 +38,6 @@ export const CAMPAIGN_ERRORS = {
 } as const;
 
 const MAX_ID_BYTES = 200;
-const TIME_ZONE = "Asia/Ho_Chi_Minh";
 
 export function parseLocalDateTime(raw: string): Date | null {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(raw)) return null;
@@ -103,15 +103,5 @@ export function parseCampaignDraft(
 
 export function formatCampaignTime(iso: string): string {
   if (!iso) return "Không giới hạn";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "Không rõ";
-  return new Intl.DateTimeFormat("vi-VN", {
-    timeZone: TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(d);
+  return formatVnCampaignTime(iso) ?? "Không rõ";
 }

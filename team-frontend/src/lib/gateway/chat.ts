@@ -1,5 +1,6 @@
 import "server-only";
 
+import { formatDateTime, formatTime } from "@/domain/dateTime";
 import {
   type ChatMessage,
   type ChatThread,
@@ -44,21 +45,15 @@ export interface ViewChatMessage {
 function mapThread(t: ChatThread): ViewChatThread {
   let lastMessageAt = "";
   if (t.lastMessageAt) {
-    lastMessageAt = new Date(
-      Number(t.lastMessageAt.seconds) * 1000,
-    ).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+    lastMessageAt = formatTime(Number(t.lastMessageAt.seconds) * 1000);
   }
   let createdAt = "";
   if (t.createdAt) {
-    createdAt = new Date(Number(t.createdAt.seconds) * 1000).toLocaleString(
-      "vi-VN",
-    );
+    createdAt = formatDateTime(Number(t.createdAt.seconds) * 1000);
   }
   let updatedAt = "";
   if (t.updatedAt) {
-    updatedAt = new Date(Number(t.updatedAt.seconds) * 1000).toLocaleString(
-      "vi-VN",
-    );
+    updatedAt = formatDateTime(Number(t.updatedAt.seconds) * 1000);
   }
 
   return {
@@ -80,10 +75,7 @@ function mapThread(t: ChatThread): ViewChatThread {
 function mapMessage(m: ChatMessage): ViewChatMessage {
   let createdAt = "";
   if (m.createdAt) {
-    createdAt = new Date(Number(m.createdAt.seconds) * 1000).toLocaleTimeString(
-      "vi-VN",
-      { hour: "2-digit", minute: "2-digit" },
-    );
+    createdAt = formatTime(Number(m.createdAt.seconds) * 1000);
   }
   return {
     id: m.id,

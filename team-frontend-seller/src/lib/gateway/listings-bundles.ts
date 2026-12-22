@@ -1,5 +1,6 @@
 import "server-only";
 
+import { formatDate } from "@/domain/dateTime";
 import type { Bundle } from "@/generated/platform/listing/v1/listing_pb.js";
 
 import { gateway, publicGateway } from "./listings-shared.js";
@@ -20,9 +21,7 @@ export interface ViewBundle {
 function mapBundle(b: Bundle): ViewBundle {
   let createdAt = "";
   if (b.createdAt) {
-    createdAt = new Date(Number(b.createdAt.seconds) * 1000).toLocaleDateString(
-      "vi-VN",
-    );
+    createdAt = formatDate(Number(b.createdAt.seconds) * 1000);
   }
   return {
     id: b.id,

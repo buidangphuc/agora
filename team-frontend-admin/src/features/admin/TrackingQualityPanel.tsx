@@ -5,6 +5,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Descriptions } from "@/components/ui/Descriptions";
 import { Empty } from "@/components/ui/Empty";
 import { Table, type TableColumn } from "@/components/ui/Table";
+import { formatVnSeconds } from "@/domain/dateTime";
 
 // The `tracking_quality` section of GET /api/admin/metrics (team-analytics
 // GetTrackingQualityReport over the last 24h, via the gateway). Null means
@@ -49,11 +50,10 @@ function percent(v: number | null | undefined): string {
   return `${(v * 100).toFixed(1)}%`;
 }
 
-/** YYYY-MM-DD HH:MM:SS (UTC) of an RFC 3339 timestamp, or a dash. */
+/** YYYY-MM-DD HH:MM:SS in Vietnam time of an RFC 3339 timestamp, or a dash. */
 function stamp(ts: string | null | undefined): string {
-  const d = ts ? new Date(ts) : null;
-  return d && !Number.isNaN(d.getTime())
-    ? `${d.toISOString().slice(0, 19).replace("T", " ")} UTC`
+  return ts && !Number.isNaN(Date.parse(ts))
+    ? `${formatVnSeconds(ts)} (UTC+7)`
     : NO_DATA;
 }
 

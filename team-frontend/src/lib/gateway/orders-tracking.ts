@@ -1,5 +1,6 @@
 import "server-only";
 
+import { formatDateTime } from "@/domain/dateTime";
 import {
   type SagaStep,
   type Shipment,
@@ -36,7 +37,7 @@ export interface ViewSagaStep {
 
 function fmtTs(ts?: { seconds: bigint }): string {
   if (!ts) return "";
-  return new Date(Number(ts.seconds) * 1000).toLocaleString("vi-VN");
+  return formatDateTime(Number(ts.seconds) * 1000);
 }
 
 function getShipmentStatusText(s: ShipmentStatus): string {

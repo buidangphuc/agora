@@ -1,6 +1,15 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 const h = vi.hoisted(() => ({
   request: vi.fn(),
@@ -36,6 +45,9 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+beforeAll(() => vi.stubEnv("TZ", "UTC"));
+afterAll(() => vi.unstubAllEnvs());
+
 describe("DeletionCard", () => {
   it("PV16 nothing pending offers Xóa tài khoản and opens the password modal", async () => {
     const user = userEvent.setup();
@@ -62,13 +74,8 @@ describe("DeletionCard", () => {
     expect(
       await screen.findByRole("button", { name: /Hủy yêu cầu xóa/i }),
     ).toBeInTheDocument();
-    const when = new Date(ERASE_AFTER);
-    expect(document.body.textContent).toContain(
-      when.toLocaleDateString("vi-VN"),
-    );
-    expect(document.body.textContent).toContain(
-      when.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
-    );
+    expect(document.body.textContent).toContain("15/11/2026");
+    expect(document.body.textContent).toContain("15:30");
     expect(document.body.textContent).not.toContain("ngày đã hẹn");
   });
 
@@ -80,10 +87,7 @@ describe("DeletionCard", () => {
     expect(
       screen.getByRole("button", { name: /Hủy yêu cầu xóa/i }),
     ).toBeInTheDocument();
-    const when = new Date(ERASE_AFTER);
-    expect(document.body.textContent).toContain(
-      when.toLocaleDateString("vi-VN"),
-    );
+    expect(document.body.textContent).toContain("15/11/2026");
   });
 
   it("PV21 cancel returns to the delete offer", async () => {

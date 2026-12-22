@@ -8,6 +8,7 @@
  */
 import "server-only";
 
+import { formatDate } from "@/domain/dateTime";
 import { SortBy } from "@/generated/platform/search/v1/search_pb.js";
 import type {
   AttributeFacet,
@@ -216,9 +217,7 @@ export interface ViewSavedSearch {
 function mapSavedSearch(s: SavedSearch): ViewSavedSearch {
   let createdAt = "";
   if (s.createdAt) {
-    createdAt = new Date(Number(s.createdAt.seconds) * 1000).toLocaleDateString(
-      "vi-VN",
-    );
+    createdAt = formatDate(Number(s.createdAt.seconds) * 1000);
   }
   return {
     id: s.id,
