@@ -45,6 +45,10 @@ type reservationSweeper interface {
 	SweepExpiredReservations(ctx context.Context, now time.Time) (int, error)
 }
 
+type flashReleaseSweeper interface {
+	SweepOwedFlashReleases(ctx context.Context, now time.Time) error
+}
+
 type lifecycleSweeper interface {
 	SweepLifecycle(ctx context.Context, now time.Time)
 }
@@ -57,6 +61,15 @@ func reservationSweep(svc reservationSweeper, interval time.Duration, logger *sl
 		}
 		if released > 0 {
 			logger.InfoContext(ctx, "released expired reservations", "released", released)
+		}
+		return nil
+	}, lifecycle.WithLogger(logger))
+}
+
+func flashReleaseSweep(svc flashReleaseSweeper, interval time.Duration, logger *slog.Logger) (lifecycle.Component, error) {
+	return lifecycle.Every(interval, func(ctx context.Context) error {
+		if err := svc.SweepOwedFlashReleases(ctx, time.Now()); err != nil {
+			return fmt.Errorf("flash release sweep: %w", err)
 		}
 		return nil
 	}, lifecycle.WithLogger(logger))
@@ -253,6 +266,10 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	logger.InfoContext(ctx, "reservation sweeper starting",
 		"reservation_ttl", reservationTTL.String(),
 		"sweep_interval", sweepInterval.String())
+	flashReleases, err := flashReleaseSweep(orderSvc, sweepInterval, logger)
+	if err != nil {
+		return err
+	}
 	lifecycles, err := lifecycleSweep(orderSvc, lifecycleInterval, logger)
 	if err != nil {
 		return err
@@ -271,6 +288,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		wrapComponent("dispute-consumer", disputeConsumer),
 		wrapComponent("erasure-consumer", erasureConsumer),
 		wrapComponent("reservation-sweep", reservations),
+		wrapComponent("flash-release-sweep", flashReleases),
 		wrapComponent("lifecycle-sweep", lifecycles),
 		wrapComponent("outbox-purge", purge)))
 }

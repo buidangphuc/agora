@@ -23,6 +23,7 @@ type PlacedOrder struct {
 	// PaymentDeadline, when > 0, sets the order's payment_due_at to its created_at
 	// plus this duration; zero (COD) leaves it unset.
 	PaymentDeadline time.Duration
+	FlashHeld       bool
 }
 
 // OrderPlacer places every order of one checkout attempt as ONE atomic step: it
@@ -89,7 +90,7 @@ func (r *PostgresOrderRepository) PlaceOrders(ctx context.Context, sagaID string
 	for _, p := range placed {
 		o := p.Order
 		PrepareOrder(&o, now, p.PaymentDeadline, r.shipByAfter)
-		if err := insertOrderTx(ctx, tx, &o); err != nil {
+		if err := insertOrderTx(ctx, tx, &o, &p.FlashHeld); err != nil {
 			return nil, err
 		}
 		if r.placedOutbox != nil {

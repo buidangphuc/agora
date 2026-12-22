@@ -15,7 +15,7 @@ import (
 
 func (r *holdRig) sweepOwed(t *testing.T, after time.Duration) {
 	t.Helper()
-	if _, err := r.svc.SweepExpiredReservations(context.Background(), time.Now().Add(after)); err != nil {
+	if err := r.svc.SweepOwedFlashReleases(context.Background(), time.Now().Add(after)); err != nil {
 		t.Fatal(err)
 	}
 }

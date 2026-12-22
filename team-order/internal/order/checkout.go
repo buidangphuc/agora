@@ -430,6 +430,7 @@ func (s *OrderService) ordersToPlace(c *checkoutState) []store.PlacedOrder {
 		}
 		placed = append(placed, store.PlacedOrder{
 			PaymentDeadline: deadline,
+			FlashHeld:       len(g.flashHolds) > 0,
 			Order: store.Order{
 				ID:              g.orderID,
 				BuyerID:         c.buyerID,

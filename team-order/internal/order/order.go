@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"reflect"
+	"sync"
 	"time"
 
 	identityv1 "github.com/buidangphuc/team-order/generated/platform/identity/v1"
@@ -57,6 +58,9 @@ type OrderService struct {
 
 	reservationTTL time.Duration
 	releaseCfg     releaseRetryConfig
+
+	owedFlashMu    sync.Mutex
+	owedFlashAfter store.FlashReleaseCursor
 
 	// placer places a checkout's orders and binds their reservations atomically
 	// (design D6). Resolved in NewOrderService.
