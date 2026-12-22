@@ -7,12 +7,7 @@ import { makeClients } from "@/lib/gateway/client";
 import { refreshSession } from "@/lib/gateway/refresh";
 import { revokeOwnSession } from "@/lib/gateway/revoke";
 
-import {
-  type AuthState,
-  loginAction,
-  logoutAction,
-  registerAction,
-} from "./actions";
+import { type AuthState, loginAction, logoutAction } from "./actions";
 
 vi.mock("@/lib/gateway/client", () => ({ makeClients: vi.fn() }));
 vi.mock("@/lib/gateway/refresh", () => ({ refreshSession: vi.fn() }));
@@ -172,7 +167,7 @@ describe("loginAction", () => {
 });
 
 describe("client context forwarding", () => {
-  it("passes the browser ip and user agent to the gateway on login and register", async () => {
+  it("passes the browser ip and user agent to the gateway on login", async () => {
     vi.mocked(headers).mockReturnValue(
       new Map([
         ["x-forwarded-for", "203.0.113.7"],
@@ -181,70 +176,14 @@ describe("client context forwarding", () => {
     );
     stubAuth({
       login: vi.fn().mockResolvedValue({ result: { token: "t" } }),
-      register: vi.fn().mockResolvedValue({ result: { token: "t" } }),
     });
 
     await loginAction(initial, form({ username: "alice", password: "pw" }));
-    await registerAction(
-      initial,
-      form({ username: "alice", password: "pass1234", role: "buyer" }),
-    );
 
     const want = {
       client: { ip: "203.0.113.7", userAgent: "Mozilla/5.0 test" },
     };
     expect(makeClients).toHaveBeenNthCalledWith(1, undefined, want);
-    expect(makeClients).toHaveBeenNthCalledWith(2, undefined, want);
-  });
-});
-
-describe("registerAction", () => {
-  it("validates username/password length before calling the gateway", async () => {
-    const res = await registerAction(
-      initial,
-      form({ username: "ab", password: "123" }),
-    );
-    expect(res.ok).toBe(false);
-    expect(res.error).toContain("≥ 3 ký tự");
-    expect(res.fields).toEqual({
-      username: "Tên đăng nhập tối thiểu 3 ký tự.",
-      password: "Mật khẩu tối thiểu 4 ký tự.",
-    });
-    expect(makeClients).not.toHaveBeenCalled();
-  });
-
-  it("registers and redirects on success", async () => {
-    stubAuth({
-      register: vi.fn().mockResolvedValue({ result: { token: "jwt-9" } }),
-    });
-    await registerAction(
-      initial,
-      form({ username: "alice", password: "pass", role: "seller" }),
-    );
-    expect((await cookies()).set).toHaveBeenCalledWith(
-      "seller_session",
-      "jwt-9",
-      expect.objectContaining({ httpOnly: true }),
-    );
-    expect(redirect).toHaveBeenCalledWith("/");
-  });
-
-  it("maps AlreadyExists to a taken-username error", async () => {
-    stubAuth({
-      register: vi
-        .fn()
-        .mockRejectedValue(new ConnectError("dup", Code.AlreadyExists)),
-    });
-    const res = await registerAction(
-      initial,
-      form({ username: "alice", password: "pass" }),
-    );
-    expect(res).toEqual({
-      ok: false,
-      error: "Tên đăng nhập đã tồn tại.",
-      username: "alice",
-      fields: { username: "Tên đăng nhập đã tồn tại." },
-    });
   });
 });
 
@@ -301,39 +240,6 @@ describe("refresh cookie (frontend-session-continuity)", () => {
     expect(redirect).toHaveBeenCalledWith("/");
   });
 
-  it("S2: register sets both cookies with the same attributes", async () => {
-    const jar = await cookies();
-    vi.mocked(jar.set).mockClear();
-    stubAuth({
-      register: vi.fn().mockResolvedValue({
-        result: { token: "jwt-2", refreshToken: "rt-2" },
-      }),
-    });
-    await registerAction(
-      initial,
-      form({ username: "alice", password: "pass", role: "buyer" }),
-    );
-
-    const calls = setCalls(jar);
-    const session = find(calls, "seller_session");
-    if (!session) throw new Error("cookie session not set");
-    const refresh = find(calls, "seller_refresh");
-    if (!refresh) throw new Error("cookie agora_refresh not set");
-    expect(session[1]).toBe("jwt-2");
-    expect(session[2]).toEqual(expect.objectContaining({ maxAge: 3600 }));
-    expect(refresh[1]).toBe("rt-2");
-    expect(refresh[2]).toEqual(
-      expect.objectContaining({
-        httpOnly: true,
-        sameSite: "lax",
-        path: "/",
-        maxAge: 2592000,
-      }),
-    );
-    expect(refresh[2].secure).toBe(session[2].secure);
-    expect(redirect).toHaveBeenCalledWith("/");
-  });
-
   it("S3: empty refreshToken sets only session and still redirects (login)", async () => {
     const jar = await cookies();
     vi.mocked(jar.set).mockClear();
@@ -346,25 +252,6 @@ describe("refresh cookie (frontend-session-continuity)", () => {
 
     const calls = setCalls(jar);
     expect(find(calls, "seller_session")?.[1]).toBe("jwt-3");
-    expect(find(calls, "seller_refresh")).toBeUndefined();
-    expect(redirect).toHaveBeenCalledWith("/");
-  });
-
-  it("S3: empty refreshToken sets only session and still redirects (register)", async () => {
-    const jar = await cookies();
-    vi.mocked(jar.set).mockClear();
-    stubAuth({
-      register: vi.fn().mockResolvedValue({
-        result: { token: "jwt-4", refreshToken: "" },
-      }),
-    });
-    await registerAction(
-      initial,
-      form({ username: "alice", password: "pass", role: "buyer" }),
-    );
-
-    const calls = setCalls(jar);
-    expect(find(calls, "seller_session")?.[1]).toBe("jwt-4");
     expect(find(calls, "seller_refresh")).toBeUndefined();
     expect(redirect).toHaveBeenCalledWith("/");
   });
@@ -666,91 +553,12 @@ describe("returnUrl redirect (frontend-login-return)", () => {
     expect(res.error).toBe("Tên đăng nhập hoặc mật khẩu không chính xác.");
     expect(redirect).not.toHaveBeenCalled();
   });
-
-  it("register redirects to returnUrl", async () => {
-    stubAuth({
-      register: vi.fn().mockResolvedValue({ result: { token: "jwt" } }),
-    });
-    await registerAction(
-      initial,
-      form({
-        username: "alice",
-        password: "pass",
-        role: "buyer",
-        returnUrl: "/listing/abc",
-      }),
-    );
-    expect(redirect).toHaveBeenCalledTimes(1);
-    expect(redirect).toHaveBeenCalledWith("/listing/abc");
-  });
-
-  it("register ignores unsafe returnUrl", async () => {
-    stubAuth({
-      register: vi.fn().mockResolvedValue({ result: { token: "jwt" } }),
-    });
-    await registerAction(
-      initial,
-      form({
-        username: "alice",
-        password: "pass",
-        returnUrl: "https://evil.example",
-      }),
-    );
-    expect(redirect).toHaveBeenCalledWith("/");
-  });
-
-  it("register already exists keeps the form", async () => {
-    stubAuth({
-      register: vi
-        .fn()
-        .mockRejectedValue(new ConnectError("dup", Code.AlreadyExists)),
-    });
-    const res = await registerAction(
-      initial,
-      form({ username: "alice", password: "pass", returnUrl: "/listing/abc" }),
-    );
-    expect(res.ok).toBe(false);
-    expect(res.error).toBe("Tên đăng nhập đã tồn tại.");
-    expect(redirect).not.toHaveBeenCalled();
-  });
 });
 
 describe("auth event cookie (loop events)", () => {
   const EVT = "agora_auth_evt";
   const evtCalls = async () =>
     vi.mocked((await cookies()).set).mock.calls.filter((c) => c[0] === EVT);
-
-  it("register success sets the sign_up event cookie", async () => {
-    stubAuth({
-      register: vi.fn().mockResolvedValue({ result: { token: "jwt-9" } }),
-    });
-    await registerAction(
-      initial,
-      form({ username: "alice", password: "pass", role: "buyer" }),
-    );
-    const jar = await cookies();
-    const calls = await evtCalls();
-    expect(calls).toHaveLength(1);
-    expect(calls[0][1]).toBe("sign_up");
-    expect(calls[0][2]).toEqual(
-      expect.objectContaining({
-        maxAge: 60,
-        sameSite: "lax",
-        path: "/",
-        httpOnly: false,
-      }),
-    );
-    const sets = vi.mocked(jar.set);
-    const order = (name: string) =>
-      sets.mock.invocationCallOrder[
-        sets.mock.calls.findIndex((c) => c[0] === name)
-      ];
-    expect(order("seller_session")).toBeLessThan(order(EVT));
-    expect(order(EVT)).toBeLessThan(
-      vi.mocked(redirect).mock.invocationCallOrder[0],
-    );
-    expect(redirect).toHaveBeenCalledWith("/");
-  });
 
   it("login success sets the login event cookie", async () => {
     stubAuth({
@@ -789,13 +597,6 @@ describe("auth event cookie (loop events)", () => {
       stubAuth({ login: rpc });
       return loginAction(initial, form(fields));
     };
-    const register = (
-      rpc: ReturnType<typeof vi.fn>,
-      fields: Record<string, string>,
-    ) => {
-      stubAuth({ register: rpc });
-      return registerAction(initial, form(fields));
-    };
     const ok = { username: "alice", password: "pass1234" };
 
     await login(vi.fn(), { username: "  ", password: "" });
@@ -805,14 +606,6 @@ describe("auth event cookie (loop events)", () => {
     );
     await login(vi.fn().mockRejectedValue(new Error("dns")), ok);
     await login(vi.fn().mockResolvedValue({ result: { token: "" } }), ok);
-
-    await register(vi.fn(), { username: "ab", password: "1" });
-    await register(
-      vi.fn().mockRejectedValue(new ConnectError("dup", Code.AlreadyExists)),
-      ok,
-    );
-    await register(vi.fn().mockRejectedValue(new Error("boom")), ok);
-    await register(vi.fn().mockResolvedValue({ result: { token: "" } }), ok);
 
     expect(await evtCalls()).toHaveLength(0);
     expect(redirect).not.toHaveBeenCalled();
@@ -905,17 +698,6 @@ describe("auth event cookie Secure (frontend-cookie-secure)", () => {
     });
     await loginAction(initial, form({ username: "alice", password: "pw" }));
   };
-  const doRegister = async () => {
-    stubAuth({
-      register: vi
-        .fn()
-        .mockResolvedValue({ result: { token: "jwt", refreshToken: "rt" } }),
-    });
-    await registerAction(
-      initial,
-      form({ username: "alice", password: "pass1234", role: "buyer" }),
-    );
-  };
   const sets = async (name: string) =>
     vi
       .mocked((await cookies()).set)
@@ -945,12 +727,6 @@ describe("auth event cookie Secure (frontend-cookie-secure)", () => {
     }
   });
 
-  it("Cookie secure: forced on without proxy header - sign_up sets the event cookie Secure", async () => {
-    vi.stubEnv("COOKIE_SECURE", "true");
-    await doRegister();
-    expect((await evt())[2].secure).toBe(true);
-  });
-
   it("Cookie secure: forced on beats a client header - event cookie Secure on http header", async () => {
     vi.stubEnv("COOKIE_SECURE", "true");
     hdrs({ "x-forwarded-proto": "http" });
@@ -965,28 +741,24 @@ describe("auth event cookie Secure (frontend-cookie-secure)", () => {
     expect((await evt())[2].secure).toBe(true);
   });
 
-  it("Cookie secure: unset and plain http - event cookie not Secure (login and sign_up)", async () => {
+  it("Cookie secure: unset and plain http - event cookie not Secure (login)", async () => {
     vi.stubEnv("COOKIE_SECURE", "");
     await doLogin();
-    expect((await evt())[2].secure).toBeFalsy();
-    vi.mocked((await cookies()).set).mockClear();
-    await doRegister();
     expect((await evt())[2].secure).toBeFalsy();
   });
 
   it.each([
-    ["true", "login", {}],
-    ["", "login", {}],
-    ["true", "sign_up", {}],
-    ["", "sign_up", { "x-forwarded-proto": "https" }],
+    ["true", {}],
+    ["", {}],
+    ["", { "x-forwarded-proto": "https" }],
   ])(
-    "Cookie secure: auth event attributes unchanged (COOKIE_SECURE=%j, %s)",
-    async (env, kind, h) => {
+    "Cookie secure: auth event attributes unchanged (COOKIE_SECURE=%j, %j)",
+    async (env, h) => {
       vi.stubEnv("COOKIE_SECURE", env);
       hdrs(h);
-      await (kind === "login" ? doLogin() : doRegister());
+      await doLogin();
       const [, value, opts] = await evt();
-      expect(value).toBe(kind);
+      expect(value).toBe("login");
       expect(opts).toEqual(
         expect.objectContaining({
           maxAge: 60,
