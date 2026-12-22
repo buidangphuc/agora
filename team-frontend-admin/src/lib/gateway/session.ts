@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isUsableToken } from "@fe-platform/session";
 import {
   type UnsafeUnwrappedCookies,
   type UnsafeUnwrappedHeaders,
@@ -8,7 +9,6 @@ import {
 } from "next/headers";
 
 import { mustChangeCookieName, sessionCookieNames } from "./session-cookie.js";
-import { isUsableToken } from "./token-expiry.js";
 
 export function getToken(): string | undefined {
   const name = sessionCookieNames(
