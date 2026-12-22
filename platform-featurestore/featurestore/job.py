@@ -55,6 +55,15 @@ def write_snapshot(offline_dir: Path, view: View, as_of: datetime, rows: list[di
     return rel
 
 
+def write_manifest(settings: Settings, manifest: dict) -> None:
+    run_dir = settings.offline_dir / "runs" / stamp(settings.as_of)
+    run_dir.mkdir(parents=True, exist_ok=True)
+    mp = run_dir / "manifest.json"
+    tmp = mp.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(manifest, indent=2))
+    os.replace(tmp, mp)
+
+
 def materialize(settings: Settings, views: list[View], r, now: datetime | None = None) -> dict:
     as_of = settings.as_of
     materialized_at = now or datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0)
@@ -81,12 +90,7 @@ def materialize(settings: Settings, views: list[View], r, now: datetime | None =
         "views": entries,
         "inputs": inputs.input_stats(settings.input_dir),
     }
-    run_dir = settings.offline_dir / "runs" / stamp(as_of)
-    run_dir.mkdir(parents=True, exist_ok=True)
-    mp = run_dir / "manifest.json"
-    tmp = mp.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(manifest, indent=2))
-    os.replace(tmp, mp)
+    write_manifest(settings, manifest)
     for v in views:
         if v.entity == "user_key":
             online.reconcile(r, v.name, v.version, {x["entity_id"] for x in computed[v.key]})

@@ -131,7 +131,7 @@ def test_order_facts_without_buyer_column_exits_2(dirs, env, redis, capsys):
 
 
 def test_tampered_paid_orders_fails_parity(dirs, env, redis, capsys):
-    write_inputs(dirs[0], [], [], [order("o1", "buyer", h(3))])
+    write_inputs(dirs[0], [ev("e1", "view", "u1", "L1", h(1))], [], [order("o1", "buyer", h(3))])
     assert cli.main(["materialize"], env, redis) == 0
     key = "fs:user_activity:v2:buyer"
     row = json.loads(redis.get(key))

@@ -372,7 +372,7 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "When the job runs over inputs without listing_sellers.parquet"
+      - "When the job runs over inputs without listing_sellers.parquet and no earlier run has rows for the attribute views"
       - "Then it exits 0 with a warning naming the file, and the item_attributes@v1 and user_preferences@v1 snapshots have no rows"
     tags: [analytics, batch, integration]
     status: not-testable
@@ -997,3 +997,119 @@ features:
     tags: [user-erasure, unit]
     status: not-testable
     notes: "analytics-user-erasure: VERIFIED BY platform-featurestore/tests/test_erasure_reconcile.py test_redis_failure_during_reconcile_fails_run_AUE_27. Not producible end to end: needs fault injection, debug logs or internals that no public-edge call can reach."
+
+  - id: featurestore.an-empty-export-fails-the-run
+    title: "An empty export fails the run"
+    persona: guest
+    priority: P1
+    summary: "An empty export fails the run"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the inputs exist but hold no rows, and the job runs"
+      - "Then it exits 3 naming `user_activity` and `item_popularity` with 0 rows, and does not print `parity ok`"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-featurestore/tests/test_row_counts.py::test_an_empty_export_fails_parity"
+        - "platform-featurestore/tests/test_row_counts.py::test_one_empty_required_view_fails_parity"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: featurestore.the-parity-command-refuses-an-empty-required-view
+    title: "The parity command refuses an empty required view"
+    persona: guest
+    priority: P1
+    summary: "The parity command refuses an empty required view"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the latest manifest records 0 rows for `item_popularity` and `python -m featurestore parity` runs"
+      - "Then it exits 3"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-featurestore/tests/test_row_counts.py::test_the_parity_command_refuses_a_manifest_with_an_empty_required_view"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: featurestore.a-sharp-drop-against-the-previous-run-fails-parity
+    title: "A sharp drop against the previous run fails parity"
+    persona: guest
+    priority: P1
+    summary: "A sharp drop against the previous run fails parity"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When one run has 10 `user_activity` rows and the next has 4"
+      - "Then the second run exits 3 naming the view, 4 rows and 10 previous rows, while a run with 5 rows passes"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-featurestore/tests/test_row_counts.py::test_a_sharp_drop_against_the_previous_manifest_fails_parity"
+        - "platform-featurestore/tests/test_row_counts.py::test_a_drop_at_the_threshold_passes"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: featurestore.a-retry-does-not-accept-a-refused-drop
+    title: "A retry does not accept a refused drop"
+    persona: guest
+    priority: P1
+    summary: "A retry does not accept a refused drop"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a run was refused for a sharp drop and the job runs again on the same inputs with a later `AS_OF`"
+      - "Then it exits 3 again"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-featurestore/tests/test_row_counts.py::test_a_retry_is_not_compared_with_the_refused_run"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: featurestore.an-operator-accepts-a-real-drop
+    title: "An operator accepts a real drop"
+    persona: guest
+    priority: P1
+    summary: "An operator accepts a real drop"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the refused run is repeated with `FEATURESTORE_MAX_ROW_DROP_PCT=100`"
+      - "Then it exits 0 and later runs with the default threshold are compared with it"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-featurestore/tests/test_row_counts.py::test_a_raised_threshold_accepts_the_drop_and_becomes_the_baseline"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: featurestore.a-listing-export-that-disappears-fails-the-run
+    title: "A listing export that disappears fails the run"
+    persona: guest
+    priority: P1
+    summary: "A listing export that disappears fails the run"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a run had item_attributes@v2 rows and the next run finds no listing_sellers.parquet"
+      - "Then it exits 3 naming item_attributes@v2 with 0 rows and the previous row count"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-featurestore/tests/test_row_counts.py::test_a_listing_export_that_disappears_fails_parity"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."

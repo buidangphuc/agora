@@ -9,6 +9,8 @@ from test_materialize import ev, rows_by_id, run
 
 from featurestore import cli, job, registry
 
+A_VIEW = [ev("1", "view", "u1", "L1", h(1))]
+
 
 def listing(i, category, price, at=None, seller="s1"):
     return {"id": i, "category": category, "price": price, "at": at or d(3), "seller": seller}
@@ -114,6 +116,7 @@ def v2_rows(settings, redis):
 def test_v2_carries_status(dirs, env, settings, redis):
     write_inputs(
         dirs[0],
+        A_VIEW,
         listings=[{**listing("L1", "cat-a", 4200, seller="sellerA"), "status": "LISTING_STATUS_PUBLISHED"}],
     )
     assert v2_rows(settings, redis)["L1"] == {
@@ -128,7 +131,7 @@ def test_v2_carries_status(dirs, env, settings, redis):
 
 
 def test_v2_without_status_column_is_null_not_an_error(dirs, env, settings, redis, capsys):
-    write_inputs(dirs[0], listings=[listing("L1", "cat-a", 1), listing("L2", "cat-b", 2)])
+    write_inputs(dirs[0], A_VIEW, listings=[listing("L1", "cat-a", 1), listing("L2", "cat-b", 2)])
     assert cli.main(["materialize"], env, redis) == 0
     assert "status" in capsys.readouterr().err
     (snap,) = (dirs[1] / "item_attributes/v2").glob("as_of=*.parquet")
@@ -176,6 +179,7 @@ def test_v2_unspecified_or_unknown_status_is_null(dirs, settings, redis):
 def test_v2_deleted_status_is_known(dirs, env, settings, redis):
     write_inputs(
         dirs[0],
+        A_VIEW,
         listings=[{**listing("L9", "cat-a", 1), "status": "LISTING_STATUS_DELETED"}],
     )
     assert cli.main(["materialize"], env, redis) == 0
@@ -183,7 +187,7 @@ def test_v2_deleted_status_is_known(dirs, env, settings, redis):
 
 
 def test_current_is_2_and_both_versions_exist(dirs, env, redis):
-    write_inputs(dirs[0], listings=[{**listing("L1", "cat-a", 99), "status": "LISTING_STATUS_PUBLISHED"}])
+    write_inputs(dirs[0], A_VIEW, listings=[{**listing("L1", "cat-a", 99), "status": "LISTING_STATUS_PUBLISHED"}])
     assert cli.main(["materialize"], env, redis) == 0
     assert redis.get("fs:item_attributes:current") == "2"
     assert redis.get("fs:item_attributes:v1:L1") is not None

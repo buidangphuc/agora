@@ -967,6 +967,7 @@ services:
       - FEATURESTORE_REDIS_URL=redis://redis:6379/2
       - FEATURESTORE_ONLINE_TTL_SECONDS=172800
       - FEATURESTORE_PARITY_SAMPLE=200
+      - FEATURESTORE_MAX_ROW_DROP_PCT=${FEATURESTORE_MAX_ROW_DROP_PCT:-50}
       - AS_OF=${AS_OF:-}
     command: ["materialize"]
     volumes:
@@ -990,6 +991,7 @@ services:
       - FEATURESTORE_REDIS_URL=redis://redis:6379/2
       - FEATURESTORE_ONLINE_TTL_SECONDS=172800
       - FEATURESTORE_PARITY_SAMPLE=200
+      - FEATURESTORE_MAX_ROW_DROP_PCT=${FEATURESTORE_MAX_ROW_DROP_PCT:-50}
       - AS_OF=${AS_OF:-}
     command: ["dataset"]
     volumes:

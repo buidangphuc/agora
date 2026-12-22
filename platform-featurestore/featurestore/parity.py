@@ -13,6 +13,24 @@ import pyarrow.parquet as pq
 from featurestore.online import read_row
 from featurestore.settings import ConfigError
 
+REQUIRED_VIEWS = ("user_activity", "item_popularity")
+
+
+@dataclass(frozen=True)
+class RowCountRefusal:
+    view: str
+    version: int
+    rows: int
+    previous: int | None
+    reason: str
+
+    def line(self) -> str:
+        previous = "none" if self.previous is None else self.previous
+        return (
+            f"row count refused view={self.view}@v{self.version} rows={self.rows} previous={previous} "
+            f"reason={self.reason}"
+        )
+
 
 @dataclass(frozen=True)
 class Mismatch:
@@ -72,6 +90,29 @@ def latest_manifest(offline_dir: Path) -> dict:
     if best is None:
         raise ConfigError(f"no manifest under {offline_dir / 'runs'}")
     return best[1]
+
+
+def previous_manifest(offline_dir: Path, as_of: str) -> dict | None:
+    """The newest run before `as_of` whose row counts were not refused."""
+    manifests = [json.loads(p.read_text()) for p in (offline_dir / "runs").glob("*/manifest.json")]
+    earlier = [m for m in manifests if m["as_of"] < as_of and not m.get("row_counts_refused")]
+    return max(earlier, key=lambda m: m["as_of"], default=None)
+
+
+def check_row_counts(manifest: dict, previous: dict | None, max_drop_pct: int) -> list[RowCountRefusal]:
+    """A required view may not be empty, and no view may lose more than `max_drop_pct` percent of its rows."""
+    before = {(v["name"], v["version"]): v["rows"] for v in (previous or {}).get("views", [])}
+    out: list[RowCountRefusal] = []
+    for v in manifest["views"]:
+        name, version, rows = v["name"], v["version"], v["rows"]
+        prev = before.get((name, version))
+        if rows == 0 and name in REQUIRED_VIEWS:
+            out.append(RowCountRefusal(name, version, rows, prev, "required_view_empty"))
+        elif prev and (prev - rows) * 100 > max_drop_pct * prev:
+            out.append(
+                RowCountRefusal(name, version, rows, prev, f"dropped_more_than_{max_drop_pct}_percent")
+            )
+    return out
 
 
 def check_manifest(r, offline_dir: Path, manifest: dict, n: int) -> list[Mismatch]:

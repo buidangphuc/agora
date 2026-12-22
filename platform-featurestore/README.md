@@ -11,7 +11,7 @@ compose sets it to `redis://redis:6379/2`); when it is empty the feature store i
 **Inputs** (read-only, `FEATURESTORE_INPUT_DIR`, written by team-analytics): `tracking_events_resolved.parquet`
 (`tracking_events` columns plus `user_key`), `engagement_facts.parquet`, `order_facts.parquet` (with `buyer_id`). Optional: `listing_sellers.parquet` (`listing_id`,
 `seller_id`, `updated_at`, `category_id`, `price`; the table of `ListingChanged` snapshots). Without it the attribute views
-are empty and the job warns; with it but without `category_id` or `price` the job exits 2 naming the column.
+are empty and the job warns (and fails parity if the previous run had rows for them); with it but without `category_id` or `price` the job exits 2 naming the column.
 
 **Registry** (`registry/features.yaml`, SQL in `registry/sql/`, hashes in `registry/features.lock`):
 
@@ -54,6 +54,13 @@ RFC 3339 UTC ending in `Z`. The old `fs:u:` / `fs:i:` keys are gone.
 **Parity.** After writing, a deterministic sample per view is read back from Redis and compared with the snapshot
 (`isclose` 1e-9, equality otherwise). `python -m featurestore parity` repeats this on the latest manifest.
 
+Parity also checks the manifest's row counts and refuses the run (exit 3, `row count refused view=.. rows=.. previous=..
+reason=..`) when `user_activity` or `item_popularity` has no rows, or when any view lost more than
+`FEATURESTORE_MAX_ROW_DROP_PCT` percent of its rows (default 50; exactly 50 passes, 100 turns the check off) against the
+previous manifest: the greatest earlier `as_of` that was not itself refused. A refused run is marked
+`row_counts_refused` in its manifest, so a retry does not accept the drop. If the drop is real, run once with
+`FEATURESTORE_MAX_ROW_DROP_PCT=100`; that run becomes the new baseline. The check runs after the online write.
+
 | Command | Does |
 | --- | --- |
 | `materialize` | compute, write offline + online, parity gate |
@@ -61,7 +68,7 @@ RFC 3339 UTC ending in `Z`. The old `fs:u:` / `fs:i:` keys are gone.
 | `dataset` | build every registered governed dataset version (`als_interactions@v1|v2|v3`, `rank_training@v1|v2`) as of `AS_OF` into `<offline>/datasets/<name>/v<n>/as_of=<stamp>.parquet` + `.manifest.json`; window `DATASET_WINDOW_DAYS` (default 30) |
 | `lock` | regenerate `registry/features.lock` after a deliberate definition change |
 
-Exit codes: 0 ok, 2 config/missing input, 3 parity mismatch (`parity mismatch view=.. entity=.. feature=..
+Exit codes: 0 ok, 2 config/missing input, 3 parity mismatch or refused row counts (`parity mismatch view=.. entity=.. feature=..
 online=.. offline=..`), 4 registry drift (a definition changed without a version bump, or a view missing from the lock).
 
 **Ranking dataset.** `rank_training@v1` has one row per (`impression_id`, `listing_id`) of an `impression` event in the
@@ -90,6 +97,7 @@ deletes `user_activity` and `user_preferences` online keys of users absent from 
 | `FEATURESTORE_REDIS_URL` | required |
 | `FEATURESTORE_ONLINE_TTL_SECONDS` | `172800` |
 | `FEATURESTORE_PARITY_SAMPLE` | `200` |
+| `FEATURESTORE_MAX_ROW_DROP_PCT` | `50` (integer 0 to 100) |
 | `AS_OF` | now (UTC) |
 
 ## Run locally
