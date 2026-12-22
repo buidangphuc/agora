@@ -82,6 +82,7 @@ describe("reasonForError", () => {
       Code.FailedPrecondition,
       "Trạng thái đơn không cho phép gửi (có thể đã huỷ hoặc đã gửi)",
     ],
+    [Code.AlreadyExists, "Mã vận đơn đã được dùng cho đơn khác"],
     [Code.Unavailable, "Dịch vụ đơn hàng đang bận"],
     [Code.DeadlineExceeded, "Dịch vụ đơn hàng đang bận"],
     [Code.Internal, "Cập nhật thất bại"],

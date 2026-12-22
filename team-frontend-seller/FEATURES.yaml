@@ -6150,3 +6150,17 @@ features:
     tags: [gateway, client-ip, unit]
     status: not-testable
     notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend-seller/src/lib/gateway/client-context.test.ts` `ambient client IP omits invalid or short chains`"
+
+  - id: seller-bulk-ship.a-tracking-number-already-in-use-fails-only-its-row
+    title: "Bulk ship: a tracking number already in use fails only its row"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change order-shipment-and-partial-refund."
+    entry_route: /seller/orders
+    services: [team-frontend-seller, team-gateway, team-order]
+    acceptance:
+      - "When `UpdateOrderStatus` answers ALREADY_EXISTS for one order of a batch"
+      - "Then that row shows \"Mã vận đơn đã được dùng cho đơn khác\" and the other orders are shipped"
+    tags: [unit]
+    status: not-testable
+    notes: "VERIFIED BY `team-frontend-seller/src/features/order/actions.test.ts` `duplicate tracking number is explained per row`. Asserts the per-row result of a refused call."
