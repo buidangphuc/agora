@@ -35,9 +35,9 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; refuse
 | referral / verification / sharing / audit | team-referral / team-verification / team-sharing / team-audit (`UPSTREAM_*_ADDR`) |
 | eval `LabelingService`, `EvalAdminService`, `FeedbackService` | team-eval (`UPSTREAM_EVAL_ADDR`) |
 
-`PaymentService.GetOrderSettlement` (`internal/edge/payment.go:187`) and `SponsoredService.ListMyAdCampaigns`, `PauseAdCampaign` and `ResumeAdCampaign` reject an anonymous caller with `Unauthenticated` at the edge before forwarding (`internal/edge/promotion.go:451`); upstream codes pass through. `SponsoredService.RecordAdClick` is forwarded without a session check (`internal/edge/promotion.go:435`).
+`PaymentService.GetOrderSettlement` (`internal/edge/payment.go:187`) and `SponsoredService.ListMyAdCampaigns`, `PauseAdCampaign` and `ResumeAdCampaign` reject an anonymous caller with `Unauthenticated` at the edge before forwarding (`internal/edge/promotion_sponsored.go:72`); upstream codes pass through. `SponsoredService.RecordAdClick` is forwarded without a session check (`internal/edge/promotion_sponsored.go:56`).
 
-`SubscriptionService.GetMySubscription` (read) and `CancelSubscription` (write) are forwarded to team-promotion (`internal/edge/promotion.go:345`, `:364`); the edge rejects an anonymous or missing principal with `Unauthenticated` before calling upstream (`requireAuthenticated`, `internal/edge/promotion.go:383`).
+`SubscriptionService.GetMySubscription` (read) and `CancelSubscription` (write) are forwarded to team-promotion (`internal/edge/promotion_subscription.go:72`, `:91`); the edge rejects an anonymous or missing principal with `Unauthenticated` before calling upstream (`requireAuthenticated`, `internal/edge/promotion.go:30`).
 
 `PaymentService.ChargeSellerFee` is not forwarded: it is service-to-service only (built in team-payment by payment-seller-fee-charge), the mux mounts `http.NotFoundHandler` on its procedure path (`internal/edge/server.go`), so the edge answers HTTP 404 as not routed and never calls team-payment.
 
