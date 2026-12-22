@@ -23,6 +23,7 @@ Exit: 0 = no ERRORs (WARNs allowed), 1 = at least one ERROR (drift that breaks r
 
 import argparse
 import fnmatch
+import json
 import os
 import re
 import sys
@@ -86,9 +87,23 @@ SRC_EXT = {".go", ".py", ".ts", ".tsx", ".js", ".mjs", ".sh", ".yaml", ".yml", "
 SKIP_DIRS = {"node_modules", ".git", ".next", ".venv", ".uv-cache", "generated", "vendor"}
 
 
+def shared_packages(sd: Path) -> list[Path]:
+    """The fe-platform packages a frontend app depends on: their code runs in the app."""
+    manifest = sd / "package.json"
+    if not manifest.exists():
+        return []
+    wanted = json.loads(manifest.read_text(encoding="utf-8")).get("dependencies") or {}
+    return [
+        p.parent
+        for p in sorted((sd.parent / "fe-platform" / "packages").glob("*/package.json"))
+        if json.loads(p.read_text(encoding="utf-8")).get("name") in wanted
+    ]
+
+
 def check_documented_env(sd: Path, name: str) -> None:
     """An env var documented in a directory README table must be referenced by
-    that directory's code/config (README files excluded); otherwise the doc lies."""
+    that directory's code/config or by a shared package it depends on (README files
+    excluded); otherwise the doc lies."""
     readme = sd / "README.md"
     if not readme.exists():
         return
@@ -96,8 +111,8 @@ def check_documented_env(sd: Path, name: str) -> None:
     if not documented:
         return
     corpus = []
-    for f in sd.rglob("*"):
-        if not f.is_file() or any(part in SKIP_DIRS for part in f.relative_to(sd).parts):
+    for base, f in ((d, f) for d in [sd, *shared_packages(sd)] for f in d.rglob("*")):
+        if not f.is_file() or any(part in SKIP_DIRS for part in f.relative_to(base).parts):
             continue
         if f.suffix.lower() == ".md":
             continue
