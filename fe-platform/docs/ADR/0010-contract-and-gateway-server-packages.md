@@ -1,6 +1,6 @@
 # ADR-0010: A platform-neutral contract package and a server-only gateway package
 
-Status: accepted, 2026-12-23. Supersedes `packages/api-client` of ADR-0003 (the choice of Connect-ES stays) and its place in ADR-0004 and ADR-0006. Extends ADR-0009.
+Status: accepted, 2026-12-23. Supersedes `packages/api-client` of ADR-0003 (the choice of Connect-ES stays) and its place in ADR-0004, ADR-0006 and ADR-0007. Extends ADR-0009.
 
 Concern: boundary, tooling
 
@@ -38,7 +38,9 @@ The buyer, seller and admin apps each generated the same Connect client and held
 ## Verification
 
 - `packages/checks/src/boundaries.test.mjs`: rules `contract-imports-platform` and `client-imports-server-only`, run by `npm run boundaries`.
-- `packages/contract/src/platform-neutral.test.ts`: every import of the package, generated code included, and no Node or browser global.
+- `packages/contract/src/platform-neutral.test.ts`: every import of the package, generated code included, a relative import that leaves the package included, and no Node or browser global.
+- `packages/contract/src/date-time-usage.test.ts`: only `date-time.ts` formats a date.
+- `packages/gateway-server/src/transport.test.ts`: the anonymous fallback, its place in the interceptor chain and the timeout, against a local HTTP server.
 - `scripts/proto-check.mjs`: the local generated code is current.
 - `platform-core/packages/proto/consumer_codegen_test.sh`: generates once and type-checks the package and the three apps.
 - `scripts/asdlc/tests/test_agora_env.py` and `test_red_first.sh` case (s): the tools generate in this package.

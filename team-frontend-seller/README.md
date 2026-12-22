@@ -20,9 +20,9 @@ There is no `/admin` route and no link to the admin app.
 
 Every page is `noindex, nofollow` and titled `<page> | Agora` (`src/app/layout.tsx` metadata `robots` and title template).
 
-Dates and times are always shown in `Asia/Ho_Chi_Minh` through `src/domain/dateTime.ts`; `src/domain/dateTimeUsage.test.ts` fails when another file formats a date. A server action that throws inside `useAsyncAction` is logged in the browser console and shown as one generic error toast (`AsyncActionProvider` in `src/components/ui/ToastProvider.tsx`). Every page sends `frame-ancestors 'none'`.
+Dates and times are always shown in `Asia/Ho_Chi_Minh` through `src/domain/dateTime.ts`; `src/domain/dateTimeUsage.test.ts` fails when another file formats a date, and `date-time-usage.test.ts` does the same for the shared mappers in `@fe-platform/contract`. A server action that throws inside `useAsyncAction` is logged in the browser console and shown as one generic error toast (`AsyncActionProvider` in `src/components/ui/ToastProvider.tsx`). Every page sends `frame-ancestors 'none'`.
 
-Errors of server actions: `sellerOrderError` (`src/features/order/refusals.ts`) picks the text of a team-order refusal by its `ErrorInfo` reason (`src/lib/action-error.ts`); every error without its own text shows `GENERIC_ERROR_MESSAGE` (`src/lib/action-result.ts`), never the backend message.
+Errors of server actions: `sellerOrderError` (`src/features/order/refusals.ts`) picks the text of a team-order refusal by its `ErrorInfo` reason (`@fe-platform/contract/order-errors`; the generic reader is `errorReason` in `@fe-platform/contract/errors`); every error without its own text shows `GENERIC_ERROR_MESSAGE` (`src/lib/action-result.ts`), never the backend message.
 
 **Consumes**: only `team-gateway` (`GATEWAY_URL`) through `src/lib/gateway/*` (`server-only`), on top of `@fe-platform/gateway-server` and `@fe-platform/contract`. Links to buyer pages (public listing, public shop, chat, home) go to the buyer app through `buyerAppUrl()` in `src/lib/apps.ts`.
 
