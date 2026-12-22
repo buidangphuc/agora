@@ -39,12 +39,12 @@ func (s *sqlTape) add(line string) {
 	s.args = append(s.args, nil)
 }
 
-func tapedRepo(t *testing.T, pool *pgxpool.Pool) (*store.PostgresKycRepo, *sqlTape) {
+func tapedRepo(ctx context.Context, t *testing.T, pool *pgxpool.Pool) (*store.PostgresKycRepo, *sqlTape) {
 	t.Helper()
 	tape := &sqlTape{}
 	cfg := pool.Config()
 	cfg.ConnConfig.Tracer = tape
-	taped, err := pgxpool.NewWithConfig(context.Background(), cfg)
+	taped, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		t.Fatalf("open taped pool: %v", err)
 	}
@@ -68,7 +68,7 @@ func TestSubmitWithDocumentsStatementOrder(t *testing.T) {
 	ctx := context.Background()
 	pool := migratedPool(t)
 	seed(ctx, t, store.NewPostgresKycRepo(pool), "u-1", "kyc/u-1/a", "kyc/u-1/b")
-	repo, tape := tapedRepo(t, pool)
+	repo, tape := tapedRepo(ctx, t, pool)
 
 	in := submission("kyc_1")
 	keys := []string{"kyc/u-1/b", "kyc/u-1/a"}
@@ -135,7 +135,7 @@ func TestSubmitWithDocumentsRefusalPrecedence(t *testing.T) {
 		{"expires exactly now", []string{"kyc/u-1/a", "kyc/u-1/b"}, store.ErrGrantExpired, []string{"begin", sqlLockGrants, "rollback"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			repo, tape := tapedRepo(t, pool)
+			repo, tape := tapedRepo(ctx, t, pool)
 			got, err := repo.SubmitWithDocuments(ctx, submission("kyc_1"), tc.keys, late, func([]store.Grant) error {
 				t.Error("verify called")
 				return nil
@@ -151,7 +151,6 @@ func TestSubmitWithDocumentsRefusalPrecedence(t *testing.T) {
 }
 
 func TestSubmitWithDocumentsFailureAtEachStepStoresNothing(t *testing.T) {
-	ctx := context.Background()
 	const raise = `CREATE FUNCTION fail_step() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'step failed'; END $$;`
 	full := []string{"begin", sqlLockGrants, sqlInsertSub, sqlSupersede, sqlInsertDoc, sqlInsertDoc, sqlUseGrants, "commit"}
 
@@ -169,6 +168,7 @@ func TestSubmitWithDocumentsFailureAtEachStepStoresNothing(t *testing.T) {
 		{"commit", raise + `CREATE CONSTRAINT TRIGGER f AFTER INSERT ON kyc_documents DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION fail_step()`, "P0001", 8},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			ctx := context.Background()
 			pool := migratedPool(t)
 			plain := store.NewPostgresKycRepo(pool)
 			seed(ctx, t, plain, "u-1", "kyc/u-1/a", "kyc/u-1/b")
@@ -178,7 +178,7 @@ func TestSubmitWithDocumentsFailureAtEachStepStoresNothing(t *testing.T) {
 			if _, err := pool.Exec(ctx, tc.setup); err != nil {
 				t.Fatal(err)
 			}
-			repo, tape := tapedRepo(t, pool)
+			repo, tape := tapedRepo(ctx, t, pool)
 
 			got, err := repo.SubmitWithDocuments(ctx, submission("kyc_1"), []string{"kyc/u-1/a", "kyc/u-1/b"}, t0, okVerify)
 			var pgErr *pgconn.PgError
