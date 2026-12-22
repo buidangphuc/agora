@@ -27,6 +27,7 @@ FEATURE_OVERLAYS = list(MAIN_OVERLAYS)
 ENTRY = ["team-gateway"]
 TEST_RUNNERS = {"platform-e2e"}
 BASE_REF = "origin/main"
+PROTO_SOURCE = "platform-core/packages/proto"
 MAIN_INFRA = ["postgres", "redpanda", "redis"]
 NOT_DEPS = {"TRUSTED_PROXIES", "CORS_ORIGINS", "JAEGER_UI_URL"}
 OPTIONAL_HOSTS = {"otel-collector", "jaeger", "prometheus", "grafana", "kafka-ui"}
@@ -234,14 +235,21 @@ def merge_overlays(prev, extra):
     return merged
 
 
+def uses_contract(src, svc):
+    contexts = (svc["build"].get("additional_contexts") or {}).values()
+    if any(Path(src, c).resolve() == Path(src, PROTO_SOURCE).resolve() for c in contexts):
+        return True
+    return (Path(src) / (build_dir(src, svc) or "-") / "buf.gen.yaml").exists()
+
+
 def changed_builders(services, src, files):
     owners = set()
     for n, s in services.items():
         d = build_dir(src, s) if s.get("build") and n not in TEST_RUNNERS else None
         if d and any(f.startswith(d + "/") for f in files):
             owners.add(n)
-    if any(f.startswith("platform-core/packages/proto/") for f in files):
-        owners.update(n for n, s in services.items() if s.get("build") and (Path(src) / (build_dir(src, s) or "-") / "buf.gen.yaml").exists())
+    if any(f.startswith(PROTO_SOURCE + "/") for f in files):
+        owners.update(n for n, s in services.items() if s.get("build") and uses_contract(src, s))
     return owners
 
 
