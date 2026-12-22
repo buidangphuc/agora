@@ -152,3 +152,60 @@ func TestSweepNeverReleasesFlashHoldsOfAPlacedOrder(t *testing.T) {
 		t.Fatalf("a placed order keeps its flash units, released %v", ids)
 	}
 }
+
+func (r *holdRig) placed(t *testing.T) store.Order {
+	t.Helper()
+	got, err := r.checkout()
+	if err != nil || len(got) != 1 {
+		t.Fatalf("checkout: %v", err)
+	}
+	return got[0]
+}
+
+func TestSweepRetriesAFlashReleaseThatFailedDuringCancel(t *testing.T) {
+	r := newHoldRig(t)
+	o := r.placed(t)
+	r.failReleasesOf("lst_1")
+	if res, err := r.svc.CancelOrder(context.Background(), o.ID); err != nil || res.Status != store.OrderStatusCancelled {
+		t.Fatalf("a failed flash release never fails the cancel: %v %+v", err, res)
+	}
+	held := order.FlashReservationID(o.ID, "lst_1", "")
+	r.sweep(t, time.Hour)
+	r.flash.releaseFn = nil
+	before := len(r.flash.releasedIDs())
+	r.sweep(t, time.Hour)
+	if ids := r.flash.releasedIDs()[before:]; !slices.Contains(ids, held) {
+		t.Fatalf("the sweep must retry the release of %s, got %v", held, ids)
+	}
+	settled := len(r.flash.releasedIDs())
+	r.sweep(t, 2*time.Hour)
+	if n := len(r.flash.releasedIDs()); n != settled {
+		t.Fatalf("a settled order must not be released again: %d calls, want %d", n, settled)
+	}
+}
+
+func TestSweepReleasesFlashHoldsOfACancelThatCrashed(t *testing.T) {
+	r := newHoldRig(t)
+	o := r.placed(t)
+	cancelWithoutRelease(t, r.orders, o.ID)
+	r.sweep(t, 0)
+	if ids := r.flash.releasedIDs(); len(ids) != 0 {
+		t.Fatalf("the sweep must not race a cancel that is still releasing: %v", ids)
+	}
+	r.sweep(t, time.Hour)
+	if ids := r.flash.releasedIDs(); releasesOf(ids, "lst_1") != 1 || releasesOf(ids, "lst_2") != 1 {
+		t.Fatalf("want both flash holds released once, got %v", ids)
+	}
+}
+
+func TestSweepDoesNotRepeatASuccessfulCancelRelease(t *testing.T) {
+	r := newHoldRig(t)
+	o := r.placed(t)
+	if _, err := r.svc.CancelOrder(context.Background(), o.ID); err != nil {
+		t.Fatal(err)
+	}
+	r.sweep(t, time.Hour)
+	if ids := r.flash.releasedIDs(); len(ids) != 2 {
+		t.Fatalf("want one release per item, got %v", ids)
+	}
+}
