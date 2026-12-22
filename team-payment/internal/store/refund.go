@@ -206,20 +206,14 @@ func (s *PostgresSettlementLedger) ApplyRefund(ctx context.Context, req RefundRe
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	// 1. The payment row lock serialises every refund path of this payment.
-	var t PaymentTransaction
-	if err := scanTransaction(tx.QueryRow(ctx, `SELECT `+txColumns+` FROM payment_transactions WHERE id = $1 FOR UPDATE`, req.PaymentID), &t); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return RefundResult{}, ErrTransactionNotFound
-		}
-		return RefundResult{}, fmt.Errorf("lock payment tx: %w", err)
+	t, err := lockRefundPayment(ctx, tx, req.PaymentID)
+	if err != nil {
+		return RefundResult{}, err
 	}
 	// 2. An existing key is a replay or a conflict.
-	if existing, ok, err := refundByKey(ctx, tx, req.Key); err != nil {
+	if existing, ok, err := replayRefund(ctx, tx, req); err != nil {
 		return RefundResult{}, err
 	} else if ok {
-		if err := ReplayOf(existing, req); err != nil {
-			return RefundResult{}, err
-		}
 		return RefundResult{Transaction: t, Refund: existing}, nil
 	}
 	// 3-4. Status and mode.
@@ -232,86 +226,155 @@ func (s *PostgresSettlementLedger) ApplyRefund(ctx context.Context, req RefundRe
 	}
 	// 5. The refund row. A concurrent call with the same key on another payment holds
 	// another row lock: ON CONFLICT waits for it and the loser reads the winner's row.
-	r := Refund{
-		ID: req.Key, PaymentID: t.ID, Source: req.Source, SourceID: req.SourceID,
-		RequestedAmount: requested, Amount: applied, Reason: req.Reason,
-	}
-	err = tx.QueryRow(ctx, `INSERT INTO payment_refunds (id, payment_id, source, source_id, requested_amount, amount, reason)
-		VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (id) DO NOTHING RETURNING created_at`,
-		r.ID, r.PaymentID, r.Source, r.SourceID, r.RequestedAmount, r.Amount, r.Reason).Scan(&r.CreatedAt)
-	if errors.Is(err, pgx.ErrNoRows) {
-		existing, ok, lerr := refundByKey(ctx, tx, req.Key)
-		if lerr != nil {
-			return RefundResult{}, lerr
-		}
-		if ok && ReplayOf(existing, req) == nil {
-			return RefundResult{Transaction: t, Refund: existing}, nil
-		}
-		return RefundResult{}, ErrRefundIDConflict
-	}
+	r, created, err := recordRefund(ctx, tx, req, requested, applied)
 	if err != nil {
-		return RefundResult{}, fmt.Errorf("insert refund: %w", err)
+		return RefundResult{}, err
+	}
+	if !created {
+		return RefundResult{Transaction: t, Refund: r}, nil
 	}
 	res := RefundResult{Transaction: t, Refund: r, Created: true}
 	if applied > 0 {
-		refunded := t.RefundedAmount + applied
-		const upd = `UPDATE payment_transactions
-			SET refunded_amount = $2, status = $3, provider_reference = $4, updated_at = NOW()
-			WHERE id = $1
-			RETURNING ` + txColumns
-		if err := scanTransaction(tx.QueryRow(ctx, upd, t.ID, refunded, int32(RefundedStatus(t.Amount, refunded)), "REFUND:"+req.Reason), &res.Transaction); err != nil {
-			return RefundResult{}, fmt.Errorf("refund payment tx: %w", err)
+		if res.Transaction, err = addRefundedAmount(ctx, tx, t, r); err != nil {
+			return RefundResult{}, err
 		}
 		// 6. The deduction for a credited payment, keyed by the refund.
-		credit, err := entryByReference(ctx, tx, LedgerTypeOrderSettlement, t.ID)
-		switch {
-		case errors.Is(err, ErrLedgerEntryNotFound):
-			// Not credited (yet): the credit path writes the deduction if it ever credits.
-		case err != nil:
+		if res.Deducted, err = bookRefund(ctx, tx, t, r); err != nil {
 			return RefundResult{}, err
-		default:
-			if err := lockSeller(ctx, tx, credit.SellerID); err != nil {
-				return RefundResult{}, err
-			}
-			_, deducted, err := insertLedgerOnce(ctx, tx, RefundDeduction(credit.SellerID, r.ID, applied))
-			if err != nil {
-				return RefundResult{}, err
-			}
-			res.Deducted = deducted
-			commission, err := commissionOf(ctx, tx, t.ID)
-			if err != nil {
-				return RefundResult{}, err
-			}
-			if commission > 0 {
-				var reversed int64
-				if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(d.amount), 0)::BIGINT FROM wallet_ledger d
-					JOIN payment_refunds r ON r.id = d.reference_id
-					WHERE d.type = 'COMMISSION_REVERSAL' AND r.payment_id = $1`, t.ID).Scan(&reversed); err != nil {
-					return RefundResult{}, fmt.Errorf("sum commission reversals: %w", err)
-				}
-				if delta := ReversalTarget(commission, refunded, t.Amount) - reversed; delta > 0 {
-					if _, _, err := insertLedgerOnce(ctx, tx, ReversalEntry(credit.SellerID, r.ID, delta)); err != nil {
-						return RefundResult{}, err
-					}
-				}
-			}
-			if share := credit.Amount - t.Amount; share > 0 {
-				var clawed int64
-				if err := tx.QueryRow(ctx, `SELECT COALESCE(-SUM(d.amount), 0)::BIGINT FROM wallet_ledger d
-					JOIN payment_refunds r ON r.id = d.reference_id
-					WHERE d.type = 'PLATFORM_VOUCHER_CLAWBACK' AND r.payment_id = $1`, t.ID).Scan(&clawed); err != nil {
-					return RefundResult{}, fmt.Errorf("sum platform voucher clawbacks: %w", err)
-				}
-				if delta := ClawbackTarget(share, refunded, t.Amount) - clawed; delta > 0 {
-					if _, _, err := insertLedgerOnce(ctx, tx, ClawbackEntry(credit.SellerID, r.ID, delta)); err != nil {
-						return RefundResult{}, err
-					}
-				}
-			}
 		}
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return RefundResult{}, fmt.Errorf("commit refund: %w", err)
 	}
 	return res, nil
+}
+
+func lockRefundPayment(ctx context.Context, tx pgx.Tx, paymentID string) (PaymentTransaction, error) {
+	var t PaymentTransaction
+	if err := scanTransaction(tx.QueryRow(ctx, `SELECT `+txColumns+` FROM payment_transactions WHERE id = $1 FOR UPDATE`, paymentID), &t); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return PaymentTransaction{}, ErrTransactionNotFound
+		}
+		return PaymentTransaction{}, fmt.Errorf("lock payment tx: %w", err)
+	}
+	return t, nil
+}
+
+func replayRefund(ctx context.Context, tx pgx.Tx, req RefundRequest) (Refund, bool, error) {
+	existing, ok, err := refundByKey(ctx, tx, req.Key)
+	if err != nil || !ok {
+		return Refund{}, false, err
+	}
+	if err := ReplayOf(existing, req); err != nil {
+		return Refund{}, false, err
+	}
+	return existing, true, nil
+}
+
+func recordRefund(ctx context.Context, tx pgx.Tx, req RefundRequest, requested, applied int64) (Refund, bool, error) {
+	r := Refund{
+		ID: req.Key, PaymentID: req.PaymentID, Source: req.Source, SourceID: req.SourceID,
+		RequestedAmount: requested, Amount: applied, Reason: req.Reason,
+	}
+	err := tx.QueryRow(ctx, `INSERT INTO payment_refunds (id, payment_id, source, source_id, requested_amount, amount, reason)
+		VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (id) DO NOTHING RETURNING created_at`,
+		r.ID, r.PaymentID, r.Source, r.SourceID, r.RequestedAmount, r.Amount, r.Reason).Scan(&r.CreatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		existing, ok, err := replayRefund(ctx, tx, req)
+		if err != nil {
+			return Refund{}, false, err
+		}
+		if !ok {
+			return Refund{}, false, ErrRefundIDConflict
+		}
+		return existing, false, nil
+	}
+	if err != nil {
+		return Refund{}, false, fmt.Errorf("insert refund: %w", err)
+	}
+	return r, true, nil
+}
+
+func addRefundedAmount(ctx context.Context, tx pgx.Tx, t PaymentTransaction, r Refund) (PaymentTransaction, error) {
+	const upd = `UPDATE payment_transactions
+		SET refunded_amount = $2, status = $3, provider_reference = $4, updated_at = NOW()
+		WHERE id = $1
+		RETURNING ` + txColumns
+	refunded := t.RefundedAmount + r.Amount
+	var updated PaymentTransaction
+	if err := scanTransaction(tx.QueryRow(ctx, upd, t.ID, refunded, int32(RefundedStatus(t.Amount, refunded)), "REFUND:"+r.Reason), &updated); err != nil {
+		return PaymentTransaction{}, fmt.Errorf("refund payment tx: %w", err)
+	}
+	return updated, nil
+}
+
+func bookRefund(ctx context.Context, tx pgx.Tx, t PaymentTransaction, r Refund) (bool, error) {
+	credit, err := entryByReference(ctx, tx, LedgerTypeOrderSettlement, t.ID)
+	if errors.Is(err, ErrLedgerEntryNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if err := lockSeller(ctx, tx, credit.SellerID); err != nil {
+		return false, err
+	}
+	_, deducted, err := insertLedgerOnce(ctx, tx, RefundDeduction(credit.SellerID, r.ID, r.Amount))
+	if err != nil {
+		return false, err
+	}
+	if err := reverseCommission(ctx, tx, t, r, credit); err != nil {
+		return false, err
+	}
+	if err := clawBackVoucher(ctx, tx, t, r, credit); err != nil {
+		return false, err
+	}
+	return deducted, nil
+}
+
+func reverseCommission(ctx context.Context, tx pgx.Tx, t PaymentTransaction, r Refund, credit LedgerEntry) error {
+	commission, err := commissionOf(ctx, tx, t.ID)
+	if err != nil {
+		return err
+	}
+	if commission <= 0 {
+		return nil
+	}
+	var reversed int64
+	if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(d.amount), 0)::BIGINT FROM wallet_ledger d
+		JOIN payment_refunds r ON r.id = d.reference_id
+		WHERE d.type = 'COMMISSION_REVERSAL' AND r.payment_id = $1`, t.ID).Scan(&reversed); err != nil {
+		return fmt.Errorf("sum commission reversals: %w", err)
+	}
+	return bookReversal(ctx, tx, credit.SellerID, r.ID, ReversalTarget(commission, t.RefundedAmount+r.Amount, t.Amount)-reversed)
+}
+
+func clawBackVoucher(ctx context.Context, tx pgx.Tx, t PaymentTransaction, r Refund, credit LedgerEntry) error {
+	share := credit.Amount - t.Amount
+	if share <= 0 {
+		return nil
+	}
+	var clawed int64
+	if err := tx.QueryRow(ctx, `SELECT COALESCE(-SUM(d.amount), 0)::BIGINT FROM wallet_ledger d
+		JOIN payment_refunds r ON r.id = d.reference_id
+		WHERE d.type = 'PLATFORM_VOUCHER_CLAWBACK' AND r.payment_id = $1`, t.ID).Scan(&clawed); err != nil {
+		return fmt.Errorf("sum platform voucher clawbacks: %w", err)
+	}
+	return bookClawback(ctx, tx, credit.SellerID, r.ID, ClawbackTarget(share, t.RefundedAmount+r.Amount, t.Amount)-clawed)
+}
+
+func bookReversal(ctx context.Context, tx pgx.Tx, sellerID, refundKey string, delta int64) error {
+	if delta <= 0 {
+		return nil
+	}
+	_, _, err := insertLedgerOnce(ctx, tx, ReversalEntry(sellerID, refundKey, delta))
+	return err
+}
+
+func bookClawback(ctx context.Context, tx pgx.Tx, sellerID, refundKey string, delta int64) error {
+	if delta <= 0 {
+		return nil
+	}
+	_, _, err := insertLedgerOnce(ctx, tx, ClawbackEntry(sellerID, refundKey, delta))
+	return err
 }
