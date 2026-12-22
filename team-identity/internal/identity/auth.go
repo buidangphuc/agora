@@ -76,8 +76,11 @@ type AuthService struct {
 	gate     *auditx.Gate
 	signer   *token.Signer
 	ttl      time.Duration
-	now      func() time.Time
-	compare  func(hash, password []byte) error
+
+	refreshKey []byte
+
+	now     func() time.Time
+	compare func(hash, password []byte) error
 
 	handoff    HandoffRepository
 	handoffTTL time.Duration
@@ -120,15 +123,18 @@ func (s *AuthService) clock() time.Time {
 	return s.now()
 }
 
-// NewAuthService wires the service; the session store and the audit gate are required.
-func NewAuthService(repo store.UserRepository, sessions store.SessionRepository, signer *token.Signer, ttl time.Duration, gate *auditx.Gate) (*AuthService, error) {
+// NewAuthService wires the service; the session store, the audit gate and the refresh key are required.
+func NewAuthService(repo store.UserRepository, sessions store.SessionRepository, signer *token.Signer, ttl time.Duration, refreshKey []byte, gate *auditx.Gate) (*AuthService, error) {
 	if sessions == nil {
 		return nil, errors.New("identity: session store is required")
 	}
 	if gate == nil {
 		return nil, errors.New("identity: audit gate is required")
 	}
-	return &AuthService{repo: repo, sessions: sessions, gate: gate, signer: signer, ttl: ttl}, nil
+	if len(refreshKey) == 0 {
+		return nil, errors.New("identity: refresh token key is required")
+	}
+	return &AuthService{repo: repo, sessions: sessions, gate: gate, signer: signer, ttl: ttl, refreshKey: refreshKey}, nil
 }
 
 // Register creates a user (role buyer/seller; admin is seeded only) and issues a

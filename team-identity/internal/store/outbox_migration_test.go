@@ -126,8 +126,8 @@ func TestOutboxMigrationFileNames(t *testing.T) {
 		versions = append(versions, v)
 	}
 	sort.Strings(versions)
-	if len(versions) != 24 || versions[0] != "0001" || versions[len(versions)-1] != "0024" {
-		t.Fatalf("want contiguous migrations 0001..0024, found %v", versions)
+	if len(versions) != 25 || versions[0] != "0001" || versions[len(versions)-1] != "0025" {
+		t.Fatalf("want contiguous migrations 0001..0025, found %v", versions)
 	}
 	for i, v := range versions {
 		if v != pad4(i+1) {

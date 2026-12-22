@@ -676,7 +676,7 @@ export class AuthResult extends Message<AuthResult> {
   username = "";
 
   /**
-   * Opaque rotating refresh token; empty when sessions are disabled.
+   * Opaque rotating refresh token; empty when no refresh token is issued.
    * Secret bearer credential. Never log it and never send it to analytics; the
    * server stores only its SHA-256 hash.
    *

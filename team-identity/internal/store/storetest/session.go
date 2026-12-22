@@ -18,6 +18,7 @@ import (
 type InMemorySessionRepository struct {
 	mu       sync.RWMutex
 	sessions map[string]store.Session
+	used     map[string]string
 	logins   []store.LoginEvent
 	seq      int64
 	outbox   []store.OutboxRow
@@ -29,7 +30,7 @@ type InMemorySessionRepository struct {
 }
 
 func NewInMemorySessionRepository() *InMemorySessionRepository {
-	return &InMemorySessionRepository{sessions: make(map[string]store.Session)}
+	return &InMemorySessionRepository{sessions: make(map[string]store.Session), used: make(map[string]string)}
 }
 
 func (r *InMemorySessionRepository) CreateSession(_ context.Context, s store.Session) (store.Session, error) {
@@ -123,6 +124,11 @@ func (r *InMemorySessionRepository) RotateRefresh(_ context.Context, presentedHa
 		}
 	}
 	if !found {
+		if c, ok := r.sessions[r.used[presentedHash]]; ok && !c.Revoked {
+			s, found = c, true
+		}
+	}
+	if !found {
 		return store.RotateResult{Outcome: store.RotateStale}, nil
 	}
 	revoke := func(outcome store.RotateOutcome) (store.RotateResult, error) {
@@ -152,6 +158,9 @@ func (r *InMemorySessionRepository) RotateRefresh(_ context.Context, presentedHa
 				return store.RotateResult{}, fmt.Errorf("%w: %w", errRefreshHashConflict, store.ErrRotateFault)
 			}
 		}
+		if s.PrevRefreshHash != "" {
+			r.used[s.PrevRefreshHash] = s.ID
+		}
 		s.PrevRefreshHash = s.RefreshHash
 		s.RefreshHash = newHash
 		s.RotatedAt = now
@@ -165,7 +174,7 @@ func (r *InMemorySessionRepository) RotateRefresh(_ context.Context, presentedHa
 		s.RefreshExpiresAt = now.Add(store.RefreshTTL)
 		r.sessions[s.ID] = s
 		return store.RotateResult{Outcome: store.RotateRotated, Session: s}, nil
-	case !s.RotatedAt.IsZero() && now.Sub(s.RotatedAt) <= grace:
+	case s.PrevRefreshHash == presentedHash && !s.RotatedAt.IsZero() && now.Sub(s.RotatedAt) <= grace:
 		return store.RotateResult{Outcome: store.RotateReplayedInGrace, Session: s}, nil
 	default:
 		return revoke(store.RotateReuse)

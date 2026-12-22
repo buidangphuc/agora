@@ -2,7 +2,9 @@ package identity
 
 import (
 	"context"
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -28,7 +30,7 @@ var (
 )
 
 const (
-	refreshGrace  = 10 * time.Second
+	refreshGrace  = 60 * time.Second
 	refreshMaxAge = 90 * 24 * time.Hour
 )
 
@@ -39,6 +41,12 @@ func newRefreshToken() (string, error) {
 		return "", err
 	}
 	return base64.RawURLEncoding.EncodeToString(b), nil
+}
+
+func (s *AuthService) successorToken(presented string) string {
+	mac := hmac.New(sha256.New, s.refreshKey)
+	mac.Write([]byte(presented))
+	return base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
 }
 
 // revokedEvent builds the SessionRevoked outbox row for a session revoked by refresh.
@@ -72,14 +80,12 @@ func (s *AuthService) RefreshSession(ctx context.Context, refreshToken string) (
 	if refreshToken == "" {
 		return AuthResult{}, ErrInvalidRefreshToken
 	}
-	newRaw, err := newRefreshToken()
-	if err != nil {
-		return AuthResult{}, ErrRefreshInternal
-	}
+	successor := s.successorToken(refreshToken)
+	successorHash := hashToken(successor)
 	now := s.clock()
 	ev := s.revokedEvent(ctx, now)
 	c, _ := ctx.Value(clientCtxKey{}).(ClientInfo)
-	res, err := s.sessions.RotateRefresh(ctx, hashToken(refreshToken), hashToken(newRaw), now, refreshGrace, refreshMaxAge, clip(c.IP, 64), clip(c.UserAgent, 256), ev)
+	res, err := s.sessions.RotateRefresh(ctx, hashToken(refreshToken), successorHash, now, refreshGrace, refreshMaxAge, clip(c.IP, 64), clip(c.UserAgent, 256), ev)
 	if err != nil {
 		return AuthResult{}, mapRotateErr(err)
 	}
@@ -120,8 +126,8 @@ func (s *AuthService) RefreshSession(ctx context.Context, refreshToken string) (
 		return AuthResult{}, ErrRefreshInternal
 	}
 	out := AuthResult{Token: signed, UserID: u.ID, Username: u.Username, Type: "user", Scopes: scopes, MustChangePassword: u.MustChangePassword}
-	if res.Outcome == store.RotateRotated {
-		out.RefreshToken, out.RefreshExpiresAt = newRaw, res.Session.RefreshExpiresAt
+	if res.Session.RefreshHash == successorHash {
+		out.RefreshToken, out.RefreshExpiresAt = successor, res.Session.RefreshExpiresAt
 	}
 	return out, nil
 }

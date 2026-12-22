@@ -110,14 +110,15 @@ func TestSessionClientContext_ExactLimitNotClipped_Boundary(t *testing.T) {
 func TestSessionClientContext_GraceReplayDoesNotUpdate_Boundary(t *testing.T) {
 	e := clientEnv(t.Context(), t)
 	e.clock.Advance(time.Minute)
-	if _, err := e.refreshWith(t, e.first.RefreshToken, identity.ClientInfo{IP: "198.51.100.4", UserAgent: "AgoraTest/2"}); err != nil {
+	rotated, err := e.refreshWith(t, e.first.RefreshToken, identity.ClientInfo{IP: "198.51.100.4", UserAgent: "AgoraTest/2"})
+	if err != nil {
 		t.Fatalf("refresh: %v", err)
 	}
 	before := e.sessionRow(t.Context(), t, e.uid)
 	e.clock.Advance(2 * time.Second)
 	res, err := e.refreshWith(t, e.first.RefreshToken, identity.ClientInfo{IP: "192.0.2.77", UserAgent: "AgoraTest/3"})
-	if err != nil || res.RefreshToken != "" {
-		t.Fatalf("grace replay: want success without new refresh token, got %+v err=%v", res, err)
+	if err != nil || res.RefreshToken != rotated.RefreshToken {
+		t.Fatalf("grace replay: want success with the same successor token, err=%v", err)
 	}
 	s := e.sessionRow(t.Context(), t, e.uid)
 	if s.IP != before.IP || s.Device != before.Device || !s.LastSeen.Equal(before.LastSeen) {

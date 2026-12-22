@@ -7540,12 +7540,30 @@ features:
     preconditions:
       login: guest
     acceptance:
+      - "Given a refresh answer with an access token and an empty refresh token"
+      - "Then session is set and agora_refresh is unchanged"
+    tags: [auth, session]
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend/src/middleware.test.ts::S19: empty refresh_token sets only session and keeps agora_refresh"
+    notes: "VERIFIED BY the tests above; no e2e scenario: it needs a changed server key during a replay."
+
+  - id: auth.session-continuity-s27
+    title: "S27 Grace replay renews the refresh cookie"
+    persona: buyer
+    priority: P1
+    summary: "S27 Grace replay renews the refresh cookie (change refresh-replay-and-token-generations)"
+    entry_route: "/"
+    services: [team-frontend, team-gateway, team-identity]
+    preconditions:
+      login: guest
+    acceptance:
       - "Given agora_refresh is the previous (graced) token and no session cookie"
-      - "Then the page is signed in, session is set and agora_refresh is unchanged"
+      - "Then the page is signed in, session is set and agora_refresh holds the live refresh token"
     tags: [auth, session]
     status: automated
-    covered_by: "auth/session_continuity.feature::S19 Grace replay keeps the refresh cookie"
-    notes: "frontend-session-continuity S19: planned scenario auth/session_continuity.feature::Grace replay of the refresh cookie signs in and keeps the cookie"
+    covered_by: "auth/session_continuity.feature::S27 Grace replay renews the refresh cookie"
 
   - id: auth.session-continuity-s20
     title: "S20 Access token expiring exactly now (boundary)"

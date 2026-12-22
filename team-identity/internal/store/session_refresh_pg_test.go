@@ -176,20 +176,25 @@ func TestRotateRefresh_Lifecycle_Postgres(t *testing.T) {
 		t.Fatalf("grace changed row: %q %q", h, p)
 	}
 
-	// Stale after a second rotation.
+	// Reuse of an older generation after a second rotation.
 	if res, err = repo.RotateRefresh(ctx, "h2", "h3", refreshT0.Add(time.Minute), refreshGrace, refreshMaxAge, "", "", okEv("n")); err != nil || res.Outcome != store.RotateRotated {
 		t.Fatalf("rotate2: %+v %v", res, err)
 	}
-	if res, err = repo.RotateRefresh(ctx, "h1", "hy", refreshT0.Add(time.Minute+time.Second), refreshGrace, refreshMaxAge, "", "", okEv("unused")); err != nil || res.Outcome != store.RotateStale {
-		t.Fatalf("stale: %+v %v", res, err)
+	if res, err = repo.RotateRefresh(ctx, "h1", "hy", refreshT0.Add(time.Minute+time.Second), refreshGrace, refreshMaxAge, "", "", okEv("evt-old-gen")); err != nil || res.Outcome != store.RotateReuse {
+		t.Fatalf("older generation: %+v %v", res, err)
 	}
-	var revoked bool
-	if err := pool.QueryRow(ctx, `SELECT revoked FROM sessions WHERE id=$1`, s.ID).Scan(&revoked); err != nil || revoked {
-		t.Fatalf("stale must not revoke: %v %v", revoked, err)
+	if got := pgRowOf(t, pool, s.ID); !got.Revoked || got.RH != "" || got.PH != "" {
+		t.Fatalf("want revoked with NULL hashes: %+v", got)
+	}
+	if got := pgRowOf(t, pool, other.ID); got.Revoked || got.RH != "o1" {
+		t.Fatalf("other session changed: %+v", got)
 	}
 	var n int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM identity_outbox_events`).Scan(&n); err != nil || n != 0 {
-		t.Fatalf("no outbox rows expected: %d %v", n, err)
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM identity_outbox_events WHERE event_id='evt-old-gen'`).Scan(&n); err != nil || n != 1 || outboxCount(t, pool) != 1 {
+		t.Fatalf("want exactly one outbox row: %d %v", n, err)
+	}
+	if res, err = repo.RotateRefresh(ctx, "h1", "hz", refreshT0.Add(2*time.Minute), refreshGrace, refreshMaxAge, "", "", okEv("again")); err != nil || res.Outcome != store.RotateStale || outboxCount(t, pool) != 1 {
+		t.Fatalf("replay on a revoked session: %+v %v", res, err)
 	}
 }
 

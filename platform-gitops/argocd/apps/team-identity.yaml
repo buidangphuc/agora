@@ -55,7 +55,7 @@ spec:
           migrate:
             enabled: true
           secrets:
-            enabled: true      # DATABASE_URL + JWT from Vault (svc/team-identity + shared/jwt)
+            enabled: true      # DATABASE_URL, REFRESH_TOKEN_HMAC_SECRET + JWT from Vault (svc/team-identity + shared/jwt)
             jwtShared: true
   syncPolicy:
     automated:

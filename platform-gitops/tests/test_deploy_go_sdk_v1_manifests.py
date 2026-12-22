@@ -489,7 +489,7 @@ class Guards(unittest.TestCase):
                 self.assertEqual(sorted(names_in(yq_json(f.read_text())) & banned), [])
 
     def test_no_literal_secret_in_deployed_overlays(self):
-        keys = {"LOG_KEY_FP_SECRET", "GA4_API_SECRET", "DATABASE_URL"}
+        keys = {"LOG_KEY_FP_SECRET", "GA4_API_SECRET", "DATABASE_URL", "REFRESH_TOKEN_HMAC_SECRET"}
         for env in ENVS:
             for f in yaml_files(ROOT / "envs" / env):
                 with self.subTest(file=str(f.relative_to(ROOT))):
@@ -522,6 +522,19 @@ class Guards(unittest.TestCase):
         self.assertRegex(script, r'if \[ -z "\$log_key" \]')
         self.assertNotIn("HTTP_PORT", script)
         self.assertNotIn("LOG_KEY_FP_SECRET=\"dev", script)
+
+    def test_vault_seed_generates_and_keeps_the_refresh_token_secret_for_identity_only(self):
+        data = {}
+        for d in yq_docs((ROOT / "platform/vault-config/vault-config.yaml").read_text()):
+            data.update(d.get("data", {}) if isinstance(d.get("data"), dict) else {})
+        script = "\n".join(v for v in data.values() if "vault kv" in v)
+        block = re.search(r'refresh_key=""\n\s*if \[ "\$svc" = "team-identity" \]; then\n(.*?)\n\s*vault kv put', script, re.S)
+        self.assertIsNotNone(block, "the secret is seeded for team-identity only")
+        self.assertRegex(block.group(1), r"kv get -field=REFRESH_TOKEN_HMAC_SECRET")
+        self.assertRegex(block.group(1), r'if \[ -z "\$refresh_key" \]')
+        self.assertIn("/dev/urandom", block.group(1))
+        self.assertIn('${refresh_key:+REFRESH_TOKEN_HMAC_SECRET="$refresh_key"}', script)
+        self.assertTrue(baseline("team-identity")["secrets"]["enabled"])
 
     def test_dlq_topics_have_seven_day_retention(self):
         text = (ROOT / "platform/infra/redpanda.yaml").read_text()

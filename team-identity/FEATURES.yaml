@@ -715,7 +715,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-identity/internal/identity/auth_refresh_test.go::TestRefreshStaleTokenNoRevoke"
+        - "team-identity/internal/identity/auth_refresh_test.go::TestRefreshChain"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.session-refresh-unit-scopes-follow-current-roles
@@ -1025,13 +1025,13 @@ features:
       - "Grace window boundary (unit-verified)"
     tags: [auth, unit]
     status: not-testable
-    notes: "identity-session-refresh: unit-verified, see the VERIFIED BY line in the spec. Not producible end to end: asserts 10 s and 10 s plus 1 ms to the millisecond; wall-clock jitter makes it flaky end to end."
+    notes: "identity-session-refresh: unit-verified, see the VERIFIED BY line in the spec. Not producible end to end: asserts 60 s and 60 s plus 1 ms to the millisecond; wall-clock jitter makes it flaky end to end."
 
-  - id: auth.session-refresh-grace-replay-returns-an-access-token-only
-    title: "Grace replay returns an access token only"
+  - id: auth.session-refresh-grace-replay-returns-the-same-successor-token
+    title: "Grace replay returns the same successor token"
     persona: buyer
     priority: P1
-    summary: "Grace replay returns an access token only (change identity-session-refresh)"
+    summary: "Grace replay returns the same successor token (change refresh-replay-and-token-generations)"
     entry_route: /
     services: [team-identity, team-gateway]
     preconditions:
@@ -1039,12 +1039,12 @@ features:
     api:
       exercised: [identity.v1.RefreshSession]
     acceptance:
-      - "See spec scenario: Grace replay returns an access token only"
+      - "See spec scenario: Grace replay returns the same successor token"
     tags: [auth, buyer]
     status: not-testable
     tests:
       unit:
-        - "team-identity/internal/identity/auth_refresh_test.go::TestRefreshGraceReturnsAccessOnly"
+        - "team-identity/internal/identity/auth_refresh_test.go::TestRefreshGraceReturnsSameSuccessor"
       integration:
         - "team-identity/internal/store/session_refresh_pg_test.go::TestRotateRefresh_Lifecycle_Postgres"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -1069,11 +1069,11 @@ features:
         - "team-identity/internal/store/session_refresh_pg_test.go::TestRefreshConcurrentSameToken_Postgres"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: auth.session-refresh-token-older-than-one-rotation-is-rejected-without-revoke
-    title: "Token older than one rotation is rejected without revoke"
+  - id: auth.session-refresh-token-older-than-one-rotation-revokes-the-session
+    title: "Token older than one rotation revokes the session"
     persona: buyer
     priority: P1
-    summary: "Token older than one rotation is rejected without revoke (change identity-session-refresh)"
+    summary: "Token older than one rotation revokes the session (change refresh-replay-and-token-generations)"
     entry_route: /
     services: [team-identity, team-gateway]
     preconditions:
@@ -1081,12 +1081,175 @@ features:
     api:
       exercised: [identity.v1.RefreshSession]
     acceptance:
-      - "See spec scenario: Token older than one rotation is rejected without revoke"
+      - "See spec scenario: Token older than one rotation revokes the session"
     tags: [auth, buyer]
     status: not-testable
     tests:
       unit:
-        - "team-identity/internal/identity/auth_refresh_test.go::TestRefreshStaleTokenNoRevoke"
+        - "team-identity/internal/identity/auth_refresh_test.go::TestRefreshOlderGenerationRevokesSession"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  # refresh-replay-and-token-generations
+  - id: auth.refresh-replay-lost-response-within-grace
+    title: "Lost response retried within the grace window keeps the session"
+    persona: buyer
+    priority: P1
+    summary: "Lost response retried within the grace window keeps the session (change refresh-replay-and-token-generations)"
+    entry_route: /
+    services: [team-identity]
+    preconditions:
+      login: guest
+    acceptance:
+      - "See spec scenario: Lost response retried within the grace window keeps the session"
+    tags: [auth, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "team-identity/internal/identity/refresh_lost_response_test.go::TestRefreshLostResponseReplayReturnsSameSuccessor"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.refresh-replay-after-key-change
+    title: "Grace replay after the server key changed returns an access token only"
+    persona: buyer
+    priority: P1
+    summary: "Grace replay after the server key changed returns an access token only (change refresh-replay-and-token-generations)"
+    entry_route: /
+    services: [team-identity]
+    preconditions:
+      login: guest
+    acceptance:
+      - "See spec scenario: Grace replay after the server key changed returns an access token only"
+    tags: [auth, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "team-identity/internal/identity/refresh_lost_response_test.go::TestRefreshGraceReplayAfterKeyChangeReturnsAccessOnly"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.refresh-used-tokens-purged-with-session
+    title: "Used token hashes are deleted with their session"
+    persona: buyer
+    priority: P1
+    summary: "Used token hashes are deleted with their session (change refresh-replay-and-token-generations)"
+    entry_route: /
+    services: [team-identity]
+    preconditions:
+      login: guest
+    acceptance:
+      - "See spec scenario: Used token hashes are deleted with their session"
+    tags: [auth, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "team-identity/internal/store/used_refresh_tokens_pg_test.go::TestUsedRefreshTokensArePurgedWithTheSession_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.refresh-older-token-concurrent-replay
+    title: "Concurrent replays of an older token publish one event"
+    persona: buyer
+    priority: P1
+    summary: "Concurrent replays of an older token publish one event (change refresh-replay-and-token-generations)"
+    entry_route: /
+    services: [team-identity]
+    preconditions:
+      login: guest
+    acceptance:
+      - "See spec scenario: Concurrent replays of an older token publish one event"
+    tags: [auth, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "team-identity/internal/store/used_refresh_tokens_pg_test.go::TestOlderGenerationConcurrentReplayWritesOneEvent_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.refresh-older-token-expired-session
+    title: "An older token of an expired session changes nothing"
+    persona: buyer
+    priority: P1
+    summary: "An older token of an expired session changes nothing (change refresh-replay-and-token-generations)"
+    entry_route: /
+    services: [team-identity]
+    preconditions:
+      login: guest
+    acceptance:
+      - "See spec scenario: An older token of an expired session changes nothing"
+    tags: [auth, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "team-identity/internal/store/used_refresh_tokens_pg_test.go::TestOlderGenerationOnExpiredSessionChangesNothing_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.refresh-used-tokens-migration
+    title: "The used token migration keeps live sessions and is reversible"
+    persona: buyer
+    priority: P1
+    summary: "The used token migration keeps live sessions and is reversible (change refresh-replay-and-token-generations)"
+    entry_route: /
+    services: [team-identity]
+    preconditions:
+      login: guest
+    acceptance:
+      - "See spec scenario: The used token migration keeps live sessions and is reversible"
+    tags: [auth, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "team-identity/internal/store/used_refresh_tokens_pg_test.go::TestMigration0025UpDown_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.refresh-key-required
+    title: "The refresh token key is required in every ENV"
+    persona: buyer
+    priority: P1
+    summary: "The refresh token key is required in every ENV (change refresh-replay-and-token-generations)"
+    entry_route: /
+    services: [team-identity]
+    preconditions:
+      login: guest
+    acceptance:
+      - "See spec scenario: The refresh token key is required in every ENV"
+    tags: [auth, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "team-identity/internal/config/refresh_token_test.go::TestRefreshTokenSecretRequiredInEveryEnv"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.refresh-key-dev-value-refused
+    title: "The committed refresh token key is refused in a strict ENV"
+    persona: buyer
+    priority: P1
+    summary: "The committed refresh token key is refused in a strict ENV (change refresh-replay-and-token-generations)"
+    entry_route: /
+    services: [team-identity]
+    preconditions:
+      login: guest
+    acceptance:
+      - "See spec scenario: The committed refresh token key is refused in a strict ENV"
+    tags: [auth, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "team-identity/internal/config/refresh_token_test.go::TestStrictEnvRefusesDevRefreshTokenSecret"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: auth.refresh-key-vault-seed
+    title: "The Vault seed generates the refresh token key once"
+    persona: buyer
+    priority: P1
+    summary: "The Vault seed generates the refresh token key once (change refresh-replay-and-token-generations)"
+    entry_route: /
+    services: [team-identity, platform-gitops]
+    preconditions:
+      login: guest
+    acceptance:
+      - "See spec scenario: The Vault seed generates the refresh token key once"
+    tags: [auth, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_vault_seed_generates_and_keeps_the_refresh_token_secret_for_identity_only"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.session-refresh-prev-token-replay-within-grace-after-logout

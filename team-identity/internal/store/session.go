@@ -52,7 +52,7 @@ const (
 	RotateReplayedInGrace
 	// RotateStale: the hash matches no live session; no change.
 	RotateStale
-	// RotateReuse: the previous token was replayed after the grace window; the session is revoked.
+	// RotateReuse: the previous token was replayed after the grace window, or an older one at any time; the session is revoked.
 	RotateReuse
 	// RotateExpired: the refresh token is past refresh_expires_at; no change.
 	RotateExpired
@@ -262,7 +262,13 @@ func (r *PostgresSessionRepository) RotateRefresh(ctx context.Context, presented
 	const sel = `SELECT ` + sessionColumns + ` FROM sessions
 		WHERE (refresh_hash = $1 OR prev_refresh_hash = $1) AND NOT revoked FOR UPDATE`
 	var s Session
-	if err := scanSession(tx.QueryRow(ctx, sel, presentedHash), &s); err != nil {
+	err = scanSession(tx.QueryRow(ctx, sel, presentedHash), &s)
+	if errors.Is(err, pgx.ErrNoRows) {
+		const selUsed = `SELECT ` + sessionColumns + ` FROM sessions
+			WHERE id = (SELECT session_id FROM session_used_refresh_tokens WHERE token_hash = $1) AND NOT revoked FOR UPDATE`
+		err = scanSession(tx.QueryRow(ctx, selUsed, presentedHash), &s)
+	}
+	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return RotateResult{Outcome: RotateStale}, nil
 		}
@@ -298,6 +304,13 @@ func (r *PostgresSessionRepository) RotateRefresh(ctx context.Context, presented
 
 	switch {
 	case s.RefreshHash == presentedHash:
+		if s.PrevRefreshHash != "" {
+			const used = `INSERT INTO session_used_refresh_tokens (token_hash, session_id, used_at)
+				VALUES ($1, $2, $3) ON CONFLICT (token_hash) DO NOTHING`
+			if _, err := tx.Exec(ctx, used, s.PrevRefreshHash, s.ID, s.RotatedAt); err != nil {
+				return RotateResult{}, fmt.Errorf("record used refresh token: %w", err)
+			}
+		}
 		const upd = `UPDATE sessions SET prev_refresh_hash = refresh_hash, refresh_hash = $2,
 			rotated_at = $3, last_seen = $3, refresh_expires_at = $4,
 			ip = COALESCE(NULLIF($5, ''), ip), device = COALESCE(NULLIF($6, ''), device)
@@ -314,7 +327,7 @@ func (r *PostgresSessionRepository) RotateRefresh(ctx context.Context, presented
 			return RotateResult{}, fmt.Errorf("commit tx: %w", err)
 		}
 		return RotateResult{Outcome: RotateRotated, Session: out}, nil
-	case !s.RotatedAt.IsZero() && now.Sub(s.RotatedAt) <= grace:
+	case s.PrevRefreshHash == presentedHash && !s.RotatedAt.IsZero() && now.Sub(s.RotatedAt) <= grace:
 		return RotateResult{Outcome: RotateReplayedInGrace, Session: s}, nil
 	default:
 		return revoke(RotateReuse, "revoke on reuse")

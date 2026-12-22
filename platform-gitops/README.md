@@ -103,7 +103,8 @@ Services with `secrets.enabled` get a ServiceAccount, a `SecretStore` (Vault kub
 `ExternalSecret` that extracts `<svc>/config` from the `svc` kv-v2 mount into Secret `<svc>-env`.
 `secrets.jwtShared` (team-identity only, ADR-0006) also pulls `JWT_PRIVATE_KEY` and `JWT_KID`
 from `shared/jwt`. `vault-config` runs a Job that seeds auth, policies and `svc/<name>/config`
-for every name in its `SERVICES` list.
+for every name in its `SERVICES` list. `svc/team-identity/config` also holds `REFRESH_TOKEN_HMAC_SECRET`, generated once
+and kept on re-runs; every deployed environment needs its own value there before team-identity starts.
 
 Local-only, never a prod practice: Vault runs in **dev mode with root token `root`**
 (`argocd/apps/vault.yaml`, in memory, re-seeded on start), the seed script in
