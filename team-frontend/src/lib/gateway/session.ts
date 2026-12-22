@@ -8,7 +8,7 @@ import "server-only";
 
 import { type UnsafeUnwrappedCookies, cookies } from "next/headers";
 
-import { isUsableToken } from "./token-expiry.js";
+import { isUsableToken } from "@fe-platform/session";
 
 import { SESSION_COOKIE } from "./session-cookie.js";
 
