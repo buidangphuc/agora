@@ -131,8 +131,12 @@ func TestUpdateOrderStatusShipsCODFromPending(t *testing.T) {
 	if shippedRows(t.Context(), pg) != 1 {
 		t.Fatal("want one OrderShipped row")
 	}
-	if _, err := ships.GetShipmentByOrderID(context.Background(), "ord_s"); !errors.Is(err, store.ErrShipmentNotFound) {
-		t.Fatalf("UpdateOrderStatus creates no shipment, got %v", err)
+	sh, err := ships.GetShipmentByOrderID(context.Background(), "ord_s")
+	if err != nil {
+		t.Fatalf("shipping through UpdateOrderStatus must create the shipment: %v", err)
+	}
+	if sh.TrackingCode != "" || sh.Carrier == "" || len(sh.Checkpoints) != 1 {
+		t.Fatalf("want a carrier, one checkpoint and no tracking code, got %+v", sh)
 	}
 }
 
@@ -157,8 +161,8 @@ func TestCreateShipmentAfterUpdateOrderStatusShippedRefused(t *testing.T) {
 	if _, err := svc.CreateShipment(context.Background(), "ord_s", "GHN", "TRK-LATE"); !errors.Is(err, order.ErrInvalidStatus) {
 		t.Fatalf("want ErrInvalidStatus, got %v", err)
 	}
-	if _, err := ships.GetShipmentByOrderID(context.Background(), "ord_s"); !errors.Is(err, store.ErrShipmentNotFound) {
-		t.Fatalf("no shipment may exist, got %v", err)
+	if sh, err := ships.GetShipmentByOrderID(context.Background(), "ord_s"); err != nil || sh.TrackingCode != "" {
+		t.Fatalf("the first shipment must be unchanged: %v %+v", err, sh)
 	}
 	if shippedRows(t.Context(), pg) != 1 {
 		t.Fatal("want exactly one OrderShipped row")
@@ -233,5 +237,56 @@ func TestCreateShipment_OutboxSameTransaction_Postgres(t *testing.T) {
 	}
 	if shippedRows(ctx, pg) != 1 {
 		t.Fatal("no extra OrderShipped row may exist after the rollback")
+	}
+}
+
+func addPaidOrder(t *testing.T, orders *store.PostgresOrderRepository, id string) {
+	t.Helper()
+	if _, err := orders.CreateOrder(context.Background(), store.Order{ID: id, BuyerID: "b", SellerID: "s", Status: store.OrderStatusPaid, PaymentMethod: onlinePaymentMethod}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestUpdateOrderStatusShippedStoresTheGivenTrackingCode(t *testing.T) {
+	ctx := context.Background()
+	svc, orders, _, _ := shipmentRigWith(t, store.OrderStatusPaid, onlinePaymentMethod)
+	addPaidOrder(t, orders, "ord_dup")
+	got, err := svc.UpdateOrderStatus(ctx, "ord_s", order.ActorSeller, store.OrderStatusShipped, "TRK-UI")
+	if err != nil || got.TrackingNumber != "TRK-UI" {
+		t.Fatalf("ship: %v %+v", err, got)
+	}
+	if sh, err := svc.GetShipmentTracking(ctx, "TRK-UI", "", ""); err != nil || sh.OrderID != "ord_s" {
+		t.Fatalf("the shipment must be found by its tracking code: %v %+v", err, sh)
+	}
+	if _, err := svc.UpdateOrderStatus(ctx, "ord_dup", order.ActorSeller, store.OrderStatusShipped, "TRK-UI"); !errors.Is(err, store.ErrDuplicateTrackingCode) {
+		t.Fatalf("want ErrDuplicateTrackingCode, got %v", err)
+	}
+	if o, _ := orders.GetOrder(ctx, "ord_dup"); o.Status != store.OrderStatusPaid || o.TrackingNumber != "" {
+		t.Fatalf("the refused order must stay Paid and untracked: %+v", o)
+	}
+}
+
+func TestShippingWithoutATrackingCodeNeverInventsOne(t *testing.T) {
+	ctx := context.Background()
+	svc, orders, ships, _ := shipmentRigWith(t, store.OrderStatusPaid, onlinePaymentMethod)
+	addPaidOrder(t, orders, "ord_2")
+	created, err := svc.CreateShipment(ctx, "ord_s", "GHN", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if created.TrackingCode != "" {
+		t.Fatalf("tracking code %q was invented", created.TrackingCode)
+	}
+	if _, err := svc.UpdateOrderStatus(ctx, "ord_2", order.ActorSeller, store.OrderStatusShipped, " "); err != nil {
+		t.Fatalf("a second order without a tracking code must ship too: %v", err)
+	}
+	for _, id := range []string{"ord_s", "ord_2"} {
+		sh, err := ships.GetShipmentByOrderID(ctx, id)
+		if err != nil || sh.TrackingCode != "" {
+			t.Fatalf("%s: want a shipment without a tracking code, got %v %+v", id, err, sh)
+		}
+		if o, _ := orders.GetOrder(ctx, id); o.TrackingNumber != "" {
+			t.Fatalf("%s: tracking number %q was invented", id, o.TrackingNumber)
+		}
 	}
 }
