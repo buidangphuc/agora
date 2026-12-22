@@ -100,6 +100,16 @@ A checkout places **every order or none** (design D6 of `port-order-inventory-co
 
 An admin acts as the seller on `UpdateOrderStatus`. A target the caller may never request -> `PermissionDenied`; a permitted target from the wrong status -> `FailedPrecondition`. `CancelOrder` claims Cancelled first; only the winner releases the order's own reservations (by id), its voucher hold and its flash holds. `CreateShipment` claims Shipped inside the same transaction as the shipment, so a lost claim creates no shipment. The `orders_status_check` constraint rejects any status outside 1..5.
 
+**Return status changes** follow the `returnTransitions` table in the same file (`CheckReturnTransition`), written with a compare-and-set from the status that was read:
+
+| From | To | Who |
+|---|---|---|
+| Pending | Approved | seller or admin, system (answer window passed), dispute resolved for the buyer |
+| Pending | Rejected | seller or admin |
+| Approved | Refunded | seller or admin, dispute (order paid online only) |
+| Approved | Rejected | seller or admin |
+| Rejected | Approved | dispute only (`ReapproveReturn`) |
+
 **Sweep.** Only with Postgres, every `RESERVATION_SWEEP_INTERVAL` (default 1m): releases reservations older than `RESERVATION_TTL` (default 15m) that no order owns (PENDING, RESERVED or parked RELEASE_FAILED; a PENDING row is the leftover of a failed local RESERVED write after `ReserveStock` succeeded, and release is idempotent on an unknown id in team-domain; saga compensation releases PENDING rows too), releases stock and flash holds still owed by Cancelled orders (a crash between a cancel's claim and its release, or a failed release), and compensates checkout attempts still PENDING a full TTL after they started, their recorded voucher and flash holds included (freeing their key once nothing is owed). Both values are logged at sweeper start (`reservation sweeper starting`).
 
 **Saga view.** `GetSagaState` is built from the order row, its reservations and `paid_at` (no invented times). `ForceFailSaga` accepts `fail_step` "", `payment` or `shipping`, cancels through `CancelOrder`, and answers `success=false` ("stock release is pending retry") when a release is parked.

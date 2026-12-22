@@ -70,3 +70,66 @@ func TestUpdateReturnStatusEveryPair(t *testing.T) {
 		}
 	}
 }
+
+func TestReturnTableForEveryActor(t *testing.T) {
+	const (
+		pending  = store.ReturnStatusPending
+		approved = store.ReturnStatusApproved
+		rejected = store.ReturnStatusRejected
+		refunded = store.ReturnStatusRefunded
+	)
+	type move struct {
+		from, to store.ReturnStatus
+		actor    order.Actor
+	}
+	legal := map[move]bool{
+		{pending, approved, order.ActorSeller}:   true,
+		{pending, rejected, order.ActorSeller}:   true,
+		{approved, refunded, order.ActorSeller}:  true,
+		{approved, rejected, order.ActorSeller}:  true,
+		{pending, approved, order.ActorSystem}:   true,
+		{pending, approved, order.ActorDispute}:  true,
+		{rejected, approved, order.ActorDispute}: true,
+		{approved, refunded, order.ActorDispute}: true,
+	}
+	statuses := []store.ReturnStatus{store.ReturnStatusUnspecified, pending, approved, rejected, refunded}
+	for _, actor := range []order.Actor{order.ActorNone, order.ActorBuyer, order.ActorSeller, order.ActorSystem, order.ActorDispute} {
+		for _, from := range statuses {
+			for _, to := range statuses {
+				err := order.CheckReturnTransition(from, to, actor)
+				if legal[move{from, to, actor}] {
+					if err != nil {
+						t.Errorf("%v -> %v by %v: %v", from, to, actor, err)
+					}
+				} else if !errors.Is(err, order.ErrInvalidReturnStatus) {
+					t.Errorf("%v -> %v by %v: got %v, want ErrInvalidReturnStatus", from, to, actor, err)
+				}
+			}
+		}
+	}
+}
+
+type movingReturns struct {
+	*fake.InMemoryReturnRepository
+	moves [][2]store.ReturnStatus
+}
+
+func (r *movingReturns) TransitionReturn(ctx context.Context, id string, from, to store.ReturnStatus) (store.OrderReturn, error) {
+	r.moves = append(r.moves, [2]store.ReturnStatus{from, to})
+	return r.InMemoryReturnRepository.TransitionReturn(ctx, id, from, to)
+}
+
+func TestAutoApproveMovesAreInTheReturnTable(t *testing.T) {
+	ctx := context.Background()
+	returns := &movingReturns{InMemoryReturnRepository: fake.NewInMemoryReturnRepository(store.WithReturnAutoApproveAfter(time.Hour))}
+	if _, err := returns.CreateReturn(ctx, store.OrderReturn{OrderID: "o", Status: store.ReturnStatusPending}); err != nil {
+		t.Fatal(err)
+	}
+	n, err := newSvc(t, fake.NewInMemoryOrderRepository(), nil, returns, nil, nil, nil, nil).AutoApproveReturns(ctx, time.Now().Add(2*time.Hour))
+	if err != nil || n != 1 || len(returns.moves) != 1 {
+		t.Fatalf("approved %d (%v) with moves %v, want one", n, err, returns.moves)
+	}
+	if err := order.CheckReturnTransition(returns.moves[0][0], returns.moves[0][1], order.ActorSystem); err != nil {
+		t.Error(err)
+	}
+}
