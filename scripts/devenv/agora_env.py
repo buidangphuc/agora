@@ -41,6 +41,7 @@ FRONTEND_ORIGINS = {
     "team-frontend": {"NEXT_PUBLIC_BUYER_APP_URL": 3000},
     "team-frontend-seller": {"NEXT_PUBLIC_SELLER_APP_URL": 3001},
 }
+FRONTEND_SHARED = ("package.json", "package-lock.json", "fe-platform/package.json", "fe-platform/packages/", "fe-platform/scripts/patch-")
 IMAGE_RE = re.compile(r"^(team-[a-z0-9-]+|platform-[a-z0-9-]+|agora-[a-z0-9-]+|tei-fake|modelserve-router)$")
 CODE_DEFAULTS = {
     "team-domain": {"STORAGE_ENDPOINT": "localhost:9000", "STORAGE_PUBLIC_BASE_URL": "http://localhost:9000/listing-images"},
@@ -250,6 +251,8 @@ def changed_builders(services, src, files):
             owners.add(n)
     if any(f.startswith(PROTO_SOURCE + "/") for f in files):
         owners.update(n for n, s in services.items() if s.get("build") and uses_contract(src, s))
+    if any(f == p or (p.endswith(("/", "-")) and f.startswith(p)) for f in files for p in FRONTEND_SHARED):
+        owners.update(n for n, s in services.items() if s.get("build") and build_dir(src, s) in FRONTEND_ARGS)
     return owners
 
 
@@ -365,9 +368,10 @@ def gen_stubs(src, name):
         return
     d = Path(src) / name
     if name.startswith("team-frontend"):
-        if not (d / "node_modules").is_dir() or (d / "node_modules").is_symlink():
-            run(["npm", "ci", "--no-audit", "--no-fund"], cwd=d)
-        run(["npx", "buf", "generate"], cwd=d, env={**os.environ, "PATH": f"{d}/node_modules/.bin:{os.environ['PATH']}"})
+        modules = Path(src) / "node_modules"
+        if not modules.is_dir() or modules.is_symlink():
+            run(["npm", "ci", "--no-audit", "--no-fund"], cwd=src)
+        run(["buf", "generate"], cwd=d, env={**os.environ, "PATH": f"{modules}/.bin:{os.environ['PATH']}"})
         return
     gen = d / "buf.gen.yaml"
     if not gen.exists():
@@ -917,16 +921,15 @@ def push_image(ref, repo):
 
 
 def preview_frontend(src, env, fe, api):
-    d = Path(src) / "team-frontend"
     gen_stubs(src, "team-frontend")
     ref = f"team-frontend:{env}-preview"
     old = image_id(ref)
     args = {"NEXT_PUBLIC_GTM_ID": "GTM-E2E0001", "NEXT_PUBLIC_GATEWAY_URL": f"http://{api}",
             "NEXT_PUBLIC_MEDIA_BASE_URL": f"http://{api}/listing-images", "NEXT_PUBLIC_SELLER_APP_URL": ""}
-    cmd = ["docker", "build", "-q", "-t", ref]
+    cmd = ["docker", "build", "-q", "-t", ref, "-f", str(Path(src) / "team-frontend" / "Dockerfile")]
     for k, v in args.items():
         cmd += ["--build-arg", f"{k}={v}"]
-    run(cmd + [str(d)], capture=True)
+    run(cmd + [str(src)], capture=True)
     if old and old != image_id(ref):
         drop_unused([old])
     return ref

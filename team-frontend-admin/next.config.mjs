@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 function originOf(url) {
   try {
     const u = new URL(url);
@@ -38,6 +40,7 @@ function buildCsp() {
 const nextConfig = {
   reactStrictMode: true,
   output: "standalone",
+  outputFileTracingRoot: fileURLToPath(new URL("..", import.meta.url)),
   serverExternalPackages: ["@connectrpc/connect-node"],
   transpilePackages: [
     "@fe-platform/api-client",

@@ -20,7 +20,7 @@
 # generated code: gitignored proto output is rebuilt with `buf generate` in both worktrees for each
 #   module (nearest buf.gen.yaml) owning a changed go/ts test; needs buf on PATH. Remote BSR plugins
 #   (buf.build/{protocolbuffers,grpc,connectrpc}/go, buf.build/{bufbuild,connectrpc}/es) are rewritten
-#   to local protoc-gen-* binaries found on PATH (plus <module>/node_modules/.bin), so runs do not hit
+#   to local protoc-gen-* binaries found on PATH (plus <repo> and <module>/node_modules/.bin), so runs do not hit
 #   BSR rate limits. A buf generate failure fails that module's tests as "buf generate failed", never
 #   as "red at head".
 # env: REDFIRST_PYTHON (python for modules without a usable <module>/.venv or <repo>/.venv; default python3), REDFIRST_TMP (scratch dir)
@@ -166,6 +166,7 @@ gen_proto() { # gen_proto <worktree> <moddir>: `buf generate` from buf.gen.yaml 
   [ -f "$wt/$mod/buf.gen.yaml" ] || return 0
   command -v buf >/dev/null || { echo "red_first: ERROR buf not installed; cannot generate proto code for $mod" >&2; GEN_FAIL+=("$mod"); return 1; }
   # node-based plugins (protoc-gen-es, protoc-gen-connect-es) come from the checkout's node_modules
+  [ -d "$ROOT/node_modules/.bin" ] && path="$ROOT/node_modules/.bin:$path"
   [ -d "$ROOT/$mod/node_modules/.bin" ] && path="$ROOT/$mod/node_modules/.bin:$path"
   cp "$wt/$mod/buf.gen.yaml" "$tmpl"
   local remote plugin
@@ -206,6 +207,18 @@ if [ $(( ${#GO_T[@]} + ${#PY_T[@]} + ${#TS_T[@]} )) -gt 0 ]; then
   done
 fi
 
+link_modules() {
+  local e name
+  mkdir -p "$2"
+  for e in "$1"/* "$1/.bin"; do
+    name=$(basename "$e")
+    if [ -L "$e" ]; then ln -s "$(readlink "$e")" "$2/$name"
+    elif [[ "$name" == @* ]]; then link_modules "$e" "$2/$name"
+    elif [ -e "$e" ]; then ln -s "$e" "$2/$name"
+    fi
+  done
+}
+
 run_test() { # run_test <worktree> <kind> <relfile> -> exit status of the test command
   local wt="$1" kind="$2" f="$3" mod rel
   case "$kind" in
@@ -229,10 +242,12 @@ run_test() { # run_test <worktree> <kind> <relfile> -> exit status of the test c
       (cd "$wt/$mod" && PYTHONPATH="$pp${PYTHONPATH:+:$PYTHONPATH}" "$PY" -m pytest -q -x -p no:cacheprovider "${f#"$mod"/}" >"$SCRATCH/out.log" 2>&1) ;;
     ts)
       mod=$(nearest_up "$wt" "$f" package.json) || return 97
+      [ -d "$ROOT/node_modules" ] && [ ! -e "$wt/node_modules" ] && link_modules "$ROOT/node_modules" "$wt/node_modules"
       [ -d "$ROOT/$mod/node_modules" ] && [ ! -e "$wt/$mod/node_modules" ] && ln -s "$ROOT/$mod/node_modules" "$wt/$mod/node_modules"
+      local bins="$wt/$mod/node_modules/.bin:$wt/node_modules/.bin:$PATH"
       local runner=vitest; grep -q '"jest"' "$wt/$mod/package.json" && ! grep -q '"vitest"' "$wt/$mod/package.json" && runner=jest
-      if [ $runner = vitest ]; then (cd "$wt/$mod" && npx --no-install vitest run "${f#"$mod"/}" >"$SCRATCH/out.log" 2>&1)
-      else (cd "$wt/$mod" && npx --no-install jest "${f#"$mod"/}" >"$SCRATCH/out.log" 2>&1); fi ;;
+      if [ $runner = vitest ]; then (cd "$wt/$mod" && PATH="$bins" vitest run "${f#"$mod"/}" >"$SCRATCH/out.log" 2>&1)
+      else (cd "$wt/$mod" && PATH="$bins" jest "${f#"$mod"/}" >"$SCRATCH/out.log" 2>&1); fi ;;
   esac
 }
 

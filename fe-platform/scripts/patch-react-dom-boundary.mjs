@@ -1,10 +1,9 @@
 #!/usr/bin/env node
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { readFileSync, readdirSync } from "node:fs";
+import { join, relative } from "node:path";
+import { nextCompiledDir, replaceFile } from "./patch-lib.mjs";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const compiled = join(root, "node_modules/next/dist/compiled");
+const compiled = nextCompiledDir();
 const MARKER =
   "A previously unvisited boundary must have exactly one root segment";
 
@@ -38,6 +37,7 @@ const FORMS = [
 ];
 
 let failed = false;
+let handled = 0;
 for (const file of candidates) {
   let src = readFileSync(file, "utf8");
   if (!src.includes(MARKER)) continue;
@@ -46,7 +46,7 @@ for (const file of candidates) {
     if (form.buggy.test(src)) {
       form.buggy.lastIndex = 0;
       src = src.replace(form.buggy, form.fix);
-      writeFileSync(file, src);
+      replaceFile(file, src);
       state = "patched";
       break;
     }
@@ -55,10 +55,13 @@ for (const file of candidates) {
       break;
     }
   }
-  console.log(
-    `patch-react-dom-boundary: ${state} ${file.slice(root.length + 1)}`,
-  );
+  console.log(`patch-react-dom-boundary: ${state} ${relative(compiled, file)}`);
   if (state === "unknown") failed = true;
+  else handled += 1;
+}
+if (handled === 0) {
+  console.error(`patch-react-dom-boundary: nothing to patch in ${compiled}`);
+  process.exit(1);
 }
 if (failed) {
   console.error(

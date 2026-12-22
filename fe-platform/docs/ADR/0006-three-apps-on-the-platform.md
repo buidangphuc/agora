@@ -1,6 +1,6 @@
 # ADR-0006: Three frontend apps on the shared platform
 
-Status: accepted, 2026-10-30 (chosen by the user; supersedes the P0 decision "no mapping into team-frontend"). Implemented 2026-10-30 on the stacked P10 branches (`feat/team-frontend-f` and its parents), not yet merged to `main`; deployment is not wired (see Open risks).
+Status: accepted, 2026-10-30 (chosen by the user; supersedes the P0 decision "no mapping into team-frontend"). Implemented 2026-10-30 on the stacked P10 branches (`feat/team-frontend-f` and its parents), not yet merged to `main`; deployment is not wired (see Open risks). Package delivery and image context superseded by ADR-0009.
 
 ## Decision
 

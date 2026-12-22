@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 const GOOGLE_HOSTS = [
   "https://www.googletagmanager.com",
   "https://*.google-analytics.com",
@@ -56,6 +58,7 @@ function buildCsp() {
 const nextConfig = {
   reactStrictMode: true,
   output: "standalone",
+  outputFileTracingRoot: fileURLToPath(new URL("..", import.meta.url)),
   // connect-node is a server-only dependency; keep it out of the RSC bundle.
   serverExternalPackages: ["@connectrpc/connect-node"],
   transpilePackages: [

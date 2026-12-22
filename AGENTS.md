@@ -46,7 +46,7 @@ browser ─▶ team-frontend{,-seller,-admin} (Next.js SSR) ─▶ team-gateway 
 | **team-frontend** | TS | Next.js 15 App Router SSR; buyer app: consumer home, shopping, account + auth; `session`/`agora_refresh` cookies; no `/seller` or `/admin` route and no link to admin; "Kênh Người Bán" opens the seller app at `/login?next=/seller` | :3000 |
 | **team-frontend-seller** | TS | Next.js 15 seller app: `/seller` centre, `/sell`, seller login (`?next=`) with its own `seller_session`/`seller_refresh` session, "Không có quyền" at `/forbidden`, logout clears only `seller_*` (ADR-0006) | :3001 |
 | **team-frontend-admin** | TS | Next.js 15 admin app on its own host (ADR-0006): moderation, cases, users, audit, cockpit, platform vouchers, flash-sale campaigns, seller plans (read only); login (`?next=`) without registration, `admin_session`/`admin_refresh` (sameSite strict, short TTL), "Không có quyền" without scope `admin`, logout clears only `admin_*`, noindex; neither the buyer nor the seller app routes or links to it | :3002 |
-| **fe-platform** | TS | AI-ready frontend platform (npm workspaces: config, tokens, ui, api-client, session, Next.js app template). `npm run vendor` packs tokens/ui/api-client/session into each app's `vendor/` (`vendor:check` gate) | — |
+| **fe-platform** | TS | AI-ready frontend platform (config, tokens, ui, api-client, session, checks, Next.js app template). Member, with the three apps, of the one npm workspace at the repo root (`fe-platform/docs/ADR/0009-one-npm-workspace.md`) | — |
 | **team-ai** | Python | FastAPI + gRPC AI service (AIService, ChatService, RecommendationService, SearchListings; :50060 gRPC) | :8000 |
 | **team-analytics** | Go | Kafka worker (§6c): `analytics.events` → analytics warehouse (DB-per-service; no business RPC, health only) | :50059 |
 | **team-promotion** | Go | Shop/platform vouchers + flash-sale campaigns; checkout redemption (reserve→commit/release); emits `promotion.events` | :50061 |
@@ -226,10 +226,10 @@ split or a merge in an ADR.
   ADR-0006 on RS256). Each has Tailwind, Connect-ES v1, a server-only gateway module
   and per-request clients built with the caller's token from its own httpOnly cookie
   (`session`, `seller_session`, `admin_session`). Apps never import each other's
-  code; shared UI, tokens, client and session come from `@fe-platform/*` tarballs in
-  each app's `vendor/`. After a `fe-platform` package change: `npm run vendor` in
-  `fe-platform`, rewrite the `integrity` of the `@fe-platform/*` entries in each
-  app's `package-lock.json`, `npm ci`, and commit `vendor/` with the lock file.
+  code; shared UI, tokens, client and session come from the `@fe-platform/*`
+  packages of the one npm workspace at the repo root (`npm ci` there, one
+  `package-lock.json`; `fe-platform/docs/ADR/0009-one-npm-workspace.md`). A change to a
+  shared package must keep all three apps green.
   Gate per app: `npm run check` (biome + tsc + token lint + vitest) and `npm run build`.
 - **Financially sensitive** (payments / wallet / boost): **mock/placeholder only**
   — never implement real money movement.

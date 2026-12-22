@@ -17,12 +17,11 @@
  * so a Next upgrade forces a re-check (drop this script once Next vendors a
  * react-dom with the fix).
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { existsSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { nextCompiledDir, replaceFile } from "./patch-lib.mjs";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const compiled = join(root, "node_modules/next/dist/compiled");
+const compiled = nextCompiledDir();
 
 const FILES = ["react-dom", "react-dom-experimental"].flatMap((pkg) =>
   [
@@ -42,6 +41,7 @@ const PINGED = "(workInProgressRootPingedLanes |= pingedLanes)";
 const reEscape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 let failed = false;
+let handled = 0;
 for (const file of FILES) {
   if (!existsSync(file)) continue;
   let src = readFileSync(file, "utf8");
@@ -58,7 +58,7 @@ for (const file of FILES) {
         buggy,
         `? ${cond} ? prepareFreshStack(root, 0) : ${PINGED} : ${PINGED}`,
       );
-      writeFileSync(file, src);
+      replaceFile(file, src);
       state = "patched";
       break;
     }
@@ -67,8 +67,13 @@ for (const file of FILES) {
       break;
     }
   }
-  console.log(`patch-react-dom-ping: ${state} ${file.slice(root.length + 1)}`);
+  console.log(`patch-react-dom-ping: ${state} ${relative(compiled, file)}`);
   if (state === "unknown") failed = true;
+  else handled += 1;
+}
+if (handled === 0) {
+  console.error(`patch-react-dom-ping: nothing to patch in ${compiled}`);
+  process.exit(1);
 }
 if (failed) {
   console.error(

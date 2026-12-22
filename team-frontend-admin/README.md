@@ -2,7 +2,7 @@
 
 Next.js 15 (App Router, SSR, `output: "standalone"`) admin app of the marketplace, on its own host (ADR-0006, `fe-platform/docs/ADR/0006-three-apps-on-the-platform.md`). It renders the operator screens and holds the admin session cookie. It owns no business capability, no database and no topics; the gateway enforces every scope on the data.
 
-Status: compose service `team-frontend-admin`, port `:3002`. Stack: React 19, Tailwind 3, Connect-ES (`@connectrpc/connect-node`), `@fe-platform/{tokens,ui,api-client,session}` from vendored tarballs, Biome, Vitest.
+Status: compose service `team-frontend-admin`, port `:3002`. Stack: React 19, Tailwind 3, Connect-ES (`@connectrpc/connect-node`), `@fe-platform/{tokens,ui,api-client,session}` workspace packages, Biome, Vitest.
 
 ## 1. Contract
 
@@ -48,17 +48,18 @@ None.
 ## 3. Run
 
 ```bash
-npm ci --ignore-scripts
+npm ci --ignore-scripts   # once, from the repository root (one npm workspace)
+cd team-frontend-admin
 npm run proto          # Connect stubs into src/generated (gitignored)
 npm run dev            # http://localhost:3002
 npm run check          # biome + tsc + token lint + vitest
 npm run build
-docker build -t team-frontend-admin:local .
+docker build -t team-frontend-admin:local -f Dockerfile ..   # context is the repository root
 ```
 
 The tests need Node >= 22.12 (vitest 5, jsdom 26, the versions `fe-platform` uses).
 
-Shared packages come from `vendor/*.tgz`, written by `npm run vendor` in `fe-platform` (checked by `npm run vendor:check` there). After a revendor, rewrite the `integrity` of the four `@fe-platform/*` entries in `package-lock.json` from the new tarballs and run `npm ci`.
+`@fe-platform/tokens`, `ui`, `api-client`, `session` and `checks` are packages of the npm workspace at the repository root (`fe-platform/docs/ADR/0009-one-npm-workspace.md`): a change in `fe-platform/packages/` is used here at once, with nothing to pack or copy. There is one `package-lock.json`, at the root. `Dockerfile.dockerignore` is the allow-list of the image build.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -76,7 +77,7 @@ Local stack (from the repo root; the gateway has no `depends_on` link, so start 
 docker compose -f docker-compose.services.yaml up --build team-frontend-admin team-gateway   # plus the services the screen needs
 ```
 
-CI: `.github/workflows/team-frontend-admin-ci.yml` (`npm run proto`, `check`, `build`, `docker build` from this directory alone).
+CI: `.github/workflows/team-frontend-admin-ci.yml` (`npm run proto`, `check`, `build`, `docker build -f team-frontend-admin/Dockerfile .` from the repository root).
 
 ## 4. Spec and verification
 

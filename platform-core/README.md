@@ -155,7 +155,7 @@ Proto change recipe: edit `packages/proto` additively, `make check`, then run
 - `packages/proto` is the only place for `.proto` files (ADR-0021); `scripts/repo_doctor.py` fails on another one.
   A consumer lists the packages it uses under `paths` in its `buf.gen.yaml` and gitignores its generated code.
 - `packages/proto/wire_gates_test.sh` checks lint, breaking changes and renumbering;
-  `packages/proto/consumer_codegen_test.sh` generates and builds every consumer (the apps need `npm ci` first).
+  `packages/proto/consumer_codegen_test.sh` generates and builds every consumer (run `npm ci` once at the repository root first).
 - Every compose image is pinned to a tag (`cgr.dev/chainguard/minio` to a digest, `mc` to `bitnamilegacy/minio-client`).
 - Postgres, MinIO and Grafana use default dev credentials; local only.
 - Docs mix languages: `CONTRACT_VERSIONING_GUIDE.md` is Vietnamese.

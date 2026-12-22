@@ -8,8 +8,8 @@
   },
   "scripts": {
     "proto": "buf generate",
-    "dev": "node scripts/patch-react-dom-ping.mjs && node scripts/patch-react-dom-boundary.mjs && next dev",
-    "build": "node scripts/patch-react-dom-ping.mjs && node scripts/patch-react-dom-boundary.mjs && next build",
+    "dev": "node ../fe-platform/scripts/patch-next.mjs && next dev",
+    "build": "node ../fe-platform/scripts/patch-next.mjs && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -20,10 +20,10 @@
     "@bufbuild/protobuf": "^1.10.0",
     "@connectrpc/connect": "^1.6.1",
     "@connectrpc/connect-node": "^1.6.1",
-    "@fe-platform/api-client": "file:./vendor/fe-platform-api-client.tgz",
-    "@fe-platform/session": "file:./vendor/fe-platform-session.tgz",
-    "@fe-platform/tokens": "file:./vendor/fe-platform-tokens.tgz",
-    "@fe-platform/ui": "file:./vendor/fe-platform-ui.tgz",
+    "@fe-platform/api-client": "*",
+    "@fe-platform/session": "*",
+    "@fe-platform/tokens": "*",
+    "@fe-platform/ui": "*",
     "@openfeature/flipt-provider": "^0.1.4",
     "@openfeature/server-sdk": "^1.23.0",
     "@testing-library/dom": "^10.4.2",
@@ -37,7 +37,7 @@
     "@bufbuild/buf": "^1.47.2",
     "@bufbuild/protoc-gen-es": "^1.10.0",
     "@connectrpc/protoc-gen-connect-es": "^1.6.1",
-    "@fe-platform/checks": "file:./vendor/fe-platform-checks.tgz",
+    "@fe-platform/checks": "*",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.7",
@@ -51,9 +51,5 @@
     "typescript": "^5.6.0",
     "vite": "^8.3.5",
     "vitest": "^5.0.5"
-  },
-  "overrides": {
-    "undici": "^6.29.1",
-    "postcss": "$postcss"
   }
 }
