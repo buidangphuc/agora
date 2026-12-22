@@ -208,14 +208,33 @@ features:
       login: admin
       data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `team-ai` gains `ASSISTANT_ORDER_ADDR`, once in compose with an address of `team-order` and once as a Python setting"
-      - "Then `repo_doctor` exits non-zero in both cases and names `team-ai` and `ASSISTANT_ORDER_ADDR`"
+      - "When `team-ai` gains `ASSISTANT_ORDER_ADDR`, once in compose with an address of `team-order` and once as a Python setting, or a Python setting `ASSISTANT_ORDER_URL` with the default `http://team-order-svc:50055`"
+      - "Then `repo_doctor` exits non-zero in each case and names `team-ai` and the setting"
     tags: [ops]
     status: not-testable
     tests:
       unit:
         - "scripts/asdlc/tests/test_repo_doctor.py::test_undeclared_team_ai_compose_upstream_fails_the_doctor"
         - "scripts/asdlc/tests/test_repo_doctor.py::test_undeclared_team_ai_code_upstream_fails_the_doctor"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctx-ai-bind
+    title: "A team-ai bind address passes the doctor"
+    persona: admin
+    priority: P1
+    summary: "A team-ai bind address passes the doctor"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
+    acceptance:
+      - "When `team-ai` code gains the setting `METRICS_ADDR` with the default `:9464`"
+      - "Then `repo_doctor` exits zero"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_repo_doctor.py::test_team_ai_setting_that_calls_no_undeclared_unit_passes_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.ctx-unused
     title: "A declared call nobody uses is reported"

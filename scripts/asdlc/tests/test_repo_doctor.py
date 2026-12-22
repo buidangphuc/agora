@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+import os
 import shutil
 import subprocess
 import sys
@@ -12,6 +14,7 @@ DOCTOR = ROOT / "scripts/repo_doctor.py"
 GHOST = "E2E_GHOST_SETTING"
 COMPOSE = "docker-compose.services.yaml"
 CONTEXTS = "platform-core/docs/contexts.yaml"
+HOOK = ROOT / ".claude/hooks/drift-check.sh"
 
 
 def doctor(root: Path) -> subprocess.CompletedProcess[str]:
@@ -51,6 +54,29 @@ def replace_in_map(root: Path, old: str, new: str) -> None:
     text = path.read_text(encoding="utf-8")
     assert text.count(old) == 1, old
     path.write_text(text.replace(old, new), encoding="utf-8")
+
+
+def add_ai_setting(root: Path, line: str) -> None:
+    source = root / "team-ai/app/core/config/orders.py"
+    source.parent.mkdir(parents=True)
+    source.write_text(f"class OrderSettings:\n    {line}\n", encoding="utf-8")
+
+
+def edit_hook(root: Path, edited: str, python_args: str = "") -> subprocess.CompletedProcess[str]:
+    (root / "scripts").mkdir()
+    shutil.copy(DOCTOR, root / "scripts/repo_doctor.py")
+    python = root / "platform-e2e/.venv/bin/python"
+    python.parent.mkdir(parents=True)
+    python.write_text(f'#!/bin/sh\nexec "{sys.executable}" {python_args} "$@"\n', encoding="utf-8")
+    python.chmod(0o755)
+    return subprocess.run(
+        ["bash", str(HOOK)],
+        input=json.dumps({"tool_input": {"file_path": str(root / edited)}}),
+        env={**os.environ, "CLAUDE_PROJECT_DIR": str(root)},
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
 
 
 def lines_with(run: subprocess.CompletedProcess[str], *words: str) -> list[str]:
@@ -121,13 +147,31 @@ def test_undeclared_team_ai_compose_upstream_fails_the_doctor(workspace):
     assert lines_with(run, "❌", "team-ai", "team-order", "ASSISTANT_ORDER_ADDR")
 
 
-def test_undeclared_team_ai_code_upstream_fails_the_doctor(workspace):
-    source = workspace / "team-ai/app/core/config/orders.py"
-    source.parent.mkdir(parents=True)
-    source.write_text('class OrderSettings:\n    ASSISTANT_ORDER_ADDR: str = "localhost:50055"\n', encoding="utf-8")
+@pytest.mark.parametrize(
+    ("line", "names"),
+    [
+        ('ASSISTANT_ORDER_ADDR: str = "localhost:50055"', ["ASSISTANT_ORDER_ADDR"]),
+        ('ASSISTANT_ORDER_ADDR: str = ""', ["ASSISTANT_ORDER_ADDR"]),
+        ('ASSISTANT_ORDER_URL: str = "http://team-order-svc:50055"', ["ASSISTANT_ORDER_URL", "team-order"]),
+        ('ORDERS = os.environ.get("ASSISTANT_ORDER_URL", "http://team-order:50055")', ["ASSISTANT_ORDER_URL", "team-order"]),
+        ('ASSISTANT_LISTING_ADDR: str = "team-order-svc:50055"', ["ASSISTANT_LISTING_ADDR", "team-order"]),
+    ],
+)
+def test_undeclared_team_ai_code_upstream_fails_the_doctor(workspace, line, names):
+    add_ai_setting(workspace, line)
     run = doctor(workspace)
     assert run.returncode != 0, run.stdout
-    assert lines_with(run, "❌", "team-ai", "ASSISTANT_ORDER_ADDR")
+    assert len(lines_with(run, "❌", "team-ai", CONTEXTS, *names)) == 1, run.stdout
+
+
+@pytest.mark.parametrize(
+    "line",
+    ['METRICS_ADDR: str = ":9464"', 'DOCS_URL: str = "https://example.com"', 'RECS_SEARCH_ADDR: str = "team-search-svc:50052"'],
+)
+def test_team_ai_setting_that_calls_no_undeclared_unit_passes_the_doctor(workspace, line):
+    add_ai_setting(workspace, line)
+    run = doctor(workspace)
+    assert run.returncode == 0, run.stdout
 
 
 def test_declared_call_nobody_uses_is_reported(workspace):
@@ -171,3 +215,15 @@ def test_real_workspace_matches_the_context_map():
     run = doctor(ROOT)
     assert run.returncode == 0, run.stdout
     assert not lines_with(run, CONTEXTS), run.stdout
+
+
+def test_edit_hook_reports_drift_after_a_context_map_edit(workspace):
+    (workspace / "platform-ghost").mkdir()
+    run = edit_hook(workspace, CONTEXTS)
+    assert run.returncode == 2, run.stdout + run.stderr
+    assert "platform-ghost" in run.stderr
+
+
+def test_edit_hook_stays_silent_without_pyyaml(workspace):
+    run = edit_hook(workspace, COMPOSE, python_args="-S")
+    assert (run.returncode, run.stdout, run.stderr) == (0, "", "")
