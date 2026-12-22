@@ -112,9 +112,9 @@ func TestPostgresVoucherUpdateRaiseQuota_V8(t *testing.T) {
 	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
 	before := adminSeed(t, repo, "Q150", 100, 40)
 
-	got, err := repo.UpdateEndsAtQuota(t.Context(), before.ID, time.Time{}, 150)
+	got, err := repo.Update(t.Context(), before.ID, store.VoucherUpdate{Quota: 150})
 	if err != nil {
-		t.Fatalf("UpdateEndsAtQuota: %v", err)
+		t.Fatalf("Update: %v", err)
 	}
 	if got.Quota != 150 {
 		t.Fatalf("returned quota=%d, want 150", got.Quota)
@@ -132,9 +132,9 @@ func TestPostgresVoucherUpdateMoveEndsAt_V9(t *testing.T) {
 	before := adminSeed(t, repo, "END1", 100, 40)
 	newEnd := before.EndsAt.Add(48 * time.Hour).Truncate(time.Microsecond)
 
-	got, err := repo.UpdateEndsAtQuota(t.Context(), before.ID, newEnd, 0)
+	got, err := repo.Update(t.Context(), before.ID, store.VoucherUpdate{EndsAt: newEnd})
 	if err != nil {
-		t.Fatalf("UpdateEndsAtQuota: %v", err)
+		t.Fatalf("Update: %v", err)
 	}
 	if !got.EndsAt.Equal(newEnd) || got.Quota != 100 {
 		t.Fatalf("returned ends_at=%v quota=%d, want %v and 100", got.EndsAt, got.Quota, newEnd)
@@ -152,8 +152,8 @@ func TestPostgresVoucherUpdateBothFields_V8_V9(t *testing.T) {
 	before := adminSeed(t, repo, "BOTH1", 100, 40)
 	newEnd := before.EndsAt.Add(time.Hour).Truncate(time.Microsecond)
 
-	if _, err := repo.UpdateEndsAtQuota(t.Context(), before.ID, newEnd, 120); err != nil {
-		t.Fatalf("UpdateEndsAtQuota: %v", err)
+	if _, err := repo.Update(t.Context(), before.ID, store.VoucherUpdate{EndsAt: newEnd, Quota: 120}); err != nil {
+		t.Fatalf("Update: %v", err)
 	}
 	stored, _ := repo.GetByID(t.Context(), before.ID)
 	if stored.Quota != 120 || !stored.EndsAt.Equal(newEnd) {
@@ -168,9 +168,9 @@ func TestPostgresVoucherUpdateQuotaEqualToCurrentWithEndsAt_V12b(t *testing.T) {
 	before := adminSeed(t, repo, "FULL1", 10, 10)
 	newEnd := before.EndsAt.Add(time.Hour).Truncate(time.Microsecond)
 
-	got, err := repo.UpdateEndsAtQuota(t.Context(), before.ID, newEnd, 10)
+	got, err := repo.Update(t.Context(), before.ID, store.VoucherUpdate{EndsAt: newEnd, Quota: 10})
 	if err != nil {
-		t.Fatalf("UpdateEndsAtQuota: %v", err)
+		t.Fatalf("Update: %v", err)
 	}
 	if got.Quota != 10 || !got.EndsAt.Equal(newEnd) {
 		t.Fatalf("returned quota=%d ends_at=%v, want 10 and %v", got.Quota, got.EndsAt, newEnd)
@@ -184,7 +184,7 @@ func TestPostgresVoucherUpdateRefusedQuotaLeavesRowUnchanged_V10_V11(t *testing.
 	newEnd := before.EndsAt.Add(time.Hour).Truncate(time.Microsecond)
 
 	for name, quota := range map[string]int64{"below used": 30, "below current": 90, "below used and current": 1} {
-		_, err := repo.UpdateEndsAtQuota(t.Context(), before.ID, newEnd, quota)
+		_, err := repo.Update(t.Context(), before.ID, store.VoucherUpdate{EndsAt: newEnd, Quota: quota})
 		if !errors.Is(err, store.ErrVoucherQuota) {
 			t.Fatalf("%s: err=%v, want ErrVoucherQuota", name, err)
 		}
@@ -200,7 +200,7 @@ func TestPostgresVoucherUpdateUnlimitedCannotBecomeFinite_V16b_V16c(t *testing.T
 	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
 	before := adminSeed(t, repo, "UNL1", 0, 7)
 
-	if _, err := repo.UpdateEndsAtQuota(t.Context(), before.ID, time.Time{}, 500); !errors.Is(err, store.ErrVoucherQuota) {
+	if _, err := repo.Update(t.Context(), before.ID, store.VoucherUpdate{Quota: 500}); !errors.Is(err, store.ErrVoucherQuota) {
 		t.Fatalf("finite quota on unlimited: err=%v, want ErrVoucherQuota", err)
 	}
 	stored, _ := repo.GetByID(t.Context(), before.ID)
@@ -209,7 +209,7 @@ func TestPostgresVoucherUpdateUnlimitedCannotBecomeFinite_V16b_V16c(t *testing.T
 	}
 
 	newEnd := before.EndsAt.Add(time.Hour).Truncate(time.Microsecond)
-	got, err := repo.UpdateEndsAtQuota(t.Context(), before.ID, newEnd, 0)
+	got, err := repo.Update(t.Context(), before.ID, store.VoucherUpdate{EndsAt: newEnd})
 	if err != nil {
 		t.Fatalf("move end date on unlimited: %v", err)
 	}
@@ -225,14 +225,14 @@ func TestPostgresVoucherUpdateInactiveAndUnknown_V15(t *testing.T) {
 	if _, err := repo.Deactivate(t.Context(), v.ID, time.Now().UTC()); err != nil {
 		t.Fatalf("Deactivate: %v", err)
 	}
-	if _, err := repo.UpdateEndsAtQuota(t.Context(), v.ID, time.Time{}, 20); !errors.Is(err, store.ErrVoucherInactive) {
+	if _, err := repo.Update(t.Context(), v.ID, store.VoucherUpdate{Quota: 20}); !errors.Is(err, store.ErrVoucherInactive) {
 		t.Fatalf("update inactive: err=%v, want ErrVoucherInactive", err)
 	}
 	stored, _ := repo.GetByID(t.Context(), v.ID)
 	if stored.Quota != 10 {
 		t.Fatalf("quota=%d after refused update, want 10", stored.Quota)
 	}
-	if _, err := repo.UpdateEndsAtQuota(t.Context(), "missing", time.Time{}, 20); !errors.Is(err, store.ErrVoucherNotFound) {
+	if _, err := repo.Update(t.Context(), "missing", store.VoucherUpdate{Quota: 20}); !errors.Is(err, store.ErrVoucherNotFound) {
 		t.Fatalf("update unknown: err=%v, want ErrVoucherNotFound", err)
 	}
 }
@@ -245,7 +245,7 @@ func TestPostgresVoucherUpdateChecksStoredUsedNotCallerSnapshot_V16d(t *testing.
 		t.Fatalf("IncrementUsed: %v", err)
 	}
 
-	_, err := repo.UpdateEndsAtQuota(t.Context(), stale.ID, time.Time{}, 9)
+	_, err := repo.Update(t.Context(), stale.ID, store.VoucherUpdate{Quota: 9})
 	if !errors.Is(err, store.ErrVoucherQuota) {
 		t.Fatalf("err=%v, want ErrVoucherQuota", err)
 	}
@@ -271,8 +271,8 @@ func TestPostgresVoucherConcurrentUpdatesNeverLowerQuotaBelowUsed_V16d(t *testin
 		}()
 		go func(q int64) {
 			defer wg.Done()
-			if _, err := repo.UpdateEndsAtQuota(t.Context(), v.ID, time.Time{}, q); err != nil && !errors.Is(err, store.ErrVoucherQuota) {
-				t.Errorf("UpdateEndsAtQuota(%d): %v", q, err)
+			if _, err := repo.Update(t.Context(), v.ID, store.VoucherUpdate{Quota: q}); err != nil && !errors.Is(err, store.ErrVoucherQuota) {
+				t.Errorf("Update(%d): %v", q, err)
 			}
 		}(int64(10 + i))
 	}
@@ -307,7 +307,7 @@ func TestPostgresVoucherConcurrentDeactivateAndUpdateStayConsistent_V16f(t *test
 		}()
 		go func() {
 			defer wg.Done()
-			_, updErr = repo.UpdateEndsAtQuota(t.Context(), v.ID, time.Time{}, 20)
+			_, updErr = repo.Update(t.Context(), v.ID, store.VoucherUpdate{Quota: 20})
 		}()
 		wg.Wait()
 
@@ -374,5 +374,25 @@ func TestVoucherActiveMigrationDefaultsExistingRowsToActive_V1(t *testing.T) {
 	var code string
 	if err := pool.QueryRow(ctx, `SELECT code FROM vouchers WHERE id = 'v-pre'`).Scan(&code); err != nil || code != "PRE10" {
 		t.Fatalf("voucher after down = %q err=%v, want kept", code, err)
+	}
+}
+
+func TestPostgresVoucherUpdateRefusedByKindChangesNothing(t *testing.T) {
+	pool := newTestPool(t)
+	repo := store.NewPostgresVoucherRepository(pool, newOutbox(t, pool))
+	before := seedScoped(t, repo, "KIND2", 1, "", 10)
+	if _, err := pool.Exec(t.Context(), `UPDATE vouchers SET kind = 2, owner_user_id = 'buyer-1' WHERE id = $1`, before.ID); err != nil {
+		t.Fatalf("set kind: %v", err)
+	}
+	limit := int32(3)
+	if _, err := repo.Update(t.Context(), before.ID, store.VoucherUpdate{Quota: 20, PerUserLimit: &limit}); !errors.Is(err, store.ErrVoucherKind) {
+		t.Fatalf("err = %v, want ErrVoucherKind", err)
+	}
+	got, err := repo.GetByID(t.Context(), before.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Quota != 10 || got.PerUserLimit != before.PerUserLimit {
+		t.Fatalf("after a refused update = quota %d limit %d, want 10 and %d", got.Quota, got.PerUserLimit, before.PerUserLimit)
 	}
 }

@@ -175,6 +175,7 @@ func TestSubscribePaymentUnavailableChangesNothing(t *testing.T) {
 
 type commitFailingRepo struct {
 	*storefake.InMemorySubscriptionRepository
+	pay      *paymentfake.Charger
 	failNext bool
 }
 
@@ -184,19 +185,23 @@ func (r *commitFailingRepo) WithSellerLock(ctx context.Context, sellerID string,
 	if !r.failNext {
 		return r.InMemorySubscriptionRepository.WithSellerLock(ctx, sellerID, fn)
 	}
-	r.failNext = false
 	return r.InMemorySubscriptionRepository.WithSellerLock(ctx, sellerID, func(ctx context.Context, tx store.SubscriptionTx) error {
+		before := len(r.pay.Calls())
 		if err := fn(ctx, tx); err != nil {
 			return err
 		}
+		if len(r.pay.Calls()) == before {
+			return nil
+		}
+		r.failNext = false
 		return errCommitLost
 	})
 }
 
 func TestSubscribeRetryReplaysChargeKey(t *testing.T) {
 	// Scenario: Retry after a lost response is not charged twice
-	repo := &commitFailingRepo{InMemorySubscriptionRepository: storefake.NewInMemorySubscriptionRepository()}
 	pay := paymentfake.New()
+	repo := &commitFailingRepo{InMemorySubscriptionRepository: storefake.NewInMemorySubscriptionRepository(), pay: pay}
 	svc := New(repo, nil).WithPayment(pay)
 	svc.nowFn = func() time.Time { return billingT0 }
 	lapsed := seedRow{plan: "plan_pro", status: store.SubscriptionStatusExpired, start: billingT0.Add(-60 * day), end: billingT0.Add(-30 * day), seq: 1}
@@ -232,6 +237,34 @@ func TestSubscribeRetryReplaysChargeKey(t *testing.T) {
 	}
 	if sub.Status != store.SubscriptionStatusActive || sub.PlanID != "plan_pro" {
 		t.Fatalf("subscription = %+v, want ACTIVE plan_pro", sub)
+	}
+}
+
+func TestSubscribeFirstPlanRetryReplaysChargeKey(t *testing.T) {
+	// Scenario: A first-time seller's retry is not charged twice
+	pay := paymentfake.New()
+	repo := &commitFailingRepo{InMemorySubscriptionRepository: storefake.NewInMemorySubscriptionRepository(), pay: pay}
+	svc := New(repo, nil).WithPayment(pay)
+	svc.nowFn = func() time.Time { return billingT0 }
+
+	repo.failNext = true
+	if _, err := svc.Subscribe(t.Context(), "seller-1", "plan_pro"); !errors.Is(err, errCommitLost) {
+		t.Fatalf("first Subscribe err = %v, want the lost commit", err)
+	}
+	sub, err := svc.Subscribe(t.Context(), "seller-1", "plan_pro")
+	if err != nil {
+		t.Fatalf("retry Subscribe: %v", err)
+	}
+	if fees := pay.Fees(); len(fees) != 1 || fees[0].Amount != 199000 {
+		t.Fatalf("wallet fees = %+v, want exactly one of 199000", fees)
+	}
+	calls := pay.Calls()
+	want := fmt.Sprintf("sub:%s:1:plan_pro", sub.ID)
+	if len(calls) != 2 || calls[0].ReferenceID != want || calls[1].ReferenceID != want {
+		t.Fatalf("charge calls = %+v, want two with key %q", calls, want)
+	}
+	if sub.Status != store.SubscriptionStatusActive || sub.PlanID != "plan_pro" || sub.PeriodSeq != 1 {
+		t.Fatalf("subscription = %+v, want ACTIVE plan_pro seq 1", sub)
 	}
 }
 
@@ -407,5 +440,16 @@ func TestSubscribeUnknownPlanDoesNotCharge(t *testing.T) {
 	}
 	if n := len(f.pay.Calls()); n != 0 {
 		t.Fatalf("ChargeSellerFee calls = %d, want 0", n)
+	}
+}
+
+func TestCancelFreeSellerWritesNoRow(t *testing.T) {
+	// Scenario: Cancel without a paid plan is rejected
+	f := newBilling(t)
+	if _, err := f.svc.Cancel(t.Context(), "seller-1"); !errors.Is(err, ErrNoPaidPlan) {
+		t.Fatalf("Cancel(FREE) err = %v, want ErrNoPaidPlan", err)
+	}
+	if f.repo.HasSubscriptionRow("seller-1") {
+		t.Fatal("rejected cancel wrote a subscription row")
 	}
 }

@@ -3,6 +3,7 @@ package rpc_test
 import (
 	"context"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"sort"
@@ -475,6 +476,29 @@ func TestChargeSellerFeeAuthz(t *testing.T) {
 			}
 			if got := e.balance(base, t); got != 500000 {
 				t.Fatalf("balance: want 500000, got %d", got)
+			}
+		})
+	}
+}
+
+func TestChargeSellerFeeUnpayableAmountTellsWhetherBooked(t *testing.T) {
+	for _, backend := range feeBackends() {
+		t.Run(backend, func(t *testing.T) {
+			base := t.Context()
+			ctx := svcCtx(base)
+			e := newFeeEnv(base, t, backend, 0)
+			e.seed(base, t, 500000, 0)
+			if _, err := e.h.ChargeSellerFee(ctx, feeReq(math.MaxInt64, "sub:a:1:plan_pro")); status.Code(err) != codes.FailedPrecondition {
+				t.Fatalf("free reference: want FailedPrecondition, got %v", err)
+			}
+			if _, err := e.h.ChargeSellerFee(ctx, feeReq(199000, "sub:a:1:plan_pro")); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := e.h.ChargeSellerFee(ctx, feeReq(math.MaxInt64, "sub:a:1:plan_pro")); status.Code(err) != codes.AlreadyExists {
+				t.Fatalf("booked reference: want AlreadyExists, got %v", err)
+			}
+			if fees, got := e.feeEntries(base, t), e.balance(base, t); len(fees) != 1 || got != 301000 {
+				t.Fatalf("fees %+v balance %d, want one fee and 301000", fees, got)
 			}
 		})
 	}

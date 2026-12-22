@@ -33,7 +33,7 @@ func (r *adminRepo) Deactivate(ctx context.Context, id string, at time.Time) (st
 	return r.VoucherRepository.Deactivate(ctx, id, at)
 }
 
-func (r *adminRepo) UpdateEndsAtQuota(ctx context.Context, id string, endsAt time.Time, quota int64) (store.Voucher, error) {
+func (r *adminRepo) Update(ctx context.Context, id string, u store.VoucherUpdate) (store.Voucher, error) {
 	r.log.add("update")
 	r.mu.Lock()
 	hook := r.beforeUpdate
@@ -41,7 +41,7 @@ func (r *adminRepo) UpdateEndsAtQuota(ctx context.Context, id string, endsAt tim
 	if hook != nil {
 		hook()
 	}
-	return r.VoucherRepository.UpdateEndsAtQuota(ctx, id, endsAt, quota)
+	return r.VoucherRepository.Update(ctx, id, u)
 }
 
 type adminEnv struct {

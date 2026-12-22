@@ -63,15 +63,15 @@ func TestInMemoryVoucherUpdateEndsAtQuota_V8_V9_V12b(t *testing.T) {
 	before := fakeSeed(t, repo, "UPD1", 100, 40)
 	newEnd := before.EndsAt.Add(24 * time.Hour)
 
-	got, err := repo.UpdateEndsAtQuota(t.Context(), before.ID, time.Time{}, 150)
+	got, err := repo.Update(t.Context(), before.ID, store.VoucherUpdate{Quota: 150})
 	if err != nil || got.Quota != 150 || !got.EndsAt.Equal(before.EndsAt) {
 		t.Fatalf("raise quota = %+v err=%v", got, err)
 	}
-	got, err = repo.UpdateEndsAtQuota(t.Context(), before.ID, newEnd, 0)
+	got, err = repo.Update(t.Context(), before.ID, store.VoucherUpdate{EndsAt: newEnd})
 	if err != nil || got.Quota != 150 || !got.EndsAt.Equal(newEnd) {
 		t.Fatalf("move end = %+v err=%v", got, err)
 	}
-	got, err = repo.UpdateEndsAtQuota(t.Context(), before.ID, newEnd.Add(time.Hour), 150)
+	got, err = repo.Update(t.Context(), before.ID, store.VoucherUpdate{EndsAt: newEnd.Add(time.Hour), Quota: 150})
 	if err != nil || got.Quota != 150 || !got.EndsAt.Equal(newEnd.Add(time.Hour)) {
 		t.Fatalf("same quota with end = %+v err=%v", got, err)
 	}
@@ -87,7 +87,7 @@ func TestInMemoryVoucherUpdateRefusals_V10_V11_V15_V16b(t *testing.T) {
 	repo := storefake.NewInMemoryVoucherRepository()
 	v := fakeSeed(t, repo, "REF1", 100, 40)
 	for _, quota := range []int64{30, 90} {
-		if _, err := repo.UpdateEndsAtQuota(t.Context(), v.ID, time.Time{}, quota); !errors.Is(err, store.ErrVoucherQuota) {
+		if _, err := repo.Update(t.Context(), v.ID, store.VoucherUpdate{Quota: quota}); !errors.Is(err, store.ErrVoucherQuota) {
 			t.Fatalf("quota %d: err=%v, want ErrVoucherQuota", quota, err)
 		}
 	}
@@ -96,21 +96,21 @@ func TestInMemoryVoucherUpdateRefusals_V10_V11_V15_V16b(t *testing.T) {
 	}
 
 	unl := fakeSeed(t, repo, "UNL1", 0, 3)
-	if _, err := repo.UpdateEndsAtQuota(t.Context(), unl.ID, time.Time{}, 500); !errors.Is(err, store.ErrVoucherQuota) {
+	if _, err := repo.Update(t.Context(), unl.ID, store.VoucherUpdate{Quota: 500}); !errors.Is(err, store.ErrVoucherQuota) {
 		t.Fatalf("finite on unlimited: err=%v, want ErrVoucherQuota", err)
 	}
 	newEnd := unl.EndsAt.Add(time.Hour)
-	if got, err := repo.UpdateEndsAtQuota(t.Context(), unl.ID, newEnd, 0); err != nil || got.Quota != 0 || !got.EndsAt.Equal(newEnd) {
+	if got, err := repo.Update(t.Context(), unl.ID, store.VoucherUpdate{EndsAt: newEnd}); err != nil || got.Quota != 0 || !got.EndsAt.Equal(newEnd) {
 		t.Fatalf("unlimited end move = %+v err=%v", got, err)
 	}
 
 	if _, err := repo.Deactivate(t.Context(), v.ID, time.Now().UTC()); err != nil {
 		t.Fatalf("Deactivate: %v", err)
 	}
-	if _, err := repo.UpdateEndsAtQuota(t.Context(), v.ID, time.Time{}, 200); !errors.Is(err, store.ErrVoucherInactive) {
+	if _, err := repo.Update(t.Context(), v.ID, store.VoucherUpdate{Quota: 200}); !errors.Is(err, store.ErrVoucherInactive) {
 		t.Fatalf("inactive: err=%v, want ErrVoucherInactive", err)
 	}
-	if _, err := repo.UpdateEndsAtQuota(t.Context(), "missing", time.Time{}, 200); !errors.Is(err, store.ErrVoucherNotFound) {
+	if _, err := repo.Update(t.Context(), "missing", store.VoucherUpdate{Quota: 200}); !errors.Is(err, store.ErrVoucherNotFound) {
 		t.Fatalf("unknown: err=%v, want ErrVoucherNotFound", err)
 	}
 }
