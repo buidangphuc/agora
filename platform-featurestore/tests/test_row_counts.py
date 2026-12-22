@@ -3,7 +3,7 @@ import json
 import pytest
 from conftest import h, write_inputs
 
-from featurestore import cli, online
+from featurestore import cli, job
 from featurestore.settings import ConfigError, Settings
 
 FIRST = {"AS_OF": "2026-10-09T12:00:00Z"}
@@ -104,18 +104,19 @@ def test_max_row_drop_setting(env):
             Settings.from_env({**env, "FEATURESTORE_MAX_ROW_DROP_PCT": bad})
 
 
-def test_a_shrunken_run_that_dies_in_the_online_write_is_not_a_baseline(dirs, env, redis, monkeypatch):
+def test_a_shrunken_run_that_dies_writing_its_manifest_is_not_a_baseline(dirs, env, redis, monkeypatch):
     write_inputs(dirs[0], views(10))
     assert materialize(env, redis, **FIRST) == 0
     write_inputs(dirs[0], views(2))
 
     def down(*_):
-        raise ConnectionError("redis down")
+        raise OSError("volume full")
 
     with monkeypatch.context() as patch:
-        patch.setattr(online, "write_view", down)
-        with pytest.raises(ConnectionError):
+        patch.setattr(job, "write_manifest", down)
+        with pytest.raises(OSError, match="volume full"):
             materialize(env, redis, **SECOND)
+    assert not list(dirs[1].rglob("as_of=20261009T130000Z.parquet"))
     assert materialize(env, redis, **THIRD) == 3
 
 

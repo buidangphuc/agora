@@ -220,8 +220,8 @@ class ComposeRun:
     def succeeded(self) -> bool:
         """Exit 0, or an early snapshot refused only because nothing had happened yet.
 
-        A stack younger than 30 days has no event as of the early AS_OF. The job writes that
-        snapshot and then exits 3; any other refusal, and any parity mismatch, is a failure.
+        A stack younger than 30 days has no event as of the early AS_OF. The job then exits 3 and
+        publishes no snapshot; any other refusal, and any parity mismatch, is a failure.
         """
         if self.exit_code == 0:
             return True
@@ -244,7 +244,8 @@ def compose_chain(wrapper: str, *, job_env: dict[str, str] | None = None) -> lis
     """
     flags = [part for k, v in (job_env or {}).items() for part in ("-e", f"{k}={v}")]
     # The gbdt stage joins impressions to the feature snapshot taken BEFORE them (point in time),
-    # so the snapshots are made present explicitly (D13): one as of 30 days ago, one as of now.
+    # so the snapshots are made present explicitly (D13): one as of 30 days ago, one as of now. On a
+    # younger stack the first is refused and impressions before the first accepted snapshot are dropped.
     early = (datetime.now(timezone.utc) - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
     materialize = ["--profile", "featurestore", "run", "--rm", "featurestore-job"]
     steps = [

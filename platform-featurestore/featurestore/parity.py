@@ -116,15 +116,21 @@ def check_row_counts(manifest: dict, previous: dict | None, max_drop_pct: int) -
 
 
 def row_count_refusals(settings: Settings, manifest: dict) -> list[RowCountRefusal]:
-    """Judge a manifest by the threshold its run used, so `parity` agrees with the run that wrote it."""
+    """The refusals the run recorded, else judge its manifest by the threshold that run used."""
+    recorded = manifest.get("row_count_refusals")
+    if recorded:
+        return [RowCountRefusal(**x) for x in recorded]
     previous = previous_manifest(settings.offline_dir, manifest["as_of"])
     max_drop = manifest.get("max_row_drop_pct", settings.max_row_drop_pct)
     return check_row_counts(manifest, previous, max_drop)
 
 
 def check_manifest(r, offline_dir: Path, manifest: dict, n: int) -> list[Mismatch]:
+    """A refused run published no snapshot, so it has nothing to compare."""
     out: list[Mismatch] = []
     for v in manifest["views"]:
+        if v["snapshot"] is None:
+            continue
         ent = v.get("entity", "entity_id")
         rows = [
             {("entity_id" if k == ent else k): val for k, val in r.items()}

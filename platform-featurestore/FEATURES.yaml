@@ -1076,23 +1076,24 @@ features:
         - "platform-featurestore/tests/test_row_counts.py::test_a_retry_is_not_compared_with_the_refused_run"
     notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
 
-  - id: featurestore.a-shrunken-run-that-fails-online-is-not-a-baseline
-    title: "A shrunken run that fails online is not a baseline"
+  - id: featurestore.a-shrunken-run-that-dies-is-not-a-baseline
+    title: "A shrunken run that dies is not a baseline"
     persona: guest
     priority: P1
-    summary: "A shrunken run that fails online is not a baseline"
+    summary: "A shrunken run that dies is not a baseline"
     entry_route: /
     services: [platform-featurestore]
     preconditions:
       login: guest
     acceptance:
-      - "When a run with a sharp drop fails while writing to Redis, and the job runs again on the same inputs with a later `AS_OF`"
-      - "Then the second run exits 3"
+      - "When a run with a sharp drop dies while writing its manifest, or runs while Redis is down, and the job runs again on the same inputs with a later `AS_OF`"
+      - "Then no snapshot of the first of these runs exists and the second exits 3"
     tags: [batch, unit]
     status: not-testable
     tests:
       unit:
-        - "platform-featurestore/tests/test_row_counts.py::test_a_shrunken_run_that_dies_in_the_online_write_is_not_a_baseline"
+        - "platform-featurestore/tests/test_row_counts.py::test_a_shrunken_run_that_dies_writing_its_manifest_is_not_a_baseline"
+        - "platform-featurestore/tests/test_refused_run_visibility.py::test_a_refused_run_does_not_need_redis_and_is_not_a_baseline"
     notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
 
   - id: featurestore.parity-agrees-with-the-run-it-checks
@@ -1106,13 +1107,14 @@ features:
       login: guest
     acceptance:
       - "When a run accepted a drop with `FEATURESTORE_MAX_ROW_DROP_PCT=100` and `python -m featurestore parity` runs with the default threshold"
-      - "Then it exits 0, while on a run refused for the same drop it exits 3"
+      - "Then it exits 0, while on a run refused for the same drop it exits 3 with the refusal lines of that run"
     tags: [batch, unit]
     status: not-testable
     tests:
       unit:
         - "platform-featurestore/tests/test_row_counts.py::test_parity_on_an_accepted_drop_passes_with_the_default_threshold"
         - "platform-featurestore/tests/test_row_counts.py::test_parity_on_a_refused_drop_still_fails"
+        - "platform-featurestore/tests/test_refused_run_visibility.py::test_parity_repeats_the_refusal_of_the_run"
     notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
 
   - id: featurestore.an-operator-accepts-a-real-drop
@@ -1151,4 +1153,81 @@ features:
     tests:
       unit:
         - "platform-featurestore/tests/test_row_counts.py::test_a_listing_export_that_disappears_fails_parity"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: featurestore.recsys-resolves-the-last-accepted-snapshot-after-a-refused-run
+    title: "Recsys resolves the last accepted snapshot after a refused run"
+    persona: guest
+    priority: P1
+    summary: "Recsys resolves the last accepted snapshot after a refused run"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When one run is accepted, the next run is refused for a sharp drop or for empty required views, and platform-recsys resolves its feature and attribute snapshots"
+      - "Then it resolves the snapshots of the accepted run"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-featurestore/tests/test_refused_run_visibility.py::test_recsys_resolves_the_accepted_snapshot_after_a_refused_run"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: featurestore.a-refused-run-publishes-nothing
+    title: "A refused run publishes nothing"
+    persona: guest
+    priority: P1
+    summary: "A refused run publishes nothing"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a run is refused, with or without an earlier accepted run"
+      - "Then the view directories and every `fs:*` key are exactly as before, and the manifest is marked `row_counts_refused` with null snapshots"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-featurestore/tests/test_refused_run_visibility.py::test_a_refused_run_publishes_no_file_and_no_online_key"
+        - "platform-featurestore/tests/test_refused_run_visibility.py::test_a_first_run_that_is_refused_leaves_nothing_to_read"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: featurestore.accepting-a-refused-drop-publishes-it
+    title: "Accepting a refused drop publishes it"
+    persona: guest
+    priority: P1
+    summary: "Accepting a refused drop publishes it"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a refused run is repeated with the same `AS_OF` and `FEATURESTORE_MAX_ROW_DROP_PCT=100`"
+      - "Then its snapshots are the latest ones and the online keys of users absent from it are gone"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-featurestore/tests/test_refused_run_visibility.py::test_an_accepted_run_after_a_refused_one_is_published"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: featurestore.a-refused-run-neither-deletes-nor-renews-online-keys
+    title: "A refused run neither deletes nor renews online keys"
+    persona: guest
+    priority: P1
+    summary: "A refused run neither deletes nor renews online keys"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a run is refused for a sharp row drop"
+      - "Then no online key is written or deleted, so the keys of the last accepted run expire on their own TTL"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-featurestore/tests/test_refused_run_visibility.py::test_a_refused_run_publishes_no_file_and_no_online_key"
     notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
