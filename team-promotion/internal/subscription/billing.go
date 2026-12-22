@@ -95,30 +95,39 @@ func (s *Service) prepareSubscribe(ctx context.Context, sellerID string, plan st
 			PendingPlanID: cur.PendingPlanID, PeriodSeq: cur.PeriodSeq,
 		}
 		active := cur.Status == store.SubscriptionStatusActive && cur.Tier != store.PlanTierFree
-		switch {
-		case active && cur.PlanID == plan.ID:
-			period.AutoRenew = true
-			period.PendingPlanID = ""
-		case active && plan.Tier < cur.Tier:
-			period.PendingPlanID = plan.ID
-			period.AutoRenew = true
-		case plan.Price <= 0:
-			out = cur
-			return nil
-		default:
-			want := store.ChargeAttempt{PlanID: plan.ID, PeriodSeq: cur.PeriodSeq + 1, Amount: plan.Price}
-			prev, booked, err := BookedAttempt(ctx, tx, s.payment, cur, want)
-			if err != nil {
-				return err
-			}
-			if booked {
-				out, err = s.resumePaid(ctx, tx, prev, plan)
-				return err
-			}
+		keeps := active && cur.PlanID == plan.ID
+		lowers := active && plan.Tier < cur.Tier
+		var want store.ChargeAttempt
+		if !keeps && !lowers && plan.Price > 0 {
+			want = store.ChargeAttempt{PlanID: plan.ID, PeriodSeq: cur.PeriodSeq + 1, Amount: plan.Price}
+		}
+		prev, booked, err := BookedAttempt(ctx, tx, s.payment, cur, want)
+		if err != nil {
+			return err
+		}
+		if booked {
+			out, err = s.resumePaid(ctx, tx, prev, plan)
+			return err
+		}
+		if want.PlanID != "" {
 			if err := tx.SetAttempt(ctx, want); err != nil {
 				return err
 			}
 			attempt = &want
+			return nil
+		}
+		if err := tx.ClearAttempt(ctx); err != nil {
+			return err
+		}
+		switch {
+		case keeps:
+			period.AutoRenew = true
+			period.PendingPlanID = ""
+		case lowers:
+			period.PendingPlanID = plan.ID
+			period.AutoRenew = true
+		default:
+			out = cur
 			return nil
 		}
 		out, err = tx.UpdatePeriod(ctx, period)

@@ -4,10 +4,12 @@
 
 Before `ChargeSellerFee` is called, by `Subscribe` or by the renewal sweep, the system SHALL commit a charge attempt on the seller's subscription row: plan id, period (`period_seq+1`) and amount. The charge SHALL use the recorded plan, period and amount. The attempt SHALL be removed when the term starts or when the charge returns FAILED_PRECONDITION, and SHALL be kept after any other error. A repeated charge of the same plan, period and amount SHALL replay the same key.
 
-When an open attempt for the next period differs from the wanted charge (another plan, another price, or no charge at all because renewal is off or the target is FREE), the system SHALL first ask team-payment whether the attempt's key is booked, without booking anything:
+When an open attempt for the next period differs from the wanted charge (another plan, another price, or no charge at all because `Subscribe` names the current plan, a lower one or FREE, or because the sweep finds renewal off or a FREE target), `Subscribe` and the sweep SHALL first ask team-payment whether the attempt's key is booked, without booking anything:
 - booked: the paid plan's term SHALL start without a new charge. `Subscribe` SHALL return that subscription, and SHALL record the requested plan as pending when its tier is lower than the paid one. The sweep SHALL keep `auto_renew` and a pending plan other than the paid one.
 - not booked: the attempt SHALL be replaced or removed, and the wanted action SHALL proceed.
-- unknown: `Subscribe` SHALL return UNAVAILABLE and send no charge; the sweep SHALL treat it as a transient error.
+- unknown: `Subscribe` SHALL return UNAVAILABLE, send no charge and change nothing; the sweep SHALL treat it as a transient error.
+
+`Cancel` SHALL leave the attempt for the sweep.
 
 #### Scenario: Choosing a higher plan after a lost response resumes the paid plan
 - **WHEN** the fee of `Subscribe(plan_pro)` was booked but the reply or the commit was lost, and the seller calls `Subscribe(plan_premium)`
@@ -18,6 +20,16 @@ When an open attempt for the next period differs from the wanted charge (another
 - **WHEN** the fee of `Subscribe(plan_premium)` was booked but the reply was lost, and the seller calls `Subscribe(plan_pro)`
 - **THEN** the subscription is ACTIVE PREMIUM with pending plan PRO and the wallet holds one SUBSCRIPTION_FEE of 499000
 - **VERIFIED BY**: team-promotion `internal/subscription` `TestSubscribeLowerPlanAfterLostReplyDefersIt`
+
+#### Scenario: Keeping or lowering the plan after a lost upgrade response starts the paid plan
+- **WHEN** the PREMIUM upgrade fee of a PRO seller was booked but the reply was lost, and the seller calls `Subscribe(plan_pro)` or `Subscribe(plan_free)`
+- **THEN** the subscription is ACTIVE PREMIUM with the requested plan pending, and the wallet holds one SUBSCRIPTION_FEE of 499000
+- **VERIFIED BY**: team-promotion `internal/subscription` `TestSubscribeWithoutChargeAfterLostUpgradeReplyResumesPaidPlan`, `TestSubscribeFreeAfterLostFirstReplyResumesPaidPlan`
+
+#### Scenario: Keeping the plan after an upgrade that was never booked removes the attempt
+- **WHEN** the PREMIUM upgrade of a PRO seller failed before team-payment booked a fee, and the seller calls `Subscribe(plan_pro)`
+- **THEN** while team-payment is unavailable the call returns UNAVAILABLE, and afterwards PRO stays ACTIVE with no fee and no open attempt
+- **VERIFIED BY**: team-promotion `internal/subscription` `TestSubscribeWithoutChargeRemovesUnbookedAttempt`
 
 #### Scenario: Choosing another plan after a charge that was never booked charges only the new plan
 - **WHEN** `Subscribe(plan_pro)` failed before team-payment booked a fee and the seller calls `Subscribe(plan_premium)`
@@ -36,7 +48,7 @@ When an open attempt for the next period differs from the wanted charge (another
 
 #### Scenario: A downgrade chosen after a lost renewal response does not charge twice
 - **WHEN** the PREMIUM renewal fee was booked but the reply was lost, the seller subscribes to PRO, and the sweep runs again
-- **THEN** PREMIUM is renewed for one term with pending plan PRO and the wallet holds one fee of 499000 for the period
+- **THEN** `Subscribe` renews PREMIUM for one term with pending plan PRO, the sweep changes nothing and the wallet holds one fee of 499000 for the period
 - **VERIFIED BY**: team-promotion `internal/consumer` `TestSweepPlanChangeAfterLostReplyKeepsPaidPlan`
 
 #### Scenario: A cancel after a lost renewal response keeps the paid term

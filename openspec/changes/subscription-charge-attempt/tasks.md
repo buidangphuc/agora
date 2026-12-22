@@ -5,6 +5,7 @@
 - [x] 1.3 Migration `0014_subscription_charge_attempt` and attempt access in the store and its fake
 - [x] 1.4 `Subscribe` and the renewal sweep record, resolve and settle the attempt
 - [x] 1.5 README and FEATURES.yaml
+- [x] 1.6 `Subscribe` resolves an open attempt when the request itself needs no charge
 
 ## 2. Contract (team-payment)
 

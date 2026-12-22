@@ -56,3 +56,8 @@ removed when the charge is settled.
 
 - Asset: the seller's wallet. The lookup cannot debit it: the amount is above any balance.
 - Only the authenticated seller's own row is read or changed. No RPC, scope or route is added.
+
+## Follow-ups
+
+- team-frontend-seller: `subscribeAction` ignores the returned subscription and reports success for the requested plan.
+  It should compare the returned `plan_id` with the requested one and name the plan that was activated.

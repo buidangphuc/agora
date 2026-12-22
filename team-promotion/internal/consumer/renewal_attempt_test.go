@@ -33,7 +33,8 @@ func TestSweepPlanChangeAfterLostReplyKeepsPaidPlan(t *testing.T) {
 	e.seedDue(t, "seller-1", dueRow{plan: "plan_premium", autoRenew: true})
 	e.clock = renewT0.Add(time.Minute)
 	e.sweepLosingReply(t, 499000)
-	if _, err := e.svc.Subscribe(t.Context(), "seller-1", "plan_pro"); err != nil {
+	sub, err := e.svc.Subscribe(t.Context(), "seller-1", "plan_pro")
+	if err != nil {
 		t.Fatalf("Subscribe(pro): %v", err)
 	}
 
@@ -42,7 +43,8 @@ func TestSweepPlanChangeAfterLostReplyKeepsPaidPlan(t *testing.T) {
 
 	e.wantSingleFee(t, 499000)
 	got := e.stored(t, "seller-1")
-	if got.PlanID != "plan_premium" || got.PendingPlanID != "plan_pro" || got.PeriodSeq != 2 || !got.CurrentPeriodEnd.Equal(e.clock.Add(30*renewDay)) {
+	if got.PlanID != "plan_premium" || got.PendingPlanID != "plan_pro" || got.PeriodSeq != 2 ||
+		!got.CurrentPeriodEnd.Equal(sub.CurrentPeriodEnd) || !got.CurrentPeriodEnd.Equal(got.CurrentPeriodStart.Add(30*renewDay)) {
 		t.Fatalf("stored = %+v, want plan_premium renewed with pending plan_pro", got)
 	}
 }

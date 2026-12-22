@@ -9074,6 +9074,34 @@ features:
     status: not-testable
     notes: "VERIFIED BY team-promotion `internal/subscription` `TestSubscribeLowerPlanAfterLostReplyDefersIt`. Service-level only, no e2e scenario."
 
+  - id: promotion.promotion-plan-billing.keeping-or-lowering-the-plan-after-a-lost-upgrade-response-starts-the-paid-plan
+    title: "Keeping or lowering the plan after a lost upgrade response starts the paid plan"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change subscription-charge-attempt."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When the PREMIUM upgrade fee of a PRO seller was booked but the reply was lost, and the seller calls `Subscribe(plan_pro)` or `Subscribe(plan_free)`"
+      - "Then the subscription is ACTIVE PREMIUM with the requested plan pending, and the wallet holds one SUBSCRIPTION_FEE of 499000"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-promotion `internal/subscription` `TestSubscribeWithoutChargeAfterLostUpgradeReplyResumesPaidPlan`, `TestSubscribeFreeAfterLostFirstReplyResumesPaidPlan`. Service-level only, no e2e scenario."
+
+  - id: promotion.promotion-plan-billing.keeping-the-plan-after-an-upgrade-that-was-never-booked-removes-the-attempt
+    title: "Keeping the plan after an upgrade that was never booked removes the attempt"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change subscription-charge-attempt."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When the PREMIUM upgrade of a PRO seller failed before team-payment booked a fee, and the seller calls `Subscribe(plan_pro)`"
+      - "Then while team-payment is unavailable the call returns UNAVAILABLE, and afterwards PRO stays ACTIVE with no fee and no open attempt"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-promotion `internal/subscription` `TestSubscribeWithoutChargeRemovesUnbookedAttempt`. Service-level only, no e2e scenario."
+
   - id: promotion.promotion-plan-billing.choosing-another-plan-after-a-charge-that-was-never-booked-charges-only-the-new-plan
     title: "Choosing another plan after a charge that was never booked charges only the new plan"
     persona: seller
@@ -9125,7 +9153,7 @@ features:
     services: [team-promotion]
     acceptance:
       - "When the PREMIUM renewal fee was booked but the reply was lost, the seller subscribes to PRO, and the sweep runs again"
-      - "Then PREMIUM is renewed for one term with pending plan PRO and the wallet holds one fee of 499000 for the period"
+      - "Then `Subscribe` renews PREMIUM for one term with pending plan PRO, the sweep changes nothing and the wallet holds one fee of 499000 for the period"
     tags: [promotion, unit]
     status: not-testable
     notes: "VERIFIED BY team-promotion `internal/consumer` `TestSweepPlanChangeAfterLostReplyKeepsPaidPlan`. Service-level only, no e2e scenario."
