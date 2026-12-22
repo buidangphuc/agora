@@ -331,3 +331,28 @@ func TestListDueForRenewal_SkipsRowLockedBySubscribe(t *testing.T) {
 		t.Fatalf("WithSellerLock: %v", err)
 	}
 }
+
+func TestSubscriptionLock_PlaceholderIDSurvivesRollback(t *testing.T) {
+	repo := store.NewPostgresSubscriptionRepository(newTestPool(t))
+	boom := errors.New("charge failed")
+	ids := make([]string, 2)
+	for i := range ids {
+		err := repo.WithSellerLock(t.Context(), "seller-new", func(ctx context.Context, tx store.SubscriptionTx) error {
+			cur, err := tx.Get(ctx)
+			if err != nil {
+				return err
+			}
+			ids[i] = cur.ID
+			return boom
+		})
+		if !errors.Is(err, boom) {
+			t.Fatalf("WithSellerLock err = %v, want %v", err, boom)
+		}
+	}
+	if ids[0] == "" || ids[0] != ids[1] {
+		t.Fatalf("subscription id after a rolled back lock = %q, want the first id %q", ids[1], ids[0])
+	}
+	if _, err := repo.GetActiveSubscriptionBySeller(t.Context(), "seller-new"); !errors.Is(err, store.ErrSubscriptionNotFound) {
+		t.Fatalf("active lookup after rollback = %v, want ErrSubscriptionNotFound", err)
+	}
+}

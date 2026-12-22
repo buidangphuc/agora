@@ -103,3 +103,10 @@ func (r *InMemorySubscriptionRepository) ListDueForRenewal(_ context.Context, no
 	}
 	return out, nil
 }
+
+func (r *InMemorySubscriptionRepository) HasSubscriptionRow(sellerID string) bool {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	_, ok := r.subs[sellerID]
+	return ok
+}
