@@ -4,14 +4,14 @@
 It is a standard for letting AI coding agents build and maintain a large multi-service system
 without the system drifting, breaking its own rules, or passing tests that prove nothing.
 
-The marketplace itself (25 bounded contexts: Go gRPC services, a Next.js storefront, Kafka/CQRS,
+The marketplace itself (30 units in 10 bounded contexts: Go gRPC services, a Next.js storefront, Kafka/CQRS,
 a recommender pipeline) is the **testbed**. It is big and coupled enough that unstructured
 "prompt and hope" development fails quickly. What this repository shows is the lifecycle, the
 gates and the evidence that keep agent output correct as it scales.
 
 | | |
 |---|---|
-| Bounded contexts coordinated | **25** (`team-*` services, `platform-*` platforms), one git repository |
+| Bounded contexts coordinated | **10**, holding 22 of the 30 units (`team-*`, `platform-*`, `fe-platform`), one git repository |
 | Commits | **2082**, of which **1672** are agent co-authored |
 | Requirement changes run through the lifecycle | **139** OpenSpec changes (96 archived) · **79** capability specs |
 | Capabilities with a machine-readable contract | `FEATURES.yaml` entries **1341/2770 `automated` (48%)**; 1422 `not-testable`, 7 `planned` |
@@ -32,7 +32,7 @@ predictable ways:
 
 | Failure mode | What it looks like | Where ASDLC v2 stops it |
 |---|---|---|
-| Layer drift | A service exists but is missing from compose or the port map; a proto changed but consumers were not regenerated | `repo_doctor` (CI job `repo`) + the `drift-check` hook |
+| Layer drift | A service exists but is missing from compose, the port map or the context map; a call between units is not declared; a proto changed but consumers were not regenerated | `repo_doctor` (CI job `repo`) + the `drift-check` hook |
 | Boundary violations | The frontend calls a service directly; a service reads another service's DB | `AGENTS.md` rules + `contract-boundary-reviewer`, routed by path glob |
 | Contract forks | Generated code edited by hand to "make it compile" | `guard-generated` hook; `buf lint`/`breaking` (CI job `proto`) |
 | Vague requirements | Specs that cannot be tested or contradict another team's change | EARS lint, Spec gate (ISO 29148), `cross_change_check`, **human lock** before build |
@@ -203,7 +203,8 @@ p90 477 h. `metrics.py` reports against it.
 ## 9. The testbed
 
 An AI-first marketplace (Shopee-like). `platform-core` owns the gRPC contract, infrastructure
-and ADRs; each `team-*` directory owns exactly one bounded context and its own database.
+and ADRs; each `team-*` service owns its own database and belongs to one of ten bounded contexts
+([context map](platform-core/docs/CONTEXT_MAP.md)).
 Browsers reach services only through `team-gateway`. Write-side services publish Kafka events
 through a transactional outbox, and read-side services build projections (CQRS). The AI side is
 a RAG assistant plus an ALS recommender trained offline from tracked events. Deployment is

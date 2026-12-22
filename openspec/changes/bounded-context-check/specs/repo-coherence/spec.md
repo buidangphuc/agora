@@ -1,0 +1,69 @@
+## ADDED Requirements
+
+### Requirement: Every unit has one place in the context map
+
+`scripts/repo_doctor.py` SHALL compare the `team-*`, `platform-*` and `fe-*` directories with
+`platform-core/docs/contexts.yaml` and SHALL exit non-zero when a directory is not listed, when a unit is listed twice,
+when the file is missing, or when a call or a spec in it names an unknown unit or spec.
+
+#### Scenario: A unit without a context fails the doctor
+
+- **WHEN** `repo_doctor` runs on a workspace with a directory `platform-ghost` that `contexts.yaml` does not list
+- **THEN** it exits non-zero and names `platform-ghost` and `contexts.yaml`
+- **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_unit_without_a_context_fails_the_doctor`
+
+#### Scenario: A missing context map fails the doctor
+
+- **WHEN** `repo_doctor` runs on a workspace without `platform-core/docs/contexts.yaml`
+- **THEN** it exits non-zero and names the missing file
+- **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_missing_context_map_fails_the_doctor`
+
+#### Scenario: A map entry that names something unknown fails the doctor
+
+- **WHEN** `contexts.yaml` declares a call with `team-ghost`, maps a spec to `team-ghost`, maps a spec that does not exist, or lists `team-order` twice
+- **THEN** `repo_doctor` exits non-zero and names the wrong entry
+- **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_map_entry_naming_an_unknown_unit_fails_the_doctor`, `test_unit_listed_in_two_contexts_fails_the_doctor`, `test_spec_mapping_without_a_spec_fails_the_doctor`
+
+#### Scenario: The real workspace matches the context map
+
+- **WHEN** `repo_doctor` runs on the workspace
+- **THEN** it exits zero and prints no line about `contexts.yaml`
+- **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_real_workspace_matches_the_context_map`
+
+### Requirement: Synchronous calls between units are declared
+
+`scripts/repo_doctor.py` SHALL exit non-zero when `docker-compose.services.yaml` gives a unit an address setting
+(`*_ADDR` or `*_URL`) of another unit and `contexts.yaml` does not declare that call, when an `UPSTREAM_*_ADDR` names no
+unit, when `team-ai` code reads an `*_ADDR` setting that no declared `team-ai` call names, or when the default of an
+`*_ADDR` or `*_URL` setting in `team-ai` code names a unit that `team-ai` has no declared call to. An `*_ADDR` whose only
+defaults are a port without a host, such as `:9464`, is a bind address and SHALL be ignored. It SHALL print a warning, without failing, for a declared call whose setting is used neither by compose nor by the caller's code.
+
+#### Scenario: An undeclared upstream in compose fails the doctor
+
+- **WHEN** `team-chat` gains `UPSTREAM_PAYMENT_ADDR=team-payment-svc:50056`, or the `team-search` indexer gains an address of `team-order`
+- **THEN** `repo_doctor` exits non-zero and names the caller, the callee and the setting
+- **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_undeclared_compose_upstream_fails_the_doctor`
+
+#### Scenario: An upstream that names no unit fails the doctor
+
+- **WHEN** `team-chat` gains `UPSTREAM_GHOST_ADDR=team-ghost-svc:50099`
+- **THEN** `repo_doctor` exits non-zero and names `team-chat` and `UPSTREAM_GHOST_ADDR`
+- **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_upstream_that_names_no_unit_fails_the_doctor`
+
+#### Scenario: An undeclared team-ai upstream fails the doctor
+
+- **WHEN** `team-ai` gains `ASSISTANT_ORDER_ADDR`, once in compose with an address of `team-order` and once as a Python setting, or a Python setting `ASSISTANT_ORDER_URL` with the default `http://team-order-svc:50055`
+- **THEN** `repo_doctor` exits non-zero in each case and names `team-ai` and the setting
+- **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_undeclared_team_ai_compose_upstream_fails_the_doctor`, `test_undeclared_team_ai_code_upstream_fails_the_doctor`
+
+#### Scenario: A team-ai bind address passes the doctor
+
+- **WHEN** `team-ai` code gains the setting `METRICS_ADDR` with the default `:9464`
+- **THEN** `repo_doctor` exits zero
+- **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_team_ai_setting_that_calls_no_undeclared_unit_passes_the_doctor`
+
+#### Scenario: A declared call nobody uses is reported
+
+- **WHEN** `contexts.yaml` declares a call from `team-sharing` to `team-audit` that neither compose nor `team-sharing` code uses
+- **THEN** `repo_doctor` prints a warning naming both units and the setting, and exits zero
+- **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_declared_call_nobody_uses_is_reported`

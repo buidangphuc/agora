@@ -2,7 +2,8 @@
 
 The platform is a **polyrepo**: one `platform-core` (this repo) holds the contract,
 tooling, templates, and rules; each `team-*` repo holds one service's business code.
-Services talk over **gRPC**, defined once in `packages/proto`.
+Services talk over **gRPC**, defined once in `packages/proto`. The services form ten
+bounded contexts: [CONTEXT_MAP.md](CONTEXT_MAP.md), ADR-0020.
 
 ```
 Web + WAP (browser) ─▶ team-frontend (Next.js SSR) ─┐
