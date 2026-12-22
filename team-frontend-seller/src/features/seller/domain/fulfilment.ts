@@ -1,4 +1,4 @@
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import type { StepItem } from "@fe-platform/ui/adapters/Stepper";
 
 const FLOW: { status: OrderStatus; title: string }[] = [

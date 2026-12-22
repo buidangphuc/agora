@@ -7,6 +7,8 @@
  */
 import "server-only";
 
+export { shopLabel } from "@fe-platform/contract/views/shops";
+
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
 
@@ -34,15 +36,4 @@ export async function batchGetShopNames(
     }
   }
   return names;
-}
-
-/** The only place the fallback label is built. */
-export function shopLabel(
-  sellerId: string,
-  displayName?: string | null,
-): string {
-  const name = (displayName ?? "").trim();
-  if (name !== "") return name;
-  if (sellerId === "") return "Shop";
-  return `Shop #${sellerId.slice(0, 6)}`;
 }

@@ -9,20 +9,14 @@ import "server-only";
 
 import { Timestamp } from "@bufbuild/protobuf";
 import { createPromiseClient } from "@connectrpc/connect";
-import { createConnectTransport } from "@connectrpc/connect-node";
 
-import { AnalyticsQueryService } from "@/generated/platform/analytics/v1/analytics_connect.js";
+import { AnalyticsQueryService } from "@fe-platform/contract/platform/analytics/v1/analytics_connect";
 
-import { authInterceptor } from "./auth.js";
-import { gatewayConfig } from "./config.js";
+import { gatewayTransport } from "@fe-platform/gateway-server";
 import { getToken } from "./session.js";
 
 function analytics() {
-  const transport = createConnectTransport({
-    baseUrl: gatewayConfig.gatewayUrl,
-    httpVersion: "1.1",
-    interceptors: [authInterceptor({ token: getToken() })],
-  });
+  const transport = gatewayTransport({ token: getToken() });
   return createPromiseClient(AnalyticsQueryService, transport);
 }
 

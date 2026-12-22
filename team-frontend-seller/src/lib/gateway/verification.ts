@@ -1,13 +1,11 @@
 import "server-only";
 
 import { createPromiseClient } from "@connectrpc/connect";
-import { createConnectTransport } from "@connectrpc/connect-node";
 
-import { VerificationService } from "@/generated/platform/verification/v1/verification_connect.js";
-import type { VerificationStatus } from "@/generated/platform/verification/v1/verification_pb.js";
+import { VerificationService } from "@fe-platform/contract/platform/verification/v1/verification_connect";
+import type { VerificationStatus } from "@fe-platform/contract/platform/verification/v1/verification_pb";
 
-import { authInterceptor } from "./auth.js";
-import { gatewayConfig } from "./config.js";
+import { gatewayTransport } from "@fe-platform/gateway-server";
 import { getToken } from "./session.js";
 
 export interface ViewVerificationStatus {
@@ -22,11 +20,7 @@ export interface ViewKycUpload {
 }
 
 function verification() {
-  const transport = createConnectTransport({
-    baseUrl: gatewayConfig.gatewayUrl,
-    httpVersion: "1.1",
-    interceptors: [authInterceptor({ token: getToken() })],
-  });
+  const transport = gatewayTransport({ token: getToken() });
   return createPromiseClient(VerificationService, transport);
 }
 

@@ -1,14 +1,13 @@
-import React from "react";
-
 import { formatDateTime } from "@/domain/dateTime";
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
-import { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
 import type { ViewOrder } from "@/lib/gateway/orders";
 import { shopLabel } from "@/lib/gateway/shops";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { PriceTag } from "@fe-platform/ui/adapters/PriceTag";
+import React from "react";
 import { ConfirmReceiptButton } from "./ConfirmReceiptButton";
 import { OrderActions, ReviewButton } from "./OrderActionButtons";
 import { OrderItemThumb } from "./OrderItemThumb";

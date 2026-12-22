@@ -1,15 +1,14 @@
 "use client";
 
+import { AlertType } from "@fe-platform/contract/platform/notification/v1/notification_pb";
 import { useAsyncAction } from "@fe-platform/ui";
-import { useState } from "react";
-
-import { AlertType } from "@/generated/platform/notification/v1/notification_pb.js";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Card, CardContent, CardHeader } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
+import { useState } from "react";
 import { removeAlertSubscriptionAction } from "./actions";
 
 export interface AlertSubscriptionRow {

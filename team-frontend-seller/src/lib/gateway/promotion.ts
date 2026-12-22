@@ -7,6 +7,11 @@
  */
 import "server-only";
 
+import {
+  discountTypeText,
+  voucherScopeText,
+} from "@fe-platform/contract/views/vouchers";
+
 import { Timestamp } from "@bufbuild/protobuf";
 
 import {
@@ -14,7 +19,7 @@ import {
   PlanTier,
   type Voucher,
   VoucherScope,
-} from "@/generated/platform/promotion/v1/promotion_pb.js";
+} from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 
 import { promotion, tsToString } from "./promotion-shared.js";
 
@@ -73,34 +78,12 @@ export interface ViewVoucher {
   endsAt: string;
 }
 
-function discountTypeText(t: DiscountType): string {
-  switch (t) {
-    case DiscountType.PERCENT:
-      return "Giảm %";
-    case DiscountType.FIXED:
-      return "Giảm tiền";
-    default:
-      return "Không xác định";
-  }
-}
-
-function scopeText(s: VoucherScope): string {
-  switch (s) {
-    case VoucherScope.SHOP:
-      return "Shop";
-    case VoucherScope.PLATFORM:
-      return "Toàn sàn";
-    default:
-      return "Không xác định";
-  }
-}
-
 function mapVoucher(v: Voucher): ViewVoucher {
   return {
     id: v.id,
     code: v.code,
     scope: v.scope,
-    scopeText: scopeText(v.scope),
+    scopeText: voucherScopeText(v.scope),
     sellerId: v.sellerId,
     discountType: v.discountType,
     discountTypeText: discountTypeText(v.discountType),

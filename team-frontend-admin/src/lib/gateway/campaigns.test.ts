@@ -11,12 +11,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   FlashSaleService,
   SubscriptionService,
-} from "@/generated/platform/promotion/v1/promotion_connect.js";
+} from "@fe-platform/contract/platform/promotion/v1/promotion_connect";
 import {
   type CreateCampaignRequest,
   FlashSaleCampaign,
   PlanTier,
-} from "@/generated/platform/promotion/v1/promotion_pb.js";
+} from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 
 import { createCampaign, listPlans } from "./campaigns.js";
 import { makeClients } from "./client.js";

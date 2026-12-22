@@ -3,8 +3,6 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CheckoutVoucherScope } from "@/generated/platform/order/v1/order_pb.js";
-import { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
 import { isCheckoutEnabled } from "@/lib/flags";
 import type { ViewAddress } from "@/lib/gateway/addresses";
 import { listAddresses } from "@/lib/gateway/addresses";
@@ -21,6 +19,8 @@ import {
   previewVoucher,
 } from "@/lib/gateway/promotion";
 import { getPrincipal } from "@/lib/gateway/session";
+import { CheckoutVoucherScope } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
 import CheckoutPage from "./page";
 

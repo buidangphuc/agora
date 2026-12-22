@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   OrderStatus,
   ReturnStatus,
-} from "@/generated/platform/order/v1/order_pb.js";
+} from "@fe-platform/contract/platform/order/v1/order_pb";
 import { components } from "@fe-platform/tokens";
 
 import { OrderStatusBadge, orderStatusTone } from "./OrderStatusBadge";

@@ -15,9 +15,6 @@ vi.mock("@connectrpc/connect", async (orig) => ({
   createPromiseClient: vi.fn(() => rpc),
 }));
 vi.mock("./session.js", () => ({ getToken: vi.fn(() => "t") }));
-vi.mock("./config.js", () => ({
-  gatewayConfig: { gatewayUrl: "http://gw" },
-}));
 
 import { listNotifications } from "./notification.js";
 import { listLoginHistory, listSessions } from "./sessions.js";

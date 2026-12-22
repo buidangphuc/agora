@@ -2,7 +2,7 @@ import {
   type ApiError,
   type ApiErrorKind,
   toApiError,
-} from "@fe-platform/api-client";
+} from "@fe-platform/contract";
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import type { SessionConfig } from "./config";

@@ -1,37 +1,16 @@
 import "server-only";
 
-import { formatDate } from "@/domain/dateTime";
-import type { Bundle } from "@/generated/platform/listing/v1/listing_pb.js";
+import {
+  type ViewBundle,
+  mapBundle,
+} from "@fe-platform/contract/views/listings";
+export type { ViewBundle } from "@fe-platform/contract/views/listings";
 
 import { gateway, publicGateway } from "./listings-shared.js";
 
 // ── Listing bundles ─────────────────────────────────────────────────────────
 // A bundle groups several of a seller's listings for one bundle price.
 // team-listing owns validation/pricing; this module forwards + maps.
-
-export interface ViewBundle {
-  id: string;
-  sellerId: string;
-  title: string;
-  listingIds: string[];
-  bundlePrice: number;
-  createdAt: string;
-}
-
-function mapBundle(b: Bundle): ViewBundle {
-  let createdAt = "";
-  if (b.createdAt) {
-    createdAt = formatDate(Number(b.createdAt.seconds) * 1000);
-  }
-  return {
-    id: b.id,
-    sellerId: b.sellerId,
-    title: b.title,
-    listingIds: b.listingIds ?? [],
-    bundlePrice: Number(b.bundlePrice),
-    createdAt,
-  };
-}
 
 export async function createBundle(
   title: string,

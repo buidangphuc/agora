@@ -1,15 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
-
 import { formatPrice } from "@/components/ui/format";
-import { AdCampaignStatus } from "@/generated/platform/promotion/v1/promotion_pb.js";
 import type { ViewAdCampaign } from "@/lib/gateway/promotion";
+import { AdCampaignStatus } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 import { Tag, type TagColor } from "@fe-platform/ui/adapters/Tag";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
 import { pauseAdCampaignAction, resumeAdCampaignAction } from "./actions";
 
 export type AdCampaignRow = ViewAdCampaign & { listingTitle?: string };

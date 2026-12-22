@@ -1,14 +1,15 @@
 import "server-only";
 
-import { ScalarType, Timestamp, proto3 } from "@bufbuild/protobuf";
+import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
+import { codeOf, errorReason } from "@fe-platform/contract/errors";
 
 import {
   CampaignStatus,
   type FlashSaleCampaign,
   type Plan,
   PlanTier,
-} from "@/generated/platform/promotion/v1/promotion_pb.js";
+} from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
@@ -120,11 +121,6 @@ const STATUS_ENUM: Record<CampaignFilterStatus, CampaignStatus> = {
   cancelled: CampaignStatus.CANCELLED,
 };
 
-const ErrorInfo = proto3.makeMessageType("google.rpc.ErrorInfo", [
-  { no: 1, name: "reason", kind: "scalar", T: ScalarType.STRING },
-  { no: 2, name: "domain", kind: "scalar", T: ScalarType.STRING },
-]);
-
 function iso(ts?: Timestamp): string {
   return ts ? ts.toDate().toISOString() : "";
 }
@@ -153,10 +149,6 @@ function toPlan(p: Plan): PlanView {
   };
 }
 
-function codeOf(err: unknown): Code | undefined {
-  return err instanceof ConnectError ? err.code : undefined;
-}
-
 function readFailure(err: unknown): ReadFailure {
   const code = codeOf(err);
   if (code === Code.Unauthenticated) return "unauthenticated";
@@ -178,7 +170,7 @@ export async function listPlans(): Promise<ListPlansResult> {
 }
 
 function unavailableStatus(err: ConnectError): CampaignWriteFailure {
-  const reason = err.findDetails(ErrorInfo)[0]?.reason;
+  const reason = errorReason(err);
   if (reason === "LISTING_UNAVAILABLE") return "listing_unavailable";
   if (reason === "AUDIT_UNAVAILABLE") return "audit_unavailable";
   if (reason === "PROMOTION_UNAVAILABLE") return "promotion_unavailable";

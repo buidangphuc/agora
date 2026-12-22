@@ -5,7 +5,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import {
   CancelReason,
   OrderStatus,
-} from "@/generated/platform/order/v1/order_pb.js";
+} from "@fe-platform/contract/platform/order/v1/order_pb";
 import { type ViewOrder, gateway, mapOrder } from "./orders-shared.js";
 
 export {

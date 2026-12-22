@@ -1,6 +1,5 @@
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
-
 import { formatPrice } from "@/components/ui/format";
+import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { LinkButton } from "@/features/seller/LinkButton";
 import { PayoutButton } from "@/features/seller/PayoutButton";
 import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
@@ -13,7 +12,6 @@ import {
   parseListParams,
   slicePage,
 } from "@/features/seller/domain/listParams";
-import { VerificationStatus } from "@/generated/platform/verification/v1/verification_pb.js";
 import {
   type ViewWalletEntry,
   getWalletBalance,
@@ -21,6 +19,7 @@ import {
 } from "@/lib/gateway/payment";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import { getVerificationStatus } from "@/lib/gateway/verification";
+import { VerificationStatus } from "@fe-platform/contract/platform/verification/v1/verification_pb";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import {
   Card,

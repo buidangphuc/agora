@@ -87,10 +87,10 @@ describe("comments around imports", () => {
     ]);
   });
 
-  it("flags an annotated api-client import in a client component", () => {
+  it("flags an annotated gateway-server import in a client component", () => {
     const text = [
       '"use client";',
-      'import { /* typed */ createGatewayClients } from "@fe-platform/api-client";',
+      'import { /* typed */ gatewayTransport } from "@fe-platform/gateway-server";',
     ].join("\n");
     expect(
       scanImports("templates/app/app/x.tsx", text).map((h) => h.rule),
@@ -217,5 +217,64 @@ describe("fe-checks binary", () => {
     });
     expect(run.status).toBe(2);
     expect(run.stderr).toContain("usage: fe-checks boundaries");
+  });
+});
+
+describe("platform-neutral contract package", () => {
+  const file = "packages/contract/src/views/orders.ts";
+
+  it.each([
+    "react",
+    "react-dom/client",
+    "next/headers",
+    "server-only",
+    "node:net",
+    "crypto",
+    "fs/promises",
+    "@connectrpc/connect-node",
+    "@connectrpc/connect-web",
+    "@fe-platform/session",
+    "@fe-platform/gateway-server",
+  ])("flags an import of %s, types included", (spec) => {
+    const text = `import { a } from "${spec}";\nimport type { B } from "${spec}";`;
+    expect(scanImports(file, text).map((h) => [h.rule, h.line])).toEqual([
+      ["contract-imports-platform", 1],
+      ["contract-imports-platform", 2],
+    ]);
+  });
+
+  it("allows protobuf, connect and its own files", () => {
+    const text = [
+      'import { proto3 } from "@bufbuild/protobuf";',
+      'import { Code } from "@connectrpc/connect";',
+      'import { formatDate } from "../date-time";',
+    ].join("\n");
+    expect(scanImports(file, text)).toEqual([]);
+  });
+
+  it.each([
+    "../../../gateway-server/src/index",
+    "../../../session/src/server",
+    "../../../../templates/app/lib/session",
+    "../../..",
+  ])("flags the relative import %s that leaves the package", (spec) => {
+    const text = `import { a } from "${spec}";\nimport type { B } from "${spec}";`;
+    for (const path of [file, `/repo/fe-platform/${file}`]) {
+      expect(
+        scanImports(path, text)
+          .filter((h) => h.rule === "contract-imports-platform")
+          .map((h) => h.line),
+      ).toEqual([1, 2]);
+    }
+  });
+
+  it("leaves its tests and the other packages alone", () => {
+    const text = 'import { readFileSync } from "node:fs";';
+    expect(scanImports("packages/contract/src/orders.test.ts", text)).toEqual(
+      [],
+    );
+    expect(
+      scanImports("packages/gateway-server/src/client-context.ts", text),
+    ).toEqual([]);
   });
 });

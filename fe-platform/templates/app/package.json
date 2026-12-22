@@ -10,8 +10,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@fe-platform/api-client": "^0.1.0",
     "@fe-platform/config": "*",
+    "@fe-platform/contract": "^0.1.0",
+    "@fe-platform/gateway-server": "^0.1.0",
     "@fe-platform/tokens": "^0.1.1",
     "@fe-platform/ui": "^0.1.0",
     "autoprefixer": "^10.4.19",

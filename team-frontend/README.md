@@ -33,15 +33,15 @@ There is no `/admin` route and no link to one (ADR-0006): the admin screens live
 
 **Consumes**: only `team-gateway` (`GATEWAY_URL`), through `@connectrpc/connect-node` clients over HTTP/1.1. All RPC code lives in `src/lib/gateway/*` (`server-only`); pages and `src/features/*` import from there. Clients are built per request with the caller's token (`makeClients(token)`), so the bearer is never a process singleton and never reaches the browser. Public reads retry once without the bearer (`anonymousFallback`) so a stale session degrades to anonymous browsing. `src/middleware.ts` refreshes an unusable `session` cookie once via the `agora_refresh` cookie before render; if the refresh fails with `Unauthenticated` or `PermissionDenied` both cookies are cleared, and a transient failure renders anonymous while keeping the refresh cookie.
 
-Generated services in use (`src/generated/platform/*`, from `platform-core/packages/proto`): search, listing, identity (Auth, Address), engagement, order (Cart, Order), payment, chat, ai, eval (Feedback: the assistant reply thumbs, sent only for a signed-in buyer with analytics consent through `recordAssistantFeedbackAction` in `src/features/assistant/actions.ts`), recommendation, promotion (Voucher, FlashSale, Sponsored), notification, plus referral, sharing, verification and follow in their own `src/lib/gateway/*.ts` modules. The audit and analytics protos stay vendored but have no client here (the admin and seller apps use them). The gateway forwards each RPC to the owning service.
+Generated services in use (`@fe-platform/contract/platform/*`, from `platform-core/packages/proto`): search, listing, identity (Auth, Address), engagement, order (Cart, Order), payment, chat, ai, eval (Feedback: the assistant reply thumbs, sent only for a signed-in buyer with analytics consent through `recordAssistantFeedbackAction` in `src/features/assistant/actions.ts`), recommendation, promotion (Voucher, FlashSale, Sponsored), notification, plus referral, sharing, verification and follow in their own `src/lib/gateway/*.ts` modules. The audit and analytics protos stay vendored but have no client here (the admin and seller apps use them). The gateway forwards each RPC to the owning service.
 
 `/login` takes `?next=<path>` (the seller app's links) or `?returnUrl=`, both checked by `safeReturnUrl`; `next` wins.
 
-Dates and times are always shown in `Asia/Ho_Chi_Minh` through `src/domain/dateTime.ts`; `src/domain/dateTimeUsage.test.ts` fails when another file formats a date. A server action that throws inside `useAsyncAction` is logged in the browser console and shown as one generic error toast (`AsyncActionProvider` in `@fe-platform/ui/adapters/ToastProvider`).
+Dates and times are always shown in `Asia/Ho_Chi_Minh` through `src/domain/dateTime.ts`; `src/domain/dateTimeUsage.test.ts` fails when another file formats a date, and `date-time-usage.test.ts` does the same for the shared mappers in `@fe-platform/contract`. A server action that throws inside `useAsyncAction` is logged in the browser console and shown as one generic error toast (`AsyncActionProvider` in `@fe-platform/ui/adapters/ToastProvider`).
 
-Errors of server actions: `buyerOrderError` (`src/features/order/refusals.ts`) picks the text of a team-order refusal by its `ErrorInfo` reason (`src/lib/action-error.ts`); every error without its own text shows `GENERIC_ERROR_MESSAGE` (`src/lib/action-result.ts`), never the backend message. Two error texts still come from the backend: the account deletion blocker and the referral refusal. The `reason` of a refused voucher preview is not an error and is shown as team-promotion or team-order wrote it (mostly English), except `inactive`.
+Errors of server actions: `buyerOrderError` (`src/features/order/refusals.ts`) picks the text of a team-order refusal by its `ErrorInfo` reason (`@fe-platform/contract/order-errors`; the generic reader is `errorReason` in `@fe-platform/contract/errors`); every error without its own text shows `GENERIC_ERROR_MESSAGE` (`src/lib/action-result.ts`), never the backend message. Two error texts still come from the backend: the account deletion blocker and the referral refusal. The `reason` of a refused voucher preview is not an error and is shown as team-promotion or team-order wrote it (mostly English), except `inactive`.
 
-Login/register forward the browser IP and user agent to the gateway (`src/lib/gateway/client-context.ts`): the `X-Forwarded-For` entry `TRUSTED_PROXY_HOPS` places from the right, never the client-controlled leftmost one. The gateway trusts it only from this server (`TRUSTED_PROXIES=team-frontend-svc` in compose).
+Login/register forward the browser IP and user agent to the gateway (`@fe-platform/gateway-server`): the `X-Forwarded-For` entry `TRUSTED_PROXY_HOPS` places from the right, never the client-controlled leftmost one. The gateway trusts it only from this server (`TRUSTED_PROXIES=team-frontend-svc` in compose).
 
 Session (`@fe-platform/session`, preset `buyer`): login stores the JWT in cookie `session` (`httpOnly`, `sameSite=lax`, `path=/`, `maxAge=3600`) and the rotating refresh token in cookie `agora_refresh` (`maxAge=2592000`, 30 days; `src/features/auth/actions.ts`, `src/lib/gateway/session-cookie.ts`). The server attaches the access token as `Authorization: Bearer`. Both cookies are `secure` when `COOKIE_SECURE=true`, or else only when the request carries `X-Forwarded-Proto: https`; the names never carry a `__Host-` prefix. `src/middleware.ts` is `createSessionMiddleware` from the package: it refreshes an unusable access cookie once through the gateway, clears both cookies on `Unauthenticated`/`PermissionDenied`, and renders anonymous on a transient failure.
 
@@ -59,14 +59,14 @@ Read by the code (see `.env.example`; there is no drift gate for this repo):
 
 | Var | Default | Used in |
 |---|---|---|
-| `GATEWAY_URL` | `http://127.0.0.1:8080` (must be http/https or startup throws) | `src/lib/gateway/config.ts` |
+| `GATEWAY_URL` | `http://127.0.0.1:8080` (must be http/https or startup throws) | `@fe-platform/gateway-server` |
 | `NEXT_PUBLIC_GATEWAY_URL` | `http://localhost:8080` (browser-visible, inlined at build) | `src/lib/analytics/queue.ts` |
-| `OTEL_SERVICE_NAME` | `team-frontend` | `src/lib/gateway/config.ts` |
+| `OTEL_SERVICE_NAME` | `team-frontend` | `@fe-platform/gateway-server` |
 | `FEATURE_FLAGS_ENABLED` | `true` (anything but `false` enables) | `src/lib/flags/config.ts` |
 | `FLAG_ENTITY_SALT` | empty; salt hashed with the entity id before it reaches Flipt | `src/lib/flags/variant.ts` |
 | `FLIPT_ADDR` | `flipt:8080` (`http://` prepended if missing; Flipt REST port) | `src/lib/flags/config.ts` |
 | `COOKIE_SECURE` | unset (`true` forces the `Secure` cookie attribute; server-only, TLS environments only, never plain http; unset keeps the `X-Forwarded-Proto` rule) | `@fe-platform/session` via `src/lib/gateway/session-cookie.ts` |
-| `TRUSTED_PROXY_HOPS` | `1` (values below 1 or non-numeric fall back to 1) | `src/lib/gateway/client-context.ts` |
+| `TRUSTED_PROXY_HOPS` | `1` (values below 1 or non-numeric fall back to 1) | `@fe-platform/gateway-server` |
 | `NEXT_PUBLIC_GTM_ID` | empty, GTM disabled (Dockerfile build `ARG`, inlined at build) | `src/lib/analytics/destinations/gtm.ts` |
 | `NEXT_PUBLIC_MEDIA_BASE_URL` | `http://localhost:9000/listing-images` | `src/lib/media.ts` |
 | `NEXT_PUBLIC_SELLER_APP_URL` | `http://localhost:3001` (build-time); every link to the seller app goes through `src/domain/apps.ts`. "Kênh Người Bán" (`SellerChannelLink`) first mints a hand-off code for the seller app (`CreateHandoffCode`) and opens its `/auth/handoff`; without a usable session or on any error it falls back to `sellerEntryUrl()`, the seller `/login?next=/seller` | `src/domain/apps.ts`, `src/features/handoff/` |
@@ -112,7 +112,7 @@ npm run dev          # http://localhost:3000
 
 | Command | Does |
 |---|---|
-| `npm run proto` | `buf generate` from `platform-core/packages/proto` into `src/generated/` |
+| `npm run proto` | Generates the client of all frontends from `platform-core/packages/proto` into `fe-platform/packages/contract/src/generated/` |
 | `npm run dev` / `build` / `start` | Next dev server / production build / serve the build |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | `vitest run` (jsdom; base config and setup from `@fe-platform/config`) |
@@ -132,10 +132,10 @@ Three tiers, documented in `platform-core/docs/UI_SYSTEM_DESIGN.md`: primitives 
 
 ## 8. Gotchas
 
-- `src/generated/` is gitignored; run `npm run proto` after clone and after every contract change. Never hand-edit it.
+- `fe-platform/packages/contract/src/generated/` is gitignored; run `npm run proto` after clone and after every contract change. Never hand-edit it.
 - The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
-  also goes in the `paths` of `buf.gen.yaml`.
-- `src/lib/gateway/*` is `server-only`; do not import it from client components.
+  also goes in the `paths` of `fe-platform/packages/contract/buf.gen.yaml`.
+- `src/lib/gateway/*` and `@fe-platform/gateway-server` are `server-only`; do not import them from client components. Shared view types and mappers are in `@fe-platform/contract/views/*` (`fe-platform/docs/ADR/0010-contract-and-gateway-server-packages.md`).
 - The gateway answers Unauthenticated to any invalid bearer, even on public RPCs; use `anonymousFallback` for public reads.
 - `NEXT_PUBLIC_*` are build-time. In the e2e stack `NEXT_PUBLIC_GTM_ID` is set as a build arg so `window.dataLayer` initialises.
 - UI copy is mostly Vietnamese, including the disclaimer banner in `ConsumerShell.tsx`.
@@ -159,4 +159,4 @@ Three tiers, documented in `platform-core/docs/UI_SYSTEM_DESIGN.md`: primitives 
 
 ## 11. Shared platform packages
 
-`@fe-platform/tokens`, `ui`, `api-client`, `session`, `checks` and `config` are packages of the npm workspace at the repository root (`fe-platform/docs/ADR/0009-one-npm-workspace.md`): a change in `fe-platform/packages/` is used here at once, with nothing to pack or copy. There is one `package-lock.json`, at the root. The image builds from the repository root (`docker build -f team-frontend/Dockerfile .`, after `npm run proto`); `Dockerfile.dockerignore` is its allow-list. `dev` and `build` first run `fe-platform/scripts/patch-next.mjs`, which patches the shared `next`. The components of `@fe-platform/ui/adapters/*` are facades over `@fe-platform/ui` (`Modal` wraps its Dialog, `ToastProvider` its Toast) and keep their props, roles and `data-testid`s; the tailwind colours come from `@fe-platform/tokens`.
+`@fe-platform/tokens`, `ui`, `contract`, `gateway-server`, `session`, `checks` and `config` are packages of the npm workspace at the repository root (`fe-platform/docs/ADR/0009-one-npm-workspace.md`): a change in `fe-platform/packages/` is used here at once, with nothing to pack or copy. There is one `package-lock.json`, at the root. The image builds from the repository root (`docker build -f team-frontend/Dockerfile .`, after `npm run proto`); `Dockerfile.dockerignore` is its allow-list. `dev` and `build` first run `fe-platform/scripts/patch-next.mjs`, which patches the shared `next`. The components of `@fe-platform/ui/adapters/*` are facades over `@fe-platform/ui` (`Modal` wraps its Dialog, `ToastProvider` its Toast) and keep their props, roles and `data-testid`s; the tailwind colours come from `@fe-platform/tokens`.

@@ -11,26 +11,20 @@ import "server-only";
 
 import { Timestamp } from "@bufbuild/protobuf";
 import { createPromiseClient } from "@connectrpc/connect";
-import { createConnectTransport } from "@connectrpc/connect-node";
 
 import { formatDateTime } from "@/domain/dateTime";
-import { SessionService } from "@/generated/platform/identity/v1/identity_connect.js";
+import { SessionService } from "@fe-platform/contract/platform/identity/v1/identity_connect";
 import type {
   LoginEvent,
   Session,
-} from "@/generated/platform/identity/v1/identity_pb.js";
+} from "@fe-platform/contract/platform/identity/v1/identity_pb";
 
-import { authInterceptor } from "./auth.js";
-import type { ClientContext } from "./client-context.js";
-import { gatewayConfig } from "./config.js";
+import type { ClientContext } from "@fe-platform/gateway-server";
+import { gatewayTransport } from "@fe-platform/gateway-server";
 import { getToken } from "./session.js";
 
 function sessions(client?: ClientContext) {
-  const transport = createConnectTransport({
-    baseUrl: gatewayConfig.gatewayUrl,
-    httpVersion: "1.1",
-    interceptors: [authInterceptor({ token: getToken(), client })],
-  });
+  const transport = gatewayTransport({ token: getToken(), client });
   return createPromiseClient(SessionService, transport);
 }
 

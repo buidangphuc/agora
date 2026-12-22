@@ -3,7 +3,6 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 
-import { ErrorInfo } from "@/lib/action-error";
 import {
   type ActionResult,
   GENERIC_ERROR_MESSAGE,
@@ -18,6 +17,7 @@ import {
   getImageUploadUrl,
   updateListing,
 } from "@/lib/gateway/listings";
+import { errorReasons } from "@fe-platform/contract/errors";
 import { type FieldErrors, validateListingFields } from "./domain/validation";
 
 export interface SellState {
@@ -176,7 +176,7 @@ export async function saveListingAction(
     if (
       err instanceof ConnectError &&
       err.code === Code.ResourceExhausted &&
-      err.findDetails(ErrorInfo).some((d) => d.reason === "PLAN_LISTING_LIMIT")
+      errorReasons(err).includes("PLAN_LISTING_LIMIT")
     ) {
       return {
         ...failState("Bạn đã đạt giới hạn số tin đăng của gói hiện tại."),

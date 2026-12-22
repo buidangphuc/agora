@@ -11,25 +11,19 @@ import "server-only";
 
 import { Timestamp } from "@bufbuild/protobuf";
 import { createPromiseClient } from "@connectrpc/connect";
-import { createConnectTransport } from "@connectrpc/connect-node";
 
 import { formatDateTime, formatNumericDate } from "@/domain/dateTime";
-import { ReferralService } from "@/generated/platform/referral/v1/referral_connect.js";
+import { ReferralService } from "@fe-platform/contract/platform/referral/v1/referral_connect";
 import {
   type ReferralReward,
   ReferralRewardStatus,
-} from "@/generated/platform/referral/v1/referral_pb.js";
+} from "@fe-platform/contract/platform/referral/v1/referral_pb";
 
-import { authInterceptor } from "./auth.js";
-import { gatewayConfig } from "./config.js";
+import { gatewayTransport } from "@fe-platform/gateway-server";
 import { getToken } from "./session.js";
 
 function referral() {
-  const transport = createConnectTransport({
-    baseUrl: gatewayConfig.gatewayUrl,
-    httpVersion: "1.1",
-    interceptors: [authInterceptor({ token: getToken() })],
-  });
+  const transport = gatewayTransport({ token: getToken() });
   return createPromiseClient(ReferralService, transport);
 }
 

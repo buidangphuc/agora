@@ -4,9 +4,9 @@ import { useAsyncAction } from "@fe-platform/ui";
 import { useEffect, useRef, useState } from "react";
 
 import { formatTime } from "@/domain/dateTime";
-import { MessageType } from "@/generated/platform/chat/v1/chat_pb.js";
 import { trackAiInteraction } from "@/lib/analytics/ai";
 import type { ViewChatMessage, ViewChatThread } from "@/lib/gateway/chat";
+import { MessageType } from "@fe-platform/contract/platform/chat/v1/chat_pb";
 import { ChatView } from "./ChatView";
 import {
   chatCopilotAction,

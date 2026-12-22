@@ -1,21 +1,13 @@
 import "server-only";
 
+import type { ViewStorefront } from "@fe-platform/contract/views/listings";
+export type { ViewStorefront } from "@fe-platform/contract/views/listings";
+
 import { Code, ConnectError } from "@connectrpc/connect";
 
 import { gateway, publicGateway } from "./listings-shared.js";
 
 // ── Storefront (seller shop banner / tagline / featured items) ──────────────
-
-export interface ViewStorefront {
-  sellerId: string;
-  slug: string;
-  bannerUrl: string;
-  tagline: string;
-  featuredListingIds: string[];
-  theme: string;
-  /** Seller-chosen shop name; empty = unset (UI falls back via shopLabel). */
-  displayName: string;
-}
 
 /**
  * The seller's storefront, or null when there is none. Any failure also yields

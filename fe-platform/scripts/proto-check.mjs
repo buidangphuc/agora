@@ -10,8 +10,8 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { isMain, root } from "./lib.mjs";
 
-const pkg = join(root, "packages", "api-client");
-const committed = join(pkg, "src", "generated");
+const pkg = join(root, "packages", "contract");
+const local = join(pkg, "src", "generated");
 const protoDir = join(root, "..", "platform-core", "packages", "proto");
 
 function tree(dir) {
@@ -31,7 +31,7 @@ export function diffTrees(a, b) {
   const names = new Set([...a.keys(), ...b.keys()]);
   const diffs = [];
   for (const name of [...names].sort()) {
-    if (!a.has(name)) diffs.push(`${name}: missing from committed output`);
+    if (!a.has(name)) diffs.push(`${name}: missing from src/generated`);
     else if (!b.has(name)) diffs.push(`${name}: no longer generated`);
     else if (a.get(name) !== b.get(name)) diffs.push(`${name}: differs`);
   }
@@ -49,7 +49,7 @@ export function protoCheck() {
       encoding: "utf8",
     });
     if (run.status !== 0) return [`buf generate failed: ${run.stderr.trim()}`];
-    return diffTrees(tree(committed), tree(join(tmp, "src", "generated")));
+    return diffTrees(tree(local), tree(join(tmp, "src", "generated")));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
@@ -60,9 +60,7 @@ if (isMain(import.meta.url)) {
   for (const p of problems) console.log(p);
   console.log(`\nproto check: ${problems.length} problem(s)`);
   if (problems.length > 0) {
-    console.log(
-      "fix: npm run proto -w packages/api-client, then commit src/generated",
-    );
+    console.log("fix: npm run proto");
   }
   process.exit(problems.length > 0 ? 1 : 0);
 }

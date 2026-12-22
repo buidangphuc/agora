@@ -1,5 +1,5 @@
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
 import type { ViewOrder } from "@/lib/gateway/orders";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 export const ORDERS_PAGE_SIZE = 10;
 

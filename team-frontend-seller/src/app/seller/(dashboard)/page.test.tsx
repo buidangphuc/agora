@@ -8,13 +8,13 @@ import {
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ListingStatus } from "@/generated/platform/listing/v1/listing_pb.js";
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
-import { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
 import { getStorefront, listMyListings } from "@/lib/gateway/listings";
 import { listSellerOrdersPage } from "@/lib/gateway/orders";
 import { listMyCampaigns, listMyShopVouchers } from "@/lib/gateway/promotion";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
+import { ListingStatus } from "@fe-platform/contract/platform/listing/v1/listing_pb";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import SellerLoading from "./loading";
 import SellerPage from "./page";
 

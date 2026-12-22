@@ -1,15 +1,14 @@
 "use client";
 
-import { useAsyncAction } from "@fe-platform/ui";
-import { useState } from "react";
-
 import { updateOrderStatusAction } from "@/features/order/actions";
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button, type ButtonVariant } from "@fe-platform/ui/adapters/Button";
 import { Input } from "@fe-platform/ui/adapters/Input";
 import { Modal } from "@fe-platform/ui/adapters/Modal";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
+import { useState } from "react";
 
 /**
  * "Xác nhận gửi" / "Bàn giao vận chuyển": moves one order to SHIPPED through

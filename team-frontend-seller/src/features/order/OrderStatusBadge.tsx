@@ -1,10 +1,9 @@
-import React from "react";
-
 import {
   OrderStatus,
   ReturnStatus,
-} from "@/generated/platform/order/v1/order_pb.js";
+} from "@fe-platform/contract/platform/order/v1/order_pb";
 import { Tag, type TagColor } from "@fe-platform/ui/adapters/Tag";
+import React from "react";
 
 const orderTone: Partial<Record<OrderStatus, TagColor>> = {
   [OrderStatus.PENDING]: "warning",

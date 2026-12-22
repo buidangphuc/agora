@@ -2,7 +2,7 @@ import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { VerificationStatus } from "@/generated/platform/verification/v1/verification_pb.js";
+import { VerificationStatus } from "@fe-platform/contract/platform/verification/v1/verification_pb";
 
 import { makeClients } from "./client.js";
 import { getKycDocumentUrl, listKycSubmissions, reviewKyc } from "./kyc.js";

@@ -1,17 +1,16 @@
-import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
 import { formatPrice } from "@/components/ui/format";
 import { COD_RETURN_MESSAGE } from "@/features/seller/domain/returnRefund";
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
-import {
-  ReturnStatus,
-  OrderStatus as Status,
-} from "@/generated/platform/order/v1/order_pb.js";
 import { getShipmentTracking, listOrderReturns } from "@/lib/gateway/orders";
 import { getOrderSettlement } from "@/lib/gateway/payment";
 import { getPrincipal } from "@/lib/gateway/session";
+import {
+  OrderStatus,
+  ReturnStatus,
+  OrderStatus as Status,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
+import { render, screen } from "@testing-library/react";
 import { notFound } from "next/navigation";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { loadSellerOrder } from "./data";
 import SellerOrderDetailPage from "./page";
 

@@ -1,6 +1,6 @@
 # ADR-0007: Feature layers and a headless stepper engine
 
-Status: accepted, 2026-12-16
+Status: accepted, 2026-12-16. `@fe-platform/api-client` was replaced by `@fe-platform/contract`: ADR-0010.
 
 Concern: boundary, orchestration
 
@@ -38,6 +38,6 @@ The platform checked imports between packages and apps but not inside an app. `t
 ## Consequences
 
 - A view can be rendered from a fixture, and a flow bug is read from one status value and one reducer.
-- `domain/` may import enums and view types from `@fe-platform/api-client`, so it is not importable from a client component.
+- `domain/` may import enums and view types from `@fe-platform/contract`, which client components may import too (ADR-0010; until 2026-12-23 this was the server-only `@fe-platform/api-client`).
 - The rules apply to `fe-platform` only until the three apps adopt the checker (separate change).
 - Reopen the engine decision if no flow uses it by the time a second client flow ships without it.

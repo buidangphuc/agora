@@ -1,7 +1,6 @@
-import { VerificationStatus } from "@/generated/platform/verification/v1/verification_pb.js";
+import { VerificationStatus } from "@fe-platform/contract/platform/verification/v1/verification_pb";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Card, CardContent } from "@fe-platform/ui/adapters/Card";
-
 import {
   rejectReasonText,
   verificationStatusLabel,

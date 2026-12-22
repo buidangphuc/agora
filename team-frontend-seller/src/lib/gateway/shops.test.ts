@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { makeClients } from "./client.js";
-import { batchGetShopNames, shopLabel } from "./shops.js";
+import { batchGetShopNames } from "./shops.js";
 
 vi.mock("./client.js", () => ({ makeClients: vi.fn() }));
 vi.mock("./session.js", () => ({
@@ -17,22 +17,6 @@ function stubListing(batchGetStorefronts: ReturnType<typeof vi.fn>) {
 }
 
 beforeEach(() => vi.clearAllMocks());
-
-describe("shopLabel", () => {
-  it("uses the trimmed display name when present", () => {
-    expect(shopLabel("abc123xyz", "  Tiem Hoa Nho ")).toBe("Tiem Hoa Nho");
-  });
-  it("falls back to Shop #<first 6 chars>", () => {
-    expect(shopLabel("abc123xyz")).toBe("Shop #abc123");
-    expect(shopLabel("abc123xyz", "")).toBe("Shop #abc123");
-    expect(shopLabel("abc123xyz", "   ")).toBe("Shop #abc123");
-    expect(shopLabel("abc123xyz", null)).toBe("Shop #abc123");
-  });
-  it("uses a short id whole and handles an empty id", () => {
-    expect(shopLabel("ab")).toBe("Shop #ab");
-    expect(shopLabel("")).toBe("Shop");
-  });
-});
 
 describe("batchGetShopNames", () => {
   it("makes one call for two sellers and maps names", async () => {

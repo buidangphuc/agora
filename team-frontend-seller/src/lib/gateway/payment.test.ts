@@ -5,14 +5,12 @@ import {
   PaymentMethod,
   PaymentRefundSource,
   PaymentStatus,
-} from "@/generated/platform/payment/v1/payment_pb.js";
+} from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
 import { makeClients } from "./client.js";
 import {
   getOrderSettlement,
   getPayment,
-  getPaymentMethodText,
-  getPaymentStatusText,
   requestWalletPayout,
 } from "./payment.js";
 
@@ -48,20 +46,6 @@ const protoTx = {
 };
 
 beforeEach(() => vi.clearAllMocks());
-
-describe("payment label helpers", () => {
-  it("Order lifecycle: CANCELLED payment status reads Đã hủy", () => {
-    expect(getPaymentStatusText(PaymentStatus.CANCELLED)).toBe("Đã hủy");
-  });
-
-  it("maps method + status enums to Vietnamese labels", () => {
-    expect(getPaymentMethodText(PaymentMethod.COD)).toContain("COD");
-    expect(getPaymentStatusText(PaymentStatus.PAID)).toBe("Đã thanh toán");
-    expect(getPaymentStatusText(PaymentStatus.PARTIALLY_REFUNDED)).toBe(
-      "Đã hoàn một phần",
-    );
-  });
-});
 
 describe("payment gateway wrapper", () => {
   it("getPayment maps the refunded amount and the refunds", async () => {

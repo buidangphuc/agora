@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ConsentPurpose } from "@/generated/platform/identity/v1/identity_pb.js";
+import { ConsentPurpose } from "@fe-platform/contract/platform/identity/v1/identity_pb";
 
 import { acceptSellerTerms } from "./onboarding";
 

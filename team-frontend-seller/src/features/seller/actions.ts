@@ -4,9 +4,6 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 
 import { sellerOrderError } from "@/features/order/refusals";
-import { ListingStatus } from "@/generated/platform/listing/v1/listing_pb.js";
-import { ReturnStatus } from "@/generated/platform/order/v1/order_pb.js";
-import { ErrorInfo } from "@/lib/action-error";
 import {
   type ActionResult,
   GENERIC_ERROR_MESSAGE,
@@ -23,11 +20,10 @@ import {
 } from "@/lib/gateway/listings";
 import { type ViewOrderReturn, updateReturnStatus } from "@/lib/gateway/orders";
 import { requestWalletPayout } from "@/lib/gateway/payment";
+import { errorReason } from "@fe-platform/contract/errors";
+import { ListingStatus } from "@fe-platform/contract/platform/listing/v1/listing_pb";
+import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 
-import {
-  DiscountType,
-  VoucherScope,
-} from "@/generated/platform/promotion/v1/promotion_pb.js";
 import {
   type CreateCampaignInput,
   type ViewAdCampaign,
@@ -42,6 +38,10 @@ import {
   subscribe,
 } from "@/lib/gateway/promotion";
 import { getPrincipal } from "@/lib/gateway/session";
+import {
+  DiscountType,
+  VoucherScope,
+} from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import {
   FEATURED_MAX,
   validateTagline,
@@ -76,7 +76,7 @@ export async function requestWalletPayoutAction(
   } catch (err: unknown) {
     if (err instanceof ConnectError) {
       if (err.code === Code.FailedPrecondition) {
-        const reason = err.findDetails(ErrorInfo)[0]?.reason ?? "";
+        const reason = errorReason(err);
         return fail(PAYOUT_REFUSALS.get(reason) ?? PAYOUT_FAILED);
       }
       if (err.code === Code.Unavailable) return fail(PAYOUT_VERIFY_RETRY);

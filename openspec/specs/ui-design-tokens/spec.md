@@ -91,4 +91,4 @@ Each phase change SHALL migrate only the actions it owns: cart and order actions
 - **WHEN** a Server Action returns `fail("Hết hàng")`
 - **THEN** TypeScript narrows on `ok === false` to a value whose `error` is `"Hết hàng"`, and `data` is not
   accessible on that branch
-- **VERIFIED BY**: `team-frontend/src/lib/action-result.test.ts` `fail() narrows to an error and exposes no data`
+- **VERIFIED BY**: `fe-platform/packages/contract/src/action-result.test.ts` `fail() narrows to an error and exposes no data`

@@ -1,4 +1,4 @@
-import { ApiError, toApiError } from "@fe-platform/api-client";
+import { ApiError, toApiError } from "@fe-platform/contract";
 import { SESSION_PRESETS, cookieNames } from "@fe-platform/session";
 import { components, primitives } from "@fe-platform/tokens";
 import { Button, Card } from "@fe-platform/ui";
@@ -15,7 +15,7 @@ describe("fe-platform workspace packages", () => {
     expect(typeof Card).toBe("function");
   });
 
-  it("resolve the api-client from the workspace", () => {
+  it("resolve the contract from the workspace", () => {
     expect(toApiError(new Error("x"))).toBeInstanceOf(ApiError);
   });
 

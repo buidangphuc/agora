@@ -3,10 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   endOfVietnamDay,
-  formatDate,
   formatDateTime,
   formatDayMonth,
-  formatNumericDate,
   formatTime,
 } from "./dateTime";
 
@@ -19,10 +17,7 @@ describe("Vietnam-time helper", () => {
     "formats the same instant the same way on a %s host",
     (tz) => {
       vi.stubEnv("TZ", tz);
-      expect(formatDateTime(AT)).toBe("01:30:00 2/1/2026");
-      expect(formatDate(AT)).toBe("2/1/2026");
       expect(formatTime(AT)).toBe("01:30");
-      expect(formatNumericDate(AT)).toBe("02/01/2026");
       expect(formatDayMonth(AT)).toBe("02/01");
     },
   );

@@ -7,7 +7,6 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { makeClients } from "@/lib/gateway/client";
-import { clientContextFrom } from "@/lib/gateway/client-context";
 import { refreshSession } from "@/lib/gateway/refresh";
 import { revokeOwnSession, sessionIdOf } from "@/lib/gateway/revoke";
 import {
@@ -17,6 +16,7 @@ import {
   refreshCookieOptions,
   sessionCookieNames,
 } from "@/lib/gateway/session-cookie";
+import { clientContextFrom } from "@fe-platform/gateway-server";
 
 import { type CredentialErrors, validateLogin } from "./domain/validation";
 import { safeReturnUrl } from "./returnUrl";

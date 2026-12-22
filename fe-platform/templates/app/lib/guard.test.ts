@@ -1,11 +1,10 @@
-import { ApiError } from "@fe-platform/api-client";
+import { ApiError } from "@fe-platform/contract";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const create = vi.fn();
 const token = vi.fn();
 
-vi.mock("@fe-platform/api-client", async (orig) => ({
-  ...(await orig<typeof import("@fe-platform/api-client")>()),
+vi.mock("./clients", () => ({
   createGatewayClients: (...a: unknown[]) => create(...a),
 }));
 vi.mock("next/navigation", () => ({

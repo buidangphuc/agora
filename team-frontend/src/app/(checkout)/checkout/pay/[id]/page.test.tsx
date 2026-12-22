@@ -1,14 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  CancelReason,
-  OrderStatus,
-} from "@/generated/platform/order/v1/order_pb.js";
-import {
-  PaymentMethod,
-  PaymentStatus,
-} from "@/generated/platform/payment/v1/payment_pb.js";
 import type { ViewOrder } from "@/lib/gateway/orders";
 import {
   getOrder,
@@ -19,6 +11,14 @@ import type { ViewPaymentTransaction } from "@/lib/gateway/payment";
 import { createPayment, getPayment } from "@/lib/gateway/payment";
 import { getPrincipal } from "@/lib/gateway/session";
 import { setupUser } from "@/test/user";
+import {
+  CancelReason,
+  OrderStatus,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
+import {
+  PaymentMethod,
+  PaymentStatus,
+} from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
 import { processMockPaymentAction } from "@/features/order/actions";
 import PaymentNotFound from "../not-found";

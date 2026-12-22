@@ -1,9 +1,9 @@
+import type { ViewOrder } from "@/lib/gateway/orders";
 import {
   CancelReason,
   OrderStatus,
-} from "@/generated/platform/order/v1/order_pb.js";
-import { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
-import type { ViewOrder } from "@/lib/gateway/orders";
+} from "@fe-platform/contract/platform/order/v1/order_pb";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import type { StepItem } from "@fe-platform/ui/adapters/Stepper";
 import { canPayAgain, canReturn } from "./lifecycle";
 

@@ -1,15 +1,13 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
-import React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
+import { setupUser } from "@/test/user";
 import {
   CancelReason,
   OrderStatus,
   ReturnStatus,
-} from "@/generated/platform/order/v1/order_pb.js";
-import { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
-import { setupUser } from "@/test/user";
-
+} from "@fe-platform/contract/platform/order/v1/order_pb";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import React from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OrderDetailView } from "./OrderDetailView";
 import { ReturnStateProvider } from "./ReturnState";
 import { cancelOrderAction } from "./actions";

@@ -3,11 +3,6 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ListingStatus } from "@/generated/platform/listing/v1/listing_pb.js";
-import {
-  DiscountType,
-  VoucherScope,
-} from "@/generated/platform/promotion/v1/promotion_pb.js";
 import {
   createBundle,
   getStorefront,
@@ -27,6 +22,11 @@ import {
   subscribe,
 } from "@/lib/gateway/promotion";
 import { getPrincipal } from "@/lib/gateway/session";
+import { ListingStatus } from "@fe-platform/contract/platform/listing/v1/listing_pb";
+import {
+  DiscountType,
+  VoucherScope,
+} from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import {
   cancelCampaignAction,
   cancelSubscriptionAction,

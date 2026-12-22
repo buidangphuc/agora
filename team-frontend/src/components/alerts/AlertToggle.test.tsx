@@ -1,5 +1,8 @@
+import { AlertSubscriptions } from "@/features/notification/AlertSubscriptions";
+import { AlertType } from "@fe-platform/contract/platform/notification/v1/notification_pb";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AlertToggle } from "./AlertToggle";
 
 const { trackEcommerce, subscribeAlertAction, unsubscribeAlertAction, toast } =
   vi.hoisted(() => ({
@@ -16,11 +19,6 @@ vi.mock("@/features/notification/actions", () => ({
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => toast,
 }));
-
-import { AlertSubscriptions } from "@/features/notification/AlertSubscriptions";
-import { AlertType } from "@/generated/platform/notification/v1/notification_pb.js";
-
-import { AlertToggle } from "./AlertToggle";
 
 const toggle = (kind: string): HTMLElement => {
   const el = screen

@@ -1,4 +1,5 @@
-import { ApiError, PaymentMethod } from "@fe-platform/api-client";
+import { ApiError } from "@fe-platform/contract";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const clients = {
@@ -11,8 +12,7 @@ const clients = {
   order: { createOrder: vi.fn() },
 };
 
-vi.mock("@fe-platform/api-client", async (orig) => ({
-  ...(await orig<typeof import("@fe-platform/api-client")>()),
+vi.mock("../../../lib/clients", () => ({
   createGatewayClients: () => clients,
 }));
 vi.mock("next/navigation", () => ({

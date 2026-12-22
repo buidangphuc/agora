@@ -6,7 +6,7 @@ import {
   Audience,
   type Card,
   Verdict,
-} from "@/generated/platform/eval/v1/eval_pb.js";
+} from "@fe-platform/contract/platform/eval/v1/eval_pb";
 
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";

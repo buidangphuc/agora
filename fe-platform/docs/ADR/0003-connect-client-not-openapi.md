@@ -1,6 +1,6 @@
 # ADR-0003: API client is generated from protobuf, not OpenAPI
 
-Status: accepted, 2026-10-29 (confirmed by the user at the start of P4). Deviates from the planning notes.
+Status: accepted, 2026-10-29 (confirmed by the user at the start of P4). Deviates from the planning notes. `packages/api-client` was replaced by `packages/contract` and `packages/gateway-server`, and the server transport is `connect-node`: ADR-0010.
 
 ## Decision
 

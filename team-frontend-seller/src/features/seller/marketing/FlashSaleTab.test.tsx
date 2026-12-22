@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CampaignStatus } from "@/generated/platform/promotion/v1/promotion_pb.js";
+import { CampaignStatus } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import { cancelCampaignAction } from "../actions";
 import { FlashSaleTab } from "./FlashSaleTab";
 import { campaignRow } from "./testRows";

@@ -7,7 +7,7 @@ import "server-only";
 
 import { Code, ConnectError } from "@connectrpc/connect";
 
-import { ModerationDecision } from "@/generated/platform/listing/v1/listing_pb.js";
+import { ModerationDecision } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";

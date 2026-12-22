@@ -1,4 +1,4 @@
-import { VerificationStatus } from "@/generated/platform/verification/v1/verification_pb.js";
+import { VerificationStatus } from "@fe-platform/contract/platform/verification/v1/verification_pb";
 
 export const MAX_KYC_FILES = 3;
 export const MAX_KYC_FILE_BYTES = 5 * 1024 * 1024;

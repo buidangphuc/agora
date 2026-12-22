@@ -1,7 +1,7 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { RecommendationContext } from "@/generated/platform/recommendation/v1/recommendation_pb.js";
+import { RecommendationContext } from "@fe-platform/contract/platform/recommendation/v1/recommendation_pb";
 
 import { makeClients } from "./client.js";
 import { getListing } from "./listings.js";

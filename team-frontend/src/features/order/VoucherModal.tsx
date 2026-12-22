@@ -1,17 +1,16 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-
 import { formatPrice } from "@/components/ui/format";
-import { CheckoutVoucherScope } from "@/generated/platform/order/v1/order_pb.js";
 import { trackEcommerce } from "@/lib/analytics";
 import type { ViewCheckoutGroup, ViewVoucherQuote } from "@/lib/gateway/orders";
 import type { ViewVoucher } from "@/lib/gateway/promotion";
+import { CheckoutVoucherScope } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Input } from "@fe-platform/ui/adapters/Input";
 import { Tag } from "@fe-platform/ui/adapters/Tag";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { type CheckoutState, checkoutHref } from "./domain/checkoutParams";
 
 function amount(n: number): string {

@@ -98,6 +98,18 @@ def test_readme_env_var_that_no_code_reads_fails_the_doctor(tmp_path):
     assert [line for line in run.stdout.splitlines() if "team-referral" in line and GHOST in line]
 
 
+@pytest.mark.parametrize(("dependencies", "clean"), [({"@fe-platform/net": "*"}, True), ({}, False)])
+def test_readme_env_var_read_by_a_shared_package_counts_only_for_its_users(workspace, dependencies, clean):
+    unit = workspace / "team-frontend"
+    (unit / "README.md").write_text(f"| `{GHOST}` | - |\n", encoding="utf-8")
+    (unit / "package.json").write_text(json.dumps({"dependencies": dependencies}), encoding="utf-8")
+    shared = workspace / "fe-platform" / "packages" / "net"
+    (shared / "src").mkdir(parents=True)
+    (shared / "package.json").write_text(json.dumps({"name": "@fe-platform/net"}), encoding="utf-8")
+    (shared / "src" / "hops.ts").write_text(f"export const hops = process.env.{GHOST};\n", encoding="utf-8")
+    assert (GHOST not in doctor(workspace).stdout) is clean
+
+
 def test_real_workspace_documents_only_env_vars_the_code_reads():
     run = doctor(ROOT)
     assert run.returncode == 0, run.stdout

@@ -3,8 +3,8 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ReturnStatus } from "@/generated/platform/order/v1/order_pb.js";
 import { createReturnRequest } from "@/lib/gateway/orders";
+import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 import { createReturnRequestAction } from "./actions";
 

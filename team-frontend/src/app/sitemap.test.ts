@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SortBy } from "@/generated/platform/search/v1/search_pb.js";
 import { makeClients } from "@/lib/gateway/client";
 import { getListing, listCategories } from "@/lib/gateway/listings";
+import { SortBy } from "@fe-platform/contract/platform/search/v1/search_pb";
 
 vi.mock("@/lib/gateway/client", () => ({ makeClients: vi.fn() }));
 vi.mock("@/lib/gateway/session", () => ({

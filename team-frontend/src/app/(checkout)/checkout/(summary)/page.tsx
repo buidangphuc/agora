@@ -1,7 +1,4 @@
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
-import { Link } from "@fe-platform/ui/adapters/Link";
-import { redirect } from "next/navigation";
-
 import { BeginCheckoutBeacon } from "@/features/order/BeginCheckoutBeacon";
 import {
   AddressStep,
@@ -17,7 +14,6 @@ import {
   resolveCheckout,
 } from "@/features/order/domain/checkoutParams";
 import type { ShippingFee } from "@/features/order/domain/shippingCopy";
-import { orderErrorReason } from "@/lib/action-error";
 import { isCheckoutEnabled } from "@/lib/flags";
 import { listAddresses } from "@/lib/gateway/addresses";
 import { getCart } from "@/lib/gateway/cart";
@@ -31,8 +27,11 @@ import {
   listVouchers,
 } from "@/lib/gateway/promotion";
 import { getPrincipal } from "@/lib/gateway/session";
+import { orderErrorReason } from "@fe-platform/contract/order-errors";
 import { Button } from "@fe-platform/ui/adapters/Button";
+import { Link } from "@fe-platform/ui/adapters/Link";
 import { Result } from "@fe-platform/ui/adapters/Result";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 

@@ -10,7 +10,7 @@ import type {
   Collection,
   ProductAnswer,
   ProductQuestion,
-} from "@/generated/platform/engagement/v1/engagement_pb.js";
+} from "@fe-platform/contract/platform/engagement/v1/engagement_pb";
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
 import { batchGetShopNames } from "./shops.js";

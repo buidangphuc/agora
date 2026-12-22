@@ -23,7 +23,8 @@ Every `buf.gen*.yaml` of a consumer SHALL name that directory as its only input 
 
 ### Requirement: Every consumer generates its own code from the source
 
-Each consumer SHALL generate into its own gitignored directory with its own import prefix. `team-ai` SHALL generate the
+Each consumer SHALL generate into its own gitignored directory with its own import prefix. The three frontend apps SHALL share
+one consumer, `fe-platform/packages/contract`. `team-ai` SHALL generate the
 packages it lists in `scripts/gen_proto.py` from the same source, and its image SHALL receive the source as the named build
 context `contract`. A change of the contract SHALL make the feature environment rebuild every image that contains generated code.
 
@@ -39,8 +40,8 @@ context `contract`. A change of the contract SHALL make the feature environment 
 
 #### Scenario: A contract change rebuilds its consumers
 - **WHEN** a file under `platform-core/packages/proto` changes
-- **THEN** the feature environment rebuilds each service that has a `buf.gen.yaml` and each service whose image takes the contract as a build context, and no other service
-- **VERIFIED BY**: `scripts/asdlc/tests/test_agora_env.py` `test_changed_builders_rebuilds_proto_consumers_on_contract_change`
+- **THEN** the feature environment rebuilds each service that has a `buf.gen.yaml`, each frontend app and each service whose image takes the contract as a build context, and no other service
+- **VERIFIED BY**: `scripts/asdlc/tests/test_agora_env.py` `test_changed_builders_rebuilds_proto_consumers_on_contract_change`, `test_changed_builders_rebuilds_every_frontend_on_a_contract_change`
 
 #### Scenario: team-ai codegen without the contract fails
 - **WHEN** `scripts/gen_proto.py` runs where the contract directory holds no `.proto` file

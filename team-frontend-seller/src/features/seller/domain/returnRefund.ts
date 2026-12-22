@@ -1,7 +1,7 @@
-import { ReturnStatus } from "@/generated/platform/order/v1/order_pb.js";
-import { PaymentRefundSource } from "@/generated/platform/payment/v1/payment_pb.js";
 import type { ViewOrderReturn } from "@/lib/gateway/orders";
 import type { ViewPaymentTransaction } from "@/lib/gateway/payment";
+import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { PaymentRefundSource } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
 export const COD_RETURN_MESSAGE =
   "Đơn thanh toán khi nhận hàng (COD): việc hoàn tiền được xử lý ngoài hệ thống.";

@@ -1,6 +1,6 @@
-import { DiscountType } from "@/generated/platform/promotion/v1/promotion_pb.js";
-import { CampaignStatus } from "@/generated/platform/promotion/v1/promotion_pb.js";
 import type { MyCampaignRow, MyVoucherRow } from "@/lib/gateway/promotion";
+import { DiscountType } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
+import { CampaignStatus } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 
 export function voucherRow(over: Partial<MyVoucherRow> = {}): MyVoucherRow {
   return {

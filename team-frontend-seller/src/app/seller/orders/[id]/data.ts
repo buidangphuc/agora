@@ -1,4 +1,3 @@
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
 import {
   type ViewOrder,
   getOrder,
@@ -6,6 +5,7 @@ import {
 } from "@/lib/gateway/orders";
 import type { SessionPrincipal } from "@/lib/gateway/session";
 import { requestCache } from "@/lib/requestCache";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 /**
  * Seller view of one order: getOrder first; if the gateway does not let a

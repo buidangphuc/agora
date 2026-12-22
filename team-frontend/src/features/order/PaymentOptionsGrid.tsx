@@ -1,10 +1,9 @@
 "use client";
 
+import type { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { Radio } from "@fe-platform/ui/adapters/Radio";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-
-import type { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
-import { Radio } from "@fe-platform/ui/adapters/Radio";
 import { PAYMENT_OPTIONS } from "./domain/paymentOptions";
 
 /**

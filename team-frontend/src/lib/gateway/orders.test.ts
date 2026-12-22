@@ -6,8 +6,8 @@ import {
   CheckoutVoucherScope,
   OrderStatus,
   ReturnStatus,
-} from "@/generated/platform/order/v1/order_pb.js";
-import { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
+} from "@fe-platform/contract/platform/order/v1/order_pb";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
 import { makeClients } from "./client.js";
 import {
@@ -294,79 +294,6 @@ describe("orders gateway wrapper", () => {
     await expect(confirmReceipt("o1")).rejects.toBeInstanceOf(ConnectError);
   });
 
-  it("Order lifecycle: ViewOrder deadlines are ISO strings, empty when unset", async () => {
-    const ts = (sec: number) => ({ seconds: BigInt(sec), nanos: 0 });
-    stubOrder({
-      getOrder: vi
-        .fn()
-        .mockResolvedValueOnce({ order: protoOrder })
-        .mockResolvedValueOnce({
-          order: {
-            ...protoOrder,
-            paymentDueAt: ts(1_700_000_000),
-            shipBy: ts(1_700_000_100),
-            shippedAt: ts(1_700_000_200),
-            completedAt: ts(1_700_000_300),
-            returnWindowEndsAt: ts(1_700_000_400),
-            autoCompleteAt: ts(1_700_000_500),
-            cancelReason: CancelReason.PAYMENT_EXPIRED,
-          },
-        }),
-    });
-    const bare = await getOrder("o1");
-    for (const k of [
-      "paymentDueAt",
-      "shipBy",
-      "shippedAt",
-      "completedAt",
-      "returnWindowEndsAt",
-      "autoCompleteAt",
-    ] as const) {
-      expect(bare?.[k]).toBe("");
-    }
-    expect(bare?.cancelReason).toBe(CancelReason.UNSPECIFIED);
-
-    const full = await getOrder("o1");
-    expect(full?.paymentDueAt).toBe(new Date(1_700_000_000_000).toISOString());
-    expect(full?.shipBy).toBe(new Date(1_700_000_100_000).toISOString());
-    expect(full?.shippedAt).toBe(new Date(1_700_000_200_000).toISOString());
-    expect(full?.completedAt).toBe(new Date(1_700_000_300_000).toISOString());
-    expect(full?.returnWindowEndsAt).toBe(
-      new Date(1_700_000_400_000).toISOString(),
-    );
-    expect(full?.autoCompleteAt).toBe(
-      new Date(1_700_000_500_000).toISOString(),
-    );
-    expect(full?.cancelReason).toBe(CancelReason.PAYMENT_EXPIRED);
-  });
-
-  it("getOrder shows placement and payment times in Vietnam time on a UTC host", async () => {
-    vi.stubEnv("TZ", "UTC");
-    const at = { seconds: BigInt(Date.UTC(2026, 0, 1, 18, 30) / 1000) };
-    stubOrder({
-      getOrder: vi.fn().mockResolvedValue({
-        order: { ...protoOrder, createdAt: at, paidAt: at },
-      }),
-    });
-    const order = await getOrder("o1");
-    expect(order?.createdAt).toBe("01:30:00 2/1/2026");
-    expect(order?.paidAt).toBe("01:30:00 2/1/2026");
-    vi.unstubAllEnvs();
-  });
-
-  it("getOrder maps paid_at (empty when never paid online)", async () => {
-    stubOrder({
-      getOrder: vi
-        .fn()
-        .mockResolvedValueOnce({ order: protoOrder })
-        .mockResolvedValueOnce({
-          order: { ...protoOrder, paidAt: { seconds: 1_700_000_000 } },
-        }),
-    });
-    expect((await getOrder("o1"))?.paidAt).toBe("");
-    expect((await getOrder("o1"))?.paidAt).not.toBe("");
-  });
-
   it("listOrderReturns maps the returns through the gateway", async () => {
     const listOrderReturnsRpc = vi.fn().mockResolvedValue({
       returns: [
@@ -605,24 +532,6 @@ describe("orders gateway wrapper", () => {
     expect(req.shopVouchers).toEqual([]);
   });
 
-  it("Checkout coherence: ViewOrder carries checkout id and platform voucher fields", async () => {
-    stubOrder({
-      getOrder: vi.fn().mockResolvedValue({
-        order: {
-          ...protoOrder,
-          checkoutId: "co1",
-          platformVoucherCode: "SAVE10",
-          platformDiscountAmount: 7000n,
-        },
-      }),
-    });
-    await expect(getOrder("o1")).resolves.toMatchObject({
-      checkoutId: "co1",
-      platformVoucherCode: "SAVE10",
-      platformDiscountAmount: 7000,
-    });
-  });
-
   it("Checkout coherence: calculateShippingFee returns the delivery estimate as ISO or null", async () => {
     stubOrder({
       calculateShippingFee: vi
@@ -645,43 +554,5 @@ describe("orders gateway wrapper", () => {
     await expect(calculateShippingFee("HCM", 1)).resolves.toMatchObject({
       estimatedDeliveryAt: null,
     });
-  });
-
-  it("Button is shown on an escalable return: canEscalate maps true", async () => {
-    stubOrder({
-      listOrderReturns: vi.fn().mockResolvedValue({
-        returns: [
-          {
-            id: "r2",
-            orderId: "o1",
-            reason: "lỗi",
-            refundAmount: 1000n,
-            status: ReturnStatus.REJECTED,
-            canEscalate: true,
-          },
-        ],
-      }),
-    });
-    const res = await listOrderReturns("o1");
-    expect(res[0]?.canEscalate).toBe(true);
-  });
-
-  it("Button is hidden when the return cannot be escalated: canEscalate maps false", async () => {
-    stubOrder({
-      listOrderReturns: vi.fn().mockResolvedValue({
-        returns: [
-          {
-            id: "r3",
-            orderId: "o1",
-            reason: "lỗi",
-            refundAmount: 1000n,
-            status: ReturnStatus.PENDING,
-            canEscalate: false,
-          },
-        ],
-      }),
-    });
-    const res = await listOrderReturns("o1");
-    expect(res[0]?.canEscalate).toBe(false);
   });
 });

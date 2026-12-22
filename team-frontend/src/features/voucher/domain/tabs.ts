@@ -1,5 +1,5 @@
-import { DiscountType } from "@/generated/platform/promotion/v1/promotion_pb.js";
 import type { ViewVoucher } from "@/lib/gateway/promotion";
+import { DiscountType } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 
 export type VoucherTab = "all" | "shipping" | "fixed" | "percent";
 

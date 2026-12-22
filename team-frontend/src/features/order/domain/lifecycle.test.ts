@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
-import { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { canPayAgain, canReturn } from "./lifecycle";
 import { makeOrder } from "./orderFixtures";
 

@@ -417,7 +417,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/lib/action-result.test.ts::fail() narrows to an error and exposes no data"
+        - "fe-platform/packages/contract/src/action-result.test.ts::fail() narrows to an error and exposes no data"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-quality.test-script
@@ -436,7 +436,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/lib/action-result.test.ts::fail() narrows to an error and exposes no data"
+        - "fe-platform/packages/contract/src/action-result.test.ts::fail() narrows to an error and exposes no data"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-quality.gate-green
@@ -10483,7 +10483,7 @@ features:
       - "Session client context: middleware refresh forwards IP and UA"
     tags: [auth, session, unit]
     status: not-testable
-    notes: "frontend-session-client-context: unit-verified, not producible end to end (the container-to-gateway headers are not observable from the browser). Verified by: `team-frontend/src/lib/gateway/refresh.test.ts` and `team-frontend/src/middleware.test.ts`"
+    notes: "frontend-session-client-context: unit-verified, not producible end to end (the container-to-gateway headers are not observable from the browser). Verified by: `fe-platform/packages/gateway-server/src/refresh.test.ts` and `team-frontend/src/middleware.test.ts`"
 
   - id: auth.session-client-context-unit-logout-refresh-and-revoke-forward-ip-and-ua
     title: "Session client context: logout refresh and revoke forward IP and UA"
@@ -10519,7 +10519,7 @@ features:
       - "Session client context: spoofed leftmost X-Forwarded-For is ignored (permission)"
     tags: [auth, session, unit]
     status: not-testable
-    notes: "frontend-session-client-context: unit-verified, not producible end to end (TRUSTED_PROXY_HOPS derivation inside the frontend container is not observable from the browser). Verified by: `team-frontend/src/lib/gateway/client-context.test.ts`"
+    notes: "frontend-session-client-context: unit-verified, not producible end to end (TRUSTED_PROXY_HOPS derivation inside the frontend container is not observable from the browser). Verified by: `fe-platform/packages/gateway-server/src/client-context.test.ts`"
 
   - id: auth.session-client-context-unit-missing-headers-boundary
     title: "Session client context: missing headers (boundary)"
@@ -10531,7 +10531,7 @@ features:
       - "Session client context: missing headers (boundary)"
     tags: [auth, session, unit]
     status: not-testable
-    notes: "frontend-session-client-context: unit-verified, not producible end to end (the container-to-gateway headers are not observable from the browser). Verified by: `team-frontend/src/lib/gateway/refresh.test.ts`"
+    notes: "frontend-session-client-context: unit-verified, not producible end to end (the container-to-gateway headers are not observable from the browser). Verified by: `fe-platform/packages/gateway-server/src/refresh.test.ts`"
 
   - id: auth.session-client-context-unit-refresh-failure-behaviour-unchanged-error
     title: "Session client context: refresh failure behaviour unchanged (error)"
@@ -15904,7 +15904,7 @@ features:
       - "Client IP on a public read: an anonymous listing read forwards the browser IP"
     tags: [gateway, client-ip, unit]
     status: not-testable
-    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend/src/lib/gateway/auth.test.ts` `forwards the ambient client IP on every call`"
+    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `fe-platform/packages/gateway-server/src/auth.test.ts` `forwards the ambient client IP on every call`"
 
   - id: gateway.client-ip-on-a-public-read-a-spoofed-leftmost-entry-is-ignored-permission
     title: "Client IP on a public read: a spoofed leftmost entry is ignored (permission)"
@@ -15916,7 +15916,7 @@ features:
       - "Client IP on a public read: a spoofed leftmost entry is ignored (permission)"
     tags: [gateway, client-ip, unit]
     status: not-testable
-    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend/src/lib/gateway/client-context.test.ts` `ambient client IP ignores the leftmost entry`"
+    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `fe-platform/packages/gateway-server/src/client-context.test.ts` `ambient client IP ignores the leftmost entry`"
 
   - id: gateway.client-ip-on-a-public-read-an-explicit-client-context-wins
     title: "Client IP on a public read: an explicit client context wins"
@@ -15928,7 +15928,7 @@ features:
       - "Client IP on a public read: an explicit client context wins"
     tags: [gateway, client-ip, unit]
     status: not-testable
-    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend/src/lib/gateway/auth.test.ts` `explicit client context takes precedence`"
+    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `fe-platform/packages/gateway-server/src/auth.test.ts` `explicit client context takes precedence`"
 
   - id: gateway.client-ip-on-a-public-read-no-request-scope-boundary
     title: "Client IP on a public read: no request scope (boundary)"
@@ -15940,7 +15940,7 @@ features:
       - "Client IP on a public read: no request scope (boundary)"
     tags: [gateway, client-ip, unit]
     status: not-testable
-    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend/src/lib/gateway/auth.test.ts` `sends no forwarded-for outside a request`"
+    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `fe-platform/packages/gateway-server/src/auth.test.ts` `sends no forwarded-for outside a request`"
 
   - id: gateway.client-ip-on-a-public-read-an-invalid-or-too-short-chain-is-not-forwarded-error
     title: "Client IP on a public read: an invalid or too-short chain is not forwarded (error)"
@@ -15952,7 +15952,7 @@ features:
       - "Client IP on a public read: an invalid or too-short chain is not forwarded (error)"
     tags: [gateway, client-ip, unit]
     status: not-testable
-    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend/src/lib/gateway/client-context.test.ts` `ambient client IP omits invalid or short chains`"
+    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `fe-platform/packages/gateway-server/src/client-context.test.ts` `ambient client IP omits invalid or short chains`"
 
   - id: frontend-local-time.local-time-an-order-placed-late-in-the-utc-day-shows-the-vietnam-day-to-the-buyer
     title: "Local time: An order placed late in the UTC day shows the Vietnam day to the buyer"
@@ -15966,7 +15966,7 @@ features:
       - "Then both times read `01:30:00 2/1/2026`"
     tags: [frontend-local-time, unit]
     status: not-testable
-    notes: "vietnam-time-and-frontend-guards (frontend-local-time): VERIFIED BY `team-frontend/src/lib/gateway/orders.test.ts` `getOrder shows placement and payment times in Vietnam time on a UTC host`. Unit level; no e2e scenario."
+    notes: "vietnam-time-and-frontend-guards (frontend-local-time): VERIFIED BY `fe-platform/packages/contract/src/views/orders.test.ts` `getOrder shows placement and payment times in Vietnam time on a UTC host`. Unit level; no e2e scenario."
 
   - id: frontend-local-time.local-time-a-welcome-voucher-ends-with-its-vietnam-day
     title: "Local time: A welcome voucher ends with its Vietnam day"
@@ -15995,6 +15995,20 @@ features:
     tags: [frontend-local-time, unit]
     status: not-testable
     notes: "vietnam-time-and-frontend-guards (frontend-local-time): VERIFIED BY `team-frontend/src/domain/dateTimeUsage.test.ts` `lives only in the shared Vietnam-time helper`. Unit level; no e2e scenario."
+
+  - id: frontend-local-time.local-time-a-date-format-in-a-shared-mapper-fails-the-build
+    title: "Local time: A date format in a shared mapper fails the build"
+    persona: buyer
+    priority: P2
+    summary: "Local time: A date format in a shared mapper fails the build (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When a hand-written source file of `@fe-platform/contract` other than `src/date-time.ts` formats a date"
+      - "Then the unit suite of `fe-platform` fails and names the file"
+    tags: [frontend-local-time, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (frontend-local-time): VERIFIED BY `fe-platform/packages/contract/src/date-time-usage.test.ts` `lives only in the shared date-time module`. Unit level; no e2e scenario."
 
   - id: login-return.buyer-login-next-is-passed-to-the-form
     title: "Buyer login: next is passed to the form"

@@ -7,7 +7,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "proto": "buf generate",
+    "proto": "cd ../fe-platform/packages/contract && buf generate",
     "dev": "node ../fe-platform/scripts/patch-next.mjs && next dev -p 3002",
     "build": "node ../fe-platform/scripts/patch-next.mjs && next build",
     "start": "next start -p 3002",
@@ -20,7 +20,8 @@
     "@bufbuild/protobuf": "^1.10.0",
     "@connectrpc/connect": "^1.6.1",
     "@connectrpc/connect-node": "^1.6.1",
-    "@fe-platform/api-client": "*",
+    "@fe-platform/contract": "*",
+    "@fe-platform/gateway-server": "*",
     "@fe-platform/session": "*",
     "@fe-platform/tokens": "*",
     "@fe-platform/ui": "*",
@@ -32,9 +33,6 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",
-    "@bufbuild/buf": "^1.47.2",
-    "@bufbuild/protoc-gen-es": "^1.10.0",
-    "@connectrpc/protoc-gen-connect-es": "^1.6.1",
     "@fe-platform/checks": "*",
     "@fe-platform/config": "*",
     "@testing-library/jest-dom": "^6.9.1",

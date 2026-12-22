@@ -1,0 +1,149 @@
+import { formatDate } from "../date-time";
+import {
+  type Bundle,
+  type Listing,
+  ListingStatus,
+} from "../generated/platform/listing/v1/listing_pb";
+
+export interface ViewCategory {
+  id: string;
+  name: string;
+  slug: string;
+  parentId: string;
+  displayOrder: number;
+  iconUrl: string;
+}
+
+export interface ViewVariant {
+  id: string;
+  listingId: string;
+  name: string;
+  sku: string;
+  price: number;
+  stock: number;
+  imageUrl: string;
+}
+
+/** Seller-safe moderation outcome; screen flags are deliberately absent. */
+export interface ViewModeration {
+  reasonCode: string;
+  note: string;
+  decidedAt: string;
+}
+
+export interface ViewListing {
+  id: string;
+  title: string;
+  description: string;
+  price: number;
+  currency: string;
+  status: string;
+  sellerId: string;
+  imageKeys: string[];
+  imageUrl?: string;
+  categoryId: string;
+  stock: number;
+  variants: ViewVariant[];
+  moderation?: ViewModeration;
+}
+
+export interface ListingPage {
+  items: ViewListing[];
+  nextCursor: string;
+  total: number;
+}
+
+function statusLabel(s: ListingStatus): string {
+  switch (s) {
+    case ListingStatus.DRAFT:
+      return "draft";
+    case ListingStatus.PUBLISHED:
+      return "published";
+    case ListingStatus.REJECTED:
+      return "rejected";
+    case ListingStatus.PENDING_REVIEW:
+      return "pending_review";
+    case ListingStatus.BANNED:
+      return "banned";
+    case ListingStatus.HELD:
+      return "held";
+    default:
+      return "unspecified";
+  }
+}
+
+export function mapListing(
+  l: Listing,
+  imageUrlOf: (key: string) => string,
+): ViewListing {
+  const imageKeys = l.imageKeys ?? [];
+  const variants: ViewVariant[] = (l.variants ?? []).map((v) => ({
+    id: v.id,
+    listingId: v.listingId,
+    name: v.name,
+    sku: v.sku,
+    price: Number(v.price),
+    stock: v.stock,
+    imageUrl: v.imageUrl,
+  }));
+  return {
+    id: l.id,
+    title: l.title,
+    description: l.description,
+    price: Number(l.price),
+    currency: l.currency,
+    status: statusLabel(l.status),
+    sellerId: l.sellerId,
+    imageKeys,
+    imageUrl: imageKeys.length > 0 ? imageUrlOf(imageKeys[0]) : undefined,
+    categoryId: l.categoryId,
+    stock: l.stock,
+    variants,
+    moderation: l.moderation
+      ? {
+          reasonCode: l.moderation.reasonCode,
+          note: l.moderation.note,
+          decidedAt: l.moderation.decidedAt
+            ? new Date(
+                Number(l.moderation.decidedAt.seconds) * 1000,
+              ).toISOString()
+            : "",
+        }
+      : undefined,
+  };
+}
+
+export interface ViewStorefront {
+  sellerId: string;
+  slug: string;
+  bannerUrl: string;
+  tagline: string;
+  featuredListingIds: string[];
+  theme: string;
+  /** Seller-chosen shop name; empty = unset (UI falls back via shopLabel). */
+  displayName: string;
+}
+
+export interface ViewBundle {
+  id: string;
+  sellerId: string;
+  title: string;
+  listingIds: string[];
+  bundlePrice: number;
+  createdAt: string;
+}
+
+export function mapBundle(b: Bundle): ViewBundle {
+  let createdAt = "";
+  if (b.createdAt) {
+    createdAt = formatDate(Number(b.createdAt.seconds) * 1000);
+  }
+  return {
+    id: b.id,
+    sellerId: b.sellerId,
+    title: b.title,
+    listingIds: b.listingIds ?? [],
+    bundlePrice: Number(b.bundlePrice),
+    createdAt,
+  };
+}

@@ -4,10 +4,10 @@ import type { NextRequest } from "next/server";
 
 import { labelerMayOpen } from "@/app/labelerGuard";
 
-import { clientContextFrom } from "@/lib/gateway/client-context";
 import { refreshSession } from "@/lib/gateway/refresh";
 import { isLabelerOnly } from "@/lib/gateway/scopes";
 import { adminSession, sessionCookieNames } from "@/lib/gateway/session-cookie";
+import { clientContextFrom } from "@fe-platform/gateway-server";
 
 const session = createSessionMiddleware(adminSession, {
   refresh: async (refreshToken, client) => {

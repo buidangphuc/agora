@@ -1,4 +1,4 @@
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 export const ORDER_TABS = ["pending", "shipped", "completed"] as const;
 export type OrderTab = (typeof ORDER_TABS)[number] | "all";

@@ -1,4 +1,4 @@
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { Tag, type TagColor } from "@fe-platform/ui/adapters/Tag";
 
 const LISTING: Record<string, { color: TagColor; text: string }> = {

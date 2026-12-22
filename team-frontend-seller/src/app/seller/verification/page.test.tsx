@@ -1,11 +1,9 @@
-import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
-import { VerificationStatus } from "@/generated/platform/verification/v1/verification_pb.js";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import { getVerificationStatus } from "@/lib/gateway/verification";
-
+import { VerificationStatus } from "@fe-platform/contract/platform/verification/v1/verification_pb";
+import { render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import SellerVerificationPage from "./page";
 
 class GuestRedirect extends Error {}

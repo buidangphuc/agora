@@ -1,7 +1,4 @@
-import { Suspense } from "react";
-
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
-
 import { GettingStartedCard } from "@/features/seller/GettingStartedCard";
 import { KpiRow } from "@/features/seller/KpiRow";
 import { LinkButton } from "@/features/seller/LinkButton";
@@ -18,13 +15,14 @@ import {
 } from "@/features/seller/domain/listParams";
 import { isOverdue } from "@/features/seller/domain/shipBy";
 import { LISTINGS_PAGE_SIZE } from "@/features/seller/listingsPage";
-import { ListingStatus } from "@/generated/platform/listing/v1/listing_pb.js";
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
 import { getStorefront, listMyListings } from "@/lib/gateway/listings";
 import { type ViewOrder, listSellerOrdersPage } from "@/lib/gateway/orders";
 import { listMyCampaigns, listMyShopVouchers } from "@/lib/gateway/promotion";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
+import { ListingStatus } from "@fe-platform/contract/platform/listing/v1/listing_pb";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Suspense } from "react";
 
 export const dynamic = "force-dynamic";
 

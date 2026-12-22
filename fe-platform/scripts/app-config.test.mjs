@@ -88,7 +88,8 @@ describe.each(APPS)("$app Next config", ({ app, source, shop }) => {
       output: "standalone",
       serverExternalPackages: ["@connectrpc/connect-node"],
       transpilePackages: [
-        "@fe-platform/api-client",
+        "@fe-platform/contract",
+        "@fe-platform/gateway-server",
         "@fe-platform/session",
         "@fe-platform/tokens",
         "@fe-platform/ui",

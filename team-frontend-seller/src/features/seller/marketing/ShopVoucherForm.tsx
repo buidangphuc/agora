@@ -1,14 +1,13 @@
 "use client";
 
+import { DiscountType } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import { useAsyncAction } from "@fe-platform/ui";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-
-import { DiscountType } from "@/generated/platform/promotion/v1/promotion_pb.js";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Input } from "@fe-platform/ui/adapters/Input";
 import { Select } from "@fe-platform/ui/adapters/Select";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { createShopVoucherAction } from "../actions";
 
 type Field = "code" | "value" | "quota" | "start" | "end";

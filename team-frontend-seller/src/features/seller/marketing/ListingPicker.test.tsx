@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ListingStatus } from "@/generated/platform/listing/v1/listing_pb.js";
 import { listMyListings } from "@/lib/gateway/listings";
 import { getPrincipal } from "@/lib/gateway/session";
+import { ListingStatus } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { ListingPicker } from "./ListingPicker";
 
 vi.mock("next/navigation", () => ({

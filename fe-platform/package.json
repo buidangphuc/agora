@@ -8,7 +8,8 @@
   },
   "scripts": {
     "lint": "biome check .",
-    "typecheck": "npm run typecheck -w @fe-platform/api-client -w @fe-platform/session -w @fe-platform/tokens -w @fe-platform/ui -w @fe-platform/app",
+    "proto": "npm run proto -w @fe-platform/contract",
+    "typecheck": "npm run typecheck -w @fe-platform/contract -w @fe-platform/gateway-server -w @fe-platform/session -w @fe-platform/tokens -w @fe-platform/ui -w @fe-platform/app",
     "boundaries": "node scripts/check-boundaries.mjs",
     "disables": "node scripts/check-disables.mjs",
     "test": "vitest run",

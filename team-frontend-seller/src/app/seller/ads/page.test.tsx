@@ -2,13 +2,13 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
-import { AdCampaignStatus } from "@/generated/platform/promotion/v1/promotion_pb.js";
 import { getListing } from "@/lib/gateway/listings";
 import {
   type ViewAdCampaign,
   listMyAdCampaigns,
 } from "@/lib/gateway/promotion";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
+import { AdCampaignStatus } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import SellerAdsPage from "./page";
 
 vi.mock("next/navigation", () => ({

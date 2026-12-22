@@ -8,10 +8,10 @@ import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { SellerReturns } from "@/features/seller/SellerReturns";
 import { ShipOrderButton } from "@/features/seller/ShipOrderButton";
 import { isShippable } from "@/features/seller/domain/orderStatus";
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
 import { getShipmentTracking, listOrderReturns } from "@/lib/gateway/orders";
 import { getOrderSettlement, getPayment } from "@/lib/gateway/payment";
 import { getPrincipal } from "@/lib/gateway/session";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 import { isOwnedBy, loadSellerOrder } from "./data";
 
