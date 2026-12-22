@@ -244,8 +244,7 @@ def compose_chain(wrapper: str, *, job_env: dict[str, str] | None = None) -> lis
     """
     flags = [part for k, v in (job_env or {}).items() for part in ("-e", f"{k}={v}")]
     # The gbdt stage joins impressions to the feature snapshot taken BEFORE them (point in time),
-    # so the snapshots are made present explicitly (D13): one as of 30 days ago, one as of now. On a
-    # younger stack the first is refused and impressions before the first accepted snapshot are dropped.
+    # so the snapshots are made present explicitly (D13): one as of 30 days ago, one as of now.
     early = (datetime.now(timezone.utc) - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
     materialize = ["--profile", "featurestore", "run", "--rm", "featurestore-job"]
     steps = [
