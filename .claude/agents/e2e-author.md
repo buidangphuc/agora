@@ -24,7 +24,10 @@ change id, owner repo, scenario ids in scope, local stack URL / how to run e2e (
 ## Procedure
 1. List every scenario in the change; map each to exactly one FEATURES.yaml entry
    (create entries with `status: planned`, acceptance = the scenario id).
-2. Write one Gherkin scenario per spec scenario: assert the persisted state or observable
+   Then pick the level: a scenario that a unit, component or integration test can prove gets
+   `status: not-testable` with the planned test under `tests:` and no `.feature`; report it for
+   test-author. Only a main journey, an effect across services or real browser behaviour goes on.
+2. Write one Gherkin scenario per remaining spec scenario: assert the persisted state or observable
    behaviour the spec promises, not just an HTTP status. Include error, boundary, permission cases.
 3. Add steps / page objects, reusing existing ones.
 4. Run the new features against the local stack; they MUST fail for the right reason

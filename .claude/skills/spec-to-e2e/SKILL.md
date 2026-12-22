@@ -12,8 +12,9 @@ metadata:
 # spec-to-e2e — the e2e track of a spec-driven change
 
 You are wiring an OpenSpec change into the **platform-e2e** test platform so the
-change's `#### Scenario:` blocks become runnable e2e tests. One spec scenario ↔ one
-`FEATURES.yaml` acceptance line ↔ one `.feature` scenario ↔ a `covered_by` pointer.
+change's `#### Scenario:` blocks that need a running stack become runnable e2e tests. One
+spec scenario ↔ one `FEATURES.yaml` entry; the entry points either to a `.feature` scenario
+(`covered_by`) or to the lower-level test that proves it (`tests:`).
 
 ## Inputs
 - A change id (else run `openspec list` / ask which change).
@@ -34,6 +35,10 @@ change's `#### Scenario:` blocks become runnable e2e tests. One spec scenario �
    persona/entry_route/services/preconditions(seed_tag)/api/ui.key_elements, and put
    the scenario's WHEN/THEN into `acceptance` (Gherkin-ready). Set `status: planned`,
    `covered_by: null` for now.
+   **Pick the level first.** Provable by a unit, component or integration test → `status:
+   not-testable`, `tests: {unit|integration: "<path>::<test>"}`, a `**VERIFIED BY**:` line in
+   the spec scenario, and no `.feature`. Keep e2e for the capability's main journey, effects
+   across services and real browser behaviour.
 2. **Scaffold** in platform-e2e using the standard loop:
    - `.feature` under `tests/e2e/features/<area>/` (tags = markers; register any new
      marker in `pyproject.toml`).
@@ -56,4 +61,4 @@ change's `#### Scenario:` blocks become runnable e2e tests. One spec scenario �
 
 ## Output
 Report per scenario: automated (with covered_by) / blocked (with reason). The change
-is e2e-ready when every user-facing scenario is `automated` and green.
+is ready when every scenario is `automated` and green, or names an existing lower test.

@@ -46,9 +46,9 @@ it reports; you (or the right skill) fix.
 3. **Spec↔e2e drift (when an OpenSpec change is in flight).** Delegate to the owned gate:
    ```bash
    make -C platform-e2e features-check
-   make -C platform-e2e spec-check CHANGE=<id>   # every #### Scenario has a green e2e
+   make -C platform-e2e spec-check CHANGE=<id>   # every #### Scenario has an e2e or a named lower test
    ```
-   → red = a scenario without automated coverage (violates AGENTS.md §9b shift-left).
+   → red = a scenario without evidence at any level (violates AGENTS.md §9b).
 
 4. **Boundary + auth drift (when service/gateway/proto/auth changed).** Run the
    reviewers over the diff as the semantic gate:

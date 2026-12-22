@@ -111,7 +111,7 @@
         },
         "status": {
           "enum": ["planned", "automated", "manual", "not-testable"],
-          "description": "planned = ready for auto-gen; automated = has a live scenario; manual = human-only; not-testable = excluded."
+          "description": "planned = ready for auto-gen; automated = has a live scenario; manual = human-only; not-testable = no e2e: proven by the lower-level tests under `tests`, or excluded."
         },
         "kind": {
           "enum": ["user_behaviour", "contract", "authz", "invariant", "async_event", "ml_pipeline"],
@@ -121,7 +121,7 @@
         "tests": {
           "type": "object",
           "additionalProperties": false,
-          "description": "Evidence beyond e2e: repo-root-relative test paths (optional `::name` suffix). Checked only with --test-levels.",
+          "description": "Evidence beyond e2e: repo-root-relative test paths (optional `::name` suffix). On a not-testable entry the path and the name must exist (--strict); on automated entries checked only with --test-levels.",
           "properties": {
             "unit": { "$ref": "#/$defs/testPaths" },
             "contract": { "$ref": "#/$defs/testPaths" },

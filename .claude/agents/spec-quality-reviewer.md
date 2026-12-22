@@ -23,7 +23,7 @@ change id, initiative id (optional).
    unambiguous, complete, singular, verifiable, feasible, consistent; trigger stated;
    result measurable; error case present; boundary case present; permission case where authz
    applies; NFRs have numbers; Data classification lists purpose, consent basis, retention;
-   threat model present; every scenario testable end to end; RPCs/events exist in proto.
+   threat model present; every scenario testable at a named level; RPCs/events exist in proto.
 
 ## Output contract (print exactly this, nothing after)
 ```

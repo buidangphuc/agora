@@ -43,7 +43,7 @@ feature-centric layer next to it.
 | `ui.key_elements` | `name → semantic-locator` (our `role:`/`label:`/`text:`… DSL) → seeds page objects. |
 | `acceptance` | Gherkin-ready lines → become the Scenario body. |
 | `tags` | Become pytest markers. |
-| `status` | `planned` (ready for auto-gen) · `automated` · `manual` · `not-testable`. |
+| `status` | `planned` (ready for auto-gen) · `automated` · `manual` · `not-testable` (no e2e; name the proving test under `tests`). |
 | `covered_by` | Set to `features/<file>.feature::<Scenario>` once automated → closes the loop. |
 
 ## How `auto` will consume it (target pipeline — not built yet)
