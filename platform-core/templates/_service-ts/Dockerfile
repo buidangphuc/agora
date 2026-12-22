@@ -9,7 +9,7 @@ COPY package.json package-lock.json* ./
 RUN npm ci || npm install
 
 # Bring in source + config. NOTE: `generated/` must exist at build time —
-# generate it first (`npm run proto` with proto-vendor/ checked out) or add a
+# generate it first (`npm run proto`) or add a
 # proto-generation stage before this one. It is gitignored, so it is NOT copied
 # from a fresh checkout by default.
 COPY . .

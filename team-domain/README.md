@@ -6,7 +6,7 @@ Status: deployed service (root `docker-compose.services.yaml`, `team-domain-svc:
 
 ## Contract
 
-Served: `platform.listing.v1.ListingService` (`proto/platform/listing/v1/listing.proto`), port `50051` (`GRPC_PORT`). The principal comes from gateway-forwarded metadata `x-principal-id`, `x-principal-type`, `x-principal-scopes` (ADR-0003); this service does no JWT verification. Handlers enforce scopes with `interceptor.RequireScopes` / `RequireServiceScope` (`internal/interceptor/auth.go`). No principal gives `Unauthenticated`; a missing scope gives `PermissionDenied`.
+Served: `platform.listing.v1.ListingService` (`platform-core/packages/proto/platform/listing/v1/listing.proto`), port `50051` (`GRPC_PORT`). The principal comes from gateway-forwarded metadata `x-principal-id`, `x-principal-type`, `x-principal-scopes` (ADR-0003); this service does no JWT verification. Handlers enforce scopes with `interceptor.RequireScopes` / `RequireServiceScope` (`internal/interceptor/auth.go`). No principal gives `Unauthenticated`; a missing scope gives `PermissionDenied`.
 
 | RPC | Authorization | Notes |
 |---|---|---|
@@ -155,7 +155,8 @@ Standalone, point `KAFKA_BROKERS` at a reachable broker (platform-core's Redpand
 ## Gotchas
 
 - `generated/` is gitignored and produced by `make proto`; never hand-edit or commit it. Build and tests fail until it exists.
-- `proto/` is a vendored, pinned copy of platform-core's proto module (ADR-0001). Never edit it here; re-vendor at a new tag (see `proto/README.md`).
+- The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
+  also goes in the `paths` of `buf.gen.yaml`.
 - Postgres and Kafka are required; the service does not start without them.
 - `ListingChanged` carries the full listing; `ListingStockChanged` is the only other event emitted.
 

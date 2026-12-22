@@ -227,3 +227,41 @@ def test_edit_hook_reports_drift_after_a_context_map_edit(workspace):
 def test_edit_hook_stays_silent_without_pyyaml(workspace):
     run = edit_hook(workspace, COMPOSE, python_args="-S")
     assert (run.returncode, run.stdout, run.stderr) == (0, "", "")
+
+
+def add_unit_file(root: Path, name: str, text: str) -> None:
+    path = root / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def test_proto_file_outside_the_source_fails_the_doctor(workspace):
+    add_unit_file(workspace, "platform-core/packages/proto/platform/order/v1/order.proto", 'syntax = "proto3";\n')
+    add_unit_file(workspace, "team-ai/.venv/lib/google/any.proto", 'syntax = "proto3";\n')
+    add_unit_file(workspace, "team-frontend/node_modules/google/any.proto", 'syntax = "proto3";\n')
+    clean = doctor(workspace)
+    assert clean.returncode == 0, clean.stdout
+    add_unit_file(workspace, "team-order/proto/platform/order/v1/order.proto", 'syntax = "proto3";\n')
+    run = doctor(workspace)
+    assert run.returncode != 0, run.stdout
+    assert lines_with(run, "❌", "team-order/proto/platform/order/v1/order.proto", "platform-core/packages/proto")
+
+
+@pytest.mark.parametrize("name", ["buf.gen.yaml", "buf.gen.local.yaml"])
+def test_codegen_input_that_is_not_the_source_fails_the_doctor(workspace, name):
+    source = "version: v2\ninputs:\n  - directory: ../platform-core/packages/proto\n"
+    add_unit_file(workspace, "team-order/generated/keep", "")
+    add_unit_file(workspace, f"team-order/{name}", source)
+    clean = doctor(workspace)
+    assert clean.returncode == 0, clean.stdout
+    for other in (source.replace("../platform-core/packages/proto", "proto"), "version: v2\n"):
+        add_unit_file(workspace, f"team-order/{name}", other)
+        run = doctor(workspace)
+        assert run.returncode != 0, run.stdout
+        assert lines_with(run, "❌", f"team-order/{name}", "platform-core/packages/proto")
+
+
+def test_real_workspace_has_one_proto_source():
+    run = doctor(ROOT)
+    assert run.returncode == 0, run.stdout
+    assert not lines_with(run, "platform-core/packages/proto"), run.stdout

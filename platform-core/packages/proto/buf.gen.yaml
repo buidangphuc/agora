@@ -1,9 +1,9 @@
 version: v2
 
 # Generated code is written ONLY inside platform-core's own tree (../../gen).
-# platform-core NEVER writes into sibling repos — that would make the polyrepo
-# a monorepo-on-disk. Consumers vendor the proto module and run `buf generate`
-# in THEIR OWN repo (with their own module path). See ADR-0001.
+# platform-core NEVER writes into another unit. Each consumer reads this directory
+# as its codegen input and runs `buf generate` itself, with its own module path.
+# See ADR-0021.
 clean: true
 
 # Managed mode auto-sets file options (e.g. go_package) so individual .proto

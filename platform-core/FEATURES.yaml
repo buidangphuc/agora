@@ -2484,7 +2484,7 @@ features:
     - engagement-review-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `cmp` of the three copies against the source (tasks 2.3)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: engagement-review-contract.consumer-copies-lint
     title: "Consumer copies lint"
@@ -2499,7 +2499,7 @@ features:
     - engagement-review-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `buf lint` per consumer proto directory (tasks 2.3)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: engagement-review-contract.drifted-copy-is-rejected
     title: "Drifted copy is rejected"
@@ -2514,7 +2514,7 @@ features:
     - engagement-review-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `cmp` of the three copies against the source (tasks 2.3)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: audit-query-contract.new-filter-fields-exist-with-fixed-numbers
     title: "New filter fields exist with fixed numbers"
@@ -2754,7 +2754,7 @@ features:
     - audit-query-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `cmp` of the ten copies against the source (tasks 2.3)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: audit-query-contract.drifted-or-missing-copy-is-rejected
     title: "Drifted or missing copy is rejected"
@@ -2769,7 +2769,7 @@ features:
     - audit-query-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `cmp` of the ten copies against the source (tasks 2.3)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: audit-query-contract.consumer-copies-lint-where-a-buf-module-exists
     title: "Consumer copies lint where a buf module exists"
@@ -2784,7 +2784,7 @@ features:
     - audit-query-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `buf lint` per consumer proto directory with a `buf.yaml` (tasks 2.3)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: audit-query-contract.six-producers-have-the-audit-address
     title: "Six producers have the audit address"
@@ -3069,7 +3069,7 @@ features:
     - loop-events-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: one-off slice-done `cmp` of the three copies against the source (tasks 2.3)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: loop-events-contract.drifted-or-missing-copy-is-rejected
     title: "Loop events contract: Drifted or missing copy is rejected"
@@ -3084,7 +3084,7 @@ features:
     - loop-events-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: one-off slice-done `cmp` of the three copies against the source (tasks 2.3)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: loop-events-contract.consumer-copies-lint
     title: "Loop events contract: Consumer copies lint"
@@ -3099,7 +3099,7 @@ features:
     - loop-events-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `buf lint` per consumer proto directory (tasks 2.3)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: flash-stock-contract.hold-rpcs-exist-on-flashsaleservice
     title: "Flash stock contract: Hold RPCs exist on FlashSaleService"
@@ -3399,7 +3399,7 @@ features:
     - flash-stock-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: one-off slice-done `cmp` of the five copies against the source (tasks 2.3)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: flash-stock-contract.drifted-or-missing-copy-is-rejected
     title: "Flash stock contract: Drifted or missing copy is rejected"
@@ -3414,7 +3414,7 @@ features:
     - flash-stock-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: one-off slice-done `cmp` of the five copies against the source (tasks 2.3)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: flash-stock-contract.consumer-copies-lint
     title: "Flash stock contract: Consumer copies lint"
@@ -3429,7 +3429,7 @@ features:
     - flash-stock-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `buf lint` per consumer proto directory (tasks 2.3)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   # q6-trust-contract: pure proto contract, verified by Go tests, buf and cmp (no e2e).
 
@@ -4166,7 +4166,7 @@ features:
       - "Trust contract: Copies match the source (unit-verified)"
     tags: [q6-trust-contract, unit]
     status: not-testable
-    notes: "q6-trust-contract: pure proto contract, not producible end to end. Verified by: one-off `cmp` loop recorded in tasks 3.1"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: q6-trust-contract.unit-trust-contract-drifted-or-missing-copy-is-rejected
     title: "Trust contract: Drifted or missing copy is rejected"
@@ -4181,7 +4181,7 @@ features:
       - "Trust contract: Drifted or missing copy is rejected (unit-verified)"
     tags: [q6-trust-contract, unit]
     status: not-testable
-    notes: "q6-trust-contract: pure proto contract, not producible end to end. Verified by: scratch-tree run of the `cmp` loop, recorded in tasks 3.1"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: q6-trust-contract.unit-trust-contract-consumer-copies-lint
     title: "Trust contract: Consumer copies lint"
@@ -4196,7 +4196,7 @@ features:
       - "Trust contract: Consumer copies lint (unit-verified)"
     tags: [q6-trust-contract, unit]
     status: not-testable
-    notes: "q6-trust-contract: pure proto contract, not producible end to end. Verified by: `buf lint` run per consumer, recorded in tasks 3.2"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: order-lifecycle-contract.confirmreceipt-rpc-exists
     title: "Order lifecycle contract: ConfirmReceipt RPC exists"
@@ -4541,7 +4541,7 @@ features:
     - order-lifecycle-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: one-off slice-done `cmp` of the twenty copies against the sources (tasks 2.3)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: order-lifecycle-contract.drifted-or-missing-copy-is-rejected
     title: "Order lifecycle contract: Drifted or missing copy is rejected"
@@ -4556,7 +4556,7 @@ features:
     - order-lifecycle-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: one-off slice-done `cmp` of the twenty copies against the sources (tasks 2.3)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: order-lifecycle-contract.consumer-copies-lint
     title: "Order lifecycle contract: Consumer copies lint"
@@ -4571,7 +4571,7 @@ features:
     - order-lifecycle-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `buf lint` per consumer proto directory (tasks 2.3)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: go-sdk.an-sdk-release-does-not-re-sync-services
     title: An SDK release does not re-sync services
@@ -6509,7 +6509,7 @@ features:
     - hardening-contract
     - unit
     status: not-testable
-    notes: "pah-contract: unit-verified by platform-core/packages/proto/pah_contract_test.sh. Proto contract only, not producible end to end."
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: hardening-contract.unit-drifted-or-missing-copy-is-rejected
     title: "Hardening contract: Drifted or missing copy is rejected"
@@ -6524,7 +6524,7 @@ features:
     - hardening-contract
     - unit
     status: not-testable
-    notes: "pah-contract: unit-verified by platform-core/packages/proto/pah_contract_test.sh. Proto contract only, not producible end to end."
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: hardening-contract.unit-consumer-proto-modules-lint-and-build
     title: "Hardening contract: Consumer proto modules lint and build"
@@ -6539,7 +6539,7 @@ features:
     - hardening-contract
     - unit
     status: not-testable
-    notes: "pah-contract: unit-verified by platform-core/packages/proto/pah_contract_test.sh. Proto contract only, not producible end to end."
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: hardening-contract.unit-generated-reviewhidden-type-exists-in-consumers
     title: "Hardening contract: Generated ReviewHidden type exists in consumers"
@@ -6914,7 +6914,7 @@ features:
       - "Checkout contract: Copies match the source (unit-verified)"
     tags: [checkout-contract, unit]
     status: not-testable
-    notes: "q11-checkout-contract: verified by: one-off slice-done `cmp` of all copies against the sources (tasks 2.3). Not producible end to end."
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: checkout-contract.unit-drifted-or-missing-copy-is-rejected
     title: "Checkout contract: Drifted or missing copy is rejected"
@@ -6929,7 +6929,7 @@ features:
       - "Checkout contract: Drifted or missing copy is rejected (unit-verified)"
     tags: [checkout-contract, unit]
     status: not-testable
-    notes: "q11-checkout-contract: verified by: one-off slice-done `cmp` of all copies against the sources (tasks 2.3). Not producible end to end."
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: checkout-contract.unit-consumer-copies-build-and-lint
     title: "Checkout contract: Consumer copies build and lint"
@@ -6944,7 +6944,7 @@ features:
       - "Checkout contract: Consumer copies build and lint (unit-verified)"
     tags: [checkout-contract, unit]
     status: not-testable
-    notes: "q11-checkout-contract: verified by: `buf lint` and `buf build` per consumer proto directory (tasks 2.3). Not producible end to end."
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: go-sdk.module-path-and-imports-use-the-fetchable-path
     title: "Module path and imports use the fetchable path"
@@ -8151,7 +8151,7 @@ features:
       - "Identity copies match the source (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: gaps_consumer_copies_test.sh check identity-copies-match in platform-core/packages/proto. Not producible end to end."
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: p10-gaps-contract.unit-a-drifted-or-missing-identity-copy-is-rejected
     title: "A drifted or missing identity copy is rejected"
@@ -8166,7 +8166,7 @@ features:
       - "A drifted or missing identity copy is rejected (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: gaps_consumer_copies_test.sh check identity-copies-drift-rejected in platform-core/packages/proto. Not producible end to end."
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: p10-gaps-contract.unit-generated-code-compiles-in-go-and-typescript-consumers
     title: "Generated code compiles in Go and TypeScript consumers"
@@ -8181,7 +8181,7 @@ features:
       - "Generated code compiles in Go and TypeScript consumers (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: gaps_consumer_copies_test.sh check identity-builds in platform-core/packages/proto. Not producible end to end."
+    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/consumer_codegen_test.sh check identity-builds. Not producible end to end."
 
   - id: p10-gaps-contract.unit-lint-and-breaking-pass
     title: "Lint and breaking pass"
@@ -8196,7 +8196,7 @@ features:
       - "Lint and breaking pass (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: gaps_consumer_copies_test.sh check buf-lint-breaking in platform-core/packages/proto. Not producible end to end."
+    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/wire_gates_test.sh checks buf lint and buf breaking vs $BASE_REF. Not producible end to end."
 
   - id: p10-gaps-contract.unit-regeneration-is-reproducible
     title: "Regeneration is reproducible"
@@ -8211,7 +8211,7 @@ features:
       - "Regeneration is reproducible (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: gaps_consumer_copies_test.sh check regen-reproducible in platform-core/packages/proto. Not producible end to end."
+    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/consumer_codegen_test.sh check regen-reproducible. Not producible end to end."
 
   - id: p10-gaps-contract.unit-voucher-rpcs-and-fields-exist
     title: "Voucher RPCs and fields exist"
@@ -8346,7 +8346,7 @@ features:
       - "Promotion copies match the source (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: gaps_consumer_copies_test.sh check promotion-copies-match in platform-core/packages/proto. Not producible end to end."
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: p10-gaps-contract.unit-a-drifted-or-missing-promotion-copy-is-rejected
     title: "A drifted or missing promotion copy is rejected"
@@ -8361,7 +8361,7 @@ features:
       - "A drifted or missing promotion copy is rejected (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: gaps_consumer_copies_test.sh check promotion-copies-drift-rejected in platform-core/packages/proto. Not producible end to end."
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: p10-gaps-contract.unit-generated-code-compiles-in-go-consumers
     title: "Generated code compiles in Go consumers"
@@ -8376,7 +8376,7 @@ features:
       - "Generated code compiles in Go consumers (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: gaps_consumer_copies_test.sh check promotion-go-builds in platform-core/packages/proto. Not producible end to end."
+    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/consumer_codegen_test.sh check promotion-builds. Not producible end to end."
 
   - id: p10-gaps-contract.unit-generated-typescript-compiles-in-frontend-consumers
     title: "Generated TypeScript compiles in frontend consumers"
@@ -8391,7 +8391,7 @@ features:
       - "Generated TypeScript compiles in frontend consumers (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: gaps_consumer_copies_test.sh check promotion-ts-builds in platform-core/packages/proto. Not producible end to end."
+    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/consumer_codegen_test.sh check promotion-builds. Not producible end to end."
 
   - id: p10-gaps-contract.unit-audit-copies-match-the-source
     title: "Audit copies match the source"
@@ -8406,7 +8406,7 @@ features:
       - "Audit copies match the source (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: gaps_consumer_copies_test.sh check audit-copies-match in platform-core/packages/proto. Not producible end to end."
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: p10-gaps-contract.unit-a-drifted-or-missing-audit-copy-is-rejected
     title: "A drifted or missing audit copy is rejected"
@@ -8421,7 +8421,7 @@ features:
       - "A drifted or missing audit copy is rejected (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: gaps_consumer_copies_test.sh check audit-copies-drift-rejected in platform-core/packages/proto. Not producible end to end."
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   # q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp (no e2e).
 
@@ -8993,7 +8993,7 @@ features:
       - "Q7 referral welcome contract: Copies match the source (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: `platform-core/packages/proto/q7_consumer_copies_test.sh` (tasks 3.1)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-drifted-or-missing-copy-is-rejected
     title: "Q7 referral welcome contract: Drifted or missing copy is rejected"
@@ -9008,7 +9008,7 @@ features:
       - "Q7 referral welcome contract: Drifted or missing copy is rejected (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: `q7_consumer_copies_test.sh` self-test on a scratch tree (tasks 3.1)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-consumer-copies-lint
     title: "Q7 referral welcome contract: Consumer copies lint"
@@ -9023,7 +9023,7 @@ features:
       - "Q7 referral welcome contract: Consumer copies lint (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: `q7_consumer_copies_test.sh` (tasks 3.2)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-referral-has-one-canonical-source
     title: "Q7 referral welcome contract: Referral has one canonical source"
@@ -9038,7 +9038,7 @@ features:
       - "Q7 referral welcome contract: Referral has one canonical source (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: `q7_consumer_copies_test.sh` (tasks 3.1)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-consumer-protos-build
     title: "Q7 referral welcome contract: Consumer protos build"
@@ -9053,7 +9053,7 @@ features:
       - "Q7 referral welcome contract: Consumer protos build (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: `platform-core/packages/proto/q7_consumer_copies_test.sh` (tasks 3.2)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: discovery.contract-enum-value-present-with-stable-numbers
     title: "Enum value present with stable numbers"
@@ -9563,7 +9563,7 @@ features:
       - "Lint and breaking check pass (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/discovery_seo_consumer_copies_test.sh` 'Discovery SEO contract: buf lint and breaking pass' (tasks 2.1)"
+    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/wire_gates_test.sh checks buf lint and buf breaking vs $BASE_REF. Not producible end to end."
 
   - id: discovery.contract-copies-match-the-source
     title: "Copies match the source"
@@ -9578,7 +9578,7 @@ features:
       - "Copies match the source (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/discovery_seo_consumer_copies_test.sh` 'Discovery SEO contract: Copies match the source' (tasks 2.1)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: discovery.contract-drifted-or-missing-copy-is-rejected
     title: "Drifted or missing copy is rejected"
@@ -9593,7 +9593,7 @@ features:
       - "Drifted or missing copy is rejected (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/discovery_seo_consumer_copies_test.sh` 'Discovery SEO contract: Drifted or missing copy is rejected' (tasks 2.1)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: discovery.contract-renumbering-is-rejected
     title: "Renumbering is rejected"
@@ -9608,7 +9608,7 @@ features:
       - "Renumbering is rejected (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/discovery_seo_consumer_copies_test.sh` 'Discovery SEO contract: Renumbering is rejected' (tasks 2.1)"
+    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/wire_gates_test.sh check renumbering SearchHit.stock. Not producible end to end."
 
   - id: discovery.contract-consumer-protos-still-build
     title: "Consumer protos still build"
@@ -9623,7 +9623,7 @@ features:
       - "Consumer protos still build (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/discovery_seo_consumer_copies_test.sh` 'Discovery SEO contract: Consumer protos build' (tasks 2.1)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: followups.contract-deleted-value-present-at-7
     title: "Deleted value present at 7"
@@ -9833,7 +9833,7 @@ features:
       - "Copies match the source (unit-verified)"
     tags: [discovery-followups-contract, unit]
     status: not-testable
-    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/followups_consumer_copies_test.sh` 'copies match the source' (tasks 2.1)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: followups.contract-drifted-or-missing-copy-is-rejected
     title: "Drifted or missing copy is rejected"
@@ -9848,7 +9848,7 @@ features:
       - "Drifted or missing copy is rejected (unit-verified)"
     tags: [discovery-followups-contract, unit]
     status: not-testable
-    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/followups_consumer_copies_test.sh` 'drifted or missing copy is rejected' (tasks 2.1)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: followups.contract-renumbering-is-rejected
     title: "Renumbering is rejected"
@@ -9863,7 +9863,7 @@ features:
       - "Renumbering is rejected (unit-verified)"
     tags: [discovery-followups-contract, unit]
     status: not-testable
-    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/followups_consumer_copies_test.sh` 'renumbering is rejected' (tasks 2.1)"
+    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/wire_gates_test.sh checks renumbering DELETED, listing_ids, ListingStock.listing_id, ListingStock.stock, listings. Not producible end to end."
 
   - id: followups.contract-consumer-protos-still-build
     title: "Consumer protos still build"
@@ -9878,7 +9878,7 @@ features:
       - "Consumer protos still build (unit-verified)"
     tags: [discovery-followups-contract, unit]
     status: not-testable
-    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/followups_consumer_copies_test.sh` 'consumer protos still build' (tasks 2.1)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: followups.contract-lint-and-breaking-check-pass
     title: "Lint and breaking check pass"
@@ -9893,7 +9893,7 @@ features:
       - "Lint and breaking check pass (unit-verified)"
     tags: [discovery-followups-contract, unit]
     status: not-testable
-    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/followups_consumer_copies_test.sh` 'buf lint and breaking pass' (tasks 2.1)"
+    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/wire_gates_test.sh checks buf lint and buf breaking vs $BASE_REF. Not producible end to end."
 
   - id: monetization.contract-breakdown-fields-present-at-9-to-12
     title: "Breakdown fields present at 9 to 12"
@@ -10373,7 +10373,7 @@ features:
       - "Copies match the source (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/monetization_consumer_copies_test.sh` check `copies match`. monetization-contract: not producible end to end."
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: monetization.contract-drifted-or-missing-copy-is-rejected
     title: "Drifted or missing copy is rejected"
@@ -10388,7 +10388,7 @@ features:
       - "Drifted or missing copy is rejected (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/monetization_consumer_copies_test.sh` check `drifted and missing copy rejected and named`. monetization-contract: not producible end to end."
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: monetization.contract-renumbering-is-rejected
     title: "Renumbering is rejected"
@@ -10403,7 +10403,7 @@ features:
       - "Renumbering is rejected (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/monetization_consumer_copies_test.sh` check `renumbering $label rejected and names $name`. monetization-contract: not producible end to end."
+    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/wire_gates_test.sh checks renumbering items_subtotal, COMMISSION, ChargeSellerFeeRequest.amount, term_days, impression_token, PAUSED_BUDGET. Not producible end to end."
 
   - id: monetization.contract-lint-and-breaking-check-pass
     title: "Lint and breaking check pass"
@@ -10418,7 +10418,7 @@ features:
       - "Lint and breaking check pass (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/monetization_consumer_copies_test.sh` checks `buf lint` and `buf breaking vs $BASE_REF`. monetization-contract: not producible end to end."
+    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/wire_gates_test.sh checks buf lint and buf breaking vs $BASE_REF. Not producible end to end."
 
   - id: sellercentre.contract-seller-promotion-rpcs-exist
     title: "Seller centre contract: Seller promotion RPCs exist"
@@ -10748,7 +10748,7 @@ features:
       - "Seller centre contract: Change is backward compatible (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/sellercentre_consumer_copies_test.sh` `buf breaking vs $BASE_REF`."
+    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/wire_gates_test.sh checks buf lint and buf breaking vs $BASE_REF. Not producible end to end."
 
   - id: sellercentre.contract-wire-breaking-edit-is-rejected
     title: "Seller centre contract: Wire-breaking edit is rejected"
@@ -10763,7 +10763,7 @@ features:
       - "Seller centre contract: Wire-breaking edit is rejected (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/sellercentre_consumer_copies_test.sh` `renum`."
+    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/wire_gates_test.sh checks renumbering FlashSaleCampaign.seller_id, ListMyListingsRequest.statuses, ListMyListingsRequest.query. Not producible end to end."
 
   - id: sellercentre.contract-new-contract-in-every-generated-language
     title: "Seller centre contract: New contract in every generated language"
@@ -10778,7 +10778,7 @@ features:
       - "Seller centre contract: New contract in every generated language (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/sellercentre_consumer_copies_test.sh` `gen_has`."
+    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/wire_gates_test.sh check fe-platform api-client. Not producible end to end."
 
   - id: sellercentre.contract-copies-match-the-source
     title: "Seller centre contract: Copies match the source"
@@ -10793,7 +10793,7 @@ features:
       - "Seller centre contract: Copies match the source (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/sellercentre_consumer_copies_test.sh` `check_copies`."
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: sellercentre.contract-drifted-or-missing-copy-is-rejected
     title: "Seller centre contract: Drifted or missing copy is rejected"
@@ -10808,7 +10808,7 @@ features:
       - "Seller centre contract: Drifted or missing copy is rejected (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/sellercentre_consumer_copies_test.sh` `drifted and missing copy rejected and named`."
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: sellercentre.contract-consumer-copies-lint
     title: "Seller centre contract: Consumer copies lint"
@@ -10823,7 +10823,7 @@ features:
       - "Seller centre contract: Consumer copies lint (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/sellercentre_consumer_copies_test.sh` `buf lint $r`."
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: trust-legal-contract.registerrequest-carries-both-legal-versions
     title: "Trust legal contract: RegisterRequest carries both legal versions"
@@ -11423,7 +11423,7 @@ features:
       - "Copies match the source (contract-verified)"
     tags: [trust-legal-contract, contract]
     status: not-testable
-    notes: "trust-legal-contract: pure contract, not producible end to end. VERIFIED BY trust_legal_consumer_copies_test.sh copies match"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: trust-legal-contract.drifted-or-missing-copy-is-rejected
     title: "Trust legal contract: Drifted or missing copy is rejected"
@@ -11438,7 +11438,7 @@ features:
       - "Drifted or missing copy is rejected (contract-verified)"
     tags: [trust-legal-contract, contract]
     status: not-testable
-    notes: "trust-legal-contract: pure contract, not producible end to end. VERIFIED BY trust_legal_consumer_copies_test.sh drifted and missing copy rejected"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: trust-legal-contract.consumer-protos-build
     title: "Trust legal contract: Consumer protos build"
@@ -11453,7 +11453,7 @@ features:
       - "Consumer protos build (contract-verified)"
     tags: [trust-legal-contract, contract]
     status: not-testable
-    notes: "trust-legal-contract: pure contract, not producible end to end. VERIFIED BY trust_legal_consumer_copies_test.sh buf build"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: trust-legal-contract.new-contract-in-every-generated-language
     title: "Trust legal contract: New contract in every generated language"
@@ -11843,7 +11843,7 @@ features:
       - "Copies match the source (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/aidata_consumer_copies_test.sh` 'copies-match' (tasks 2.1)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: aidata.contract-drifted-or-missing-copy-is-rejected
     title: "Drifted or missing copy is rejected"
@@ -11858,7 +11858,7 @@ features:
       - "Drifted or missing copy is rejected (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/aidata_consumer_copies_test.sh` 'drift-rejected' (tasks 2.1)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: aidata.contract-renumbering-is-rejected
     title: "Renumbering is rejected"
@@ -11873,7 +11873,7 @@ features:
       - "Renumbering is rejected (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/aidata_consumer_copies_test.sh` 'breaking-rejected' (tasks 2.1)"
+    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/wire_gates_test.sh check renumbering GetDemandForecastResponse.generated_at. Not producible end to end."
 
   - id: aidata.contract-consumer-protos-still-build-and-lint
     title: "Consumer protos still build and lint"
@@ -11888,7 +11888,7 @@ features:
       - "Consumer protos still build and lint (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/aidata_consumer_copies_test.sh` 'lint-and-build' (tasks 2.1)"
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
 
   - id: eval-contract.unit-the-package-builds-and-is-backward-compatible
     title: "The package builds and is backward compatible"
@@ -13379,3 +13379,153 @@ features:
     tags: [observability, eval-dashboards, unit]
     status: not-testable
     notes: "eval-dashboards: unit-verified, not producible end to end (the tooltip field list is a property of the provisioned dashboard file; the queried fields are covered by The L1 tooltip shows passed and total). VERIFIED BY `platform-core/infra/observability/tests/test_check_dashboards.py::test_l1_tooltip_without_passed_and_total_fails_gate__scenario_l1_tooltip_lists_fields`"
+
+  - id: protosource.second-proto-file
+    title: "A second proto file is rejected"
+    persona: guest
+    priority: P2
+    summary: "A second proto file is rejected"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A second proto file is rejected (unit-verified)"
+    tags: [proto-single-source, unit]
+    status: not-testable
+    notes: "one-proto-source: VERIFIED BY scripts/asdlc/tests/test_repo_doctor.py test_proto_file_outside_the_source_fails_the_doctor. Repository rule, not producible end to end."
+
+  - id: protosource.codegen-input
+    title: "A codegen input outside the source is rejected"
+    persona: guest
+    priority: P2
+    summary: "A codegen input outside the source is rejected"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A codegen input outside the source is rejected (unit-verified)"
+    tags: [proto-single-source, unit]
+    status: not-testable
+    notes: "one-proto-source: VERIFIED BY scripts/asdlc/tests/test_repo_doctor.py test_codegen_input_that_is_not_the_source_fails_the_doctor. Repository rule, not producible end to end."
+
+  - id: protosource.real-workspace
+    title: "The real workspace has one proto source"
+    persona: guest
+    priority: P2
+    summary: "The real workspace has one proto source"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "The real workspace has one proto source (unit-verified)"
+    tags: [proto-single-source, unit]
+    status: not-testable
+    notes: "one-proto-source: VERIFIED BY scripts/asdlc/tests/test_repo_doctor.py test_real_workspace_has_one_proto_source. Repository rule, not producible end to end."
+
+  - id: protosource.consumers-build
+    title: "Consumer code is generated from the source and builds"
+    persona: guest
+    priority: P2
+    summary: "Consumer code is generated from the source and builds"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Consumer code is generated from the source and builds (unit-verified)"
+    tags: [proto-single-source, unit]
+    status: not-testable
+    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/consumer_codegen_test.sh check consumers-build. Repository rule, not producible end to end."
+
+  - id: protosource.team-ai
+    title: "team-ai generates from the source"
+    persona: guest
+    priority: P2
+    summary: "team-ai generates from the source"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "team-ai generates from the source (unit-verified)"
+    tags: [proto-single-source, unit]
+    status: not-testable
+    notes: "one-proto-source: VERIFIED BY team-ai/tests/unit/test_gen_proto.py test_protos_come_from_the_platform_core_contract and test_collected_protos_include_every_package_they_import. Repository rule, not producible end to end."
+
+  - id: protosource.rebuild
+    title: "A contract change rebuilds its consumers"
+    persona: guest
+    priority: P2
+    summary: "A contract change rebuilds its consumers"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A contract change rebuilds its consumers (unit-verified)"
+    tags: [proto-single-source, unit]
+    status: not-testable
+    notes: "one-proto-source: VERIFIED BY scripts/asdlc/tests/test_agora_env.py test_changed_builders_rebuilds_proto_consumers_on_contract_change. Repository rule, not producible end to end."
+
+  - id: protosource.promotion-missing
+    title: "A promotion consumer without the generated RPCs is rejected"
+    persona: guest
+    priority: P2
+    summary: "A promotion consumer without the generated RPCs is rejected"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "A promotion consumer without the generated RPCs is rejected (unit-verified)"
+    tags: [proto-single-source, unit]
+    status: not-testable
+    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/consumer_codegen_test.sh check promotion-builds missing symbol rejected. Repository rule, not producible end to end."
+
+  - id: protosource.identity-missing
+    title: "An identity consumer without the generated RPCs is rejected"
+    persona: guest
+    priority: P2
+    summary: "An identity consumer without the generated RPCs is rejected"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "An identity consumer without the generated RPCs is rejected (unit-verified)"
+    tags: [proto-single-source, unit]
+    status: not-testable
+    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/consumer_codegen_test.sh check identity-builds missing symbol rejected. Repository rule, not producible end to end."
+
+  - id: protosource.reviewhidden-missing
+    title: "Hardening contract: A consumer without the generated ReviewHidden is rejected"
+    persona: guest
+    priority: P2
+    summary: "Hardening contract: A consumer without the generated ReviewHidden is rejected"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Hardening contract: A consumer without the generated ReviewHidden is rejected (unit-verified)"
+    tags: [proto-single-source, unit]
+    status: not-testable
+    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/consumer_codegen_test.sh check reviewhidden-builds missing symbol rejected. Repository rule, not producible end to end."
+
+  - id: protosource.team-ai-missing
+    title: "team-ai codegen without the contract fails"
+    persona: guest
+    priority: P2
+    summary: "team-ai codegen without the contract fails"
+    entry_route: /
+    services: [platform-core]
+    preconditions:
+      login: guest
+    acceptance:
+      - "team-ai codegen without the contract fails (unit-verified)"
+    tags: [proto-single-source, unit]
+    status: not-testable
+    notes: "one-proto-source: VERIFIED BY team-ai/tests/unit/test_gen_proto.py test_codegen_without_the_contract_fails. Repository rule, not producible end to end."

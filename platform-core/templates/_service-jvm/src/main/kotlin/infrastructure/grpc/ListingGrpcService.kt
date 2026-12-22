@@ -2,7 +2,7 @@
 // This inbound adapter implements the buf-GENERATED gRPC base class and uses the
 // GENERATED proto message types from `com.platform.listing.v1` / `com.platform.common.v1`.
 // Those types live under ./generated and DO NOT EXIST until you run `make proto`
-// (buf generate against the vendored proto module — see proto-vendor/README.md).
+// (buf generate against platform-core/packages/proto).
 // Until then this file will not compile — that is expected for the seed.
 //
 // After `make proto`, the generated Kotlin lives in packages derived from the proto

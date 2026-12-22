@@ -40,6 +40,6 @@ team-ai: the AI service of the agora platform. Redis and recommendations are man
 - `app.state.resources` is the deliberate controller seam: views and servicers read services there.
 - `app/core/telemetry.py` (no OTel import) vs `app/core/telemetry_otel.py` (optional extra).
 - `.env.example` is checked against Settings by `scripts/check_env_example.py`.
-- `app/transport/grpc/_pb/` is generated from `proto/` by `scripts/gen_proto.py` and git-ignored; regenerate it after pulling proto changes.
+- `app/transport/grpc/_pb/` is generated from `platform-core/packages/proto` by `scripts/gen_proto.py` and git-ignored; regenerate it after pulling proto changes.
 - `serve_grpc` (`app/bootstrap/grpc.py`) is not a `BootstrapAddon`: it starts after the services are composed and stops before resources close.
 - Env keys that Settings no longer has (old gitops feature flags) are ignored when they come from the OS environment, and fail validation in a `.env` file.

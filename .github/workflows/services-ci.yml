@@ -5,9 +5,9 @@ name: services-ci
 on:
   push:
     branches: [main]
-    paths: ["team-ai/**", "platform-recsys/**", "platform-modelserve/**", "platform-finetune/**", "platform-forecast/**", "platform-core/packages/py-modelregistry/**", ".github/workflows/services-ci.yml"]
+    paths: ["team-ai/**", "platform-core/packages/proto/**", "platform-recsys/**", "platform-modelserve/**", "platform-finetune/**", "platform-forecast/**", "platform-core/packages/py-modelregistry/**", ".github/workflows/services-ci.yml"]
   pull_request:
-    paths: ["team-ai/**", "platform-recsys/**", "platform-modelserve/**", "platform-finetune/**", "platform-forecast/**", "platform-core/packages/py-modelregistry/**", ".github/workflows/services-ci.yml"]
+    paths: ["team-ai/**", "platform-core/packages/proto/**", "platform-recsys/**", "platform-modelserve/**", "platform-finetune/**", "platform-forecast/**", "platform-core/packages/py-modelregistry/**", ".github/workflows/services-ci.yml"]
   workflow_dispatch:
 
 permissions:
@@ -36,7 +36,7 @@ jobs:
           cache-dependency-glob: team-ai/uv.lock
       - name: Install (dev group + all extras)
         run: uv sync --dev --all-extras
-      - name: Generate gRPC stubs (gitignored per ADR-0001)
+      - name: Generate gRPC stubs (gitignored, ADR-0021)
         run: uv run --all-extras python -m scripts.gen_proto
       - name: Format
         run: uv run ruff format --check app tests scripts

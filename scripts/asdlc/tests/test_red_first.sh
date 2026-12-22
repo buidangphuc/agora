@@ -206,16 +206,16 @@ echo "$OUT" | sed 's/^/    /'
 
 new_repo "$T/o"
 cp "$FX/calc_new_test.go" calc_test.go; commit "test first"
-mkdir -p team-calc/proto/platform/calc/v1 fe-platform/packages/api-client/src/generated/platform/calc/v1
-printf 'syntax = "proto3";\npackage platform.calc.v1;\n' > team-calc/proto/platform/calc/v1/calc.proto
+mkdir -p platform-core/packages/proto/platform/calc/v1 fe-platform/packages/api-client/src/generated/platform/calc/v1
+printf 'syntax = "proto3";\npackage platform.calc.v1;\n' > platform-core/packages/proto/platform/calc/v1/calc.proto
 printf 'export const x = 1;\n' > fe-platform/packages/api-client/src/generated/platform/calc/v1/calc_pb.ts
-commit "vendored contract"
+commit "contract with generated client"
 mkdir -p platform-e2e/features; cp "$FX/mul.feature" platform-e2e/features/mul.feature; commit "e2e"
 cp "$FX/calc_impl.go" calc.go; commit "impl"
 OUT=$("$RF" 2>&1); RC=$?
 echo "$OUT" | sed 's/^/    /'
 [ $RC -eq 0 ] && echo "$OUT" | grep -q "first-impl=#4" &&
-  ok "(o) vendored proto + generated api-client exempt" || bad "(o) expected exit 0 with first-impl=#4, got $RC"
+  ok "(o) contract + generated api-client exempt" || bad "(o) expected exit 0 with first-impl=#4, got $RC"
 
 new_repo "$T/p"
 cp "$FX/calc_new_test.go" calc_test.go; commit "test first"

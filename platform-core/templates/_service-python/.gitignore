@@ -1,5 +1,5 @@
 # Generated protobuf/grpc stubs — a build artifact, produced by `make proto`.
-# Never commit; regenerate from the pinned proto submodule instead (ADR-0001).
+# Never commit; regenerate from the platform-core contract instead (ADR-0021).
 /generated/
 
 # Python

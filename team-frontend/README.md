@@ -33,7 +33,7 @@ There is no `/admin` route and no link to one (ADR-0006): the admin screens live
 
 **Consumes**: only `team-gateway` (`GATEWAY_URL`), through `@connectrpc/connect-node` clients over HTTP/1.1. All RPC code lives in `src/lib/gateway/*` (`server-only`); pages and `src/features/*` import from there. Clients are built per request with the caller's token (`makeClients(token)`), so the bearer is never a process singleton and never reaches the browser. Public reads retry once without the bearer (`anonymousFallback`) so a stale session degrades to anonymous browsing. `src/middleware.ts` refreshes an unusable `session` cookie once via the `agora_refresh` cookie before render; if the refresh fails with `Unauthenticated` or `PermissionDenied` both cookies are cleared, and a transient failure renders anonymous while keeping the refresh cookie.
 
-Generated services in use (`src/generated/platform/*`, from the vendored `proto/platform/*`): search, listing, identity (Auth, Address), engagement, order (Cart, Order), payment, chat, ai, eval (Feedback: the assistant reply thumbs, sent only for a signed-in buyer with analytics consent through `recordAssistantFeedbackAction` in `src/features/assistant/actions.ts`), recommendation, promotion (Voucher, FlashSale, Sponsored), notification, plus referral, sharing, verification and follow in their own `src/lib/gateway/*.ts` modules. The audit and analytics protos stay vendored but have no client here (the admin and seller apps use them). The gateway forwards each RPC to the owning service.
+Generated services in use (`src/generated/platform/*`, from `platform-core/packages/proto`): search, listing, identity (Auth, Address), engagement, order (Cart, Order), payment, chat, ai, eval (Feedback: the assistant reply thumbs, sent only for a signed-in buyer with analytics consent through `recordAssistantFeedbackAction` in `src/features/assistant/actions.ts`), recommendation, promotion (Voucher, FlashSale, Sponsored), notification, plus referral, sharing, verification and follow in their own `src/lib/gateway/*.ts` modules. The audit and analytics protos stay vendored but have no client here (the admin and seller apps use them). The gateway forwards each RPC to the owning service.
 
 `/login` takes `?next=<path>` (the seller app's links) or `?returnUrl=`, both checked by `safeReturnUrl`; `next` wins.
 
@@ -110,7 +110,7 @@ npm run dev          # http://localhost:3000
 
 | Command | Does |
 |---|---|
-| `npm run proto` | `buf generate` from `proto/` into `src/generated/` |
+| `npm run proto` | `buf generate` from `platform-core/packages/proto` into `src/generated/` |
 | `npm run dev` / `build` / `start` | Next dev server / production build / serve the build |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | `vitest run` (jsdom, `vitest.setup.ts`) |
@@ -131,7 +131,8 @@ Three tiers, documented in `platform-core/docs/UI_SYSTEM_DESIGN.md`: primitives 
 ## 8. Gotchas
 
 - `src/generated/` is gitignored; run `npm run proto` after clone and after every contract change. Never hand-edit it.
-- `proto/` is vendored from `platform-core`; never edit it here (ADR-0001).
+- The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
+  also goes in the `paths` of `buf.gen.yaml`.
 - `src/lib/gateway/*` is `server-only`; do not import it from client components.
 - The gateway answers Unauthenticated to any invalid bearer, even on public RPCs; use `anonymousFallback` for public reads.
 - `NEXT_PUBLIC_*` are build-time. In the e2e stack `NEXT_PUBLIC_GTM_ID` is set as a build arg so `window.dataLayer` initialises.

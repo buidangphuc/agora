@@ -11,7 +11,7 @@ default `team-referral-svc:50062`).
 
 ## Contract
 
-Service `platform.referral.v1.ReferralService` (`proto/platform/referral/v1/referral.proto`, vendored).
+Service `platform.referral.v1.ReferralService` (`platform-core/packages/proto/platform/referral/v1/referral.proto`).
 Also registers gRPC health (`""` = SERVING) and gRPC reflection (always on).
 
 Authorization rule (same for every RPC): the handler resolves the caller from the `x-principal-id` gRPC
@@ -149,8 +149,8 @@ The Dockerfile builds with Go 1.26 (`go.mod` is `go 1.26.0`).
 - `generated/` is gitignored (root `.gitignore`: `**/generated/`). A fresh clone does not compile
   (imports `.../team-referral/generated/...`) and the Dockerfile `go build` also fails without it. Run
   `make proto` first.
-- `proto/` is vendored from platform-core (ADR-0001). Never edit it here; change the contract in
-  platform-core and re-vendor.
+- The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
+  also goes in the `paths` of `buf.gen.yaml`.
 
 ## Known gaps
 

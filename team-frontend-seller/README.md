@@ -69,7 +69,7 @@ npm run dev          # http://localhost:3001
 
 | Command | Does |
 |---|---|
-| `npm run proto` | `buf generate` from the vendored `proto/` into `src/generated/` |
+| `npm run proto` | `buf generate` from `platform-core/packages/proto` into `src/generated/` |
 | `npm run dev` / `build` / `start` | Next dev server on 3001 / production build / serve on 3001 |
 | `npm test` | `vitest run` |
 | `npm run check` | PR gate: `biome check .` + `tsc --noEmit` + `node scripts/check-tokens.mjs` + `vitest run` |

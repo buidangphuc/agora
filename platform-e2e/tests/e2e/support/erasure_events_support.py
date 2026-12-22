@@ -102,7 +102,7 @@ def call_internal(
     scope a SERVICE principal carries (the right one for the RPC, or the one the case needs).
     """
     proto, repo, service = target
-    pdir = repo_root() / repo / "proto"
+    pdir = repo_root() / "platform-core" / "packages" / "proto"
     assert (pdir / "platform" / proto).is_file(), f"proto {proto} not found under {pdir}"
     cmd = [
         "run", "--rm", "--network", stack.stack_network(), "-v", f"{pdir}:/proto:ro",

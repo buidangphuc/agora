@@ -1,6 +1,6 @@
 # ADR-0001 — Proto distribution (pin + local-generate)
 
-**Status:** Accepted · **Date:** 2026-08-30
+**Status:** Superseded by ADR-0021 · **Date:** 2026-08-30
 
 ## Context
 

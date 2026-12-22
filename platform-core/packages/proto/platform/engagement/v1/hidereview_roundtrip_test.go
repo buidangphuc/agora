@@ -8,9 +8,7 @@ package engagementv1_test
 
 import (
 	"bytes"
-	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -210,24 +208,3 @@ func TestHideReview_DocComment_Scenarios_ErrorContractAndDistinctAuthzCodes(t *t
 		t.Error("Unauthenticated and PermissionDenied must both appear, distinctly")
 	}
 }
-
-func TestConsumerCopies_Scenarios_CopiesMatchTheSource(t *testing.T) {
-	src, err := os.ReadFile(engagementProto_path("../../.."))
-	if err != nil {
-		t.Fatal(err)
-	}
-	root := "../../../../../.." // repo root
-	for _, team := range []string{"team-engagement", "team-gateway", "team-frontend"} {
-		p := filepath.Join(root, team, "proto", engagementProto)
-		got, err := os.ReadFile(p)
-		if err != nil {
-			t.Errorf("%s: %v", team, err)
-			continue
-		}
-		if !bytes.Equal(src, got) {
-			t.Errorf("%s copy of engagement.proto differs from platform-core source", team)
-		}
-	}
-}
-
-func engagementProto_path(modRoot string) string { return filepath.Join(modRoot, engagementProto) }

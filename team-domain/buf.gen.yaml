@@ -1,15 +1,14 @@
-# buf codegen — runs IN THIS REPO, writes ONLY into ./generated (ADR-0001).
+# buf codegen — runs IN THIS REPO, writes ONLY into ./generated (ADR-0021).
 #
-# platform-core owns the contract under packages/proto and versions it with git
-# tags. This service vendors the *proto sources* under ./proto (see proto/README.md)
+# platform-core owns the contract under packages/proto. This service reads it there
 # and generates its own Go code locally into ./generated (gitignored). platform-core
-# never writes code into this repo.
+# never writes code into this unit.
 #
 # Managed mode stamps a go_package on every message so generated import paths line
 # up with this module:
-#   proto/platform/listing/v1/listing.proto
+#   platform/listing/v1/listing.proto
 #     -> github.com/buidangphuc/team-domain/generated/platform/listing/v1
-#   proto/platform/common/v1/common.proto
+#   platform/common/v1/common.proto
 #     -> github.com/buidangphuc/team-domain/generated/platform/common/v1
 version: v2
 
@@ -27,7 +26,14 @@ plugins:
     out: generated
     opt: paths=source_relative
 
-# The vendored proto module is the codegen input. Its buf.yaml (module root) sits
-# at proto/buf.yaml, so imports like "platform/common/v1/common.proto" resolve.
+# The packages this service uses, including the ones their protos import.
 inputs:
-  - directory: proto
+  - directory: ../platform-core/packages/proto
+    paths:
+      - ../platform-core/packages/proto/platform/ai/v1
+      - ../platform-core/packages/proto/platform/audit/v1
+      - ../platform-core/packages/proto/platform/common/v1
+      - ../platform-core/packages/proto/platform/events/v1
+      - ../platform-core/packages/proto/platform/identity/v1
+      - ../platform-core/packages/proto/platform/listing/v1
+      - ../platform-core/packages/proto/platform/promotion/v1

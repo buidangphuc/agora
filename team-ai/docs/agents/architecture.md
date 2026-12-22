@@ -52,7 +52,7 @@ Prefer existing repo patterns over new abstractions.
 
 ### gRPC transport (`app/transport/grpc`)
 
-- The gRPC equivalent of `app/api`: owns the wire contract (stubs generated from `proto/` into the ignored `_pb` dir), interceptors (Tracing → Auth → RateLimit), error mapping and scopes.
+- The gRPC equivalent of `app/api`: owns the wire contract (stubs generated from `platform-core/packages/proto` into the ignored `_pb` dir), interceptors (Tracing → Auth → RateLimit), error mapping and scopes.
 - Servicers read composed services from `ApplicationResources` and call one service method per RPC. They never build stores, clients or LLMs, and hold no business decisions.
 - Adding a domain: write a servicer under `app/transport/grpc/servicers/<domain>.py` and a `<domain>_service_registration(services, ...)` returning one `GrpcServiceRegistration` (service name, `register`, optional `rate_limited_methods`), then add it to `default_grpc_services_factory` in `app/bootstrap/grpc.py`. AIService (`servicers/ai.py`) is the example: each RPC runs `ensure_scopes` first, then a `@map_errors`-wrapped method that builds the pydantic request, calls the composed `resources.ai_assistant` bundle and maps the result to proto; ClassifyTags is the internal exception: it also requires a `service` principal and a title of 2+ characters, and calls `resources.tag_classifier`. The taxonomy always lives in its own Redis database (`TaxonomyAddon`, restored once at startup). Tests inject their own `grpc_services_factory` into `create_app`.
 - Streaming: the business service (`ChatService.stream`) owns the stream and its errors; the servicer (`servicers/chat.py`) only maps deltas to `StreamChatResponse` and `ChatError` subclasses to fixed status and message pairs.
@@ -104,7 +104,7 @@ Leave bootstrap alone when the service already has its dependencies. Touch boots
 
 ## Wire contracts
 
-The gRPC contract (`proto/`, vendored from platform-core) and the team-ai HTTP routes under `/api/v1/ai` are consumed by team-gateway and team-search. Keep paths, RPC names, message shapes and status behavior stable; improve internals only:
+The gRPC contract (`platform-core/packages/proto`, ADR-0021) and the team-ai HTTP routes under `/api/v1/ai` are consumed by team-gateway and team-search. Keep paths, RPC names, message shapes and status behavior stable; improve internals only:
 
 ```text
 existing RPC or route stays the same

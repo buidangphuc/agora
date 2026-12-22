@@ -107,7 +107,7 @@ func TestScaffoldBufGenTargetsEvalStubs_EO16(t *testing.T) {
 	if !strings.Contains(bg, "out: generated") {
 		t.Error("buf.gen.yaml must generate into generated")
 	}
-	if _, err := os.Stat(filepath.Join(serviceRoot(t), "proto")); err != nil {
-		t.Errorf("proto input directory must exist: %v", err)
+	if !strings.Contains(bg, "- directory: ../platform-core/packages/proto\n") {
+		t.Error("buf.gen.yaml must read the platform-core contract")
 	}
 }

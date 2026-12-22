@@ -11,7 +11,7 @@
  * createConnectTransport from the same package — nothing else changes.
  *
  * NOTE: the `../generated/**` imports below require `npm run proto` (they do not
- * exist until you vendor the proto module and generate — see proto-vendor/).
+ * exist until you generate from the platform-core contract).
  * They are commented so this seed type-checks before generation; uncomment once
  * `generated/` exists.
  */

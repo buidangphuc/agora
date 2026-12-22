@@ -1,6 +1,6 @@
 ---
 name: new-go-service
-description: Scaffold a new Go gRPC service (team-<name>) by stamping the sanctioned seed at platform-core/templates/_service-go (handler → service → repository layering, auth+tracing interceptors, health/reflection, pinned proto-vendor submodule). Use when adding a brand-new backend service. Pairs with the gitops-scaffold-service skill (Helm/ArgoCD infra) — this does the service code.
+description: Scaffold a new Go gRPC service (team-<name>) by stamping the sanctioned seed at platform-core/templates/_service-go (handler → service → repository layering, auth+tracing interceptors, health/reflection, codegen from the platform-core contract). Use when adding a brand-new backend service. Pairs with the gitops-scaffold-service skill (Helm/ArgoCD infra) — this does the service code.
 disable-model-invocation: true
 ---
 
@@ -33,19 +33,18 @@ platform-core for the contract.
 
 > Stamp from the sanctioned seed, don't hand-copy a sibling. The generator is
 > `platform-core/templates/_service-go/` — its `README.md` is the authoritative
-> instantiation procedure (module rename, pinned proto submodule per ADR-0001,
+> instantiation procedure (module rename, contract packages per ADR-0021,
 > codegen, merge gate). Follow it; the steps below add only the platform wiring
 > the README doesn't know about. (Existing services like `team-payment` predate
-> the template and vendor proto under `proto/` instead of `proto-vendor/` — mirror
-> the **template**, not them, for a new service.)
+> the template — mirror the **template**, not them, for a new service.)
 
 1. **Stamp the template.** Copy `platform-core/templates/_service-go/` → `team-<name>/`.
    Then follow `_service-go/README.md` → "Instantiate a new service":
    - Rename the module: replace `github.com/your-org/team-service` everywhere
      (`go.mod`, imports, `buf.gen.yaml` `go_package_prefix`) with
      `github.com/buidangphuc/team-<name>`.
-   - Pin the proto submodule under `proto-vendor/` at a tag (see
-     `proto-vendor/README.md`), then `make proto && go mod tidy`.
+   - List the contract packages the service uses under `paths` in `buf.gen.yaml`
+     (it reads `../platform-core/packages/proto`), then `make proto && go mod tidy`.
    - `cp .env.example .env`; set the service's port (next free in
      `AGENTS.md` §2 — don't collide) and OTEL/DB env.
    → verify: `grep -rn "your-org/team-service" team-<name>` returns nothing;

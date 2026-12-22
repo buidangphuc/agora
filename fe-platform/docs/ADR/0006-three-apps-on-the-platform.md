@@ -42,7 +42,7 @@ Status: accepted, 2026-10-30 (chosen by the user; supersedes the P0 decision "no
 - Admin ingress is not limited to a VPN or an IP allow-list; the admin host is reachable by anyone who knows it, protected only by sign-in, scope `admin` and the gateway.
 - The seller and admin apps are not wired into ArgoCD: no `argocd/apps/` Application, no entry in `appset-services.yaml`, no image tag in `envs/*/values.yaml` (`platform-gitops/README.md`). The deployed gateway `TRUSTED_PROXIES` still names only `team-frontend`, so once they deploy, the gateway records their pod IP instead of the browser IP on login and refresh.
 - No single sign-on (gap G8 in `docs/gaps.md`): users sign in once per app until identity offers a one-time hand-off RPC; admin stays excluded from any hand-off.
-- Gateway helpers, auth forms, UI facades and the vendored `proto/` are duplicated in the three apps until promoted; a fix in one must be repeated in the others.
+- Gateway helpers, auth forms, UI facades are duplicated in the three apps until promoted; a fix in one must be repeated in the others.
 - Seller and admin `OTEL_SERVICE_NAME` default to `team-frontend`, so their gateway calls look like the buyer app until each environment sets it.
 - The admin and seller e2e scenarios target the new hosts but have not all run end to end against them; the containerised e2e runner does not set `ADMIN_BASE_URL`.
 

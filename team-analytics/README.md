@@ -4,7 +4,7 @@ Analytics bounded context: a Go worker that consumes `analytics.events`, `order.
 
 ## 1. Contract
 
-Served: `platform.analytics.v1.AnalyticsQueryService` (`proto/platform/analytics/v1/analytics.proto`), plus the standard gRPC Health service and optional reflection. The query service is registered only when `WAREHOUSE_DRIVER=duckdb`; with `bigquery` only Health is served (`cmd/consumer/main.go`).
+Served: `platform.analytics.v1.AnalyticsQueryService` (`platform-core/packages/proto/platform/analytics/v1/analytics.proto`), plus the standard gRPC Health service and optional reflection. The query service is registered only when `WAREHOUSE_DRIVER=duckdb`; with `bigquery` only Health is served (`cmd/consumer/main.go`).
 
 | RPC | Authorization (`internal/query/service.go`) |
 |---|---|
@@ -190,7 +190,8 @@ There is no CI workflow in this directory; `make check` is the gate. Go is 1.26 
 ## 8. Gotchas
 
 - `generated/` is gitignored. Run `make proto` (then `go mod tidy`) before building or testing; builds fail without it.
-- `proto/` is vendored from platform-core (ADR-0001). Never edit it here; it also contains protos this service does not use. Regenerate with `make proto`.
+- The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
+  also goes in the `paths` of `buf.gen.yaml` and `buf.gen.local.yaml`.
 - DuckDB needs CGO. The image is glibc-based distroless, not the static image the pure-Go services use. The data volume must be writable by `nonroot`.
 - Only one process can open the DuckDB file; read the Parquet export instead of opening `analytics.duckdb` from outside.
 - `*.duckdb` and `*.parquet` are gitignored.
@@ -202,7 +203,7 @@ There is no CI workflow in this directory; `make check` is the gate. Go is 1.26 
 - BigQuery has no query path and no Parquet export; with `WAREHOUSE_DRIVER=bigquery` the query RPCs are not registered (Health only).
 - Deduplication on `event_id` is exact in DuckDB only; BigQuery relies on best-effort insert-id deduplication.
 - The `internal/interceptor` package comment mentions a `tracing.go` that does not exist.
-- Root `AGENTS.md`, `.env.example` and `proto/README.md` still say this service has "no business RPC, health only"; the code serves `AnalyticsQueryService`. Out of scope for this README and needs a separate fix.
+- Root `AGENTS.md` and `.env.example` still say this service has "no business RPC, health only"; the code serves `AnalyticsQueryService`. Out of scope for this README and needs a separate fix.
 - For `analytics.events` and `order.events`, an undecodable record is skipped after a warning; there is no dead-letter topic for them (engagement records do go to the DLQ).
 - README paths that no longer exist in the tree (stale since before docs-ai-data): `internal/query/service.go` (README.md:9), `internal/interceptor/auth.go` (README.md:22), `internal/consumer/{consumer,listing,engagement}.go` (README.md:53-54), `internal/query/memory.go` (README.md:183). The code now lives under `internal/app`, `internal/rpc`, `internal/events` and `internal/query`; the sections need a path pass.
 

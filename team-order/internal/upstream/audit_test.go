@@ -4,7 +4,6 @@ import (
 	"context"
 	"log/slog"
 	"net"
-	"os"
 	"reflect"
 	"sync"
 	"testing"
@@ -139,21 +138,5 @@ func TestAuditWriterTimeoutNoRetry(t *testing.T) {
 	}
 	if n := srv.attempts(); n != 1 {
 		t.Fatalf("attempts = %d, want exactly 1 (no retry)", n)
-	}
-}
-
-// Scenario: Order audit: Audit proto copy is current
-func TestAuditProtoCopyMatchesCore(t *testing.T) {
-	const rel = "platform/audit/v1/audit.proto"
-	core, err := os.ReadFile("../../../platform-core/packages/proto/" + rel)
-	if err != nil {
-		t.Skipf("platform-core not available alongside team-order: %v", err)
-	}
-	local, err := os.ReadFile("../../proto/" + rel)
-	if err != nil {
-		t.Fatalf("team-order proto copy missing: %v", err)
-	}
-	if string(core) != string(local) {
-		t.Fatal("team-order audit.proto differs from platform-core/packages/proto")
 	}
 }

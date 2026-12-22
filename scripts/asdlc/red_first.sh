@@ -5,7 +5,7 @@
 #   temp worktree of base) and must FAIL (compile error counts), then at HEAD and must PASS.
 # e2e (platform-e2e/**): first commit touching e2e files must precede the first commit touching
 #   implementation files (non-test, outside platform-e2e) of the same range. Contract commits, whose
-#   implementation files are all under platform-core/packages/proto/**, <repo>/proto/platform/** or
+#   implementation files are all under platform-core/packages/proto/** or
 #   fe-platform/packages/api-client/src/generated/**, carry no e2e by design and are skipped when
 #   finding that first implementation commit.
 # exit 1: a test is green at base (written after code / not testing new behaviour) or red at head,
@@ -271,7 +271,7 @@ if [ ${#E2E[@]} -gt 0 ]; then
     RESULTS+=("e2e(${#E2E[@]} files)|first-e2e=$(idx "$first_e2e")|first-impl=none|OK (no implementation files in range)")
   else
     is_contract() {
-      [[ "$1" == platform-core/packages/proto/* ]] || [[ "$1" =~ ^[^/]+/proto/platform/ ]] ||
+      [[ "$1" == platform-core/packages/proto/* ]] ||
         [[ "$1" == fe-platform/packages/api-client/src/generated/* ]]
     }
     first_impl=""

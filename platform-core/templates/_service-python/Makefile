@@ -1,20 +1,14 @@
 # Local dev + CI merge-gate for the service. `make check` is the gate.
 .DEFAULT_GOAL := help
 
-# Path to the vendored proto module inside the submodule (see proto-vendor/README.md).
-PROTO_SRC := proto-vendor/platform-core/packages/proto
-
 .PHONY: help
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
 		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
 
 .PHONY: proto
-proto: ## Generate Python/grpc stubs from vendored proto into ./generated
-	@test -d "$(PROTO_SRC)" || { \
-		echo "ERROR: $(PROTO_SRC) missing — run: git submodule update --init --recursive"; \
-		exit 1; }
-	buf generate "$(PROTO_SRC)"
+proto: ## Generate Python/grpc stubs from the platform-core contract into ./generated
+	buf generate
 	# Generated modules land under a top-level `platform` package and import each
 	# other absolutely, so `generated/` goes on sys.path (see src/server.py). That
 	# top-level `platform` SHADOWS the stdlib `platform` module. To harden against
@@ -30,10 +24,7 @@ proto: ## Generate Python/grpc stubs from vendored proto into ./generated
 # dep (`uv sync --extra dev`). The default `make proto` above stays the seed path.
 .PHONY: proto-relative
 proto-relative: ## Generate stubs + rewrite to relative imports (protoletariat)
-	@test -d "$(PROTO_SRC)" || { \
-		echo "ERROR: $(PROTO_SRC) missing — run: git submodule update --init --recursive"; \
-		exit 1; }
-	buf generate "$(PROTO_SRC)"
+	buf generate
 	uv run protol --create-package --in-place --python-out generated buf --config-path buf.gen.yaml
 
 .PHONY: run

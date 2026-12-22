@@ -325,12 +325,21 @@ def test_changed_builders_rebuilds_proto_consumers_on_contract_change(tmp_path):
     (tmp_path / "team-order").mkdir()
     (tmp_path / "team-order" / "buf.gen.yaml").write_text("version: v2\n")
     (tmp_path / "team-sharing").mkdir()
+    contract = str(tmp_path / "platform-core" / "packages" / "proto")
     services = {
         "team-order": {"image": "team-order:local", "build": {"context": str(tmp_path / "team-order")}},
         "team-sharing": {"image": "team-sharing:local", "build": {"context": str(tmp_path / "team-sharing")}},
+        "team-ai": {
+            "image": "team-ai:local",
+            "build": {"context": str(tmp_path / "team-ai"), "additional_contexts": {"contract": contract}},
+        },
+        "platform-finetune": {
+            "image": "platform-finetune:local",
+            "build": {"context": str(tmp_path / "platform-finetune"), "additional_contexts": {"modelregistry": str(tmp_path / "registry")}},
+        },
     }
     got = ae.changed_builders(services, tmp_path, ["platform-core/packages/proto/platform/order/v1/order.proto"])
-    assert got == {"team-order"}
+    assert got == {"team-order", "team-ai"}
 
 
 def test_one_per_image_prefers_the_service_named_like_its_dir():

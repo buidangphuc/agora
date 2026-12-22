@@ -12,9 +12,8 @@ GRADLE ?= ./gradlew
 
 .PHONY: proto run check test lint migrate build clean help
 
-## proto: generate gRPC/proto code into ./generated from the vendored module.
-##        Requires the proto-vendor submodule to be initialised & pinned
-##        (see proto-vendor/README.md) and `buf` installed.
+## proto: generate gRPC/proto code into ./generated from
+##        ../platform-core/packages/proto. Requires `buf`.
 proto:
 	buf generate
 

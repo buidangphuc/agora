@@ -23,11 +23,12 @@ make proto      # buf lint + breaking-check + generate ./gen (gitignored)
 make check      # the merge-gate: proto lint + breaking. Must pass before push.
 ```
 
-## How a service repo consumes the contract (later phases)
+## How a unit consumes the contract
 
-1. Vendor the proto module (git submodule/subtree) **pinned at a tag** (e.g. `proto/v0.1.0`).
-2. Run `buf generate` **in your own repo** — generated code lands in your tree.
-3. `platform-core` never writes into your repo. See `ADR/0001`.
+1. List the packages you use, and the ones they import, under `paths` in your `buf.gen.yaml`; its input is
+   `../platform-core/packages/proto`. Never copy a `.proto` file into your unit.
+2. Run `buf generate` **in your own unit** — generated code lands in your tree and is gitignored.
+3. `platform-core` never writes into your unit. See `ADR/0021`.
 
 ## Rules you must not break
 
