@@ -1,4 +1,4 @@
-import { ApiError } from "@fe-platform/api-client";
+import { ApiError } from "@fe-platform/contract";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { jwt, nowSec } from "./__helpers__/identity";
 import { FakeJar } from "./__helpers__/jar";

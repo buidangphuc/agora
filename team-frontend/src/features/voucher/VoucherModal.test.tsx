@@ -1,10 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DiscountType } from "@/generated/platform/promotion/v1/promotion_pb.js";
 import { trackEcommerce } from "@/lib/analytics";
 import type { ViewVoucher } from "@/lib/gateway/promotion";
 import { setupUser } from "@/test/user";
+import { DiscountType } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 
 import { VoucherModal } from "./VoucherModal";
 import { previewVoucherAction } from "./actions";

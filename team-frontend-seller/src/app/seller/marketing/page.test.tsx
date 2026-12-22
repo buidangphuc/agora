@@ -3,10 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { campaignRow, voucherRow } from "@/features/seller/marketing/testRows";
-import { CampaignStatus } from "@/generated/platform/promotion/v1/promotion_pb.js";
 import { getListing, listMyListings } from "@/lib/gateway/listings";
 import { listMyCampaigns, listMyShopVouchers } from "@/lib/gateway/promotion";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
+import { CampaignStatus } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import MarketingPage from "./page";
 
 class GuestRedirect extends Error {}

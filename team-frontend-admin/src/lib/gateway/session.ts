@@ -1,6 +1,6 @@
 import "server-only";
 
-import { isUsableToken } from "@fe-platform/session";
+import { readSessionToken } from "@fe-platform/gateway-server";
 import {
   type UnsafeUnwrappedCookies,
   type UnsafeUnwrappedHeaders,
@@ -11,11 +11,9 @@ import {
 import { mustChangeCookieName, sessionCookieNames } from "./session-cookie.js";
 
 export function getToken(): string | undefined {
-  const name = sessionCookieNames(
-    headers() as unknown as UnsafeUnwrappedHeaders,
-  ).access;
-  const raw = (cookies() as unknown as UnsafeUnwrappedCookies).get(name)?.value;
-  return raw && isUsableToken(raw) ? raw : undefined;
+  return readSessionToken(
+    sessionCookieNames(headers() as unknown as UnsafeUnwrappedHeaders).access,
+  );
 }
 
 export interface SessionPrincipal {

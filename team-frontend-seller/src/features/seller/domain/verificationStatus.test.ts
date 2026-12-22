@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { VerificationStatus } from "@/generated/platform/verification/v1/verification_pb.js";
+import { VerificationStatus } from "@fe-platform/contract/platform/verification/v1/verification_pb";
 
 import {
   MAX_KYC_FILES,

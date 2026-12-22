@@ -1,5 +1,4 @@
 node_modules
 .next
 *.tsbuildinfo
-!packages/api-client/src/generated/
 !packages/tokens/dist/

@@ -11,19 +11,19 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { loginPath } from "@/features/auth/domain/returnUrlShared";
-import {
-  AuthService,
-  PrivacyService,
-} from "@/generated/platform/identity/v1/identity_connect.js";
-import { ConsentPurpose } from "@/generated/platform/identity/v1/identity_pb.js";
-import { authInterceptor } from "@/lib/gateway/auth";
-import { gatewayConfig } from "@/lib/gateway/config";
 import { getToken } from "@/lib/gateway/session";
 import {
   accessCookieOptions,
   isSecureRequest,
   sessionCookieNames,
 } from "@/lib/gateway/session-cookie";
+import {
+  AuthService,
+  PrivacyService,
+} from "@fe-platform/contract/platform/identity/v1/identity_connect";
+import { ConsentPurpose } from "@fe-platform/contract/platform/identity/v1/identity_pb";
+import { authInterceptor } from "@fe-platform/gateway-server";
+import { gatewayConfig } from "@fe-platform/gateway-server";
 
 const ONBOARDING_PATH = "/seller/new";
 const GENERIC_ERROR = "failed";

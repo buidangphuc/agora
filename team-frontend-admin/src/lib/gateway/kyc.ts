@@ -2,13 +2,13 @@ import "server-only";
 
 import { Code, ConnectError } from "@connectrpc/connect";
 
-import { PageRequest } from "@/generated/platform/common/v1/common_pb.js";
+import { PageRequest } from "@fe-platform/contract/platform/common/v1/common_pb";
 import {
   GetKycDocumentUrlRequest,
   ListKycSubmissionsRequest,
   ReviewKycRequest,
   VerificationStatus,
-} from "@/generated/platform/verification/v1/verification_pb.js";
+} from "@fe-platform/contract/platform/verification/v1/verification_pb";
 
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";

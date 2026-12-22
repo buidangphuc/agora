@@ -6,7 +6,6 @@ import { redirect } from "next/navigation";
 
 import { ADMIN_HOME } from "@/components/shell/nav";
 import { makeClients } from "@/lib/gateway/client";
-import { clientContextFrom } from "@/lib/gateway/client-context";
 import { refreshSession } from "@/lib/gateway/refresh";
 import { scopesOfToken } from "@/lib/gateway/scopes";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
@@ -18,6 +17,7 @@ import {
   refreshCookieOptions,
   sessionCookieNames,
 } from "@/lib/gateway/session-cookie";
+import { clientContextFrom } from "@fe-platform/gateway-server";
 
 export type ChangePasswordResult =
   | { ok: true }

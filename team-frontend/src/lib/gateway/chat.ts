@@ -5,7 +5,7 @@ import {
   type ChatMessage,
   type ChatThread,
   MessageType,
-} from "@/generated/platform/chat/v1/chat_pb.js";
+} from "@fe-platform/contract/platform/chat/v1/chat_pb";
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
 

@@ -10,10 +10,10 @@ import { Empty } from "@/components/ui/Empty";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { OrderStatusBadge } from "@/features/order/OrderStatusBadge";
-import { ReturnStatus } from "@/generated/platform/order/v1/order_pb.js";
 import type { ActionResult } from "@/lib/action-result";
 import type { ViewOrderReturn } from "@/lib/gateway/orders";
 import type { ViewPaymentTransaction } from "@/lib/gateway/payment";
+import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import {
   approveReturnAction,
   refundReturnAction,

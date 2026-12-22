@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { VerificationStatus } from "@/generated/platform/verification/v1/verification_pb.js";
+import { VerificationStatus } from "@fe-platform/contract/platform/verification/v1/verification_pb";
 
 import { VerificationPanel } from "./VerificationPanel";
 

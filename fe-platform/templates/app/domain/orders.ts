@@ -1,4 +1,4 @@
-import type { Order } from "@fe-platform/api-client";
+import type { Order } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { formatMinor } from "./money";
 import { orderStatusLabel } from "./order-status";
 

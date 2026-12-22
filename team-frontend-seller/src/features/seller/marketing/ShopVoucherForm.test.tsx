@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DiscountType } from "@/generated/platform/promotion/v1/promotion_pb.js";
+import { DiscountType } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import { createShopVoucherAction } from "../actions";
 import { ShopVoucherForm } from "./ShopVoucherForm";
 

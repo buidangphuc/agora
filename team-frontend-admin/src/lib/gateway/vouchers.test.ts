@@ -7,7 +7,7 @@ import {
 } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { VoucherService } from "@/generated/platform/promotion/v1/promotion_connect.js";
+import { VoucherService } from "@fe-platform/contract/platform/promotion/v1/promotion_connect";
 import {
   type CreateVoucherRequest,
   type DeactivateVoucherRequest,
@@ -17,7 +17,7 @@ import {
   type UpdateVoucherRequest,
   Voucher,
   VoucherScope,
-} from "@/generated/platform/promotion/v1/promotion_pb.js";
+} from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 
 import { makeClients } from "./client.js";
 import {

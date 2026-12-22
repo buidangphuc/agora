@@ -9,7 +9,7 @@ import "server-only";
 
 import type { CockpitData } from "@/features/admin/CockpitView";
 
-import { gatewayConfig } from "./config.js";
+import { gatewayConfig } from "@fe-platform/gateway-server";
 
 export type CockpitResult =
   | { status: "ok"; data: CockpitData }

@@ -5,14 +5,28 @@
  */
 import "server-only";
 
+import {
+  type ListingPage,
+  type ViewBundle,
+  type ViewCategory,
+  type ViewListing,
+  type ViewStorefront,
+  mapBundle,
+  mapListing,
+} from "@fe-platform/contract/views/listings";
+export type {
+  ListingPage,
+  ViewBundle,
+  ViewCategory,
+  ViewListing,
+  ViewModeration,
+  ViewStorefront,
+  ViewVariant,
+} from "@fe-platform/contract/views/listings";
+
 import { Code, ConnectError } from "@connectrpc/connect";
 
-import { formatDate } from "@/domain/dateTime";
-import {
-  type Bundle,
-  type Listing,
-  ListingStatus,
-} from "@/generated/platform/listing/v1/listing_pb.js";
+import { type Listing } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 
 import { getImageUrl } from "../media.js";
 import { makeClients } from "./client.js";
@@ -26,109 +40,8 @@ function publicGateway() {
   return makeClients(getToken(), { anonymousFallback: true });
 }
 
-export interface ViewCategory {
-  id: string;
-  name: string;
-  slug: string;
-  parentId: string;
-  displayOrder: number;
-  iconUrl: string;
-}
-
-export interface ViewVariant {
-  id: string;
-  listingId: string;
-  name: string;
-  sku: string;
-  price: number;
-  stock: number;
-  imageUrl: string;
-}
-
-/** Seller-safe moderation outcome; screen flags are deliberately absent. */
-export interface ViewModeration {
-  reasonCode: string;
-  note: string;
-  decidedAt: string;
-}
-
-export interface ViewListing {
-  id: string;
-  title: string;
-  description: string;
-  price: number;
-  currency: string;
-  status: string;
-  sellerId: string;
-  imageKeys: string[];
-  imageUrl?: string;
-  categoryId: string;
-  stock: number;
-  variants: ViewVariant[];
-  moderation?: ViewModeration;
-}
-
-export interface ListingPage {
-  items: ViewListing[];
-  nextCursor: string;
-  total: number;
-}
-
-function statusLabel(s: ListingStatus): string {
-  switch (s) {
-    case ListingStatus.DRAFT:
-      return "draft";
-    case ListingStatus.PUBLISHED:
-      return "published";
-    case ListingStatus.REJECTED:
-      return "rejected";
-    case ListingStatus.PENDING_REVIEW:
-      return "pending_review";
-    case ListingStatus.BANNED:
-      return "banned";
-    case ListingStatus.HELD:
-      return "held";
-    default:
-      return "unspecified";
-  }
-}
-
-function mapListing(l: Listing): ViewListing {
-  const imageKeys = l.imageKeys ?? [];
-  const variants: ViewVariant[] = (l.variants ?? []).map((v) => ({
-    id: v.id,
-    listingId: v.listingId,
-    name: v.name,
-    sku: v.sku,
-    price: Number(v.price),
-    stock: v.stock,
-    imageUrl: v.imageUrl,
-  }));
-  return {
-    id: l.id,
-    title: l.title,
-    description: l.description,
-    price: Number(l.price),
-    currency: l.currency,
-    status: statusLabel(l.status),
-    sellerId: l.sellerId,
-    imageKeys,
-    imageUrl: imageKeys.length > 0 ? getImageUrl(imageKeys[0]) : undefined,
-    categoryId: l.categoryId,
-    stock: l.stock,
-    variants,
-    moderation: l.moderation
-      ? {
-          reasonCode: l.moderation.reasonCode,
-          note: l.moderation.note,
-          decidedAt: l.moderation.decidedAt
-            ? new Date(
-                Number(l.moderation.decidedAt.seconds) * 1000,
-              ).toISOString()
-            : "",
-        }
-      : undefined,
-  };
+function toListing(l: Listing): ViewListing {
+  return mapListing(l, getImageUrl);
 }
 
 /** Consumer browse: full listings, filtered by status, keyset-paginated. */
@@ -140,7 +53,7 @@ export async function listListings(
     page: { cursor: opts.cursor ?? "", pageSize: opts.pageSize ?? 12 },
   });
   return {
-    items: res.listings.map(mapListing),
+    items: res.listings.map(toListing),
     nextCursor: res.page?.nextCursor ?? "",
     total: Number(res.page?.total ?? 0n),
   };
@@ -150,7 +63,7 @@ export async function listListings(
 export async function getListing(id: string): Promise<ViewListing | null> {
   try {
     const res = await publicGateway().listing.getListing({ id });
-    return res.listing ? mapListing(res.listing) : null;
+    return res.listing ? toListing(res.listing) : null;
   } catch (err) {
     if (err instanceof ConnectError && err.code === Code.NotFound) return null;
     throw err;
@@ -202,17 +115,6 @@ export async function getCategory(id: string): Promise<ViewCategory | null> {
 
 // ── Storefront (seller shop banner / tagline / featured items) ──────────────
 
-export interface ViewStorefront {
-  sellerId: string;
-  slug: string;
-  bannerUrl: string;
-  tagline: string;
-  featuredListingIds: string[];
-  theme: string;
-  /** Seller-chosen shop name; empty = unset (UI falls back via shopLabel). */
-  displayName: string;
-}
-
 /**
  * The seller's storefront, or null when there is none. Any failure also yields
  * null unless `throwOnError` is set (then only NotFound yields null), for
@@ -249,30 +151,6 @@ export async function getStorefront(
 // ── Listing bundles ─────────────────────────────────────────────────────────
 // A bundle groups several of a seller's listings for one bundle price.
 // team-listing owns validation/pricing; this module forwards + maps.
-
-export interface ViewBundle {
-  id: string;
-  sellerId: string;
-  title: string;
-  listingIds: string[];
-  bundlePrice: number;
-  createdAt: string;
-}
-
-function mapBundle(b: Bundle): ViewBundle {
-  let createdAt = "";
-  if (b.createdAt) {
-    createdAt = formatDate(Number(b.createdAt.seconds) * 1000);
-  }
-  return {
-    id: b.id,
-    sellerId: b.sellerId,
-    title: b.title,
-    listingIds: b.listingIds ?? [],
-    bundlePrice: Number(b.bundlePrice),
-    createdAt,
-  };
-}
 
 export async function listBundlesBySeller(
   sellerId: string,

@@ -4,10 +4,10 @@ import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { makeOrder } from "@/features/order/domain/orderFixtures";
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
 import { listBuyerOrdersResult } from "@/lib/gateway/orders";
 import { getPrincipal } from "@/lib/gateway/session";
 import { batchGetShopNames } from "@/lib/gateway/shops";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 import AccountOrdersPage from "./page";
 

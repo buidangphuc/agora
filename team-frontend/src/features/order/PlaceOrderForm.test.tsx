@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CheckoutVoucherScope } from "@/generated/platform/order/v1/order_pb.js";
-import { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
 import { trackEcommerce } from "@/lib/analytics";
 import type { ViewVoucherQuote } from "@/lib/gateway/orders";
 import { setupUser } from "@/test/user";
+import { CheckoutVoucherScope } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
 import { CheckoutPendingProvider } from "./CheckoutPending";
 import { CheckoutStepper } from "./CheckoutStepper";

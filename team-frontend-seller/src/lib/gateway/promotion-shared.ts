@@ -2,7 +2,6 @@ import "server-only";
 
 import type { Timestamp } from "@bufbuild/protobuf";
 import { createPromiseClient } from "@connectrpc/connect";
-import { createConnectTransport } from "@connectrpc/connect-node";
 
 import { formatDate } from "@/domain/dateTime";
 import {
@@ -10,21 +9,16 @@ import {
   SponsoredService,
   SubscriptionService,
   VoucherService,
-} from "@/generated/platform/promotion/v1/promotion_connect.js";
+} from "@fe-platform/contract/platform/promotion/v1/promotion_connect";
 
-import { authInterceptor } from "./auth.js";
-import { gatewayConfig } from "./config.js";
+import { gatewayTransport } from "@fe-platform/gateway-server";
 import { getToken } from "./session.js";
 
 // Build the promotion clients per request with the caller's bearer, using the
 // same single gateway hop as client.ts (kept local so promotion stays a
 // self-contained gateway module).
 export function promotion() {
-  const transport = createConnectTransport({
-    baseUrl: gatewayConfig.gatewayUrl,
-    httpVersion: "1.1",
-    interceptors: [authInterceptor({ token: getToken() })],
-  });
+  const transport = gatewayTransport({ token: getToken() });
   return {
     voucher: createPromiseClient(VoucherService, transport),
     flashSale: createPromiseClient(FlashSaleService, transport),

@@ -15,7 +15,7 @@ import "server-only";
 
 import { Code, ConnectError } from "@connectrpc/connect";
 
-import { RecommendationContext } from "@/generated/platform/recommendation/v1/recommendation_pb.js";
+import { RecommendationContext } from "@fe-platform/contract/platform/recommendation/v1/recommendation_pb";
 
 import { makeClients } from "./client.js";
 import { type ViewListing, getListing } from "./listings.js";

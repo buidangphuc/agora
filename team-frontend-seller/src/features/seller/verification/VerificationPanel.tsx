@@ -1,6 +1,6 @@
 import { Alert } from "@/components/ui/Alert";
 import { Card, CardContent } from "@/components/ui/Card";
-import { VerificationStatus } from "@/generated/platform/verification/v1/verification_pb.js";
+import { VerificationStatus } from "@fe-platform/contract/platform/verification/v1/verification_pb";
 
 import {
   rejectReasonText,

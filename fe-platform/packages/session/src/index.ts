@@ -21,7 +21,6 @@ export {
   type RefreshResult,
   type SessionMiddlewareDeps,
 } from "./middleware";
-export { gatewayRefresh } from "./refresh";
 export { type Attempt, createSessionServer, safeNext } from "./server";
 export {
   type Principal,

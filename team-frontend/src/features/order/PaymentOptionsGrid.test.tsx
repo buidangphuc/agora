@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
 import { setupUser } from "@/test/user";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
 import { PaymentOptionsGrid } from "./PaymentOptionsGrid";
 

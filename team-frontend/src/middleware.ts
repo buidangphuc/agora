@@ -2,9 +2,9 @@ import { createSessionMiddleware } from "@fe-platform/session";
 import { type NextRequest, type NextResponse } from "next/server";
 
 import { logAccess } from "@/lib/access-log";
-import { clientContextFrom } from "@/lib/gateway/client-context";
 import { refreshSession } from "@/lib/gateway/refresh";
 import { buyerSession } from "@/lib/gateway/session-cookie";
+import { clientContextFrom } from "@fe-platform/gateway-server";
 
 const sessionMiddleware = createSessionMiddleware(buyerSession, {
   refresh: (refreshToken, client) => refreshSession(refreshToken, client),

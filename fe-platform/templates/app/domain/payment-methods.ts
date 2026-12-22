@@ -1,4 +1,4 @@
-import { PaymentMethod } from "@fe-platform/api-client";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
 const LABELS: Partial<Record<PaymentMethod, string>> = {
   [PaymentMethod.COD]: "Cash on delivery",

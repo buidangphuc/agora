@@ -3,11 +3,11 @@ import { resolve } from "node:path";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import type { ViewVoucher } from "@/lib/gateway/promotion";
 import {
   DiscountType,
   VoucherScope,
-} from "@/generated/platform/promotion/v1/promotion_pb.js";
-import type { ViewVoucher } from "@/lib/gateway/promotion";
+} from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 
 import { VoucherCard } from "./VoucherCard";
 import { VouchersView } from "./VouchersView";

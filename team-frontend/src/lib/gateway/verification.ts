@@ -10,20 +10,14 @@
 import "server-only";
 
 import { createPromiseClient } from "@connectrpc/connect";
-import { createConnectTransport } from "@connectrpc/connect-node";
 
-import { VerificationService } from "@/generated/platform/verification/v1/verification_connect.js";
+import { VerificationService } from "@fe-platform/contract/platform/verification/v1/verification_connect";
 
-import { authInterceptor } from "./auth.js";
-import { gatewayConfig } from "./config.js";
+import { gatewayTransport } from "@fe-platform/gateway-server";
 import { getToken } from "./session.js";
 
 function verification() {
-  const transport = createConnectTransport({
-    baseUrl: gatewayConfig.gatewayUrl,
-    httpVersion: "1.1",
-    interceptors: [authInterceptor({ token: getToken() })],
-  });
+  const transport = gatewayTransport({ token: getToken() });
   return createPromiseClient(VerificationService, transport);
 }
 

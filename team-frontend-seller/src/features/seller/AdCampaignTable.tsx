@@ -8,8 +8,8 @@ import { Table, type TableColumn } from "@/components/ui/Table";
 import { Tag, type TagColor } from "@/components/ui/Tag";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatPrice } from "@/components/ui/format";
-import { AdCampaignStatus } from "@/generated/platform/promotion/v1/promotion_pb.js";
 import type { ViewAdCampaign } from "@/lib/gateway/promotion";
+import { AdCampaignStatus } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import { pauseAdCampaignAction, resumeAdCampaignAction } from "./actions";
 
 export type AdCampaignRow = ViewAdCampaign & { listingTitle?: string };

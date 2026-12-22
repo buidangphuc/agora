@@ -1,8 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CheckoutVoucherScope } from "@/generated/platform/order/v1/order_pb.js";
 import type { ViewCheckoutGroup, ViewVoucherQuote } from "@/lib/gateway/orders";
+import { CheckoutVoucherScope } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 import { PaymentStep } from "./CheckoutSteps";
 import type { CheckoutState } from "./domain/checkoutParams";

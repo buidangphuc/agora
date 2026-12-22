@@ -9,7 +9,7 @@ import { Empty } from "@/components/ui/Empty";
 import { Link } from "@/components/ui/Link";
 import { Tag } from "@/components/ui/Tag";
 import { useToast } from "@/components/ui/ToastProvider";
-import { AlertType } from "@/generated/platform/notification/v1/notification_pb.js";
+import { AlertType } from "@fe-platform/contract/platform/notification/v1/notification_pb";
 import { removeAlertSubscriptionAction } from "./actions";
 
 export interface AlertSubscriptionRow {

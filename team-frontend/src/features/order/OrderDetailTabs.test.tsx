@@ -1,4 +1,4 @@
-import { ReturnStatus } from "@/generated/platform/order/v1/order_pb.js";
+import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { render, screen } from "@testing-library/react";
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";

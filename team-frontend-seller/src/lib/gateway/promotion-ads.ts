@@ -3,7 +3,7 @@ import "server-only";
 import {
   type AdCampaign,
   AdCampaignStatus,
-} from "@/generated/platform/promotion/v1/promotion_pb.js";
+} from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 
 import { promotion, tsToString } from "./promotion-shared.js";
 

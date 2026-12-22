@@ -9,8 +9,8 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { FormItem } from "@/components/ui/FormItem";
 import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/ToastProvider";
-import { DigestFrequency } from "@/generated/platform/notification/v1/notification_pb.js";
 import type { ViewNotificationPrefs } from "@/lib/gateway/notification";
+import { DigestFrequency } from "@fe-platform/contract/platform/notification/v1/notification_pb";
 import { updateNotificationPrefsAction } from "./actions";
 
 // Notification categories the user can toggle. Keyed by a stable string the

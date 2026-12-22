@@ -1,8 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
 import { getOrder } from "@/lib/gateway/orders";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 const state = vi.hoisted(() => ({
   principal: null as null | { id: string; name: string; scopes: string[] },

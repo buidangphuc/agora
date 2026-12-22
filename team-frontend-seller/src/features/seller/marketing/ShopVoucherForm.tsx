@@ -8,7 +8,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
-import { DiscountType } from "@/generated/platform/promotion/v1/promotion_pb.js";
+import { DiscountType } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import { createShopVoucherAction } from "../actions";
 
 type Field = "code" | "value" | "quota" | "start" | "end";

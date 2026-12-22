@@ -2,7 +2,10 @@ import "server-only";
 
 import { Code, ConnectError } from "@connectrpc/connect";
 
-import type { Cart, CartItem } from "@/generated/platform/order/v1/order_pb.js";
+import type {
+  Cart,
+  CartItem,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
 import { batchGetShopNames } from "./shops.js";

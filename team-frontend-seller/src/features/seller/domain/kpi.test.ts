@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { deriveWorkplaceKpis } from "./kpi";
 
 const byKey = (k: ReturnType<typeof deriveWorkplaceKpis>) =>

@@ -1,11 +1,8 @@
 import "server-only";
 
-import {
-  type ApiErrorKind,
-  createGatewayClients,
-  toApiError,
-} from "@fe-platform/api-client";
+import { type ApiErrorKind, toApiError } from "@fe-platform/contract";
 import { notFound, redirect } from "next/navigation";
+import { createGatewayClients } from "./clients";
 import { requireSession, safeNext } from "./session";
 
 export type Clients = ReturnType<typeof createGatewayClients>;

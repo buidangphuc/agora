@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/ToastProvider";
 import { updateOrderStatusAction } from "@/features/order/actions";
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 /**
  * "Xác nhận gửi" / "Bàn giao vận chuyển": moves one order to SHIPPED through

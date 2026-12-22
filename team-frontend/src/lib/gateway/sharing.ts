@@ -10,20 +10,14 @@
 import "server-only";
 
 import { createPromiseClient } from "@connectrpc/connect";
-import { createConnectTransport } from "@connectrpc/connect-node";
 
-import { SharingService } from "@/generated/platform/sharing/v1/sharing_connect.js";
+import { SharingService } from "@fe-platform/contract/platform/sharing/v1/sharing_connect";
 
-import { authInterceptor } from "./auth.js";
-import { gatewayConfig } from "./config.js";
+import { gatewayTransport } from "@fe-platform/gateway-server";
 import { getToken } from "./session.js";
 
 function sharing() {
-  const transport = createConnectTransport({
-    baseUrl: gatewayConfig.gatewayUrl,
-    httpVersion: "1.1",
-    interceptors: [authInterceptor({ token: getToken() })],
-  });
+  const transport = gatewayTransport({ token: getToken() });
   return createPromiseClient(SharingService, transport);
 }
 

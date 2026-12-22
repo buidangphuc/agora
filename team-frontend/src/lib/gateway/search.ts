@@ -9,12 +9,12 @@
 import "server-only";
 
 import { formatDate } from "@/domain/dateTime";
-import { SortBy } from "@/generated/platform/search/v1/search_pb.js";
+import { SortBy } from "@fe-platform/contract/platform/search/v1/search_pb";
 import type {
   AttributeFacet,
   Facets,
   SavedSearch,
-} from "@/generated/platform/search/v1/search_pb.js";
+} from "@fe-platform/contract/platform/search/v1/search_pb";
 
 import { makeClients } from "./client.js";
 import { type ViewListing, getListing } from "./listings.js";

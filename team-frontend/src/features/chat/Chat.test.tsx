@@ -2,9 +2,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MessageType } from "@/generated/platform/chat/v1/chat_pb.js";
 import { trackAiInteraction } from "@/lib/analytics/ai";
 import type { ViewChatMessage, ViewChatThread } from "@/lib/gateway/chat";
+import { MessageType } from "@fe-platform/contract/platform/chat/v1/chat_pb";
 import { Chat } from "./Chat";
 import {
   chatCopilotAction,

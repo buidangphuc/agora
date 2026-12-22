@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import * as ordersList from "./ordersList";
 import {
   ORDERS_PAGE_SIZE,

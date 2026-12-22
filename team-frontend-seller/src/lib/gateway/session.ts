@@ -1,17 +1,12 @@
 import "server-only";
 
+import { readSessionToken } from "@fe-platform/gateway-server";
 import {
   type HeaderReader,
   decodePrincipal,
   hasScopes,
-  isUsableToken,
 } from "@fe-platform/session";
-import {
-  type UnsafeUnwrappedCookies,
-  type UnsafeUnwrappedHeaders,
-  cookies,
-  headers,
-} from "next/headers";
+import { type UnsafeUnwrappedHeaders, headers } from "next/headers";
 
 import { sellerSession } from "../session-config";
 import { sessionCookieNames } from "./session-cookie";
@@ -28,9 +23,7 @@ function requestHeaders(): HeaderReader {
 }
 
 export function getToken(): string | undefined {
-  const name = sessionCookieNames(requestHeaders()).access;
-  const raw = (cookies() as unknown as UnsafeUnwrappedCookies).get(name)?.value;
-  return raw && isUsableToken(raw) ? raw : undefined;
+  return readSessionToken(sessionCookieNames(requestHeaders()).access);
 }
 
 export interface SessionPrincipal {

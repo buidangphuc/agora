@@ -13,14 +13,6 @@ import {
   PaymentSimulator,
   type SimulatorPhase,
 } from "@/features/payment/PaymentSimulator";
-import {
-  CancelReason,
-  OrderStatus,
-} from "@/generated/platform/order/v1/order_pb.js";
-import {
-  PaymentMethod,
-  PaymentStatus,
-} from "@/generated/platform/payment/v1/payment_pb.js";
 import { listBuyerOrdersResult } from "@/lib/gateway/orders";
 import {
   type ViewPaymentTransaction,
@@ -28,6 +20,14 @@ import {
   getPayment,
 } from "@/lib/gateway/payment";
 import { getPrincipal } from "@/lib/gateway/session";
+import {
+  CancelReason,
+  OrderStatus,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
+import {
+  PaymentMethod,
+  PaymentStatus,
+} from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
 import { loadOrder } from "./data";
 

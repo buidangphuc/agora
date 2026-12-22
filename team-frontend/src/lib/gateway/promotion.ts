@@ -8,37 +8,36 @@
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import "server-only";
 
+import {
+  discountTypeText,
+  voucherScopeText,
+} from "@fe-platform/contract/views/vouchers";
+
 import { Timestamp } from "@bufbuild/protobuf";
 import { createPromiseClient } from "@connectrpc/connect";
-import { createConnectTransport } from "@connectrpc/connect-node";
 
 import { formatDate } from "@/domain/dateTime";
 import {
   FlashSaleService,
   SponsoredService,
   VoucherService,
-} from "@/generated/platform/promotion/v1/promotion_connect.js";
+} from "@fe-platform/contract/platform/promotion/v1/promotion_connect";
 import {
   DiscountType,
   type FlashSaleCampaign,
   type Voucher,
   VoucherKind,
   VoucherScope,
-} from "@/generated/platform/promotion/v1/promotion_pb.js";
+} from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 
-import { authInterceptor } from "./auth.js";
-import { gatewayConfig } from "./config.js";
+import { gatewayTransport } from "@fe-platform/gateway-server";
 import { getPrincipal, getToken } from "./session.js";
 
 // Build the promotion clients per request with the caller's bearer, using the
 // same single gateway hop as client.ts (kept local so promotion stays a
 // self-contained gateway module).
 function promotion() {
-  const transport = createConnectTransport({
-    baseUrl: gatewayConfig.gatewayUrl,
-    httpVersion: "1.1",
-    interceptors: [authInterceptor({ token: getToken() })],
-  });
+  const transport = gatewayTransport({ token: getToken() });
   return {
     voucher: createPromiseClient(VoucherService, transport),
     flashSale: createPromiseClient(FlashSaleService, transport),
@@ -94,28 +93,6 @@ export interface ViewFlashSaleStock {
   stockCap: number;
 }
 
-function discountTypeText(t: DiscountType): string {
-  switch (t) {
-    case DiscountType.PERCENT:
-      return "Giảm %";
-    case DiscountType.FIXED:
-      return "Giảm tiền";
-    default:
-      return "Không xác định";
-  }
-}
-
-function scopeText(s: VoucherScope): string {
-  switch (s) {
-    case VoucherScope.SHOP:
-      return "Shop";
-    case VoucherScope.PLATFORM:
-      return "Toàn sàn";
-    default:
-      return "Không xác định";
-  }
-}
-
 function tsToString(ts?: Timestamp): string {
   if (!ts) return "";
   return formatDate(Number(ts.seconds) * 1000);
@@ -126,7 +103,7 @@ function mapVoucher(v: Voucher): ViewVoucher {
     id: v.id,
     code: v.code,
     scope: v.scope,
-    scopeText: scopeText(v.scope),
+    scopeText: voucherScopeText(v.scope),
     sellerId: v.sellerId,
     discountType: v.discountType,
     discountTypeText: discountTypeText(v.discountType),

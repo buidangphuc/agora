@@ -1,4 +1,4 @@
-import { orderErrorMessage } from "@/lib/action-error";
+import { orderErrorMessage } from "@fe-platform/contract/order-errors";
 
 import {
   ADDRESS_CHANGED_MESSAGE,

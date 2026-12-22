@@ -1,5 +1,5 @@
-import type { GetAiSurfaceReportResponse } from "@/generated/platform/analytics/v1/analytics_pb.js";
 import type { ReportResult } from "@/lib/gateway/insights";
+import type { GetAiSurfaceReportResponse } from "@fe-platform/contract/platform/analytics/v1/analytics_pb";
 
 import { NO_DATA, Note, UNAVAILABLE_TEXT, num, pct } from "./format";
 

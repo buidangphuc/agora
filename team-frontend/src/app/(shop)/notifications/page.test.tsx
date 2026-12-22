@@ -2,11 +2,6 @@ import { act, render, screen, within } from "@testing-library/react";
 import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  AlertType,
-  DigestFrequency,
-  NotificationType,
-} from "@/generated/platform/notification/v1/notification_pb.js";
 import { getListing } from "@/lib/gateway/listings";
 import {
   type ViewNotification,
@@ -16,6 +11,11 @@ import {
 } from "@/lib/gateway/notification";
 import { getPrincipal } from "@/lib/gateway/session";
 import { setupUser } from "@/test/user";
+import {
+  AlertType,
+  DigestFrequency,
+  NotificationType,
+} from "@fe-platform/contract/platform/notification/v1/notification_pb";
 
 const toast = vi.hoisted(() => ({
   success: vi.fn(),

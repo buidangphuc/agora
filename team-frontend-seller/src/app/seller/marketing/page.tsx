@@ -11,10 +11,10 @@ import {
 } from "@/features/seller/domain/listParams";
 import { FlashSaleTab } from "@/features/seller/marketing/FlashSaleTab";
 import { VoucherTab } from "@/features/seller/marketing/VoucherTab";
-import { CampaignStatus } from "@/generated/platform/promotion/v1/promotion_pb.js";
 import { getListing } from "@/lib/gateway/listings";
 import { listMyCampaigns, listMyShopVouchers } from "@/lib/gateway/promotion";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
+import { CampaignStatus } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 
 export const dynamic = "force-dynamic";
 

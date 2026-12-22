@@ -3,7 +3,7 @@ import "server-only";
 import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 
-import type { GetExperimentReadoutResponse } from "@/generated/platform/analytics/v1/analytics_pb.js";
+import type { GetExperimentReadoutResponse } from "@fe-platform/contract/platform/analytics/v1/analytics_pb";
 
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";

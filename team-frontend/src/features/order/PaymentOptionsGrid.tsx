@@ -4,7 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { Radio } from "@/components/ui/Radio";
-import type { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
+import type { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { PAYMENT_OPTIONS } from "./domain/paymentOptions";
 
 /**

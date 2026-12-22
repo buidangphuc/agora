@@ -3,8 +3,6 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 
-import type { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
-import { orderErrorReason } from "@/lib/action-error";
 import {
   type ActionResult,
   GENERIC_ERROR_MESSAGE,
@@ -22,6 +20,8 @@ import {
   createReturnRequest,
 } from "@/lib/gateway/orders";
 import { processMockPayment } from "@/lib/gateway/payment";
+import { orderErrorReason } from "@fe-platform/contract/order-errors";
+import type { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { findCancelReason } from "./domain/cancelReasons";
 import { UNAVAILABLE_RETRY_MESSAGE } from "./domain/shippingCopy";
 import { buyerOrderError } from "./refusals";

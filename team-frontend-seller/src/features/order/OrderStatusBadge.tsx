@@ -4,7 +4,7 @@ import { Tag, type TagColor } from "@/components/ui/Tag";
 import {
   OrderStatus,
   ReturnStatus,
-} from "@/generated/platform/order/v1/order_pb.js";
+} from "@fe-platform/contract/platform/order/v1/order_pb";
 
 const orderTone: Partial<Record<OrderStatus, TagColor>> = {
   [OrderStatus.PENDING]: "warning",

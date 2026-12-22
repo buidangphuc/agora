@@ -7,14 +7,14 @@ import {
 } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { FlashSaleService } from "@/generated/platform/promotion/v1/promotion_connect.js";
+import { FlashSaleService } from "@fe-platform/contract/platform/promotion/v1/promotion_connect";
 import {
   CampaignStatus,
   type CancelCampaignRequest,
   type CreateCampaignRequest,
   FlashSaleCampaign,
   type ListCampaignsRequest,
-} from "@/generated/platform/promotion/v1/promotion_pb.js";
+} from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 
 import { cancelCampaign, createCampaign, listCampaigns } from "./campaigns.js";
 import { makeClients } from "./client.js";

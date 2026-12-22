@@ -13,9 +13,9 @@ import { RadioGroup } from "@/components/ui/Radio";
 import { Tag } from "@/components/ui/Tag";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatPrice } from "@/components/ui/format";
-import { DiscountType } from "@/generated/platform/promotion/v1/promotion_pb.js";
 import { trackEcommerce } from "@/lib/analytics";
 import type { ViewVoucher } from "@/lib/gateway/promotion";
+import { DiscountType } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import { previewVoucherAction } from "./actions";
 
 function describeVoucher(v: ViewVoucher): string {

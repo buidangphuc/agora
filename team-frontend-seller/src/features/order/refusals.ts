@@ -1,4 +1,4 @@
-import { orderErrorMessage } from "@/lib/action-error";
+import { orderErrorMessage } from "@fe-platform/contract/order-errors";
 
 const SELLER_REFUSALS: ReadonlyMap<string, string> = new Map([
   [

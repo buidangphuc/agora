@@ -1,12 +1,12 @@
 import "server-only";
 
+import { toApiError } from "@fe-platform/contract";
 import {
   type Listing,
   ListingStatus,
-  createGatewayClients,
-  toApiError,
-} from "@fe-platform/api-client";
+} from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { notFound } from "next/navigation";
+import { createGatewayClients } from "./clients";
 
 import { formatPrice } from "../domain/money";
 import { getToken } from "./session";

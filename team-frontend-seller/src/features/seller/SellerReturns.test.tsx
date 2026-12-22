@@ -2,14 +2,14 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ReturnStatus } from "@/generated/platform/order/v1/order_pb.js";
-import {
-  PaymentRefundSource,
-  PaymentStatus,
-} from "@/generated/platform/payment/v1/payment_pb.js";
 import type { ViewOrderReturn } from "@/lib/gateway/orders";
 import type { ViewPaymentTransaction } from "@/lib/gateway/payment";
 import { setupUser } from "@/test/user";
+import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import {
+  PaymentRefundSource,
+  PaymentStatus,
+} from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
 import { SellerReturns } from "./SellerReturns";
 import {

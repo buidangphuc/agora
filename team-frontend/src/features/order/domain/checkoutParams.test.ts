@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
 import { checkoutHref, resolveCheckout } from "./checkoutParams";
 

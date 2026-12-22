@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AdCampaignStatus } from "@/generated/platform/promotion/v1/promotion_pb.js";
 import type { ViewAdCampaign } from "@/lib/gateway/promotion";
+import { AdCampaignStatus } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import { AdCampaignTable } from "./AdCampaignTable";
 import { pauseAdCampaignAction, resumeAdCampaignAction } from "./actions";
 

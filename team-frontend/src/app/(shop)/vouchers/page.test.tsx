@@ -8,8 +8,8 @@ const hasScope = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/gateway/promotion", async () => {
   const actual = await vi.importActual<
-    typeof import("@/generated/platform/promotion/v1/promotion_pb.js")
-  >("@/generated/platform/promotion/v1/promotion_pb.js");
+    typeof import("@fe-platform/contract/platform/promotion/v1/promotion_pb")
+  >("@fe-platform/contract/platform/promotion/v1/promotion_pb");
   return {
     listVouchers,
     listMyVouchers,

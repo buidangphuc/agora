@@ -1,4 +1,5 @@
-import { ApiError, ListingStatus } from "@fe-platform/api-client";
+import { ApiError } from "@fe-platform/contract";
+import { ListingStatus } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({

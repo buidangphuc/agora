@@ -19,7 +19,6 @@ import {
   resolveCheckout,
 } from "@/features/order/domain/checkoutParams";
 import type { ShippingFee } from "@/features/order/domain/shippingCopy";
-import { orderErrorReason } from "@/lib/action-error";
 import { isCheckoutEnabled } from "@/lib/flags";
 import { listAddresses } from "@/lib/gateway/addresses";
 import { getCart } from "@/lib/gateway/cart";
@@ -33,6 +32,7 @@ import {
   listVouchers,
 } from "@/lib/gateway/promotion";
 import { getPrincipal } from "@/lib/gateway/session";
+import { orderErrorReason } from "@fe-platform/contract/order-errors";
 
 export const dynamic = "force-dynamic";
 

@@ -2,10 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
 import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { updateOrderStatus } from "@/lib/gateway/orders";
 import { getPrincipal } from "@/lib/gateway/session";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 import { sellerOrderError } from "./refusals";
 

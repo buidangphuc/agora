@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ListingStatus,
   ModerationDecision,
-} from "@/generated/platform/listing/v1/listing_pb.js";
+} from "@fe-platform/contract/platform/listing/v1/listing_pb";
 
 import { makeClients } from "./client.js";
 import { listModerationQueue, moderateListing } from "./moderation.js";

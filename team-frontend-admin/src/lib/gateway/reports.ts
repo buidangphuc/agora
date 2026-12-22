@@ -5,42 +5,29 @@
  */
 import "server-only";
 
-import { Code, ConnectError } from "@connectrpc/connect";
-
 import {
-  type Report,
-  ReportStatus,
-} from "@/generated/platform/engagement/v1/engagement_pb.js";
+  type ReportErrorStatus,
+  type ReportStatusName,
+  type ReportView,
+  mapReport,
+  reportErrorStatus,
+} from "@fe-platform/contract/views/reports";
+export type {
+  ReportStatusName,
+  ReportView,
+} from "@fe-platform/contract/views/reports";
+
+import { ReportStatus } from "@fe-platform/contract/platform/engagement/v1/engagement_pb";
 
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
 
-export type ReportStatusName = "open" | "actioned" | "dismissed";
-
-export type ErrStatus =
-  | "unauthenticated"
-  | "forbidden"
-  | "not_found"
-  | "failed_precondition"
-  | "invalid"
-  | "resource_exhausted"
-  | "unavailable";
-
-export interface ReportView {
-  id: string;
-  listingId: string;
-  reasonCode: string;
-  note: string;
-  reporterId: string;
-  status: ReportStatusName;
-  /** ISO-8601 UTC. */
-  createdAt: string;
-  resolutionNote: string;
-}
 export type ListReportsResult =
   | { status: "ok"; items: ReportView[]; nextCursor: string }
-  | { status: ErrStatus };
-export type ResolveReportResult = { status: "ok" } | { status: ErrStatus };
+  | { status: ReportErrorStatus };
+export type ResolveReportResult =
+  | { status: "ok" }
+  | { status: ReportErrorStatus };
 
 const PAGE_SIZE = 20;
 const TIMEOUT_MS = 5000;
@@ -50,45 +37,6 @@ const STATUS_ENUM: Record<ReportStatusName, ReportStatus> = {
   actioned: ReportStatus.ACTIONED,
   dismissed: ReportStatus.DISMISSED,
 };
-
-function statusName(s: ReportStatus): ReportStatusName {
-  if (s === ReportStatus.ACTIONED) return "actioned";
-  if (s === ReportStatus.DISMISSED) return "dismissed";
-  return "open";
-}
-
-function toView(r: Report): ReportView {
-  return {
-    id: r.id,
-    listingId: r.targetId,
-    reasonCode: r.reasonCode,
-    note: r.note,
-    reporterId: r.reporterId,
-    status: statusName(r.status),
-    createdAt: r.createdAt?.toDate().toISOString() ?? "",
-    resolutionNote: r.resolutionNote,
-  };
-}
-
-function toErr(err: unknown): { status: ErrStatus } {
-  if (err instanceof ConnectError) {
-    switch (err.code) {
-      case Code.Unauthenticated:
-        return { status: "unauthenticated" };
-      case Code.PermissionDenied:
-        return { status: "forbidden" };
-      case Code.NotFound:
-        return { status: "not_found" };
-      case Code.FailedPrecondition:
-        return { status: "failed_precondition" };
-      case Code.InvalidArgument:
-        return { status: "invalid" };
-      case Code.ResourceExhausted:
-        return { status: "resource_exhausted" };
-    }
-  }
-  return { status: "unavailable" };
-}
 
 export async function listReports(
   status: ReportStatusName,
@@ -105,11 +53,11 @@ export async function listReports(
     );
     return {
       status: "ok",
-      items: res.reports.map(toView),
+      items: res.reports.map(mapReport),
       nextCursor: res.page?.nextCursor ?? "",
     };
   } catch (err) {
-    return toErr(err);
+    return reportErrorStatus(err);
   }
 }
 
@@ -126,6 +74,6 @@ export async function resolveReport(
     );
     return { status: "ok" };
   } catch (err) {
-    return toErr(err);
+    return reportErrorStatus(err);
   }
 }

@@ -2,7 +2,6 @@ import { cookies } from "next/headers";
 
 import { formatPrice } from "@/components/ui/format";
 import { endOfVietnamDay } from "@/domain/dateTime";
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
 import { listAddresses } from "@/lib/gateway/addresses";
 import { listFollowedSellers } from "@/lib/gateway/engagement";
 import { listBuyerOrders } from "@/lib/gateway/orders";
@@ -13,6 +12,7 @@ import {
   listMyVouchers,
 } from "@/lib/gateway/promotion";
 import { getPrincipal } from "@/lib/gateway/session";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 import { DismissButton } from "./DismissButton";
 import { getAccountAgeMs } from "./accountAge";
