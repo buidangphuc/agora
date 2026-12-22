@@ -545,3 +545,29 @@ describe("VoucherModal own vouchers", () => {
     );
   });
 });
+
+describe("VoucherModal offer chips", () => {
+  const offer = (code: string) => ({ code }) as ViewVoucher;
+  const modal = (codes: string[], shopCodes: string[]) => (
+    <VoucherModal
+      state={baseState}
+      groups={[group("s1")]}
+      quotes={[]}
+      myVouchers={codes.map(offer)}
+      available={{ s1: shopCodes.map(offer) }}
+    />
+  );
+
+  it("[Applying a voucher does not shift the layout] offers that arrive after the step opened wait for the next visit", () => {
+    const view = render(modal([], ["SHOP1"]));
+    view.rerender(modal(["NU-1"], ["SHOP1", "SHOP2"]));
+    expect(screen.queryByRole("button", { name: "NU-1" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "SHOP2" })).toBeNull();
+    expect(screen.getByRole("button", { name: "SHOP1" })).toBeInTheDocument();
+
+    view.unmount();
+    render(modal(["NU-1"], ["SHOP1", "SHOP2"]));
+    expect(screen.getByRole("button", { name: "NU-1" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "SHOP2" })).toBeInTheDocument();
+  });
+});
