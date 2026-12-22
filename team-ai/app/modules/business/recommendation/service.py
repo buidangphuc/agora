@@ -220,7 +220,7 @@ class RecommendationService:
         served.tier = (
             SERVING_FALLBACK if model_version == SERVING_FALLBACK else "popular"
         )
-        return await self._popular_result(
+        result = await self._popular_result(
             query,
             placement_id,
             placement,
@@ -230,6 +230,14 @@ class RecommendationService:
             stock,
             served,
         )
+        if (
+            not result.items
+            and model_version == generation
+            and self._cache.generation_stale
+        ):
+            served.tier = SERVING_FALLBACK
+            return result.model_copy(update={"model_version": SERVING_FALLBACK})
+        return result
 
     async def _candidates(
         self, strategy: Strategy, query: RecommendationQuery, generation: str | None
