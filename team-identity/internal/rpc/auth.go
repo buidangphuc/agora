@@ -146,6 +146,8 @@ func (h *AuthHandler) BecomeSeller(ctx context.Context, req *identityv1.BecomeSe
 			return nil, status.Error(codes.Unauthenticated, "session not found")
 		case errors.Is(err, store.ErrNotActive):
 			return nil, status.Error(codes.PermissionDenied, "account not active")
+		case errors.Is(err, store.ErrRoleNotEligible):
+			return nil, status.Error(codes.PermissionDenied, "role cannot become seller")
 		}
 		if st, ok := status.FromError(err); ok && st.Code() == codes.Unavailable && st.Message() == auditx.Message {
 			if withInfo, derr := st.WithDetails(&errdetails.ErrorInfo{Domain: "identity.platform", Reason: "AUDIT_UNAVAILABLE"}); derr == nil {

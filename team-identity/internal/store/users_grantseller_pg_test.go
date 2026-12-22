@@ -367,6 +367,25 @@ func TestGrantSellerRefusesNonActiveStatuses(t *testing.T) {
 	}
 }
 
+func TestGrantSellerRefusesLabeler(t *testing.T) {
+	e := newGrantEnv(t)
+	e.seed(t, "gs-labeler", "labeler")
+
+	_, err := e.users.GrantSeller(context.Background(), "gs-labeler", "V1", gsNow, grantBuilder(nil, nil), nil)
+	if !errors.Is(err, store.ErrRoleNotEligible) {
+		t.Errorf("err = %v, want store.ErrRoleNotEligible", err)
+	}
+	if got := e.roles(t, "gs-labeler"); !slices.Equal(got, []string{"labeler"}) {
+		t.Errorf("roles = %v, want [labeler]", got)
+	}
+	if v, at := e.terms(t, "gs-labeler"); v != nil || at != nil {
+		t.Errorf("terms written for a labeler: (%v, %v)", v, at)
+	}
+	if got := e.eventCount(t, "gs-labeler"); got != 0 {
+		t.Errorf("outbox rows = %d, want 0", got)
+	}
+}
+
 // Scenario: Seller onboarding: an admin restriction is not bypassed by a concurrent call
 func TestGrantSellerExistingSellerNotActiveIsRefused(t *testing.T) {
 	e := newGrantEnv(t)
