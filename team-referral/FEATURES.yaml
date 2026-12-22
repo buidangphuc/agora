@@ -274,14 +274,15 @@ features:
   acceptance:
   - Given a signed-in buyer on the referral page
   - When the buyer redeems the code "NOT-A-REAL-CODE"
-  - Then an error toast is shown and the redeem field shows the server message as help and is invalid
+  - Then the error toast and the redeem field show "Mã giới thiệu không tồn tại." and the field is invalid
   tags:
   - referral-service
   status: not-testable
   tests:
     unit:
+      - "team-frontend/src/features/account/referral/actions.test.ts::tells the buyer that an unknown code does not exist, by code and not by message"
       - "team-frontend/src/features/account/referral/RedeemReferralForm.test.tsx::S23 shows the refusal in the error toast and under the field"
-      - "team-referral/internal/referral/referral_test.go::TestRedeemRejectsSelfAndUnknown"
+      - "team-referral/internal/rpc/referral_test.go::TestHandlerScopesToPrincipal"
   notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: referral-runtime.self-referral-and-a-second-redeem-are-refused
   title: Self-referral and a second redeem are refused

@@ -39,7 +39,7 @@ Generated services in use (`src/generated/platform/*`, from `platform-core/packa
 
 Dates and times are always shown in `Asia/Ho_Chi_Minh` through `src/domain/dateTime.ts`; `src/domain/dateTimeUsage.test.ts` fails when another file formats a date. A server action that throws inside `useAsyncAction` is logged in the browser console and shown as one generic error toast (`AsyncActionProvider` in `src/components/ui/ToastProvider.tsx`).
 
-Errors of server actions: `buyerOrderError` (`src/features/order/refusals.ts`) picks the text of a team-order refusal by its `ErrorInfo` reason (`src/lib/action-error.ts`); every error without its own text shows `GENERIC_ERROR_MESSAGE` (`src/lib/action-result.ts`), never the backend message. Two texts still come from the backend: the account deletion blocker and the referral refusal.
+Errors of server actions: `buyerOrderError` (`src/features/order/refusals.ts`) picks the text of a team-order refusal by its `ErrorInfo` reason (`src/lib/action-error.ts`); every error without its own text shows `GENERIC_ERROR_MESSAGE` (`src/lib/action-result.ts`), never the backend message. Two error texts still come from the backend: the account deletion blocker and the referral refusal. The `reason` of a refused voucher preview is not an error and is shown as team-promotion or team-order wrote it (mostly English), except `inactive`.
 
 Login/register forward the browser IP and user agent to the gateway (`src/lib/gateway/client-context.ts`): the `X-Forwarded-For` entry `TRUSTED_PROXY_HOPS` places from the right, never the client-controlled leftmost one. The gateway trusts it only from this server (`TRUSTED_PROXIES=team-frontend-svc` in compose).
 

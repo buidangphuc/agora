@@ -23,6 +23,7 @@ none
 - `order-service-runtime`: refusals carry a stable reason.
 - `frontend-quality`: server actions never show backend error text.
 - `checkout-coherence-ui`, `advertised-price-ui`, `order-lifecycle-ui`: recovery flows follow the reason.
+- `referral-service`: an unknown code has its own Vietnamese text on the referral page.
 - `seller-marketing-hub`, `seller-shop-customisation-ui`, `frontend-referral-invite`: a refusal without its own text is
   generic.
 
@@ -37,7 +38,9 @@ none
 ## Non-goals
 
 - Reasons for other services. `registerAction` still reads the identity message for a stale terms version.
-- A reason per kind of voucher refusal: team-promotion reports those as free text.
+- A reason per kind of voucher refusal: team-promotion reports those as free text. The `reason` of a
+  voucher preview (`valid = false`, a successful response) therefore still reaches the buyer as written, in English for most
+  refusals; `promotion-admin-vouchers` V28b and `checkout-coherence-ui` specify that text today.
 
 ## Non-functional requirements
 
@@ -55,8 +58,9 @@ contact data, are removed from the errors that are now logged.
 
 ## Threat model
 
-- Information disclosure to the user: backend text no longer reaches the browser through server actions, apart from the two
-  texts written for users.
+- Information disclosure to the user: backend error text no longer reaches the browser through server actions, apart from
+  the two texts written for users. The voucher preview `reason` also still reaches it; it is a fixed text about the voucher
+  and holds no internal detail.
 - Information disclosure through logs: the errors behind the reasons were checked; they hold listing, order, reservation and
   saga ids, amounts and fixed upstream texts, no user id and no contact data.
 - Spoofing: the apps accept a reason only with domain `team-order`, from the gateway response on the server side.

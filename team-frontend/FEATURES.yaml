@@ -16177,3 +16177,17 @@ features:
     tags: [frontend-quality, unit]
     status: not-testable
     notes: "order-refusal-reasons (frontend-quality): VERIFIED BY `team-frontend/src/features/order/actions.test.ts` `a reason of another service is not read as an order reason`. Unit level; no e2e scenario."
+
+  - id: frontend-quality.action-errors-a-voucher-preview-reason-is-still-shown-as-written
+    title: "Action errors: a voucher preview reason is still shown as written"
+    persona: buyer
+    priority: P2
+    summary: "Action errors: a voucher preview reason is still shown as written (change order-refusal-reasons)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When `previewVoucherAction` answers `valid = false` with a reason other than `inactive`"
+      - "Then the voucher dialog shows that reason in the field error and the toast"
+    tags: [frontend-quality, unit]
+    status: not-testable
+    notes: "order-refusal-reasons (frontend-quality): VERIFIED BY `team-frontend/src/features/voucher/VoucherModal.test.tsx` `V28b: a reason other than inactive keeps its text`. Unit level; no e2e scenario."
