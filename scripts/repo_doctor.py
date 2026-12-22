@@ -119,6 +119,11 @@ CODE_EXT = {".go", ".py", ".ts", ".tsx", ".js", ".mjs"}
 TEST_FILE = re.compile(r"(_test\.go|\.(test|spec)\.(ts|tsx|js|mjs))$|^test_.*\.py$")
 ADDRESS_KEY = re.compile(r"_(ADDR|URL)$")
 UPSTREAM_KEY = re.compile(r"^UPSTREAM_[A-Z0-9_]+_ADDR$")
+CODE_ADDR = re.compile(r"\b[A-Z][A-Z0-9_]*_ADDR\b")
+CODE_DEFAULT = re.compile(
+    r"\b([A-Z][A-Z0-9_]*_(?:ADDR|URL))\b[\"']?\s*[:=,][^\"'\n]*\s*(?:default=)?[\"']([^\"'\n]*)[\"']"
+)
+BIND_ADDRESS = re.compile(r":\d+")
 HOST = re.compile(r"(?<![A-Za-z0-9.-])([a-z0-9][a-z0-9-]*)(?=:\d)|//([a-z0-9][a-z0-9-]*)")
 
 
@@ -191,6 +196,31 @@ def compose_env(service: dict) -> dict[str, str]:
     return {k: "" if v is None else str(v) for k, v in env.items()}
 
 
+def named_units(value: str, hosts: dict[str, str]) -> set[str]:
+    return {hosts[h] for h in map("".join, HOST.findall(value)) if h in hosts}
+
+
+def check_team_ai_code(text: str, cmap: ContextMap, hosts: dict[str, str]) -> None:
+    declared = {env for (caller, _), envs in cmap.calls.items() if caller == "team-ai" for env in envs}
+    defaults: dict[str, set[str]] = {}
+    for name, value in CODE_DEFAULT.findall(text):
+        defaults.setdefault(name, set()).add(value)
+
+    reported = set()
+    for name, values in sorted(defaults.items()):
+        callees = set().union(*(named_units(value, hosts) for value in values)) - {"team-ai"}
+        for callee in sorted(callees):
+            if ("team-ai", callee) not in cmap.calls:
+                reported.add(name)
+                err(f"team-ai code calls {callee} (default of {name}) but {CONTEXTS} does not declare it (ADR-0020).")
+
+    for name in sorted(set(CODE_ADDR.findall(text)) - declared - reported):
+        values = defaults.get(name)
+        if values and all(BIND_ADDRESS.fullmatch(value) for value in values):
+            continue
+        err(f"team-ai code reads {name}, which no team-ai call in {CONTEXTS} declares (ADR-0020).")
+
+
 def check_calls(root: Path, compose: str, cmap: ContextMap) -> None:
     services = (yaml.safe_load(compose) or {}).get("services") or {}
     owners = {key: compose_unit(key, svc, cmap.units) for key, svc in services.items()}
@@ -208,7 +238,7 @@ def check_calls(root: Path, compose: str, cmap: ContextMap) -> None:
         for name, value in compose_env(svc).items():
             if not ADDRESS_KEY.search(name):
                 continue
-            callees = {hosts[h] for h in map("".join, HOST.findall(value)) if h in hosts} - {caller}
+            callees = named_units(value, hosts) - {caller}
             if UPSTREAM_KEY.match(name) and value.strip() and not callees:
                 err(f"{key} in {COMPOSE} sets {name}={value}, which names no other unit of {CONTEXTS}.")
             for callee in sorted(callees):
@@ -221,9 +251,7 @@ def check_calls(root: Path, compose: str, cmap: ContextMap) -> None:
 
     ai_dir = root / "team-ai"
     if ai_dir.is_dir():
-        declared = {env for (caller, _), envs in cmap.calls.items() if caller == "team-ai" for env in envs}
-        for name in sorted(set(re.findall(r"\b[A-Z][A-Z0-9_]*_ADDR\b", code_text(ai_dir))) - declared):
-            err(f"team-ai code reads {name}, which no team-ai call in {CONTEXTS} declares (ADR-0020).")
+        check_team_ai_code(code_text(ai_dir), cmap, hosts)
 
     code: dict[str, str] = {}
     for (caller, callee), envs in cmap.calls.items():
@@ -312,7 +340,6 @@ def main() -> int:
         if p.is_dir() and p.name.startswith(("team-", "platform-")):
             check_documented_env(p, p.name)
 
-    # E. Bounded contexts: every unit is in the map, every synchronous call is declared.
     if yaml is None:
         err(f"PyYAML is not installed, so {CONTEXTS} was not checked: use platform-e2e/.venv/bin/python.")
     elif cmap := load_context_map(root):
