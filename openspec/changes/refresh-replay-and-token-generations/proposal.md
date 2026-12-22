@@ -28,3 +28,19 @@ Two defects in the refresh path of team-identity, recorded as R1 and G19 in `pla
 - `team-identity` (service, store, config, one additive migration), compose, Vault seed, the vendored identity proto copies, `fe-platform/packages/api-client` generated comment and its vendored tarballs, two `platform-e2e` scenarios.
 - Deploy: the key must exist in `svc/team-identity/config` before the new version starts, and `migrate up` runs first. Sessions from before the deploy keep working.
 - Rollback: revert the code and leave the table.
+
+## Non-functional requirements
+
+- One extra insert per rotation after the first, and one extra indexed lookup only when a token matches no live session. The used-token table grows by at most one row per rotation and shrinks with the session purge.
+- Rotation, recording and revocation stay in one transaction with the session row locked.
+
+## Data classification
+
+- Refresh tokens and `REFRESH_TOKEN_HMAC_SECRET` are secrets: never logged, never in an error text, never stored raw. The new table holds SHA-256 hashes, a session id and a time, and no personal data.
+
+## Threat model
+
+- Stolen database: hashes alone give no usable token, as before. Deriving a successor needs the server key and a raw token.
+- Leaked server key: it does not help without a raw token, but whoever holds a raw token and the key can compute its successors. The key is therefore kept only in Vault and team-identity.
+- Stolen token replayed within 60 s of its rotation: the thief receives the live successor. The next divergence between thief and owner presents a used token and revokes the session.
+- Stolen token rotated several times by the thief: the owner's next refresh presents an older token and revokes the session (G19).
