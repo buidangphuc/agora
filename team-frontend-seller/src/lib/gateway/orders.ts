@@ -1,23 +1,17 @@
 import "server-only";
 
-import { Code, ConnectError } from "@connectrpc/connect";
-
 import {
   CancelReason,
-  type CheckoutGroupQuote,
-  CheckoutVoucherScope,
   type Order,
   type OrderItem,
   type OrderReturn,
   OrderStatus,
   ReturnStatus,
-  type SagaStep,
   type Shipment,
   type ShipmentCheckpoint,
   ShipmentStatus,
-  type VoucherQuote,
 } from "@/generated/platform/order/v1/order_pb.js";
-import { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
+import type { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
 import { makeClients } from "./client.js";
 import { getPaymentMethodText } from "./payment.js";
 import { getToken } from "./session.js";
@@ -162,246 +156,12 @@ function mapOrder(o: Order): ViewOrder {
   };
 }
 
-export async function calculateShippingFee(
-  city: string,
-  itemsSubtotal: number,
-): Promise<{
-  shippingFee: number;
-  isFreeShipping: boolean;
-  message: string;
-  estimatedDeliveryAt: string | null;
-} | null> {
-  try {
-    const res = await gateway().order.calculateShippingFee(
-      { city, itemsSubtotal: BigInt(itemsSubtotal) },
-      { timeoutMs: 2000 },
-    );
-    return {
-      shippingFee: Number(res.shippingFee),
-      isFreeShipping: res.isFreeShipping,
-      message: res.message,
-      estimatedDeliveryAt: res.estimatedDeliveryAt
-        ? isoTs(res.estimatedDeliveryAt)
-        : null,
-    };
-  } catch {
-    return null;
-  }
-}
-
-export interface ShopVoucherInput {
-  sellerId: string;
-  code: string;
-}
-
-export interface ConfirmedAddressInput {
-  recipientName: string;
-  phone: string;
-  street: string;
-  ward: string;
-  district: string;
-  city: string;
-}
-
-export interface CreateOrderOptions {
-  shopVouchers?: ShopVoucherInput[];
-  platformVoucherCode?: string;
-  confirmedAddress?: ConfirmedAddressInput;
-}
-
-export async function createOrder(
-  addressId?: string,
-  itemIds?: string[],
-  paymentMethod?: PaymentMethod,
-  idempotencyKey?: string,
-  opts: CreateOrderOptions = {},
-): Promise<ViewOrder[]> {
-  const req = {
-    addressId: addressId ?? "",
-    itemIds: itemIds ?? [],
-    paymentMethod: paymentMethod ?? PaymentMethod.COD,
-    shopVouchers: opts.shopVouchers ?? [],
-    platformVoucherCode: opts.platformVoucherCode ?? "",
-    ...(opts.confirmedAddress
-      ? { confirmedAddress: opts.confirmedAddress }
-      : {}),
-  };
-  // One key per checkout attempt: the gateway forwards it to team-order, which
-  // replays the same orders for a repeated key instead of placing a second set.
-  const res = idempotencyKey
-    ? await gateway().order.createOrder(req, {
-        headers: { "Idempotency-Key": idempotencyKey },
-      })
-    : await gateway().order.createOrder(req);
-  return res.orders.map(mapOrder);
-}
-
-export interface ViewCheckoutGroup {
-  sellerId: string;
-  itemIds: string[];
-  itemsSubtotal: number;
-  shippingFee: number;
-  isFreeShipping: boolean;
-  shopVoucherCode: string;
-  shopDiscountAmount: number;
-  platformDiscountAmount: number;
-  totalAmount: number;
-  estimatedDeliveryAt: string | null;
-}
-
-export interface ViewVoucherQuote {
-  code: string;
-  scope: CheckoutVoucherScope;
-  sellerId: string;
-  valid: boolean;
-  reason: string;
-  discountAmount: number;
-}
-
-export interface ViewCheckoutPreview {
-  groups: ViewCheckoutGroup[];
-  vouchers: ViewVoucherQuote[];
-  itemsSubtotal: number;
-  shippingFee: number;
-  discountAmount: number;
-  totalAmount: number;
-  shippingQuoted: boolean;
-  shippingAddress: {
-    id: string;
-    recipientName: string;
-    phone: string;
-    street: string;
-    ward: string;
-    district: string;
-    city: string;
-  } | null;
-}
-
-export interface PreviewCheckoutInput {
-  addressId?: string;
-  itemIds: string[];
-  shopVouchers?: ShopVoucherInput[];
-  platformVoucherCode?: string;
-}
-
-function mapGroup(g: CheckoutGroupQuote): ViewCheckoutGroup {
-  return {
-    sellerId: g.sellerId,
-    itemIds: g.itemIds,
-    itemsSubtotal: Number(g.itemsSubtotal),
-    shippingFee: Number(g.shippingFee),
-    isFreeShipping: g.isFreeShipping,
-    shopVoucherCode: g.shopVoucherCode,
-    shopDiscountAmount: Number(g.shopDiscountAmount),
-    platformDiscountAmount: Number(g.platformDiscountAmount),
-    totalAmount: Number(g.totalAmount),
-    estimatedDeliveryAt: g.estimatedDeliveryAt
-      ? isoTs(g.estimatedDeliveryAt)
-      : null,
-  };
-}
-
-function mapVoucherQuote(v: VoucherQuote): ViewVoucherQuote {
-  return {
-    code: v.code,
-    scope: v.scope,
-    sellerId: v.sellerId,
-    valid: v.valid,
-    reason: v.reason,
-    discountAmount: Number(v.discountAmount),
-  };
-}
-
-/** Server quote for the checkout selection. A failed call throws so the page
- * shows no total instead of a guessed one. */
-export async function previewCheckout(
-  input: PreviewCheckoutInput,
-): Promise<ViewCheckoutPreview> {
-  const res = await gateway().order.previewCheckout(
-    {
-      addressId: input.addressId ?? "",
-      itemIds: input.itemIds,
-      shopVouchers: input.shopVouchers ?? [],
-      platformVoucherCode: input.platformVoucherCode ?? "",
-    },
-    { timeoutMs: 5000 },
-  );
-  const a = res.shippingAddress;
-  return {
-    groups: res.groups.map(mapGroup),
-    vouchers: res.vouchers.map(mapVoucherQuote),
-    itemsSubtotal: Number(res.itemsSubtotal),
-    shippingFee: Number(res.shippingFee),
-    discountAmount: Number(res.discountAmount),
-    totalAmount: Number(res.totalAmount),
-    shippingQuoted: res.shippingQuoted,
-    shippingAddress: a
-      ? {
-          id: a.id,
-          recipientName: a.recipientName,
-          phone: a.phone,
-          street: a.street,
-          ward: a.ward,
-          district: a.district,
-          city: a.city,
-        }
-      : null,
-  };
-}
-
 export async function getOrder(id: string): Promise<ViewOrder | null> {
   try {
     const res = await gateway().order.getOrder({ id });
     return res.order ? mapOrder(res.order) : null;
   } catch {
     return null;
-  }
-}
-
-/** Outcome of loading one order, so a page can tell 403 / 404 / failure apart. */
-export type OrderResult =
-  | { kind: "ok"; order: ViewOrder }
-  | { kind: "forbidden" }
-  | { kind: "not_found" }
-  | { kind: "error" };
-
-export async function getOrderResult(id: string): Promise<OrderResult> {
-  try {
-    const res = await gateway().order.getOrder({ id });
-    return res.order
-      ? { kind: "ok", order: mapOrder(res.order) }
-      : { kind: "not_found" };
-  } catch (err) {
-    if (err instanceof ConnectError) {
-      if (err.code === Code.PermissionDenied) return { kind: "forbidden" };
-      if (err.code === Code.NotFound) return { kind: "not_found" };
-    }
-    return { kind: "error" };
-  }
-}
-
-export async function listBuyerOrders(
-  statusFilter: OrderStatus = OrderStatus.UNSPECIFIED,
-): Promise<ViewOrder[]> {
-  try {
-    const res = await gateway().order.listBuyerOrders({ statusFilter });
-    return res.orders.map(mapOrder);
-  } catch {
-    return [];
-  }
-}
-
-/** Like listBuyerOrders, but a failed load is distinguishable from "no orders". */
-export async function listBuyerOrdersResult(): Promise<
-  { ok: true; orders: ViewOrder[] } | { ok: false }
-> {
-  try {
-    const res = await gateway().order.listBuyerOrders({
-      statusFilter: OrderStatus.UNSPECIFIED,
-    });
-    return { ok: true, orders: res.orders.map(mapOrder) };
-  } catch {
-    return { ok: false };
   }
 }
 
@@ -469,27 +229,6 @@ export async function updateOrderStatus(
   return mapOrder(res.order);
 }
 
-export async function cancelOrder(
-  id: string,
-  reason?: string,
-  reasonCode?: CancelReason,
-): Promise<ViewOrder> {
-  const res = await gateway().order.cancelOrder({
-    id,
-    reason: reason ?? "",
-    reasonCode: reasonCode ?? CancelReason.UNSPECIFIED,
-  });
-  if (!res.order) throw new Error("cancel order failed");
-  return mapOrder(res.order);
-}
-
-/** Buyer confirms receipt of a SHIPPED order; the server completes it. */
-export async function confirmReceipt(id: string): Promise<ViewOrder> {
-  const res = await gateway().order.confirmReceipt({ id });
-  if (!res.order) throw new Error("confirm receipt failed");
-  return mapOrder(res.order);
-}
-
 // ---------------------------------------------------------------------------
 // Post-purchase: shipment tracking timeline + saga steps
 // ---------------------------------------------------------------------------
@@ -507,13 +246,6 @@ export interface ViewShipment {
   status: ShipmentStatus;
   statusText: string;
   checkpoints: ViewShipmentCheckpoint[];
-}
-
-export interface ViewSagaStep {
-  name: string;
-  status: string;
-  detail: string;
-  timestamp: string;
 }
 
 function fmtTs(ts?: { seconds: bigint }): string {
@@ -557,15 +289,6 @@ function mapShipment(s: Shipment): ViewShipment {
   };
 }
 
-function mapSagaStep(s: SagaStep): ViewSagaStep {
-  return {
-    name: s.name,
-    status: s.status,
-    detail: s.detail,
-    timestamp: fmtTs(s.timestamp),
-  };
-}
-
 /** Fetch the shipment (carrier + checkpoints) for an order's tracking timeline.
  * Returns null when no shipment exists yet or the call fails. */
 export async function getShipmentTracking(
@@ -576,17 +299,6 @@ export async function getShipmentTracking(
     return res.shipment ? mapShipment(res.shipment) : null;
   } catch {
     return null;
-  }
-}
-
-/** Fetch the order saga steps (order → stock → payment → confirm) for the
- * fulfillment timeline. Returns [] on failure. */
-export async function getSagaState(orderId: string): Promise<ViewSagaStep[]> {
-  try {
-    const res = await gateway().order.getSagaState({ orderId });
-    return res.steps.map(mapSagaStep);
-  } catch {
-    return [];
   }
 }
 
@@ -629,31 +341,6 @@ function mapReturn(r: OrderReturn): ViewOrderReturn {
     statusText: getReturnStatusText(r.status),
     canEscalate: r.canEscalate,
   };
-}
-
-export async function createReturnRequest(
-  orderId: string,
-  reason: string,
-  refundAmount: number,
-): Promise<ViewOrderReturn> {
-  const res = await gateway().order.createReturnRequest({
-    orderId,
-    reason,
-    refundAmount: BigInt(refundAmount),
-  });
-  if (!res.returnRequest) throw new Error("create return request failed");
-  return mapReturn(res.returnRequest);
-}
-
-export async function getReturnRequest(
-  id: string,
-): Promise<ViewOrderReturn | null> {
-  try {
-    const res = await gateway().order.getReturnRequest({ id });
-    return res.returnRequest ? mapReturn(res.returnRequest) : null;
-  } catch {
-    return null;
-  }
 }
 
 export async function updateReturnStatus(

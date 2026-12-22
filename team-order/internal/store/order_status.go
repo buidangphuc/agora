@@ -1,0 +1,212 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// StatusOption tunes one UpdateOrderStatusFrom write.
+type StatusOption func(*statusConfig)
+
+type statusConfig struct{ cancelReason, completedBy int32 }
+
+// WithCompletedBy records who completed the order (an orderv1.CompletedBy) when the
+// write wins a move to Completed; it is ignored for every other move.
+func WithCompletedBy(by int32) StatusOption {
+	return func(c *statusConfig) { c.completedBy = by }
+}
+
+// WithCancelReason stores reason on the order when the write wins a move to
+// Cancelled; it is ignored for every other move.
+func WithCancelReason(reason int32) StatusOption {
+	return func(c *statusConfig) { c.cancelReason = reason }
+}
+
+func newStatusConfig(opts []StatusOption) statusConfig {
+	var c statusConfig
+	for _, o := range opts {
+		o(&c)
+	}
+	return c
+}
+
+// durSecs returns d in seconds, or nil (SQL NULL) when d is not configured.
+func durSecs(d time.Duration) *float64 {
+	if d <= 0 {
+		return nil
+	}
+	s := d.Seconds()
+	return &s
+}
+
+func statusInts(st []OrderStatus) []int32 {
+	out := make([]int32, len(st))
+	for i, x := range st {
+		out[i] = int32(x)
+	}
+	return out
+}
+
+func (r *PostgresOrderRepository) UpdateOrderStatusFrom(ctx context.Context, id string, to OrderStatus, allowedFrom []OrderStatus, trackingNumber string, opts ...StatusOption) (Order, error) {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return Order{}, fmt.Errorf("begin tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	o, err := r.updateStatusTx(ctx, tx, id, to, allowedFrom, trackingNumber, newStatusConfig(opts), nil)
+	if err != nil {
+		return Order{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Order{}, fmt.Errorf("commit tx: %w", err)
+	}
+	return o, nil
+}
+
+func (r *PostgresOrderRepository) ShipOrder(ctx context.Context, id string, allowedFrom []OrderStatus, s Shipment) (Order, Shipment, error) {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return Order{}, Shipment{}, fmt.Errorf("begin tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	o, err := r.updateStatusTx(ctx, tx, id, OrderStatusShipped, allowedFrom, s.TrackingCode, newStatusConfig(nil), &s)
+	if err != nil {
+		return Order{}, Shipment{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Order{}, Shipment{}, fmt.Errorf("commit tx: %w", err)
+	}
+	return o, s, nil
+}
+
+func (r *PostgresOrderRepository) updateStatusTx(ctx context.Context, tx pgx.Tx, id string, to OrderStatus, allowedFrom []OrderStatus, trackingNumber string, cfg statusConfig, ship *Shipment) (Order, error) {
+	// The status condition is decided by this UPDATE itself (row lock), never by
+	// an earlier read. paid_at is recorded by the move to Paid and nothing else.
+	const q = `UPDATE orders SET status = $2, updated_at = now(),
+			tracking_number = CASE WHEN $4 <> '' THEN $4 ELSE tracking_number END,
+			paid_at = CASE WHEN $2 = 2 THEN now() ELSE paid_at END,
+			cancel_reason = CASE WHEN $2 = 5 THEN $5::int ELSE cancel_reason END,
+			ship_by = CASE WHEN $2 = 2 THEN now() + make_interval(secs => $6::float8) ELSE ship_by END,
+			shipped_at = CASE WHEN $2 = 3 THEN now() ELSE shipped_at END,
+			auto_complete_at = CASE WHEN $2 = 3 THEN now() + make_interval(secs => $7::float8)
+			                        WHEN $2 = 4 THEN NULL ELSE auto_complete_at END,
+			completed_at = CASE WHEN $2 = 4 THEN now() ELSE completed_at END,
+			return_window_ends_at = CASE WHEN $2 = 4 THEN now() + make_interval(secs => $8::float8) ELSE return_window_ends_at END,
+			voucher_settle_state = CASE
+				WHEN COALESCE(voucher_code, '') = '' AND COALESCE(platform_voucher_code, '') = '' THEN voucher_settle_state
+				WHEN $2 = 2 THEN 1
+				WHEN $2 = 4 AND payment_method IN ($9::int, 0) THEN 1
+				WHEN $2 = 5 AND paid_at IS NULL THEN 2
+				ELSE voucher_settle_state END
+		WHERE id = $1 AND status = ANY($3)
+		  AND NOT ($2 = 3 AND status = 1 AND payment_method NOT IN ($9::int, 0))
+		RETURNING ` + orderColumns
+	var o Order
+	if err := scanOrder(tx.QueryRow(ctx, q, id, int32(to), statusInts(allowedFrom), trackingNumber, cfg.cancelReason, durSecs(r.shipByAfter), durSecs(r.autoCompleteAfter), durSecs(r.returnWindow), CodPaymentMethod), &o); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) || errors.Is(err, sql.ErrNoRows) {
+			var exists bool
+			if qerr := r.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM orders WHERE id = $1)`, id).Scan(&exists); qerr != nil {
+				return Order{}, fmt.Errorf("check order %q: %w", id, qerr)
+			}
+			if !exists {
+				return Order{}, ErrOrderNotFound
+			}
+			return Order{}, ErrStatusConflict
+		}
+		return Order{}, fmt.Errorf("update order status: %w", err)
+	}
+	items, err := loadOrderItems(ctx, tx, o.ID)
+	if err != nil {
+		return Order{}, err
+	}
+	o.Items = items
+
+	// Domain-fact event (ADR-0013): the order.events row commits or rolls back with
+	// the status change. Only Pending -> Paid reaches here with to == Paid, so it is
+	// written once per order.
+	if to == OrderStatusPaid && r.paidOutbox != nil {
+		row, err := r.paidOutbox(o)
+		if err != nil {
+			return Order{}, fmt.Errorf("build order paid outbox row: %w", err)
+		}
+		if err := r.outbox.EnqueueTx(ctx, tx, row); err != nil {
+			return Order{}, err
+		}
+	}
+	// Only the caller that won the claim reaches here, so an order is cancelled
+	// (and its OrderCancelled fact written) at most once.
+	if to == OrderStatusCancelled && r.cancelledOutbox != nil {
+		row, err := r.cancelledOutbox(o)
+		if err != nil {
+			return Order{}, fmt.Errorf("build order cancelled outbox row: %w", err)
+		}
+		if err := r.outbox.EnqueueTx(ctx, tx, row); err != nil {
+			return Order{}, err
+		}
+	}
+	if r.listingSalesOutbox != nil {
+		switch to {
+		case OrderStatusPaid:
+			if err := countOrderSales(ctx, tx, r.outbox, r.listingSalesOutbox, o.ID); err != nil {
+				return Order{}, err
+			}
+		case OrderStatusCancelled:
+			if err := reverseOrderSales(ctx, tx, r.outbox, r.listingSalesOutbox, o.ID); err != nil {
+				return Order{}, err
+			}
+		}
+	}
+	if to == OrderStatusCompleted && r.listingSalesOutbox != nil && o.PaymentMethod == CodPaymentMethod {
+		if err := countOrderSalesAs(ctx, tx, r.outbox, r.listingSalesOutbox, o.ID, "completed"); err != nil {
+			return Order{}, err
+		}
+	}
+	if to == OrderStatusCompleted {
+		o.CompletedBy = cfg.completedBy
+		if r.completedOutbox != nil {
+			row, err := r.completedOutbox(o)
+			if err != nil {
+				return Order{}, fmt.Errorf("build order completed outbox row: %w", err)
+			}
+			if err := r.outbox.EnqueueTx(ctx, tx, row); err != nil {
+				return Order{}, err
+			}
+		}
+	}
+	if to == OrderStatusShipped {
+		if err := r.writeShipped(ctx, tx, o, ship); err != nil {
+			return Order{}, err
+		}
+	}
+	return o, nil
+}
+
+func (r *PostgresOrderRepository) writeShipped(ctx context.Context, tx pgx.Tx, o Order, ship *Shipment) error {
+	s := Shipment{ID: o.ID, Status: ShipmentStatusPending, CreatedAt: time.Now(), TrackingCode: o.TrackingNumber}
+	if o.ShippedAt != nil {
+		s.CreatedAt = *o.ShippedAt
+	}
+	if ship != nil {
+		if err := insertShipmentTx(ctx, tx, ship); err != nil {
+			return err
+		}
+		ship.BuyerID, ship.SellerID = o.BuyerID, o.SellerID
+		s = *ship
+	}
+	s.OrderID, s.BuyerID, s.SellerID = o.ID, o.BuyerID, o.SellerID
+	if r.shippedOutbox == nil {
+		return nil
+	}
+	row, err := r.shippedOutbox(s)
+	if err != nil {
+		return fmt.Errorf("build order shipped outbox row: %w", err)
+	}
+	return r.outbox.EnqueueTx(ctx, tx, row)
+}

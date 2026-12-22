@@ -106,7 +106,7 @@ legacy single refund, see `0007`).
 The prefixes keep a seller-chosen `refund_id` from pre-empting a return's or a cancel's refund.
 RPC keys are global: reusing one on another payment is `AlreadyExists`.
 
-`ApplyRefund` (`internal/store/settlement.go`) runs in one transaction: lock the payment row
+`ApplyRefund` (`internal/store/refund.go`) runs in one transaction: lock the payment row
 (`SELECT ... FOR UPDATE`, the serialisation point of every refund path; lock order payment row,
 then seller lock); an existing key with the same payment and requested amount is a replay that
 returns the current state (any amount for the remainder mode), otherwise `AlreadyExists`; then the
