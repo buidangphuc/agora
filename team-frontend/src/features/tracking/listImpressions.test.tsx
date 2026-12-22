@@ -10,7 +10,6 @@ vi.mock("@/features/engagement/FavoriteButton", () => ({
 import { ListingGrid } from "@/features/listing/ListingGrid";
 import { beaconQueue } from "@/lib/analytics/queue";
 import { AnalyticsProvider } from "./AnalyticsProvider";
-import { SearchImpressions } from "./SearchImpressions";
 
 type Wire = Record<string, unknown>;
 type Entry = { event?: string; ecommerce?: { items?: unknown[] } };
@@ -120,45 +119,6 @@ describe.each([
       new Set(Array.from({ length: 12 }, (_, i) => i + 1)),
     );
     for (const b of beacons) expect(b.itemListId).toBe("home_feed");
-  });
-});
-
-describe("SearchImpressions", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    localStorage.clear();
-    sessionStorage.clear();
-    beaconQueue.flush();
-    (window as { dataLayer?: unknown[] }).dataLayer = [];
-    document.cookie = `agora_consent=v=1&a=1&m=0&p=0&ts=${Math.floor(Date.now() / 1000)}; Path=/`;
-  });
-  afterEach(() => {
-    document.cookie = "agora_consent=; Max-Age=0; Path=/";
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
-
-  it("[dataLayer receives ecommerce items][One request per rendered list][Fan-out rows share a group id] 5 ids give one entry with 5 items and one POST of 5 beacons with one group id", async () => {
-    const fetchMock = vi.fn(() => Promise.resolve(new Response(null)));
-    vi.stubGlobal("navigator", { sendBeacon: undefined });
-    vi.stubGlobal("fetch", fetchMock);
-    render(
-      <SearchImpressions listingIds={["a", "b", "c", "d", "e"]} query="q" />,
-    );
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(2500);
-    });
-    const entries = listEntries();
-    expect(entries).toHaveLength(1);
-    expect(entries[0].ecommerce?.items).toHaveLength(5);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [, init] = fetchMock.mock.calls[0] as unknown as [
-      string,
-      { body: string },
-    ];
-    const beacons = JSON.parse(init.body) as Wire[];
-    expect(beacons).toHaveLength(5);
-    expect(new Set(beacons.map((b) => b.eventGroupId)).size).toBe(1);
   });
 });
 

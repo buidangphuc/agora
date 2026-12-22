@@ -62,7 +62,3 @@ export function getPrincipal(): SessionPrincipal | null {
     return null;
   }
 }
-
-export function hasScope(scope: string): boolean {
-  return getPrincipal()?.scopes.includes(scope) ?? false;
-}

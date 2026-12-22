@@ -222,39 +222,6 @@ export async function listMyVouchers(): Promise<MyVouchersResult> {
   }
 }
 
-export interface CreateVoucherInput {
-  code: string;
-  scope: VoucherScope;
-  discountType: DiscountType;
-  discountValue: number;
-  minSpend: number;
-  maxDiscount: number;
-  quota: number;
-  startsAt?: Date;
-  endsAt?: Date;
-}
-
-export async function createVoucher(
-  input: CreateVoucherInput,
-): Promise<ViewVoucher> {
-  const startsAt = input.startsAt ?? new Date();
-  const endsAt =
-    input.endsAt ?? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-  const res = await promotion().voucher.createVoucher({
-    code: input.code.trim(),
-    scope: input.scope,
-    discountType: input.discountType,
-    discountValue: BigInt(Math.max(0, Math.round(input.discountValue))),
-    minSpend: BigInt(Math.max(0, Math.round(input.minSpend))),
-    maxDiscount: BigInt(Math.max(0, Math.round(input.maxDiscount))),
-    quota: BigInt(Math.max(0, Math.round(input.quota))),
-    startsAt: Timestamp.fromDate(startsAt),
-    endsAt: Timestamp.fromDate(endsAt),
-  });
-  if (!res.voucher) throw new Error("create voucher failed");
-  return mapVoucher(res.voucher);
-}
-
 export async function getActiveFlashSale(
   listingId: string,
 ): Promise<ViewFlashSale> {
@@ -280,20 +247,6 @@ export async function getFlashSaleStock(
     };
   } catch {
     return { remaining: 0, stockCap: 0 };
-  }
-}
-
-// ── Sponsored placements ────────────────────────────────────────────────────
-
-/** Listing ids to render in sponsored slots for a given context string. */
-export async function listSponsoredSlots(
-  contextStr: string,
-): Promise<string[]> {
-  try {
-    const res = await promotion().sponsored.listSponsoredSlots({ contextStr });
-    return res.listingIds;
-  } catch {
-    return [];
   }
 }
 

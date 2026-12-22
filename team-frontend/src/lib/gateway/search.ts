@@ -248,16 +248,3 @@ export async function listSavedSearches(): Promise<ViewSavedSearch[]> {
 export async function deleteSavedSearch(id: string): Promise<void> {
   await gateway().search.deleteSavedSearch({ id });
 }
-
-/** Re-run a saved search; returns resolved listing cards. */
-export async function runSavedSearch(id: string): Promise<ViewListing[]> {
-  try {
-    const res = await gateway().search.runSavedSearch({ id });
-    const resolved = await Promise.all(
-      res.hits.map((h) => getListing(h.listingId)),
-    );
-    return resolved.filter((l): l is ViewListing => l !== null);
-  } catch {
-    return [];
-  }
-}

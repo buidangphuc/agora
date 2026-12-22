@@ -12,9 +12,7 @@ import {
   checkIn,
   createCollection,
   followSeller,
-  listCollections,
   removeFavorite,
-  removeFromCollection,
   unfollowSeller,
 } from "@/lib/gateway/engagement";
 
@@ -69,10 +67,6 @@ export async function createCollectionResultAction(
   }
 }
 
-export async function listCollectionsAction(): Promise<ViewCollection[]> {
-  return listCollections();
-}
-
 export async function addToCollectionAction(
   collectionId: string,
   listingId: string,
@@ -87,24 +81,6 @@ export async function addToCollectionAction(
       ok: false,
       message:
         err instanceof Error ? err.message : "Thêm vào bộ sưu tập thất bại.",
-    };
-  }
-}
-
-export async function removeFromCollectionAction(
-  collectionId: string,
-  listingId: string,
-): Promise<{ ok: boolean; message?: string }> {
-  try {
-    await removeFromCollection(collectionId, listingId);
-    revalidatePath("/favorites");
-    revalidatePath(`/listing/${listingId}`);
-    return { ok: true };
-  } catch (err: unknown) {
-    return {
-      ok: false,
-      message:
-        err instanceof Error ? err.message : "Xóa khỏi bộ sưu tập thất bại.",
     };
   }
 }
