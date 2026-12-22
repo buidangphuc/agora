@@ -1,4 +1,4 @@
-# AGENTS.md — Marketplace polyrepo
+# AGENTS.md — Marketplace
 
 Portable working guide for any coding agent (Antigravity, Claude Code, Cursor,
 Codex, …) opening this workspace. It is the **map**: where code lives, the rules
@@ -12,9 +12,12 @@ you must not break, and the recipe for adding features. Read this first.
 
 ## 1. What this is
 
-An **AI-first marketplace** (Shopee-like) built as a **polyrepo**: one
-`platform-core` holds the contract + infra + rules; each `team-*` sibling holds
-exactly one service's business code. Services talk **gRPC**, defined once in
+An **AI-first marketplace** (Shopee-like) in **one git repository** of
+independently built units, one top-level directory each: `platform-core` holds the
+contract + infra + rules; each `team-*` directory holds exactly one service or web
+app. "Repo" below means such a directory. The units form **ten bounded contexts**: read
+[`platform-core/docs/CONTEXT_MAP.md`](platform-core/docs/CONTEXT_MAP.md) before adding
+a unit or a call between units. Services talk **gRPC**, defined once in
 `platform-core/packages/proto`. Browsers reach services only through one edge
 (`team-gateway`). Write-side emits **Kafka** events; a separate read-side service
 consumes them (CQRS).
@@ -25,7 +28,7 @@ browser ─▶ team-frontend{,-seller,-admin} (Next.js SSR) ─▶ team-gateway 
    team-domain ──(Kafka: listing.events)──▶ team-search (OpenSearch read-model)
 ```
 
-## 2. The repos (all exist and run)
+## 2. The units (all exist and run)
 
 | Repo | Lang | Role | gRPC port |
 |---|---|---|---|
@@ -75,7 +78,9 @@ Shared library (not a service): **`platform-core/packages/py-modelregistry`** (p
    sanitising. Ownership and resource-level checks stay in the owning service,
    which remains authoritative even where the edge also gates.
 3. **Each service owns its DB.** No service holds another's DB connection string.
-   Need another service's data? Call its gRPC — never join across DBs.
+   Need another service's data? Call its gRPC — never join across DBs. A new
+   synchronous call between units is declared in `platform-core/docs/contexts.yaml`
+   (ADR-0020); `scripts/repo_doctor.py` fails on an undeclared one.
 4. **Contract is source of truth.** A message/RPC is defined only in
    `platform-core/packages/proto`. Never hand-edit generated code. A proto change
    is a versioned PR to platform-core that affects everyone — don't fork the
@@ -188,18 +193,20 @@ a verify-only party that holds no signing material; it fetches identity's JWKS.)
    route: `team-frontend` (buyer), `team-frontend-seller` (`/seller`, `/sell`) or
    `team-frontend-admin` (`/admin`). The e2e entry goes in that app's `FEATURES.yaml`.
 
-**b) New capability on an existing domain's data** → stays in that domain's repo
-(reads/writes its tables). No new repo.
+**b) New capability in an existing context** → a package in a service of that
+context, with its own tables if it needs them. No new service.
 
-**c) New bounded context** (owns new tables + its own lifecycle, e.g. orders,
-payments) → **new `team-*` repo**. Copy the shape of an existing Go service
-(config + bootstrap + gRPC transport + interceptors + migrations), add its proto
-to platform-core, add a gateway forwarder.
+**c) New service** (only when the decision rule below says so) → a new `team-*`
+directory. Copy the shape of an existing Go service (config + bootstrap + gRPC
+transport + interceptors + migrations), add its proto to platform-core, add a gateway
+forwarder, and add the unit and its calls to `platform-core/docs/contexts.yaml`.
 
-**Decision rule — new repo or not:** a service = *one domain that owns its own
-data*. New feature reads/writes an existing table → same repo. New feature owns a
-new table + lifecycle → new repo. Scaling *load* = run more instances of a
-service behind the gateway; it never requires a new repo.
+**Decision rule — new service or not (ADR-0020):** split only for a named reason
+(unrelated scope, volatility, scaling, faults, security, growth) that outweighs the
+reasons to keep together (one transaction, one workflow, shared domain code, shared
+data); otherwise add a package to a service in the same context. A new table is not a
+reason. Scaling *load* = run more instances of a service behind the gateway. Record a
+split or a merge in an ADR.
 
 ## 7. Conventions
 
@@ -271,8 +278,9 @@ so many changes/agents run in parallel (each change is an isolated
 ## 10. Deeper docs
 
 - `platform-core/docs/ARCHITECTURE.md` — the 3 rules + protocol-per-hop.
+- `platform-core/docs/CONTEXT_MAP.md` — bounded contexts, calls, events and relationships; data in `contexts.yaml`.
 - `platform-core/docs/UI_SYSTEM_DESIGN.md` — 3-tier design tokens, component taxonomy & Next.js SSR frontend architecture.
 - `platform-core/docs/AGENT_GUIDE.md` — contract workflow + merge gate.
-- `platform-core/docs/ADR/` — ADRs 0001 to 0019: proto distribution, async broker,
-  auth, observability, search read-model, saga, zero-trust, model serving, Go services and more.
+- `platform-core/docs/ADR/` — ADRs 0001 to 0020: proto distribution, async broker,
+  auth, observability, search read-model, saga, zero-trust, model serving, Go services, bounded contexts and more.
 - Each repo's `README.md` + `.agents/*/SKILL.md` (where present).
