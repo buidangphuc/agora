@@ -1,5 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AsyncActionProvider } from "./AsyncActionProvider";
 import { useAsyncAction } from "./useAsyncAction";
 
 function deferred<T>() {
@@ -10,6 +12,26 @@ function deferred<T>() {
     reject = rej;
   });
   return { promise, resolve, reject };
+}
+
+const logged = vi.spyOn(console, "error");
+
+beforeEach(() => {
+  logged.mockReset();
+  logged.mockImplementation(() => {});
+});
+afterEach(() => logged.mockReset());
+
+function under(onError: (error: unknown) => void) {
+  return ({ children }: { children: ReactNode }) => (
+    <AsyncActionProvider onError={onError}>{children}</AsyncActionProvider>
+  );
+}
+
+function throwing(error: unknown) {
+  return async () => {
+    throw error;
+  };
 }
 
 describe("useAsyncAction", () => {
@@ -100,5 +122,65 @@ describe("useAsyncAction", () => {
     unmount();
     gate.resolve("late");
     expect(await pending).toEqual({ ok: true, value: "late" });
+  });
+
+  it("logs a thrown task and calls the provider's onError once, keeping the result", async () => {
+    const onError = vi.fn();
+    const failure = new Error("fetch failed");
+    const { result } = renderHook(() => useAsyncAction(), {
+      wrapper: under(onError),
+    });
+    await act(async () => {
+      expect(await result.current.run(throwing(failure))).toEqual({
+        ok: false,
+      });
+    });
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledWith(failure);
+    expect(logged).toHaveBeenCalledTimes(1);
+    expect(logged).toHaveBeenCalledWith("useAsyncAction: task threw", failure);
+  });
+
+  it("logs a thrown task without a provider", async () => {
+    const failure = new Error("fetch failed");
+    const { result } = renderHook(() => useAsyncAction());
+    await act(async () => {
+      await result.current.run(throwing(failure));
+    });
+    expect(logged).toHaveBeenCalledWith("useAsyncAction: task threw", failure);
+  });
+
+  it.each(["NEXT_REDIRECT;push;/login;307;", "NEXT_HTTP_ERROR_FALLBACK;404"])(
+    "does not report the Next.js control-flow error %s",
+    async (digest) => {
+      const onError = vi.fn();
+      const { result } = renderHook(() => useAsyncAction(), {
+        wrapper: under(onError),
+      });
+      await act(async () => {
+        expect(
+          await result.current.run(
+            throwing(Object.assign(new Error("next"), { digest })),
+          ),
+        ).toEqual({ ok: false });
+      });
+      expect(onError).not.toHaveBeenCalled();
+      expect(logged).not.toHaveBeenCalled();
+    },
+  );
+
+  it("does not call onError for a success or an ignored second run", async () => {
+    const onError = vi.fn();
+    const gate = deferred<void>();
+    const { result } = renderHook(() => useAsyncAction(), {
+      wrapper: under(onError),
+    });
+    await act(async () => {
+      const first = result.current.run(() => gate.promise);
+      await result.current.run(() => gate.promise);
+      gate.resolve();
+      await first;
+    });
+    expect(onError).not.toHaveBeenCalled();
   });
 });
