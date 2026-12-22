@@ -3612,7 +3612,7 @@ features:
     services: [team-search]
     acceptance:
       - "When the indexer consumes a record whose value is not an `EventEnvelope`, and a `ListingStockChanged` with an empty `listing_id`"
-      - "Then the handler runs exactly once for each and `listing.events.dlq` receives both records unchanged"
+      - "Then the handler runs exactly once for each and `search-indexer.listing.events.dlq` receives both records unchanged"
     tags: [buyer, search, unit]
     status: not-testable
     notes: "listing-stock-and-tracking-integrity (search-service-runtime): VERIFIED BY `team-search/internal/app` `TestIndexerParksUndecodableRecordWithoutRetry`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
