@@ -1,10 +1,15 @@
 "use server";
 
-import { proto3 } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 
-import { type ActionResult, fail, ok } from "@/lib/action-result";
+import { ErrorInfo } from "@/lib/action-error";
+import {
+  type ActionResult,
+  GENERIC_ERROR_MESSAGE,
+  fail,
+  ok,
+} from "@/lib/action-result";
 import { type ViewMagicListing, magicListing } from "@/lib/gateway/ai";
 import {
   type ViewVariant,
@@ -27,11 +32,6 @@ export interface SellState {
   variants?: ViewVariant[];
   upgradeUrl?: string;
 }
-
-const ErrorInfo = proto3.makeMessageType("google.rpc.ErrorInfo", [
-  { no: 1, name: "reason", kind: "scalar", T: 9 },
-  { no: 2, name: "domain", kind: "scalar", T: 9 },
-]);
 
 const STOCK_CONFLICT_MESSAGE =
   "Tồn kho đã thay đổi hoặc đang được giữ cho đơn hàng. Hãy tải lại trang rồi điều chỉnh lại.";
@@ -118,10 +118,10 @@ export async function getUploadUrlAction(
   try {
     const res = await getImageUploadUrl(contentType, filename);
     return { ok: true, message: "", ...res };
-  } catch (err) {
+  } catch {
     return {
       ok: false,
-      message: String(err),
+      message: GENERIC_ERROR_MESSAGE,
       uploadUrl: "",
       imageKey: "",
       publicUrl: "",
@@ -191,7 +191,7 @@ export async function saveListingAction(
         "Tin đăng đang bị khóa hoặc tạm ẩn nên không thể chỉnh sửa.",
       );
     }
-    return failState(`Lỗi: ${String(err)}`);
+    return failState(GENERIC_ERROR_MESSAGE);
   }
 }
 

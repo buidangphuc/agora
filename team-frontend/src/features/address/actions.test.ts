@@ -37,6 +37,8 @@ const validFields = {
 
 const saved = { id: "a1", ...validFields } as never;
 
+const GENERIC = "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";
+
 beforeEach(() => vi.clearAllMocks());
 
 describe("createAddressAction", () => {
@@ -65,7 +67,7 @@ describe("createAddressAction", () => {
   it("resolves with { ok: false, error } when the gateway throws", async () => {
     vi.mocked(createAddress).mockRejectedValue(new Error("duplicate"));
     const res = await createAddressAction(form(validFields));
-    expect(res).toEqual({ ok: false, error: "duplicate" });
+    expect(res).toEqual({ ok: false, error: GENERIC });
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 });
@@ -84,7 +86,7 @@ describe("updateAddressAction", () => {
   it("resolves with an error when the gateway throws", async () => {
     vi.mocked(updateAddress).mockRejectedValue(new Error("nope"));
     const res = await updateAddressAction("a1", form(validFields));
-    expect(res).toEqual({ ok: false, error: "nope" });
+    expect(res).toEqual({ ok: false, error: GENERIC });
   });
 });
 
@@ -102,7 +104,7 @@ describe("delete/setDefault actions", () => {
     vi.mocked(deleteAddress).mockRejectedValue(new Error("in use"));
     await expect(deleteAddressAction("a1")).resolves.toEqual({
       ok: false,
-      error: "in use",
+      error: GENERIC,
     });
   });
 
@@ -118,7 +120,7 @@ describe("delete/setDefault actions", () => {
     vi.mocked(setDefaultAddress).mockRejectedValue(new Error("gateway down"));
     await expect(setDefaultAddressAction("a1")).resolves.toEqual({
       ok: false,
-      error: "gateway down",
+      error: GENERIC,
     });
   });
 });

@@ -11,7 +11,6 @@ import (
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/auditx"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/auth"
 	orderv1 "github.com/buidangphuc/team-order/generated/platform/order/v1"
-	"github.com/buidangphuc/team-order/internal/order"
 	"github.com/buidangphuc/team-order/internal/store"
 )
 
@@ -55,13 +54,7 @@ func (h *OrderHandler) CreateShipment(ctx context.Context, req *orderv1.CreateSh
 		return serr
 	})
 	if err != nil {
-		switch {
-		case errors.Is(err, store.ErrOrderNotFound):
-			return nil, status.Error(codes.NotFound, "order not found")
-		case errors.Is(err, order.ErrInvalidStatus):
-			return nil, status.Error(codes.FailedPrecondition, "order cannot be shipped in its current status")
-		}
-		return nil, h.fail(ctx, err)
+		return nil, h.fail(ctx, err, statusRefusal("order cannot be shipped in its current status"))
 	}
 
 	return &orderv1.CreateShipmentResponse{

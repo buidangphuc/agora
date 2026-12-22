@@ -497,7 +497,7 @@ func (s *OrderService) reserveGroup(ctx context.Context, g *sellerGroup, buyerID
 		if _, err := s.sagaRepo.CreateReservation(ctx, res); err != nil {
 			return fmt.Errorf("persist reservation: %w", err)
 		}
-		if err := s.reserveStock(ctx, res, it.Title); err != nil {
+		if err := s.reserveStock(ctx, res); err != nil {
 			return err
 		}
 		res.Status = store.ReservationStatusReserved

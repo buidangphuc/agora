@@ -1,6 +1,5 @@
 import { Link } from "@/components/ui/Link";
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
-import { Code, ConnectError } from "@connectrpc/connect";
 import { redirect } from "next/navigation";
 
 import { Button } from "@/components/ui/Button";
@@ -20,6 +19,7 @@ import {
   resolveCheckout,
 } from "@/features/order/domain/checkoutParams";
 import type { ShippingFee } from "@/features/order/domain/shippingCopy";
+import { orderErrorReason } from "@/lib/action-error";
 import { isCheckoutEnabled } from "@/lib/flags";
 import { listAddresses } from "@/lib/gateway/addresses";
 import { getCart } from "@/lib/gateway/cart";
@@ -93,13 +93,7 @@ export default async function CheckoutPage(props: {
       platformVoucherCode: state.pv,
     });
   } catch (e) {
-    if (
-      e instanceof ConnectError &&
-      e.code === Code.FailedPrecondition &&
-      e.rawMessage === "cart is empty"
-    ) {
-      redirect("/cart");
-    }
+    if (orderErrorReason(e) === "CART_EMPTY") redirect("/cart");
     throw e;
   }
 

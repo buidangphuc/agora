@@ -1,3 +1,4 @@
+import { proto3 } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -22,6 +23,11 @@ import {
 import { getPrincipal } from "@/lib/gateway/session";
 
 import CheckoutPage from "./page";
+
+const ErrorInfo = proto3.makeMessageType("google.rpc.ErrorInfo", [
+  { no: 1, name: "reason", kind: "scalar", T: 9 },
+  { no: 2, name: "domain", kind: "scalar", T: 9 },
+]);
 
 class RedirectSignal extends Error {}
 const nav = vi.hoisted(() => ({
@@ -200,7 +206,12 @@ describe("/checkout page redirects and gates", () => {
 
   it("Checkout coherence: an empty preview selection returns to the cart: cart is empty redirects to the cart", async () => {
     vi.mocked(previewCheckout).mockRejectedValue(
-      new ConnectError("cart is empty", Code.FailedPrecondition),
+      new ConnectError(
+        "reworded server text",
+        Code.FailedPrecondition,
+        undefined,
+        [new ErrorInfo({ reason: "CART_EMPTY", domain: "team-order" })],
+      ),
     );
     expect(await redirectOf({ step: "shipping", addr: "a2" })).toBe("/cart");
   });

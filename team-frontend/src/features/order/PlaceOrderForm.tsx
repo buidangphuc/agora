@@ -1,5 +1,6 @@
 "use client";
 
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
@@ -152,9 +153,8 @@ export function PlaceOrderForm({
       attempt.current = null; // the next checkout is a new attempt
       setPhase("done");
       router.push(res.data?.paymentUrl || "/account/orders?success=1");
-    } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : "Có lỗi xảy ra khi tạo đơn hàng.";
+    } catch {
+      const message = GENERIC_ERROR_MESSAGE;
       release();
       setError(message);
       toast.error(message);

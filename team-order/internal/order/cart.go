@@ -8,6 +8,8 @@ import (
 	"reflect"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	listingv1 "github.com/buidangphuc/team-order/generated/platform/listing/v1"
 	promotionv1 "github.com/buidangphuc/team-order/generated/platform/promotion/v1"
@@ -82,6 +84,13 @@ func (s *CartService) GetCart(ctx context.Context, userID string) ([]store.CartI
 	return items, subtotal, nil
 }
 
+func listingReadError(listingID string, err error) error {
+	if status.Code(err) == codes.NotFound {
+		return fmt.Errorf("%w: listing %q: %w", ErrListingNotFound, listingID, err)
+	}
+	return fmt.Errorf("get listing %q from domain: %w", listingID, err)
+}
+
 func (s *CartService) AddToCart(ctx context.Context, userID, listingID, variantID string, quantity int32) ([]store.CartItem, int64, error) {
 	if quantity <= 0 {
 		quantity = 1
@@ -90,7 +99,7 @@ func (s *CartService) AddToCart(ctx context.Context, userID, listingID, variantI
 	// Fetch listing info from domain service
 	resp, err := s.domainClient.GetListing(ctx, &listingv1.GetListingRequest{Id: listingID})
 	if err != nil {
-		return nil, 0, fmt.Errorf("get listing %q from domain: %w", listingID, err)
+		return nil, 0, listingReadError(listingID, err)
 	}
 	listing := resp.GetListing()
 	if listing == nil {

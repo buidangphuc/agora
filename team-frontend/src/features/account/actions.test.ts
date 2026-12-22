@@ -7,6 +7,8 @@ import { revokeSessionAction } from "./actions";
 
 vi.mock("@/lib/gateway/sessions", () => ({ revokeSession: vi.fn() }));
 
+const GENERIC = "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";
+
 beforeEach(() => vi.clearAllMocks());
 
 describe("revokeSessionAction", () => {
@@ -21,7 +23,7 @@ describe("revokeSessionAction", () => {
     vi.mocked(revokeSession).mockRejectedValue(new Error("gateway down"));
     await expect(revokeSessionAction("s1")).resolves.toEqual({
       ok: false,
-      error: "gateway down",
+      error: GENERIC,
     });
     expect(revalidatePath).not.toHaveBeenCalled();
   });

@@ -158,7 +158,7 @@ func (s *OrderService) routeVoucher(ctx context.Context, buyerID, code, reservat
 		SellerId:      sellerID,
 	})
 	if err != nil {
-		return o, fmt.Errorf("%w: validate voucher %q: %w", ErrPromotionUnavailable, code, err)
+		return o, fmt.Errorf("%w: validate voucher: %w", ErrPromotionUnavailable, err)
 	}
 	if !resp.GetValid() {
 		o.reason = resp.GetReason()

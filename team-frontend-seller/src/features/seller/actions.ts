@@ -1,12 +1,18 @@
 "use server";
 
-import { proto3 } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 
+import { sellerOrderError } from "@/features/order/refusals";
 import { ListingStatus } from "@/generated/platform/listing/v1/listing_pb.js";
 import { ReturnStatus } from "@/generated/platform/order/v1/order_pb.js";
-import { type ActionResult, fail, ok } from "@/lib/action-result";
+import { ErrorInfo } from "@/lib/action-error";
+import {
+  type ActionResult,
+  GENERIC_ERROR_MESSAGE,
+  fail,
+  ok,
+} from "@/lib/action-result";
 import {
   type ListingPage,
   type ViewBundle,
@@ -43,16 +49,7 @@ import {
 } from "./domain/shopBranding";
 import { validateShopName } from "./domain/shopName";
 
-function messageOf(err: unknown, fallback: string): string {
-  return err instanceof Error && err.message ? err.message : fallback;
-}
-
 // ── Wallet ──────────────────────────────────────────────────────────────────
-
-const ErrorInfo = proto3.makeMessageType("google.rpc.ErrorInfo", [
-  { no: 1, name: "reason", kind: "scalar", T: 9 },
-  { no: 2, name: "domain", kind: "scalar", T: 9 },
-]);
 
 const PAYOUT_REFUSALS = new Map([
   ["SELLER_VERIFICATION_REQUIRED", "Cần xác minh danh tính để rút tiền"],
@@ -84,7 +81,7 @@ export async function requestWalletPayoutAction(
       }
       if (err.code === Code.Unavailable) return fail(PAYOUT_VERIFY_RETRY);
     }
-    return fail(messageOf(err, PAYOUT_FAILED));
+    return fail(GENERIC_ERROR_MESSAGE);
   }
   revalidatePath("/seller/wallet");
   return ok();
@@ -101,13 +98,12 @@ async function moveReturn(
   returnId: string,
   orderId: string,
   status: ReturnStatus,
-  failure: string,
 ): Promise<ActionResult<ViewOrderReturn>> {
   try {
     const ret = await updateReturnStatus(returnId, status);
     return ok(ret);
   } catch (err: unknown) {
-    return fail(messageOf(err, failure));
+    return fail(sellerOrderError(err));
   } finally {
     revalidatePath(`/seller/orders/${orderId}`);
     revalidatePath("/seller/orders");
@@ -118,36 +114,21 @@ export async function approveReturnAction(
   returnId: string,
   orderId: string,
 ): Promise<ActionResult<ViewOrderReturn>> {
-  return moveReturn(
-    returnId,
-    orderId,
-    ReturnStatus.APPROVED,
-    "Duyệt thất bại.",
-  );
+  return moveReturn(returnId, orderId, ReturnStatus.APPROVED);
 }
 
 export async function rejectReturnAction(
   returnId: string,
   orderId: string,
 ): Promise<ActionResult<ViewOrderReturn>> {
-  return moveReturn(
-    returnId,
-    orderId,
-    ReturnStatus.REJECTED,
-    "Từ chối thất bại.",
-  );
+  return moveReturn(returnId, orderId, ReturnStatus.REJECTED);
 }
 
 export async function refundReturnAction(
   returnId: string,
   orderId: string,
 ): Promise<ActionResult<ViewOrderReturn>> {
-  return moveReturn(
-    returnId,
-    orderId,
-    ReturnStatus.REFUNDED,
-    "Hoàn tiền thất bại.",
-  );
+  return moveReturn(returnId, orderId, ReturnStatus.REFUNDED);
 }
 
 // ── Plans ───────────────────────────────────────────────────────────────────
@@ -155,7 +136,7 @@ export async function refundReturnAction(
 export async function subscribeAction(planId: string): Promise<ActionResult> {
   try {
     const res = await subscribe(planId);
-    if (!res.ok) return fail(res.message || "Đăng ký gói thất bại.");
+    if (!res.ok) return fail("Đăng ký gói thất bại.");
   } catch (err: unknown) {
     if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
       return fail("Số dư có thể rút không đủ để trả gói này.");
@@ -190,8 +171,8 @@ export async function createBundleAction(
     const bundle = await createBundle(title, listingIds, bundlePrice);
     revalidatePath("/seller/bundles");
     return ok({ bundle });
-  } catch (err: unknown) {
-    return fail(messageOf(err, "Tạo combo thất bại."));
+  } catch {
+    return fail(GENERIC_ERROR_MESSAGE);
   }
 }
 
@@ -211,8 +192,8 @@ export async function createAdCampaignAction(
     const campaign = await createAdCampaign(listingId, budget, bid);
     revalidatePath("/seller/ads");
     return ok({ campaign });
-  } catch (err: unknown) {
-    return fail(messageOf(err, "Tạo chiến dịch thất bại."));
+  } catch {
+    return fail(GENERIC_ERROR_MESSAGE);
   }
 }
 
@@ -331,8 +312,8 @@ export async function upsertStorefrontAction(
     revalidatePath("/seller");
     revalidatePath(`/shop/${me.id}`);
     return ok({ displayName: saved.displayName });
-  } catch (err: unknown) {
-    return fail(messageOf(err, "Cập nhật gian hàng thất bại."));
+  } catch {
+    return fail(GENERIC_ERROR_MESSAGE);
   }
 }
 
@@ -393,9 +374,7 @@ export async function createShopVoucherAction(
     if (err instanceof ConnectError && err.code === Code.AlreadyExists) {
       return fail("Mã voucher đã tồn tại");
     }
-    const msg =
-      err instanceof ConnectError ? err.rawMessage : messageOf(err, "");
-    return fail(msg || "Tạo voucher thất bại.");
+    return fail(GENERIC_ERROR_MESSAGE);
   }
   revalidatePath(MARKETING_PATH);
   return ok();
@@ -410,7 +389,7 @@ export async function deactivateShopVoucherAction(
     if (res.code === "denied" || res.code === "not_found") {
       return fail("Không có quyền hoặc voucher không tồn tại");
     }
-    return fail(res.message || "Tắt voucher thất bại.");
+    return fail(GENERIC_ERROR_MESSAGE);
   }
   revalidatePath(MARKETING_PATH);
   return ok();
@@ -425,7 +404,7 @@ export async function createCampaignAction(
     if (res.code === "denied") {
       return fail("Không có quyền tạo flash sale cho sản phẩm này");
     }
-    return fail(res.message || "Tạo flash sale thất bại.");
+    return fail(GENERIC_ERROR_MESSAGE);
   }
   revalidatePath(MARKETING_PATH);
   return ok();
@@ -444,7 +423,7 @@ export async function cancelCampaignAction(
       revalidatePath(MARKETING_PATH);
       return fail("Flash sale đã bắt đầu, không thể huỷ");
     }
-    return fail(res.message || "Huỷ flash sale thất bại.");
+    return fail(GENERIC_ERROR_MESSAGE);
   }
   revalidatePath(MARKETING_PATH);
   return ok();

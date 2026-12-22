@@ -5,6 +5,7 @@
  * orders.ts / cart.ts. No business logic lives here: discounts are computed by
  * team-promotion; this module just forwards and maps proto → plain view types.
  */
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import "server-only";
 
 import { Timestamp } from "@bufbuild/protobuf";
@@ -183,11 +184,10 @@ export async function previewVoucher(
       discountAmount: Number(res.discountAmount),
       voucherId: res.voucherId,
     };
-  } catch (err) {
+  } catch {
     return {
       valid: false,
-      reason:
-        err instanceof Error ? err.message : "Không kiểm tra được mã giảm giá.",
+      reason: GENERIC_ERROR_MESSAGE,
       discountAmount: 0,
       voucherId: "",
     };

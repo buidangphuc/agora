@@ -16135,3 +16135,59 @@ features:
     tags: [login-return, unit]
     status: not-testable
     notes: "vietnam-time-and-frontend-guards (login-return): VERIFIED BY `team-frontend/src/app/(shop)/login/page.test.tsx` `does not fall back to returnUrl when next is unsafe`. Unit level; no e2e scenario."
+
+  - id: frontend-quality.action-errors-a-buyer-sees-the-text-of-the-refusal-reason
+    title: "Action errors: a buyer sees the text of the refusal reason"
+    persona: buyer
+    priority: P1
+    summary: "Action errors: a buyer sees the text of the refusal reason (change order-refusal-reasons)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When `checkoutAction` is refused with `OUT_OF_STOCK`, `OWN_LISTING`, `VOUCHER_REJECTED`, `RESERVATION_LOST` or `CHECKOUT_DISABLED` and any message text"
+      - "Then it returns the fixed Vietnamese text of that reason"
+    tags: [frontend-quality, unit]
+    status: not-testable
+    notes: "order-refusal-reasons (frontend-quality): VERIFIED BY `team-frontend/src/features/order/actions.test.ts` `shows its own text`. Unit level; no e2e scenario."
+
+  - id: frontend-quality.action-errors-an-order-service-without-reasons-gets-the-generic-message
+    title: "Action errors: an order service without reasons gets the generic message"
+    persona: buyer
+    priority: P1
+    summary: "Action errors: an order service without reasons gets the generic message (change order-refusal-reasons)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When an order service that does not send reasons yet refuses a checkout with only the text \"price changed\", \"address changed\" or \"address not found\""
+      - "Then `checkoutAction` returns the generic message and no recovery flag"
+    tags: [frontend-quality, unit]
+    status: not-testable
+    notes: "order-refusal-reasons (frontend-quality): VERIFIED BY `team-frontend/src/features/order/actions.test.ts` `gets the generic message`. Unit level; no e2e scenario."
+
+  - id: frontend-quality.action-errors-a-reason-of-another-service-is-ignored
+    title: "Action errors: a reason of another service is ignored"
+    persona: buyer
+    priority: P1
+    summary: "Action errors: a reason of another service is ignored (change order-refusal-reasons)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When a refusal carries reason `PRICE_CHANGED` with domain `team-payment`"
+      - "Then `checkoutAction` returns the generic message without `priceChanged`"
+    tags: [frontend-quality, unit]
+    status: not-testable
+    notes: "order-refusal-reasons (frontend-quality): VERIFIED BY `team-frontend/src/features/order/actions.test.ts` `a reason of another service is not read as an order reason`. Unit level; no e2e scenario."
+
+  - id: frontend-quality.action-errors-a-voucher-preview-reason-is-still-shown-as-written
+    title: "Action errors: a voucher preview reason is still shown as written"
+    persona: buyer
+    priority: P2
+    summary: "Action errors: a voucher preview reason is still shown as written (change order-refusal-reasons)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When `previewVoucherAction` answers `valid = false` with a reason other than `inactive`"
+      - "Then the voucher dialog shows that reason in the field error and the toast"
+    tags: [frontend-quality, unit]
+    status: not-testable
+    notes: "order-refusal-reasons (frontend-quality): VERIFIED BY `team-frontend/src/features/voucher/VoucherModal.test.tsx` `V28b: a reason other than inactive keeps its text`. Unit level; no e2e scenario."

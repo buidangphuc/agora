@@ -2,8 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 
-import { errorMessage } from "@/features/account/domain/action-error";
-import { type ActionResult, fail, ok } from "@/lib/action-result";
+import {
+  type ActionResult,
+  GENERIC_ERROR_MESSAGE,
+  fail,
+  ok,
+} from "@/lib/action-result";
 import {
   type AddressInput,
   type ViewAddress,
@@ -49,8 +53,8 @@ export async function createAddressAction(
     const address = await createAddress(input);
     revalidateAddresses();
     return ok(address);
-  } catch (err: unknown) {
-    return fail(errorMessage(err, "Thêm địa chỉ thất bại."));
+  } catch {
+    return fail(GENERIC_ERROR_MESSAGE);
   }
 }
 
@@ -66,8 +70,8 @@ export async function updateAddressAction(
     const address = await updateAddress(id, input);
     revalidateAddresses();
     return ok(address);
-  } catch (err: unknown) {
-    return fail(errorMessage(err, "Cập nhật địa chỉ thất bại."));
+  } catch {
+    return fail(GENERIC_ERROR_MESSAGE);
   }
 }
 
@@ -76,8 +80,8 @@ export async function deleteAddressAction(id: string): Promise<ActionResult> {
     await deleteAddress(id);
     revalidateAddresses();
     return ok();
-  } catch (err: unknown) {
-    return fail(errorMessage(err, "Xóa địa chỉ thất bại."));
+  } catch {
+    return fail(GENERIC_ERROR_MESSAGE);
   }
 }
 
@@ -88,7 +92,7 @@ export async function setDefaultAddressAction(
     await setDefaultAddress(id);
     revalidateAddresses();
     return ok();
-  } catch (err: unknown) {
-    return fail(errorMessage(err, "Đặt địa chỉ mặc định thất bại."));
+  } catch {
+    return fail(GENERIC_ERROR_MESSAGE);
   }
 }

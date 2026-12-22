@@ -159,7 +159,7 @@ func ReservationID(sagaID string, item store.CartItem) string {
 //	                                 it, so compensation releases it by id (a no-op
 //	                                 when nothing was held), ErrInsufficientStock
 //	any other error               -> FAILED, ErrInsufficientStock
-func (s *OrderService) reserveStock(ctx context.Context, res store.Reservation, title string) error {
+func (s *OrderService) reserveStock(ctx context.Context, res store.Reservation) error {
 	resp, rerr := s.domainClient.ReserveStock(ctx, &listingv1.ReserveStockRequest{
 		ListingId:     res.ListingID,
 		VariantId:     res.VariantID,
@@ -195,7 +195,7 @@ func (s *OrderService) reserveStock(ctx context.Context, res store.Reservation, 
 		s.logger.WarnContext(ctx, "failed to record reservation outcome",
 			"reservation_id", res.ID, "err", uerr)
 	}
-	return fmt.Errorf("%w: %s (%w)", ErrInsufficientStock, title, rerr)
+	return fmt.Errorf("%w: listing %s (%w)", ErrInsufficientStock, res.ListingID, rerr)
 }
 
 // isTransportError reports whether err leaves the remote outcome unknown.

@@ -7,6 +7,9 @@ export type ActionResult<T = undefined> =
   | { ok: true; data?: T }
   | { ok: false; error: string; priceChanged?: boolean };
 
+export const GENERIC_ERROR_MESSAGE =
+  "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";
+
 export function ok<T = undefined>(data?: T): ActionResult<T> {
   return data === undefined ? { ok: true } : { ok: true, data };
 }

@@ -3,8 +3,12 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 
-import { errorMessage } from "@/features/account/domain/action-error";
-import { type ActionResult, fail, ok } from "@/lib/action-result";
+import {
+  type ActionResult,
+  GENERIC_ERROR_MESSAGE,
+  fail,
+  ok,
+} from "@/lib/action-result";
 import {
   createReferralCode,
   getMyReferral,
@@ -13,6 +17,7 @@ import {
 import { createShareLink } from "@/lib/gateway/sharing";
 
 const INVITE_LINK_ERROR = "Không tạo được link mời. Vui lòng thử lại.";
+const CODE_NOT_FOUND = "Mã giới thiệu không tồn tại.";
 const REDEEM_REFUSED =
   "Không thể nhập mã: tài khoản đã quá 7 ngày, đã có đơn hoàn thành, đã nhập mã hoặc mã là của chính bạn.";
 
@@ -39,8 +44,8 @@ export async function ensureReferralCodeAction(): Promise<
     const code = await createReferralCode();
     revalidatePath("/account/referral");
     return ok({ code });
-  } catch (err: unknown) {
-    return fail(errorMessage(err, "Tạo mã giới thiệu thất bại."));
+  } catch {
+    return fail(GENERIC_ERROR_MESSAGE);
   }
 }
 
@@ -58,6 +63,9 @@ export async function redeemReferralAction(
     if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
       return fail(err.rawMessage || REDEEM_REFUSED);
     }
-    return fail(errorMessage(err, "Nhập mã giới thiệu thất bại."));
+    if (err instanceof ConnectError && err.code === Code.NotFound) {
+      return fail(CODE_NOT_FOUND);
+    }
+    return fail(GENERIC_ERROR_MESSAGE);
   }
 }

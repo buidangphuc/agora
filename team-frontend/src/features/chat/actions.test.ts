@@ -26,6 +26,8 @@ vi.mock("@/lib/gateway/chat", () => ({
 
 const thread = { id: "t1" } as never;
 
+const GENERIC = "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";
+
 beforeEach(() => vi.clearAllMocks());
 
 describe("chatCopilotAction", () => {
@@ -59,7 +61,7 @@ describe("chatCopilotAction", () => {
   it("returns empty replies + message on failure", async () => {
     vi.mocked(chatCopilot).mockRejectedValue(new Error("ai down"));
     const res = await chatCopilotAction("s1", "hi");
-    expect(res).toEqual({ ok: false, replies: [], message: "ai down" });
+    expect(res).toEqual({ ok: false, replies: [], message: GENERIC });
   });
 });
 
@@ -74,7 +76,7 @@ describe("getOrCreateThreadAction", () => {
   it("returns an error message on failure", async () => {
     vi.mocked(getOrCreateThread).mockRejectedValue(new Error("nope"));
     const res = await getOrCreateThreadAction("s1", "l1");
-    expect(res).toEqual({ ok: false, message: "nope" });
+    expect(res).toEqual({ ok: false, message: GENERIC });
   });
 });
 
@@ -101,7 +103,7 @@ describe("sendMessageAction", () => {
     vi.mocked(sendMessage).mockRejectedValue(new Error("send failed"));
     vi.mocked(getOrCreateThread).mockRejectedValue(new Error("create failed"));
     const res = await sendMessageAction("t1", "hello");
-    expect(res).toEqual({ ok: false, message: "create failed" });
+    expect(res).toEqual({ ok: false, message: GENERIC });
   });
 });
 

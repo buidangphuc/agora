@@ -2,8 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 
-import { errorMessage } from "@/features/account/domain/action-error";
-import { type ActionResult, fail, ok } from "@/lib/action-result";
+import {
+  type ActionResult,
+  GENERIC_ERROR_MESSAGE,
+  fail,
+  ok,
+} from "@/lib/action-result";
 import {
   type AlertType,
   type DigestFrequency,
@@ -21,11 +25,10 @@ export async function subscribeAlertAction(
     revalidatePath(`/listing/${listingId}`);
     revalidatePath("/notifications");
     return { ok: true, subscriptionId: sub?.id };
-  } catch (err: unknown) {
+  } catch {
     return {
       ok: false,
-      message:
-        err instanceof Error ? err.message : "Đăng ký thông báo thất bại.",
+      message: GENERIC_ERROR_MESSAGE,
     };
   }
 }
@@ -39,10 +42,10 @@ export async function unsubscribeAlertAction(
     if (listingId) revalidatePath(`/listing/${listingId}`);
     revalidatePath("/notifications");
     return { ok: true };
-  } catch (err: unknown) {
+  } catch {
     return {
       ok: false,
-      message: err instanceof Error ? err.message : "Hủy thông báo thất bại.",
+      message: GENERIC_ERROR_MESSAGE,
     };
   }
 }
@@ -61,8 +64,8 @@ export async function removeAlertSubscriptionAction(
     if (listingId) revalidatePath(`/listing/${listingId}`);
     revalidatePath("/notifications");
     return ok();
-  } catch (err: unknown) {
-    return fail(errorMessage(err, "Hủy thông báo thất bại."));
+  } catch {
+    return fail(GENERIC_ERROR_MESSAGE);
   }
 }
 
@@ -74,7 +77,7 @@ export async function updateNotificationPrefsAction(
     await updateNotificationPrefs(typeEnabled, digestFreq);
     revalidatePath("/notifications");
     return ok();
-  } catch (err: unknown) {
-    return fail(errorMessage(err, "Cập nhật tùy chọn thất bại."));
+  } catch {
+    return fail(GENERIC_ERROR_MESSAGE);
   }
 }

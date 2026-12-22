@@ -10181,3 +10181,87 @@ features:
     tags: [order, unit]
     status: not-testable
     notes: "VERIFIED BY team-order `migrations` `TestShipmentTrackingCodeOptionalMigrationUpAndDown`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order-service-runtime.refusal-reasons-a-refused-checkout-names-its-cause
+    title: "Refusal reasons: a refused checkout names its cause"
+    persona: buyer
+    priority: P1
+    summary: "Refusal reasons: a refused checkout names its cause (change order-refusal-reasons)"
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When `CreateOrder` or `PreviewCheckout` is refused for a changed price, a changed or missing address, an empty cart, an own listing, short stock, a lost reservation, a rejected or doubled voucher, or the kill-switch"
+      - "Then the status keeps its code and message and carries the reason of that cause with domain `team-order`"
+    tags: [order, unit]
+    status: not-testable
+    notes: "order-refusal-reasons (order-service-runtime): VERIFIED BY team-order `internal/rpc` `TestCheckoutRefusalsCarryAReason`. Unit level; no e2e scenario."
+
+  - id: order-service-runtime.refusal-reasons-a-checkout-still-in-progress-names-its-cause
+    title: "Refusal reasons: a checkout still in progress names its cause"
+    persona: buyer
+    priority: P1
+    summary: "Refusal reasons: a checkout still in progress names its cause (change order-refusal-reasons)"
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When `CreateOrder` is called with the idempotency key of a checkout that has not finished"
+      - "Then it fails `Aborted` with reason `CHECKOUT_IN_PROGRESS`"
+    tags: [order, unit]
+    status: not-testable
+    notes: "order-refusal-reasons (order-service-runtime): VERIFIED BY team-order `internal/rpc` `TestCheckoutInProgressCarriesAReason`. Unit level; no e2e scenario."
+
+  - id: order-service-runtime.refusal-reasons-order-status-and-return-refusals-name-their-cause
+    title: "Refusal reasons: order status and return refusals name their cause"
+    persona: buyer
+    priority: P1
+    summary: "Refusal reasons: order status and return refusals name their cause (change order-refusal-reasons)"
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a cancel, a receipt confirmation or a seller status change is not allowed in the order's status, or a return is refused for its window, status, amount or payment"
+      - "Then the status carries `ORDER_STATUS_NOT_ALLOWED`, or the reason of the return refusal, with its message unchanged"
+    tags: [order, unit]
+    status: not-testable
+    notes: "order-refusal-reasons (order-service-runtime): VERIFIED BY team-order `internal/rpc` `TestOrderAndReturnRefusalsCarryAReason`. Unit level; no e2e scenario."
+
+  - id: order-service-runtime.refusal-reasons-shipment-refusals-name-their-cause
+    title: "Refusal reasons: shipment refusals name their cause"
+    persona: buyer
+    priority: P1
+    summary: "Refusal reasons: shipment refusals name their cause (change order-refusal-reasons)"
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a seller ships with a tracking code that is in use, or ships a cancelled order"
+      - "Then the calls fail with reasons `TRACKING_CODE_TAKEN` and `ORDER_STATUS_NOT_ALLOWED`"
+    tags: [order, unit]
+    status: not-testable
+    notes: "order-refusal-reasons (order-service-runtime): VERIFIED BY team-order `internal/rpc` `TestShipmentRefusalsCarryAReason`. Unit level; no e2e scenario."
+
+  - id: order-service-runtime.refusal-reasons-cart-refusals-name-their-cause
+    title: "Refusal reasons: cart refusals name their cause"
+    persona: buyer
+    priority: P1
+    summary: "Refusal reasons: cart refusals name their cause (change order-refusal-reasons)"
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a buyer adds a listing that is gone, changes a cart line that is gone, or adds a missing or unavailable bundle"
+      - "Then the calls fail with reasons `LISTING_NOT_FOUND`, `CART_ITEM_NOT_FOUND`, `BUNDLE_NOT_FOUND` and `BUNDLE_UNAVAILABLE`"
+    tags: [order, unit]
+    status: not-testable
+    notes: "order-refusal-reasons (order-service-runtime): VERIFIED BY team-order `internal/rpc` `TestCartRefusalsCarryAReason`. Unit level; no e2e scenario."
+
+  - id: order-service-runtime.refusal-reasons-the-log-has-the-reason-and-no-personal-data
+    title: "Refusal reasons: the log has the reason and no personal data"
+    persona: buyer
+    priority: P1
+    summary: "Refusal reasons: the log has the reason and no personal data (change order-refusal-reasons)"
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "When a checkout is refused for stock on a listing whose title holds a phone number, and another because promotion is down for a voucher code that is a phone number"
+      - "Then each refusal is logged once with its reason, and no log record contains the phone number or the buyer id"
+    tags: [order, unit]
+    status: not-testable
+    notes: "order-refusal-reasons (order-service-runtime): VERIFIED BY team-order `internal/rpc` `TestRefusalLogHasTheReasonAndNoPersonalData`. Unit level; no e2e scenario."

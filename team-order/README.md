@@ -44,6 +44,19 @@ Served from `platform-core/packages/proto/platform/order/v1/order.proto`. The pr
 
 The gRPC server also registers `grpc.health.v1` and, when `GRPC_REFLECTION_ENABLED=true`, reflection.
 
+### Refusal reasons (`internal/rpc/errors.go`)
+
+A refusal that a user can hit carries a `google.rpc.ErrorInfo` detail with domain `team-order`. Clients branch on the reason, never on the message.
+
+| Area | Reasons |
+|---|---|
+| Checkout | `PRICE_CHANGED`, `ADDRESS_CHANGED`, `ADDRESS_NOT_FOUND`, `ADDRESS_UNAVAILABLE`, `CART_EMPTY`, `OWN_LISTING`, `OUT_OF_STOCK`, `RESERVATION_LOST`, `VOUCHER_REJECTED`, `VOUCHER_COMBINATION_INVALID`, `PROMOTION_UNAVAILABLE`, `CHECKOUT_DISABLED`, `CHECKOUT_IN_PROGRESS` |
+| Cart | `LISTING_NOT_FOUND` (also at checkout), `CART_ITEM_NOT_FOUND`, `BUNDLE_NOT_FOUND`, `BUNDLE_UNAVAILABLE` |
+| Order and shipment | `ORDER_STATUS_NOT_ALLOWED`, `TRACKING_CODE_TAKEN` |
+| Returns | `RETURN_WINDOW_CLOSED`, `ORDER_NOT_RETURNABLE`, `NOTHING_TO_RETURN`, `REFUND_AMOUNT_INVALID`, `RETURN_STATUS_NOT_ALLOWED`, `ORDER_NOT_PAID_ONLINE` |
+
+The SDK logs the full error behind a reason at Info, so never format a user id, contact data or user-written text into it.
+
 ### Multi-shop voucher routing and lifecycle (`internal/order/redemption.go`, `checkoutquote.go`)
 
 - A shop voucher discounts only its own seller group; a platform voucher in a shop slot (or the reverse), or a shop voucher for a seller outside the selection, is refused. The scope and seller id echoed by promotion are checked.

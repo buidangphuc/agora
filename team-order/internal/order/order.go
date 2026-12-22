@@ -33,7 +33,9 @@ var (
 	ErrNotPaidOnline = errors.New("order was not paid online; cash-on-delivery refunds are handled outside the system")
 
 	ErrAddressNotFound    = errors.New("address not found")
+	ErrAddressChanged     = errors.New("address changed")
 	ErrAddressUnavailable = errors.New("address service unavailable; please retry")
+	ErrListingNotFound    = errors.New("listing not found")
 )
 
 type OrderShipper interface {
