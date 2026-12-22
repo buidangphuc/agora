@@ -11,6 +11,13 @@ export interface GettingStarted {
   allDone: boolean;
 }
 
+export const GETTING_STARTED_STEPS = [
+  { label: "Đặt tên gian hàng", href: "/seller/shop" },
+  { label: "Thêm ảnh bìa gian hàng", href: "/seller/shop" },
+  { label: "Đăng sản phẩm đầu tiên", href: "/seller/new" },
+  { label: "Tạo voucher hoặc flash sale đầu tiên", href: "/seller/marketing" },
+] as const;
+
 type Page = { ok: boolean; items?: readonly unknown[] };
 
 export interface GettingStartedSources {
@@ -78,27 +85,15 @@ export async function deriveGettingStarted(
       ? "done"
       : "todo";
 
-  const steps: GettingStartedStep[] = [
-    {
-      label: "Đặt tên gian hàng",
-      href: "/seller/shop",
-      state: field((s) => s.displayName),
-    },
-    {
-      label: "Thêm ảnh bìa gian hàng",
-      href: "/seller/shop",
-      state: field((s) => s.bannerUrl),
-    },
-    {
-      label: "Đăng sản phẩm đầu tiên",
-      href: "/seller/new",
-      state: listingState,
-    },
-    {
-      label: "Tạo voucher hoặc flash sale đầu tiên",
-      href: "/seller/marketing",
-      state: promoState(vs, cs),
-    },
+  const states: StepState[] = [
+    field((s) => s.displayName),
+    field((s) => s.bannerUrl),
+    listingState,
+    promoState(vs, cs),
   ];
+  const steps = GETTING_STARTED_STEPS.map((step, i) => ({
+    ...step,
+    state: states[i],
+  }));
   return { steps, allDone: steps.every((s) => s.state === "done") };
 }

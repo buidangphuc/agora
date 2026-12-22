@@ -8,6 +8,7 @@ import {
 import { Link } from "@/components/ui/Link";
 import {
   type GettingStartedSources,
+  type GettingStartedStep,
   deriveGettingStarted,
 } from "./domain/gettingStarted";
 
@@ -16,6 +17,12 @@ export async function GettingStartedCard({
 }: { sources: GettingStartedSources }) {
   const { steps, allDone } = await deriveGettingStarted(sources);
   if (allDone) return null;
+  return <GettingStartedPanel steps={steps} />;
+}
+
+export function GettingStartedPanel({
+  steps,
+}: { steps: readonly GettingStartedStep[] }) {
   return (
     <Card>
       <CardHeader>
@@ -32,7 +39,7 @@ export async function GettingStartedCard({
             <li
               key={s.label}
               data-state={s.state}
-              className="flex items-center justify-between gap-3"
+              className="flex min-h-11 items-center justify-between gap-3"
             >
               <span>{s.label}</span>
               {s.state === "done" ? (

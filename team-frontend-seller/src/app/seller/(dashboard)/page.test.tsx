@@ -229,7 +229,7 @@ describe("/seller Workplace", () => {
   it("[KPI row reflects the seller's data] no footnote when the first page holds every listing", async () => {
     givenListings([listing(1)], 1);
     await renderPage();
-    expect(screen.queryByText(/sản phẩm đầu tiên/)).toBeNull();
+    expect(screen.queryByText(/tính trên/)).toBeNull();
   });
 
   it("[Status filter runs in team-domain] status=draft sends statuses DRAFT and shows the returned rows", async () => {
