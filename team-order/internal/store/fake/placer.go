@@ -61,8 +61,11 @@ func (p *InMemoryOrderPlacer) PlaceOrders(_ context.Context, sagaID string, plac
 		}
 		out = append(out, o)
 	}
-	for _, o := range out {
+	for i, o := range out {
 		p.orders.orders[o.ID] = o
+		if !placed[i].FlashHeld {
+			p.orders.noFlashHold[o.ID] = true
+		}
 	}
 	sg.Status = store.SagaStatusCompleted
 	sg.UpdatedAt = now

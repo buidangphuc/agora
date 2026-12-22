@@ -7,6 +7,10 @@
 - [x] 1.5 Red tests: failed release during cancel, crash between claim and release
 - [x] 1.6 Migrations 0030 and 0031, mark at the claim, settle in the sweep
 - [x] 1.7 README and FEATURES.yaml
+- [x] 1.8 Red tests: a retry while a flash or voucher release is owed, concurrent retries with the sweep
+- [x] 1.9 Free the key of a failed attempt once its owed holds are recorded
+- [x] 1.10 Red tests: one batch per tick, stop on a transport failure, mark only orders with a flash hold
+- [x] 1.11 Migration 0033 and the flash release sweep as its own component
 
 ## 2. Verification
 

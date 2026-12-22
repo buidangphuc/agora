@@ -307,7 +307,7 @@ func (r *PostgresOrderRepository) CreateOrder(ctx context.Context, order Order) 
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	if err := insertOrderTx(ctx, tx, &order); err != nil {
+	if err := insertOrderTx(ctx, tx, &order, nil); err != nil {
 		return Order{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -318,14 +318,14 @@ func (r *PostgresOrderRepository) CreateOrder(ctx context.Context, order Order) 
 
 // insertOrderTx inserts an order (ID, Currency, Status and timestamps already set)
 // and its items inside tx, filling the item ids.
-func insertOrderTx(ctx context.Context, tx pgx.Tx, order *Order) error {
+func insertOrderTx(ctx context.Context, tx pgx.Tx, order *Order, flashHeld *bool) error {
 	addrBytes, err := json.Marshal(order.ShippingAddress)
 	if err != nil {
 		return fmt.Errorf("marshal address: %w", err)
 	}
-	const qOrder = `INSERT INTO orders (id, buyer_id, seller_id, status, total_amount, currency, shipping_address, tracking_number, created_at, updated_at, shipping_fee, items_subtotal, payment_method, voucher_code, discount_amount, payment_due_at, ship_by, checkout_id, platform_voucher_code, platform_discount_amount)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)`
-	if _, err := tx.Exec(ctx, qOrder, order.ID, order.BuyerID, order.SellerID, int32(order.Status), order.TotalAmount, order.Currency, addrBytes, order.TrackingNumber, order.CreatedAt, order.UpdatedAt, order.ShippingFee, order.ItemsSubtotal, order.PaymentMethod, order.VoucherCode, order.DiscountAmount, order.PaymentDueAt, order.ShipBy, order.CheckoutID, order.PlatformVoucherCode, order.PlatformDiscountAmount); err != nil {
+	const qOrder = `INSERT INTO orders (id, buyer_id, seller_id, status, total_amount, currency, shipping_address, tracking_number, created_at, updated_at, shipping_fee, items_subtotal, payment_method, voucher_code, discount_amount, payment_due_at, ship_by, checkout_id, platform_voucher_code, platform_discount_amount, flash_held)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)`
+	if _, err := tx.Exec(ctx, qOrder, order.ID, order.BuyerID, order.SellerID, int32(order.Status), order.TotalAmount, order.Currency, addrBytes, order.TrackingNumber, order.CreatedAt, order.UpdatedAt, order.ShippingFee, order.ItemsSubtotal, order.PaymentMethod, order.VoucherCode, order.DiscountAmount, order.PaymentDueAt, order.ShipBy, order.CheckoutID, order.PlatformVoucherCode, order.PlatformDiscountAmount, flashHeld); err != nil {
 		return fmt.Errorf("insert order: %w", err)
 	}
 	for i := range order.Items {

@@ -237,28 +237,42 @@ func (s *OrderService) commitDomainReservations(ctx context.Context, reservation
 // failAndCompensate undoes a checkout attempt that placed no order: it releases
 // every reservation of the saga that holds (or may hold) stock, by its id, the
 // voucher holds, and marks the saga COMPENSATED. A saga that still owes a voucher
-// or flash release (flashReleased false) stays PENDING for the sweep. It reads the durable reservation
-// set and runs on a fresh background context (AD3).
-func (s *OrderService) failAndCompensate(ctx context.Context, sagaID string, flashReleased bool, voucherReservationIDs ...string) {
-	bg, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.releaseCfg.timeout)
-	defer cancel()
-	all, err := s.sagaRepo.ListReservationsBySaga(bg, sagaID)
+// or flash release stays PENDING for the sweep, but frees its idempotency key when
+// every owed release is recorded on it. It reads the durable reservation set and
+// runs on fresh background contexts, one per phase (AD3).
+func (s *OrderService) failAndCompensate(ctx context.Context, sagaID string, keyed bool, flash flashReleaseOutcome, voucherReservationIDs ...string) {
+	load, cancelLoad := context.WithTimeout(context.WithoutCancel(ctx), s.releaseCfg.timeout)
+	defer cancelLoad()
+	all, err := s.sagaRepo.ListReservationsBySaga(load, sagaID)
 	if err != nil {
-		s.logger.ErrorContext(bg, "failed to load reservations for compensation; the sweep will release them",
+		s.logger.ErrorContext(load, "failed to load reservations for compensation; the sweep will release them",
 			"saga_id", sagaID, "err", err)
 	}
 	s.compensate(ctx, all)
+	bg, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.releaseCfg.timeout)
+	defer cancel()
+	recorded := err == nil && flash.recorded
 	if len(voucherReservationIDs) > 0 {
 		if rerr := s.sagaRepo.RecordVoucherHolds(bg, sagaID, voucherReservationIDs); rerr != nil {
+			recorded = false
 			s.logger.ErrorContext(bg, "failed to record voucher holds before releasing them",
 				"saga_id", sagaID, "err", rerr)
 		}
 	}
-	if !s.releaseRecordedHolds(bg, sagaID, voucherReservationIDs) || !flashReleased {
+	settled := s.releaseRecordedHolds(bg, sagaID, voucherReservationIDs) && flash.settled
+	end, cancelEnd := context.WithTimeout(context.WithoutCancel(ctx), s.releaseCfg.timeout)
+	defer cancelEnd()
+	if !settled {
+		if keyed && recorded {
+			if kerr := s.sagaRepo.FreeIdempotencyKey(end, sagaID); kerr != nil {
+				s.logger.ErrorContext(end, "failed to free the idempotency key of a failed checkout",
+					"saga_id", sagaID, "err", kerr)
+			}
+		}
 		return
 	}
-	if uerr := s.sagaRepo.UpdateSagaStatus(bg, sagaID, store.SagaStatusCompensated); uerr != nil {
-		s.logger.ErrorContext(bg, "failed to mark saga compensated",
+	if uerr := s.sagaRepo.UpdateSagaStatus(end, sagaID, store.SagaStatusCompensated); uerr != nil {
+		s.logger.ErrorContext(end, "failed to mark saga compensated",
 			"saga_id", sagaID, "err", uerr)
 	}
 }
@@ -393,9 +407,9 @@ func (s *OrderService) releaseReservationWithRetry(ctx context.Context, res stor
 //     RELEASE_FAILED) — a cancel that crashed between its claim and its release, or
 //     whose release failed. Only orders cancelled at least one release timeout ago,
 //     so the sweep never races a cancel still releasing;
-//  3. settles checkout attempts still PENDING a full TTL after they started;
-//  4. repeats the flash releases that Cancelled orders still owe, under the same
-//     one-release-timeout guard.
+//  3. settles checkout attempts still PENDING a full TTL after they started.
+//
+// The flash releases that Cancelled orders still owe are SweepOwedFlashReleases.
 //
 // A COMPLETED attempt's reservations (COMMITTED, live order) are never touched.
 // Release is idempotent on reservation_id, so the sweep is safe to repeat. It
@@ -426,7 +440,6 @@ func (s *OrderService) SweepExpiredReservations(ctx context.Context, now time.Ti
 	s.releaseHeld(ctx, heldOnly)
 	released := s.countReleased(ctx, all) - before
 	s.settleStalePendingSagas(ctx, now)
-	s.settleOwedFlashReleases(ctx, now.Add(-s.releaseCfg.timeout))
 	return released, nil
 }
 

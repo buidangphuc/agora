@@ -80,7 +80,7 @@ Before `commitDomainReservations` runs, `runCheckout` SHALL store the reservatio
 
 ### Requirement: Flash holds are released on compensation and cancel
 
-`failAndCompensate` SHALL release every flash hold recorded for the failed attempt (flash-priced lines only, committed or not) through `ReleaseFlashSaleStock`, on a background context and idempotent. Each id SHALL be removed from the saga only after its release succeeded, and the saga SHALL stay PENDING while a flash hold is still recorded for a failed attempt. The reservation sweep SHALL release the recorded flash holds of an attempt still PENDING a full reservation TTL after it started, retry the ones that fail on later ticks, and mark the saga COMPENSATED only when none is left. It SHALL NOT release the flash holds of a COMPLETED saga. `CancelOrder` SHALL, after winning the cancel claim, call `ReleaseFlashSaleStock` for the hold id of every item of the cancelled order, because the order item stores no price source; an id that never had a hold is a no-op in promotion, and a committed hold's units are returned. The write that claims `Cancelled` SHALL also mark the order as owing its flash releases (`orders.flash_release_owed`); the mark SHALL be cleared only when every release succeeded, and the reservation sweep SHALL repeat the releases of orders that still carry it and were cancelled at least one release timeout ago. Orders cancelled before the mark existed are not released again. A release error SHALL be logged and SHALL NOT fail the cancel or change the checkout error. With no promotion client, no release call SHALL be made.
+`failAndCompensate` SHALL release every flash hold recorded for the failed attempt (flash-priced lines only, committed or not) through `ReleaseFlashSaleStock`, on a background context and idempotent. Each id SHALL be removed from the saga only after its release succeeded, and the saga SHALL stay PENDING while a flash hold is still recorded for a failed attempt. The reservation sweep SHALL release the recorded flash holds of an attempt still PENDING a full reservation TTL after it started, retry the ones that fail on later ticks, and mark the saga COMPENSATED only when none is left. It SHALL NOT release the flash holds of a COMPLETED saga. `CancelOrder` SHALL, after winning the cancel claim, call `ReleaseFlashSaleStock` for the hold id of every item of the cancelled order, because the order item stores no price source; an id that never had a hold is a no-op in promotion, and a committed hold's units are returned. Placement SHALL store on the order whether it took a flash hold (`orders.flash_held`; empty when that is not known). The write that claims `Cancelled` SHALL also mark the order as owing its flash releases (`orders.flash_release_owed`), unless the order is known to have taken no flash hold; the mark SHALL be cleared only when every release succeeded. The flash release sweep SHALL repeat the releases of orders that still carry the mark and were cancelled at least one release timeout ago. It SHALL run as a component of its own, apart from the reservation sweep, handle at most one batch of 100 orders per tick, stop the tick at the first `UNAVAILABLE` or `DEADLINE_EXCEEDED`, and continue on the next tick after the last order it tried, starting over after the last one. Orders cancelled before the mark existed are not released again. A release error SHALL be logged and SHALL NOT fail the cancel or change the checkout error. With no promotion client, no release call SHALL be made.
 
 #### Scenario: Advertised price: Failed checkout returns its flash holds
 - **WHEN** Phase B (domain commit) fails after a flash hold was placed
@@ -151,3 +151,33 @@ Before `commitDomainReservations` runs, `runCheckout` SHALL store the reservatio
 - **WHEN** team-order stops between the claim to Cancelled and the flash release
 - **THEN** a sweep within the release timeout makes no call and a later sweep releases every item's hold once
 - **VERIFIED BY**: team-order `internal/order` `TestSweepReleasesFlashHoldsOfACancelThatCrashed`
+
+#### Scenario: Advertised price: Only orders with a flash hold owe a release
+- **WHEN** a placed flash-priced order and a placed regular-priced order are cancelled and team-order stops before any release
+- **THEN** the flash-priced order is marked as owing its release and the regular-priced one is not
+- **VERIFIED BY**: team-order `internal/order` `TestCancelMarksOnlyOrdersThatTookAFlashHold`, team-order `internal/store` `TestCancelMarksOwedByTheFlashHoldWrittenAtPlacement`
+
+#### Scenario: Advertised price: Owed flash releases run one batch per tick
+- **WHEN** 103 cancelled orders owe a flash release and the flash release sweep ticks twice
+- **THEN** the first tick handles 100 orders and the second the other 3
+- **VERIFIED BY**: team-order `internal/order` `TestOwedFlashSweepHandlesOneBatchPerTick`
+
+#### Scenario: Advertised price: Owed flash releases stop when promotion does not answer
+- **WHEN** three cancelled orders owe a flash release and `ReleaseFlashSaleStock` answers `UNAVAILABLE` or `DEADLINE_EXCEEDED`
+- **THEN** the tick makes one call, and later ticks settle every order once team-promotion answers
+- **VERIFIED BY**: team-order `internal/order` `TestOwedFlashSweepStopsAtTheFirstTransportFailure`
+
+#### Scenario: Advertised price: Refused releases do not starve newer orders
+- **WHEN** the releases of the 100 oldest owing orders keep failing with a non-transport error
+- **THEN** the next tick settles the newer order behind them, and the refused ones are tried again afterwards
+- **VERIFIED BY**: team-order `internal/order` `TestOwedFlashSweepIsNotStarvedByRefusedReleases`
+
+#### Scenario: Advertised price: A hanging promotion does not delay the stock sweep
+- **WHEN** a tick of the flash release sweep hangs on team-promotion
+- **THEN** the reservation sweep keeps ticking
+- **VERIFIED BY**: team-order `internal/app` `TestHangingFlashReleasePassDoesNotHoldUpTheStockSweep`
+
+#### Scenario: Advertised price: The stock sweep makes no flash call for cancelled orders
+- **WHEN** a cancelled order owes a flash release and the reservation sweep runs
+- **THEN** no `ReleaseFlashSaleStock` call is made by that sweep
+- **VERIFIED BY**: team-order `internal/order` `TestReservationSweepMakesNoFlashCallForCancelledOrders`
