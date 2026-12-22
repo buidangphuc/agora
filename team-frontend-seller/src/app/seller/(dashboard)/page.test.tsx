@@ -156,16 +156,80 @@ describe("/seller Workplace", () => {
     ).toHaveLength(20);
   });
 
-  it("[KPIs of a large catalogue] makes one 5-row orders call and never walks listing cursors", async () => {
+  it("[KPIs of a large catalogue] makes one 5-row recent call, one bounded to-ship call and walks no cursor", async () => {
     givenListings([listing(1)], 2000);
     await renderPage();
-    expect(listSellerOrdersPage).toHaveBeenCalledTimes(1);
-    expect(listSellerOrdersPage).toHaveBeenCalledWith(
-      expect.objectContaining({ pageSize: 5 }),
-    );
+    expect(vi.mocked(listSellerOrdersPage).mock.calls).toEqual([
+      [{ pageSize: 5 }],
+      [{ statuses: [OrderStatus.PENDING, OrderStatus.PAID], pageSize: 100 }],
+    ]);
     for (const [opts] of vi.mocked(listMyListings).mock.calls) {
       expect(opts?.cursor ?? "").toBe("");
     }
+  });
+
+  it("[KPI row reflects the seller's data] low stock describes the unfiltered first page whatever the filter", async () => {
+    vi.mocked(listMyListings).mockImplementation((async (opts?: {
+      statuses?: ListingStatus[];
+    }) =>
+      opts?.statuses?.length
+        ? { items: [listing(9)], nextCursor: "", total: 1 }
+        : {
+            items: [listing(1, { stock: 2 }), listing(2)],
+            nextCursor: "n1",
+            total: 45,
+          }) as never);
+    await renderPage({ status: "draft" });
+    const cell = within(kpiRow())
+      .getByText("Sắp hết hàng (≤ 5)")
+      .closest("div") as HTMLElement;
+    expect(cell).toHaveTextContent(/1$/);
+    expect(
+      screen.getByText(/"Sắp hết hàng" tính trên 20 sản phẩm đầu tiên/),
+    ).toBeInTheDocument();
+  });
+
+  it("[Order lifecycle: overdue shipments are highlighted] counts overdue orders of the to-ship page", async () => {
+    const hour = 3_600_000;
+    const at = (ms: number) => new Date(Date.now() + ms).toISOString();
+    vi.mocked(listSellerOrdersPage).mockImplementation((async (opts?: {
+      statuses?: OrderStatus[];
+    }) => ({
+      orders: opts?.statuses
+        ? [
+            orderRow("o1", OrderStatus.PAID, { shipBy: at(-hour) }),
+            orderRow("o2", OrderStatus.PAID, { shipBy: at(hour) }),
+          ]
+        : [],
+      nextCursor: "",
+      total: 2,
+      statusCounts: { [OrderStatus.PAID]: 2 },
+    })) as never);
+    await renderPage();
+    expect(within(kpiRow()).getByText("Quá hạn: 1")).toBeInTheDocument();
+  });
+
+  it("[Order lifecycle: overdue shipments are highlighted] a failed to-ship call only drops the note", async () => {
+    vi.mocked(listSellerOrdersPage).mockImplementation((async (opts?: {
+      statuses?: OrderStatus[];
+    }) => {
+      if (opts?.statuses) throw new Error("down");
+      return {
+        orders: [],
+        nextCursor: "",
+        total: 0,
+        statusCounts: { [OrderStatus.PAID]: 2 },
+      };
+    }) as never);
+    await renderPage();
+    expect(within(kpiRow()).getByText("Cần gửi")).toBeInTheDocument();
+    expect(screen.queryByText(/Quá hạn/)).toBeNull();
+  });
+
+  it("[KPI row reflects the seller's data] no footnote when the first page holds every listing", async () => {
+    givenListings([listing(1)], 1);
+    await renderPage();
+    expect(screen.queryByText(/sản phẩm đầu tiên/)).toBeNull();
   });
 
   it("[Status filter runs in team-domain] status=draft sends statuses DRAFT and shows the returned rows", async () => {
@@ -320,7 +384,12 @@ describe("/seller Workplace", () => {
   it("derives zero values from empty responses", async () => {
     await renderPage();
     const row = within(kpiRow());
-    for (const title of ["Tổng sản phẩm", "Đang bán", "Cần gửi"]) {
+    for (const title of [
+      "Tổng sản phẩm",
+      "Đang bán",
+      "Sắp hết hàng (≤ 5)",
+      "Cần gửi",
+    ]) {
       expect(
         (row.getByText(title).closest("div") as HTMLElement).textContent,
       ).toMatch(/0/);
@@ -420,6 +489,7 @@ describe("/seller loading skeleton", () => {
     render(<SellerLoading />);
     const skeletonRow = screen.getByTestId("kpi-row-skeleton");
     expect(skeletonRow.className).toBe(pageRow.className);
+    expect(pageCells).toHaveLength(4);
     expect(skeletonRow.children).toHaveLength(4);
     // Cells share the fixed-height Statistic structure (h-4 title, h-8 value).
     for (const cell of [...pageCells, ...Array.from(skeletonRow.children)]) {

@@ -189,8 +189,8 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When a seller with 45 listings opens `/seller?page=2`"
-      - "Then rows 21-40 are shown, `Pagination` marks page 2 current (`aria-current=\"page\"`), and Previous and Next links point at `page=1` and `page=3`"
+      - "When a seller with 45 listings opens `/seller` and follows \"Trang sau\""
+      - "Then the URL holds `cursor` and `page=2`, rows 21-40 are shown, page 2 is current (`aria-current=\"page\"`), \"Trang đầu\" links to `/seller` and \"Trang sau\" points at `page=3`"
     tags: [seller]
     status: automated
     covered_by: "frontend/ui_seller_workplace.feature::Pagination moves between pages"

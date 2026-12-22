@@ -26,8 +26,9 @@ Feature: Seller Workplace - KPIs, quick actions, pagination and links
 
   Scenario: Pagination moves between pages
     Given a d2 seller has 45 published listings
-    When the d2 seller opens "/seller?page=2"
-    Then rows 21 to 40 are shown, page 2 is current and the previous and next links point at pages 1 and 3
+    When the d2 seller opens the workplace
+    And the d2 seller follows the next page link of the product table
+    Then rows 21 to 40 are shown, page 2 is current, the first page link drops the cursor and the next link points at page 3
 
   Scenario: Row links keep their targets
     Given a d2 seller has 1 published listings
