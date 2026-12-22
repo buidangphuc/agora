@@ -151,16 +151,16 @@ func NewListingEventHandler(idx index.Index, embedder retrieval.EmbedClient, cla
 			if err := proto.Unmarshal(env.GetPayload(), &sc); err != nil {
 				return consume.Permanent(fmt.Errorf("unmarshal ListingStockChanged: %w", err))
 			}
-			// A malformed stock event is an error, never a silent ack: AD1 retries
-			// it and parks it on the DLQ. Variants only refresh the nested skus' stock (below).
+			// A malformed stock event is an error, never a silent ack: it is
+			// permanent, so consume parks it on the DLQ at once. Variants only refresh the nested skus' stock (below).
 			if sc.GetListingId() == "" {
 				return consume.Permanent(errors.New("ListingStockChanged has no listing id"))
 			}
 			if sc.GetStock() < 0 {
-				return fmt.Errorf("ListingStockChanged %q: negative stock %d", sc.GetListingId(), sc.GetStock())
+				return consume.Permanent(fmt.Errorf("ListingStockChanged %q: negative stock %d", sc.GetListingId(), sc.GetStock()))
 			}
 			if version <= 0 {
-				return fmt.Errorf("ListingStockChanged %q: missing occurred_at", sc.GetListingId())
+				return consume.Permanent(fmt.Errorf("ListingStockChanged %q: missing occurred_at", sc.GetListingId()))
 			}
 			// Variant stock keeps the nested skus' is_in_stock current (a sold-out
 			// variant must stop matching sku.* filters); same stock_version guard.
