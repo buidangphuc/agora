@@ -272,13 +272,13 @@ func TestPoisonBatchGoesToDLQAfterMaxAttempts(t *testing.T) {
 	}
 }
 
-func TestBatchDefaultMaxAttempts(t *testing.T) {
+func TestBatchDefaultRetryBudget(t *testing.T) {
 	c, err := newBatchConsumer(newFakeClient(), "g", func(context.Context, []Record) error { return nil }, nopDLQ{}, BatchOptions{DLQTopic: "d"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.opts.MaxAttempts != 5 {
-		t.Fatalf("default MaxAttempts = %d, want 5", c.opts.MaxAttempts)
+	if c.opts.MaxAttempts != 0 || c.opts.RetryBudget != DefaultRetryBudget {
+		t.Fatalf("defaults = %d attempts, %v budget, want no attempt limit and %v", c.opts.MaxAttempts, c.opts.RetryBudget, DefaultRetryBudget)
 	}
 }
 

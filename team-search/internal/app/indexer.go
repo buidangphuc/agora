@@ -28,6 +28,7 @@ import (
 const (
 	indexerServiceName = "team-search-indexer"
 	aiPrincipalID      = "service-team-search"
+	indexerRetryBudget = 25 * time.Second
 	aiClassifyScope    = "ai.classify"
 	classifyTimeout    = 2 * time.Second
 )
@@ -101,7 +102,7 @@ func RunIndexer(ctx context.Context, s config.IndexerSettings) (err error) {
 			return fmt.Errorf("kafka consumer client for %s: %w", src.topic, err)
 		}
 		stack.Push(func(context.Context) error { client.Close(); return nil })
-		cons, err := newIndexerConsumer(client, src.handler, dlq, src.topic, fp, logger)
+		cons, err := newIndexerConsumer(client, src.handler, dlq, src.topic, fp, logger, indexerRetryBudget)
 		if err != nil {
 			return err
 		}
@@ -127,10 +128,12 @@ func RunIndexer(ctx context.Context, s config.IndexerSettings) (err error) {
 	}, append(runners, purge)...)
 }
 
-func newIndexerConsumer(client *kgo.Client, h consume.Handler, dlq consume.DLQProducer, topic string, fp *kafkax.Fingerprinter, logger *slog.Logger) (*consume.Consumer, error) {
+func newIndexerConsumer(client *kgo.Client, h consume.Handler, dlq consume.DLQProducer, topic string, fp *kafkax.Fingerprinter, logger *slog.Logger, retryBudget time.Duration) (*consume.Consumer, error) {
 	return consume.NewConsumer(client, h, dlq, consume.Options{
-		DLQTopic: "search-indexer." + topic + ".dlq",
-		KeyFP:    fp,
-		Logger:   logger,
+		DLQTopic:       "search-indexer." + topic + ".dlq",
+		KeyFP:          fp,
+		Logger:         logger,
+		RetryBudget:    retryBudget,
+		MaxPollRecords: 1,
 	})
 }

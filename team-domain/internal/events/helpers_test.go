@@ -23,6 +23,10 @@ import (
 
 const fpSecret = "s3cret"
 
+const testRetryBudget = 300 * time.Millisecond
+
+const parkWithin = 10 * time.Second
+
 func wantFP(secret string, key []byte) string {
 	m := hmac.New(sha256.New, []byte(secret))
 	m.Write(key)
@@ -133,7 +137,7 @@ func startConsumer(t *testing.T, brokers, topic string, h consume.Handler, dlq c
 	}
 	c, err := consume.NewConsumer(client, h, dlq, consume.Options{
 		DLQTopic:    topic + ".dlq",
-		MaxAttempts: 5,
+		RetryBudget: testRetryBudget,
 		BaseBackoff: time.Millisecond,
 		MaxBackoff:  2 * time.Millisecond,
 		Logger:      logger,

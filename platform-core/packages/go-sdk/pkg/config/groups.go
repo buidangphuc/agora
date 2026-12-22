@@ -17,11 +17,15 @@ type Runtime struct {
 	LogJSON  bool   `env:"LOG_JSON" default:"true"`
 }
 
-// Validate rejects an empty ENV. An empty ENV= counts as set, so "required"
-// alone lets it through.
+// Validate rejects an empty ENV, which "required" alone lets through, and any
+// value that is neither local nor strict, so a typo cannot run with the
+// permissive local defaults.
 func (r Runtime) Validate() error {
 	if strings.TrimSpace(r.Env) == "" {
 		return errors.New("ENV is required (local, test, staging or prod)")
+	}
+	if !r.IsLocal() && !r.IsStrict() {
+		return fmt.Errorf("ENV %q is not recognised: use one of local, test, staging, stage, prod, production", r.Env)
 	}
 	return nil
 }

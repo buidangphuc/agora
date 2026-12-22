@@ -28,7 +28,8 @@ func ErasureOptions(s config.Settings) RecordSpec {
 		Group:  s.Erasure.ConsumerGroup,
 		Options: consume.Options{
 			DLQTopic:       s.Erasure.DLQTopic,
-			MaxPollRecords: engagementMaxPollRecords,
+			MaxPollRecords: 1,
+			RetryBudget:    retryBudget,
 		},
 	}
 }

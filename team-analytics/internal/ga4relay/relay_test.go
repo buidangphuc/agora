@@ -708,6 +708,14 @@ func TestRelayConsumerOptionsFitRebalanceBudget(t *testing.T) { // Scenarios: A 
 	if total := time.Duration(o.MaxPollRecords) * worst; total >= 60*time.Second {
 		t.Fatalf("poll worst case %v must be under the 60s rebalance timeout", total)
 	}
+	if o.RetryBudget != 25*time.Second || o.MaxAttempts != 0 {
+		t.Fatalf("RetryBudget = %v, MaxAttempts = %d, want 25s and 0", o.RetryBudget, o.MaxAttempts)
+	}
+	const storeCallBound = 5 * time.Second
+	storeOutage := time.Duration(o.MaxPollRecords) * (o.RetryBudget + 2*storeCallBound)
+	if storeOutage != 35*time.Second || storeOutage >= 60*time.Second {
+		t.Fatalf("store outage poll worst case %v, want 35s and under the 60s rebalance timeout", storeOutage)
+	}
 }
 
 func TestRelay_BuyerWithoutMapping(t *testing.T) { // Scenarios: Buyer without mapping; Consent revoked before payment (mapping deleted)

@@ -41,17 +41,35 @@ func (s keyScrubber) fingerprints(recs ...*kgo.Record) []string {
 }
 
 func (s keyScrubber) scrub(msg string, recs ...*kgo.Record) string {
+	masks := make(map[string]string, 2*len(recs))
 	keys := make([]string, 0, len(recs))
+	markers := make([]string, 0, len(recs))
 	for _, r := range recs {
-		if len(r.Key) > 0 {
-			keys = append(keys, string(r.Key))
+		k := string(r.Key)
+		if _, seen := masks[k]; seen || k == "" {
+			continue
 		}
+		marker := "[key_fp:" + s.fp.Of(r.Key) + "]"
+		masks[k], masks[marker] = marker, marker
+		keys = append(keys, k)
+		markers = append(markers, marker)
 	}
 	sort.Slice(keys, func(i, j int) bool { return len(keys[i]) > len(keys[j]) })
-	for _, k := range keys {
-		msg = strings.ReplaceAll(msg, k, "[key_fp:"+s.fp.Of([]byte(k))+"]")
+	return maskAll(msg, append(markers, keys...), masks)
+}
+
+func maskAll(text string, targets []string, masks map[string]string) string {
+	for i, target := range targets {
+		if !strings.Contains(text, target) {
+			continue
+		}
+		parts := strings.Split(text, target)
+		for j := range parts {
+			parts[j] = maskAll(parts[j], targets[i+1:], masks)
+		}
+		return strings.Join(parts, masks[target])
 	}
-	return msg
+	return text
 }
 
 type scrubbedError string

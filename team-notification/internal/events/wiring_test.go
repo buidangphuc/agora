@@ -74,7 +74,7 @@ func startChatConsumer(t *testing.T, brokers string, pool *pgxpool.Pool, wrap fu
 	}
 	c, err := consume.NewConsumer(client, h, w.dlq, consume.Options{
 		DLQTopic:    wiringDLQ,
-		MaxAttempts: 1000,
+		RetryBudget: time.Minute,
 		BaseBackoff: 5 * time.Millisecond,
 		MaxBackoff:  10 * time.Millisecond,
 		Logger:      logger,
@@ -117,6 +117,53 @@ func TestMalformedRecordGoesToDLQAndAdvances(t *testing.T) {
 	}
 	if !bytes.Equal(recs[0].Value, poison) {
 		t.Errorf("dead-lettered value = %q, want the original bytes", recs[0].Value)
+	}
+}
+
+func TestTransientFailureIsDeadLetteredWithinTheRetryBudget(t *testing.T) {
+	brokers := testkit.Redpanda(t)
+	testkit.Produce(t, brokers, wiringTopic, "buyer-1", chatEnvelope(t, "evt-budget", sellerReply()))
+
+	pool := newDB(t)
+	failInserts(t, pool)
+	var attempts atomic.Int32
+	h := events.NewChatHandler(pool, nil, slog.New(slog.NewTextHandler(&syncBuffer{}, nil)))
+	counted := func(ctx context.Context, r consume.Record) error {
+		attempts.Add(1)
+		return h(ctx, r)
+	}
+	client, err := kafkax.NewConsumerClient(config.Kafka{Brokers: brokers}, "team-notification.chat.budget", []string{wiringTopic},
+		kgo.AllowAutoTopicCreation(), kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()))
+	if err != nil {
+		t.Fatalf("consumer client: %v", err)
+	}
+	dlq := testkit.NewRecorder()
+	c, err := events.NewConsumer(client, counted, dlq, wiringDLQ, nil, nil, events.WithRetryBudget(300*time.Millisecond))
+	if err != nil {
+		t.Fatalf("consumer: %v", err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- c.Run(ctx) }()
+	t.Cleanup(func() {
+		cancel()
+		select {
+		case <-done:
+		case <-time.After(30 * time.Second):
+			t.Error("consumer did not stop")
+		}
+		client.Close()
+	})
+
+	testkit.Eventually(t, 30*time.Second, func() bool { return len(dlq.Records()) == 1 })
+	if got := dlq.Records()[0].Topic; got != wiringDLQ {
+		t.Errorf("dlq topic = %q, want %q", got, wiringDLQ)
+	}
+	if got := attempts.Load(); got < 2 {
+		t.Errorf("handler attempts = %d, want at least 2 before the record is dead-lettered", got)
+	}
+	if got := totalNotifications(t, pool); got != 0 {
+		t.Errorf("notifications = %d, want 0", got)
 	}
 }
 

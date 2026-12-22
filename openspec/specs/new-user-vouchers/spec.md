@@ -46,12 +46,12 @@ team-promotion SHALL consume `identity.events` (`platform.identity.v1.UserRegist
 
 #### Scenario: A malformed event goes to the DLQ and does not block the partition
 - **WHEN** a record on `identity.events` of type `platform.identity.v1.UserRegistered` carries an undecodable payload or an empty `user_id`, followed by a valid `UserRegistered`
-- **THEN** the bad record is published to `identity.events.promotion.dlq` after 3 attempts, no voucher is created for it, and the valid event issues its voucher within 10 s
+- **THEN** the bad record is published to `identity.events.promotion.dlq` after one attempt (a malformed record is a `consume.Permanent` failure and is never retried), no voucher is created for it, and the valid event issues its voucher within 10 s
 - **VERIFIED BY**: unit `team-promotion/internal/consumer/dlq_test.go` `TestPoisonRecordToDLQ`
 
 #### Scenario: A malformed referral event goes to its DLQ
 - **WHEN** a record on `referral.events` of type `platform.referral.v1.ReferralAttributed` or `ReferralRejected` carries an undecodable payload or an empty `referee_id`, followed by a valid verdict for a waiting user
-- **THEN** the bad record is published to `referral.events.promotion.dlq` after 3 attempts, no state changes for it, and the valid verdict issues its voucher within 10 s
+- **THEN** the bad record is published to `referral.events.promotion.dlq` after one attempt (a malformed record is a `consume.Permanent` failure and is never retried), no state changes for it, and the valid verdict issues its voucher within 10 s
 - **VERIFIED BY**: unit `team-promotion/internal/consumer/dlq_test.go` `TestPoisonReferralRecordToDLQ`
 
 #### Scenario: A buyer cannot obtain a VOUCHER_KIND_NEW_USER voucher without a registration event

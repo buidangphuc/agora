@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"runtime/debug"
+	"slices"
 	"sync"
 	"time"
 
@@ -90,7 +92,7 @@ func Run(ctx context.Context, o Options, cs ...Component) error {
 	var g errgroup.Group
 	for _, c := range cs {
 		g.Go(func() error {
-			err := c.Run(compCtx)
+			err := runComponent(compCtx, c, logger)
 			mu.Lock()
 			errs = append(errs, err)
 			mu.Unlock()
@@ -153,6 +155,16 @@ func Run(ctx context.Context, o Options, cs ...Component) error {
 	return closeErr
 }
 
+func runComponent(ctx context.Context, c Component, logger *slog.Logger) (err error) {
+	defer func() {
+		if v := recover(); v != nil {
+			logger.ErrorContext(ctx, "lifecycle: component panicked", "panic", v, "stack", string(debug.Stack()))
+			err = fmt.Errorf("lifecycle: component panicked: %v", v)
+		}
+	}()
+	return c.Run(ctx)
+}
+
 // Stack collects closers while a composition root wires its dependencies, so
 // a failure halfway can release what was already opened.
 type Stack struct {
@@ -192,8 +204,9 @@ func (s *Stack) Close(ctx context.Context) error {
 // and stops the dependents only after primary has returned. Cancelling the
 // parent context reaches primary alone, so work that primary drains on the way
 // out (in-flight RPCs that enqueue outbox rows, say) is still seen by the
-// dependents. A dependent that fails cancels primary. Run returns after all
-// of them have returned, with their errors joined.
+// dependents. A dependent that fails or panics cancels primary. Run returns
+// after all of them have returned, with their errors joined; cancellations are
+// left out when another error is present.
 func StopAfter(primary Component, dependents ...Component) Component {
 	return Func(func(ctx context.Context) error {
 		primaryCtx, cancelPrimary := context.WithCancel(ctx)
@@ -208,7 +221,7 @@ func StopAfter(primary Component, dependents ...Component) Component {
 		)
 		for _, d := range dependents {
 			wg.Go(func() {
-				if err := d.Run(depCtx); err != nil {
+				if err := runComponent(depCtx, d, slog.Default()); err != nil {
 					mu.Lock()
 					errs = append(errs, err)
 					mu.Unlock()
@@ -217,13 +230,20 @@ func StopAfter(primary Component, dependents ...Component) Component {
 			})
 		}
 
-		primaryErr := primary.Run(primaryCtx)
+		primaryErr := runComponent(primaryCtx, primary, slog.Default())
 		cancelDeps()
 		wg.Wait()
 
 		mu.Lock()
 		defer mu.Unlock()
-		return errors.Join(append([]error{primaryErr}, errs...)...)
+		all := append([]error{primaryErr}, errs...)
+		failures := slices.DeleteFunc(slices.Clone(all), func(err error) bool {
+			return err == nil || errors.Is(err, context.Canceled)
+		})
+		if len(failures) > 0 {
+			return errors.Join(failures...)
+		}
+		return errors.Join(all...)
 	})
 }
 
@@ -243,7 +263,7 @@ func RunAtStart() EveryOption { return func(o *everyOptions) { o.runAtStart = tr
 func WithLogger(l *slog.Logger) EveryOption { return func(o *everyOptions) { o.logger = l } }
 
 // Every returns a Component that calls fn every interval, and once at start
-// with RunAtStart. A returned error is logged and the worker keeps running;
+// with RunAtStart. A returned error or a panic is logged and the worker keeps running;
 // Run returns nil when ctx ends. fn receives ctx and should return when it is
 // cancelled. It returns an error when interval is not positive.
 func Every(interval time.Duration, fn func(context.Context) error, opts ...EveryOption) (Component, error) {
@@ -260,6 +280,11 @@ func Every(interval time.Duration, fn func(context.Context) error, opts ...Every
 	}
 	return Func(func(ctx context.Context) error {
 		tick := func() {
+			defer func() {
+				if v := recover(); v != nil {
+					logger.ErrorContext(ctx, "lifecycle: periodic task panicked", "panic", v, "stack", string(debug.Stack()))
+				}
+			}()
 			if err := fn(ctx); err != nil && ctx.Err() == nil {
 				logger.ErrorContext(ctx, "lifecycle: periodic task failed", "err", err)
 			}

@@ -136,11 +136,11 @@ func (a *failingApplier) RefundReturn(context.Context, string, string, int64) er
 func TestConsumer_TransientErrorRetriedThenDLQ(t *testing.T) {
 	a := &failingApplier{}
 	o := feedHandler(t, settlement.NewHandler(a, quiet), paidRecord(t, "o1", 100, "s1"))
-	if a.calls.Load() != 5 || len(o.dlq) != 1 || string(o.dlq[0].Key) != "o1" {
-		t.Fatalf("calls=%d dlq=%v, want 5 attempts then DLQ", a.calls.Load(), o.parked())
+	if len(o.dlq) != 1 || string(o.dlq[0].Key) != "o1" {
+		t.Fatalf("calls=%d dlq=%v, want the record parked after the budget", a.calls.Load(), o.parked())
 	}
-	if n := o.loop.attemptsOf("o1"); n != 5 {
-		t.Fatalf("handler attempts = %d, want 5", n)
+	if n := o.loop.attemptsOf("o1"); n < 2 || int(a.calls.Load()) != n {
+		t.Fatalf("handler attempts = %d, ledger calls = %d, want at least 2 and equal", n, a.calls.Load())
 	}
 	if n := o.loop.attemptsOf(sentinelKey); n != 1 {
 		t.Fatalf("the next record must be processed once, got %d", n)
@@ -150,8 +150,8 @@ func TestConsumer_TransientErrorRetriedThenDLQ(t *testing.T) {
 func TestReturnRefunded_TransientErrorRetriedThenDLQ(t *testing.T) {
 	a := &failingApplier{}
 	o := feedHandler(t, settlement.NewHandler(a, quiet), returnRecord(t, "o1", "ret-1", 100))
-	if a.calls.Load() != 5 || len(o.dlq) != 1 {
-		t.Fatalf("calls=%d dlq=%v, want 5 attempts then DLQ", a.calls.Load(), o.parked())
+	if n := o.loop.attemptsOf("o1/ret-1"); len(o.dlq) != 1 || n < 2 || int(a.calls.Load()) != n {
+		t.Fatalf("calls=%d attempts=%d dlq=%v, want at least 2 attempts then DLQ", a.calls.Load(), n, o.parked())
 	}
 }
 

@@ -60,7 +60,7 @@ types (`platform.order.v1.*`) into `ORDER` notifications: `OrderPlaced` (COD ord
 `ReturnRefunded`. Low-stock state is kept durably per listing and compared with `LOW_STOCK_THRESHOLD`.
 
 Delivery discipline (`internal/consumer/`): auto-commit is off, and an offset advances only after the record
-is applied or dead-lettered. A transient error is retried; an `ErrPermanent` error (bad envelope or payload,
+is applied or dead-lettered. A transient error is retried with backoff for 25 s from its first failure (one record per poll), then the record is dead-lettered; an `ErrPermanent` error (bad envelope or payload,
 missing ids) goes to the DLQ. Chat and order notifications honour the recipient's `type_enabled` pref (a type
 with no stored setting counts as enabled). Listing alerts do not check prefs.
 

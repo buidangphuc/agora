@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/twmb/franz-go/pkg/kgo"
 
@@ -25,7 +26,10 @@ import (
 	"github.com/buidangphuc/team-referral/internal/store"
 )
 
-const serviceName = "team-referral"
+const (
+	serviceName        = "team-referral"
+	consumeRetryBudget = 25 * time.Second
+)
 
 func Run(ctx context.Context, s config.Settings) (err error) {
 	logger := logx.New(s.Runtime, serviceName)
@@ -130,13 +134,17 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, identity, orders, erasure, sweeper))
 }
 
+func consumerOptions(dlqTopic string, logger *slog.Logger) consume.Options {
+	return consume.Options{DLQTopic: dlqTopic, RetryBudget: consumeRetryBudget, MaxPollRecords: 1, Logger: logger}
+}
+
 func newConsumer(s config.Settings, stack *lifecycle.Stack, dlq consume.DLQProducer, logger *slog.Logger, group, topic, dlqTopic string, handler consume.Handler) (*consume.Consumer, error) {
 	client, err := kafkax.NewConsumerClient(s.Kafka, group, []string{topic}, kgo.AllowAutoTopicCreation())
 	if err != nil {
 		return nil, fmt.Errorf("kafka: %w", err)
 	}
 	stack.Push(func(context.Context) error { client.Close(); return nil })
-	c, err := consume.NewConsumer(client, handler, dlq, consume.Options{DLQTopic: dlqTopic, Logger: logger})
+	c, err := consume.NewConsumer(client, handler, dlq, consumerOptions(dlqTopic, logger))
 	if err != nil {
 		return nil, fmt.Errorf("kafka consumer %s: %w", group, err)
 	}

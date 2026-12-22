@@ -2107,6 +2107,19 @@ features:
     status: not-testable
     notes: "VERIFIED BY team-domain `internal/events` `TestUserStatusChangedDBFailureRetriesThenDLQ`. Not producible end to end through the gateway (unit level)."
 
+  - id: listing.seller-hold-identity-consumers-retry-by-the-25-s-budget-one-record-per-poll
+    title: "Seller hold: Identity consumers retry by the 25 s budget one record per poll"
+    persona: admin
+    priority: P2
+    summary: Unit-verified scenario of change go-sdk-v1-1-0-bump.
+    entry_route: /
+    services: [team-domain]
+    acceptance:
+      - "Seller hold: Identity consumers retry by the 25 s budget one record per poll"
+    tags: [admin, enforcement, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-domain `internal/app` `TestConsumersRetryByTheBudgetOneRecordPerPoll`. Not producible end to end through the gateway (unit level)."
+
 
   - id: listing.seller-hold-non-owner-cannot-read-a-held-listing
     title: "Seller hold: Non-owner cannot read a held listing"

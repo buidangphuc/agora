@@ -32,7 +32,8 @@ import (
 
 const metricsReadHeaderTimeout = 5 * time.Second
 
-func RunConsumer(ctx context.Context, s config.Settings) (err error) {
+func RunConsumer(ctx context.Context, s config.Settings, runOpts ...RunOption) (err error) {
+	rc := newRunConfig(runOpts)
 	logger := logx.New(s.Runtime, consumerService)
 	slog.SetDefault(logger)
 
@@ -115,7 +116,7 @@ func RunConsumer(ctx context.Context, s config.Settings) (err error) {
 	if err != nil {
 		return err
 	}
-	mainCons, err := newBatchConsumer(mainClient, events.NewBatchHandler(w, fp, logger), redacting, mainSpec.Options, fp, logger)
+	mainCons, err := newBatchConsumer(mainClient, events.NewBatchHandler(w, fp, logger), redacting, rc.batch(mainSpec.Options), fp, logger)
 	if err != nil {
 		return err
 	}
@@ -127,7 +128,7 @@ func RunConsumer(ctx context.Context, s config.Settings) (err error) {
 		if cErr != nil {
 			return cErr
 		}
-		cons, cErr := newBatchConsumer(client, events.NewListingHandler(lw, fp, logger), producer, spec.Options, fp, logger)
+		cons, cErr := newBatchConsumer(client, events.NewListingHandler(lw, fp, logger), producer, rc.batch(spec.Options), fp, logger)
 		if cErr != nil {
 			return cErr
 		}
@@ -142,7 +143,7 @@ func RunConsumer(ctx context.Context, s config.Settings) (err error) {
 		if cErr != nil {
 			return cErr
 		}
-		opts := spec.Options
+		opts := rc.record(spec.Options)
 		opts.KeyFP, opts.Logger = fp, logger
 		cons, cErr := consume.NewConsumer(client, events.NewEngagementHandler(ew, fp, logger), producer, opts)
 		if cErr != nil {
@@ -159,7 +160,7 @@ func RunConsumer(ctx context.Context, s config.Settings) (err error) {
 		if cErr != nil {
 			return cErr
 		}
-		opts := spec.Options
+		opts := rc.record(spec.Options)
 		opts.KeyFP, opts.Logger = fp, logger
 		cons, cErr := consume.NewConsumer(client, events.NewErasureHandler(ue, fp, logger), producer, opts)
 		if cErr != nil {

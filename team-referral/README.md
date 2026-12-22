@@ -71,7 +71,7 @@ Migrations are applied by the `team-referral-migrate` job in the root `docker-co
 
 ## Configuration
 
-Settings are loaded by `internal/config` through go-sdk `pkg/config` (go-sdk at a tagged release, currently `v1.0.3`). `.env.example` lists exactly the settings; `make check-env` verifies it.
+Settings are loaded by `internal/config` through go-sdk `pkg/config` (go-sdk at a tagged release, currently `v1.1.0`). `.env.example` lists exactly the settings; `make check-env` verifies it.
 
 | Variable | Default | Notes |
 |---|---|---|
@@ -125,7 +125,7 @@ reachable at `DATABASE_URL` with the migrations applied and a Kafka broker at `K
 
 ## Build, test, lint
 
-Layout follows ADR-0016 on go-sdk at a tagged release (`vX.Y.Z`, no `replace`; currently `v1.0.3`): `cmd/server` (entry), `internal/app` (wiring), `internal/config` (settings), `internal/rpc` (gRPC handlers), `internal/referral` (domain logic and sweeper), `internal/store` (Postgres store, `internal/store/fake` for tests), `internal/consumer` (Kafka consumers), `internal/events` (outbox envelopes).
+Layout follows ADR-0016 on go-sdk at a tagged release (`vX.Y.Z`, no `replace`; currently `v1.1.0`): `cmd/server` (entry), `internal/app` (wiring), `internal/config` (settings), `internal/rpc` (gRPC handlers), `internal/referral` (domain logic and sweeper), `internal/store` (Postgres store, `internal/store/fake` for tests), `internal/consumer` (Kafka consumers), `internal/events` (outbox envelopes).
 
 | Command | Does |
 |---|---|

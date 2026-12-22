@@ -327,7 +327,7 @@ Every first transition to PAID, every won claim to CANCELLED, every placement, p
 
 ### Requirement: The payment consumer runs on the SDK consume loop
 
-The `payment.events` consumer SHALL run on `consume.Consumer` with `kafkax.NewConsumerClient`, group `ORDER_PAYMENT_CONSUMER_GROUP` and DLQ topic `PAYMENT_EVENTS_DLQ_TOPIC`. A `PaymentSettled` event SHALL move the order to PAID once; a redelivered event id SHALL be a no-op through `consume.Dedupe` over `processed_events`, recorded after the effect. A transient error SHALL be retried up to 5 attempts and then parked on the DLQ with the original key. An error wrapping `ErrPermanent` SHALL be parked at once. Log records about a consumed record SHALL carry `key_fp` and SHALL NOT carry the raw key.
+The `payment.events` consumer SHALL run on `consume.Consumer` with `kafkax.NewConsumerClient`, group `ORDER_PAYMENT_CONSUMER_GROUP` and DLQ topic `PAYMENT_EVENTS_DLQ_TOPIC`. A `PaymentSettled` event SHALL move the order to PAID once; a redelivered event id SHALL be a no-op through `consume.Dedupe` over `processed_events`, recorded after the effect. The consumer SHALL be built with `RetryBudget` 25 seconds and `MaxPollRecords` 1 and no `MaxAttempts`. A transient error SHALL be retried until the budget of 25 seconds, counted from the first failure of the record, is spent and then parked on the DLQ with the original key. An error wrapping `ErrPermanent` SHALL be parked at once. Log records about a consumed record SHALL carry `key_fp` and SHALL NOT carry the raw key.
 
 #### Scenario: A settled payment moves the order to PAID once
 - **WHEN** the same `PaymentSettled` event is delivered twice for a PENDING order
@@ -335,9 +335,9 @@ The `payment.events` consumer SHALL run on `consume.Consumer` with `kafkax.NewCo
 - **VERIFIED BY**: team-order `internal/events` `TestPaymentRedeliveryAppliesOnce`
 
 #### Scenario: A transient failure is retried and then parked
-- **WHEN** the order store fails with a transport error on every attempt for one record keyed "order-77"
-- **THEN** the handler runs 5 times, the DLQ topic `payment.events.dlq` receives one record with key bytes "order-77", and the offset is committed once
-- **VERIFIED BY**: team-order `internal/events` `TestPaymentTransientFailureParksAfterFiveAttempts`
+- **WHEN** the order store fails with a transport error on every attempt for one record keyed "order-77" and the consumer is built with a retry budget of 300 ms
+- **THEN** the handler runs at least twice before the record is parked, the DLQ topic `payment.events.dlq` receives one record with key bytes "order-77", and the offset is committed once
+- **VERIFIED BY**: team-order `internal/events` `TestPaymentTransientFailureParksWithinTheRetryBudget`
 
 #### Scenario: A poison record is parked at once
 - **WHEN** a record whose value is not a valid envelope reaches the consumer

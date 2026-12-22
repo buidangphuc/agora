@@ -130,8 +130,9 @@ Handling (`internal/events/listing.go`):
   re-embed; delete on `CHANGE_TYPE_DELETED`.
 - `ListingPricingChanged`: partial update of `price` (promotional price if on sale) and `currency`.
 - `ListingStatusChanged`: delete on `REJECTED`, otherwise partial update of `status`.
-- Offsets are committed only after a record is handled or parked. Up to 5 attempts per record
-  with exponential backoff (100 ms base, 30 s cap), then the DLQ. If the DLQ write fails the
+- Offsets are committed only after a record is handled or parked. Each consumer polls one record
+  at a time and retries it with exponential backoff (100 ms base, 30 s cap) for at most 25 s
+  from its first failure (go-sdk `RetryBudget`), then the DLQ. If the DLQ write fails the
   indexer exits without committing.
 
 ## Data

@@ -1,8 +1,11 @@
 package kafkax
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/twmb/franz-go/pkg/kgo"
@@ -47,7 +50,8 @@ var propagator = propagation.TraceContext{}
 
 // Producer is a synchronous franz-go producer.
 type Producer struct {
-	client *kgo.Client
+	client          *kgo.Client
+	deliveryTimeout time.Duration
 }
 
 // NewProducer dials the configured brokers. opts are applied last, so they
@@ -64,7 +68,8 @@ func NewProducer(c config.Kafka, opts ...kgo.Opt) (*Producer, error) {
 	if err != nil {
 		return nil, fmt.Errorf("kafkax: producer client: %w", err)
 	}
-	return &Producer{client: client}, nil
+	timeout, _ := client.OptValue(kgo.RecordDeliveryTimeout).(time.Duration)
+	return &Producer{client: client, deliveryTimeout: timeout}, nil
 }
 
 // Publish produces one record and waits for the broker ack. It adds the
@@ -76,26 +81,60 @@ func (p *Producer) Publish(ctx context.Context, topic string, key, value []byte)
 // PublishRecord is Publish for a caller-built record, such as a dead-letter
 // record with its own headers. Headers already on rec are kept, and the
 // traceparent and x-request-id headers are set from ctx unless rec has them.
+//
+// It returns when ctx ends, or with kgo.ErrRecordTimeout at the record delivery
+// timeout, even while a broker holds the request. That record may still be
+// written afterwards, so publishing it again can duplicate it. It fails with
+// kgo.ErrMaxBuffered when the client's buffer is full. rec is updated only on
+// success.
 func (p *Producer) PublishRecord(ctx context.Context, rec *kgo.Record) error {
-	rec.Context = ctx
-	if !hasHeader(rec, HeaderTraceparent) {
-		propagator.Inject(ctx, kotel.NewRecordCarrier(rec))
-	}
-	if id := reqctx.RequestID(ctx); id != "" && !hasHeader(rec, HeaderRequestID) {
-		rec.Headers = append(rec.Headers, kgo.RecordHeader{Key: HeaderRequestID, Value: []byte(id)})
-	}
-	if err := p.client.ProduceSync(ctx, rec).FirstErr(); err != nil {
+	if err := ctx.Err(); err != nil {
 		return fmt.Errorf("kafkax: produce to %s: %w", rec.Topic, err)
 	}
+	waitCtx, cancel := ctx, context.CancelFunc(func() {})
+	if p.deliveryTimeout > 0 {
+		waitCtx, cancel = context.WithTimeout(ctx, p.deliveryTimeout)
+	}
+	defer cancel()
+
+	out := *rec
+	out.Key, out.Value, out.Headers = bytes.Clone(rec.Key), bytes.Clone(rec.Value), slices.Clone(rec.Headers)
+	detached := context.WithoutCancel(ctx)
+	out.Context = detached
+	if !hasHeader(&out, HeaderTraceparent) {
+		propagator.Inject(ctx, kotel.NewRecordCarrier(&out))
+	}
+	if id := reqctx.RequestID(ctx); id != "" && !hasHeader(&out, HeaderRequestID) {
+		out.Headers = append(out.Headers, kgo.RecordHeader{Key: HeaderRequestID, Value: []byte(id)})
+	}
+
+	result := make(chan error, 1)
+	p.client.TryProduce(detached, &out, func(_ *kgo.Record, err error) { result <- err })
+
+	var err error
+	select {
+	case err = <-result:
+	case <-waitCtx.Done():
+		select {
+		case err = <-result:
+		default:
+			if err = ctx.Err(); err == nil {
+				err = kgo.ErrRecordTimeout
+			}
+		}
+	}
+	if err != nil {
+		return fmt.Errorf("kafkax: produce to %s: %w", rec.Topic, err)
+	}
+	*rec = out
 	return nil
 }
 
 // Ping checks that a broker answers. Use it with Checker.
 func (p *Producer) Ping(ctx context.Context) error { return p.client.Ping(ctx) }
 
-// Close closes the client. Publish is synchronous and returns only once the
-// record is acked or failed, so there is nothing buffered to flush; call Close
-// after the last Publish has returned.
+// Close closes the client; call it after the last Publish has returned. Records
+// whose Publish ended on a deadline and that are still unresolved are dropped.
 func (p *Producer) Close() { p.client.Close() }
 
 // Pinger is satisfied by *kgo.Client and *Producer.
@@ -144,8 +183,12 @@ func NewConsumerClient(c config.Kafka, group string, topics []string, opts ...kg
 	return client, nil
 }
 
+var errKeyOmitted = errors.New("kafkax: record key omitted from span")
+
+func omitKey(*kgo.Record) (string, error) { return "", errKeyOmitted }
+
 func hooks(group string) []kgo.Hook {
-	topts := []kotel.TracerOpt{kotel.TracerPropagator(propagator)}
+	topts := []kotel.TracerOpt{kotel.TracerPropagator(propagator), kotel.KeyFormatter(omitKey)}
 	if group != "" {
 		topts = append(topts, kotel.ConsumerGroup(group))
 	}

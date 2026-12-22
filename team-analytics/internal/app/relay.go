@@ -20,7 +20,8 @@ import (
 	"github.com/buidangphuc/team-analytics/internal/ga4relay"
 )
 
-func RunGA4Relay(ctx context.Context, s config.Settings) (err error) {
+func RunGA4Relay(ctx context.Context, s config.Settings, runOpts ...RunOption) (err error) {
+	rc := newRunConfig(runOpts)
 	logger := logx.New(s.Runtime, relayService)
 	slog.SetDefault(logger)
 
@@ -45,7 +46,7 @@ func RunGA4Relay(ctx context.Context, s config.Settings) (err error) {
 
 	var workers []lifecycle.Component
 	if s.GA4RelayEnabled() {
-		w, wErr := buildRelayWorkers(ctx, s, &stack, health)
+		w, wErr := buildRelayWorkers(ctx, s, rc, &stack, health)
 		if wErr != nil {
 			return wErr
 		}
@@ -65,7 +66,7 @@ func RunGA4Relay(ctx context.Context, s config.Settings) (err error) {
 	}, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), workers...), health)
 }
 
-func buildRelayWorkers(ctx context.Context, s config.Settings, stack *lifecycle.Stack, health *healthx.Health) ([]lifecycle.Component, error) {
+func buildRelayWorkers(ctx context.Context, s config.Settings, rc runConfig, stack *lifecycle.Stack, health *healthx.Health) ([]lifecycle.Component, error) {
 	logger := logx.New(s.Runtime, relayService)
 
 	fp, err := kafkax.NewFingerprinter(s.LogKeyFP.Secret)
@@ -122,7 +123,7 @@ func buildRelayWorkers(ctx context.Context, s config.Settings, stack *lifecycle.
 	if err != nil {
 		return nil, err
 	}
-	opts := ga4relay.ConsumerOptions(s)
+	opts := rc.record(ga4relay.ConsumerOptions(s))
 	opts.KeyFP, opts.Logger = fp, logger
 	cons, err := consume.NewConsumer(client, func(ctx context.Context, rec consume.Record) error {
 		switch rec.Topic {

@@ -190,11 +190,15 @@ func newErasureConsumer(s config.Settings, pool *pgxpool.Pool, lf langfuse.API, 
 	stack.Push(func(context.Context) error { client.Close(); return nil })
 	handler := erasure.New(erasure.Config{Pool: pool, Scores: lf, UserHMACKey: s.Eval.UserHMACKey, Metrics: m})
 	return consume.NewConsumer(client, handler.Handle, dlq, consume.Options{
-		DLQTopic: s.Events.IdentityTopic + ".team-eval.dlq",
-		KeyFP:    fp,
-		Logger:   logger,
+		DLQTopic:       s.Events.IdentityTopic + ".team-eval.dlq",
+		RetryBudget:    erasureRetryBudget,
+		MaxPollRecords: 1,
+		KeyFP:          fp,
+		Logger:         logger,
 	})
 }
+
+const erasureRetryBudget = 25 * time.Second
 
 func metricsMux(m *metrics.Metrics) http.Handler {
 	mux := http.NewServeMux()

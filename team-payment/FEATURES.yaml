@@ -2942,6 +2942,23 @@ features:
     status: not-testable
     notes: "VERIFIED BY team-payment `internal/settlement` `TestConsumer_TransientErrorRetriedThenDLQ`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
+  - id: payment-service-runtime.the-consumers-retry-by-a-25-second-budget-one-record-per-poll
+    title: "The consumers retry by a 25 second budget one record per poll"
+    persona: buyer
+    priority: P2
+    summary: Unit-verified scenario of change go-sdk-v1-1-0-bump.
+    entry_route: /
+    services:
+    - team-payment
+    acceptance:
+    - "The consumers retry by a 25 second budget one record per poll"
+    tags:
+    - payment
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/app` `TestConsumersRetryByA25sBudgetOnePollRecord`. Not producible end to end through the gateway (unit, database, log or boot level)."
+
   - id: payment-service-runtime.a-dead-letter-outage-commits-nothing
     title: "A dead-letter outage commits nothing"
     persona: buyer

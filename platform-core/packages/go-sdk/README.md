@@ -1,6 +1,6 @@
 # go-sdk
 
-Version: v1.0.2
+Version: v1.1.1
 
 Shared platform layer for Go services: config, logging, tracing, auth, health,
 lifecycle, Postgres, migrations, retries and the gRPC server chain.
@@ -15,22 +15,22 @@ All under `pkg/`.
 | Package | What it does |
 |---|---|
 | `reqctx` | Request-id and principal-id accessors on `context.Context`. |
-| `config` | `Load[T]()` from env tags: calls `Validate()` on `T` and on every nested or embedded group and joins the errors; `keepempty:"true"` keeps an explicitly empty value. Groups `Runtime` (`ENV` required; `IsLocal` only for `local`/`test`, `IsStrict`), `GRPC`, `Postgres`, `OTel`, `Kafka`, `Outbox`, `Flags`. Durations are `time.Duration` fields read as Go durations (`10s`). Also `PositiveDuration` and the `CheckEnvExample` drift check. |
+| `config` | `Load[T]()` from env tags: calls `Validate()` on `T` and on every nested or embedded group and joins the errors; `keepempty:"true"` keeps an explicitly empty value. Groups `Runtime` (`ENV` required and one of `local`, `test`, `staging`, `stage`, `prod`, `production`, else `Load` fails; `IsLocal` only for `local`/`test`, `IsStrict`), `GRPC`, `Postgres`, `OTel`, `Kafka`, `Outbox`, `Flags`. Durations are `time.Duration` fields read as Go durations (`10s`). Also `PositiveDuration` and the `CheckEnvExample` drift check. |
 | `logx` | slog setup that adds request id, `principal_fp` (HMAC fingerprint of the principal id under `LOG_KEY_FP_SECRET`, `PrincipalFP`; never the raw id) and trace id from the context. |
 | `otelx` | OTLP/gRPC tracer and meter providers; a no-op when disabled; always sets the W3C propagator. |
 | `auth` | Principal from `x-principal-*` metadata (`x-principal-sid` fills `Principal.SessionID`), interceptors, `PrincipalType` constants (`TypeUser`, `TypeService`, `TypeAnonymous`), `RequirePrincipal`, `RequireScopes` (exact match), `RequireScopesAllowAnonymous`, `RequireService`, `RequireUser`. |
 | `jwtx` | JWT claims and JWKS wire types shared by issuer and verifier. |
 | `idempotency` | The `idempotency-key` metadata key, `Validate` and `ErrInvalidKey`. |
 | `healthx` | `New(interval, logger) (*Health, error)` (interval must be positive); checker registry polled in the background; flips the gRPC health status; the `liveness` service reports process liveness and stays serving while a dependency is down; `Drain()` on shutdown. |
-| `lifecycle` | Runs `Run(ctx) error` components with an ordered, deadline-bound shutdown, `Stack` for closers, `StopAfter`, `Every(interval, fn, opts...) (Component, error)` with the `RunAtStart` and `WithLogger` options, and `HTTP` (graceful HTTP server). Shutdown stays within one `ShutdownGrace` after the drain delay; `CloseGrace` (default a fifth of it, at most 2s) is reserved for the closers. |
+| `lifecycle` | Runs `Run(ctx) error` components with an ordered, deadline-bound shutdown, `Stack` for closers, `StopAfter`, `Every(interval, fn, opts...) (Component, error)` with the `RunAtStart` and `WithLogger` options (a panicking task is logged and the next tick runs; a panicking component, also one under `StopAfter`, shuts `Run` down in order with an error), and `HTTP` (graceful HTTP server). Shutdown stays within one `ShutdownGrace` after the drain delay; `CloseGrace` (default a fifth of it, at most 2s) is reserved for the closers. |
 | `postgres` | Pool open with ping, health checker, `WithTx` (deferred, time-bounded rollback on error, panic and `runtime.Goexit`). |
 | `migrate` | golang-migrate runner over a service's `migrations/` directory. |
 | `pagination` | `Clamp` and opaque offset page tokens. |
-| `grpcx` | Server builder (request-id, recovery, logging with `principal_fp`, auth, otelgrpc, health, reflection only when `GRPC_REFLECTION_ENABLED=true`, refused in staging and prod), serving that drains, and `Status` with an ordered `ErrorTable` (`NewErrorTable(Rule{Target, Code, Message}...) (ErrorTable, error)`, which rejects nil targets and `codes.OK`; first match wins; an empty `Message` sends the sentinel's text). Incoming `x-request-id` is kept only if it is at most 128 characters of `[A-Za-z0-9._-]`. |
-| `kafkax` | franz-go producer (30s default delivery timeout) and consumer clients with trace and request-id headers; a group client uses `BlockRebalanceOnPoll`; an empty group gives a group-less reader; `Checker` for health. |
-| `outbox` | Transactional outbox table (`SchemaSQL`), idempotent `EnqueueTx`, `Purge`, and a relayer that publishes through `Publisher.PublishRecord`, in order per aggregate, with capped-backoff retry (transient errors never park) and parking of record-level errors only (`Permanent`, `Store.Requeue`, `Store.RequeueParked`, `Store.Stats`). Rows carry the `kafkax` headers `event-id`, `event-type`, `x-request-id` and `traceparent` and an optional per-row topic. |
-| `consume` | `NewConsumer` and `NewBatchConsumer` (both return an error) with DLQ and `Permanent`; the handler ctx carries the trace and request id; one commit per fetch; `Record{Topic, Partition, Offset, Timestamp, Key, Value, Headers []Header}`; `NewDedupe` and `Dedupe` (`Seen`, `Processed`). |
-| `upstream` | `NewClient`: lazy gRPC client with principal and request-id propagation, round_robin balancing, `AsService`, per-call service principal, `WithDialOptions`. |
+| `grpcx` | Server builder (request-id, recovery, logging with `principal_fp`, auth, otelgrpc, health, reflection only when `GRPC_REFLECTION_ENABLED=true`, refused in staging and prod), client keepalive pings accepted down to every 5s, serving that drains, and `Status` with an ordered `ErrorTable` (`NewErrorTable(Rule{Target, Code, Message}...) (ErrorTable, error)`, which rejects nil targets and `codes.OK`; first match wins; an empty `Message` sends the sentinel's text). `Status` returns only an error that itself is a gRPC status unchanged; a wrapped upstream status is sanitised (see v1.1.0 rules). Incoming `x-request-id` is kept only if it is at most 128 characters of `[A-Za-z0-9._-]`. |
+| `kafkax` | franz-go producer (30s default delivery timeout, honoured even when a broker hangs) and consumer clients with trace and request-id headers; a group client uses `BlockRebalanceOnPoll`; an empty group gives a group-less reader; `Checker` for health. |
+| `outbox` | Transactional outbox table (`SchemaSQL`), idempotent `EnqueueTx`, `Purge`, and a relayer that publishes through `Publisher.PublishRecord`, in order per aggregate, with capped-backoff retry (transient errors never park) and parking of record-level errors only (`Permanent`, `Store.Requeue`, `Store.RequeueParked`, `Store.Stats`), and exports the `outbox.rows` gauge by state. Rows carry the `kafkax` headers `event-id`, `event-type`, `x-request-id` and `traceparent` and an optional per-row topic. |
+| `consume` | `NewConsumer` and `NewBatchConsumer` (both return an error) with DLQ, `Permanent`, `Options.RetryBudget`, panic recovery and `Redrive` (command `cmd/dlq-redrive`); the handler ctx carries the trace and request id; one commit per fetch; `Record{Topic, Partition, Offset, Timestamp, Key, Value, Headers []Header}`; `NewDedupe` and `Dedupe` (`Seen`, `Processed`). |
+| `upstream` | `NewClient`: lazy gRPC client with principal and request-id propagation, round_robin balancing, keepalive (30s, then 10s to answer), `AsService`, per-call service principal, `WithDialOptions`. |
 | `resilience` | `Retry` and `Breaker` return `(Policy, error)` with safe defaults for zero options; `Do`; `Retryable` is an allow-list. `Policy` is opaque. |
 | `flags` | OpenFeature client over Flipt that fails open; `BooleanEnabled(ctx, flag, def, opts...)` with `WithTargetingKey` and `WithAttributes`; `NewOrDisabled`. Built on `openfeature/isolated`, which upstream marks experimental. |
 | `mockdata` | `New(cfg config.MockData, known...)` declares the adapters a service can mock; `Select` picks the mock for an active name; `LogActive` logs the active adapters once at boot. Mock data, not mock services: the real service serves the mock data. |
@@ -41,11 +41,11 @@ All under `pkg/`.
 
 ## How a service adopts it
 
-1. Pick a release tag, for example `go-sdk/v1.0.2`.
+1. Pick a release tag, for example `go-sdk/v1.1.1`.
 2. Require it in the service `go.mod`:
 
    ```sh
-   go get github.com/buidangphuc/agora/platform-core/packages/go-sdk@v1.0.2
+   go get github.com/buidangphuc/agora/platform-core/packages/go-sdk@v1.1.1
    ```
 
    No `replace` and no vendored copy. The service Makefile includes `../platform-core/make/go-service.mk` and passes `../platform-core/packages/go-sdk/.golangci.yml` as the lint config.
@@ -56,6 +56,24 @@ All under `pkg/`.
 Kubernetes probes: set `probes.livenessService: liveness` in the chart values so the liveness probe uses the `liveness` health service.
 
 To upgrade, `go get` the new tag and review the diff in a PR.
+
+## v1.1.0 rules
+
+- Retry window: `consume.Options.RetryBudget` is how long a failing record is retried, counted from its first failure, with backoff from `BaseBackoff` (100 ms) doubling to `MaxBackoff` (30 s). With neither `MaxAttempts` nor `RetryBudget` set the window is `consume.DefaultRetryBudget` (5 minutes). `MaxAttempts` alone keeps the attempt-count behaviour and ignores the default window. With both set, the first limit reached dead-letters the record, so `MaxAttempts: 1000` with `RetryBudget: 1s` stops after about a second. `BatchConsumer` follows the same rules. While a record retries, its partition and the group's rebalances wait: keep `MaxPollRecords` times the window within the group's rebalance timeout.
+- Panics: a panic in a consumer handler or batch handler is recovered, logged with its stack and treated as `Permanent` (dead-lettered, consumer continues). A panic in a `lifecycle.Every` task is logged and the next tick runs. A panic in a component makes `lifecycle.Run` shut down the others in order and return an error.
+- Redrive: `consume.Redrive(ctx, client, producer, consume.RedriveOptions{TargetTopic, Max, DryRun, Logger, KeyFP})` republishes the records of a dead-letter topic to the topic in their `dlq-source-topic` header (or to `TargetTopic`), keeping key, value and headers except those starting with `dlq-`. Offsets are committed per polled batch, only for republished records, so a failed publish is read again by the next run. A record without a target is skipped and committed. It stops at the end offsets seen at start, at `Max`, or when `ctx` ends. The command reads `ENV` and `KAFKA_BROKERS` from the environment and prints the report as one JSON line:
+
+  ```sh
+  ENV=prod KAFKA_BROKERS=broker:9092 go run github.com/buidangphuc/agora/platform-core/packages/go-sdk/cmd/dlq-redrive \
+    -dlq-topic orders.payments.dlq -dry-run
+  ENV=prod KAFKA_BROKERS=broker:9092 go run github.com/buidangphuc/agora/platform-core/packages/go-sdk/cmd/dlq-redrive \
+    -dlq-topic orders.payments.dlq -max 100
+  ```
+
+  Flags: `-dlq-topic` (required), `-group` (default `<dlq-topic>.redrive`), `-target-topic`, `-max` (0 means no limit), `-dry-run`. Fix the cause of the failures first, or the records return to the DLQ.
+- `grpcx.Status` order: (1) an error that itself is a gRPC status with a code other than `Unknown` is returned unchanged; (2) `context.Canceled` and `DeadlineExceeded`; (3) the first `ErrorTable` rule that matches with `errors.Is`; (4) Postgres unique violation to `AlreadyExists`; (5) an error wrapping a gRPC status with code `NotFound`, `InvalidArgument`, `FailedPrecondition`, `AlreadyExists`, `ResourceExhausted`, `Unavailable`, `DeadlineExceeded` or `Canceled` keeps the code with a fixed message and is logged at Warn; (6) everything else, including a wrapped `PermissionDenied` or `Unauthenticated`, becomes `Internal` "internal error". Upstream text never reaches the caller from steps 2 to 6; add an `ErrorTable` rule for any other mapping.
+- Outbox backlog: the relayer registers the observable gauge `outbox.rows` (unit `{row}`) on `RelayerOptions.Meter` (default: the global meter provider) while `Run` is active; `Store.RegisterMetrics(meter)` does the same for a service that reads its own store. The attribute `state` is `pending`, `backing_off` or `parked`. Alert when `outbox.rows{state="parked"} > 0`: a parked row blocks its aggregate until `Store.Requeue` or `Store.RequeueParked`.
+- `ENV` must be one of `local`, `test`, `staging`, `stage`, `prod`, `production` (the strict values case-insensitively); any other value, such as `prd`, fails `Load`.
 
 ## v1.0.2 rules
 

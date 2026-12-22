@@ -129,7 +129,7 @@ func TestLoadRefusesMissingEnv(t *testing.T) {
 
 func TestLoadRefusesEmptyDatabaseURL(t *testing.T) {
 	// Scenario: Engagement SDK: Empty database url is refused in every ENV
-	for _, env := range []string{"local", "test", "dev"} {
+	for _, env := range []string{"local", "test"} {
 		t.Run(env, func(t *testing.T) {
 			localEnv(t)
 			t.Setenv("ENV", env)
@@ -143,7 +143,7 @@ func TestLoadRefusesEmptyDatabaseURL(t *testing.T) {
 func TestLoadRefusesEmptyOrderAddr(t *testing.T) {
 	// Scenario: Engagement SDK: Empty order address is refused in every ENV
 	// Scenario: No order upstream configured (review-integrity)
-	for _, env := range []string{"local", "test", "dev"} {
+	for _, env := range []string{"local", "test"} {
 		t.Run(env, func(t *testing.T) {
 			localEnv(t)
 			t.Setenv("ENV", env)
@@ -163,7 +163,7 @@ func TestLoadRefusesEmptyAuditAddr(t *testing.T) {
 	// Scenario: No audit upstream configured (review-moderation)
 	// Scenario: Dispute audit: No audit upstream configured
 	// Scenario: Listing reports: No audit upstream configured
-	for _, env := range []string{"local", "test", "dev"} {
+	for _, env := range []string{"local", "test"} {
 		t.Run(env, func(t *testing.T) {
 			localEnv(t)
 			t.Setenv("ENV", env)
@@ -258,23 +258,16 @@ func TestStrictEnvRefusesReflection(t *testing.T) {
 	}
 }
 
-func TestUnrecognisedEnvRefusesReflectionButIsNotStrict(t *testing.T) {
-	// Scenario: Engagement SDK: Unrecognised ENV refuses reflection but is not strict
-	localEnv(t)
-	t.Setenv("ENV", "dev")
-	t.Setenv("GRPC_REFLECTION_ENABLED", "true")
-	_, err := config.Load()
-	mustErrNaming(t, err, "GRPC_REFLECTION_ENABLED")
-
-	t.Setenv("GRPC_REFLECTION_ENABLED", "false")
-	t.Setenv("KAFKA_BROKERS", "")
-	t.Setenv("LOG_KEY_FP_SECRET", "")
-	s, err := config.Load()
-	if err != nil {
-		t.Fatalf("ENV=dev without brokers and secret must load: %v", err)
-	}
-	if got := settingByEnvKey(t, s, "KAFKA_BROKERS"); got != "localhost:9092" {
-		t.Errorf("KAFKA_BROKERS = %v, want the SDK local default localhost:9092", got)
+func TestUnrecognisedEnvFailsAtLoad(t *testing.T) {
+	// Scenario: Engagement SDK: Unrecognised ENV fails at load
+	for _, reflection := range []string{"true", "false"} {
+		t.Run("reflection="+reflection, func(t *testing.T) {
+			localEnv(t)
+			t.Setenv("ENV", "dev")
+			t.Setenv("GRPC_REFLECTION_ENABLED", reflection)
+			_, err := config.Load()
+			mustErrNaming(t, err, "ENV")
+		})
 	}
 }
 

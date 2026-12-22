@@ -28,13 +28,12 @@ func NewIdentityClient(k config.Kafka, group, topic string) (*kgo.Client, error)
 	)
 }
 
-func NewIdentityConsumer(client *kgo.Client, store UserEraser, dlq consume.DLQProducer, topic string, fp *kafkax.Fingerprinter, logger *slog.Logger) (*consume.Consumer, error) {
-	return consume.NewConsumer(client, IdentityEventHandler(store, fp, logger), dlq, consume.Options{
-		DLQTopic:    topic + ".engagement.dlq",
-		MaxAttempts: 5,
-		Logger:      logger,
-		KeyFP:       fp,
-	})
+func NewIdentityConsumer(client *kgo.Client, store UserEraser, dlq consume.DLQProducer, topic string, fp *kafkax.Fingerprinter, logger *slog.Logger, opts ...ConsumerOption) (*consume.Consumer, error) {
+	return consume.NewConsumer(client, IdentityEventHandler(store, fp, logger), dlq, consumerOptions(consume.Options{
+		DLQTopic: topic + ".engagement.dlq",
+		Logger:   logger,
+		KeyFP:    fp,
+	}, opts))
 }
 
 func IdentityEventHandler(store UserEraser, fp *kafkax.Fingerprinter, logger *slog.Logger) consume.Handler {

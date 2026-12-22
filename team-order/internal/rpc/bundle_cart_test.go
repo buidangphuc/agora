@@ -2,6 +2,7 @@ package rpc_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"google.golang.org/grpc"
@@ -255,5 +256,34 @@ func TestCartBundleLineOfAnotherBuyerNotFound(t *testing.T) {
 	got, _ := r.h.GetCart(incomingPrincipalCtx("buyer_A", "buyer"), &orderv1.GetCartRequest{})
 	if got.GetCart().GetBundleDiscountTotal() != 30000 {
 		t.Fatalf("buyer A bundle changed: %+v", got.GetCart())
+	}
+}
+
+type deniedDomain struct{ *bundleDomain }
+
+func (deniedDomain) GetListing(context.Context, *listingv1.GetListingRequest, ...grpc.CallOption) (*listingv1.GetListingResponse, error) {
+	return nil, status.Error(codes.PermissionDenied, "scope listing.read missing for service-team-order")
+}
+
+func TestAddToCartUpstreamStatusReachesCallerSanitised(t *testing.T) {
+	r := newBundleRPCRig(t)
+	ctx := incomingPrincipalCtx("buyer_1", "buyer")
+
+	_, err := r.h.AddToCart(ctx, &orderv1.AddToCartRequest{ListingId: "lst_missing", Quantity: 1})
+	if status.Code(err) != codes.NotFound {
+		t.Fatalf("domain NotFound: code = %v (%v), want NotFound", status.Code(err), err)
+	}
+	if msg := status.Convert(err).Message(); msg != "not found" {
+		t.Fatalf("domain NotFound: message = %q, want %q", msg, "not found")
+	}
+
+	pg := newPGOutbox(t.Context(), t)
+	h := rpc.NewCartHandler(newCart(t, store.NewPostgresCartRepository(pg.pool), pg.orders(), deniedDomain{r.domain}, discardLogger()), discardLogger())
+	_, err = h.AddToCart(ctx, &orderv1.AddToCartRequest{ListingId: "lst_a", Quantity: 1})
+	if status.Code(err) != codes.Internal {
+		t.Fatalf("domain PermissionDenied: code = %v (%v), want Internal", status.Code(err), err)
+	}
+	if msg := status.Convert(err).Message(); strings.Contains(msg, "listing.read") || msg != "internal error" {
+		t.Fatalf("domain PermissionDenied: message = %q, want the generic internal error", msg)
 	}
 }

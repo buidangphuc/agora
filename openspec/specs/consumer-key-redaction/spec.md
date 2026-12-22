@@ -10,12 +10,12 @@ team-engagement consumer logs identify a Kafka record by a 12-hex SHA-256 key fi
 Every log record emitted by team-engagement Kafka consumers about a consumed record SHALL carry attribute `key_fp`, equal to the first 12 lowercase hex characters of HMAC-SHA256 of the record key bytes under the secret `LOG_KEY_FP_SECRET`, and SHALL NOT carry the raw key in any attribute, message text or error text. An unkeyed SHA-256 prefix of the key SHALL NOT be logged. Message keys, DLQ keys and offset and retry behaviour SHALL be unchanged. In a staging or prod `ENV` the service SHALL refuse to start without `LOG_KEY_FP_SECRET`.
 
 #### Scenario: Engagement key redaction: handler failure logs fingerprint
-- **WHEN** the handler fails for a record with key "seller-123" on attempt 1 of 5, and the error text contains "seller-123"
+- **WHEN** the handler fails for a record with key "seller-123" on its first attempt within the retry budget, and the error text contains "seller-123"
 - **THEN** the captured "consume: handler failed" record has `key_fp` equal to the first 12 hex of HMAC-SHA256("seller-123") under the test secret, and the whole captured output contains no occurrence of "seller-123"
 - **VERIFIED BY**: team-engagement `internal/events` `TestHandlerFailureLogsKeyFingerprint`
 
 #### Scenario: Engagement key redaction: DLQ parking logs fingerprint
-- **WHEN** the handler fails all 5 attempts for key "seller-123" and the DLQ produce succeeds
+- **WHEN** the handler keeps failing for key "seller-123" until its retry budget is spent and the DLQ produce succeeds
 - **THEN** the "consume: record dead-lettered" record has the same `key_fp`, no `key` attribute, and the DLQ record key still equals the bytes "seller-123"
 - **VERIFIED BY**: team-engagement `internal/events` `TestDLQParkLogsFingerprintKeepsDLQKey`
 
