@@ -1926,3 +1926,17 @@ features:
     tags: [notification-order-work, unit]
     status: not-testable
     notes: "vietnam-time-and-frontend-guards (notification-order-work): VERIFIED BY `team-notification/internal/events/order_test.go` `TestOrderDatesAreShownInVietnamTime`. Unit level; no e2e scenario."
+
+  - id: notification-order-work.order-work-the-zone-of-the-host-is-not-used-for-a-deadline
+    title: "Order work: The zone of the host is not used for a deadline"
+    persona: buyer
+    priority: P2
+    summary: "Order work: The zone of the host is not used for a deadline (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-notification]
+    acceptance:
+      - "When an `OrderPaymentReminder` with `payment_due_at` 2026-01-01T18:30:00Z is consumed on a host in UTC-5"
+      - "Then the reminder body does not contain `18:30`, `13:30` or `01/01/2026`"
+    tags: [notification-order-work, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (notification-order-work): VERIFIED BY `team-notification/internal/events/order_test.go` `TestOrderDatesDoNotFollowTheHostZone`. Unit level; no e2e scenario."

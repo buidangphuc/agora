@@ -351,6 +351,24 @@ func TestOrderDatesAreShownInVietnamTime(t *testing.T) {
 	}
 }
 
+func TestOrderDatesDoNotFollowTheHostZone(t *testing.T) {
+	host := time.Local
+	time.Local = time.FixedZone("host", -5*60*60)
+	t.Cleanup(func() { time.Local = host })
+	pool := newDB(t)
+	h := events.NewOrderHandler(pool, nil)
+
+	due := reminder()
+	due.PaymentDueAt = timestamppb.New(time.Date(2026, 1, 1, 18, 30, 0, 0, time.UTC))
+	mustDeliver(t, h, envelopeOf(t, "e1", orderReminderType, due))
+	b := one(t, pool, "B1").GetBody()
+	for _, wrong := range []string{"18:30", "13:30", "01/01/2026"} {
+		if strings.Contains(b, wrong) {
+			t.Errorf("payment deadline body = %q, must not contain %q", b, wrong)
+		}
+	}
+}
+
 func TestOrderCompletedAnyActorNotifiesBuyerOnly(t *testing.T) {
 	pool := newDB(t)
 	h := events.NewOrderHandler(pool, nil)

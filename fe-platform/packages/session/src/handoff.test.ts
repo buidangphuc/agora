@@ -298,6 +298,23 @@ describe("GET /auth/handoff", () => {
     }
   });
 
+  it("never leaves the app for a next with a control character", async () => {
+    const handler = seller();
+    for (const evil of ["/\t/evil.example", "/\n/evil.example", "/\\evil"]) {
+      gateway.mint("CTRL", "alice");
+      const refused = await handler.GET(
+        getReq(`?code=nope&next=${encodeURIComponent(evil)}`),
+      );
+      expect(location(refused).searchParams.get("next")).toBe("/");
+      const done = await handler.POST(
+        postReq({ code: "CTRL", next: evil }, sameOrigin),
+      );
+      expect(done.status).toBe(303);
+      expect(location(done).origin).toBe(ORIGIN);
+      expect(location(done).pathname).toBe("/");
+    }
+  });
+
   it("gateway outage falls back to login", async () => {
     const handler = seller();
     gateway.mint(CODE, "alice");

@@ -6220,3 +6220,17 @@ features:
     tags: [frontend-action-errors, unit]
     status: not-testable
     notes: "vietnam-time-and-frontend-guards (frontend-action-errors): VERIFIED BY `team-frontend-seller/src/components/ui/ToastProvider.test.tsx` `shows a generic error toast when an action throws`. Unit level; no e2e scenario."
+
+  - id: frontend-framing-policy.framing-a-seller-framing-source-other-than-none-is-not-configured
+    title: "Framing: A seller framing source other than none is not configured"
+    persona: seller
+    priority: P2
+    summary: "Framing: A seller framing source other than none is not configured (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-frontend-seller]
+    acceptance:
+      - "When the headers of every route of the seller app are read"
+      - "Then no Content-Security-Policy names a framing source other than `'none'`, and none is without `frame-ancestors`"
+    tags: [frontend-framing-policy, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (frontend-framing-policy): VERIFIED BY `team-frontend-seller/next.config.test.ts` `configures no framing source other than none`. Unit level; no e2e scenario."

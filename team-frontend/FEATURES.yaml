@@ -16125,3 +16125,45 @@ features:
     tags: [frontend-action-errors, unit]
     status: not-testable
     notes: "vietnam-time-and-frontend-guards (frontend-action-errors): VERIFIED BY `team-frontend/src/components/ui/ToastProvider.test.tsx` `stays quiet when an action redirects`. Unit level; no e2e scenario."
+
+  - id: frontend-framing-policy.framing-a-buyer-framing-source-other-than-none-is-not-configured
+    title: "Framing: A buyer framing source other than none is not configured"
+    persona: guest
+    priority: P2
+    summary: "Framing: A buyer framing source other than none is not configured (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When the headers of every route of the buyer app are read"
+      - "Then no Content-Security-Policy names a framing source other than `'none'`, and none is without `frame-ancestors`"
+    tags: [frontend-framing-policy, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (frontend-framing-policy): VERIFIED BY `team-frontend/next.config.test.ts` `configures no framing source other than none`. Unit level; no e2e scenario."
+
+  - id: frontend-sso-handoff.hand-off-an-invalid-next-never-leaves-the-app
+    title: "Hand-off: An invalid next never leaves the app"
+    persona: guest
+    priority: P2
+    summary: "Hand-off: An invalid next never leaves the app (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When a hand-off is confirmed or refused with a `next` that contains a tab, a line feed or a backslash"
+      - "Then the redirect stays on the app's own origin and `next` is replaced by `/`"
+    tags: [frontend-sso-handoff, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (frontend-sso-handoff): VERIFIED BY `fe-platform/packages/session/src/handoff.test.ts` `never leaves the app for a next with a control character`. Unit level; no e2e scenario."
+
+  - id: login-return.buyer-login-an-invalid-next-does-not-fall-back-to-returnurl
+    title: "Buyer login: An invalid next does not fall back to returnUrl"
+    persona: guest
+    priority: P2
+    summary: "Buyer login: An invalid next does not fall back to returnUrl (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When a visitor opens `/login?next=https://evil.example&returnUrl=/chat`"
+      - "Then the form submits no `returnUrl`"
+    tags: [login-return, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (login-return): VERIFIED BY `team-frontend/src/app/(shop)/login/page.test.tsx` `does not fall back to returnUrl when next is unsafe`. Unit level; no e2e scenario."
