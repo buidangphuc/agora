@@ -342,6 +342,58 @@ def test_changed_builders_rebuilds_proto_consumers_on_contract_change(tmp_path):
     assert got == {"team-order", "team-ai"}
 
 
+def _frontends(src):
+    names = ["team-frontend", "team-frontend-seller", "team-frontend-admin"]
+    return {n: {"image": f"{n}:local", "build": {"context": str(src), "dockerfile": f"{n}/Dockerfile"}} for n in names}
+
+
+@pytest.mark.parametrize("path", [
+    "package.json",
+    "package-lock.json",
+    "fe-platform/package.json",
+    "fe-platform/packages/ui/src/Button.tsx",
+    "fe-platform/scripts/patch-next.mjs",
+])
+def test_changed_builders_rebuilds_every_frontend_on_a_shared_workspace_input(tmp_path, path):
+    services = {**_frontends(tmp_path), "team-sharing": {"image": "team-sharing:local", "build": {"context": str(tmp_path / "team-sharing")}}}
+    assert ae.changed_builders(services, tmp_path, [path]) == set(_frontends(tmp_path))
+
+
+def test_changed_builders_keeps_app_and_unrelated_platform_changes_narrow(tmp_path):
+    services = _frontends(tmp_path)
+    assert ae.changed_builders(services, tmp_path, ["team-frontend-seller/src/app/page.tsx"]) == {"team-frontend-seller"}
+    assert ae.changed_builders(services, tmp_path, ["fe-platform/docs/gaps.md", "fe-platform/templates/app/package.json"]) == set()
+
+
+def test_gen_stubs_installs_the_workspace_once_at_the_root(monkeypatch, tmp_path):
+    calls = []
+    app = tmp_path / "team-frontend"
+    (app / "node_modules" / ".vite").mkdir(parents=True)
+
+    def fake_run(cmd, cwd=None, check=True, capture=False, env=None):
+        calls.append((cmd[:2], Path(cwd), (env or {}).get("PATH", "")))
+        if cmd[:2] == ["npm", "ci"]:
+            (tmp_path / "node_modules" / ".bin").mkdir(parents=True)
+
+    monkeypatch.setattr(ae, "run", fake_run)
+    ae.gen_stubs(tmp_path, "team-frontend")
+    ae.gen_stubs(tmp_path, "team-frontend")
+    assert [(c, d) for c, d, _ in calls] == [
+        (["npm", "ci"], tmp_path), (["buf", "generate"], app), (["buf", "generate"], app)]
+    assert calls[-1][2].split(":")[0] == str(tmp_path / "node_modules" / ".bin")
+
+
+def test_preview_frontend_builds_from_the_repository_root(monkeypatch, tmp_path):
+    calls = []
+    monkeypatch.setattr(ae, "gen_stubs", lambda src, name: None)
+    monkeypatch.setattr(ae, "image_id", lambda ref: None)
+    monkeypatch.setattr(ae, "run", lambda cmd, **kw: calls.append(cmd))
+    assert ae.preview_frontend(tmp_path, "x1", "fe.local", "api.local") == "team-frontend:x1-preview"
+    cmd = calls[0]
+    assert cmd[-1] == str(tmp_path)
+    assert cmd[cmd.index("-f") + 1] == str(tmp_path / "team-frontend" / "Dockerfile")
+
+
 def test_one_per_image_prefers_the_service_named_like_its_dir():
     services = {
         "team-order": {"image": "team-order:local", "build": {"context": "/r/team-order"}},

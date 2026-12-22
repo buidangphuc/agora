@@ -58,3 +58,20 @@ def test_forecast_job_reads_the_export_read_only_as_a_non_root_user():
     stage = re.split(r"(?m)^FROM ", dockerfile)
     target = next(s for s in stage if s.split("\n", 1)[0].endswith(f"AS {build['target']}"))
     assert re.findall(r"(?m)^USER (\S+)", target) == ["1001"]
+
+
+def test_frontend_images_build_from_the_root_with_their_own_ignore_list():
+    for name in ("team-frontend", "team-frontend-seller", "team-frontend-admin"):
+        build = services(SERVICES)[name]["build"]
+        assert (build["context"], build["dockerfile"]) == (".", f"{name}/Dockerfile")
+        lines = (ROOT / name / "Dockerfile.dockerignore").read_text().split()
+        assert lines[0] == "*"
+        allowed = [line for line in lines if line.startswith("!")]
+        assert f"!{name}" in allowed
+        denied = lines[lines.index(allowed[-1]) + 1:]
+        assert {"**/node_modules", "**/.next", "**/.env*"} <= set(denied)
+
+
+def test_root_ignore_list_still_serves_only_recsys():
+    allowed = [line for line in (ROOT / ".dockerignore").read_text().splitlines() if line.startswith("!")]
+    assert allowed == ["!platform-recsys", "!platform-core", "!platform-core/packages", "!platform-core/packages/py-modelregistry"]

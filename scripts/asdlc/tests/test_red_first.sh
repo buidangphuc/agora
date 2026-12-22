@@ -229,6 +229,37 @@ OUT=$("$RF" 2>&1); RC=$?
 echo "$OUT" | sed 's/^/    /'
 [ $RC -eq 1 ] && echo "$OUT" | grep -q "not after first e2e" && ok "(p) non-generated client still impl" || bad "(p) expected exit 1 got $RC"
 
+if command -v node >/dev/null; then
+  new_repo "$T/s"
+  printf 'node_modules/\ngenerated/\n' > .gitignore
+  mkdir -p app/src packages/ui
+  printf '{"name":"root","private":true,"workspaces":["app","packages/*"]}\n' > package.json
+  printf '{"name":"app","type":"module","devDependencies":{"vitest":"1"}}\n' > app/package.json
+  printf 'version: v2\n' > app/buf.gen.yaml
+  printf '{"name":"@x/ui","type":"module","exports":"./index.mjs"}\n' > packages/ui/package.json
+  printf 'export const one = 1;\n' > packages/ui/index.mjs
+  commit "workspace base"
+  git branch -f main
+  mkdir -p node_modules/.bin node_modules/dep node_modules/@x app/node_modules/.vite "$T/s-bin"
+  printf '{"name":"dep","type":"module","exports":"./index.mjs"}\n' > node_modules/dep/package.json
+  printf 'export const dep = 1;\n' > node_modules/dep/index.mjs
+  ln -s ../../packages/ui node_modules/@x/ui
+  ln -s ../app node_modules/app
+  printf '#!/bin/sh\ncp "$2" "$2.mjs" && node "$2.mjs"\n' > node_modules/.bin/vitest
+  printf '#!/bin/sh\nmkdir -p src/generated && echo "export const gen = 1;" > src/generated/gen.mjs\n' > node_modules/.bin/protoc-gen-es
+  printf '#!/bin/sh\nprotoc-gen-es\n' > "$T/s-bin/buf"
+  chmod +x node_modules/.bin/vitest node_modules/.bin/protoc-gen-es "$T/s-bin/buf"
+  printf 'import * as ui from "@x/ui";\nimport { dep } from "dep";\nimport { gen } from "./generated/gen.mjs";\nconsole.log("two", ui.two);\nif (ui.two + dep + gen !== 4) process.exit(1);\n' > app/src/x.test.ts
+  commit "ts test first"
+  printf 'export const one = 1;\nexport const two = 2;\n' > packages/ui/index.mjs; commit "ui impl"
+  OUT=$(PATH="$T/s-bin:$PATH" "$RF" 2>&1); RC=$?
+  echo "$OUT" | sed 's/^/    /'
+  [ $RC -eq 0 ] && echo "$OUT" | grep -q "red@base=yes" && echo "$OUT" | grep -q "green@head=yes" &&
+    ok "(s) hoisted node_modules, workspace packages from each worktree" || bad "(s) expected exit 0 got $RC"
+else
+  echo "SKIP (s): no node"
+fi
+
 REAL=""
 for c in "${REDFIRST_PYTHON:-}" "$HERE/../../../platform-e2e/.venv/bin/python" python3; do
   [ -n "$c" ] && "$c" -c 'import pytest' >/dev/null 2>&1 && { REAL=$(command -v "$c"); break; }
