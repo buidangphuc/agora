@@ -207,7 +207,7 @@ if [ $(( ${#GO_T[@]} + ${#PY_T[@]} + ${#TS_T[@]} )) -gt 0 ]; then
   done
 fi
 
-link_modules() { # link_modules <src dir> <dst dir>: workspace links keep their relative target, so they resolve in dst's worktree
+link_modules() {
   local e name
   mkdir -p "$2"
   for e in "$1"/* "$1/.bin"; do
