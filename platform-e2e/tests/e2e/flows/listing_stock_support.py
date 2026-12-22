@@ -9,7 +9,7 @@ with the `x-principal-*` headers the interceptor reads.
     LSL_GRPCURL_IMAGE          default fullstorydev/grpcurl:latest
     LSL_GHZ_IMAGE              default ghcr.io/bojand/ghz:0.120.0
     LSL_PROTO_DIR              proto root holding platform/search/v1/search.proto
-                               (default team-search/proto of this checkout)
+                               (default platform-core/packages/proto of this checkout)
     LSL_OPENSEARCH_CONTAINER   default: REDIS_CONTAINER with its redis-1 suffix replaced by opensearch-1
     SEARCH_CONTAINER           team-search container (settings.search_container)
 """
@@ -59,7 +59,7 @@ def proto_dir() -> Path:
     env = os.getenv("LSL_PROTO_DIR")
     if env:
         return Path(env)
-    return Path(__file__).resolve().parents[4] / "team-search" / "proto"
+    return Path(__file__).resolve().parents[4] / "platform-core" / "packages" / "proto"
 
 
 def _snake(grpc_code: str) -> str:
