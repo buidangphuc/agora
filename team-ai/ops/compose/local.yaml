@@ -11,6 +11,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      additional_contexts:
+        contract: ../platform-core/packages/proto
     image: ai-platform:local
     env_file:
       - .env
