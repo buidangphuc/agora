@@ -1,3 +1,5 @@
+import { VN_OFFSET_MS } from "@/domain/dateTime";
+
 // Pure mapping from the /admin/audit query string to gateway request filters.
 // Day bounds are calendar days in Vietnam time (UTC+07:00); `to` is inclusive,
 // so the exclusive upper bound is the start of the following day.
@@ -31,7 +33,6 @@ export interface ParsedAuditFilters {
 
 const MAX_VALUE = 128;
 const MAX_CURSOR = 256;
-const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 function clean(

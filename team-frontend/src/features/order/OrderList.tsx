@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/Card";
 import { Empty } from "@/components/ui/Empty";
 import { Link } from "@/components/ui/Link";
 import { PriceTag } from "@/components/ui/PriceTag";
+import { formatDateTime } from "@/domain/dateTime";
 import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
 import { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
 import type { ViewOrder } from "@/lib/gateway/orders";
@@ -15,12 +16,6 @@ import { OrderStatusBadge } from "./OrderStatusBadge";
 import { ordersHref } from "./OrderStatusTabs";
 import { canPayAgain } from "./domain/lifecycle";
 import type { OrderStatusKey } from "./domain/paginateOrders";
-
-function formatInstant(iso: string): string {
-  return new Date(iso).toLocaleString("vi-VN", {
-    timeZone: "Asia/Ho_Chi_Minh",
-  });
-}
 
 /** Cancel is offered on the list only while the order is still pending. */
 export function canCancelFromList(status: OrderStatus): boolean {
@@ -119,7 +114,7 @@ function OrderRow({
               </p>
             )}
             {hasDue && payable && (
-              <p>Hạn thanh toán: {formatInstant(order.paymentDueAt)}</p>
+              <p>Hạn thanh toán: {formatDateTime(order.paymentDueAt)}</p>
             )}
             {hasDue && !payable && <p>Đã hết hạn thanh toán</p>}
             {order.trackingNumber && (

@@ -1,4 +1,5 @@
 import { Link } from "@/components/ui/Link";
+import { formatDateTime } from "@/domain/dateTime";
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -143,7 +144,7 @@ export default async function MockPaymentPage(props: {
         {phase === "failed" && due !== null && !Number.isNaN(due) ? (
           <Alert
             type="info"
-            description={`Đơn hàng vẫn được giữ đến ${new Date(due).toLocaleString("vi-VN")}. Bạn có thể thử thanh toán lại.`}
+            description={`Đơn hàng vẫn được giữ đến ${formatDateTime(due)}. Bạn có thể thử thanh toán lại.`}
           />
         ) : null}
         <PaymentSimulator

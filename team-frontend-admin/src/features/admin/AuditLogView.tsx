@@ -1,4 +1,5 @@
 import { Link } from "@/components/ui/Link";
+import { formatVnSeconds } from "@/domain/dateTime";
 import type { AuditParams } from "./domain/auditFilters";
 
 export interface AuditEventRow {
@@ -19,17 +20,6 @@ const ERROR_TEXT: Record<AuditViewError, string> = {
   invalid_date: "Ngày không hợp lệ. Vui lòng chọn lại.",
   unavailable: "Không tải được nhật ký kiểm toán. Vui lòng thử lại sau.",
 };
-
-const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
-const pad = (n: number) => String(n).padStart(2, "0");
-
-// YYYY-MM-DD HH:mm:ss in UTC+07:00 (fixed, so server and browser agree).
-function formatVn(iso: string): string {
-  const t = new Date(iso).getTime();
-  if (Number.isNaN(t)) return iso;
-  const d = new Date(t + VN_OFFSET_MS);
-  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
-}
 
 function formatMetadata(m: Record<string, string>): string {
   return Object.keys(m)
@@ -167,7 +157,7 @@ export function AuditLogView({
             <tbody>
               {events.map((e) => (
                 <tr key={e.id}>
-                  <td>{formatVn(e.createdAt)}</td>
+                  <td>{formatVnSeconds(e.createdAt)}</td>
                   <td>{e.actorId}</td>
                   <td>{e.action}</td>
                   <td>{`${e.targetType}/${e.targetId}`}</td>

@@ -35,6 +35,10 @@ There is no `/admin` route and no link to one (ADR-0006): the admin screens live
 
 Generated services in use (`src/generated/platform/*`, from the vendored `proto/platform/*`): search, listing, identity (Auth, Address), engagement, order (Cart, Order), payment, chat, ai, eval (Feedback: the assistant reply thumbs, sent only for a signed-in buyer with analytics consent through `recordAssistantFeedbackAction` in `src/features/assistant/actions.ts`), recommendation, promotion (Voucher, FlashSale, Sponsored), notification, plus referral, sharing, verification and follow in their own `src/lib/gateway/*.ts` modules. The audit and analytics protos stay vendored but have no client here (the admin and seller apps use them). The gateway forwards each RPC to the owning service.
 
+`/login` takes `?next=<path>` (the seller app's links) or `?returnUrl=`, both checked by `safeReturnUrl`; `next` wins.
+
+Dates and times are always shown in `Asia/Ho_Chi_Minh` through `src/domain/dateTime.ts`; `src/domain/dateTimeUsage.test.ts` fails when another file formats a date. A server action that throws inside `useAsyncAction` is logged in the browser console and shown as one generic error toast (`AsyncActionProvider` in `src/components/ui/ToastProvider.tsx`).
+
 Login/register forward the browser IP and user agent to the gateway (`src/lib/gateway/client-context.ts`): the `X-Forwarded-For` entry `TRUSTED_PROXY_HOPS` places from the right, never the client-controlled leftmost one. The gateway trusts it only from this server (`TRUSTED_PROXIES=team-frontend-svc` in compose).
 
 Session: login stores the JWT in cookie `session` (`httpOnly`, `sameSite=lax`, `path=/`, `maxAge=3600`) and the rotating refresh token in cookie `agora_refresh` (`maxAge=2592000`, 30 days; `src/features/auth/actions.ts`, `src/lib/gateway/session-cookie.ts`). The server attaches the access token as `Authorization: Bearer`. Both cookies are `secure` when `COOKIE_SECURE=true`, or else only when the request carries `X-Forwarded-Proto: https`.
@@ -81,7 +85,7 @@ No secret values are committed; set them per environment.
 - **Build-time args**: `NEXT_PUBLIC_GTM_ID`, `NEXT_PUBLIC_APP_ENV` (`staging` turns on `debug_mode`), `NEXT_PUBLIC_GATEWAY_URL`, `NEXT_PUBLIC_MEDIA_BASE_URL`. All are inlined at `next build` and also feed the Content-Security-Policy, so every environment needs its own image (`docker build --build-arg NEXT_PUBLIC_GTM_ID=... --build-arg NEXT_PUBLIC_APP_ENV=...`). Never promote a staging image to prod.
 - **GTM container**: import `analytics/gtm-container.json` into the environment's GTM workspace and fill the `GA4 Measurement ID` constant. It has two config tags: one on page load, and `ga4_identity` with `send_page_view` false.
 - **Identity flow**: `GET /api/analytics/identity` calls gateway `GET /api/session/principal` (verified bearer), then HMACs the principal into the GA4 `user_id`. Consent-gated: nothing is sent without analytics consent.
-- **CSP**: built at build time from the args above. Google hosts (GTM, GA4) are allowed only when `NEXT_PUBLIC_GTM_ID` is set; the gateway and media origins are always allowed. Dev adds `unsafe-eval` and `ws:` for HMR.
+- **CSP**: built at build time from the args above; `frame-ancestors 'none'` forbids framing any page. Google hosts (GTM, GA4) are allowed only when `NEXT_PUBLIC_GTM_ID` is set; the gateway and media origins are always allowed. Dev adds `unsafe-eval` and `ws:` for HMR.
 
 ## 5. Run locally
 
@@ -120,7 +124,7 @@ Three tiers, documented in `platform-core/docs/UI_SYSTEM_DESIGN.md`: primitives 
 
 ## 7. Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (940 features: 176 `automated`, 758 `not-testable`, 6 `planned`). The frontend owns only presentational and cross-cutting journeys; capability journeys live in the owning repo's manifest. Seller and admin entries live in `team-frontend-seller/FEATURES.yaml` and `team-frontend-admin/FEATURES.yaml`.
+- Feature manifest: `FEATURES.yaml` (950 features: 176 `automated`, 768 `not-testable`, 6 `planned`). The frontend owns only presentational and cross-cutting journeys; capability journeys live in the owning repo's manifest. Seller and admin entries live in `team-frontend-seller/FEATURES.yaml` and `team-frontend-admin/FEATURES.yaml`.
 - E2E: `platform-e2e` (pytest-bdd + Playwright) drives `team-frontend:3000` through the gateway `:8080`. Gates: `make -C platform-e2e features-check` and `make -C platform-e2e spec-check CHANGE=<id>`.
 - Changes are specified through OpenSpec (`openspec/changes/<id>`), then `FEATURES.yaml`, then platform-e2e, then `npm run check`, per the root README's ASDLC.
 

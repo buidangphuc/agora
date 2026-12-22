@@ -2,6 +2,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Empty } from "@/components/ui/Empty";
 import { Table, type TableColumn } from "@/components/ui/Table";
+import { formatNumericDate } from "@/domain/dateTime";
 import type {
   ViewDemandForecast,
   ViewForecastPoint,
@@ -26,12 +27,7 @@ const columns: TableColumn<ViewForecastPoint>[] = [
   { key: "p90", title: "P90", align: "right", render: (p) => one(p.p90) },
 ];
 
-const runDate = (iso: string | null) => {
-  if (!iso) return "";
-  const d = new Date(new Date(iso).getTime() + 7 * 60 * 60 * 1000);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
-};
+const runDate = (iso: string | null) => (iso ? formatNumericDate(iso) : "");
 
 function Body({
   item,

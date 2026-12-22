@@ -213,7 +213,7 @@ describe("CockpitView with real data", () => {
     const orders = screen.getByTestId("cockpit_orders");
     expect(within(orders).getByText(/ord-real-9/)).toBeTruthy();
     expect(orders.textContent).toContain("300,000");
-    expect(orders.textContent).toContain("08:30:15 UTC");
+    expect(orders.textContent).toContain("15:30:15 (UTC+7)");
 
     const traces = screen.getByTestId("cockpit_traces");
     expect(within(traces).getByText("POST /api/orders")).toBeTruthy();

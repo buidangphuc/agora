@@ -2,6 +2,7 @@ import "server-only";
 
 import { Code, ConnectError } from "@connectrpc/connect";
 
+import { formatDate, formatDateTime } from "@/domain/dateTime";
 import {
   PaymentMethod,
   type PaymentRefund,
@@ -90,9 +91,7 @@ function mapRefund(r: PaymentRefund): ViewPaymentRefund {
 function mapTransaction(t: PaymentTransaction): ViewPaymentTransaction {
   let createdAt = "";
   if (t.createdAt) {
-    createdAt = new Date(Number(t.createdAt.seconds) * 1000).toLocaleString(
-      "vi-VN",
-    );
+    createdAt = formatDateTime(Number(t.createdAt.seconds) * 1000);
   }
   return {
     id: t.id,
@@ -182,9 +181,7 @@ function mapWalletEntry(e: {
 }): ViewWalletEntry {
   let createdAt = "";
   if (e.createdAt) {
-    createdAt = new Date(Number(e.createdAt.seconds) * 1000).toLocaleDateString(
-      "vi-VN",
-    );
+    createdAt = formatDate(Number(e.createdAt.seconds) * 1000);
   }
   return {
     id: e.id,

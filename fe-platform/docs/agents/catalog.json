@@ -28,6 +28,28 @@
       ]
     },
     {
+      "name": "AsyncActionProvider",
+      "kind": "component",
+      "purpose": "Wrap the app once; `onError` is called when a `useAsyncAction` task throws, so the app can show one generic error toast.",
+      "client": true,
+      "platforms": [
+        "web",
+        "wap"
+      ],
+      "props": [
+        {
+          "name": "children",
+          "required": true,
+          "type": "ReactNode"
+        },
+        {
+          "name": "onError",
+          "required": true,
+          "type": "(error: unknown) => void"
+        }
+      ]
+    },
+    {
       "name": "Avatar",
       "kind": "component",
       "purpose": "Person or shop picture that falls back to initials when the src is missing or fails.",
@@ -1297,7 +1319,7 @@
     {
       "name": "useAsyncAction",
       "kind": "hook",
-      "purpose": "Tracks one async action (a server action call) as a single status: idle, running or error. A second run while one is in flight is ignored, so a double click cannot submit twice.",
+      "purpose": "Tracks one async action (a server action call) as a single status: idle, running or error. A second run while one is in flight is ignored, so a double click cannot submit twice. A thrown task is logged and passed to the `onError` of `AsyncActionProvider`, except for a Next.js redirect or not-found.",
       "client": true,
       "platforms": [
         "web",

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AsyncActionProvider,
   ToastProvider as PlatformToastProvider,
   useToast as usePlatformToast,
 } from "@fe-platform/ui";
@@ -23,6 +24,7 @@ interface ToastContextType {
 }
 
 const DEFAULT_DURATION = 3500;
+const ACTION_FAILED = "Đã có lỗi xảy ra. Vui lòng thử lại.";
 
 const toneFor = {
   success: "success",
@@ -97,8 +99,17 @@ function ToastBridge({ children }: { children: ReactNode }) {
     [showToast],
   );
 
+  const reportActionError = useCallback(
+    () => showToast(ACTION_FAILED, "error"),
+    [showToast],
+  );
+
   return (
-    <ToastContext.Provider value={value}>{children}</ToastContext.Provider>
+    <ToastContext.Provider value={value}>
+      <AsyncActionProvider onError={reportActionError}>
+        {children}
+      </AsyncActionProvider>
+    </ToastContext.Provider>
   );
 }
 

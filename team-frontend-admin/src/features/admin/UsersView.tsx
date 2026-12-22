@@ -1,4 +1,5 @@
 import { Link } from "@/components/ui/Link";
+import { formatVnMinutes } from "@/domain/dateTime";
 import type { AdminUserView, UserStatusName } from "@/lib/gateway/users";
 
 import type { UserFilters } from "./domain/userFilters";
@@ -24,18 +25,6 @@ const REASONS: [string, string][] = [
   ["spam", "Spam"],
   ["other", "Khác"],
 ];
-
-const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
-const pad = (n: number) => String(n).padStart(2, "0");
-
-// YYYY-MM-DD HH:mm in UTC+07:00 (fixed, so server and browser agree).
-function formatVn(iso: string): string {
-  if (!iso) return "";
-  const t = new Date(iso).getTime();
-  if (Number.isNaN(t)) return iso;
-  const d = new Date(t + VN_OFFSET_MS);
-  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
-}
 
 function nextHref(filters: UserFilters, cursor: string): string {
   const q = new URLSearchParams();
@@ -245,7 +234,7 @@ export function UsersView({
                 <td className="p-2">{u.roles.join(", ")}</td>
                 <td className="p-2">{STATUS_LABEL[u.status]}</td>
                 <td className="p-2">{u.statusReason}</td>
-                <td className="p-2">{formatVn(u.statusUntil)}</td>
+                <td className="p-2">{formatVnMinutes(u.statusUntil)}</td>
                 <td className="p-2">
                   {u.id === selfId || u.roles.includes("admin") ? null : (
                     <RowForm userId={u.id} onSetStatus={onSetStatus} />

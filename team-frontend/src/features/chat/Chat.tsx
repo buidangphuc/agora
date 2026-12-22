@@ -3,6 +3,7 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { useEffect, useRef, useState } from "react";
 
+import { formatTime } from "@/domain/dateTime";
 import { MessageType } from "@/generated/platform/chat/v1/chat_pb.js";
 import { trackAiInteraction } from "@/lib/analytics/ai";
 import type { ViewChatMessage, ViewChatThread } from "@/lib/gateway/chat";
@@ -251,10 +252,7 @@ export function Chat({
         senderId: currentUserId,
         senderName: "Tôi",
         content,
-        createdAt: new Date().toLocaleTimeString("vi-VN", {
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
+        createdAt: formatTime(new Date()),
         messageType: MessageType.TEXT,
         listingId: "",
         payload: "",

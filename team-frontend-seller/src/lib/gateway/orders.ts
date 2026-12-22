@@ -1,5 +1,6 @@
 import "server-only";
 
+import { formatDateTime } from "@/domain/dateTime";
 import {
   CancelReason,
   type Order,
@@ -112,9 +113,7 @@ function mapOrder(o: Order): ViewOrder {
 
   let createdAt = "";
   if (o.createdAt) {
-    createdAt = new Date(Number(o.createdAt.seconds) * 1000).toLocaleString(
-      "vi-VN",
-    );
+    createdAt = formatDateTime(Number(o.createdAt.seconds) * 1000);
   }
 
   const itemsSubtotal = Number(o.itemsSubtotal) || Number(o.totalAmount);
@@ -143,9 +142,7 @@ function mapOrder(o: Order): ViewOrder {
     trackingNumber: o.trackingNumber,
     items: o.items.map(mapOrderItem),
     createdAt,
-    paidAt: o.paidAt
-      ? new Date(Number(o.paidAt.seconds) * 1000).toLocaleString("vi-VN")
-      : "",
+    paidAt: o.paidAt ? formatDateTime(Number(o.paidAt.seconds) * 1000) : "",
     paymentDueAt: isoTs(o.paymentDueAt),
     shipBy: isoTs(o.shipBy),
     shippedAt: isoTs(o.shippedAt),
@@ -250,7 +247,7 @@ export interface ViewShipment {
 
 function fmtTs(ts?: { seconds: bigint }): string {
   if (!ts) return "";
-  return new Date(Number(ts.seconds) * 1000).toLocaleString("vi-VN");
+  return formatDateTime(Number(ts.seconds) * 1000);
 }
 
 function getShipmentStatusText(s: ShipmentStatus): string {

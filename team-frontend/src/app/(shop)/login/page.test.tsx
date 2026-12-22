@@ -30,3 +30,27 @@ describe("login page returnUrl (frontend-login-return)", () => {
     expect(v).not.toContain("evil");
   });
 });
+
+describe("login page next param (cross-app entry from the seller app)", () => {
+  it("passes a safe next to the form", async () => {
+    expect(await renderPage({ next: "/account/orders" })).toBe(
+      "/account/orders",
+    );
+  });
+
+  it("prefers next over returnUrl", async () => {
+    expect(await renderPage({ next: "/cart", returnUrl: "/chat" })).toBe(
+      "/cart",
+    );
+  });
+
+  it("does not pass an unsafe next to the form", async () => {
+    for (const next of ["https://evil.example", "//evil", "/\t/evil"]) {
+      const { unmount } = render(
+        await Page({ searchParams: Promise.resolve({ next }) }),
+      );
+      expect(screen.getByTestId("form").dataset.returnUrl).toBe("");
+      unmount();
+    }
+  });
+});

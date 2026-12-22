@@ -3,11 +3,12 @@
 import { Card } from "@/components/ui/Card";
 import { Link } from "@/components/ui/Link";
 import { Table, type TableColumn } from "@/components/ui/Table";
+import { formatVnSeconds } from "@/domain/dateTime";
 import type { KycSubmissionView } from "@/lib/gateway/kyc";
 
 import { KycDocuments } from "./KycDocuments";
 import { KycRowControls } from "./KycRowControls";
-import { type KycStatus, formatVnSeconds } from "./domain/casesParams";
+import type { KycStatus } from "./domain/casesParams";
 
 const STATUS_LABELS: Record<KycStatus, string> = {
   PENDING: "Chờ duyệt",

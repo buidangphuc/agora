@@ -13,6 +13,7 @@ import { Timestamp } from "@bufbuild/protobuf";
 import { createPromiseClient } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-node";
 
+import { formatDateTime, formatNumericDate } from "@/domain/dateTime";
 import { ReferralService } from "@/generated/platform/referral/v1/referral_connect.js";
 import {
   type ReferralReward,
@@ -53,19 +54,12 @@ export interface ViewReferralReward {
 
 function tsToString(ts?: Timestamp): string {
   if (!ts) return "";
-  return new Date(Number(ts.seconds) * 1000).toLocaleString("vi-VN");
+  return formatDateTime(Number(ts.seconds) * 1000);
 }
-
-const releaseAtFormatter = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Asia/Ho_Chi_Minh",
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-});
 
 function dateToString(ts?: Timestamp): string {
   if (!ts) return "";
-  return releaseAtFormatter.format(new Date(Number(ts.seconds) * 1000));
+  return formatNumericDate(Number(ts.seconds) * 1000);
 }
 
 function mapStatus(s: ReferralRewardStatus): ViewReferralRewardStatus {

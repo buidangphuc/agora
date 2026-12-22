@@ -6,6 +6,7 @@ import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import { Card, CardFooter, CardHeader } from "@/components/ui/Card";
 import { Link } from "@/components/ui/Link";
 import { Table } from "@/components/ui/Table";
+import { formatVnClock } from "@/domain/dateTime";
 
 import {
   type TrackingQuality,
@@ -79,12 +80,10 @@ const STATUS_TONE: Record<string, BadgeVariant> = {
   UNKNOWN: "neutral",
 };
 
-/** HH:MM:SS (UTC) of an RFC 3339 timestamp, or a dash if it does not parse. */
+/** HH:MM:SS in Vietnam time of an RFC 3339 timestamp, or a dash if it does not parse. */
 function clock(ts: string | undefined): string {
-  const d = ts ? new Date(ts) : null;
-  return d && !Number.isNaN(d.getTime())
-    ? `${d.toISOString().slice(11, 19)} UTC`
-    : NO_DATA;
+  const at = ts ? formatVnClock(ts) : null;
+  return at ? `${at} (UTC+7)` : NO_DATA;
 }
 
 export type CockpitStatus = "loading" | "ready" | "failed" | "denied";

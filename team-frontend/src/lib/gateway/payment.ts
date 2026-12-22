@@ -1,5 +1,6 @@
 import "server-only";
 
+import { formatDateTime } from "@/domain/dateTime";
 import {
   PaymentMethod,
   type PaymentRefund,
@@ -88,9 +89,7 @@ function mapRefund(r: PaymentRefund): ViewPaymentRefund {
 function mapTransaction(t: PaymentTransaction): ViewPaymentTransaction {
   let createdAt = "";
   if (t.createdAt) {
-    createdAt = new Date(Number(t.createdAt.seconds) * 1000).toLocaleString(
-      "vi-VN",
-    );
+    createdAt = formatDateTime(Number(t.createdAt.seconds) * 1000);
   }
   return {
     id: t.id,

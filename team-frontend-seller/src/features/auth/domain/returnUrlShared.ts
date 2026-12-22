@@ -22,10 +22,3 @@ export function loginPath(returnTo?: string | null): string {
   }
   return "/login";
 }
-
-export function registerPath(returnTo?: string | null): string {
-  if (returnTo && safeReturnUrl(returnTo) === returnTo) {
-    return `/register?returnUrl=${encodeURIComponent(returnTo)}`;
-  }
-  return "/register";
-}

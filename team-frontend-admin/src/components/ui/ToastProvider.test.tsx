@@ -1,5 +1,6 @@
+import { useAsyncAction } from "@fe-platform/ui";
 import { act, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ToastProvider, toast, useToast } from "./ToastProvider";
 
@@ -61,5 +62,52 @@ describe("ToastProvider roles", () => {
     await screen.findByText("info message");
     act(() => screen.getByRole("button", { name: "Đóng" }).click());
     expect(screen.queryByText("info message")).toBeNull();
+  });
+});
+
+function Saver({ error }: { error: Error }) {
+  const { run } = useAsyncAction();
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        run(async () => {
+          throw error;
+        })
+      }
+    >
+      save
+    </button>
+  );
+}
+
+describe("ToastProvider and thrown actions", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("shows a generic error toast when an action throws", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    render(
+      <ToastProvider>
+        <Saver error={new Error("secret backend detail")} />
+      </ToastProvider>,
+    );
+    await act(async () => screen.getByText("save").click());
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Đã có lỗi xảy ra. Vui lòng thử lại.");
+    expect(alert).not.toHaveTextContent("secret");
+  });
+
+  it("stays quiet when an action redirects", async () => {
+    render(
+      <ToastProvider>
+        <Saver
+          error={Object.assign(new Error("NEXT_REDIRECT"), {
+            digest: "NEXT_REDIRECT;push;/login;307;",
+          })}
+        />
+      </ToastProvider>,
+    );
+    await act(async () => screen.getByText("save").click());
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

@@ -191,6 +191,21 @@ describe("WelcomePanel banner", () => {
     expect(screen.queryByText(PENDING)).toBeNull();
   });
 
+  it("W24 a voucher ends with its Vietnam day on a UTC host", async () => {
+    vi.stubEnv("TZ", "UTC");
+    const [d, m, y] = [
+      NOW.getUTCDate(),
+      NOW.getUTCMonth() + 1,
+      NOW.getUTCFullYear(),
+    ];
+    vi.setSystemTime(new Date(Date.UTC(y, m - 1, d, 17, 30)));
+    setAge(MIN);
+    setVouchers([voucher({ endsAt: `${d}/${m}/${y}` })]);
+    await renderPanel();
+    expect(screen.queryByText(/WELCOME50/)).toBeNull();
+    vi.unstubAllEnvs();
+  });
+
   it("W24 used-up NEW_USER voucher shows no code and no pending text", async () => {
     setAge(MIN);
     setVouchers([voucher({ quota: 1, used: 1 })]);

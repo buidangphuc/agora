@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/ToastProvider";
+import { formatDate, formatTime } from "@/domain/dateTime";
 import type { DeletionStatus } from "@/lib/gateway/privacy";
 import { DeleteAccountModal } from "./DeleteAccountModal";
 import { cancelDeletionAction } from "./actions";
@@ -13,7 +14,7 @@ import { cancelDeletionAction } from "./actions";
 function formatWhen(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return `${d.toLocaleDateString("vi-VN")} ${d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}`;
+  return `${formatDate(d)} ${formatTime(d)}`;
 }
 
 export function DeletionCard({ status }: { status: DeletionStatus }) {

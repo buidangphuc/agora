@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/domain/dateTime";
 import type { ViewOrder } from "@/lib/gateway/orders";
 import { isToShip } from "./orderStatus";
 
@@ -14,5 +15,5 @@ export function isOverdue(
 export function formatShipBy(iso: string): string {
   const t = Date.parse(iso);
   if (Number.isNaN(t)) return "-";
-  return new Date(t).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+  return formatDateTime(t);
 }

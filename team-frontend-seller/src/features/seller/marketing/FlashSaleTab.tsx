@@ -10,13 +10,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Empty } from "@/components/ui/Empty";
 import { Tag } from "@/components/ui/Tag";
 import { formatPrice } from "@/components/ui/format";
+import { formatDate } from "@/domain/dateTime";
 import { CampaignStatus } from "@/generated/platform/promotion/v1/promotion_pb.js";
 import type { MyCampaignRow } from "@/lib/gateway/promotion";
 import { cancelCampaignAction } from "../actions";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { FlashSaleForm } from "./FlashSaleForm";
-
-const day = (iso: string) => new Date(iso).toLocaleDateString("vi-VN");
 
 export function FlashSaleTab({
   rows,
@@ -70,8 +69,8 @@ export function FlashSaleTab({
                   <span>{titles[r.listingId] ?? r.listingId}</span>
                 </p>
                 <p className="text-sm text-text-secondary">
-                  {formatPrice(r.salePrice)} · {day(r.startsAt)} –{" "}
-                  {day(r.endsAt)}
+                  {formatPrice(r.salePrice)} · {formatDate(r.startsAt)} –{" "}
+                  {formatDate(r.endsAt)}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
