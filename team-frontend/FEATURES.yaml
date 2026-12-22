@@ -13080,7 +13080,7 @@ features:
     entry_route: /
     services: [team-frontend, team-gateway, team-domain, team-search]
     acceptance:
-      - "When a visitor opens `/`, `/search` and the student rental page and reads the page text and `<title>`"
+      - "When a visitor opens `/` and `/search` and reads the page text and `<title>`"
       - "Then none contains \"Marketplace Showcase\", \"Polyrepo\" or \"BATDONGSAN SINH VIÊN\""
     tags: [buyer, search]
     status: not-testable

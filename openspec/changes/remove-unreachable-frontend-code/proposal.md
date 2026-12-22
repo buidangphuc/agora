@@ -8,12 +8,13 @@ The three web apps carry code that no route, layout, server action or live modul
 - Delete the tests of the deleted code. Tests that reached live code through a deleted helper now call the live code.
 - `ui-discovery`: the flash-sale section and its countdown were specified but never mounted. The requirement now states what a visitor can see: the home page shows no flash sale until a real campaign source exists.
 - `flash-sale-admin`: one scenario no longer names the test of the first campaign form, which `features/campaigns` replaced.
+- `seo-crawl-files`: SEO-27 no longer names the student rental page. No route serves it, and its unmounted component is deleted here.
 
 ## Capabilities
 
 ### Modified Capabilities
 
-- `ui-discovery`, `flash-sale-admin`
+- `ui-discovery`, `flash-sale-admin`, `seo-crawl-files`
 
 ## Impact
 
