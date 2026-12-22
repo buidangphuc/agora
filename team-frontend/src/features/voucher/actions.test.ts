@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/gateway/promotion", () => ({
-  createVoucher: vi.fn(),
   previewVoucher: vi.fn(),
 }));
 

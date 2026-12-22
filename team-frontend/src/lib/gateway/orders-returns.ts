@@ -61,17 +61,6 @@ export async function createReturnRequest(
   return mapReturn(res.returnRequest);
 }
 
-export async function getReturnRequest(
-  id: string,
-): Promise<ViewOrderReturn | null> {
-  try {
-    const res = await gateway().order.getReturnRequest({ id });
-    return res.returnRequest ? mapReturn(res.returnRequest) : null;
-  } catch {
-    return null;
-  }
-}
-
 /** The order's returns, newest first (buyer, seller or admin of the order). */
 export async function listOrderReturns(
   orderId: string,

@@ -62,15 +62,6 @@ export interface UpdateCampaignInput {
 
 type ReadFailure = "unauthenticated" | "forbidden" | "unavailable";
 
-export type ListActiveCampaignsResult =
-  | { status: "ok"; campaigns: CampaignView[]; nextCursor: string }
-  | { status: ReadFailure };
-
-export type GetActiveFlashSaleResult =
-  | { status: "ok"; active: false }
-  | { status: "ok"; active: true; campaign: CampaignView }
-  | { status: ReadFailure | "invalid" };
-
 export type ListPlansResult =
   | { status: "ok"; plans: PlanView[] }
   | { status: ReadFailure };
@@ -171,44 +162,6 @@ function readFailure(err: unknown): ReadFailure {
   if (code === Code.Unauthenticated) return "unauthenticated";
   if (code === Code.PermissionDenied) return "forbidden";
   return "unavailable";
-}
-
-export async function listActiveCampaigns(
-  cursor: string,
-): Promise<ListActiveCampaignsResult> {
-  try {
-    const { flashSale } = makeClients(getToken());
-    const res = await flashSale.listActiveCampaigns(
-      { page: { cursor, pageSize: CAMPAIGN_PAGE_SIZE } },
-      { timeoutMs: READ_TIMEOUT_MS },
-    );
-    return {
-      status: "ok",
-      campaigns: res.campaigns.map(toCampaign),
-      nextCursor: res.page?.nextCursor ?? "",
-    };
-  } catch (err) {
-    return { status: readFailure(err) };
-  }
-}
-
-export async function getActiveFlashSale(
-  listingId: string,
-): Promise<GetActiveFlashSaleResult> {
-  try {
-    const { flashSale } = makeClients(getToken());
-    const res = await flashSale.getActiveFlashSale(
-      { listingId },
-      { timeoutMs: READ_TIMEOUT_MS },
-    );
-    if (res.active && res.campaign) {
-      return { status: "ok", active: true, campaign: toCampaign(res.campaign) };
-    }
-    return { status: "ok", active: false };
-  } catch (err) {
-    if (codeOf(err) === Code.InvalidArgument) return { status: "invalid" };
-    return { status: readFailure(err) };
-  }
 }
 
 export async function listPlans(): Promise<ListPlansResult> {

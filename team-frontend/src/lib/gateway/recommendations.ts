@@ -31,11 +31,6 @@ export { RecommendationContext };
 const OVERFETCH_FACTOR = 3;
 const OVERFETCH_CAP = 60;
 
-// gateway builds request-scoped clients carrying the caller's session token.
-function gateway() {
-  return makeClients(getToken());
-}
-
 // Public reads: retry once without the bearer if the gateway rejects a stale
 // session (it answers Unauthenticated to any invalid token, even on public RPCs).
 function publicGateway() {

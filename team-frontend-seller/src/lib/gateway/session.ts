@@ -14,9 +14,7 @@ import {
 } from "next/headers";
 
 import { sellerSession } from "../session-config";
-import { SESSION_COOKIE, sessionCookieNames } from "./session-cookie";
-
-export { SESSION_COOKIE };
+import { sessionCookieNames } from "./session-cookie";
 
 const NO_HEADERS: HeaderReader = { get: () => null };
 

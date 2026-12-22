@@ -6,9 +6,6 @@ export interface CredentialValues {
 export type CredentialField = "username" | "password";
 export type CredentialErrors = Partial<Record<CredentialField, string>>;
 
-export const MIN_USERNAME = 3;
-export const MIN_PASSWORD = 4;
-
 /** Login only requires both fields to be filled. */
 export function validateLogin({
   username,

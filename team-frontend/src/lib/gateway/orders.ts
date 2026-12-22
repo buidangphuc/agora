@@ -23,7 +23,6 @@ export {
 export {
   type ViewOrderReturn,
   createReturnRequest,
-  getReturnRequest,
   getReturnStatusText,
   listOrderReturns,
 } from "./orders-returns.js";

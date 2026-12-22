@@ -11,8 +11,6 @@ export type ButtonVariant =
   | "danger"
   | "white";
 
-export type ButtonSize = "xs" | "sm" | "md" | "lg";
-
 export interface ButtonProps
   extends Omit<PlatformButtonProps, "variant" | "loading"> {
   variant?: ButtonVariant;

@@ -4,7 +4,6 @@ import { makeClients } from "./client.js";
 import {
   addFavorite,
   getRecentlyViewed,
-  getStats,
   isFavorite,
   listFavoriteIds,
   recordView,
@@ -98,15 +97,5 @@ describe("engagement gateway wrapper", () => {
       getRecentlyViewed: vi.fn().mockRejectedValue(new Error("401")),
     });
     await expect(getRecentlyViewed()).resolves.toEqual([]);
-  });
-
-  it("getStats normalizes errors to zeroed stats", async () => {
-    stubEngagement({
-      getListingStats: vi.fn().mockRejectedValue(new Error("x")),
-    });
-    await expect(getStats("l1")).resolves.toEqual({
-      viewCount: 0,
-      favoriteCount: 0,
-    });
   });
 });

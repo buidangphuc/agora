@@ -1791,38 +1791,6 @@ features:
         - "team-frontend/src/features/home/data.test.ts::reports a failed feed, not an empty one, when the gateway call rejects"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: discovery.countdown-ticks-without-layout-shift
-    title: "Countdown ticks without layout shift"
-    persona: buyer
-    priority: P2
-    summary: "Countdown ticks without layout shift"
-    entry_route: /
-    services: [team-frontend]
-    preconditions:
-      login: buyer
-    acceptance:
-      - "When a real `endsAt` is passed and the countdown advances from 00:59:59 to 01:00:00"
-      - "Then the clock's bounding box width and height are unchanged"
-    tags: [buyer]
-    status: not-testable
-    notes: "Verified by the Vitest test team-frontend/src/features/home/FlashSaleSection.test.tsx › CountdownClock › ticks without changing its box. NOT E2E-REACHABLE: FlashSaleSection/CountdownClock are not mounted on any route until a promotion source exists."
-
-  - id: discovery.no-listings-hides-the-section
-    title: "No listings hides the section"
-    persona: buyer
-    priority: P2
-    summary: "No listings hides the section"
-    entry_route: /
-    services: [team-frontend]
-    preconditions:
-      login: buyer
-    acceptance:
-      - "When `FlashSaleSection` receives an empty list"
-      - "Then it renders nothing"
-    tags: [buyer]
-    status: not-testable
-    notes: "Verified by the Vitest test team-frontend/src/features/home/FlashSaleSection.test.tsx › FlashSaleSection › renders nothing for an empty list. NOT E2E-REACHABLE: FlashSaleSection is not mounted on any route."
-
   - id: discovery.server-action-failure-shows-an-error-toast
     title: "Server action failure shows an error toast"
     persona: buyer
@@ -13112,7 +13080,7 @@ features:
     entry_route: /
     services: [team-frontend, team-gateway, team-domain, team-search]
     acceptance:
-      - "When a visitor opens `/`, `/search` and the student rental page and reads the page text and `<title>`"
+      - "When a visitor opens `/` and `/search` and reads the page text and `<title>`"
       - "Then none contains \"Marketplace Showcase\", \"Polyrepo\" or \"BATDONGSAN SINH VIÊN\""
     tags: [buyer, search]
     status: not-testable
@@ -16125,3 +16093,45 @@ features:
     tags: [frontend-action-errors, unit]
     status: not-testable
     notes: "vietnam-time-and-frontend-guards (frontend-action-errors): VERIFIED BY `team-frontend/src/components/ui/ToastProvider.test.tsx` `stays quiet when an action redirects`. Unit level; no e2e scenario."
+
+  - id: frontend-framing-policy.framing-a-buyer-framing-source-other-than-none-is-not-configured
+    title: "Framing: A buyer framing source other than none is not configured"
+    persona: guest
+    priority: P2
+    summary: "Framing: A buyer framing source other than none is not configured (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When the headers of every route of the buyer app are read"
+      - "Then no Content-Security-Policy names a framing source other than `'none'`, and none is without `frame-ancestors`"
+    tags: [frontend-framing-policy, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (frontend-framing-policy): VERIFIED BY `team-frontend/next.config.test.ts` `configures no framing source other than none`. Unit level; no e2e scenario."
+
+  - id: frontend-sso-handoff.hand-off-an-invalid-next-never-leaves-the-app
+    title: "Hand-off: An invalid next never leaves the app"
+    persona: guest
+    priority: P2
+    summary: "Hand-off: An invalid next never leaves the app (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When a hand-off is confirmed or refused with a `next` that contains a tab, a line feed or a backslash"
+      - "Then the redirect stays on the app's own origin and `next` is replaced by `/`"
+    tags: [frontend-sso-handoff, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (frontend-sso-handoff): VERIFIED BY `fe-platform/packages/session/src/handoff.test.ts` `never leaves the app for a next with a control character`. Unit level; no e2e scenario."
+
+  - id: login-return.buyer-login-an-invalid-next-does-not-fall-back-to-returnurl
+    title: "Buyer login: An invalid next does not fall back to returnUrl"
+    persona: guest
+    priority: P2
+    summary: "Buyer login: An invalid next does not fall back to returnUrl (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When a visitor opens `/login?next=https://evil.example&returnUrl=/chat`"
+      - "Then the form submits no `returnUrl`"
+    tags: [login-return, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (login-return): VERIFIED BY `team-frontend/src/app/(shop)/login/page.test.tsx` `does not fall back to returnUrl when next is unsafe`. Unit level; no e2e scenario."

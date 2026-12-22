@@ -6,10 +6,6 @@ const SRC = join(__dirname, "..");
 const PROP =
   "(?:text|bg|border(?:-[trblxy])?|ring|divide|placeholder|from|via|to|shadow)";
 const warmPalette = new Set(["features/listing/LiveFlashSaleStock.tsx"]);
-const darkOrWarmBlocks = new Set([
-  "features/listing/LiveFlashSaleStock.tsx",
-  "features/student/StudentRentalView.tsx",
-]);
 const gradientLine = /(?<![\w-])bg-gradient-/;
 
 const banned: {
@@ -36,13 +32,13 @@ const banned: {
     re: new RegExp(
       `(?<![\\w-])${PROP}-(?:red|rose|emerald|green|teal|amber|yellow|slate|blue|sky|purple)-\\d`,
     ),
-    allow: darkOrWarmBlocks,
+    allow: warmPalette,
     skipGradients: true,
   },
   {
     name: "white or black with an opacity modifier",
     re: new RegExp(`(?<![\\w-])${PROP}-(?:white|black)/\\d`),
-    allow: darkOrWarmBlocks,
+    allow: warmPalette,
     skipGradients: true,
   },
 ];

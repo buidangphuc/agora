@@ -17,7 +17,7 @@ vi.mock("@/lib/gateway/promotion", async () => {
     VoucherScope: actual.VoucherScope,
   };
 });
-vi.mock("@/lib/gateway/session", () => ({ getPrincipal, hasScope }));
+vi.mock("@/lib/gateway/session", () => ({ getPrincipal }));
 
 import VouchersPage from "./page";
 

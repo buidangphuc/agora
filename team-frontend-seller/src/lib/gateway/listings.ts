@@ -20,7 +20,6 @@ export { getImageUrl };
 export {
   type ViewBundle,
   createBundle,
-  getBundle,
   listBundlesBySeller,
 } from "./listings-bundles.js";
 export {
@@ -174,21 +173,6 @@ function mapListing(l: Listing): ViewListing {
   };
 }
 
-/** Consumer browse: full listings, filtered by status, keyset-paginated. */
-export async function listListings(
-  opts: { status?: string; cursor?: string; pageSize?: number } = {},
-): Promise<ListingPage> {
-  const res = await publicGateway().listing.listListings({
-    status: opts.status ?? "",
-    page: { cursor: opts.cursor ?? "", pageSize: opts.pageSize ?? 12 },
-  });
-  return {
-    items: res.listings.map(mapListing),
-    nextCursor: res.page?.nextCursor ?? "",
-    total: Number(res.page?.total ?? 0n),
-  };
-}
-
 /** Seller center: the caller's OWN listings. */
 export async function listMyListings(
   opts: {
@@ -221,58 +205,6 @@ export async function getListing(id: string): Promise<ViewListing | null> {
   }
 }
 
-import { SortBy } from "@/generated/platform/search/v1/search_pb.js";
-
-export interface SearchResult {
-  items: ViewListing[];
-  total: number;
-}
-
-/**
- * Free-text + filter search. SearchService returns listing ids; we resolve each
- * to a full listing via the listing service so the UI can render cards.
- */
-export async function searchListings(
-  query: string,
-  opts: {
-    status?: string;
-    categoryId?: string;
-    minPrice?: number;
-    maxPrice?: number;
-    sortBy?: SortBy;
-  } = {},
-): Promise<SearchResult> {
-  const filters: Record<string, string> = {};
-  filters.status = opts.status ?? "published";
-  if (opts.categoryId) filters.category_id = opts.categoryId;
-
-  const res = await publicGateway().search.searchListings({
-    query,
-    filters,
-    categoryId: opts.categoryId ?? "",
-    minPrice: opts.minPrice ? BigInt(opts.minPrice) : 0n,
-    maxPrice: opts.maxPrice ? BigInt(opts.maxPrice) : 0n,
-    sortBy: opts.sortBy ?? SortBy.UNSPECIFIED,
-  });
-  const resolved = await Promise.all(
-    res.hits.map((h) => getListing(h.listingId)),
-  );
-  return {
-    items: resolved.filter(
-      (l): l is ViewListing =>
-        l !== null && (l.status === "published" || !l.status),
-    ),
-    total: Number(res.page?.total ?? 0n),
-  };
-}
-
-/** Type-ahead suggestions (listing titles). */
-export async function suggest(query: string, limit = 8): Promise<string[]> {
-  if (!query.trim()) return [];
-  const res = await publicGateway().search.suggest({ query, limit });
-  return res.suggestions;
-}
-
 /** Fetch categories tree or list. */
 export async function listCategories(parentId = ""): Promise<ViewCategory[]> {
   try {
@@ -287,25 +219,6 @@ export async function listCategories(parentId = ""): Promise<ViewCategory[]> {
     }));
   } catch {
     return [];
-  }
-}
-
-/** Fetch single category by id. */
-export async function getCategory(id: string): Promise<ViewCategory | null> {
-  try {
-    const res = await publicGateway().listing.getCategory({ id });
-    if (!res.category) return null;
-    return {
-      id: res.category.id,
-      name: res.category.name,
-      slug: res.category.slug,
-      parentId: res.category.parentId,
-      displayOrder: res.category.displayOrder,
-      iconUrl: res.category.iconUrl,
-    };
-  } catch (err) {
-    if (err instanceof ConnectError && err.code === Code.NotFound) return null;
-    return null;
   }
 }
 

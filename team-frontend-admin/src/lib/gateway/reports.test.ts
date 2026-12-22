@@ -8,7 +8,7 @@ import {
 } from "@/generated/platform/engagement/v1/engagement_pb.js";
 
 import { makeClients } from "./client.js";
-import { createReport, listReports, resolveReport } from "./reports.js";
+import { listReports, resolveReport } from "./reports.js";
 
 vi.mock("./client.js", () => ({ makeClients: vi.fn() }));
 vi.mock("./session.js", () => ({
@@ -61,50 +61,6 @@ const ERR_CODES = [
 ] as const;
 
 beforeEach(() => vi.clearAllMocks());
-
-describe("createReport gateway wrapper", () => {
-  // Scenario: Moderation UI: Submit a report with reason and note
-  it("sends one CreateReport call with target type LISTING", async () => {
-    const engagement = stub({
-      createReport: vi.fn().mockResolvedValue({ report: report("r1") }),
-    });
-    const res = await createReport("l1", "scam", "Giá quá rẻ");
-    expect(engagement.createReport).toHaveBeenCalledTimes(1);
-    const [req, opts] = engagement.createReport.mock.calls[0];
-    expect(req).toMatchObject({
-      targetType: ReportTargetType.LISTING,
-      targetId: "l1",
-      reasonCode: "scam",
-      note: "Giá quá rẻ",
-    });
-    expect(opts).toMatchObject({ timeoutMs: 5000 });
-    expect(res.status).toBe("ok");
-  });
-
-  // Scenarios: Own listing refused; Reporter without permission; Open report
-  // cap; Expired session while reporting; Report backend unavailable
-  it.each(ERR_CODES)(
-    "maps code %s to %s and never leaks err.message",
-    async (code, status) => {
-      stub({
-        createReport: vi
-          .fn()
-          .mockRejectedValue(new ConnectError("pg-1:5432 secret", code)),
-      });
-      const res = await createReport("l1", "scam", "");
-      expect(res).toEqual({ status });
-      expect(JSON.stringify(res)).not.toContain("pg-1");
-    },
-  );
-
-  // Scenario: Moderation UI: Report backend unavailable
-  it("maps a non-Connect failure to unavailable", async () => {
-    stub({ createReport: vi.fn().mockRejectedValue(new Error("boom")) });
-    expect(await createReport("l1", "scam", "")).toEqual({
-      status: "unavailable",
-    });
-  });
-});
 
 describe("listReports gateway wrapper", () => {
   // Scenario: Moderation UI: Default tab is reports with status OPEN

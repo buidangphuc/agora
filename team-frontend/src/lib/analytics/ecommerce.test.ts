@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { beaconQueue } from "./analytics/queue";
-import { track } from "./track.js";
+import { trackEcommerce } from "./dispatcher";
+import { beaconQueue } from "./queue";
 
 type Wire = Record<string, unknown>;
 
@@ -20,7 +20,7 @@ function captureWire() {
   };
 }
 
-describe("track (shim over the analytics dispatcher)", () => {
+describe("trackEcommerce beacons", () => {
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
@@ -35,7 +35,10 @@ describe("track (shim over the analytics dispatcher)", () => {
 
   it("carries behavioral context only — no authenticated identity (no PII)", () => {
     const wire = captureWire();
-    track({ type: "view", listingId: "prod-123", path: "/listing/prod-123" });
+    trackEcommerce("view_item", {
+      path: "/listing/prod-123",
+      items: [{ itemId: "prod-123" }],
+    });
 
     const [beacon] = wire();
     expect(beacon.type).toBe("view");
@@ -57,8 +60,8 @@ describe("track (shim over the analytics dispatcher)", () => {
 
   it("generates and persists a stable anonymous id + session id", () => {
     const wire = captureWire();
-    track({ type: "click", listingId: "a" });
-    track({ type: "click", listingId: "b" });
+    trackEcommerce("select_item", { items: [{ itemId: "a" }] });
+    trackEcommerce("select_item", { items: [{ itemId: "b" }] });
 
     const [first, second] = wire();
     expect(first.anonymousId).not.toBe("");
@@ -69,11 +72,9 @@ describe("track (shim over the analytics dispatcher)", () => {
 
   it("includes position and query for search impressions", () => {
     const wire = captureWire();
-    track({
-      type: "impression",
-      listingId: "prod-9",
-      position: 3,
+    trackEcommerce("view_item_list", {
       query: "iphone",
+      items: [{ itemId: "prod-9", index: 3 }],
     });
 
     const [beacon] = wire();
@@ -83,7 +84,7 @@ describe("track (shim over the analytics dispatcher)", () => {
 
   it("defaults missing fields without throwing", () => {
     const wire = captureWire();
-    track({ type: "add_to_cart" });
+    trackEcommerce("add_to_cart");
 
     const [beacon] = wire();
     expect(beacon.listingId).toBe("");
@@ -95,7 +96,10 @@ describe("track (shim over the analytics dispatcher)", () => {
     const sendBeacon = vi.fn().mockReturnValue(true);
     vi.stubGlobal("navigator", { sendBeacon });
 
-    track({ type: "view", listingId: "prod-1", path: "/listing/prod-1" });
+    trackEcommerce("view_item", {
+      path: "/listing/prod-1",
+      items: [{ itemId: "prod-1" }],
+    });
     beaconQueue.flush();
 
     expect(sendBeacon).toHaveBeenCalledTimes(1);
@@ -114,7 +118,7 @@ describe("track (shim over the analytics dispatcher)", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     expect(() => {
-      track({ type: "click", listingId: "prod-2" });
+      trackEcommerce("select_item", { items: [{ itemId: "prod-2" }] });
       beaconQueue.flush();
     }).not.toThrow();
   });
@@ -123,16 +127,12 @@ describe("track (shim over the analytics dispatcher)", () => {
     const wire = captureWire();
     (window as { dataLayer?: unknown[] }).dataLayer = [];
     document.cookie = `agora_consent=v=1&a=1&m=0&p=0&ts=${Math.floor(Date.now() / 1000)}; Path=/`;
-    track({
-      type: "purchase",
-      listingId: "l-1",
+    trackEcommerce("purchase", {
       transactionId: "o-1",
       currency: "VND",
       value: 500000,
-      price: 500000,
-      quantity: 1,
-      position: 2,
       path: "/checkout/success",
+      items: [{ itemId: "l-1", price: 500000, quantity: 1, index: 2 }],
     });
 
     const dl = (window as unknown as { dataLayer: Record<string, unknown>[] })
@@ -165,11 +165,10 @@ describe("track (shim over the analytics dispatcher)", () => {
     const wire = captureWire();
     (window as { dataLayer?: unknown[] }).dataLayer = [];
     document.cookie = `agora_consent=v=1&a=1&m=0&p=0&ts=${Math.floor(Date.now() / 1000)}; Path=/`;
-    track({
-      type: "purchase",
-      listingId: "l-1",
+    trackEcommerce("purchase", {
       transactionId: "",
       path: "/checkout/success",
+      items: [{ itemId: "l-1" }],
     });
 
     const dl = (window as unknown as { dataLayer: Record<string, unknown>[] })

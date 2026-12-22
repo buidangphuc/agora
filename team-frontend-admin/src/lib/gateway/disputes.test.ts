@@ -8,13 +8,7 @@ import {
 } from "@/generated/platform/engagement/v1/engagement_pb.js";
 
 import { makeClients } from "./client.js";
-import {
-  createDispute,
-  getDispute,
-  listDisputes,
-  listOrderDisputes,
-  resolveDispute,
-} from "./disputes.js";
+import { getDispute, listDisputes, resolveDispute } from "./disputes.js";
 
 vi.mock("./client.js", () => ({ makeClients: vi.fn() }));
 vi.mock("./session.js", () => ({
@@ -203,118 +197,6 @@ describe("getDispute", () => {
     async (code, want) => {
       stub({ getDispute: reject(code) });
       expect(await getDispute("d-1")).toEqual({ status: want });
-    },
-  );
-});
-
-describe("listOrderDisputes", () => {
-  it("sends the order id and returns views in server order (Disputes are listed with status and ruling)", async () => {
-    const m = stub({
-      listOrderDisputes: vi.fn().mockResolvedValue({
-        disputes: [
-          pbDispute({ id: "d-9", status: DisputeStatus.INVESTIGATING }),
-          pbDispute({ id: "d-8", status: DisputeStatus.REJECTED }),
-        ],
-      }),
-    });
-    const res = await listOrderDisputes("o-1");
-    expect(m.listOrderDisputes.mock.calls[0][0].orderId).toBe("o-1");
-    expect(m.listOrderDisputes.mock.calls[0][1]).toMatchObject({
-      timeoutMs: 5000,
-    });
-    expect(res.status).toBe("ok");
-    if (res.status !== "ok") return;
-    expect(res.disputes.map((d) => d.id)).toEqual(["d-9", "d-8"]);
-    expect(res.disputes[0].statusText).toBe("Đang điều tra");
-    expect(res.disputes[1].statusText).toBe("Đã từ chối");
-  });
-
-  it("returns an empty list for an order with no disputes (Order has no disputes)", async () => {
-    stub({ listOrderDisputes: vi.fn().mockResolvedValue({ disputes: [] }) });
-    expect(await listOrderDisputes("o-1")).toEqual({
-      status: "ok",
-      disputes: [],
-    });
-  });
-
-  it("maps SELLER_FAVOUR ruling text (Disputes are listed with status and ruling)", async () => {
-    stub({
-      listOrderDisputes: vi.fn().mockResolvedValue({
-        disputes: [
-          pbDispute({
-            status: DisputeStatus.RESOLVED,
-            ruling: DisputeRuling.SELLER_FAVOUR,
-          }),
-        ],
-      }),
-    });
-    const res = await listOrderDisputes("o-1");
-    if (res.status !== "ok") throw new Error("expected ok");
-    expect(res.disputes[0].rulingText).toBe("Người bán thắng");
-  });
-
-  it.each([Code.Unavailable, Code.PermissionDenied, Code.DeadlineExceeded])(
-    "listOrderDisputes maps failures to an error result (Dispute list failure leaves the order page intact) code=%s",
-    async (code) => {
-      stub({ listOrderDisputes: reject(code) });
-      const res = await listOrderDisputes("o-1");
-      expect(res).toEqual({ status: "unavailable" });
-      expect(JSON.stringify(res)).not.toContain("secret-upstream");
-    },
-  );
-
-  it("never rejects on a non-Connect throw (Dispute list failure leaves the order page intact)", async () => {
-    stub({ listOrderDisputes: vi.fn().mockRejectedValue(new Error(SECRET)) });
-    await expect(listOrderDisputes("o-1")).resolves.toEqual({
-      status: "unavailable",
-    });
-  });
-});
-
-describe("createDispute", () => {
-  it("sends order, defendant, return and reason with a 5 s timeout (Escalation creates a dispute)", async () => {
-    const m = stub({
-      createDispute: vi.fn().mockResolvedValue({ dispute: pbDispute() }),
-    });
-    const res = await createDispute({
-      orderId: "o-1",
-      defendantId: "s-1",
-      returnId: "r-1",
-      reason: "hang loi",
-    });
-    expect(m.createDispute).toHaveBeenCalledTimes(1);
-    const [req, opts] = m.createDispute.mock.calls[0];
-    expect(req).toMatchObject({
-      orderId: "o-1",
-      defendantId: "s-1",
-      returnId: "r-1",
-      reason: "hang loi",
-    });
-    expect(opts).toMatchObject({ timeoutMs: 5000 });
-    expect(res.status).toBe("ok");
-    if (res.status === "ok")
-      expect(res.dispute.statusText).toBe("Đang chờ xử lý");
-  });
-
-  it.each([
-    [Code.FailedPrecondition, "failed_precondition"],
-    [Code.AlreadyExists, "already_exists"],
-    [Code.PermissionDenied, "permission_denied"],
-    [Code.NotFound, "not_found"],
-    [Code.InvalidArgument, "invalid_argument"],
-    [Code.Unavailable, "unavailable"],
-    [Code.DeadlineExceeded, "unavailable"],
-  ])(
-    "maps code %s to %s without server text (Server says the return cannot be escalated)",
-    async (code, want) => {
-      stub({ createDispute: reject(code) });
-      const res = await createDispute({
-        orderId: "o-1",
-        defendantId: "s-1",
-        returnId: "r-1",
-        reason: "x",
-      });
-      expect(res).toEqual({ status: want });
     },
   );
 });

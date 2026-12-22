@@ -12,7 +12,6 @@ vi.mock("@/lib/gateway/reports", () => ({
 vi.mock("@/lib/gateway/session", () => ({
   getPrincipal: vi.fn(),
   getToken: vi.fn(),
-  hasScope: vi.fn(),
 }));
 
 // Contract under test (implementer creates src/features/listing/reportActions.ts):

@@ -2,26 +2,19 @@ import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
-import {
-  type ViewDispute,
-  createDispute,
-  resolveDispute,
-} from "@/lib/gateway/disputes";
+import { type ViewDispute, resolveDispute } from "@/lib/gateway/disputes";
 import { getPrincipal } from "@/lib/gateway/session";
 
 import { resolveDisputeAction } from "./actions";
 
 vi.mock("@/lib/gateway/disputes", () => ({
-  createDispute: vi.fn(),
   resolveDispute: vi.fn(),
   listDisputes: vi.fn(),
-  listOrderDisputes: vi.fn(),
   getDispute: vi.fn(),
 }));
 vi.mock("@/lib/gateway/session", () => ({
   getPrincipal: vi.fn(),
   getToken: vi.fn(),
-  hasScope: vi.fn(),
 }));
 vi.mock("@/features/auth/guardPath", () => ({
   redirectGuestToLogin: vi.fn(() => {
@@ -53,13 +46,6 @@ const dispute: ViewDispute = {
   createdAt: "2026-10-22T00:00:00.000Z",
 };
 
-const CREATE_INPUT = {
-  orderId: "o1",
-  defendantId: "seller-1",
-  returnId: "r1",
-  reason: "Người bán từ chối vô lý",
-};
-
 const MSG = {
   cannot: "Yêu cầu trả hàng này chưa thể khiếu nại.",
   exists: "Yêu cầu trả hàng này đã có khiếu nại đang xử lý.",
@@ -74,14 +60,6 @@ const MSG = {
     "Chưa rõ thao tác đã được lưu hay chưa. Vui lòng tải lại trang để xem trạng thái hiện tại.",
 };
 
-function revalidatedOrderPage(): boolean {
-  return vi
-    .mocked(revalidatePath)
-    .mock.calls.some(
-      ([p]) => p === "/account/orders/o1" || p === "/account/orders/[id]",
-    );
-}
-
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(getPrincipal).mockReturnValue({
@@ -89,7 +67,6 @@ beforeEach(() => {
     name: "root",
     scopes: ["admin"],
   });
-  vi.mocked(createDispute).mockResolvedValue({ status: "ok", dispute });
   vi.mocked(resolveDispute).mockResolvedValue({
     status: "ok",
     dispute: { ...dispute, status: "INVESTIGATING" },

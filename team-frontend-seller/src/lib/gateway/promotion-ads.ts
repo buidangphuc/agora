@@ -111,15 +111,3 @@ export async function resumeAdCampaign(
   if (!res.campaign) throw new Error("resume ad campaign failed");
   return mapAdCampaign(res.campaign);
 }
-
-/** Listing ids to render in sponsored slots for a given context string. */
-export async function listSponsoredSlots(
-  contextStr: string,
-): Promise<string[]> {
-  try {
-    const res = await promotion().sponsored.listSponsoredSlots({ contextStr });
-    return res.listingIds;
-  } catch {
-    return [];
-  }
-}

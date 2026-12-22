@@ -39,5 +39,4 @@ export * from "./ToastProvider";
 // Shared
 export * from "./FloatingChatBubble";
 export * from "./format";
-export type { Aspect } from "./aspect";
 export type { Tone } from "./tones";

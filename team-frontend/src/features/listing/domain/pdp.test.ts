@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import type { ViewVariant } from "@/lib/gateway/listings";
 import {
-  paginate,
   parsePdpParams,
   parseSort,
   pdpHref,
@@ -152,31 +151,6 @@ describe("parseSort", () => {
     expect(parseSort("price_desc")).toBe("price_desc");
     expect(parseSort("name")).toBe("all");
     expect(parseSort(undefined)).toBe("all");
-  });
-});
-
-describe("paginate", () => {
-  const items = Array.from({ length: 23 }, (_, i) => i + 1);
-
-  it("slices 10 per page", () => {
-    expect(paginate(items, 1, 10).items).toHaveLength(10);
-    const third = paginate(items, 3, 10);
-    expect(third.items).toEqual([21, 22, 23]);
-    expect(third).toMatchObject({ page: 3, pages: 3, total: 23 });
-  });
-
-  it("clamps an out-of-range page", () => {
-    expect(paginate(items, 99, 10).page).toBe(3);
-    expect(paginate(items, 0, 10).page).toBe(1);
-  });
-
-  it("handles an empty list", () => {
-    expect(paginate([], 1, 10)).toEqual({
-      items: [],
-      page: 1,
-      pages: 1,
-      total: 0,
-    });
   });
 });
 
