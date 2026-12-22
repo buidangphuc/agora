@@ -22,9 +22,13 @@ RUN --mount=type=cache,target=/tmp/uv-cache \
     uv sync --frozen --no-dev --no-install-project \
     $(for e in $UV_EXTRAS; do printf -- '--extra %s ' "$e"; done)
 
+FROM scratch AS contract
+
 # Proto stage: the gRPC stubs under app/transport/grpc/_pb are generated and not
-# committed, so a clean checkout has none. Generate them from the vendored proto/
-# contract with the grpcio-tools version pinned in uv.lock; kept out of the app venv.
+# committed, so a clean checkout has none. Generate them with the grpcio-tools version
+# pinned in uv.lock; kept out of the app venv. The contract lives outside this build
+# context, in platform-core/packages/proto (ADR-0021): compose and `make docker-build`
+# pass it as the named build context `contract`. A build without it fails here.
 FROM python:3.12-alpine AS protogen
 ENV UV_CACHE_DIR=/tmp/uv-cache \
     UV_LINK_MODE=copy
@@ -32,7 +36,7 @@ WORKDIR /src
 COPY --from=ghcr.io/astral-sh/uv:0.5.4 /uv /usr/local/bin/uv
 RUN --mount=type=cache,target=/tmp/uv-cache \
     uv pip install --system "grpcio-tools==1.84.0"
-COPY proto ./proto
+COPY --from=contract platform /platform-core/packages/proto/platform
 COPY scripts/gen_proto.py ./scripts/gen_proto.py
 RUN python -m scripts.gen_proto
 

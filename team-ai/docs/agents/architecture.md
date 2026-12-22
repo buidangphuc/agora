@@ -104,7 +104,7 @@ Leave bootstrap alone when the service already has its dependencies. Touch boots
 
 ## Wire contracts
 
-The gRPC contract (`proto/`, vendored from platform-core) and the team-ai HTTP routes under `/api/v1/ai` are consumed by team-gateway and team-search. Keep paths, RPC names, message shapes and status behavior stable; improve internals only:
+The gRPC contract (`platform-core/packages/proto`, ADR-0021) and the team-ai HTTP routes under `/api/v1/ai` are consumed by team-gateway and team-search. Keep paths, RPC names, message shapes and status behavior stable; improve internals only:
 
 ```text
 existing RPC or route stays the same

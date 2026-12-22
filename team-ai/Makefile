@@ -14,7 +14,7 @@ help: ## Show this help
 dev: proto ## Run dev server with autoreload
 	$(UV_RUN) uvicorn main:app --reload --host 0.0.0.0 --port 8000
 
-proto: ## Generate gRPC stubs from the vendored proto (proto/ -> app/transport/grpc/_pb)
+proto: ## Generate gRPC stubs from the contract (platform-core/packages/proto -> app/transport/grpc/_pb)
 	$(UV_RUN) python -m scripts.gen_proto
 
 test: proto ## Run pytest
@@ -55,7 +55,7 @@ smoke-langfuse-prompt: ## Run Langfuse prompt smoke
 	$(UV_RUN) python -m scripts.smoke.langfuse_prompt
 
 docker-build: ## Build docker image
-	docker build -t ai-platform-template:local .
+	docker build --build-context contract=../platform-core/packages/proto -t ai-platform-template:local .
 
 docker-run: ## Run local docker compose stack
 	docker compose --project-directory . -f ops/compose/local.yaml up
