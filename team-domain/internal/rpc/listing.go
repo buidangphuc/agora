@@ -6,14 +6,12 @@ package rpc
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/auth"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/reqctx"
@@ -350,88 +348,6 @@ func (h *ListingHandler) GetCategory(
 	}, nil
 }
 
-// ReserveStock atomically decrements inventory if sufficient stock is available.
-func (h *ListingHandler) ReserveStock(
-	ctx context.Context,
-	req *listingv1.ReserveStockRequest,
-) (*listingv1.ReserveStockResponse, error) {
-	// Internal inventory mutation: only the order service (service principal with
-	// listing.write) may call it; end users are denied even if forwarded.
-	if _, err := auth.RequireService(ctx, "listing.write"); err != nil {
-		return nil, err
-	}
-	if req.GetReservationId() == "" {
-		return nil, status.Error(codes.InvalidArgument, "reservation_id is required")
-	}
-	if req.GetListingId() == "" {
-		return nil, status.Error(codes.InvalidArgument, "listing_id is required")
-	}
-	if req.GetQuantity() <= 0 {
-		return nil, status.Error(codes.InvalidArgument, "quantity must be > 0")
-	}
-	// Idempotent on the caller-supplied reservation_id: a retried checkout with
-	// the id of an active or committed reservation is a no-op, so stock is
-	// decremented exactly once. There is no reserve without an id, so every
-	// decrement leaves a reservation that can be committed, released and swept.
-	if err := h.svc.ReserveStockIdempotent(ctx, req.GetReservationId(), req.GetListingId(), req.GetVariantId(), req.GetQuantity()); err != nil {
-		if errors.Is(err, store.ErrOutOfStock) {
-			return &listingv1.ReserveStockResponse{
-				Success: false,
-				Message: "insufficient stock",
-			}, nil
-		}
-		if errors.Is(err, store.ErrReservationReleased) {
-			return nil, status.Error(codes.FailedPrecondition, "reservation already released; reserve with a new reservation_id")
-		}
-		return nil, fail(ctx, err)
-	}
-	return &listingv1.ReserveStockResponse{Success: true}, nil
-}
-
-// ReleaseStock releases a reservation by reservation_id, restoring the quantity
-// stored on it exactly once. listing_id, variant_id and quantity are ignored
-// (kept on the wire for compatibility). A repeated, already swept or unknown id
-// is a successful no-op; an empty id is INVALID_ARGUMENT.
-func (h *ListingHandler) ReleaseStock(
-	ctx context.Context,
-	req *listingv1.ReleaseStockRequest,
-) (*listingv1.ReleaseStockResponse, error) {
-	// Internal inventory mutation: only the order service (service principal with
-	// listing.write) may call it; end users are denied even if forwarded.
-	if _, err := auth.RequireService(ctx, "listing.write"); err != nil {
-		return nil, err
-	}
-	if req.GetReservationId() == "" {
-		return nil, status.Error(codes.InvalidArgument, "reservation_id is required")
-	}
-	if err := h.svc.ReleaseStock(ctx, req.GetReservationId()); err != nil {
-		return nil, fail(ctx, err)
-	}
-	return &listingv1.ReleaseStockResponse{Success: true}, nil
-}
-
-// CommitReservation makes an active reservation permanent (team-order calls it
-// for every reservation of a checkout before placing the orders). Idempotent on
-// reservation_id: OK for active or already committed; FAILED_PRECONDITION when
-// the reservation was released (the order must not be placed); NOT_FOUND for an
-// unknown id; INVALID_ARGUMENT for an empty id.
-func (h *ListingHandler) CommitReservation(
-	ctx context.Context,
-	req *listingv1.CommitReservationRequest,
-) (*listingv1.CommitReservationResponse, error) {
-	// Internal inventory mutation: same authority as ReserveStock/ReleaseStock.
-	if _, err := auth.RequireService(ctx, "listing.write"); err != nil {
-		return nil, err
-	}
-	if req.GetReservationId() == "" {
-		return nil, status.Error(codes.InvalidArgument, "reservation_id is required")
-	}
-	if err := h.svc.CommitReservation(ctx, req.GetReservationId()); err != nil {
-		return nil, fail(ctx, err)
-	}
-	return &listingv1.CommitReservationResponse{}, nil
-}
-
 // enqueueListingChanged returns the EnqueueFn the service invokes inside the
 // write transaction. It captures the acting principal and request id from the
 // context now (request-scoped), and — given the just-persisted listing — builds
@@ -455,36 +371,6 @@ func (h *ListingHandler) enqueueListingChanged(ctx context.Context, change listi
 			AggregateType: "Listing",
 			AggregateID:   written.ID,
 			EventType:     events.ListingChangedEventType,
-			Payload:       payload,
-			RequestID:     requestID,
-		}, nil
-	}
-}
-
-// NewStockEventBuilder returns the store.StockEventBuilder that turns a
-// stock snapshot into a ListingStockChanged outbox row. The repository calls it
-// INSIDE the reserve / release / sweep transaction, so the row commits (or rolls
-// back) with the stock change. The principal and request id come from the
-// request context when present (the TTL sweep has neither).
-func NewStockEventBuilder() store.StockEventBuilder {
-	return func(ctx context.Context, snap store.StockSnapshot) (store.OutboxRow, error) {
-		principal := principalProto(ctx)
-		requestID := reqctx.RequestID(ctx)
-		change := &listingv1.ListingStockChanged{
-			ListingId: snap.ListingID,
-			Stock:     snap.Stock,
-			Variants:  toWire(store.Listing{Variants: snap.Variants}).GetVariants(),
-		}
-		eventID := uuid.NewString()
-		payload, err := events.BuildListingStockChangedEnvelope(eventID, change, principal, requestID)
-		if err != nil {
-			return store.OutboxRow{}, err
-		}
-		return store.OutboxRow{
-			EventID:       eventID,
-			AggregateType: "Listing",
-			AggregateID:   snap.ListingID,
-			EventType:     events.ListingStockChangedEventType,
 			Payload:       payload,
 			RequestID:     requestID,
 		}, nil
@@ -534,143 +420,4 @@ func principalOwner(ctx context.Context) (id string, isAdmin bool) {
 		return "", false
 	}
 	return p.ID, p.HasScope("admin")
-}
-
-// fromWire maps a generated protobuf Listing to the domain value.
-func fromWire(l *listingv1.Listing) store.Listing {
-	variants := make([]store.Variant, 0, len(l.GetVariants()))
-	for _, v := range l.GetVariants() {
-		variants = append(variants, store.Variant{
-			ID:        v.GetId(),
-			ListingID: l.GetId(),
-			Name:      v.GetName(),
-			SKU:       v.GetSku(),
-			Price:     v.GetPrice(),
-			Stock:     v.GetStock(),
-			ImageURL:  v.GetImageUrl(),
-		})
-	}
-	return store.Listing{
-		ID:          l.GetId(),
-		Title:       l.GetTitle(),
-		Description: l.GetDescription(),
-		Price:       l.GetPrice(),
-		Currency:    l.GetCurrency(),
-		Status:      domainStatus(l.GetStatus()),
-		SellerID:    l.GetSellerId(),
-		ImageKeys:   l.GetImageKeys(),
-		CategoryID:  l.GetCategoryId(),
-		Stock:       l.GetStock(),
-		Variants:    variants,
-	}
-}
-
-// domainStatus maps the proto enum to the stored string.
-func domainStatus(s listingv1.ListingStatus) string {
-	switch s {
-	case listingv1.ListingStatus_LISTING_STATUS_DRAFT:
-		return "draft"
-	case listingv1.ListingStatus_LISTING_STATUS_PUBLISHED:
-		return "published"
-	case listingv1.ListingStatus_LISTING_STATUS_REJECTED:
-		return "rejected"
-	case listingv1.ListingStatus_LISTING_STATUS_BANNED:
-		return "banned"
-	case listingv1.ListingStatus_LISTING_STATUS_PENDING_REVIEW:
-		return "pending_review"
-	case listingv1.ListingStatus_LISTING_STATUS_HELD:
-		return "held"
-	default:
-		return ""
-	}
-}
-
-// toWire maps a domain Listing to the generated protobuf message.
-func toWire(l store.Listing) *listingv1.Listing {
-	variants := make([]*listingv1.Variant, 0, len(l.Variants))
-	for _, v := range l.Variants {
-		variants = append(variants, &listingv1.Variant{
-			Id:        v.ID,
-			ListingId: v.ListingID,
-			Name:      v.Name,
-			Sku:       v.SKU,
-			Price:     v.Price,
-			Stock:     v.Stock,
-			ImageUrl:  v.ImageURL,
-		})
-	}
-	return &listingv1.Listing{
-		Id:          l.ID,
-		Title:       l.Title,
-		Description: l.Description,
-		Price:       l.Price,
-		Currency:    l.Currency,
-		Status:      wireStatus(l.Status),
-		SellerId:    l.SellerID,
-		ImageKeys:   l.ImageKeys,
-		CategoryId:  l.CategoryID,
-		Stock:       l.Stock,
-		Variants:    variants,
-	}
-}
-
-// toWireList maps a slice of domain listings to wire messages.
-func toWireList(items []store.Listing) []*listingv1.Listing {
-	wire := make([]*listingv1.Listing, 0, len(items))
-	for _, l := range items {
-		wire = append(wire, toWire(l))
-	}
-	return wire
-}
-
-func wireStatus(s string) listingv1.ListingStatus {
-	switch s {
-	case "draft":
-		return listingv1.ListingStatus_LISTING_STATUS_DRAFT
-	case "published":
-		return listingv1.ListingStatus_LISTING_STATUS_PUBLISHED
-	case "rejected":
-		return listingv1.ListingStatus_LISTING_STATUS_REJECTED
-	case "banned":
-		return listingv1.ListingStatus_LISTING_STATUS_BANNED
-	case "pending_review":
-		return listingv1.ListingStatus_LISTING_STATUS_PENDING_REVIEW
-	case "held":
-		return listingv1.ListingStatus_LISTING_STATUS_HELD
-	default:
-		return listingv1.ListingStatus_LISTING_STATUS_UNSPECIFIED
-	}
-}
-
-// toWireFor maps a listing for a specific reader: the owner sees reason, note
-// and decision time; admin and internal services also see screen flags;
-// everyone else gets no moderation info.
-func toWireFor(ctx context.Context, l store.Listing) *listingv1.Listing {
-	w := toWire(l)
-	id, admin := principalOwner(ctx)
-	staff := admin || isService(ctx)
-	owner := id != "" && id == l.SellerID
-	if owner || staff {
-		w.Moderation = moderationWire(l, true, staff)
-	}
-	return w
-}
-
-// moderationWire builds ModerationInfo; note and flags only when asked. It
-// returns nil when the listing has no moderation data.
-func moderationWire(l store.Listing, withNote, withFlags bool) *listingv1.ModerationInfo {
-	if l.ModerationReasonCode == "" && l.ModerationNote == "" && len(l.ScreenFlags) == 0 && l.ModerationDecidedAt.IsZero() {
-		return nil
-	}
-	m := &listingv1.ModerationInfo{ReasonCode: l.ModerationReasonCode}
-	if withNote {
-		m.Note = l.ModerationNote
-	}
-	if withFlags {
-		m.ScreenFlags = l.ScreenFlags
-	}
-	if !l.ModerationDecidedAt.IsZero() {
-		m.DecidedAt = timestamppb.New(l.ModerationDecidedAt)
-	}
-	return m
 }
