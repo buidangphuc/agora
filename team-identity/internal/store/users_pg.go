@@ -353,70 +353,57 @@ func (r *PostgresUserRepository) SetStatus(ctx context.Context, userID, status, 
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	var prev string
-	if err := tx.QueryRow(ctx, `SELECT status FROM users WHERE id = $1 FOR UPDATE`, userID).Scan(&prev); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return StatusResult{}, ErrNotFound
-		}
-		return StatusResult{}, fmt.Errorf("lock user %q: %w", userID, err)
+	prev, err := lockUserStatus(ctx, tx, userID)
+	if err != nil {
+		return StatusResult{}, err
 	}
-
 	revoked := 0
 	if status != StatusActive {
-		const rev = `UPDATE sessions SET revoked = true, revoked_at = now(), refresh_hash = NULL, prev_refresh_hash = NULL
-			WHERE user_id = $1 AND NOT revoked RETURNING ` + sessionColumns
-		rows, err := tx.Query(ctx, rev, userID)
-		if err != nil {
-			return StatusResult{}, fmt.Errorf("revoke sessions: %w", err)
-		}
-		var sessions []Session
-		for rows.Next() {
-			var s Session
-			if err := scanSession(rows, &s); err != nil {
-				rows.Close()
-				return StatusResult{}, fmt.Errorf("scan session: %w", err)
-			}
-			sessions = append(sessions, s)
-		}
-		rows.Close()
-		if err := rows.Err(); err != nil {
-			return StatusResult{}, fmt.Errorf("revoke sessions: %w", err)
-		}
-		sort.Slice(sessions, func(i, j int) bool {
-			if !sessions[i].CreatedAt.Equal(sessions[j].CreatedAt) {
-				return sessions[i].CreatedAt.Before(sessions[j].CreatedAt)
-			}
-			return sessions[i].ID < sessions[j].ID
-		})
-		for _, s := range sessions {
-			row, err := revoke(s)
-			if err != nil {
-				return StatusResult{}, fmt.Errorf("build revoke event: %w", err)
-			}
-			if err := enqueueTx(ctx, r.ob, tx, row); err != nil {
-				return StatusResult{}, err
-			}
-			revoked++
+		if revoked, err = r.revokeSessions(ctx, tx, userID, "", revoke); err != nil {
+			return StatusResult{}, err
 		}
 	}
-
-	const upd = `UPDATE users SET status = $2, status_reason = NULLIF($3, ''), status_until = $4, status_changed_at = $5
-		WHERE id = $1 RETURNING ` + userColumns
-	var u User
-	if err := scanUser(tx.QueryRow(ctx, upd, userID, status, reason, nullTime(until), now), &u); err != nil {
-		return StatusResult{}, fmt.Errorf("update user status: %w", err)
-	}
-	row, err := changed(StatusChange{UserID: userID, PreviousStatus: prev, Status: status, Reason: reason, Until: until, ChangedAt: now})
+	u, err := updateUserStatus(ctx, tx, userID, status, reason, until, now)
 	if err != nil {
-		return StatusResult{}, fmt.Errorf("build status event: %w", err)
+		return StatusResult{}, err
 	}
-	if err := enqueueTx(ctx, r.ob, tx, row); err != nil {
+	change := StatusChange{UserID: userID, PreviousStatus: prev, Status: status, Reason: reason, Until: until, ChangedAt: now}
+	if err := r.enqueueStatusChanged(ctx, tx, change, changed); err != nil {
 		return StatusResult{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return StatusResult{}, fmt.Errorf("commit tx: %w", err)
 	}
 	return StatusResult{User: u, SessionsRevoked: revoked}, nil
+}
+
+func lockUserStatus(ctx context.Context, tx pgx.Tx, userID string) (string, error) {
+	var status string
+	if err := tx.QueryRow(ctx, `SELECT status FROM users WHERE id = $1 FOR UPDATE`, userID).Scan(&status); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", ErrNotFound
+		}
+		return "", fmt.Errorf("lock user %q: %w", userID, err)
+	}
+	return status, nil
+}
+
+func updateUserStatus(ctx context.Context, tx pgx.Tx, userID, status, reason string, until, now time.Time) (User, error) {
+	const upd = `UPDATE users SET status = $2, status_reason = NULLIF($3, ''), status_until = $4, status_changed_at = $5
+		WHERE id = $1 RETURNING ` + userColumns
+	var u User
+	if err := scanUser(tx.QueryRow(ctx, upd, userID, status, reason, nullTime(until), now), &u); err != nil {
+		return User{}, fmt.Errorf("update user status: %w", err)
+	}
+	return u, nil
+}
+
+func (r *PostgresUserRepository) enqueueStatusChanged(ctx context.Context, tx pgx.Tx, change StatusChange, changed StatusEnqueueFn) error {
+	row, err := changed(change)
+	if err != nil {
+		return fmt.Errorf("build status event: %w", err)
+	}
+	return enqueueTx(ctx, r.ob, tx, row)
 }
 
 // LiftExpiredSuspension atomically returns an expired suspension to active. The
