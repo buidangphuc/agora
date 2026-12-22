@@ -481,3 +481,9 @@ func (m *mockOrderServiceRepo) ListVoucherUnsettled(context.Context, store.Vouch
 func (m *mockOrderServiceRepo) ClearVoucherSettleState(context.Context, string, int32) (bool, error) {
 	return false, nil
 }
+
+func (m *mockOrderServiceRepo) ListFlashReleaseOwed(context.Context, time.Time, store.FlashReleaseCursor, int) ([]store.Order, error) {
+	return nil, nil
+}
+
+func (m *mockOrderServiceRepo) ClearFlashReleaseOwed(context.Context, string) error { return nil }

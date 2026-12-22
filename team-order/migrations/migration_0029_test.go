@@ -1,6 +1,10 @@
 package migrations_test
 
-import "testing"
+import (
+	"os"
+	"strings"
+	"testing"
+)
 
 func (m *mdb) columnCount(table, column string) int {
 	m.t.Helper()
@@ -21,5 +25,42 @@ func TestSagaFlashHoldsMigrationUpAndDown(t *testing.T) {
 	m.runFile("0029_order_saga_flash_holds.down.sql")
 	if n := m.columnCount("order_sagas", "flash_holds"); n != 0 {
 		t.Fatalf("flash_holds present after down = %d, want 0", n)
+	}
+}
+
+func TestFlashReleaseOwedMigrationsUpAndDown(t *testing.T) {
+	m := newMigDBBefore(t, "0030")
+	m.order("o-old", stCancelled, mCOD, false)
+
+	m.runFile("0030_order_flash_release_owed.up.sql")
+	m.runFile("0030_order_flash_release_owed.up.sql")
+	if n := m.count(`SELECT count(*) FROM orders WHERE NOT flash_release_owed`); n != 1 {
+		t.Fatalf("an order cancelled before the migration owes nothing: %d, want 1", n)
+	}
+
+	const up, down = "0031_orders_flash_release_owed_idx.up.sql", "0031_orders_flash_release_owed_idx.down.sql"
+	for _, f := range []string{up, down} {
+		raw, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if body := string(raw); !strings.Contains(body, "CONCURRENTLY") || strings.Count(body, ";") != 1 {
+			t.Fatalf("%s must be one CONCURRENTLY statement, got %q", f, body)
+		}
+	}
+	index := `SELECT count(*) FROM pg_indexes WHERE indexname = 'orders_flash_release_owed_idx' AND schemaname = current_schema()`
+	m.runFile(up)
+	if m.count(index) != 1 {
+		t.Fatal("partial index missing after up")
+	}
+	m.runFile(down)
+	if m.count(index) != 0 {
+		t.Fatal("index still present after down")
+	}
+
+	m.runFile("0030_order_flash_release_owed.down.sql")
+	m.runFile("0030_order_flash_release_owed.down.sql")
+	if n := m.columnCount("orders", "flash_release_owed"); n != 0 {
+		t.Fatalf("flash_release_owed present after down = %d, want 0", n)
 	}
 }

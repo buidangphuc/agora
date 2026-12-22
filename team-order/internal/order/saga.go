@@ -393,7 +393,9 @@ func (s *OrderService) releaseReservationWithRetry(ctx context.Context, res stor
 //     RELEASE_FAILED) — a cancel that crashed between its claim and its release, or
 //     whose release failed. Only orders cancelled at least one release timeout ago,
 //     so the sweep never races a cancel still releasing;
-//  3. settles checkout attempts still PENDING a full TTL after they started.
+//  3. settles checkout attempts still PENDING a full TTL after they started;
+//  4. repeats the flash releases that Cancelled orders still owe, under the same
+//     one-release-timeout guard.
 //
 // A COMPLETED attempt's reservations (COMMITTED, live order) are never touched.
 // Release is idempotent on reservation_id, so the sweep is safe to repeat. It
@@ -424,6 +426,7 @@ func (s *OrderService) SweepExpiredReservations(ctx context.Context, now time.Ti
 	s.releaseHeld(ctx, heldOnly)
 	released := s.countReleased(ctx, all) - before
 	s.settleStalePendingSagas(ctx, now)
+	s.settleOwedFlashReleases(ctx, now.Add(-s.releaseCfg.timeout))
 	return released, nil
 }
 

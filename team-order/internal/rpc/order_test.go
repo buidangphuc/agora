@@ -658,3 +658,9 @@ func TestOrderHandler_CreateOrder_OwnListingRefused(t *testing.T) {
 		t.Fatalf("stock = %d, want 10", domain.Stock("lst_1"))
 	}
 }
+
+func (m *mockOrderServiceRepo) ListFlashReleaseOwed(context.Context, time.Time, store.FlashReleaseCursor, int) ([]store.Order, error) {
+	return nil, nil
+}
+
+func (m *mockOrderServiceRepo) ClearFlashReleaseOwed(context.Context, string) error { return nil }
