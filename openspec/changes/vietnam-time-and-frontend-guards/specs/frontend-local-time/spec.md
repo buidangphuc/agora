@@ -2,7 +2,7 @@
 
 ### Requirement: Dates shown to users are in Vietnam time
 
-The buyer, seller and admin apps SHALL format every date and time shown to a user in `Asia/Ho_Chi_Minh`, on the server and in the browser, through the app's one helper `src/domain/dateTime.ts` or the `@fe-platform/contract/date-time` functions that the buyer and seller helpers re-export. No other source file of an app SHALL format a date.
+The buyer, seller and admin apps SHALL format every date and time shown to a user in `Asia/Ho_Chi_Minh`, on the server and in the browser, through the app's one helper `src/domain/dateTime.ts` or the `@fe-platform/contract/date-time` functions that the buyer and seller helpers re-export. No other source file of an app or of `@fe-platform/contract` SHALL format a date.
 
 #### Scenario: Local time: An order placed late in the UTC day shows the Vietnam day to the buyer
 - **WHEN** the buyer app runs on a UTC host and reads an order created and paid at 2026-01-01T18:30:00Z
@@ -28,3 +28,8 @@ The buyer, seller and admin apps SHALL format every date and time shown to a use
 - **WHEN** a source file other than `src/domain/dateTime.ts` formats a date
 - **THEN** the unit suite of that app fails and names the file
 - **VERIFIED BY**: `team-frontend/src/domain/dateTimeUsage.test.ts` `lives only in the shared Vietnam-time helper`
+
+#### Scenario: Local time: A date format in a shared mapper fails the build
+- **WHEN** a hand-written source file of `@fe-platform/contract` other than `src/date-time.ts` formats a date
+- **THEN** the unit suite of `fe-platform` fails and names the file
+- **VERIFIED BY**: `fe-platform/packages/contract/src/date-time-usage.test.ts` `lives only in the shared date-time module`

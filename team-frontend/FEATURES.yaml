@@ -15996,6 +15996,20 @@ features:
     status: not-testable
     notes: "vietnam-time-and-frontend-guards (frontend-local-time): VERIFIED BY `team-frontend/src/domain/dateTimeUsage.test.ts` `lives only in the shared Vietnam-time helper`. Unit level; no e2e scenario."
 
+  - id: frontend-local-time.local-time-a-date-format-in-a-shared-mapper-fails-the-build
+    title: "Local time: A date format in a shared mapper fails the build"
+    persona: buyer
+    priority: P2
+    summary: "Local time: A date format in a shared mapper fails the build (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When a hand-written source file of `@fe-platform/contract` other than `src/date-time.ts` formats a date"
+      - "Then the unit suite of `fe-platform` fails and names the file"
+    tags: [frontend-local-time, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (frontend-local-time): VERIFIED BY `fe-platform/packages/contract/src/date-time-usage.test.ts` `lives only in the shared date-time module`. Unit level; no e2e scenario."
+
   - id: login-return.buyer-login-next-is-passed-to-the-form
     title: "Buyer login: next is passed to the form"
     persona: guest
