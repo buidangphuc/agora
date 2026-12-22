@@ -69,10 +69,11 @@ def test_backend_store_is_dedicated():
 
 
 # Scenario: Server is up with the pinned version
-def test_mlflow_pinned_v3_14_0_on_5050():
+def test_mlflow_pinned_v3_18_2_on_5050():
     ml = _svc("mlflow")
-    assert re.search(r"mlflow:v?3\.14\.0\b", ml.get("image", "")), "mlflow must be pinned to 3.14.0 (no latest)"
+    assert re.search(r"mlflow:v?3\.18\.2-full$", ml.get("image", "")), "mlflow must be pinned to 3.18.2-full (no latest)"
     assert "latest" not in ml.get("image", "")
+    assert str(ml.get("user", "")).split(":")[0] not in ("", "0", "root")
     args = _mlflow_args()
     assert re.search(r"--port\s+5050\b", args)
     assert re.search(r"--host\s+0\.0\.0\.0\b", args)
