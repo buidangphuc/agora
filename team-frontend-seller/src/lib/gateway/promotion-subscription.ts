@@ -1,0 +1,129 @@
+import "server-only";
+
+import { ConnectError } from "@connectrpc/connect";
+
+import {
+  type Plan,
+  PlanTier,
+  type SellerSubscription,
+} from "@/generated/platform/promotion/v1/promotion_pb.js";
+
+import { promotion, tsToIso } from "./promotion-shared.js";
+
+// ── Subscription tiers (seller plans + entitlements) ────────────────────────
+
+export interface ViewPlan {
+  id: string;
+  tier: PlanTier;
+  tierText: string;
+  price: number;
+  features: string[];
+  termDays: number;
+}
+
+export interface ViewSubscription {
+  tier: PlanTier;
+  tierText: string;
+  currentPeriodEnd: string;
+  autoRenew: boolean;
+}
+
+export interface ViewEntitlements {
+  tier: PlanTier;
+  tierText: string;
+  limits: Record<string, string>;
+}
+
+export function planTierText(t: PlanTier): string {
+  switch (t) {
+    case PlanTier.FREE:
+      return "Miễn phí";
+    case PlanTier.PRO:
+      return "Pro";
+    case PlanTier.PREMIUM:
+      return "Premium";
+    default:
+      return "Chưa xác định";
+  }
+}
+
+function mapPlan(p: Plan): ViewPlan {
+  return {
+    id: p.id,
+    tier: p.name,
+    tierText: planTierText(p.name),
+    price: Number(p.price),
+    features: p.features ?? [],
+    termDays: Number(p.termDays),
+  };
+}
+
+function mapSubscription(sub?: SellerSubscription): ViewSubscription {
+  if (!sub) {
+    return {
+      tier: PlanTier.FREE,
+      tierText: planTierText(PlanTier.FREE),
+      currentPeriodEnd: "",
+      autoRenew: false,
+    };
+  }
+  return {
+    tier: sub.tier,
+    tierText: planTierText(sub.tier),
+    currentPeriodEnd: tsToIso(sub.currentPeriodEnd),
+    autoRenew: sub.autoRenew,
+  };
+}
+
+export async function getMySubscription(): Promise<ViewSubscription> {
+  const res = await promotion().subscription.getMySubscription({});
+  return mapSubscription(res.subscription);
+}
+
+export async function cancelSubscription(): Promise<ViewSubscription> {
+  const res = await promotion().subscription.cancelSubscription({});
+  return mapSubscription(res.subscription);
+}
+
+export async function listPlans(): Promise<ViewPlan[]> {
+  try {
+    const res = await promotion().subscription.listPlans({});
+    return res.plans.map(mapPlan);
+  } catch {
+    return [];
+  }
+}
+
+export async function subscribe(
+  planId: string,
+): Promise<{ ok: boolean; tier?: PlanTier; message?: string }> {
+  try {
+    const res = await promotion().subscription.subscribe({ planId });
+    return { ok: true, tier: res.subscription?.tier };
+  } catch (err) {
+    if (err instanceof ConnectError) throw err;
+    return {
+      ok: false,
+      message: err instanceof Error ? err.message : "Đăng ký gói thất bại.",
+    };
+  }
+}
+
+export async function getEntitlements(
+  sellerId: string,
+): Promise<ViewEntitlements> {
+  try {
+    const res = await promotion().subscription.getEntitlements({ sellerId });
+    return {
+      tier: res.plan,
+      tierText: planTierText(res.plan),
+      limits: res.limits ?? {},
+    };
+  } catch {
+    return {
+      tier: PlanTier.UNSPECIFIED,
+      tierText: planTierText(PlanTier.UNSPECIFIED),
+      limits: {},
+    };
+  }
+}

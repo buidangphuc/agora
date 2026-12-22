@@ -8,27 +8,26 @@ import "server-only";
 import { Code, ConnectError } from "@connectrpc/connect";
 
 import {
-  type Bundle,
   type Listing,
   ListingStatus,
 } from "@/generated/platform/listing/v1/listing_pb.js";
 
 import { getImageUrl } from "@/domain/media";
-import { makeClients } from "./client.js";
-import { getToken } from "./session.js";
+import { gateway, publicGateway } from "./listings-shared.js";
 
 export { getImageUrl };
 
-// gateway builds request-scoped clients carrying the caller's session token.
-function gateway() {
-  return makeClients(getToken());
-}
-
-// Public reads: retry once without the bearer if the gateway rejects a stale
-// session (it answers Unauthenticated to any invalid token, even on public RPCs).
-function publicGateway() {
-  return makeClients(getToken(), { anonymousFallback: true });
-}
+export {
+  type ViewBundle,
+  createBundle,
+  getBundle,
+  listBundlesBySeller,
+} from "./listings-bundles.js";
+export {
+  type ViewStorefront,
+  getStorefront,
+  upsertStorefront,
+} from "./listings-storefront.js";
 
 export interface ViewCategory {
   id: string;
@@ -393,141 +392,4 @@ export async function getImageUploadUrl(
     imageKey: res.imageKey,
     publicUrl: res.publicUrl,
   };
-}
-
-// ── Storefront (seller shop banner / tagline / featured items) ──────────────
-
-export interface ViewStorefront {
-  sellerId: string;
-  slug: string;
-  bannerUrl: string;
-  tagline: string;
-  featuredListingIds: string[];
-  theme: string;
-  /** Seller-chosen shop name; empty = unset (UI falls back via shopLabel). */
-  displayName: string;
-}
-
-/**
- * The seller's storefront, or null when there is none. Any failure also yields
- * null unless `throwOnError` is set (then only NotFound yields null), for
- * callers that must not mistake an outage for "no storefront".
- */
-export async function getStorefront(
-  sellerId: string,
-  opts: { throwOnError?: boolean } = {},
-): Promise<ViewStorefront | null> {
-  try {
-    const res = await publicGateway().listing.getStorefront({ sellerId });
-    const s = res.storefront;
-    if (!s) return null;
-    return {
-      sellerId: s.sellerId || sellerId,
-      slug: s.slug,
-      bannerUrl: s.bannerUrl,
-      tagline: s.tagline,
-      featuredListingIds: s.featuredListingIds ?? [],
-      theme: s.theme,
-      displayName: s.displayName,
-    };
-  } catch (err) {
-    if (
-      opts.throwOnError &&
-      !(err instanceof ConnectError && err.code === Code.NotFound)
-    ) {
-      throw err;
-    }
-    return null;
-  }
-}
-
-export async function upsertStorefront(
-  input: Partial<ViewStorefront> & { sellerId: string },
-): Promise<ViewStorefront> {
-  const res = await gateway().listing.upsertStorefront({
-    storefront: {
-      sellerId: input.sellerId,
-      slug: input.slug ?? "",
-      bannerUrl: input.bannerUrl ?? "",
-      tagline: input.tagline ?? "",
-      featuredListingIds: input.featuredListingIds ?? [],
-      theme: input.theme ?? "",
-      displayName: input.displayName ?? "",
-    },
-  });
-  const s = res.storefront;
-  if (!s) throw new Error("upsert storefront failed");
-  return {
-    sellerId: s.sellerId,
-    slug: s.slug,
-    bannerUrl: s.bannerUrl,
-    tagline: s.tagline,
-    featuredListingIds: s.featuredListingIds ?? [],
-    theme: s.theme,
-    displayName: s.displayName,
-  };
-}
-
-// ── Listing bundles ─────────────────────────────────────────────────────────
-// A bundle groups several of a seller's listings for one bundle price.
-// team-listing owns validation/pricing; this module forwards + maps.
-
-export interface ViewBundle {
-  id: string;
-  sellerId: string;
-  title: string;
-  listingIds: string[];
-  bundlePrice: number;
-  createdAt: string;
-}
-
-function mapBundle(b: Bundle): ViewBundle {
-  let createdAt = "";
-  if (b.createdAt) {
-    createdAt = new Date(Number(b.createdAt.seconds) * 1000).toLocaleDateString(
-      "vi-VN",
-    );
-  }
-  return {
-    id: b.id,
-    sellerId: b.sellerId,
-    title: b.title,
-    listingIds: b.listingIds ?? [],
-    bundlePrice: Number(b.bundlePrice),
-    createdAt,
-  };
-}
-
-export async function createBundle(
-  title: string,
-  listingIds: string[],
-  bundlePrice: number,
-): Promise<ViewBundle> {
-  const res = await gateway().listing.createBundle({
-    title: title.trim(),
-    listingIds,
-    bundlePrice: BigInt(Math.max(0, Math.round(bundlePrice))),
-  });
-  if (!res.bundle) throw new Error("create bundle failed");
-  return mapBundle(res.bundle);
-}
-
-export async function getBundle(id: string): Promise<ViewBundle | null> {
-  try {
-    const res = await publicGateway().listing.getBundle({ id });
-    return res.bundle ? mapBundle(res.bundle) : null;
-  } catch {
-    return null;
-  }
-}
-
-export async function listBundlesBySeller(
-  sellerId: string,
-): Promise<ViewBundle[]> {
-  try {
-    const res = await publicGateway().listing.listBundlesBySeller({ sellerId });
-    return res.bundles.map(mapBundle);
-  } catch {
-    return [];
-  }
 }
