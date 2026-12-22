@@ -2,7 +2,7 @@
 
 Next.js 15 (App Router, SSR, `output: "standalone"`) seller app of the marketplace: the seller centre that used to live under `/seller` in `team-frontend`. It is a UI shell like the buyer app: it owns no business capability, no database and no broker topics, and talks only to `team-gateway`. Decision: `fe-platform/docs/ADR/0006-three-apps-on-the-platform.md` (three apps on the platform, ports 3000/3001/3002, per-app sessions).
 
-Status: compose service `team-frontend-seller`, port `:3001`. Stack: React 19, Tailwind 3, Connect-ES (`@connectrpc/connect-node`), `@fe-platform/*` packages from `vendor/`, Biome, Vitest.
+Status: compose service `team-frontend-seller`, port `:3001`. Stack: React 19, Tailwind 3, Connect-ES (`@connectrpc/connect-node`), `@fe-platform/*` workspace packages, Biome, Vitest.
 
 ## 1. Contract
 
@@ -59,8 +59,8 @@ docker compose -f docker-compose.services.yaml up --build team-frontend-seller t
 Standalone dev (needs a gateway on `GATEWAY_URL`):
 
 ```bash
+npm ci               # once, from the repository root (one npm workspace)
 cd team-frontend-seller
-npm ci
 npm run proto        # buf generate into src/generated (gitignored)
 npm run dev          # http://localhost:3001
 ```
@@ -76,7 +76,7 @@ npm run dev          # http://localhost:3001
 
 The tests need Node >= 22.12 (vitest 5, jsdom 26, the versions `fe-platform` uses).
 
-CI: `.github/workflows/team-frontend-seller-ci.yml` (check, build, `docker build` from this directory alone).
+CI: `.github/workflows/team-frontend-seller-ci.yml` (check, build, `docker build -f team-frontend-seller/Dockerfile .` from the repository root).
 
 ## 7. Spec and verification
 
@@ -86,11 +86,11 @@ CI: `.github/workflows/team-frontend-seller-ci.yml` (check, build, `docker build
 
 ## 8. Shared platform packages
 
-`@fe-platform/tokens`, `ui`, `api-client` and `session` are committed tarballs in `vendor/`. `npm run vendor` in `fe-platform/` writes them for every app listed in `vendor.targets`; then run `npm install` here, check the `integrity` of the four `@fe-platform/*` entries in `package-lock.json`, and commit `vendor/` with the lock file. `vendor:check` in `fe-platform` fails when a tarball here is stale.
+`@fe-platform/tokens`, `ui`, `api-client`, `session` and `checks` are packages of the npm workspace at the repository root (`fe-platform/docs/ADR/0009-one-npm-workspace.md`): a change in `fe-platform/packages/` is used here at once, with nothing to pack or copy. There is one `package-lock.json`, at the root. `Dockerfile.dockerignore` is the allow-list of the image build.
 
 ## 9. Known gaps
 
-- Duplicated from `team-frontend` on purpose (to be shared or trimmed later): `src/lib/gateway/*` (gateway clients, refresh, revoke, token expiry), `src/components/ui/*` facades, `src/features/auth/*` (login form, actions, return URL), `src/features/order/OrderStatusBadge.tsx`, `src/features/account/skeletons.tsx`, `src/lib/analytics/*` (only for `trackAiInteraction`), `src/lib/action-result.ts`, `src/lib/requestCache.ts`, `src/domain/media.ts`, `src/lib/useRouteRetry.ts`, `scripts/check-tokens.mjs`, `scripts/patch-react-dom-ping.mjs`, `tailwind.config.ts`, `src/app/globals.css` and the vendored `proto/`.
+- Duplicated from `team-frontend` on purpose (to be shared or trimmed later): `src/lib/gateway/*` (gateway clients, refresh, revoke, token expiry), `src/components/ui/*` facades, `src/features/auth/*` (login form, actions, return URL), `src/features/order/OrderStatusBadge.tsx`, `src/features/account/skeletons.tsx`, `src/lib/analytics/*` (only for `trackAiInteraction`), `src/lib/action-result.ts`, `src/lib/requestCache.ts`, `src/domain/media.ts`, `src/lib/useRouteRetry.ts`, `scripts/check-tokens.mjs`, `tailwind.config.ts`, `src/app/globals.css` and the vendored `proto/`.
 - SSO with the buyer app is a one-time hand-off code (buyer "Kênh Người Bán" and the seller layout's "Về trang mua sắm"); other links to the buyer app, such as "Chăm sóc khách hàng", still open it with whatever buyer session it has. Logout ("Đăng xuất" in the sidebar, the mobile drawer and the in-place 403) revokes the server session and clears only `seller_session`/`seller_refresh`.
 - `NEXT_PUBLIC_SELLER_APP_URL` and `NEXT_PUBLIC_SELLER_TERMS_VERSION` are not in `.env.example` and not Dockerfile build args. The origin is read at runtime and defaults to `http://localhost:3001`: any other host must set `NEXT_PUBLIC_SELLER_APP_URL` in the container environment, or every hand-off `POST` is refused (`scripts/devenv/agora_env.py` sets it for feature environments). The terms version defaults to `2026-11-02`.
 - Locally the gateway trusts this app: compose sets `TRUSTED_PROXIES=team-frontend-svc,team-frontend-seller-svc,team-frontend-admin-svc` (`docker-compose.services.yaml:580`). The gitops gateway config still trusts only `team-frontend` (`platform-gitops/envs/services/team-gateway.yaml:52`, `platform-gitops/argocd/apps/team-gateway.yaml:71`), so in a deployed environment the gateway ignores the `X-Forwarded-For` this app sends on login and refresh and records the pod IP instead of the browser IP.

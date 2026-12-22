@@ -100,8 +100,8 @@ The seller (`team-frontend-seller`, `:3001`) and admin (`team-frontend-admin`, `
 Standalone dev (needs a gateway on `GATEWAY_URL`):
 
 ```bash
+npm ci               # once, from the repository root (one npm workspace)
 cd team-frontend
-npm ci
 npm run proto        # buf generate, required before dev/build/tsc/test
 npm run dev          # http://localhost:3000
 ```
@@ -157,4 +157,4 @@ Three tiers, documented in `platform-core/docs/UI_SYSTEM_DESIGN.md`: primitives 
 
 ## 11. Shared platform packages
 
-`@fe-platform/tokens`, `@fe-platform/ui`, `@fe-platform/api-client` and `@fe-platform/session` come from `fe-platform/` as committed tarballs in `vendor/` (`file:./vendor/*.tgz`), so the image builds from this directory alone (the Dockerfile copies `vendor/` before `npm ci`). To update: in `fe-platform/` run `npm run vendor`, rewrite the `integrity` of the four `@fe-platform/*` entries in `package-lock.json` from the new tarballs (sha512, base64), run `npm ci`, and commit `vendor/` and `package-lock.json`. Decision: `fe-platform/docs/ADR/0006-three-apps-on-the-platform.md`. Most components in `src/components/ui/` are facades over `@fe-platform/ui` (`Modal` wraps its Dialog, `ToastProvider` its Toast) and keep their props, roles and `data-testid`s; the tailwind colours come from `@fe-platform/tokens`.
+`@fe-platform/tokens`, `ui`, `api-client`, `session` and `checks` are packages of the npm workspace at the repository root (`fe-platform/docs/ADR/0009-one-npm-workspace.md`): a change in `fe-platform/packages/` is used here at once, with nothing to pack or copy. There is one `package-lock.json`, at the root. The image builds from the repository root (`docker build -f team-frontend/Dockerfile .`, after `npm run proto`); `Dockerfile.dockerignore` is its allow-list. `dev` and `build` first run `fe-platform/scripts/patch-next.mjs`, which patches the shared `next`. Most components in `src/components/ui/` are facades over `@fe-platform/ui` (`Modal` wraps its Dialog, `ToastProvider` its Toast) and keep their props, roles and `data-testid`s; the tailwind colours come from `@fe-platform/tokens`.

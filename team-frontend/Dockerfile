@@ -1,10 +1,11 @@
 # Next.js 14 (output: standalone) — runs as a pod behind the ALB/ingress (SSR).
 FROM node:22-slim AS build
-WORKDIR /app
+WORKDIR /repo
 COPY package.json package-lock.json ./
-COPY vendor ./vendor
-RUN npm ci --ignore-scripts
-COPY . .
+COPY fe-platform ./fe-platform
+COPY team-frontend/package.json ./team-frontend/
+RUN npm ci --ignore-scripts -w team-frontend
+COPY team-frontend ./team-frontend
 ENV NEXT_TELEMETRY_DISABLED=1
 # NEXT_PUBLIC_* values are inlined at build time. Empty (the default) keeps GTM disabled; the
 # e2e stack sets a placeholder id so AnalyticsProvider initialises window.dataLayer.
@@ -24,14 +25,14 @@ ARG NEXT_PUBLIC_LEGAL_TERMS_VERSION=2026-11
 ENV NEXT_PUBLIC_LEGAL_TERMS_VERSION=${NEXT_PUBLIC_LEGAL_TERMS_VERSION}
 ARG NEXT_PUBLIC_PRIVACY_POLICY_VERSION=2026-11
 ENV NEXT_PUBLIC_PRIVACY_POLICY_VERSION=${NEXT_PUBLIC_PRIVACY_POLICY_VERSION}
-RUN npm run build
+RUN npm run build -w team-frontend
 
 FROM node:22-slim AS run
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
-COPY --from=build --chown=node:node /app/.next/standalone ./
-COPY --from=build --chown=node:node /app/.next/static ./.next/static
-COPY --from=build --chown=node:node /app/public ./public
+COPY --from=build --chown=node:node /repo/team-frontend/.next/standalone ./
+COPY --from=build --chown=node:node /repo/team-frontend/.next/static ./team-frontend/.next/static
+COPY --from=build --chown=node:node /repo/team-frontend/public ./team-frontend/public
 USER node
 EXPOSE 3000
-CMD ["node", "server.js"]
+CMD ["node", "team-frontend/server.js"]

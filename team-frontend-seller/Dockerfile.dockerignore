@@ -1,0 +1,11 @@
+*
+!package.json
+!package-lock.json
+!fe-platform/package.json
+!fe-platform/packages
+!fe-platform/scripts/patch-*.mjs
+!team-frontend-seller
+**/node_modules
+**/.next
+**/.env*
+**/*.tsbuildinfo
