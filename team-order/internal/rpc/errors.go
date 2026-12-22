@@ -1,0 +1,84 @@
+package rpc
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+
+	"google.golang.org/grpc/codes"
+
+	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/grpcx"
+	"github.com/buidangphuc/team-order/internal/order"
+	"github.com/buidangphuc/team-order/internal/store"
+)
+
+const (
+	errorDomain = "team-order"
+
+	reasonStatusNotAllowed   = "ORDER_STATUS_NOT_ALLOWED"
+	reasonVoucherRejected    = "VOUCHER_REJECTED"
+	reasonVoucherCombination = "VOUCHER_COMBINATION_INVALID"
+	reasonBundleUnavailable  = "BUNDLE_UNAVAILABLE"
+)
+
+var (
+	errCheckoutDisabled     = errors.New("checkout is temporarily unavailable")
+	errVoucherFieldsMixed   = errors.New("voucher_code and platform_voucher_code cannot be combined")
+	errShopVoucherPerSeller = errors.New("only one shop voucher per seller")
+	errVoucherCodeRepeated  = errors.New("a voucher code can be used only once")
+)
+
+func refusal(target error, code codes.Code, message, reason string) grpcx.Rule {
+	return grpcx.Rule{Target: target, Code: code, Message: message, Reason: reason, Domain: errorDomain}
+}
+
+func statusRefusal(message string) grpcx.Rule {
+	return refusal(order.ErrInvalidStatus, codes.FailedPrecondition, message, reasonStatusNotAllowed)
+}
+
+func voucherRefusal(err error) grpcx.Rule {
+	return refusal(order.ErrVoucherRejected, codes.FailedPrecondition, err.Error(), reasonVoucherRejected)
+}
+
+func errorRules() []grpcx.Rule {
+	return []grpcx.Rule{
+		{Target: store.ErrOrderNotFound, Code: codes.NotFound, Message: "order not found"},
+		{Target: store.ErrReturnNotFound, Code: codes.NotFound, Message: "return request not found"},
+		{Target: store.ErrShipmentNotFound, Code: codes.NotFound, Message: "shipment not found"},
+		refusal(store.ErrDuplicateTrackingCode, codes.AlreadyExists, "", "TRACKING_CODE_TAKEN"),
+
+		refusal(errCheckoutDisabled, codes.FailedPrecondition, "", "CHECKOUT_DISABLED"),
+		refusal(errVoucherFieldsMixed, codes.InvalidArgument, "", reasonVoucherCombination),
+		refusal(errShopVoucherPerSeller, codes.InvalidArgument, "", reasonVoucherCombination),
+		refusal(errVoucherCodeRepeated, codes.InvalidArgument, "", reasonVoucherCombination),
+		refusal(order.ErrEmptyCart, codes.FailedPrecondition, "", "CART_EMPTY"),
+		refusal(order.ErrSelfPurchase, codes.FailedPrecondition, "", "OWN_LISTING"),
+		refusal(order.ErrAddressNotFound, codes.FailedPrecondition, "", "ADDRESS_NOT_FOUND"),
+		refusal(order.ErrAddressChanged, codes.FailedPrecondition, "", "ADDRESS_CHANGED"),
+		refusal(order.ErrAddressUnavailable, codes.Unavailable, "", "ADDRESS_UNAVAILABLE"),
+		refusal(order.ErrPriceChanged, codes.FailedPrecondition, "", "PRICE_CHANGED"),
+		refusal(order.ErrPromotionUnavailable, codes.Unavailable, "promotion service unavailable; please retry", "PROMOTION_UNAVAILABLE"),
+		refusal(order.ErrInsufficientStock, codes.ResourceExhausted, "stock reservation failed: insufficient stock", "OUT_OF_STOCK"),
+		refusal(order.ErrCheckoutInProgress, codes.Aborted, "", "CHECKOUT_IN_PROGRESS"),
+		refusal(order.ErrReservationLost, codes.FailedPrecondition, "item no longer reserved; please retry checkout", "RESERVATION_LOST"),
+
+		refusal(order.ErrListingNotFound, codes.NotFound, "not found", "LISTING_NOT_FOUND"),
+		refusal(store.ErrCartItemNotFound, codes.NotFound, "", "CART_ITEM_NOT_FOUND"),
+		refusal(order.ErrBundleNotFound, codes.NotFound, "", "BUNDLE_NOT_FOUND"),
+
+		refusal(order.ErrReturnWindowClosed, codes.FailedPrecondition, "", "RETURN_WINDOW_CLOSED"),
+		refusal(order.ErrOrderCannotBeReturned, codes.FailedPrecondition, "order cannot be returned in its current status", "ORDER_NOT_RETURNABLE"),
+		refusal(order.ErrNothingToReturn, codes.FailedPrecondition, "", "NOTHING_TO_RETURN"),
+		refusal(order.ErrInvalidRefundAmount, codes.InvalidArgument, "", "REFUND_AMOUNT_INVALID"),
+		refusal(order.ErrInvalidReturnStatus, codes.FailedPrecondition, "", "RETURN_STATUS_NOT_ALLOWED"),
+		refusal(order.ErrNotPaidOnline, codes.FailedPrecondition, "", "ORDER_NOT_PAID_ONLINE"),
+	}
+}
+
+func fail(ctx context.Context, logger *slog.Logger, err error, first ...grpcx.Rule) error {
+	table, terr := grpcx.NewErrorTable(append(first, errorRules()...)...)
+	if terr != nil {
+		err = errors.Join(terr, err)
+	}
+	return grpcx.Status(ctx, logger, err, table)
+}

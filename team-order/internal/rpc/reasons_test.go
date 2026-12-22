@@ -223,7 +223,7 @@ func TestShipmentRefusalsCarryAReason(t *testing.T) {
 	}
 	_, err := r.h.CreateShipment(sellerUser(), shipReq("ord_p", "SPX"))
 	wantRefusal(t, err, codes.AlreadyExists, "tracking code is already in use", "TRACKING_CODE_TAKEN")
-	_, err = r.h.CreateShipment(sellerUser(), shipReq("ord_gone", "SPX"))
+	_, err = r.h.CreateShipment(sellerUser(), &orderv1.CreateShipmentRequest{OrderId: "ord_gone", Carrier: "SPX", TrackingCode: "TRK-2"})
 	wantRefusal(t, err, codes.FailedPrecondition, "order cannot be shipped in its current status", "ORDER_STATUS_NOT_ALLOWED")
 }
 

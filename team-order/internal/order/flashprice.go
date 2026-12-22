@@ -122,7 +122,7 @@ func (s *OrderService) precheckPrices(ctx context.Context, buyerID string, items
 			if bundleDropped {
 				return nil, ErrPriceChanged
 			}
-			return nil, fmt.Errorf("get listing %q from domain: %w", it.ListingID, err)
+			return nil, listingReadError(it.ListingID, err)
 		}
 		if resp.GetListing() == nil && s.orderFlash != nil {
 			if bundleDropped {

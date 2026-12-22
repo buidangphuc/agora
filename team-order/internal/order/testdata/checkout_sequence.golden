@@ -67,7 +67,7 @@ cart.remove [ci_a ci_b]
    stock.release U1
    reservation.status U1 4
    saga.status U2 3
-=> orders=0 err=insufficient stock for item: A (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=insufficient stock for item: listing lst_a (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 9 reservation.status
    flash.reserve U2:lst_a:
    reservation.create U3
@@ -127,7 +127,7 @@ cart.remove [ci_a ci_b]
    stock.release U3
    reservation.status U3 4
    saga.status U4 3
-=> orders=0 err=insufficient stock for item: B (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=insufficient stock for item: listing lst_b (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 13 reservation.status
    voucher.reserve SHOPA U2 2000 sa
    voucher.reserve PLAT platform:U4 4000
@@ -167,7 +167,7 @@ cart.remove [ci_a ci_b]
    voucher.release U2
    saga.clearVoucher U2
    saga.status U4 3
-=> orders=0 err=promotion service unavailable: validate voucher "SHOPA": rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=promotion service unavailable: validate voucher: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 15 voucher.reserve
    saga.recordFlash U4 [U2:lst_a:]
    flash.release U2:lst_a:
@@ -183,7 +183,7 @@ cart.remove [ci_a ci_b]
    voucher.release platform:U4
    saga.clearVoucher platform:U4
    saga.status U4 3
-=> orders=0 err=promotion service unavailable: validate voucher "PLAT": rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=promotion service unavailable: validate voucher: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 16 saga.recordFlash
    saga.recordFlash U4 [U2:lst_a:]
    flash.release U2:lst_a:
@@ -361,7 +361,7 @@ cart.remove [ci_a ci_b]
    stock.release U1
    reservation.status U1 4
    saga.status U2 3
-=> orders=0 err=insufficient stock for item: A (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=insufficient stock for item: listing lst_a (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- after at 9 reservation.status
    flash.reserve U2:lst_a:
    reservation.create U3
@@ -410,7 +410,7 @@ cart.remove [ci_a ci_b]
    stock.release U3
    reservation.status U3 4
    saga.status U4 3
-=> orders=0 err=insufficient stock for item: B (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=insufficient stock for item: listing lst_b (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- after at 13 reservation.status
    voucher.reserve SHOPA U2 2000 sa
    voucher.reserve PLAT platform:U4 4000
@@ -437,7 +437,7 @@ cart.remove [ci_a ci_b]
    voucher.release U2
    saga.clearVoucher U2
    saga.status U4 3
-=> orders=0 err=promotion service unavailable: validate voucher "SHOPA": rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=promotion service unavailable: validate voucher: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- after at 15 voucher.reserve
    saga.recordFlash U4 [U2:lst_a:]
    flash.release U2:lst_a:
@@ -453,7 +453,7 @@ cart.remove [ci_a ci_b]
    voucher.release platform:U4
    saga.clearVoucher platform:U4
    saga.status U4 3
-=> orders=0 err=promotion service unavailable: validate voucher "PLAT": rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=promotion service unavailable: validate voucher: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- after at 16 saga.recordFlash
    saga.recordFlash U4 [U2:lst_a:]
    flash.release U2:lst_a:
@@ -614,7 +614,7 @@ cart.remove [ci_a ci_b]
    reservation.status U1 6
    reservation.list U2
    saga.status U2 3
-=> orders=0 err=insufficient stock for item: A (rpc error: code = FailedPrecondition desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=insufficient stock for item: listing lst_a (rpc error: code = FailedPrecondition desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- refuse at 9 reservation.status
    flash.reserve U2:lst_a:
    reservation.create U3
@@ -672,7 +672,7 @@ cart.remove [ci_a ci_b]
    stock.release U1
    reservation.status U1 4
    saga.status U4 3
-=> orders=0 err=insufficient stock for item: B (rpc error: code = FailedPrecondition desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=insufficient stock for item: listing lst_b (rpc error: code = FailedPrecondition desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- refuse at 13 reservation.status
    voucher.reserve SHOPA U2 2000 sa
    voucher.reserve PLAT platform:U4 4000
@@ -712,7 +712,7 @@ cart.remove [ci_a ci_b]
    voucher.release U2
    saga.clearVoucher U2
    saga.status U4 3
-=> orders=0 err=promotion service unavailable: validate voucher "SHOPA": rpc error: code = FailedPrecondition desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=promotion service unavailable: validate voucher: rpc error: code = FailedPrecondition desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- refuse at 15 voucher.reserve
    saga.recordFlash U4 [U2:lst_a:]
    flash.release U2:lst_a:
@@ -728,7 +728,7 @@ cart.remove [ci_a ci_b]
    voucher.release platform:U4
    saga.clearVoucher platform:U4
    saga.status U4 3
-=> orders=0 err=promotion service unavailable: validate voucher "PLAT": rpc error: code = FailedPrecondition desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=promotion service unavailable: validate voucher: rpc error: code = FailedPrecondition desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- refuse at 16 saga.recordFlash
    saga.recordFlash U4 [U2:lst_a:]
    flash.release U2:lst_a:
@@ -904,7 +904,7 @@ cart.remove [ci_a ci_b]
    stock.release U1
    reservation.status U1 4
    saga.status U2 3
-=> orders=0 err=insufficient stock for item: A (context canceled) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=insufficient stock for item: listing lst_a (context canceled) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- cancel at 9 reservation.status
    flash.reserve U2:lst_a: ctx=context canceled
    reservation.create U3 ctx=context canceled
@@ -964,7 +964,7 @@ cart.remove [ci_a ci_b]
    stock.release U3
    reservation.status U3 4
    saga.status U4 3
-=> orders=0 err=insufficient stock for item: B (context canceled) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=insufficient stock for item: listing lst_b (context canceled) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- cancel at 13 reservation.status
    voucher.reserve SHOPA U2 2000 sa ctx=context canceled
    voucher.reserve PLAT platform:U4 4000 ctx=context canceled
@@ -1004,7 +1004,7 @@ cart.remove [ci_a ci_b]
    voucher.release U2
    saga.clearVoucher U2
    saga.status U4 3
-=> orders=0 err=promotion service unavailable: validate voucher "SHOPA": context canceled | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=promotion service unavailable: validate voucher: context canceled | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- cancel at 15 voucher.reserve
    saga.recordFlash U4 [U2:lst_a:]
    flash.release U2:lst_a:
@@ -1020,7 +1020,7 @@ cart.remove [ci_a ci_b]
    voucher.release platform:U4
    saga.clearVoucher platform:U4
    saga.status U4 3
-=> orders=0 err=promotion service unavailable: validate voucher "PLAT": context canceled | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=promotion service unavailable: validate voucher: context canceled | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- cancel at 16 saga.recordFlash
    saga.recordFlash U4 [U2:lst_a:]
    flash.release U2:lst_a:
@@ -1326,7 +1326,7 @@ cart.remove [ci_a ci_b]
    stock.release U1
    reservation.status U1 4
    saga.status U2 3
-=> orders=0 err=insufficient stock for item: A (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=insufficient stock for item: listing lst_a (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 9 reservation.status
    flash.reserve U2:lst_a:
    reservation.create U3
@@ -1376,7 +1376,7 @@ cart.remove [ci_a ci_b]
    stock.release U3
    reservation.status U3 4
    saga.status U4 3
-=> orders=0 err=insufficient stock for item: B (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=insufficient stock for item: listing lst_b (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 13 reservation.status
    saga.recordFlash U4 [U2:lst_a:]
    flash.commit U2:lst_a:
@@ -1517,7 +1517,7 @@ cart.remove [ci_a ci_b]
    stock.release U1
    reservation.status U1 4
    saga.status U2 3
-=> orders=0 err=insufficient stock for item: A (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=insufficient stock for item: listing lst_a (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 9 reservation.status
    flash.reserve U2:lst_a:
    reservation.create U3
@@ -1573,7 +1573,7 @@ cart.remove [ci_a ci_b]
    stock.release U3
    reservation.status U3 4
    saga.status U4 3
-=> orders=0 err=insufficient stock for item: B (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=insufficient stock for item: listing lst_b (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 13 reservation.status
    voucher.reserve PLAT platform:U4 4000
    saga.recordFlash U4 [U2:lst_a:]
@@ -1609,7 +1609,7 @@ cart.remove [ci_a ci_b]
    voucher.release platform:U4
    saga.clearVoucher platform:U4
    saga.status U4 3
-=> orders=0 err=promotion service unavailable: validate voucher "PLAT": rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=promotion service unavailable: validate voucher: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 15 saga.recordFlash
    saga.recordFlash U4 [U2:lst_a:]
    flash.release U2:lst_a:
@@ -1814,7 +1814,7 @@ saga.status U5 3
    stock.release U1
    reservation.status U1 4
    saga.status U2 3
-=> orders=0 err=insufficient stock for item: A (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=insufficient stock for item: listing lst_a (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 9 reservation.status
    flash.reserve U2:lst_a:
    reservation.create U3
@@ -1865,7 +1865,7 @@ saga.status U5 3
    stock.release U3
    reservation.status U3 4
    saga.status U4 3
-=> orders=0 err=insufficient stock for item: B (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=insufficient stock for item: listing lst_b (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 13 reservation.status
    voucher.reserve SHOPA U2 2000 sa
    voucher.reserve NOPE U4 2000 sb
@@ -1896,7 +1896,7 @@ saga.status U5 3
    voucher.release U2
    saga.clearVoucher U2
    saga.status U4 3
-=> orders=0 err=promotion service unavailable: validate voucher "SHOPA": rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=promotion service unavailable: validate voucher: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 15 voucher.reserve
    saga.recordFlash U5 [U2:lst_a:]
    flash.release U2:lst_a:
@@ -1912,7 +1912,7 @@ saga.status U5 3
    voucher.release U4
    saga.clearVoucher U4
    saga.status U5 3
-=> orders=0 err=promotion service unavailable: validate voucher "NOPE": rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=promotion service unavailable: validate voucher: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 16 voucher.reserve
    saga.recordFlash U5 [U2:lst_a:]
    flash.release U2:lst_a:
@@ -1928,7 +1928,7 @@ saga.status U5 3
    voucher.release platform:U5
    saga.clearVoucher platform:U5
    saga.status U5 3
-=> orders=0 err=promotion service unavailable: validate voucher "NOPE3": rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=promotion service unavailable: validate voucher: rpc error: code = Unavailable desc = boom | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 17 saga.recordFlash
    flash.release U2:lst_a:
    saga.clearFlash U2:lst_a:
@@ -2071,7 +2071,7 @@ cart.remove [ci_a ci_b]
    stock.release U1
    reservation.status U1 4
    saga.status U2 3
-=> orders=0 err=insufficient stock for item: A (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=insufficient stock for item: listing lst_a (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 9 reservation.status
    flash.reserve U2:lst_a:
    reservation.create U3
@@ -2121,7 +2121,7 @@ cart.remove [ci_a ci_b]
    stock.release U3
    reservation.status U3 4
    saga.status U4 3
-=> orders=0 err=insufficient stock for item: B (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=insufficient stock for item: listing lst_b (rpc error: code = Unavailable desc = boom) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- before at 13 reservation.status
    saga.recordFlash U4 [U2:lst_a:]
    flash.commit U2:lst_a:
@@ -2238,7 +2238,7 @@ cart.remove [ci_a ci_b]
    stock.release U1
    reservation.status U1 4
    saga.status U2 3
-=> orders=0 err=insufficient stock for item: A (context canceled) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=insufficient stock for item: listing lst_a (context canceled) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- cancel at 9 reservation.status
    flash.reserve U2:lst_a: ctx=context canceled
    reservation.create U3 ctx=context canceled
@@ -2288,7 +2288,7 @@ cart.remove [ci_a ci_b]
    stock.release U3
    reservation.status U3 4
    saga.status U4 3
-=> orders=0 err=insufficient stock for item: B (context canceled) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
+=> orders=0 err=insufficient stock for item: listing lst_b (context canceled) | stored=0 saga=3 vouchers=[] flash=[] heldVouchers=0
 -- cancel at 13 reservation.status
    saga.recordFlash U4 [U2:lst_a:] ctx=context canceled
    flash.commit U2:lst_a: ctx=context canceled
@@ -2431,11 +2431,11 @@ voucher.release preview:buyer_1:U2
 => groups=0 total=0 discount=0 err=address service unavailable; please retry | stored=0 saga=none heldVouchers=0
 -- before at 7 voucher.reserve
    voucher.release preview:buyer_1:U1
-=> groups=0 total=0 discount=0 err=promotion service unavailable: validate voucher "SHOPA": rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+=> groups=0 total=0 discount=0 err=promotion service unavailable: validate voucher: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
 -- before at 8 voucher.reserve
    voucher.release preview:buyer_1:U1
    voucher.release preview:buyer_1:U2
-=> groups=0 total=0 discount=0 err=promotion service unavailable: validate voucher "PLAT": rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
+=> groups=0 total=0 discount=0 err=promotion service unavailable: validate voucher: rpc error: code = Unavailable desc = boom | stored=0 saga=none heldVouchers=0
 -- before at 9 voucher.release
    voucher.release preview:buyer_1:U2
 => groups=2 total=42500 discount=1500 err=<nil> | stored=0 saga=none heldVouchers=1
@@ -2462,11 +2462,11 @@ voucher.release preview:buyer_1:U2
 => groups=0 total=0 discount=0 err=address service unavailable; please retry | stored=0 saga=none heldVouchers=0
 -- cancel at 7 voucher.reserve
    voucher.release preview:buyer_1:U1
-=> groups=0 total=0 discount=0 err=promotion service unavailable: validate voucher "SHOPA": context canceled | stored=0 saga=none heldVouchers=0
+=> groups=0 total=0 discount=0 err=promotion service unavailable: validate voucher: context canceled | stored=0 saga=none heldVouchers=0
 -- cancel at 8 voucher.reserve
    voucher.release preview:buyer_1:U1
    voucher.release preview:buyer_1:U2
-=> groups=0 total=0 discount=0 err=promotion service unavailable: validate voucher "PLAT": context canceled | stored=0 saga=none heldVouchers=0
+=> groups=0 total=0 discount=0 err=promotion service unavailable: validate voucher: context canceled | stored=0 saga=none heldVouchers=0
 -- cancel at 9 voucher.release
    voucher.release preview:buyer_1:U2
 => groups=2 total=42500 discount=1500 err=<nil> | stored=0 saga=none heldVouchers=1
