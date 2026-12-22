@@ -3,115 +3,102 @@ package duckdb
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/buidangphuc/team-analytics/internal/warehouse"
 )
 
-// createTableDDL builds `CREATE TABLE IF NOT EXISTS tracking_events (...)` from
-// the canonical schema using each column's DuckDB type.
-func createTableDDL() string {
-	cols := make([]string, len(warehouse.Schema))
-	for i, c := range warehouse.Schema {
-		cols[i] = fmt.Sprintf("%s %s", c.Name, c.DuckDBType)
+// createTableDDL builds `CREATE TABLE IF NOT EXISTS <table> (...)` from a
+// canonical schema using each column's DuckDB type.
+func createTableDDL(table string, schema []warehouse.Column) string {
+	cols := make([]string, len(schema))
+	for i, c := range schema {
+		cols[i] = c.Name + " " + c.DuckDBType
 	}
-	return fmt.Sprintf(
-		"CREATE TABLE IF NOT EXISTS %s (\n  %s\n)",
-		warehouse.TableName, strings.Join(cols, ",\n  "),
-	)
+	return fmt.Sprintf("CREATE TABLE IF NOT EXISTS %s (\n  %s\n)", table, strings.Join(cols, ",\n  "))
 }
 
-func createOrderFactsTableDDL() string {
-	cols := make([]string, len(warehouse.OrderFactsSchema))
-	for i, c := range warehouse.OrderFactsSchema {
-		cols[i] = fmt.Sprintf("%s %s", c.Name, c.DuckDBType)
-	}
-	return fmt.Sprintf(
-		"CREATE TABLE IF NOT EXISTS %s (\n  %s\n)",
-		warehouse.OrderFactsTableName, strings.Join(cols, ",\n  "),
-	)
+type schemaStep struct {
+	name string
+	ddl  string
 }
 
 func (w *Writer) ensureSchema(ctx context.Context) error {
-	if _, err := w.db.ExecContext(ctx, createTableDDL()); err != nil {
-		return fmt.Errorf("ensure %s table: %w", warehouse.TableName, err)
-	}
-
-	// Idempotent column migrations for existing databases (Gap G6)
-	for _, c := range warehouse.Schema {
-		alterSQL := fmt.Sprintf("ALTER TABLE %s ADD COLUMN IF NOT EXISTS %s %s", warehouse.TableName, c.Name, c.DuckDBType)
-		if _, err := w.db.ExecContext(ctx, alterSQL); err != nil {
-			return fmt.Errorf("migrate column %s: %w", c.Name, err)
+	for _, s := range schemaSteps() {
+		if _, err := w.db.ExecContext(ctx, s.ddl); err != nil {
+			return fmt.Errorf("%s: %w", s.name, err)
 		}
 	}
+	return nil
+}
 
-	if _, err := w.db.ExecContext(ctx, createOrderFactsTableDDL()); err != nil {
-		return fmt.Errorf("ensure %s table: %w", warehouse.OrderFactsTableName, err)
-	}
+// schemaSteps lists the schema statements in the order they must run: the views
+// come last because they read columns that the migrations add.
+func schemaSteps() []schemaStep {
+	return slices.Concat(
+		ensureTable(warehouse.TableName, createTableDDL(warehouse.TableName, warehouse.Schema)),
+		addColumns(warehouse.TableName, "migrate column", warehouse.Schema),
+		schemaTable(warehouse.OrderFactsTableName, warehouse.OrderFactsSchema),
+		schemaTable(warehouse.GA4SessionsTableName, warehouse.GA4SessionsSchema),
+		schemaTable(warehouse.GA4EventsDailyTableName, warehouse.GA4EventsDailySchema),
+		schemaTable(warehouse.GA4ImportRunsTableName, warehouse.GA4ImportRunsSchema),
+		ensureTable(warehouse.ErasedUsersTableName, erasedUsersDDL),
+		ensureTable(warehouse.ListingSellersTableName, listingSellersDDL),
+		migrateTable(warehouse.ListingSellersTableName, listingSellersAddedColumns),
+		ensureTable(warehouse.CountersTableName, countersDDL),
+		[]schemaStep{
+			{"ensure engagement facts schema", engagementFactsDDL},
+			{"ensure engagement facts schema", engagementFactsReviewIDDDL},
+			{"ensure engagement facts schema", favoritesCurrentDDL},
+			{"ensure engagement facts schema", followsCurrentDDL},
+			{"ensure ga4_events view", ga4EventsViewDDL},
+			{"ensure stitching view", identityViewDDL},
+			{"ensure stitching view", resolvedViewDDL},
+			{"ensure attributed view", attributedViewDDL},
+		},
+	)
+}
 
-	for _, c := range warehouse.OrderFactsSchema {
-		alterSQL := fmt.Sprintf("ALTER TABLE %s ADD COLUMN IF NOT EXISTS %s %s", warehouse.OrderFactsTableName, c.Name, c.DuckDBType)
-		if _, err := w.db.ExecContext(ctx, alterSQL); err != nil {
-			return fmt.Errorf("migrate order_facts column %s: %w", c.Name, err)
+func schemaTable(table string, schema []warehouse.Column) []schemaStep {
+	return append(ensureTable(table, createTableDDL(table, schema)), migrateTable(table, schema)...)
+}
+
+func ensureTable(table, ddl string) []schemaStep {
+	return []schemaStep{{"ensure " + table + " table", ddl}}
+}
+
+func migrateTable(table string, columns []warehouse.Column) []schemaStep {
+	return addColumns(table, "migrate "+table+" column", columns)
+}
+
+func addColumns(table, label string, columns []warehouse.Column) []schemaStep {
+	steps := make([]schemaStep, len(columns))
+	for i, c := range columns {
+		steps[i] = schemaStep{
+			name: label + " " + c.Name,
+			ddl:  fmt.Sprintf("ALTER TABLE %s ADD COLUMN IF NOT EXISTS %s %s", table, c.Name, c.DuckDBType),
 		}
 	}
+	return steps
+}
 
-	for _, t := range []struct {
-		name   string
-		schema []warehouse.Column
-	}{
-		{warehouse.GA4SessionsTableName, warehouse.GA4SessionsSchema},
-		{warehouse.GA4EventsDailyTableName, warehouse.GA4EventsDailySchema},
-		{warehouse.GA4ImportRunsTableName, warehouse.GA4ImportRunsSchema},
-	} {
-		cols := make([]string, len(t.schema))
-		for i, c := range t.schema {
-			cols[i] = c.Name + " " + c.DuckDBType
-		}
-		if _, err := w.db.ExecContext(ctx, fmt.Sprintf("CREATE TABLE IF NOT EXISTS %s (%s)", t.name, strings.Join(cols, ", "))); err != nil {
-			return fmt.Errorf("ensure %s table: %w", t.name, err)
-		}
-		for _, c := range t.schema {
-			if _, err := w.db.ExecContext(ctx, fmt.Sprintf("ALTER TABLE %s ADD COLUMN IF NOT EXISTS %s %s", t.name, c.Name, c.DuckDBType)); err != nil {
-				return fmt.Errorf("migrate %s column %s: %w", t.name, c.Name, err)
-			}
-		}
-	}
-
-	if _, err := w.db.ExecContext(ctx, erasedUsersDDL); err != nil {
-		return fmt.Errorf("ensure %s table: %w", warehouse.ErasedUsersTableName, err)
-	}
-
-	listingSellersDDL := fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
+var listingSellersDDL = fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
   listing_id VARCHAR PRIMARY KEY,
   seller_id  VARCHAR NOT NULL,
   updated_at TIMESTAMP NOT NULL
 )`, warehouse.ListingSellersTableName)
-	if _, err := w.db.ExecContext(ctx, listingSellersDDL); err != nil {
-		return fmt.Errorf("ensure %s table: %w", warehouse.ListingSellersTableName, err)
-	}
-	// Idempotent column migration (featurestore-item-attributes): rows stored before these
-	// columns existed keep NULL until the listing's events are replayed.
-	for _, col := range []struct{ name, typ string }{{"category_id", "VARCHAR"}, {"price", "BIGINT"}, {"status", "VARCHAR"}} {
-		alterSQL := fmt.Sprintf("ALTER TABLE %s ADD COLUMN IF NOT EXISTS %s %s", warehouse.ListingSellersTableName, col.name, col.typ)
-		if _, err := w.db.ExecContext(ctx, alterSQL); err != nil {
-			return fmt.Errorf("migrate %s column %s: %w", warehouse.ListingSellersTableName, col.name, err)
-		}
-	}
 
-	if _, err := w.db.ExecContext(ctx, countersDDL); err != nil {
-		return fmt.Errorf("ensure %s table: %w", warehouse.CountersTableName, err)
-	}
+// listingSellersAddedColumns came later (featurestore-item-attributes): rows stored before
+// these columns existed keep NULL until the listing's events are replayed.
+var listingSellersAddedColumns = []warehouse.Column{
+	{Name: "category_id", DuckDBType: "VARCHAR"},
+	{Name: "price", DuckDBType: "BIGINT"},
+	{Name: "status", DuckDBType: "VARCHAR"},
+}
 
-	for _, ddl := range []string{engagementFactsDDL, engagementFactsReviewIDDDL, favoritesCurrentDDL, followsCurrentDDL} {
-		if _, err := w.db.ExecContext(ctx, ddl); err != nil {
-			return fmt.Errorf("ensure engagement facts schema: %w", err)
-		}
-	}
-
-	// Create or replace standard ga4_events view
-	//nolint:gosec // only fixed identifiers are interpolated
-	createViewSQL := fmt.Sprintf(`CREATE OR REPLACE VIEW ga4_events AS
+//nolint:gosec // only fixed identifiers are interpolated
+var ga4EventsViewDDL = fmt.Sprintf(`CREATE OR REPLACE VIEW ga4_events AS
 SELECT
   event_id,
   CASE event_type
@@ -147,25 +134,6 @@ SELECT
   shipping_tier,
   payment_type
 FROM %s`, warehouse.TableName)
-
-	if _, err := w.db.ExecContext(ctx, createViewSQL); err != nil {
-		return fmt.Errorf("ensure ga4_events view: %w", err)
-	}
-
-	// Stitching views (tracking-ingest-integrity D5). Created after the column
-	// migrations so t.* includes ingested_at.
-	for _, ddl := range []string{identityViewDDL, resolvedViewDDL} {
-		if _, err := w.db.ExecContext(ctx, ddl); err != nil {
-			return fmt.Errorf("ensure stitching view: %w", err)
-		}
-	}
-
-	if _, err := w.db.ExecContext(ctx, attributedViewDDL); err != nil {
-		return fmt.Errorf("ensure attributed view: %w", err)
-	}
-
-	return nil
-}
 
 // attributedViewDDL adds source, medium, campaign, landing_page: the GA4 session
 // of the event's client whose window [ts, min(next session ts, ended_at+30min))
