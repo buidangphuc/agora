@@ -244,6 +244,9 @@ func TestClient_DefaultRequestTimeoutIs5s_RequestTimeoutBoundary(t *testing.T) {
 	if DefaultRequestTimeout != 5*time.Second {
 		t.Fatalf("DefaultRequestTimeout = %v, want 5s", DefaultRequestTimeout)
 	}
+	if got := NewClient(ClientConfig{}).cfg.Timeout; got != 5*time.Second {
+		t.Fatalf("a client built without a timeout applies %v, want 5s", got)
+	}
 }
 
 func TestClient_TimeoutCountedAsNetworkErrorAndRetried_RequestTimeoutBoundary(t *testing.T) {
