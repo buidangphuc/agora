@@ -117,6 +117,29 @@ func TestSweepReleasesFlashHoldsCommittedByACrashedCheckout(t *testing.T) {
 	}
 }
 
+func TestSweepReleasesAFlashHoldWhenCheckoutCrashesOnTheFirstCommit(t *testing.T) {
+	r := newHoldRig(t)
+	r.flash.commitFn = func(req *promotionv1.CommitFlashSaleStockRequest) (*promotionv1.CommitFlashSaleStockResponse, error) {
+		r.flash.committed = append(r.flash.committed, req.GetReservationId())
+		panic("crash right after the first flash commit")
+	}
+	func() {
+		defer func() { _ = recover() }()
+		_, _ = r.checkout()
+	}()
+	if len(r.flash.committed) != 1 || len(r.flash.releasedIDs()) != 0 {
+		t.Fatalf("setup: want 1 committed and no released holds, got %v %v", r.flash.committed, r.flash.releasedIDs())
+	}
+	r.sweep(t, 2*testTTL)
+	got, want := distinctIDs(r.flash.releasedIDs()), distinctIDs(r.flash.reserveIDs())
+	if len(want) != 2 || !slices.Equal(got, want) {
+		t.Fatalf("the sweep must release every hold recorded before the first commit: released %v, want %v", got, want)
+	}
+	if st := r.sagaStatus(t); st != store.SagaStatusCompensated {
+		t.Fatalf("saga status %v, want COMPENSATED", st)
+	}
+}
+
 func TestFailedFlashReleaseKeepsTheSagaPendingUntilTheSweepReleasesIt(t *testing.T) {
 	r := newHoldRig(t)
 	r.domain.CommitErr = func(string) error { return errors.New("domain down") }

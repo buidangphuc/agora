@@ -127,6 +127,11 @@ Before `commitDomainReservations` runs, `runCheckout` SHALL store the reservatio
 - **THEN** every committed flash hold of the attempt is released and the saga is COMPENSATED
 - **VERIFIED BY**: team-order `internal/order` `TestSweepReleasesFlashHoldsCommittedByACrashedCheckout`
 
+#### Scenario: Advertised price: A crash on the first flash commit is recovered by the sweep
+- **WHEN** team-order stops right after the first of two `CommitFlashSaleStock` calls, and the sweep runs after the reservation TTL
+- **THEN** both flash holds, recorded before the first commit, are released and the saga is COMPENSATED
+- **VERIFIED BY**: team-order `internal/order` `TestSweepReleasesAFlashHoldWhenCheckoutCrashesOnTheFirstCommit`
+
 #### Scenario: Advertised price: A failed flash release keeps the attempt pending
 - **WHEN** a checkout with two flash holds fails and the release of one of them fails until team-promotion is back
 - **THEN** the saga stays PENDING, each sweep retries only the owed hold, and the saga is COMPENSATED after that release succeeds
