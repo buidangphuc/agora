@@ -10,8 +10,9 @@
 
 ## 3. Other units
 
-- [ ] 3.1 The other 15 Go services; vet and full test suite each
-- [ ] 3.2 The three frontend apps; `npm run check` each
+- [x] 3.1 The other 15 Go services; vet and full test suite each
+- [x] 3.2 The three frontend apps; `npm run check` each
+- [ ] 3.3 Delete every `team-*/proto` directory; `git ls-files 'team-*' | grep -c '\.proto$'` prints 0
 
 ## 4. Shared tooling
 
@@ -21,5 +22,5 @@
 
 ## 5. Verification
 
-- [ ] 5.1 `openspec validate one-proto-source --strict`, `spec_sync.py one-proto-source --strict`
+- [x] 5.1 `openspec validate one-proto-source --strict`, `spec_sync.py one-proto-source --strict`
 - [ ] 5.2 `ci_local.sh specs features repo proto tests-asdlc`
