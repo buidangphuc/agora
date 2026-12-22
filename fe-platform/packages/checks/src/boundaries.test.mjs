@@ -252,6 +252,22 @@ describe("platform-neutral contract package", () => {
     expect(scanImports(file, text)).toEqual([]);
   });
 
+  it.each([
+    "../../../gateway-server/src/index",
+    "../../../session/src/server",
+    "../../../../templates/app/lib/session",
+    "../../..",
+  ])("flags the relative import %s that leaves the package", (spec) => {
+    const text = `import { a } from "${spec}";\nimport type { B } from "${spec}";`;
+    for (const path of [file, `/repo/fe-platform/${file}`]) {
+      expect(
+        scanImports(path, text)
+          .filter((h) => h.rule === "contract-imports-platform")
+          .map((h) => h.line),
+      ).toEqual([1, 2]);
+    }
+  });
+
   it("leaves its tests and the other packages alone", () => {
     const text = 'import { readFileSync } from "node:fs";';
     expect(scanImports("packages/contract/src/orders.test.ts", text)).toEqual(
