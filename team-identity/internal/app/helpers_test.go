@@ -172,16 +172,17 @@ func schemaVersion(t testing.TB, url string) (int, bool) {
 func newSettings(t testing.TB, url, brokers string) config.Settings {
 	t.Helper()
 	return config.Settings{
-		Runtime:     sdkconfig.Runtime{Env: "local", LogLevel: "error", LogJSON: true},
-		GRPC:        sdkconfig.GRPC{Host: "127.0.0.1", Port: testkit.FreePort(t), ShutdownGrace: 5 * time.Second},
-		Postgres:    sdkconfig.Postgres{URL: url, MaxConns: 5},
-		Kafka:       sdkconfig.Kafka{Brokers: brokers},
-		LogKeyFP:    sdkconfig.LogKeyFP{Secret: "test-fp-secret"},
-		Outbox:      sdkconfig.Outbox{PollInterval: 200 * time.Millisecond, BatchSize: 100, ClaimLock: 60 * time.Second},
-		OutboxPurge: config.OutboxPurge{Retention: 168 * time.Hour, Interval: time.Hour},
-		Events:      config.Events{IdentityTopic: "identity.events"},
-		JWT:         config.JWT{PrivateKey: testSigningKey(t), KID: "test-kid", JWKSHTTPPort: testkit.FreePort(t), TTLSeconds: 3600},
-		Upstream:    config.Upstream{AuditAddr: "127.0.0.1:1"},
+		Runtime:      sdkconfig.Runtime{Env: "local", LogLevel: "error", LogJSON: true},
+		GRPC:         sdkconfig.GRPC{Host: "127.0.0.1", Port: testkit.FreePort(t), ShutdownGrace: 5 * time.Second},
+		Postgres:     sdkconfig.Postgres{URL: url, MaxConns: 5},
+		Kafka:        sdkconfig.Kafka{Brokers: brokers},
+		LogKeyFP:     sdkconfig.LogKeyFP{Secret: "test-fp-secret"},
+		Outbox:       sdkconfig.Outbox{PollInterval: 200 * time.Millisecond, BatchSize: 100, ClaimLock: 60 * time.Second},
+		OutboxPurge:  config.OutboxPurge{Retention: 168 * time.Hour, Interval: time.Hour},
+		Events:       config.Events{IdentityTopic: "identity.events"},
+		JWT:          config.JWT{PrivateKey: testSigningKey(t), KID: "test-kid", JWKSHTTPPort: testkit.FreePort(t), TTLSeconds: 3600},
+		RefreshToken: config.RefreshToken{HMACSecret: "test-refresh-token-hmac-secret-0001"},
+		Upstream:     config.Upstream{AuditAddr: "127.0.0.1:1"},
 		Retention: config.Retention{
 			Session: 720 * time.Hour, LoginHistory: 4320 * time.Hour, SweepInterval: time.Hour, SweepBatchSize: 500,
 		},

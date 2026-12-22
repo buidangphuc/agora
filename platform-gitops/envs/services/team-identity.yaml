@@ -39,7 +39,7 @@ probes:
 migrate:
   enabled: true
 secrets:
-  enabled: true      # DATABASE_URL + RS256 signing key from Vault (svc/team-identity + shared/jwt)
+  enabled: true      # DATABASE_URL, REFRESH_TOKEN_HMAC_SECRET + RS256 signing key from Vault (svc/team-identity + shared/jwt)
   jwtShared: true    # now the RS256 PRIVATE key + kid (JWT_PRIVATE_KEY, JWT_KID); identity-only
 # Zero-trust interim (ADR-0010, SA-H4): default-deny ingress; allow the edge
 # (team-gateway — AuthService + JWKS on :50063) and the intra-namespace peer

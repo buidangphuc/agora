@@ -142,12 +142,13 @@ func TestRefreshSessionHandlerRotates_CallableWithoutPrincipal(t *testing.T) {
 	}
 }
 
-// Scenario: Grace replay returns an access token only (handler maps empty refresh token).
-func TestRefreshSessionHandlerGraceReplay_AccessTokenOnly(t *testing.T) {
+// Scenario: Grace replay returns the same successor token.
+func TestRefreshSessionHandlerGraceReplay_SameSuccessor(t *testing.T) {
 	ctx := t.Context()
 	e := newREnv(t)
 	reg := e.register(ctx, t)
-	if _, err := e.refresh(ctx, reg.GetRefreshToken()); err != nil {
+	first, err := e.refresh(ctx, reg.GetRefreshToken())
+	if err != nil {
 		t.Fatal(err)
 	}
 	e.clock.Advance(5 * time.Second)
@@ -155,8 +156,9 @@ func TestRefreshSessionHandlerGraceReplay_AccessTokenOnly(t *testing.T) {
 	if err != nil {
 		t.Fatalf("grace replay: %v", err)
 	}
-	if res.GetResult().GetToken() == "" || res.GetResult().GetRefreshToken() != "" {
-		t.Fatalf("want access token only, got %+v", res.GetResult())
+	if res.GetResult().GetToken() == "" || res.GetResult().GetRefreshToken() == "" ||
+		res.GetResult().GetRefreshToken() != first.GetResult().GetRefreshToken() {
+		t.Fatal("want an access token and the successor returned by the first call")
 	}
 }
 
@@ -349,7 +351,7 @@ func TestRefreshSecretsNeverLogged(t *testing.T) {
 	if _, err := e.refresh(ctx, r1); err != nil { // grace replay
 		t.Fatal(err)
 	}
-	e.clock.Advance(20 * time.Second)
+	e.clock.Advance(80 * time.Second)
 	if _, err := e.refresh(ctx, r1); status.Code(err) != codes.Unauthenticated { // reuse -> revoke
 		t.Fatalf("reuse: %v", err)
 	}

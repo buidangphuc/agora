@@ -150,7 +150,7 @@ func build(ctx context.Context, s config.Settings, pub outbox.Publisher) (b *bui
 		Gate:        gate,
 	})
 	sessions := store.NewPostgresSessionRepository(pool)
-	svc, err := identity.NewAuthService(users, sessions, signer, ttl, gate)
+	svc, err := identity.NewAuthService(users, sessions, signer, ttl, []byte(s.RefreshToken.HMACSecret), gate)
 	if err != nil {
 		return nil, err
 	}

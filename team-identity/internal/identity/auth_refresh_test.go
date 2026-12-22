@@ -11,7 +11,7 @@ package identity_test
 //   - var ErrRefreshUnavailable   // DB error (handler -> Unavailable), session not revoked
 //   - issue() stamps Session{CreatedAt: clock(), RefreshHash: hex(sha256(token)), RefreshExpiresAt: clock()+RefreshTTL}
 //   - RefreshSession loads the user through UserRepository.GetByID (ErrNotFound = deleted).
-//   - grace = 10s, maxAge = 90 days passed to SessionRepository.RotateRefresh.
+//   - grace = 60s, maxAge = 90 days passed to SessionRepository.RotateRefresh.
 
 import (
 	"context"
@@ -458,14 +458,14 @@ func TestRefreshAbsoluteLifetimeBoundary(t *testing.T) { // scenario: Absolute l
 	e.wantNotRevoked(t)
 }
 
-func TestRefreshPassesPositiveNinetyDayMaxAge(t *testing.T) { // reviewer carry-over: maxAge positive (90d), grace 10s
+func TestRefreshPassesPositiveNinetyDayMaxAge(t *testing.T) { // reviewer carry-over: maxAge positive (90d), grace 60s
 	e := newRefreshEnv(t)
 	e.mustRefresh(t, e.first.RefreshToken)
 	if e.sess.maxAge != 90*24*time.Hour || e.sess.maxAge <= 0 {
 		t.Fatalf("maxAge = %v, want 90d", e.sess.maxAge)
 	}
-	if e.sess.grace != 10*time.Second {
-		t.Fatalf("grace = %v, want 10s", e.sess.grace)
+	if e.sess.grace != 60*time.Second {
+		t.Fatalf("grace = %v, want 60s", e.sess.grace)
 	}
 	if e.sess.lastNew != sha(e.sessionRow(t.Context(), t, e.uid).RefreshHash) && e.sess.lastNew != e.sessionRow(t.Context(), t, e.uid).RefreshHash {
 		t.Fatalf("service must pass the sha256 hex of the new token as newHash")
@@ -478,7 +478,7 @@ func TestRefreshReuseRevokesSession(t *testing.T) { // scenario: Reuse after the
 	e := newRefreshEnv(t)
 	r1 := e.first.RefreshToken
 	r2 := e.mustRefresh(t, r1).RefreshToken
-	e.clock.Advance(11 * time.Second)
+	e.clock.Advance(61 * time.Second)
 	e.wantInvalid(t, r1)
 	e.wantInvalid(t, r2)
 	e.wantRevokedOnce(t)
@@ -488,18 +488,18 @@ func TestRefreshGraceBoundary(t *testing.T) { // scenario: Grace window boundary
 	e := newRefreshEnv(t)
 	r1 := e.first.RefreshToken
 	origSid, _ := jwtClaims(t, e.first.Token)
-	e.mustRefresh(t, r1)
-	e.clock.Advance(10 * time.Second)
+	r2 := e.mustRefresh(t, r1).RefreshToken
+	e.clock.Advance(60 * time.Second)
 	res := e.mustRefresh(t, r1)
-	if sid, _ := jwtClaims(t, res.Token); sid != origSid || res.RefreshToken != "" {
-		t.Fatalf("exactly 10s: want same sid and empty refresh token, got sid=%s rt=%q", sid, res.RefreshToken)
+	if sid, _ := jwtClaims(t, res.Token); sid != origSid || res.RefreshToken != r2 {
+		t.Fatalf("exactly 60s: want same sid and the same successor, got sid=%s same=%v", sid, res.RefreshToken == r2)
 	}
 	e.clock.Advance(time.Millisecond)
 	e.wantInvalid(t, r1)
 	e.wantRevokedOnce(t)
 }
 
-func TestRefreshGraceReturnsAccessOnly(t *testing.T) { // scenario: Grace replay returns an access token only
+func TestRefreshGraceReturnsSameSuccessor(t *testing.T) { // scenario: Grace replay returns the same successor token
 	e := newRefreshEnv(t)
 	r1 := e.first.RefreshToken
 	origSid, _ := jwtClaims(t, e.first.Token)
@@ -510,8 +510,8 @@ func TestRefreshGraceReturnsAccessOnly(t *testing.T) { // scenario: Grace replay
 	if sid, _ := jwtClaims(t, res.Token); sid != origSid {
 		t.Fatalf("sid = %s, want %s", sid, origSid)
 	}
-	if res.RefreshToken != "" || !res.RefreshExpiresAt.IsZero() {
-		t.Fatalf("grace replay must mint no refresh token: %+v", res)
+	if res.RefreshToken != r2res.RefreshToken || !res.RefreshExpiresAt.Equal(r2res.RefreshExpiresAt) {
+		t.Fatalf("grace replay must return the successor of the first call, same=%v expiry=%v", res.RefreshToken == r2res.RefreshToken, res.RefreshExpiresAt)
 	}
 	after := e.sessionRow(t.Context(), t, e.uid)
 	if after.RefreshHash != sha(r2res.RefreshToken) || !after.RefreshExpiresAt.Equal(before.RefreshExpiresAt) {
@@ -551,7 +551,7 @@ func TestRefreshLostResponseRetryIsReuse(t *testing.T) { // scenario: Lost respo
 	e := newRefreshEnv(t)
 	r1 := e.first.RefreshToken
 	e.mustRefresh(t, r1) // response lost
-	e.clock.Advance(11 * time.Second)
+	e.clock.Advance(61 * time.Second)
 	e.wantInvalid(t, r1)
 	e.wantRevokedOnce(t)
 }
@@ -619,7 +619,7 @@ func TestRefreshErrorsAreGenericAndLeakNothing(t *testing.T) { // scenario: Fail
 	// reuse
 	e = newRefreshEnv(t)
 	e.mustRefresh(t, e.first.RefreshToken)
-	e.clock.Advance(time.Minute)
+	e.clock.Advance(2 * time.Minute)
 	_, err = e.refresh(e.first.RefreshToken)
 	collect(err)
 	// deleted user
@@ -667,7 +667,7 @@ func TestRefreshOutboxFailureIsInternal(t *testing.T) { // scenario: Revoke and 
 	e := newRefreshEnv(t)
 	r1 := e.first.RefreshToken
 	e.mustRefresh(t, r1)
-	e.clock.Advance(time.Minute)
+	e.clock.Advance(2 * time.Minute)
 	e.sess.FailOutbox = true
 	res, err := e.refresh(r1)
 	if !errors.Is(err, identity.ErrRefreshInternal) {
@@ -783,8 +783,7 @@ func TestRefreshResultNeverExposesHashes(t *testing.T) { // reviewer carry-over:
 			}
 		}
 	}
-	// The raw token appears only in RefreshToken of the rotation result.
-	if strings.Contains(fmt.Sprintf("%+v", res3), r1) || strings.Contains(fmt.Sprintf("%+v", res3), res2.RefreshToken) {
-		t.Fatalf("grace result must not carry any refresh token")
+	if strings.Contains(fmt.Sprintf("%+v", res3), r1) {
+		t.Fatalf("grace result must not echo the presented token")
 	}
 }

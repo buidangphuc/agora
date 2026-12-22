@@ -224,7 +224,7 @@ func TestCreateLabelerDoesNotLogOneTimePassword(t *testing.T) { // scenario: The
 
 	aud := &recAudit{}
 	users := &spyUsers{InMemoryUserRepository: storetest.NewInMemoryUserRepository()}
-	svc, err := identity.NewAuthService(users, storetest.NewInMemorySessionRepository(), testSigner(t), time.Hour, auditx.NewGate(aud, slog.New(h)))
+	svc, err := identity.NewAuthService(users, storetest.NewInMemorySessionRepository(), testSigner(t), time.Hour, testRefreshKey, auditx.NewGate(aud, slog.New(h)))
 	if err != nil {
 		t.Fatal(err)
 	}

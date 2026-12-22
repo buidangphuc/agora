@@ -44,6 +44,8 @@ type nopAudit struct{}
 
 func (nopAudit) WriteAuditEvent(context.Context, auditx.Event) error { return nil }
 
+var testRefreshKey = []byte("test-refresh-token-hmac-secret-0001")
+
 func newGate(w auditx.Writer, logger *slog.Logger) *auditx.Gate {
 	if logger == nil {
 		logger = slog.New(slog.DiscardHandler)
@@ -53,7 +55,7 @@ func newGate(w auditx.Writer, logger *slog.Logger) *auditx.Gate {
 
 func newSvcWith(t *testing.T, users store.UserRepository, sessions store.SessionRepository, w auditx.Writer, logger *slog.Logger) *identity.AuthService {
 	t.Helper()
-	svc, err := identity.NewAuthService(users, sessions, testSigner(t), time.Hour, newGate(w, logger))
+	svc, err := identity.NewAuthService(users, sessions, testSigner(t), time.Hour, testRefreshKey, newGate(w, logger))
 	if err != nil {
 		t.Fatalf("NewAuthService: %v", err)
 	}
