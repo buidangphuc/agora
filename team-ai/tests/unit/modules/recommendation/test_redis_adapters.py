@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 from fakeredis import aioredis
+from loguru import logger
 
 from app.modules.business.recommendation.adapters.featurestore import (
     RedisFeatureStore,
@@ -91,6 +92,66 @@ async def test_the_pointer_is_memoised_for_five_seconds() -> None:
 
 async def test_a_pointer_read_error_counts_as_absent() -> None:
     assert await _cache(DownRedis()).serving_generation() is None
+
+
+class FlakyRedis:
+    """Delegates to a fake Redis; while ``down``, a GET raises an error that names its key."""
+
+    def __init__(self, redis: Any) -> None:
+        self._redis = redis
+        self.down = False
+
+    async def get(self, key: str) -> Any:
+        if self.down:
+            raise ConnectionError(f"redis down reading {key}")
+        return await self._redis.get(key)
+
+
+async def test_a_pointer_read_error_keeps_the_last_known_generation() -> None:
+    redis = FlakyRedis(_fake())
+    await redis._redis.set("recs:v1:serving", "g1")
+    clock = Clock()
+    cache = _cache(redis, clock)
+    assert await cache.serving_generation() == "g1"
+    redis.down = True
+    clock.now += 5.1
+    assert await cache.serving_generation() == "g1"
+    clock.now += 5.1
+    assert await cache.serving_generation() == "g1"
+    redis.down = False
+    await redis._redis.set("recs:v1:serving", "g2")
+    clock.now += 5.1
+    assert await cache.serving_generation() == "g2"
+
+
+async def test_a_deleted_pointer_is_not_kept() -> None:
+    redis = _fake()
+    await redis.set("recs:v1:serving", "g1")
+    clock = Clock()
+    cache = _cache(redis, clock)
+    assert await cache.serving_generation() == "g1"
+    await redis.delete("recs:v1:serving")
+    clock.now += 5.1
+    assert await cache.serving_generation() is None
+
+
+@pytest.mark.parametrize("failure", ["read_failed", "malformed"])
+async def test_a_failed_user_list_read_logs_no_user_id(failure: str) -> None:
+    redis = FlakyRedis(_fake())
+    await redis._redis.set("recs:v1:gen:g1:user:u-123", "not json")
+    redis.down = failure == "read_failed"
+    lines: list[str] = []
+    sink = logger.add(
+        lambda m: lines.append(str(m)), format="{message} | {extra}", level="DEBUG"
+    )
+    try:
+        assert await _cache(redis).user_candidates("u-123", "g1") == []
+    finally:
+        logger.remove(sink)
+    text = "\n".join(lines)
+    assert f"recs.cache.{failure}" in text
+    assert "u-123" not in text
+    assert "kind=user" in text
 
 
 async def test_every_list_read_error_is_a_miss() -> None:
