@@ -1,3 +1,4 @@
+import { proto3 } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -97,28 +98,40 @@ describe("requestWalletPayoutAction", () => {
   });
 });
 
-describe("seller-kyc-ui: requestWalletPayoutAction error mapping", () => {
-  it("A refused payout shows the verification message: FAILED_PRECONDITION maps by code, raw text hidden", async () => {
-    vi.mocked(requestWalletPayout).mockRejectedValue(
-      new ConnectError("seller verification required", Code.FailedPrecondition),
-    );
-    const res = await requestWalletPayoutAction("s1", 5000, "key-1");
-    expect(res).toEqual({
-      ok: false,
-      error: "Cần xác minh danh tính để rút tiền",
-    });
-    expect(revalidatePath).not.toHaveBeenCalled();
-  });
+const ErrorInfo = proto3.makeMessageType("google.rpc.ErrorInfo", [
+  { no: 1, name: "reason", kind: "scalar", T: 9 },
+  { no: 2, name: "domain", kind: "scalar", T: 9 },
+]);
 
-  it("A refused payout shows the verification message: mapped by code, not by server text", async () => {
-    vi.mocked(requestWalletPayout).mockRejectedValue(
-      new ConnectError("something else entirely", Code.FailedPrecondition),
+describe("seller-kyc-ui: requestWalletPayoutAction error mapping", () => {
+  const refusal = (reason?: string) =>
+    new ConnectError(
+      "raw server text",
+      Code.FailedPrecondition,
+      undefined,
+      reason ? [new ErrorInfo({ reason, domain: "team-payment" })] : undefined,
     );
-    expect(await requestWalletPayoutAction("s1", 5000, "key-1")).toEqual({
-      ok: false,
-      error: "Cần xác minh danh tính để rút tiền",
-    });
-  });
+
+  it.each([
+    ["SELLER_VERIFICATION_REQUIRED", "Cần xác minh danh tính để rút tiền"],
+    [
+      "FUNDS_ON_HOLD",
+      "Số tiền này còn trong thời gian giữ để hoàn tiền, chưa thể rút.",
+    ],
+    ["INSUFFICIENT_BALANCE", "Số dư không đủ để rút số tiền này."],
+    ["SOMETHING_NEW", "Yêu cầu rút tiền thất bại."],
+    [undefined, "Yêu cầu rút tiền thất bại."],
+  ])(
+    "a payout refused with reason %s shows its own message",
+    async (reason, error) => {
+      vi.mocked(requestWalletPayout).mockRejectedValue(refusal(reason));
+      expect(await requestWalletPayoutAction("s1", 5000, "key-1")).toEqual({
+        ok: false,
+        error,
+      });
+      expect(revalidatePath).not.toHaveBeenCalled();
+    },
+  );
 
   it("Verification outage during payout shows a retry message: UNAVAILABLE", async () => {
     vi.mocked(requestWalletPayout).mockRejectedValue(
