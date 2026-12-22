@@ -20,6 +20,8 @@ vi.mock("@/lib/gateway/reviews", () => ({
   markReviewHelpful: vi.fn(),
 }));
 
+const GENERIC = "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";
+
 beforeEach(() => vi.clearAllMocks());
 
 const REASON_RANGE = "Lý do ẩn phải từ 1 đến 500 ký tự.";
@@ -232,7 +234,7 @@ describe("markReviewHelpfulAction", () => {
   it("returns error when the vote is rejected", async () => {
     vi.mocked(markReviewHelpful).mockRejectedValue(new Error("already voted"));
     const res = await markReviewHelpfulAction("r1", "L");
-    expect(res).toEqual({ ok: false, error: "already voted" });
+    expect(res).toEqual({ ok: false, error: GENERIC });
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 });

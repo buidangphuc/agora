@@ -23,6 +23,8 @@ vi.mock("@/lib/gateway/referral", () => ({
 }));
 vi.mock("@/lib/gateway/sharing", () => ({ createShareLink: vi.fn() }));
 
+const GENERIC = "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";
+
 beforeEach(() => vi.clearAllMocks());
 
 describe("ensureReferralCodeAction", () => {
@@ -39,7 +41,7 @@ describe("ensureReferralCodeAction", () => {
     vi.mocked(createReferralCode).mockRejectedValue(new Error("down"));
     await expect(ensureReferralCodeAction()).resolves.toEqual({
       ok: false,
-      error: "down",
+      error: GENERIC,
     });
   });
 });
@@ -57,11 +59,11 @@ describe("redeemReferralAction", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/account/referral");
   });
 
-  it("resolves with the server message when the code is rejected", async () => {
-    vi.mocked(redeemReferral).mockRejectedValue(new Error("Mã không hợp lệ"));
+  it("resolves with the generic message on an unexpected error", async () => {
+    vi.mocked(redeemReferral).mockRejectedValue(new Error("invalid code"));
     await expect(redeemReferralAction("BAD")).resolves.toEqual({
       ok: false,
-      error: "Mã không hợp lệ",
+      error: GENERIC,
     });
   });
 });
@@ -157,13 +159,13 @@ describe("redeemReferralAction refusal and success", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/account/referral");
   });
 
-  it("S25 a guest refusal is returned as the gateway message", async () => {
+  it("S25 a guest refusal is returned as the generic message", async () => {
     vi.mocked(redeemReferral).mockRejectedValue(
-      new ConnectError("Vui lòng đăng nhập.", Code.Unauthenticated),
+      new ConnectError("authentication required", Code.Unauthenticated),
     );
     await expect(redeemReferralAction("ABC123")).resolves.toEqual({
       ok: false,
-      error: "Vui lòng đăng nhập.",
+      error: GENERIC,
     });
   });
 });

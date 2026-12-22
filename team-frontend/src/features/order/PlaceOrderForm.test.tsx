@@ -288,7 +288,9 @@ describe("PlaceOrderForm double-submit guard", () => {
     await user.click(
       screen.getAllByRole("button", { name: "Đặt hàng" })[0] as HTMLElement,
     );
-    expect(screen.getByRole("alert")).toHaveTextContent("network down");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.",
+    );
     expect(
       screen.getAllByRole("button", { name: "Đặt hàng" })[0],
     ).toBeEnabled();

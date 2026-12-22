@@ -19,6 +19,8 @@ vi.mock("@/lib/gateway/engagement", () => ({
   createCollection: vi.fn(),
 }));
 
+const GENERIC = "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";
+
 beforeEach(() => vi.clearAllMocks());
 
 describe("engagement actions", () => {
@@ -65,7 +67,7 @@ describe("createCollectionResultAction", () => {
     vi.mocked(createCollection).mockRejectedValue(new Error("quota"));
     await expect(createCollectionResultAction("x")).resolves.toEqual({
       ok: false,
-      error: "quota",
+      error: GENERIC,
     });
   });
 });

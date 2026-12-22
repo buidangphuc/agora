@@ -1,3 +1,4 @@
+import { proto3 } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,6 +12,18 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/gateway/orders", () => ({
   createReturnRequest: vi.fn(),
 }));
+
+const GENERIC = "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";
+
+const ErrorInfo = proto3.makeMessageType("google.rpc.ErrorInfo", [
+  { no: 1, name: "reason", kind: "scalar", T: 9 },
+  { no: 2, name: "domain", kind: "scalar", T: 9 },
+]);
+
+const refusal = (reason: string, code: Code, domain = "team-order") =>
+  new ConnectError("reworded server text", code, undefined, [
+    new ErrorInfo({ reason, domain }),
+  ]);
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -48,14 +61,14 @@ describe("createReturnRequestAction", () => {
   it("returns an error shape when the gateway throws", async () => {
     vi.mocked(createReturnRequest).mockRejectedValue(new Error("boom"));
     const res = await createReturnRequestAction("o1", "hỏng", 1000);
-    expect(res).toEqual({ ok: false, error: "boom" });
+    expect(res).toEqual({ ok: false, error: GENERIC });
   });
 });
 
 describe("createReturnRequestAction refusals", () => {
   it("Order lifecycle: a window-closed refusal is explained - window closed refusal is explained", async () => {
     vi.mocked(createReturnRequest).mockRejectedValue(
-      new ConnectError("return window closed", Code.FailedPrecondition),
+      refusal("RETURN_WINDOW_CLOSED", Code.FailedPrecondition),
     );
     const res = await createReturnRequestAction("o1", "hỏng", 1000);
     expect(res).toEqual({
@@ -64,15 +77,36 @@ describe("createReturnRequestAction refusals", () => {
     });
   });
 
-  it("Order lifecycle: a window-closed refusal is explained - other failed-precondition keeps the server message", async () => {
+  it("Order lifecycle: a window-closed refusal is explained - other refusals have their own text or the generic one", async () => {
     vi.mocked(createReturnRequest).mockRejectedValue(
       new ConnectError("order not eligible", Code.FailedPrecondition),
     );
-    const res = await createReturnRequestAction("o1", "hỏng", 1000);
-    expect(res.ok).toBe(false);
-    if (!res.ok) {
-      expect(res.error).toContain("order not eligible");
-      expect(res.error).not.toContain("15 ngày");
+    expect(await createReturnRequestAction("o1", "hỏng", 1000)).toEqual({
+      ok: false,
+      error: GENERIC,
+    });
+    for (const [reason, code, error] of [
+      [
+        "ORDER_NOT_RETURNABLE",
+        Code.FailedPrecondition,
+        "Đơn hàng ở trạng thái hiện tại không thể trả hàng.",
+      ],
+      [
+        "NOTHING_TO_RETURN",
+        Code.FailedPrecondition,
+        "Đơn hàng không còn số tiền nào có thể hoàn.",
+      ],
+      [
+        "REFUND_AMOUNT_INVALID",
+        Code.InvalidArgument,
+        "Số tiền hoàn không hợp lệ hoặc vượt quá số tiền còn có thể hoàn.",
+      ],
+    ] as const) {
+      vi.mocked(createReturnRequest).mockRejectedValue(refusal(reason, code));
+      expect(await createReturnRequestAction("o1", "hỏng", 1000)).toEqual({
+        ok: false,
+        error,
+      });
     }
   });
 
@@ -82,7 +116,7 @@ describe("createReturnRequestAction refusals", () => {
     );
     const res = await createReturnRequestAction("o2", "hỏng", 1000);
     expect(res.ok).toBe(false);
-    if (!res.ok) expect(res.error).toContain("order not found");
+    if (!res.ok) expect(res.error).toBe(GENERIC);
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 });

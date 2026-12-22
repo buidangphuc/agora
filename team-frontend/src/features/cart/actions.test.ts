@@ -1,3 +1,4 @@
+import { proto3 } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -25,6 +26,18 @@ vi.mock("@/lib/gateway/cart", () => ({
   removeFromCart: vi.fn(),
   clearCart: vi.fn(),
 }));
+
+const GENERIC = "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";
+
+const ErrorInfo = proto3.makeMessageType("google.rpc.ErrorInfo", [
+  { no: 1, name: "reason", kind: "scalar", T: 9 },
+  { no: 2, name: "domain", kind: "scalar", T: 9 },
+]);
+
+const refusal = (reason: string, code: Code, domain = "team-order") =>
+  new ConnectError("reworded server text", code, undefined, [
+    new ErrorInfo({ reason, domain }),
+  ]);
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -94,7 +107,7 @@ describe("addToCartAction", () => {
   it("returns the error message when the gateway throws", async () => {
     vi.mocked(addToCart).mockRejectedValue(new Error("out of stock"));
     const res = await addToCartAction("l1");
-    expect(res).toEqual({ ok: false, error: "out of stock" });
+    expect(res).toEqual({ ok: false, error: GENERIC });
   });
 });
 
@@ -121,7 +134,7 @@ describe("addToCartAction unauthenticated (login-return: guest add-to-cart)", ()
   it("non-auth errors stay generic: a plain Error has no unauthenticated flag", async () => {
     vi.mocked(addToCart).mockRejectedValue(new Error("boom"));
     const res = await addToCartAction("l1");
-    expect(res).toEqual({ ok: false, error: "boom" });
+    expect(res).toEqual({ ok: false, error: GENERIC });
   });
 
   it("other actions keep the shared contract: updateCartItemAction Unauthenticated has no flag", async () => {
@@ -134,6 +147,23 @@ describe("addToCartAction unauthenticated (login-return: guest add-to-cart)", ()
 });
 
 describe("other cart actions", () => {
+  it("a cart line or listing that is gone is explained by its reason", async () => {
+    vi.mocked(updateCartItem).mockRejectedValue(
+      refusal("CART_ITEM_NOT_FOUND", Code.NotFound),
+    );
+    expect(await updateCartItemAction("ci1", 2)).toEqual({
+      ok: false,
+      error: "Sản phẩm không còn trong giỏ hàng.",
+    });
+    vi.mocked(addToCart).mockRejectedValue(
+      refusal("LISTING_NOT_FOUND", Code.NotFound),
+    );
+    expect(await addToCartAction("l1")).toEqual({
+      ok: false,
+      error: "Sản phẩm không còn được bán.",
+    });
+  });
+
   it("updateCartItemAction forwards item id + quantity", async () => {
     vi.mocked(updateCartItem).mockResolvedValue({} as never);
     const res = await updateCartItemAction("ci1", 2);
@@ -144,13 +174,13 @@ describe("other cart actions", () => {
   it("removeFromCartAction returns error shape on failure", async () => {
     vi.mocked(removeFromCart).mockRejectedValue(new Error("gone"));
     const res = await removeFromCartAction("ci1");
-    expect(res).toEqual({ ok: false, error: "gone" });
+    expect(res).toEqual({ ok: false, error: GENERIC });
   });
 
   it("updateCartItemAction returns the fallback error for a non-Error throw", async () => {
     vi.mocked(updateCartItem).mockRejectedValue("boom");
     const res = await updateCartItemAction("ci1", 2);
-    expect(res).toEqual({ ok: false, error: "Cập nhật thất bại." });
+    expect(res).toEqual({ ok: false, error: GENERIC });
   });
 
   it("clearCartAction clears and revalidates", async () => {
@@ -233,6 +263,6 @@ describe("bundleDropped on remove and update (C10)", () => {
   it("C10 a failed remove of a bundled line does not report bundleDropped", async () => {
     vi.mocked(removeFromCart).mockRejectedValue(new Error("gone"));
     const res = await removeFromCartAction("ci1", "b1");
-    expect(res).toEqual({ ok: false, error: "gone" });
+    expect(res).toEqual({ ok: false, error: GENERIC });
   });
 });

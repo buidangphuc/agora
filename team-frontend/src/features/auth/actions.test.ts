@@ -974,7 +974,9 @@ describe("login enforcement refusals (frontend-user-enforcement)", () => {
       new ConnectError("down", Code.Unavailable),
     );
     expect(res.ok).toBe(false);
-    expect(res.error?.startsWith("Đăng nhập không thành công:")).toBe(true);
+    expect(res.error).toBe(
+      "Đăng nhập không thành công: Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.",
+    );
     expect(res.error).not.toBe(REFUSAL);
     expect(jar.set).not.toHaveBeenCalledWith(
       "session",
