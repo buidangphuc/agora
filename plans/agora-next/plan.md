@@ -259,8 +259,8 @@ Bug 12 deserves a second look (decision 7).
 
 ## 5a. Track D: directories by context (next round)
 
-Approved by the owner on 2026-12-23 as the round after tracks A to C. It is built on top of `next/integration` once the e2e run is triaged and
-the three draft PRs are open; no other branch may be open. Goal: a directory name says what the code does, and a library bump happens in one place. It does not reduce coupling;
+Approved by the owner on 2026-12-23 as the round after tracks A to C. It starts only after the owner has merged the three track PRs into
+`main`, from a fresh `main`, with no other branch open. Goal: a directory name says what the code does, and a library bump happens in one place. It does not reduce coupling;
 section 3 still holds.
 
 Target:
