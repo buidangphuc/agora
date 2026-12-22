@@ -9032,20 +9032,6 @@ features:
     status: not-testable
     notes: "VERIFIED BY unit `team-promotion/internal/voucher` `TestPreviewReportsQuotaExhausted`. Service-level only, no e2e scenario."
 
-  - id: promotion.voucher-reservation-integrity.a-service-principal-still-takes-a-real-hold-under-a-preview-id
-    title: "A service principal still takes a real hold under a preview id"
-    persona: seller
-    priority: P1
-    summary: "Unit-verified scenario of change promotion-quota-integrity."
-    entry_route: /
-    services: [team-promotion]
-    acceptance:
-      - "When a service principal with `promotion.reserve` calls `ValidateAndReserve` with `preview:b1:x`"
-      - "Then a hold exists for that id"
-    tags: [promotion, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-promotion `internal/rpc` `TestValidateAndReserveHandlerEchoesScope`. Service-level only, no e2e scenario."
-
   - id: promotion.voucher-reservation-integrity.a-buyer-cannot-preview-in-another-namespace
     title: "A buyer cannot preview in another namespace"
     persona: buyer
@@ -9227,3 +9213,59 @@ features:
     tags: [promotion, unit]
     status: not-testable
     notes: "VERIFIED BY team-promotion `internal/subscription` `TestSubscribeFirstPlanRetryReplaysChargeKey`; team-promotion `internal/store` `TestSubscriptionLock_PlaceholderIDSurvivesRollback`. Service-level only, no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.a-service-preview-leaves-no-trace
+    title: "A service preview leaves no trace"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change voucher-preview-and-edit-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When a service principal with `promotion.reserve` calls `ValidateAndReserve` 6 times with `preview:b1:x` on a quota 5 voucher, then releases that id"
+      - "Then every call returns `valid=true` with the same discount, no row exists in `voucher_reservations`, and the release returns `released=false`"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-promotion `internal/rpc` `TestValidateAndReserveServicePreviewWritesNothing`. Service-level only, no e2e scenario."
+
+  - id: promotion.voucher-reservation-integrity.old-released-and-expired-unbound-holds-are-purged
+    title: "Old released and expired unbound holds are purged"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change voucher-preview-and-edit-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When the service starts with holds released 31 and 29 days ago, unbound holds expired 31 and 29 days ago, and an order-bound and a committed hold of 31 days"
+      - "Then only the hold released 31 days ago and the unbound hold expired 31 days ago are deleted"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-promotion `internal/app` `TestVoucherReservationPurgeRemovesOldReleasedAndExpired`. Service-level only, no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.a-failed-update-of-several-fields-changes-none
+    title: "A failed update of several fields changes none"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change voucher-preview-and-edit-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When an admin sends a valid `ends_at` and `quota` together with a `per_user_limit` that the database refuses"
+      - "Then the call fails and `ends_at`, `quota` and `per_user_limit` are unchanged; the same request with an accepted limit changes all three"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-promotion `internal/voucher` `TestUpdateVoucherChangesAllFieldsOrNone`. Service-level only, no e2e scenario."
+
+  - id: promotion.promotion-admin-vouchers.per-user-rules-refused-by-kind-leave-the-quota-unchanged
+    title: "Per-user rules refused by kind leave the quota unchanged"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change voucher-preview-and-edit-integrity."
+    entry_route: /
+    services: [team-promotion]
+    acceptance:
+      - "When the store receives a valid quota with a per-user change for a VOUCHER_KIND_NEW_USER voucher"
+      - "Then it refuses the write and neither field changes"
+    tags: [promotion, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-promotion `internal/store` `TestPostgresVoucherUpdateRefusedByKindChangesNothing`. Service-level only, no e2e scenario."

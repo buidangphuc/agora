@@ -8,7 +8,7 @@
 
 ## 2. Contract (team-payment)
 
-- [x] 2.1 Test for the unpayable amount (scenario: An unpayable amount tells a booked reference from a free one)
+- [x] 2.1 Test for the unpayable amount (scenario: An unpayable amount is rejected and tells a booked reference from a free one)
 
 ## 3. Verification
 

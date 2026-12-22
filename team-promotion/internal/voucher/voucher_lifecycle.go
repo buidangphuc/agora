@@ -254,20 +254,11 @@ func (s *Service) UpdateVoucher(ctx context.Context, p UpdateVoucherParams) (sto
 		Metadata:   meta,
 	}
 	err = s.audit.Do(ctx, ev, func(ctx context.Context) error {
-		out = cur
-		if p.EndsAt != nil || quota > 0 {
-			var uerr error
-			if out, uerr = s.vouchers.UpdateEndsAtQuota(ctx, cur.ID, endsAt, quota); uerr != nil {
-				return uerr
-			}
-		}
-		if p.PerUserLimit != nil || p.NewUserOnly != nil {
-			var uerr error
-			if out, uerr = s.vouchers.UpdatePerUser(ctx, cur.ID, p.PerUserLimit, p.NewUserOnly); uerr != nil {
-				return uerr
-			}
-		}
-		return nil
+		var uerr error
+		out, uerr = s.vouchers.Update(ctx, cur.ID, store.VoucherUpdate{
+			EndsAt: endsAt, Quota: quota, PerUserLimit: p.PerUserLimit, NewUserOnly: p.NewUserOnly,
+		})
+		return uerr
 	})
 	if err != nil {
 		if errors.Is(err, store.ErrVoucherQuota) {

@@ -57,6 +57,17 @@ const (
 	VoucherKindNewUser  int32 = 2
 )
 
+type VoucherUpdate struct {
+	EndsAt       time.Time
+	Quota        int64
+	PerUserLimit *int32
+	NewUserOnly  *bool
+}
+
+func (u VoucherUpdate) ChangesPerUser() bool {
+	return u.PerUserLimit != nil || u.NewUserOnly != nil
+}
+
 // VoucherRepository is the persistence seam for vouchers.
 type VoucherRepository interface {
 	// Create inserts a new voucher and its outbox row in one transaction. A blank ID
@@ -70,16 +81,13 @@ type VoucherRepository interface {
 	// newest first, bounded by limit/offset.
 	List(ctx context.Context, sellerID string, limit, offset int) ([]Voucher, error)
 	ListByOwner(ctx context.Context, ownerID string, now time.Time, limit int) ([]Voucher, error)
-	UpdatePerUser(ctx context.Context, id string, perUserLimit *int32, newUserOnly *bool) (Voucher, error)
 	// IncrementUsed atomically adds delta to a voucher's used counter. Called on
 	// commit to finalize a redemption.
 	IncrementUsed(ctx context.Context, id string, delta int64) error
 	// Deactivate marks a voucher inactive at the given time. It is idempotent: an
 	// already inactive voucher keeps its original deactivated_at.
 	Deactivate(ctx context.Context, id string, at time.Time) (Voucher, error)
-	// UpdateEndsAtQuota moves ends_at (zero = keep) and raises quota (0 = keep) in one
-	// atomic statement checked against the stored used counter.
-	UpdateEndsAtQuota(ctx context.Context, id string, endsAt time.Time, quota int64) (Voucher, error)
+	Update(ctx context.Context, id string, u VoucherUpdate) (Voucher, error)
 	// Ping verifies the backing store is reachable.
 	Ping(ctx context.Context) error
 }
@@ -225,29 +233,6 @@ func (r *PostgresVoucherRepository) ListByOwner(ctx context.Context, ownerID str
 	return out, rows.Err()
 }
 
-func (r *PostgresVoucherRepository) UpdatePerUser(ctx context.Context, id string, perUserLimit *int32, newUserOnly *bool) (Voucher, error) {
-	const q = `UPDATE vouchers SET per_user_limit = COALESCE($2::int, per_user_limit),
-			new_user_only = COALESCE($3::boolean, new_user_only), updated_at = now()
-		WHERE id = $1 AND active AND kind = 1
-		RETURNING ` + voucherColumns
-	var v Voucher
-	err := scanVoucher(r.pool.QueryRow(ctx, q, id, perUserLimit, newUserOnly), &v)
-	if err == nil {
-		return v, nil
-	}
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return Voucher{}, fmt.Errorf("update voucher %q: %w", id, err)
-	}
-	cur, gerr := r.GetByID(ctx, id)
-	if gerr != nil {
-		return Voucher{}, gerr
-	}
-	if !cur.Active {
-		return Voucher{}, ErrVoucherInactive
-	}
-	return Voucher{}, ErrVoucherKind
-}
-
 func (r *PostgresVoucherRepository) IncrementUsed(ctx context.Context, id string, delta int64) error {
 	const q = `UPDATE vouchers SET used = used + $2, updated_at = now() WHERE id = $1`
 	ct, err := r.pool.Exec(ctx, q, id, delta)
@@ -273,15 +258,18 @@ func (r *PostgresVoucherRepository) Deactivate(ctx context.Context, id string, a
 	return v, nil
 }
 
-func (r *PostgresVoucherRepository) UpdateEndsAtQuota(ctx context.Context, id string, endsAt time.Time, quota int64) (Voucher, error) {
+func (r *PostgresVoucherRepository) Update(ctx context.Context, id string, u VoucherUpdate) (Voucher, error) {
 	const q = `UPDATE vouchers SET ends_at = COALESCE($2::timestamptz, ends_at),
 			quota = CASE WHEN $3::bigint > 0 THEN $3::bigint ELSE quota END,
+			per_user_limit = COALESCE($4::int, per_user_limit),
+			new_user_only = COALESCE($5::boolean, new_user_only),
 			updated_at = now()
 		WHERE id = $1 AND active
 			AND ($3::bigint <= 0 OR (quota > 0 AND $3::bigint >= quota AND $3::bigint >= used))
+			AND (($4::int IS NULL AND $5::boolean IS NULL) OR kind = $6)
 		RETURNING ` + voucherColumns
 	var v Voucher
-	err := scanVoucher(r.pool.QueryRow(ctx, q, id, nullableTime(endsAt), quota), &v)
+	err := scanVoucher(r.pool.QueryRow(ctx, q, id, nullableTime(u.EndsAt), u.Quota, u.PerUserLimit, u.NewUserOnly, VoucherKindStandard), &v)
 	if err == nil {
 		return v, nil
 	}
@@ -292,10 +280,14 @@ func (r *PostgresVoucherRepository) UpdateEndsAtQuota(ctx context.Context, id st
 	if gerr != nil {
 		return Voucher{}, gerr
 	}
-	if !cur.Active {
+	switch {
+	case !cur.Active:
 		return Voucher{}, ErrVoucherInactive
+	case u.ChangesPerUser() && cur.Kind != VoucherKindStandard:
+		return Voucher{}, ErrVoucherKind
+	default:
+		return Voucher{}, ErrVoucherQuota
 	}
-	return Voucher{}, ErrVoucherQuota
 }
 
 func (r *PostgresVoucherRepository) Ping(ctx context.Context) error {

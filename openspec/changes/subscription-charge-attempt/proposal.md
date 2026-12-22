@@ -40,6 +40,13 @@ none
 A background job that applies a paid plan before the seller or the renewal sweep acts; seller-facing text for a resumed
 plan; a dedicated lookup RPC in team-payment.
 
+## Non-functional requirements
+
+- A paid subscribe takes two short transactions instead of one; the charge still runs under the seller's row lock and
+  `UPSTREAM_PAYMENT_TIMEOUT` (default 2 s).
+- The outcome lookup is one extra call, sent only when an earlier attempt differs from the wanted charge.
+- The migration adds nullable columns only, so it does not rewrite the table.
+
 ## Data classification
 
 `attempt_*` columns: pseudonymous business record on the seller's own row, purpose billing, basis contract performance,

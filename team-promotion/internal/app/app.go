@@ -137,7 +137,8 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		stack.Push(func(context.Context) error { return orderClient.Close() })
 		orders = orderClient
 	}
-	voucherSvc := voucher.New(store.NewPostgresVoucherRepository(pool, outStore), store.NewPostgresReservationRepository(pool), gate, voucherEvent, logger).
+	reservations := store.NewPostgresReservationRepository(pool)
+	voucherSvc := voucher.New(store.NewPostgresVoucherRepository(pool, outStore), reservations, gate, voucherEvent, logger).
 		WithOrderClient(orders).
 		WithReservationTTL(s.NewUser.ReservationTTL)
 	flashSvc := flashsale.New(campaigns, holds, evaluator, listings, gate, campaignEvent, logger)
@@ -180,6 +181,18 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 			return err
 		}
 		logger.InfoContext(ctx, "purged flash sale holds", "deleted", n)
+		return nil
+	}, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
+	if err != nil {
+		return err
+	}
+
+	reservationPurge, err := lifecycle.Every(holdPurgeInterval, func(ctx context.Context) error {
+		n, err := reservations.PurgeReleasedAndExpired(ctx, time.Now().Add(-holdRetention))
+		if err != nil {
+			return err
+		}
+		logger.InfoContext(ctx, "purged voucher reservations", "deleted", n)
 		return nil
 	}, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
 	if err != nil {
@@ -244,7 +257,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		OnShutdown:    []func(){health.Drain},
 		Closers:       []func(context.Context) error{stack.Close},
 		Logger:        logger,
-	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, outboxPurge, holdPurge, idemPurge, identityConsumer, referralConsumer, erasureConsumer, verdictSweeper, renewalSweeper, newUserPurge))
+	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, outboxPurge, holdPurge, reservationPurge, idemPurge, identityConsumer, referralConsumer, erasureConsumer, verdictSweeper, renewalSweeper, newUserPurge))
 }
 
 func consumerOptions(dlqTopic string, logger *slog.Logger) consume.Options {
