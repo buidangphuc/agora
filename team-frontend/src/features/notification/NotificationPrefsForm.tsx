@@ -16,11 +16,8 @@ import { updateNotificationPrefsAction } from "./actions";
 // Notification categories the user can toggle. Keyed by a stable string the
 // backend stores in NotificationPrefs.typeEnabled.
 const TYPE_ROWS: { key: string; label: string }[] = [
-  { key: "ORDER", label: "Cập nhật đơn hàng" },
-  { key: "PROMOTION", label: "Khuyến mãi & ưu đãi" },
-  { key: "CHAT", label: "Tin nhắn từ shop" },
-  { key: "PRICE_DROP", label: "Báo giảm giá" },
-  { key: "BACK_IN_STOCK", label: "Có hàng trở lại" },
+  { key: "NOTIFICATION_TYPE_ORDER", label: "Cập nhật đơn hàng" },
+  { key: "NOTIFICATION_TYPE_CHAT", label: "Tin nhắn từ shop" },
 ];
 
 const DIGEST_OPTIONS = [
