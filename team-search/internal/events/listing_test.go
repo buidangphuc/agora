@@ -269,7 +269,7 @@ func TestListingEventHandler_DeletePathsCarryVersion(t *testing.T) {
 
 // D2: a valid ListingStockChanged is projected with the envelope version; the
 // listing id, stock and occurred_at are validated so a malformed event is an
-// error (AD1 then retries and parks it), never a silent ack.
+// error (consume then parks it), never a silent ack.
 func TestListingEventHandler_StockChanged(t *testing.T) {
 	at := time.Unix(1700000000, 5)
 	const typ = "platform.listing.v1.ListingStockChanged"

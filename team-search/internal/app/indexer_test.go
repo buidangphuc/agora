@@ -246,7 +246,7 @@ func recordingHandler(p *handlerProbe) consume.Handler {
 	}
 }
 
-// Scenario: A malformed stock event is retried and parked.
+// Scenario: A malformed stock event is parked without retry.
 func TestIndexerParksMalformedStockEvent(t *testing.T) {
 	brokers := testkit.Redpanda(t)
 	value := negativeStockEvent(t)
@@ -277,8 +277,8 @@ func TestIndexerParksMalformedStockEvent(t *testing.T) {
 	if !bytes.Equal(got[0].Value, value) {
 		t.Error("dlq value differs from the original record value")
 	}
-	if n := probe.count(); n < 2 {
-		t.Errorf("handler calls = %d, want at least 2", n)
+	if n := probe.count(); n != 1 {
+		t.Errorf("handler calls = %d, want 1 (a malformed event is not retried)", n)
 	}
 	if n := idx.updates(); n != 0 {
 		t.Errorf("malformed stock event reached the index %d times", n)
