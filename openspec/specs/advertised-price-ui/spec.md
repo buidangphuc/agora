@@ -42,7 +42,7 @@ The PDP SHALL render one "Vận chuyển" row stating the free-shipping threshol
 #### Scenario: Advertised price: displayed shipping figures match the server rule
 - **WHEN** the real `CalculateShippingFee` is called with subtotal 500000, with subtotal 499999 for "Hà Nội" and for "Cần Thơ", and with subtotal 0 for "Hà Nội" (the subtotal the PDP sends)
 - **THEN** it returns free at 500000, a fee of 20000 for "Hà Nội" at 499999 and at 0, and 35000 for "Cần Thơ" at 499999, equal to `FREE_SHIPPING_THRESHOLD` and `SHIPPING_FEE_RANGE` in the PDP copy
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/advertised_price_ui.feature` `Advertised price: displayed shipping figures match the server rule`
+- **VERIFIED BY**: `team-order/internal/order/order_test.go` `TestShippingFeeAmountsUnchanged`
 
 ### Requirement: Checkout shipping and total come from the server
 
@@ -105,12 +105,12 @@ WHEN `checkoutAction` receives `FAILED_PRECONDITION` with the reason "price chan
 #### Scenario: Advertised price: a sale that started after add is also explained
 - **WHEN** a buyer's cart holds a line at the regular price and a flash campaign then starts for it, and the buyer places the order
 - **THEN** the same message is shown, no order exists, and the refreshed total uses the sale price
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/advertised_price_ui.feature` `Advertised price: a sale that started after add is also explained`
+- **VERIFIED BY**: `team-order/internal/order/flashprice_test.go` `TestCheckoutSaleStartedRefusedAndRepriced`
 
 #### Scenario: Advertised price: an anonymous visitor is redirected from checkout
 - **WHEN** an anonymous visitor opens `/checkout`
 - **THEN** the response redirects to `/login`, and no cart, shipping fee or price-changed message is rendered
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/advertised_price_ui.feature` `Advertised price: an anonymous visitor is redirected from checkout`
+- **VERIFIED BY**: `team-frontend/src/app/(checkout)/checkout/(summary)/page.test.tsx` `Checkout coherence: an anonymous visitor cannot reach checkout or pay pages: guest is redirected to login without any call`
 
 #### Scenario: Advertised price: other errors from CreateOrder do not touch the cart
 - **WHEN** `createOrder` rejects with `Unavailable`

@@ -7,12 +7,12 @@ team-ai SHALL run an erasure addon on its aiokafka stack consuming `identity.eve
 #### Scenario: AUE-28 Chat sessions, quota and rate-limit keys are removed
 - **WHEN** a `UserErased` for U arrives while Redis holds three chat sessions, a quota counter and a rate-limit counter of U
 - **THEN** within 60 s none of those keys exists and the same keys of user V are present
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/analytics/user_erasure_stores.feature` `AUE-28 Chat sessions, quota and rate-limit keys are removed`
+- **VERIFIED BY**: `team-ai/tests/unit/modules/erasure/test_erasure_addon.py` `test_aue_28_configured_quota_and_rate_limit_prefixes_are_erased`, `team-ai/tests/unit/modules/erasure/test_erasure_consumer.py` `test_aue_28_chat_quota_rate_limit_keys_removed`
 
 #### Scenario: AUE-29 A prefix-sharing id is not matched
 - **WHEN** U's id is `abc` and another user has id `abcd` with a chat session
 - **THEN** the session of `abcd` is present after U's erasure
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/analytics/user_erasure_stores.feature` `AUE-29 A prefix-sharing id is not matched`
+- **VERIFIED BY**: `team-ai/tests/unit/modules/erasure/test_erasure_consumer.py` `test_aue_29_prefix_sharing_id_is_not_matched`
 
 #### Scenario: AUE-30 Redis failure retries without commit
 - **WHEN** Redis is unreachable during the deletion
@@ -22,7 +22,7 @@ team-ai SHALL run an erasure addon on its aiokafka stack consuming `identity.eve
 #### Scenario: AUE-31 Poison record goes to the DLQ
 - **WHEN** an undecodable record and a `UserErased` with an empty `user_id` are consumed
 - **THEN** both are published to `identity.events.team-ai.dlq`, no key is deleted and the offsets advance
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/analytics/user_erasure_stores.feature` `AUE-31 Poison record goes to the DLQ`
+- **VERIFIED BY**: `team-ai/tests/unit/modules/erasure/test_erasure_consumer.py` `test_aue_31_poison_records_go_to_dlq_and_offsets_advance`, `team-ai/tests/unit/modules/erasure/test_erasure_addon.py` `test_aue_31_open_consumes_identity_events_and_parks_on_team_ai_dlq`
 
 #### Scenario: AUE-32 No raw id in logs
 - **WHEN** U's erasure is processed with debug logging

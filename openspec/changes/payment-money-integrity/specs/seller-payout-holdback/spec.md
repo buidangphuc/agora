@@ -30,7 +30,7 @@ included.
   500000
 - **THEN** the payout is accepted with a `PENDING` `PAYOUT` entry of -500000
 - **AND** the balance becomes 0
-- **VERIFIED BY**: platform-e2e `payment/plp_payout_holdback.feature::Proceeds can be paid out once the hold window passes`
+- **VERIFIED BY**: `team-payment/internal/store/holdback_test.go` `TestHold_ProceedsPastWindowCanBePaidOut`
 
 #### Scenario: Only the proceeds inside the window are held
 
@@ -38,7 +38,7 @@ included.
   requests a wallet payout of 300000 and then one of 1
 - **THEN** the first payout is accepted
 - **AND** the second fails with `FAILED_PRECONDITION` as held
-- **VERIFIED BY**: platform-e2e `payment/plp_payout_holdback.feature::Only the proceeds inside the window are held`
+- **VERIFIED BY**: `team-payment/internal/store/holdback_test.go` `TestHold_OnlyInWindowProceedsAreHeld`
 
 #### Scenario: A held sale is held net of its commission
 
@@ -46,14 +46,14 @@ included.
   14000 `COMMISSION` entry, and requests a wallet payout of 300000 and then one of 1
 - **THEN** the first payout is accepted
 - **AND** the second fails with `FAILED_PRECONDITION` as held, because 296000 is held and the balance is 296000
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::A held sale is held net of its commission`
+- **VERIFIED BY**: `team-payment/internal/store/commission_holdback_test.go` `TestHeldNet_HeldSaleIsHeldNetOfItsCommission`, `team-payment/internal/store/commission_holdback_test.go` `TestHeldNet_RefundedCommissionedSaleIsHeldNetOfDeductionAndReversal`
 
 #### Scenario: A bank payout of held proceeds is refused and records nothing
 
 - **WHEN** a seller whose only proceeds are inside the hold window requests a bank payout through `RequestPayout`
 - **THEN** the call fails with `FAILED_PRECONDITION` as held
 - **AND** `ListPayoutHistory` has no new payout and the ledger has no `PAYOUT` entry
-- **VERIFIED BY**: platform-e2e `payment/plp_payout_holdback.feature::A bank payout of held proceeds is refused and records nothing`
+- **VERIFIED BY**: `team-payment/internal/store/holdback_test.go` `TestHold_FreshProceedsCannotBePaidOut`, `team-payment/internal/rpc/ledger_integrity_test.go` `TestPayoutRefusalsHeldVsInsufficient`
 
 #### Scenario: Concurrent payouts cannot overdraw the withdrawable amount
 
@@ -61,7 +61,7 @@ included.
   40000
 - **THEN** exactly two succeed and the others fail with `FAILED_PRECONDITION`
 - **AND** the balance is 520000
-- **VERIFIED BY**: platform-e2e `payment/plp_payout_holdback.feature::Concurrent payouts cannot overdraw the withdrawable amount`
+- **VERIFIED BY**: `team-payment/internal/store/holdback_test.go` `TestHold_ConcurrentPayoutsCannotOverdraw`
 
 #### Scenario: Two partial refunds of a held sale both reduce its held amount
 
@@ -70,7 +70,7 @@ included.
   then one of 1
 - **THEN** the first payout is accepted
 - **AND** the second fails with `FAILED_PRECONDITION` as held, because 200000 of the recent sale is still held
-- **VERIFIED BY**: platform-e2e `payment/plp_payout_holdback.feature::Two partial refunds of a held sale both reduce its held amount`
+- **VERIFIED BY**: `team-payment/internal/store/refund_test.go` `TestHold_TwoPartialRefundsOfAHeldSale`
 
 #### Scenario: A refund of a held voucher sale also reduces its held amount by the clawback
 

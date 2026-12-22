@@ -3,12 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   DigestFrequency,
+  subscribeAlert,
   unsubscribeAlert,
   updateNotificationPrefs,
 } from "@/lib/gateway/notification";
 
 import {
   removeAlertSubscriptionAction,
+  subscribeAlertAction,
   updateNotificationPrefsAction,
 } from "./actions";
 
@@ -61,5 +63,18 @@ describe("removeAlertSubscriptionAction", () => {
       ok: false,
       error: "gone",
     });
+  });
+});
+
+describe("subscribeAlertAction", () => {
+  it("subscribes the listing with the type and returns the subscription id", async () => {
+    vi.mocked(subscribeAlert).mockResolvedValue({ id: "s7" } as never);
+    await expect(subscribeAlertAction("l1", 2 as never)).resolves.toEqual({
+      ok: true,
+      subscriptionId: "s7",
+    });
+    expect(subscribeAlert).toHaveBeenCalledWith("l1", 2);
+    expect(revalidatePath).toHaveBeenCalledWith("/notifications");
+    expect(revalidatePath).toHaveBeenCalledWith("/listing/l1");
   });
 });

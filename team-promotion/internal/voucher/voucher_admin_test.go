@@ -259,7 +259,13 @@ func TestUpdateVoucher_V8_V8a_V8b_raiseQuota(t *testing.T) {
 func TestUpdateVoucher_V9_V9a_moveEndDateReopensWindow(t *testing.T) {
 	e := newAdminEnv(t)
 	v := e.seed(t, "SALE10", 100, 0)
-	newEnd := v.EndsAt.Add(48 * time.Hour)
+	now := v.EndsAt.Add(time.Hour)
+	e.svc.nowFn = func() time.Time { return now }
+	before, err := e.svc.ValidateAndReserve(t.Context(), "r-0", "SALE10", "buyer", 100000, "")
+	if err != nil || before.Valid {
+		t.Fatalf("reserve after the end date = %+v, %v; want refused", before, err)
+	}
+	newEnd := now.Add(5 * 24 * time.Hour)
 	got, err := e.svc.UpdateVoucher(t.Context(), UpdateVoucherParams{VoucherID: v.ID, EndsAt: &newEnd, AuditActorID: "admin-1"})
 	if err != nil {
 		t.Fatalf("UpdateVoucher: %v", err)
@@ -267,7 +273,6 @@ func TestUpdateVoucher_V9_V9a_moveEndDateReopensWindow(t *testing.T) {
 	if !got.EndsAt.Equal(newEnd) || got.Quota != 100 {
 		t.Fatalf("got %+v, want ends_at %v quota 100", got, newEnd)
 	}
-	e.svc.nowFn = func() time.Time { return v.EndsAt.Add(time.Hour) }
 	res, err := e.svc.ValidateAndReserve(t.Context(), "r-1", "SALE10", "buyer", 100000, "")
 	if err != nil {
 		t.Fatalf("ValidateAndReserve: %v", err)

@@ -1,0 +1,85 @@
+import json
+import os
+import subprocess
+import threading
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+SEED = Path(__file__).resolve().parents[1] / "seed-marketplace.sh"
+
+
+class Platform(ThreadingHTTPServer):
+    def __init__(self):
+        super().__init__(("127.0.0.1", 0), Handler)
+        self.uploads = {}
+        self.submissions = {}
+        self.verified = set()
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        return
+
+    def reply(self, body, status=200):
+        data = json.dumps(body, separators=(",", ":")).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def body(self):
+        return self.rfile.read(int(self.headers.get("Content-Length", 0)))
+
+    def do_PUT(self):
+        upload = self.server.uploads.get(self.path)
+        if upload:
+            upload["stored"] = len(self.body())
+        self.reply({}, 200 if upload else 404)
+
+    def do_POST(self):
+        request = json.loads(self.body() or b"{}")
+        method = self.path.rsplit("/", 1)[-1]
+        user = self.headers.get("Authorization", "").removeprefix("bearer token-")
+        if method == "Login":
+            return self.reply({"token": f"token-{request['username']}"})
+        if method == "GetVerificationStatus":
+            state = "VERIFIED" if user in self.server.verified else "NOT_SUBMITTED"
+            return self.reply({"status": f"VERIFICATION_STATUS_{state}"})
+        if method == "CreateKycUploadUrl":
+            ref = uuid.uuid4().hex
+            self.server.uploads[f"/kyc/{ref}"] = {"owner": user, "size": request["sizeBytes"]}
+            return self.reply({"uploadUrl": f"http://objects.test/kyc/{ref}", "docRef": ref})
+        if method == "SubmitKyc":
+            upload = self.server.uploads.get(f"/kyc/{request['docRef']}", {})
+            if upload.get("owner") != user or upload.get("stored") != upload.get("size"):
+                return self.reply({"code": "failed_precondition"}, 400)
+            submission = uuid.uuid4().hex
+            self.server.submissions[submission] = user
+            return self.reply({"id": submission})
+        if method == "ReviewKyc":
+            if user != "admin" or request.get("decision") != "approve":
+                return self.reply({"code": "permission_denied"}, 403)
+            self.server.verified.add(self.server.submissions[request["id"]])
+        return self.reply({})
+
+
+def test_marketplace_seed_leaves_the_demo_shops_verified():
+    platform = Platform()
+    threading.Thread(target=platform.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{platform.server_address[1]}"
+    env = {
+        "PATH": os.environ["PATH"],
+        "GATEWAY_URL": url,
+        "KYC_S3_ENDPOINT": url,
+        "PER_SHOP": "1",
+        "ADMIN_USERNAME": "admin",
+    }
+    try:
+        result = subprocess.run(["bash", str(SEED)], env=env, capture_output=True, text=True, timeout=120, check=False)
+    finally:
+        platform.shutdown()
+        platform.server_close()
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert platform.verified == {"shop_thanhly", "shop_dienmay", "shop_thoitrang"}, result.stdout

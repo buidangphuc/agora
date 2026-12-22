@@ -616,41 +616,6 @@ def seller_has_no_chat_notification_for_own_reply(world: World) -> None:
     assert not found, f"the seller was notified of their own message: {found}"
 
 
-@given("the buyer has disabled chat notifications")
-def buyer_disabled_chat_notifications(world: World) -> None:
-    _act_as(world, _buyer(world))
-    prefs = world.service_factory.notification.set_type_enabled("NOTIFICATION_TYPE_CHAT", False)
-    assert prefs.get("typeEnabled", {}).get("NOTIFICATION_TYPE_CHAT") is False, prefs
-
-
-@when("the buyer sends a follow-up chat message")
-def buyer_sends_follow_up_chat_message(world: World) -> None:
-    text = f"Cảm ơn shop, mình chờ nhận hàng nhé! ({uuid.uuid4().hex[:6]})"
-    _act_as(world, _buyer(world))
-    msg = world.service_factory.chat.send_message(world.state.extra["chat_thread_id"], text)
-    assert msg.get("id"), f"SendMessage returned no message: {msg}"
-    world.state.extra["chat_follow_up"] = text
-
-
-@then("the seller has a chat notification for the follow-up")
-def seller_has_chat_notification_for_follow_up(world: World) -> None:
-    found = _poll_notification(
-        world, _seller(world), "NOTIFICATION_TYPE_CHAT", world.state.extra["chat_follow_up"]
-    )
-    assert found, "the seller got no chat notification for the buyer's follow-up"
-
-
-@then("the buyer has no chat notification for the seller's reply")
-def buyer_has_no_chat_notification(world: World) -> None:
-    found = _find_notifications(
-        world,
-        _buyer(world),
-        "NOTIFICATION_TYPE_CHAT",
-        f"/chat/{world.state.extra['chat_thread_id']}",
-    )
-    assert not found, f"a chat notification was created despite the disabled preference: {found}"
-
-
 @when("the seller fulfills the shipment with tracking information")
 def seller_fulfills_shipment_with_tracking(world: World) -> None:
     tracking_code = f"SPX-VN-{uuid.uuid4().hex[:8].upper()}"

@@ -13,7 +13,6 @@ import json
 import re
 import subprocess
 import tempfile
-import time
 from pathlib import Path
 
 _COMPOSE = Path(__file__).resolve().parents[3].parent / "docker-compose.services.yaml"
@@ -47,17 +46,3 @@ def sign_dev_token(claims: dict) -> str:
             check=True,
         ).stdout
     return f"{signing_input}.{_b64(sig)}"
-
-
-def user_claims(sub: str, *, with_exp: bool = True) -> dict:
-    """Claims of an ordinary signed-in user, mirroring what team-identity issues."""
-    claims: dict = {
-        "sub": sub,
-        "typ": "user",
-        "name": "e2e-edge",
-        "scopes": [],
-        "iat": int(time.time()),
-    }
-    if with_exp:
-        claims["exp"] = int(time.time()) + 600
-    return claims

@@ -13,7 +13,6 @@ from tests.e2e.support import tii_support as tii
 from tests.e2e.support.world import World
 
 PANEL = "tracking-quality-panel"
-ANALYTICS_SERVICE = "team-analytics"
 PAGE_LOAD_MS = 90_000
 
 
@@ -28,21 +27,6 @@ def views_tracked(world: World) -> None:
     adq.poll_report(
         token, lambda r: adq.count(adq.type_row(r, "view"), "events") >= 1, window_hours=24
     )
-
-
-@given("team-analytics is stopped")
-def stop_analytics(world: World) -> None:
-    token = adq.admin_token(world)
-    adq.dc("stop", ANALYTICS_SERVICE)
-
-    def restore_and_wait() -> None:
-        adq.dc("up", "-d", "--no-deps", ANALYTICS_SERVICE)
-        from tests.e2e.support import pear_edge_support as pe
-
-        pe.wait_healthy(tii.analytics_container(), 120)
-        adq.poll_report(token, lambda r: True, timeout_s=120)  # any 200 through the gateway
-
-    world.add_cleanup(restore_and_wait)
 
 
 @when("the admin opens the cockpit tracking quality panel")
@@ -64,13 +48,3 @@ def panel_shows_status_and_views(world: World) -> None:
     match = re.search(r"view\s+([\d.,]+)", row.inner_text(), re.IGNORECASE)
     assert match, f"no view count in row: {row.inner_text()!r}"
     assert int(re.sub(r"[.,]", "", match.group(1))) >= 1, row.inner_text()
-
-
-@then('the "Tracking data quality" panel says the data is unavailable and shows no counts')
-def panel_unavailable(world: World) -> None:
-    panel = world.page.get_by_test_id(PANEL)
-    expect(panel).to_be_visible(timeout=timeouts.DEFAULT)
-    expect(panel).to_contain_text("Tracking data quality")
-    expect(panel).to_contain_text(re.compile("unavailable", re.IGNORECASE))
-    rows = world.page.locator('[data-testid^="tracking-quality-row-"]')
-    assert rows.count() == 0, f"panel shows {rows.count()} count rows while analytics is down"

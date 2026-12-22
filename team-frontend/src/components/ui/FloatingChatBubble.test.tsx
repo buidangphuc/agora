@@ -5,6 +5,13 @@ import { FloatingChatBubble } from "./FloatingChatBubble";
 vi.mock("next/navigation", () => ({ usePathname: () => "/listing/l1" }));
 
 describe("FloatingChatBubble", () => {
+  it("links to the chat page", () => {
+    render(<FloatingChatBubble />);
+    expect(
+      screen.getByRole("link", { name: "Mở hộp thư tin nhắn và hỗ trợ" }),
+    ).toHaveAttribute("href", "/chat");
+  });
+
   it("moves above the PDP buy bar below lg, so it does not cover the bar", () => {
     render(<FloatingChatBubble />);
     const wrapper = screen.getByRole("link", {

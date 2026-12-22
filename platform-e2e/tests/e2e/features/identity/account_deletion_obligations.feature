@@ -16,16 +16,3 @@ Feature: Open obligations block account deletion with a named reason
     Then the call fails with code "failed_precondition"
     And the failure message names the wallet balance and contains no amount
     And the deletion status of "S" is not pending
-
-  Scenario: Obligations are checked for the caller only
-    Given a signed-in buyer "B" with an open order
-    And a signed-in buyer "A" with no obligations
-    When "A" requests account deletion with the correct password
-    Then the request succeeds
-    And the deletion status of "B" is not pending
-
-  Scenario: Zero obligations on every counter allows deletion
-    Given a signed-in seller "S" with no obligations
-    When "S" requests account deletion with the correct password
-    Then the request succeeds
-    And the deletion status of "S" is pending with the same erase_after

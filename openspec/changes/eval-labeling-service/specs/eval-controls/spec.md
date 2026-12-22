@@ -23,7 +23,7 @@ Only scope `eval.admin` creates batches and sets ratios (see eval-batches EB-05)
 #### Scenario: EC-01 Ratios are honoured
 - **WHEN** a batch has size 100 with gold 0.1, repeat 0.1 and double 0.1, the gold pool holds 30 items, and one labeler builds its queue
 - **THEN** the first NextTask reports `remaining` 130 (100 ordinary, 10 gold, 10 repeat, 10 double) and after draining GetBatchReport shows ordinary_done 100, controls_done 30
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_controls.feature` `Control ratios are honoured`
+- **VERIFIED BY**: `team-eval/internal/rpc/doubles_test.go` `TestRatiosAreHonoured_EC01`, `team-eval/internal/rpc/createbatch_test.go` `TestCreateBatchKeepsSyntheticAndGold`
 
 #### Scenario: EC-24 Control counts are rounded half up
 - **WHEN** a queue has 25 ordinary tasks with ratio 0.1 and another has 7 ordinary tasks with ratio 0.5
@@ -48,7 +48,7 @@ Only scope `eval.admin` creates batches and sets ratios (see eval-batches EB-05)
 #### Scenario: EC-04 A missing gold pool shrinks controls and is reported
 - **WHEN** the gold ratio asks for 10 items, 4 synthetic items carry a hand-written `gold_verdict`, 20 generator items carry none and no consensus gold exists
 - **THEN** the queue holds 4 gold tasks and GetBatchReport shows shortfall_gold 6
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_controls.feature` `Gold shortage is reported`
+- **VERIFIED BY**: `team-eval/internal/rpc/doubles_test.go` `TestMissingGoldPoolShrinksControlsAndIsReported_EC04`, `team-eval/internal/rpc/createbatch_test.go` `TestCreateBatchKeepsSyntheticAndGold`
 
 #### Scenario: EC-17 A real trace is never a gold item
 - **WHEN** a real trace carries metadata `gold_verdict` or has two agreeing weight-1 labels from admins
@@ -63,7 +63,7 @@ Only scope `eval.admin` creates batches and sets ratios (see eval-batches EB-05)
 #### Scenario: EC-05 A double item reaches two different labellers
 - **WHEN** two labelers build queues for a batch with double ratio 0.2 over 50 ordinary items
 - **THEN** each of the 10 double items appears once in both queues and GetBatchReport shows shortfall_double 0
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_controls.feature` `Double items reach two labellers`
+- **VERIFIED BY**: `team-eval/internal/rpc/doubles_test.go` `TestTwoLabelersEachGetAllDoublesOnce_EC05`
 
 #### Scenario: EC-25 A real-only batch has no doubles
 - **WHEN** an admin creates a batch with audience real, double ratio 0.2 and size 50, and builds a queue
@@ -88,7 +88,7 @@ Only scope `eval.admin` creates batches and sets ratios (see eval-batches EB-05)
 #### Scenario: EC-19 A single labeller reports the double shortfall
 - **WHEN** only one labeller has built a queue for a batch with double ratio 0.2 over 50 ordinary items
 - **THEN** that queue holds 10 double tasks and GetBatchReport shows shortfall_double 10
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_controls.feature` `Single labeller double shortfall is reported`
+- **VERIFIED BY**: `team-eval/internal/rpc/doubles_test.go` `TestSingleLabelerReportsDoubleShortfall_EC19`
 
 ### Requirement: Labeller reliability is computed from controls
 
@@ -101,12 +101,12 @@ self_consistency = equal verdicts / repeat pairs, kappa = the lowest pairwise Co
 #### Scenario: EC-07 Gold accuracy is computed
 - **WHEN** a labeller answers 10 gold tasks and 8 match the expected verdict
 - **THEN** ListLabelerStats shows gold_accuracy 0.8 and control_samples 10
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_reliability.feature` `Gold accuracy is computed`
+- **VERIFIED BY**: `team-eval/internal/rpc/reliability_test.go` `TestGoldAccuracyIsComputed_EC07`
 
 #### Scenario: EC-08 Self-consistency is computed
 - **WHEN** a labeller answers 5 repeat pairs and 4 pairs have equal verdicts
 - **THEN** ListLabelerStats shows self_consistency 0.8 and control_samples 5
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_reliability.feature` `Self-consistency is computed`
+- **VERIFIED BY**: `team-eval/internal/rpc/reliability_test.go` `TestSelfConsistencyIsComputed_EC08`, `team-eval/internal/queue/controls_test.go` `TestRepeatGap_EC03`
 
 #### Scenario: EC-09 Cohen's kappa matches the formula
 - **WHEN** two labellers answer 20 shared items with a 2x2 table pass/pass 8, pass/fail 2, fail/pass 2, fail/fail 8
@@ -121,12 +121,12 @@ self_consistency = equal verdicts / repeat pairs, kappa = the lowest pairwise Co
 #### Scenario: EC-11 A labeler cannot read reliability
 - **WHEN** a principal with scope `eval.label` and without scope `eval.admin` calls ListLabelerStats
 - **THEN** the call fails PERMISSION_DENIED
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_reliability.feature` `Labeler cannot read stats`
+- **VERIFIED BY**: `team-eval/internal/rpc/reliability_test.go` `TestLabelerCannotReadStats_EC11`
 
 #### Scenario: EC-23 Stats page and expose only the pinned fields
 - **WHEN** three labellers have stats and an admin lists with page_size 2, follows next_page_token, and also requests page_size 101
 - **THEN** the pages hold 2 and 1 stats, the last next_page_token is empty, each stat has exactly the six pinned fields with the pseudonym as the only identifier, and page_size 101 fails INVALID_ARGUMENT
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_reliability.feature` `Stats page and hide identity`
+- **VERIFIED BY**: `team-eval/internal/rpc/reliability_test.go` `TestStatsPageAndHideIdentity_EC23`
 
 ### Requirement: A labeller below threshold keeps labelling at weight 0
 
@@ -138,7 +138,7 @@ behave unchanged. A labeller below the minimum sample keeps weight 1 (provisiona
 #### Scenario: EC-12 A weak labeller keeps receiving tasks
 - **WHEN** a labeller with gold accuracy 0.5 over 10 gold answers calls NextTask and SubmitLabel
 - **THEN** both calls succeed and ListLabelerStats shows weight 0
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_reliability.feature` `A weak labeller keeps labelling`
+- **VERIFIED BY**: `team-eval/internal/rpc/reliability_test.go` `TestWeakLabelerKeepsReceivingTasks_EC12`
 
 #### Scenario: EC-13 Weight 0 labels do not count in aggregates
 - **WHEN** a weight-0 labeller marks an item FAIL and a weight-1 labeller marks it PASS

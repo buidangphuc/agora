@@ -20,7 +20,7 @@ its tag is dropped and the same error returned, and the check SHALL NOT index in
 
 - **WHEN** the seller of a bundle order calls `GetOrder` for that order
 - **THEN** every item carries the bundle id and a `bundle_discount` summing to 30000
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/order/bundle_checkout.feature` `The seller's order shows the bundle on its lines`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/order/bundle_checkout.feature` `The order total reflects the bundle price`
 
 #### Scenario: A bundle that became invalid is untagged before payment
 
@@ -32,25 +32,25 @@ its tag is dropped and the same error returned, and the check SHALL NOT index in
 
 - **WHEN** the seller changes the listing prices so the recomputed discount differs from the stored one and the buyer calls `CreateOrder`
 - **THEN** the call fails with the price-changed error and no order is created
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/order/bundle_checkout.feature` `A changed bundle price is untagged at checkout`
+- **VERIFIED BY**: `team-order/internal/order/bundle_test.go` `TestBundleChangedPriceIsUntaggedAtCheckout`
 
 #### Scenario: Checking out only part of a bundle drops the discount
 
 - **WHEN** a buyer selects only one line of a two-line bundle for `CreateOrder`
 - **THEN** the call fails with the price-changed error and both lines of the bundle are plain lines at regular prices
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/order/bundle_checkout.feature` `Checking out only part of a bundle drops the discount`
+- **VERIFIED BY**: `team-order/internal/order/bundle_test.go` `TestBundlePartialSelectionDropsDiscount`
 
 #### Scenario: A seller cannot check out their own bundle
 
 - **WHEN** the seller of a bundle adds it to their own cart and calls `CreateOrder`
 - **THEN** the call fails with the existing self-purchase error and no order is created
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/order/bundle_checkout.feature` `A seller cannot check out their own bundle`
+- **VERIFIED BY**: `team-order/internal/order/bundle_test.go` `TestBundleSellerCannotCheckOutOwnBundle`
 
 #### Scenario: A return refunds the allocated bundle price
 
 - **WHEN** the buyer requests a return without an amount on a paid bundle order with `total_amount` 120000
 - **THEN** the return `refund_amount` is 120000 and a request above 120000 fails with INVALID_ARGUMENT
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/order/bundle_checkout.feature` `A return refunds the allocated bundle price`
+- **VERIFIED BY**: `team-order/internal/order/bundle_test.go` `TestBundleReturnRefundsOrderTotal`, `team-order/internal/rpc/return_window_test.go` `TestCreateReturnRequestAboveCapIsInvalidArgument`
 
 #### Scenario: Fulfilment: A bundle whose lines vanished at the second read is reported dropped
 - **WHEN** every cart line of a bundle is removed between the first and the second cart read of `CreateOrder`

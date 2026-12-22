@@ -133,11 +133,14 @@ With the short-retention compose override the running service SHALL purge revoke
 #### Scenario: Session retention: revoked session disappears end to end
 - **WHEN** a user logs in on two devices, revokes one via `RevokeSession`, and waits 12 s on the short-retention stack
 - **THEN** `ListSessions` returns only the active session (revoked row gone from `identity_db`) and the active session still accepts `RefreshSession`
+- **VERIFIED BY**: `team-identity/internal/app/run_test.go` `TestSessionSweeperRunsAtStart`
 
 #### Scenario: Session retention: old login history disappears end to end
 - **WHEN** a user logs in once on the short-retention stack and waits 12 s
 - **THEN** `ListLoginHistory` for that user no longer contains that login entry
+- **VERIFIED BY**: `team-identity/internal/app/run_test.go` `TestSessionSweeperRunsAtStart`
 
 #### Scenario: Session retention: default stack keeps rows
 - **WHEN** a user logs in and revokes a session on the default stack (no override) and 12 s pass
 - **THEN** `ListSessions` still returns the revoked session
+- **VERIFIED BY**: `team-identity/internal/store/session_purge_pg_test.go` `TestPurgeSessionsKeepsRecentRevoked`

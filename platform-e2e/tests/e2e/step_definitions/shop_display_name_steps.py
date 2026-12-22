@@ -9,7 +9,6 @@ header assertion is added with the ui-phase cart grouping).
 
 from __future__ import annotations
 
-import re
 import uuid
 
 from playwright.sync_api import expect
@@ -44,12 +43,6 @@ def seller_sets_name(world: World, name: str) -> None:
     assert seller and seller.token, "No seeded seller in state (needs @needsSeller)"
     slug = world.state.extra.setdefault("slug", _slug())
     _seller_svc(world, seller.token).upsert_storefront(slug, name)
-
-
-@given("the seller has no storefront")
-def seller_has_no_storefront(world: World) -> None:
-    # A freshly seeded seller has no storefront row; nothing to do beyond asserting the seed.
-    _seller_id(world)
 
 
 @given(parsers.parse('a second seller sets the shop display name to "{name}"'))
@@ -121,24 +114,7 @@ def storefront_api_returns(world: World, name: str) -> None:
     assert got.get("displayName") == name, got
 
 
-@then(parsers.parse('the batch lookup returns the display name "{name}" for the seller'))
-def batch_returns_for_seller(world: World, name: str) -> None:
-    sid = _seller_id(world)
-    names = ListingService().batch_get_storefronts([sid])
-    assert names.get(sid) == name, names
-
-
 @then(parsers.parse('the batch lookup returns "{a}" and "{b}" for the two cart sellers'))
 def batch_returns_both(world: World, a: str, b: str) -> None:
     names = world.state.extra["batch_names"]
     assert sorted(names.values()) == sorted([a, b]), names
-
-
-@then(
-    'the shop header shows the fallback label "Shop #" followed by the first 6 characters of the seller id'
-)
-def shop_header_fallback(world: World) -> None:
-    sid = _seller_id(world)
-    expect(ShopProfilePage(world.page).shop_name).to_have_text(
-        re.compile(rf"^Shop #{re.escape(sid[:6])}$"), timeout=timeouts.DEFAULT
-    )

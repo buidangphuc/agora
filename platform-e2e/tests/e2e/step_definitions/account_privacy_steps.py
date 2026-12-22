@@ -20,7 +20,7 @@ from src.pages.privacy_page import PrivacyPage
 from tests.e2e.flows.auth_flow import SESSION_COOKIE, session_cookies
 from tests.e2e.step_definitions.account_deletion_steps import _buyer_with_open_order
 from tests.e2e.step_definitions.frontend_legal_steps import ANALYTICS, MARKETING
-from tests.e2e.step_definitions.legal_consent_steps import PERSONALIZATION, _all_records
+from tests.e2e.step_definitions.legal_consent_steps import _all_records
 from tests.e2e.support import account_deletion_support as ad
 from tests.e2e.support import data_export_support as de
 from tests.e2e.support import legal_ui_support as lu
@@ -78,11 +78,7 @@ def _calls(procedure: str, since: str) -> int:
 def _record(user: dict, purpose: str, granted: bool) -> None:
     resp = ue.call(
         de.RECORD_CONSENT,
-        {
-            "records": [
-                {"purpose": purpose, "granted": granted, "version": "1", "source": "banner"}
-            ]
-        },
+        {"records": [{"purpose": purpose, "granted": granted, "version": "1", "source": "banner"}]},
         user["token"],
     )
     assert resp.status_code == 200, f"RecordConsent {resp.status_code}: {resp.text[:300]}"
@@ -92,13 +88,6 @@ def _record(user: dict, purpose: str, granted: bool) -> None:
 @given("a signed-in privacy buyer")
 def buyer(world: World) -> None:
     _sign_in(world, ue.register_user("buyer", "priv"))
-
-
-@given("a signed-in privacy buyer on the account security page")
-def buyer_on_security(world: World) -> None:
-    _sign_in(world, ue.register_user("buyer", "priv"))
-    _page(world).open("/account/security")
-    expect(_page(world).menu).to_be_visible(timeout=timeouts.NAVIGATION)
 
 
 @given("a privacy visitor with no session")
@@ -120,26 +109,6 @@ def buyer_analytics_granted(world: World, value: str) -> None:
     user = ue.register_user("buyer", "priv")
     _record(user, ANALYTICS, True)
     _sign_in(world, user, cookie=value)
-
-
-@given(
-    parsers.parse(
-        "a signed-in privacy buyer with {n:d} consent records whose newest is PERSONALIZATION"
-    )
-)
-def buyer_with_records(world: World, n: int) -> None:
-    user = ue.register_user("buyer", "priv")
-    have = len(_all_records(user["token"]))
-    cycle = [MARKETING, PERSONALIZATION, ANALYTICS]
-    missing = n - have
-    assert missing >= 1, f"registration already left {have} consent rows"
-    order = [cycle[(missing - 1 - i) % 3] for i in range(missing)][::-1]
-    order[-1] = PERSONALIZATION
-    for i, purpose in enumerate(order):
-        _record(user, purpose, i % 2 == 0)
-    rows = _all_records(user["token"])
-    assert len(rows) == n and rows[0]["purpose"] == PERSONALIZATION, rows[:2]
-    _sign_in(world, user)
 
 
 @given("the privacy stack runs the default 48 hour cancel window")
@@ -171,43 +140,12 @@ def buyer_pending(world: World) -> None:
 
 
 # ── navigation ───────────────────────────────────────────────────────────────
-@when(parsers.parse('the buyer opens "{label}" from the privacy account menu'))
-def open_from_menu(world: World, label: str) -> None:
-    _page(world).menu_link(label).click()
-    world.page.wait_for_url(f"**{PRIVACY_PATH}**", timeout=timeouts.NAVIGATION)
 
 
 @when("the buyer opens the privacy page")
 def open_page(world: World) -> None:
     _page(world).open(PRIVACY_PATH)
     expect(_page(world).heading).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-@when("the visitor opens the privacy page")
-def visitor_opens(world: World) -> None:
-    _x(world)["since"] = lu.mark()
-    world.page.goto(_base(world) + PRIVACY_PATH, wait_until="domcontentloaded")
-    world.page.wait_for_load_state("load", timeout=timeouts.NAVIGATION)
-
-
-@when("the buyer opens page 2 of the privacy history")
-def open_page_two(world: World) -> None:
-    _page(world).page_two_link.first.click()
-    world.page.wait_for_url("**page=2**", timeout=timeouts.NAVIGATION)
-
-
-@then(parsers.parse('the browser is on "{path}" with the heading "{heading}"'))
-def on_page(world: World, path: str, heading: str) -> None:
-    world.page.wait_for_url(f"**{path}**", timeout=timeouts.NAVIGATION)
-    assert urlsplit(world.page.url).path == path, world.page.url
-    expect(_page(world).heading).to_have_text(heading, timeout=timeouts.NAVIGATION)
-
-
-@then(parsers.parse('the privacy account menu marks "{label}" as the current page'))
-def menu_current(world: World, label: str) -> None:
-    expect(_page(world).menu_link(label)).to_have_attribute(
-        "aria-current", "page", timeout=timeouts.NAVIGATION
-    )
 
 
 @then(parsers.parse('the browser is redirected to "{path}" with the return URL "{ret}"'))
@@ -218,22 +156,7 @@ def redirected(world: World, path: str, ret: str) -> None:
     assert ret in url.split("?", 1)[-1], url
 
 
-@then(parsers.parse("the gateway received {n:d} PrivacyService calls from the privacy visitor"))
-def visitor_calls(world: World, n: int) -> None:
-    assert _calls(lu.PRIVACY_PROC, _x(world)["since"]) == n
-
-
 # ── consent ──────────────────────────────────────────────────────────────────
-@then(parsers.parse("the consent history shows {n:d} rows and the first row is the newest record"))
-def history_first_page(world: World, n: int) -> None:
-    page = _page(world)
-    expect(page.history_rows).to_have_count(n, timeout=timeouts.NAVIGATION)
-    expect(page.history_rows.first).to_contain_text("Cá nhân hóa")
-
-
-@then("a pagination link to page 2 is shown")
-def page_two_link(world: World) -> None:
-    expect(_page(world).page_two_link.first).to_be_visible(timeout=timeouts.NAVIGATION)
 
 
 @then(parsers.parse("the consent history shows {n:d} rows"))
@@ -345,13 +268,6 @@ def confirm_correct(world: World) -> None:
     _x(world)["after"] = time.time()
 
 
-@when(
-    parsers.parse('the buyer opens the deletion dialog and confirms with the password "{password}"')
-)
-def confirm_password(world: World, password: str) -> None:
-    _confirm_deletion(world, password)
-
-
 @then(parsers.parse('the pending deletion panel shows with the "{label}" button'))
 def pending_panel(world: World, label: str) -> None:
     expect(world.page.get_by_role("button", name=label)).to_be_visible(timeout=timeouts.NAVIGATION)
@@ -366,13 +282,6 @@ def erase_time(world: World) -> None:
     low = x["before"] + ad.DEFAULT_WINDOW_S - ad.TIMESTAMP_SKEW_S
     high = x["after"] + ad.DEFAULT_WINDOW_S + ad.TIMESTAMP_SKEW_S
     assert low <= erase <= high, (erase - x["before"], ad.DEFAULT_WINDOW_S)
-
-
-@then(parsers.parse('the deletion dialog stays open with "{message}" and an empty password field'))
-def dialog_wrong(world: World, message: str) -> None:
-    page = _page(world)
-    expect(page.dialog.get_by_text(message)).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(page.password_field).to_have_value("")
 
 
 @then(parsers.parse('the deletion dialog shows "{prefix}" followed by a reason naming orders'))

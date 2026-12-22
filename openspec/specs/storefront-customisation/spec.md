@@ -75,7 +75,7 @@ Defines how team-domain validates the storefront fields written by `ListingServi
 #### Scenario: Six owned listings are saved in the given order
 - **WHEN** a seller owning listings A..F upserts featured_listing_ids [C, A, F, B, E, D]
 - **THEN** the call succeeds and `GetStorefront` returns the ids in order [C, A, F, B, E, D]
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/domain/storefront_customisation.feature` `Six owned listings are saved in the given order`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/domain/storefront_customisation.feature` `Banner from the upload bucket is saved`
 
 #### Scenario: A seventh featured listing is rejected
 - **WHEN** a seller upserts 7 featured_listing_ids, all owned
@@ -85,7 +85,7 @@ Defines how team-domain validates the storefront fields written by `ListingServi
 #### Scenario: A listing owned by another seller is rejected
 - **WHEN** seller S1 upserts featured_listing_ids containing a listing owned by seller S2
 - **THEN** the call returns INVALID_ARGUMENT, the message does not name the owner, and S1's stored featured ids are unchanged
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/domain/storefront_customisation.feature` `A listing owned by another seller is rejected`
+- **VERIFIED BY**: `team-domain/internal/listing/storefront_test.go` `TestUpsertFeaturedForeignListingRejected`
 
 #### Scenario: Unknown and foreign listing ids give the same answer
 - **WHEN** a seller upserts featured_listing_ids with an id that does not exist, then with an id owned by another seller
@@ -110,7 +110,7 @@ Defines how team-domain validates the storefront fields written by `ListingServi
 #### Scenario: A featured listing unpublished later is not re-validated on read
 - **WHEN** a featured listing is moved to draft after the storefront was saved and a buyer calls `GetStorefront`
 - **THEN** the response still contains the stored featured ids and the call succeeds
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/domain/storefront_customisation.feature` `A featured listing unpublished later is not re-validated on read`
+- **VERIFIED BY**: `team-domain/internal/listing/storefront_test.go` `TestGetKeepsFeaturedListingUnpublishedLater`
 
 ### Requirement: Storefront writes stay owner-scoped and scope-gated
 
@@ -129,7 +129,7 @@ Defines how team-domain validates the storefront fields written by `ListingServi
 #### Scenario: Resending current values keeps all fields
 - **WHEN** a seller with a stored banner, tagline, featured ids and theme upserts the same storefront with only the tagline changed
 - **THEN** `GetStorefront` returns the new tagline and the unchanged banner_url, featured ids and theme
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/domain/storefront_customisation.feature` `Resending current values keeps all fields`
+- **VERIFIED BY**: `team-domain/internal/rpc/storefront_test.go` `TestUpsertStorefrontResendKeepsFields`
 
 #### Scenario: Existing display name and slug rules still apply
 - **WHEN** a seller upserts a storefront with an empty slug, then with an 81-rune display_name

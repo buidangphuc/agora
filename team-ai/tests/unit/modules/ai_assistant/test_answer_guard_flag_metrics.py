@@ -16,6 +16,11 @@ from app.modules.business.ai_assistant.shopping import (
     AssistantReply,
     ShoppingAssistantService,
 )
+from tests.unit.modules.ai_assistant.test_arm_assigner import (
+    Flipt,
+    make_assigner,
+    variant,
+)
 
 PASS = json.dumps({"verdict": "pass", "critique": ""})
 FAIL = json.dumps({"verdict": "fail", "critique": "unsupported claim"})
@@ -413,3 +418,18 @@ async def test_metrics_carry_no_user_label(metrics):
     assert "eval_guard_decisions_total" in out
     assert "buyer-123" not in out
     assert not re.search(r'(user|principal)\w*="', out)
+
+
+async def test_reply_of_a_treatment_buyer_is_counted_under_treatment(metrics):
+    """Scenario: Replies are counted per arm (assigned arm)."""
+    svc = ShoppingAssistantService(
+        Grounding(),
+        Replier(),
+        redaction=RedactionPolicy(mode="redacted"),
+        arms=make_assigner(Flipt(variant("treatment"))),
+    )
+    await svc.answer(
+        ShoppingAssistantRequest(message="giá bao nhiêu"), principal_id="buyer-1"
+    )
+    assert sample(metrics, "eval_assistant_replies_total", arm="treatment") == 1
+    assert sample(metrics, "eval_assistant_replies_total", arm="control") == 0

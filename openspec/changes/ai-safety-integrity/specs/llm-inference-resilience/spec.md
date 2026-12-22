@@ -17,12 +17,14 @@ SHALL NOT be recorded as a failure, and SHALL re-raise the cancellation.
 - **WHEN** a buyer streams a chat message for which the primary never sends a first token and the first fallback is
   healthy
 - **THEN** the reply comes from the first fallback within `CHAT_FIRST_TOKEN_TIMEOUT_SECONDS` plus 3 seconds
+- **VERIFIED BY**: `team-ai/tests/unit/modules/test_llm_stream.py` `test_falls_back_when_no_text_arrives_within_the_first_token_timeout`
 
 #### Scenario: Attempts are bounded
 
 - **WHEN** a buyer streams a chat message for which every target answers 500
 - **THEN** the fake provider received at most one request per target and SDK retry (`1 + LLM_MAX_RETRIES` per target) for
   that message
+- **VERIFIED BY**: `team-ai/tests/unit/modules/test_llm_stream.py` `test_stream_calls_each_failing_target_once`
 
 #### Scenario: A slow primary opens its breaker through the caller budget
 - **WHEN** `ainvoke(timeout=0.05)` is called `LLM_BREAKER_FAILURE_THRESHOLD` times against a primary that answers after 1 s

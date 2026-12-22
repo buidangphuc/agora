@@ -45,6 +45,27 @@ describe("OrderList", () => {
     expect(screen.getAllByRole("button", { name: "Hủy đơn" })).toHaveLength(1);
   });
 
+  it("lets long addresses and tracking numbers wrap at 375px", () => {
+    render(
+      <OrderList
+        orders={[
+          {
+            ...makeOrder("order-aaaa-1111", OrderStatus.SHIPPED),
+            recipientName: "Nguyễn Văn A",
+            addressFull: "1 Đường Lê Lợi",
+            trackingNumber: "VN000000000000000000000000000001",
+          },
+        ]}
+        status="all"
+        shopNames={new Map()}
+      />,
+    );
+    expect(screen.getByText(/Giao đến/).closest("p")).toHaveClass(
+      "break-words",
+    );
+    expect(screen.getByText(/Mã vận đơn/)).toHaveClass("break-all");
+  });
+
   it("offers review only on completed orders", () => {
     render(
       <OrderList

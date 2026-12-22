@@ -21,13 +21,6 @@ Feature: Seller bulk ship and batch print on /seller/orders (seller-bulk-ship, i
     Then the bulk-ship result list shows the cancelled-order reason once
     And the cancelled bulk-ship order is not shipped and the others show "Đang giao"
 
-  Scenario: Bulk ship: batch print shows one slip per selected order in the browser
-    Given a bulk-ship seller has 3 shippable orders
-    When the seller opens the order list
-    And the seller selects the first two bulk-ship orders
-    And the seller opens the batch print for the selection
-    Then the print page shows 2 packing slips with the recipient names of the selection
-
   Scenario: Bulk ship: another seller cannot ship or print a foreign order in the browser
     Given a bulk-ship seller has 1 shippable orders and another seller is signed in
     When the other seller opens the batch print for the first bulk-ship order

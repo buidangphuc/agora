@@ -31,6 +31,7 @@ sample of the vector collection.
 - **WHEN** the serving generation's popular list is L and a buyer with no recommendations of their own requests homepage
   recommendations
 - **THEN** the returned listing ids are the first items of L, in L's order
+- **VERIFIED BY**: `team-ai/tests/unit/modules/recommendation/test_service.py` `test_retrieval_that_finds_nothing_falls_to_the_popular_list`
 
 ### Requirement: A recommendation response identifies itself for attribution
 
@@ -45,6 +46,7 @@ row.
 - **WHEN** a buyer requests homepage recommendations twice through the gateway
 - **THEN** both responses have `placement_id` "home_feed" and two different non-empty `request_id`s, and team-ai logged a
   `recs.served` line for each
+- **VERIFIED BY**: `team-ai/tests/unit/transport/test_recommendation_servicer.py` `test_each_response_gets_its_own_request_id`
 
 #### Scenario: Storefront beacons carry the server request id
 
@@ -62,3 +64,4 @@ named by `fs:item_popularity:current`. Among candidates with equal model scores,
 
 - **WHEN** two candidates have equal model scores and only the second has `item_popularity` features with `ctr_7d` 0.5
 - **THEN** the second ranks above the first in the response
+- **VERIFIED BY**: `team-ai/tests/unit/modules/recommendation/test_service.py` `test_online_features_reorder_the_fixed_weight_ranking`

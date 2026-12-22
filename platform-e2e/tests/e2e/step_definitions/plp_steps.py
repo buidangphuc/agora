@@ -13,10 +13,7 @@ Kafka records or wait out the hold window (overlay
 
 from __future__ import annotations
 
-import re
-import time
 import uuid
-from datetime import timedelta
 
 import pytest
 from pytest_bdd import given, parsers, then, when
@@ -32,17 +29,12 @@ from tests.e2e.support.oic_order_support import (
     OicWorld,
     code_of,
     post,
-    race,
     stays_status,
     wait_status,
 )
 
 _STATUS = {"Paid": PAID, "Cancelled": CANCELLED, "Shipped": SHIPPED}
 _PAYMENT_STATUS = {"PAID": p.PAID, "REFUNDED": p.REFUNDED, "CANCELLED": p.CANCELLED}
-_ORDER_PAID_TYPE = b"platform.order.v1.OrderPaidEvent"
-_ORDER_CANCELLED_TYPE = b"platform.order.v1.OrderCancelled"
-_ORDER_SHIPPED_TYPE = b"OrderShipped"
-_HELD_RE = re.compile(r"^amount is held until (?P<ts>\S+) \(refund window\)$")
 
 
 def any_step(pattern):
@@ -104,17 +96,6 @@ def seller_with_listing(plp, name, price):
     plp.data["balance0"] = p.balance(plp, _seller(plp))
 
 
-@any_step(
-    parsers.parse(
-        'a seller with listings "{a}" whose order pays {pa:d} and "{b}" whose order pays {pb:d}'
-    )
-)
-def seller_with_two_listings(plp, a, pa, b, pb):
-    p.seller_with_listing(plp, pa, a)
-    p.seller_with_listing(plp, pb, b)
-    plp.data["balance0"] = p.balance(plp, _seller(plp))
-
-
 @any_step(parsers.parse('a buyer "{name}"'))
 def a_buyer(plp, name):
     p.buyer(plp, name)
@@ -141,16 +122,6 @@ def pays_new_order_credited(plp, b, listing):
 @any_step(parsers.parse('"{b}" has paid an order of "{listing}" and the seller is credited'))
 def has_paid_credited(plp, b, listing):
     pays_new_order_credited(plp, b, listing)
-
-
-@any_step(
-    parsers.parse('"{b}" has paid {n:d} orders of "{listing}" and the seller is credited for each')
-)
-def has_paid_n_credited(plp, b, n, listing):
-    plp.data["t0_ms"] = int(time.time() * 1000) - 5000
-    for _ in range(n):
-        pays_new_order_credited(plp, b, listing)
-    plp.data["snapshot"] = (p.ledger(plp, _seller(plp)), p.balance(plp, _seller(plp)))
 
 
 @any_step(
@@ -181,13 +152,6 @@ def mock_payment_again(plp, b):
     plp.responses["last"] = p.o.settle_payment(plp, _actor(plp, b), tx_id)
 
 
-@any_step(parsers.parse('"{b}" sends {n:d} concurrent successful mock payments for the order'))
-def concurrent_payments(plp, b, n):
-    buyer, tx_id = _actor(plp, b), plp.data["open_tx"]
-    plp.data["race"] = race([lambda: p.o.settle_payment(plp, buyer, tx_id) for _ in range(n)])
-    plp.data["paid"].append({"listing": "L", "price": 0, "order": plp.orders["order"], "tx": tx_id})
-
-
 @any_step(parsers.parse('a late payment by "{b}" is refused as cancelled'))
 def late_payment_refused(plp, b):
     # payment-unpaid-cancel, "A cancelled payment cannot be settled": the settle re-reads
@@ -197,18 +161,12 @@ def late_payment_refused(plp, b):
     assert p.message_of(resp) == "payment cancelled", f"late payment: {p.describe(resp)}"
 
 
-@any_step(parsers.parse("the seller refunds {amount:d} of the cancelled order's payment"))
-def seller_refunds_cancelled(plp, amount):
-    plp.responses["last"] = p.refund(plp, _seller(plp), plp.data["open_tx"], amount)
-
-
 @any_step("a sentinel order of the seller is credited")
 def sentinel(plp):
     p.settle_sentinel(plp, _seller(plp))
     plp.data["credited"].append(p.SENTINEL_PRICE + plp.data["sentinels"])
 
 
-# ── orders ───────────────────────────────────────────────────────────────
 @any_step(parsers.parse('"{b}" cancels the order'))
 def cancels_order(plp, b):
     resp = post(plp, _actor(plp, b), ORDER, "CancelOrder", {"id": plp.orders["order"]})
@@ -216,28 +174,7 @@ def cancels_order(plp, b):
     assert resp.status_code == 200, f"CancelOrder failed: {p.describe(resp)}"
 
 
-@any_step(parsers.parse('"{b}" cancels the order as soon as it reads Paid'))
-def cancels_as_soon_as_paid(plp, b):
-    # place_and_pay already returned on the first read of Paid, before any credit is observed
-    cancels_order(plp, b)
-
-
-@any_step("the seller ships the order")
-def ships_order(plp):
-    # CreateShipment moves the order to Shipped and commits the OrderShipped outbox row with it
-    resp = post(
-        plp,
-        _seller(plp),
-        ORDER,
-        "CreateShipment",
-        {
-            "orderId": plp.orders["order"],
-            "carrier": "SPX Express",
-            "trackingCode": f"PLP{uuid.uuid4().hex[:10]}",
-        },
-    )
-    plp.responses["last"] = resp
-    assert resp.status_code == 200, f"CreateShipment failed: {p.describe(resp)}"
+# ── orders ───────────────────────────────────────────────────────────────
 
 
 @any_step(parsers.parse('the order read by "{b}" is {status}'))
@@ -258,14 +195,6 @@ def payment_is(plp, b, st):
 
 
 # ── refunds ──────────────────────────────────────────────────────────────
-@any_step(parsers.parse("the seller refunds {amount:d} of the payment"))
-def seller_refunds(plp, amount):
-    plp.responses["last"] = p.refund(plp, _seller(plp), _paid(plp)["tx"], amount)
-
-
-@any_step(parsers.parse('the seller refunds {amount:d} of the payment of the order of "{listing}"'))
-def seller_refunds_of_listing(plp, amount, listing):
-    plp.responses["last"] = p.refund(plp, _seller(plp), _paid(plp, listing)["tx"], amount)
 
 
 # ── payouts ──────────────────────────────────────────────────────────────
@@ -277,13 +206,6 @@ def requests_wallet_payout(plp, amount):
 @any_step(parsers.parse("the seller requests a bank payout of {amount:d}"))
 def requests_bank_payout(plp, amount):
     plp.responses["last"] = p.bank_payout(plp, _seller(plp), amount)
-
-
-@any_step(parsers.parse("the seller sends {n:d} concurrent wallet payouts of {amount:d}"))
-def concurrent_payouts(plp, n, amount):
-    seller = _seller(plp)
-    p.ensure_verified(plp, seller)
-    plp.data["race"] = race([lambda: p.wallet_payout(plp, seller, amount) for _ in range(n)])
 
 
 # ── generic call assertions ──────────────────────────────────────────────
@@ -306,16 +228,6 @@ def call_fails_with_message(plp, code, message):
     assert p.message_of(resp) == message, f"expected message {message!r}, got {p.describe(resp)}"
 
 
-@then(parsers.parse('the call fails with "{code}" because the amount is held'))
-def call_fails_held(plp, code):
-    resp = _last(plp)
-    assert code_of(resp) == code, f"expected {code}, got {p.describe(resp)}"
-    msg = p.message_of(resp)
-    assert _HELD_RE.match(
-        msg
-    ), f"expected 'amount is held until <RFC3339> (refund window)': {msg!r}"
-
-
 @then("the call reports the order already paid")
 def reports_already_paid(plp):
     resp = _last(plp)
@@ -324,19 +236,6 @@ def reports_already_paid(plp):
     assert body.get("success") is True, body
     assert (body.get("transaction") or {}).get("status") == p.PAID, body
     assert "đã được thanh toán trước đó" in body.get("message", ""), body
-
-
-@then(parsers.parse('exactly {n:d} of the calls succeed and the others fail with "{code}"'))
-@then(parsers.parse('exactly {n:d} of the calls succeeds and the others fail with "{code}"'))
-def race_outcomes(plp, n, code):
-    results = plp.data["race"]
-    won = [r for r in results if r.status_code == 200]
-    lost = [r for r in results if r.status_code != 200]
-    assert len(won) == n, f"{len(won)} of {len(results)} succeeded, want {n}: " + str(
-        [p.describe(r) for r in results]
-    )
-    wrong = [p.describe(r) for r in lost if code_of(r) != code]
-    assert not wrong, f"failures that are not {code}: {wrong}"
 
 
 @then(parsers.parse("the payout is accepted with a PENDING PAYOUT entry of {amount:d}"))
@@ -372,30 +271,6 @@ def _exact(w: OicWorld, seller: Actor, type_: str, amount: int, n: int) -> None:
     assert (
         len(got) == n
     ), f"seller has {len(got)} {type_} of {amount}, want {n}: {p.ledger(w, seller)}"
-
-
-@then(parsers.re(r"the seller's ledger has no entry of (?P<amounts>-?\d+(?: or -?\d+)*)"))
-def ledger_has_no_entry(plp, amounts):
-    wanted = {int(a) for a in amounts.split(" or ")}
-    seller = _seller(plp)
-
-    def check():
-        hit = [e for e in p.ledger(plp, seller) if int(e["amount"]) in wanted]
-        assert not hit, f"unexpected ledger entries: {hit}"
-
-    p.quiet(plp, check)
-
-
-@then(parsers.parse("the seller's ledger holds only {n:d} ORDER_SETTLEMENT entries and their commission"))
-def ledger_holds_only(plp, n):
-    entries = p.ledger(plp, _seller(plp))
-    refs = {
-        kind: sorted(e["referenceId"] for e in entries if e["type"] == kind)
-        for kind in (p.SETTLEMENT, "COMMISSION")
-    }
-    assert len(refs[p.SETTLEMENT]) == n, f"ledger has not {n} settlement credits: {entries}"
-    assert refs["COMMISSION"] == refs[p.SETTLEMENT], f"commission does not match: {entries}"
-    assert len(entries) == 2 * n, f"ledger holds other entries: {entries}"
 
 
 @then("the seller's ledger has no PAYOUT entry")
@@ -446,21 +321,6 @@ def entry_references_payment(plp):
     )
 
 
-@then("the held message names the instant the credit leaves the window and shows no amount")
-def held_message(plp):
-    resp = _last(plp)
-    assert code_of(resp) == "failed_precondition", f"expected a refusal, got {p.describe(resp)}"
-    msg = p.message_of(resp)
-    m = _HELD_RE.match(msg)
-    assert m, f"expected 'amount is held until <RFC3339> (refund window)': {msg!r}"
-    credit = p.parse_ts(plp.data["last_rows"][-1]["createdAt"])
-    expected = credit + timedelta(seconds=stack.hold_window_s())
-    got = p.parse_ts(m.group("ts"))
-    assert abs((got - expected).total_seconds()) <= 5, f"release {got} is not ~{expected} (T + W)"
-    for amount in ("100000", "500000"):
-        assert amount not in msg, f"message reveals an amount: {msg!r}"
-
-
 # ── store scenarios (psql into payment_db) ───────────────────────────────
 def _insert(w: OicWorld, type_: str, amount: int, reference: str | None) -> None:
     seller = _seller(w)
@@ -482,107 +342,7 @@ def _insert(w: OicWorld, type_: str, amount: int, reference: str | None) -> None
     w.data["insert"] = proc
 
 
-@any_step(
-    "a second ORDER_SETTLEMENT row with the reference of the credited payment is inserted "
-    "directly into team-payment's database"
-)
-def insert_duplicate_credit(plp):
-    _insert(plp, p.SETTLEMENT, 500000, _paid(plp)["tx"])
-
-
-@any_step(
-    "an ORDER_SETTLEMENT row of -1 with a fresh reference is inserted directly into "
-    "team-payment's database"
-)
-def insert_negative_credit(plp):
-    _insert(plp, p.SETTLEMENT, -1, f"plp-fresh-{uuid.uuid4()}")
-
-
-@any_step(
-    "a REFUND_DEDUCTION row of -1 without a reference is inserted directly into "
-    "team-payment's database"
-)
-def insert_unreferenced_deduction(plp):
-    _insert(plp, p.DEDUCTION, -1, None)
-
-
-_VIOLATION = {
-    "unique": "duplicate key value violates unique constraint",
-    "check": "violates check constraint",
-}
-
-
-@then(parsers.parse("the insert fails with a {kind} violation"))
-def insert_fails(plp, kind):
-    proc = plp.data["insert"]
-    assert proc.returncode != 0, "the insert was accepted: the ledger store has no such constraint"
-    assert _VIOLATION[kind] in proc.stderr, f"not a {kind} violation: {proc.stderr.strip()[:400]}"
-
-
-@then("the seller's balance through the gateway is unchanged")
-def balance_unchanged(plp):
-    assert p.balance(plp, _seller(plp)) == plp.data["balance_before_insert"]
-
-
 # ── Kafka replay / dead letters / restarts (destructive lane) ────────────
-def _record_of(w: OicWorld, type_marker: bytes) -> dict:
-    order_id = w.orders["order"]
-    records = [
-        r
-        for r in stack.find_records(stack.ORDER_EVENTS_TOPIC, order_id.encode())
-        if type_marker in r["value"]
-    ]
-    assert records, f"no {type_marker.decode()} record of order {order_id} on order.events"
-    return records[0]
-
-
-def _replay(w: OicWorld, type_marker: bytes) -> None:
-    rec = _record_of(w, type_marker)
-    stack.produce(stack.ORDER_EVENTS_TOPIC, rec["key"], rec["value"], rec["headers"] or None)
-
-
-@any_step("the OrderPaidEvent record of the order is produced to order.events again, byte for byte")
-def replay_paid(plp):
-    _replay(plp, _ORDER_PAID_TYPE)
-
-
-@any_step("the OrderCancelled record of the order is produced to order.events again, byte for byte")
-def replay_cancelled(plp):
-    _replay(plp, _ORDER_CANCELLED_TYPE)
-
-
-@any_step("the OrderShipped event of the order is on order.events")
-def shipped_event_published(plp):
-    deadline = time.monotonic() + 30
-    while time.monotonic() < deadline:
-        if any(
-            _ORDER_SHIPPED_TYPE in r["value"]
-            for r in stack.find_records(stack.ORDER_EVENTS_TOPIC, plp.orders["order"].encode())
-        ):
-            return
-        time.sleep(1)
-    raise AssertionError(f"no OrderShipped record of order {plp.orders['order']} on order.events")
-
-
-@any_step("a malformed record is produced to order.events")
-def produce_malformed(plp):
-    marker = f"plp-malformed-{uuid.uuid4().hex}"
-    plp.data["malformed"] = marker
-    stack.produce(
-        stack.ORDER_EVENTS_TOPIC, marker.encode(), b"\x00not-an-event-envelope:" + marker.encode()
-    )
-
-
-@then("the malformed record appears on the settlement dead-letter topic")
-def malformed_on_dlq(plp):
-    deadline = time.monotonic() + 40
-    while time.monotonic() < deadline:
-        if stack.find_records(stack.DLQ_TOPIC, plp.data["malformed"].encode(), timeout_s=5):
-            return
-    raise AssertionError(
-        f"malformed record {plp.data['malformed']} is not on {stack.DLQ_TOPIC} "
-        "(missing topic or not dead-lettered)"
-    )
 
 
 @any_step("team-payment is stopped")
@@ -596,34 +356,6 @@ def start_payment(plp):
     stack.start_payment()
     plp.data.pop("payment_stopped", None)
     p.wait_payment_up(plp, _seller(plp))
-
-
-@any_step("the consumer group is moved back to before those orders' events")
-def move_group_back(plp):
-    stack.seek_group_to_ms(plp.data["t0_ms"])
-
-
-@then("once the group has caught up the seller's ledger entries and balance are unchanged")
-def group_caught_up_unchanged(plp):
-    stack.wait_group_caught_up()
-    seller = _seller(plp)
-    entries, balance = plp.data["snapshot"]
-    p.quiet(
-        plp,
-        lambda: (
-            _same(p.ledger(plp, seller), entries),
-            _eq(p.balance(plp, seller), balance),
-        ),
-    )
-
-
-def _same(got: list[dict], want: list[dict]) -> None:
-    key = lambda e: (e["id"], e["type"], e["amount"], e["status"])  # noqa: E731
-    assert sorted(map(key, got)) == sorted(map(key, want)), f"ledger changed: {got}"
-
-
-def _eq(got: int, want: int) -> None:
-    assert got == want, f"balance changed: {got}, want {want}"
 
 
 # ── startup validation ───────────────────────────────────────────────────

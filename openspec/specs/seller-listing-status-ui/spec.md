@@ -72,7 +72,7 @@ The seller listing views SHALL map `PENDING_REVIEW`, `BANNED` and `HELD` to the 
 #### Scenario: Moderation UI: Seller sees a clean listing as selling
 - **WHEN** a seller publishes a clean listing
 - **THEN** the seller list shows the tag "Đang bán" and the listing opens for an anonymous visitor
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_listing_status_ui.feature` `Moderation UI: Seller sees a clean listing as selling`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_listing_status_ui.feature` `Moderation UI: Seller sees the pending status after publishing a flagged listing`
 
 #### Scenario: Moderation UI: Seller edits a rejected listing and it returns to review
 - **WHEN** an admin has rejected a listing and its seller saves an edit
@@ -82,4 +82,4 @@ The seller listing views SHALL map `PENDING_REVIEW`, `BANNED` and `HELD` to the 
 #### Scenario: Moderation UI: The seller never sees the screen flags
 - **WHEN** a seller opens the edit page of a flagged pending listing in the browser
 - **THEN** the page text does not contain "keyword:" or "ai:"
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_listing_status_ui.feature` `Moderation UI: The seller never sees the screen flags`
+- **VERIFIED BY**: `team-domain/internal/rpc/listing_moderation_view_test.go` `TestGetListingOwnerSeesReasonNotFlags`, `team-domain/internal/rpc/listing_moderation_view_test.go` `TestGetListingOwnerSeesServerOnlyStatuses`

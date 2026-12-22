@@ -14,14 +14,13 @@ from pytest_bdd import given, parsers, scenarios, then, when
 
 from config.settings import get_settings
 from src.models import Listing
-from tests.e2e.step_definitions.flash_sale_ownership_steps import _campaign_response, _register_seller
+from tests.e2e.step_definitions.flash_sale_ownership_steps import _register_seller
 from tests.e2e.support import audit_support as aud
 from tests.e2e.support.world import World
 
 scenarios("promo/promotion_admin_audit.feature")
 
 _VOUCHER = "/platform.promotion.v1.VoucherService/"
-_FLASH = "/platform.promotion.v1.FlashSaleService/"
 _SPONSORED = "/platform.promotion.v1.SponsoredService/"
 
 
@@ -94,53 +93,10 @@ def admin_platform_voucher(world: World) -> None:
     st = _x(world)
     st["pa_code"] = _fresh_code("PAUD")
     st["pa_resp"] = _call(
-        st["pa_admin"], _VOUCHER + "CreateVoucher", _voucher_body(st["pa_code"], "VOUCHER_SCOPE_PLATFORM")
-    )
-
-
-@when("the seller creates a SHOP voucher with a fresh code")
-def seller_shop_voucher(world: World) -> None:
-    st = _x(world)
-    st["pa_code"] = _fresh_code("PSHOP")
-    st["pa_resp"] = _call(
-        st["pa_seller"], _VOUCHER + "CreateVoucher", _voucher_body(st["pa_code"], "VOUCHER_SCOPE_SHOP")
-    )
-
-
-@when("the admin creates a flash-sale campaign on that listing")
-def admin_flash(world: World) -> None:
-    st = _x(world)
-    st["pa_resp"] = _campaign_response(st["pa_admin"], st["pa_listing"])
-
-
-@when("the seller creates a flash-sale campaign on their own listing")
-def seller_flash(world: World) -> None:
-    st = _x(world)
-    st["pa_resp"] = _campaign_response(st["pa_seller"], st["pa_listing"])
-
-
-def _ad(token: str, listing_id: str) -> httpx.Response:
-    return _call(
-        token,
-        _SPONSORED + "CreateAdCampaign",
-        {"listingId": listing_id, "budget": 50_000, "bid": 1000},
-    )
-
-
-@when(parsers.parse("the admin creates an ad campaign with budget {budget:d} and bid {bid:d} on that listing"))
-def admin_ad(world: World, budget: int, bid: int) -> None:
-    st = _x(world)
-    st["pa_resp"] = _call(
         st["pa_admin"],
-        _SPONSORED + "CreateAdCampaign",
-        {"listingId": st["pa_listing"], "budget": budget, "bid": bid},
+        _VOUCHER + "CreateVoucher",
+        _voucher_body(st["pa_code"], "VOUCHER_SCOPE_PLATFORM"),
     )
-
-
-@when("the seller creates an ad campaign on their own listing")
-def seller_ad(world: World) -> None:
-    st = _x(world)
-    st["pa_resp"] = _ad(st["pa_seller"], st["pa_listing"])
 
 
 # ── Thens ────────────────────────────────────────────────────────────────
@@ -173,9 +129,9 @@ def voucher_exists(world: World) -> None:
 def voucher_missing(world: World) -> None:
     code = _x(world)["pa_code"]
     resp = _get_voucher(world, code)
-    assert resp.status_code == 404 or resp.json().get("code") == "not_found", (
-        f"voucher {code} should not exist: {resp.status_code} {resp.text}"
-    )
+    assert (
+        resp.status_code == 404 or resp.json().get("code") == "not_found"
+    ), f"voucher {code} should not exist: {resp.status_code} {resp.text}"
 
 
 def _campaign(world: World) -> dict:
@@ -201,72 +157,3 @@ def voucher_event(world: World, action: str, dtype: str, value: str) -> None:
         actor_id=st["pa_admin_id"],
         metadata={"discount_type": dtype, "value": value},
     )
-
-
-@then(
-    parsers.parse(
-        'the audit log holds exactly one "{action}" event for the returned campaign by the admin with the listing id'
-    )
-)
-def flash_event(world: World, action: str) -> None:
-    st = _x(world)
-    aud.assert_one_event(
-        world,
-        target_type="flash_sale",
-        target_id=_campaign(world)["id"],
-        action=action,
-        actor_id=st["pa_admin_id"],
-        metadata={"listing_id": st["pa_listing"]},
-    )
-
-
-@then(
-    parsers.parse(
-        'the audit log holds exactly one "{action}" event for the returned campaign by the admin '
-        'with the listing id, the stored seller id and budget "{budget}"'
-    )
-)
-def ad_event(world: World, action: str, budget: str) -> None:
-    st = _x(world)
-    campaign = _campaign(world)
-    aud.assert_one_event(
-        world,
-        target_type="ad_campaign",
-        target_id=campaign["id"],
-        action=action,
-        actor_id=st["pa_admin_id"],
-        metadata={"seller_id": campaign["sellerId"], "listing_id": st["pa_listing"], "budget": budget},
-    )
-
-
-@then(parsers.parse('the audit log holds no "{action}" event for the returned campaign after team-audit is started again'))
-def no_campaign_event(world: World, action: str) -> None:
-    aud.start_audit(world)
-    target_type = "flash_sale" if action.startswith("flash_sale") else "ad_campaign"
-    aud.assert_no_event(world, target_type=target_type, target_id=_campaign(world)["id"], action=action)
-
-
-@then(parsers.parse('the audit log holds no "{action}" event for the voucher after team-audit is started again'))
-def no_voucher_event(world: World, action: str) -> None:
-    aud.start_audit(world)
-    aud.assert_no_event(world, target_type="voucher", target_id=_x(world)["pa_code"], action=action)
-
-
-@then("the listing has no active flash sale")
-def no_active_sale(world: World) -> None:
-    st = _x(world)
-    aud.start_audit(world)
-    resp = _call(
-        st["pa_admin"], _FLASH + "GetActiveFlashSale", {"listingId": st["pa_listing"]}
-    )
-    assert resp.status_code == 200, f"{resp.status_code} {resp.text}"
-    assert not resp.json().get("active"), f"unexpected active flash sale: {resp.text}"
-
-
-@then("the listing is absent from the sponsored slots")
-def not_in_slots(world: World) -> None:
-    st = _x(world)
-    aud.start_audit(world)
-    resp = _call(st["pa_admin"], _SPONSORED + "ListSponsoredSlots", {"contextStr": ""})
-    assert resp.status_code == 200, f"{resp.status_code} {resp.text}"
-    assert st["pa_listing"] not in (resp.json().get("listingIds") or []), resp.text

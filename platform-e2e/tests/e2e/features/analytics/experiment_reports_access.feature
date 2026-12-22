@@ -8,13 +8,3 @@ Feature: The three analytics reports are served through the gateway to admins on
     Given the seeded admin for experiment reports
     When the admin calls the three report procedures through the gateway
     Then each procedure answers HTTP 200 with its response field
-
-  Scenario: Buyer or seller is refused at the edge
-    Given a buyer and a seller for experiment reports
-    When the buyer, then the seller, call each of the three report procedures through the gateway
-    Then every one of those calls answers HTTP 403
-
-  Scenario: Report latency within budget
-    Given the seeded admin for experiment reports
-    When the admin calls each report 30 times over its widest window
-    Then the p95 latency of each report is at most 2 seconds

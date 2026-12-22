@@ -168,6 +168,10 @@ func TestShippingFeeAmountsUnchanged(t *testing.T) {
 		{"Hà Nội", 200000, 20000, false},
 		{"Đà Nẵng", 200000, 35000, false},
 		{"Đà Nẵng", 500000, 0, true},
+		{"Hà Nội", 500000, 0, true},
+		{"Hà Nội", 499999, 20000, false},
+		{"Đà Nẵng", 499999, 35000, false},
+		{"Hà Nội", 0, 20000, false},
 	}
 	for _, c := range cases {
 		fee, free, _, _, _ := s.CalculateShippingFee(c.city, c.subtotal)

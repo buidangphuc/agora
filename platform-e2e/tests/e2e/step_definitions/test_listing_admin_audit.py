@@ -81,8 +81,15 @@ def seller_listing(world: World) -> None:
     assert resp.status_code == 200, f"CreateListing failed: {resp.status_code} {resp.text}"
     listing_id = resp.json()["listing"]["id"]
     st = _x(world)
-    st["la_before"] = (_get(aud.admin_token(world), listing_id).json().get("listing") or {}).get("status")
-    st.update(la_owner=token, la_owner_id=_sub(token), la_listing=listing_id, la_admin=aud.admin_token(world))
+    st["la_before"] = (_get(aud.admin_token(world), listing_id).json().get("listing") or {}).get(
+        "status"
+    )
+    st.update(
+        la_owner=token,
+        la_owner_id=_sub(token),
+        la_listing=listing_id,
+        la_admin=aud.admin_token(world),
+    )
     st["la_admin_id"] = _sub(st["la_admin"])
     world.add_cleanup(lambda: _call(token, "DeleteListing", {"id": listing_id}))
 
@@ -98,10 +105,6 @@ def audit_stopped(world: World) -> None:
 
 
 # ── Whens ────────────────────────────────────────────────────────────────
-@when("the seeded admin rejects the listing through the gateway")
-def admin_rejects(world: World) -> None:
-    st = _x(world)
-    st["la_resp"] = _update(st["la_admin"], st["la_listing"], status="LISTING_STATUS_REJECTED")
 
 
 @when("the seeded admin deletes the listing through the gateway")
@@ -134,14 +137,6 @@ def audit_started(world: World) -> None:
 
 
 # ── Thens ────────────────────────────────────────────────────────────────
-@then(parsers.parse('the update succeeded and the listing has status "{status}"'))
-def update_status(world: World, status: str) -> None:
-    st = _x(world)
-    assert st["la_resp"].status_code == 200, f"{st['la_resp'].status_code} {st['la_resp'].text}"
-    got = (_get(st["la_admin"], st["la_listing"]).json().get("listing") or {}).get("status")
-    assert got == status, f"status={got!r}, want {status!r}"
-
-
 @then(parsers.parse('the update succeeded and the listing has title "{title}"'))
 def update_title(world: World, title: str) -> None:
     st = _x(world)
@@ -155,7 +150,9 @@ def update_keeps_status(world: World) -> None:
     st = _x(world)
     assert st["la_resp"].status_code == 200, f"{st['la_resp'].status_code} {st['la_resp'].text}"
     got = (_get(st["la_admin"], st["la_listing"]).json().get("listing") or {}).get("status")
-    assert got == st["la_before"], f"status={got!r}, want unchanged {st['la_before']!r} (status is server-owned)"
+    assert (
+        got == st["la_before"]
+    ), f"status={got!r}, want unchanged {st['la_before']!r} (status is server-owned)"
     assert got != "LISTING_STATUS_REJECTED", "admin UpdateListing set the status"
 
 
@@ -165,24 +162,6 @@ def delete_ok(world: World) -> None:
     assert st["la_resp"].status_code == 200, f"{st['la_resp'].status_code} {st['la_resp'].text}"
     after = _get(st["la_admin"], st["la_listing"])
     assert after.status_code == 404 or after.json().get("code") == "not_found", after.text
-
-
-@then(
-    parsers.parse(
-        'the audit log holds exactly one "{action}" event for the listing by the admin '
-        'with the seller id and status "{status}"'
-    )
-)
-def one_event_status(world: World, action: str, status: str) -> None:
-    st = _x(world)
-    aud.assert_one_event(
-        world,
-        target_type=TARGET_TYPE,
-        target_id=st["la_listing"],
-        action=action,
-        actor_id=st["la_admin_id"],
-        metadata={"seller_id": st["la_owner_id"], "status": status},
-    )
 
 
 @then(
@@ -235,5 +214,7 @@ def call_fails(world: World, code: str) -> None:
 
 @then("the listing still has its original title")
 def title_unchanged(world: World) -> None:
-    got = (_get(_x(world)["la_admin"], _x(world)["la_listing"]).json().get("listing") or {}).get("title")
+    got = (_get(_x(world)["la_admin"], _x(world)["la_listing"]).json().get("listing") or {}).get(
+        "title"
+    )
     assert got == ORIGINAL_TITLE, f"title={got!r}, want {ORIGINAL_TITLE!r}"

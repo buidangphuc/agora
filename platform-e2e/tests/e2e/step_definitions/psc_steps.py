@@ -12,8 +12,6 @@ compared with the order's own total.
 
 from __future__ import annotations
 
-import uuid
-
 import httpx
 import pytest
 from pytest_bdd import given, parsers, then
@@ -23,7 +21,6 @@ from tests.e2e.step_definitions.order_multishop_checkout_steps import _placed
 from tests.e2e.step_definitions.order_multishop_checkout_steps import place as _place_when
 from tests.e2e.step_definitions.plp_steps import *  # noqa: F401,F403
 from tests.e2e.step_definitions.plp_steps import (
-    _insert,
     _last,
     _paid,
     _record_paid,
@@ -38,8 +35,6 @@ from tests.e2e.support import plp_stack as stack
 from tests.e2e.support import plp_support as p
 
 COMMISSION = "COMMISSION"
-REVERSAL = "COMMISSION_REVERSAL"
-RATE_BPS = 500
 
 
 @pytest.fixture
@@ -48,10 +43,6 @@ def plp(msw):
     yield msw
     for row_id in msw.data.get("inserted", []):
         stack.psql(f"DELETE FROM wallet_ledger WHERE id = {stack.sql_lit(row_id)}", check=False)
-
-
-def _commission(base: int) -> int:
-    return (base * RATE_BPS + 5000) // 10000
 
 
 def _facts(w: o.OicWorld) -> dict:
@@ -121,22 +112,6 @@ def pay_first_credited(plp, label):
     plp.data["credited"].append(credit)
 
 
-@any_step(parsers.parse('"{label}" places an order without paying it'))
-def place_unpaid(plp, label):
-    resp = ms.place(plp, plp.actors[label], {"shop_vouchers": [], "platform": ""})
-    orders = o.ok(resp).get("orders", [])
-    assert orders, resp.text[:300]
-    plp.data.setdefault("ms", {"req": {}, "preview": {}, "placed": {}, "vouchers": {}})["placed"][
-        label
-    ] = orders
-    plp.orders["order"] = orders[0]["id"]
-
-
-@any_step(parsers.parse('"{label}" cancels the first placed order before paying'))
-def cancel_unpaid(plp, label):
-    o.ok(o.post(plp, plp.actors[label], o.ORDER, "CancelOrder", {"id": plp.orders["order"]}))
-
-
 @then("the seller's ORDER_SETTLEMENT entry is the order's total amount plus its platform discount")
 def settlement_entry_is_credit(plp):
     credit = _facts(plp)["credit"]
@@ -144,51 +119,11 @@ def settlement_entry_is_credit(plp):
     assert len(got) == 1, f"want one ORDER_SETTLEMENT of {credit}: {p.ledger(plp, _seller(plp))}"
 
 
-@then(
-    parsers.parse("the seller's ORDER_SETTLEMENT entry is {extra:d} above the order's total amount")
-)
-def settlement_entry_above_total(plp, extra):
-    facts = _facts(plp)
-    assert facts["credit"] == facts["total"] + extra, facts
-    got = p.rows(plp, _seller(plp), p.SETTLEMENT, facts["total"] + extra)
-    assert len(got) == 1, f"want one ORDER_SETTLEMENT of {facts['total'] + extra}: {got}"
-
-
 @then(parsers.parse("the seller's balance is the order's credit minus {amount:d}"))
 def balance_is_credit_minus(plp, amount):
     want = _facts(plp)["credit"] - amount
     got = p.balance(plp, _seller(plp)) - plp.data["balance0"]
     assert got == want, f"balance grew by {got}, want {want}: {p.ledger(plp, _seller(plp))}"
-
-
-@then(parsers.parse("the seller's COMMISSION_REVERSAL entries are {first:d} and {second:d}"))
-def reversals_are(plp, first, second):
-    got = sorted(int(e["amount"]) for e in p.rows(plp, _seller(plp), REVERSAL))
-    assert got == sorted([first, second]), f"reversals {got}: {p.ledger(plp, _seller(plp))}"
-
-
-@then("the seller's ledger has no COMMISSION_REVERSAL entry")
-def no_reversal(plp):
-    assert not p.rows(plp, _seller(plp), REVERSAL), p.ledger(plp, _seller(plp))
-
-
-@then("the seller's ledger has no COMMISSION entry")
-def no_commission(plp):
-    assert not p.rows(plp, _seller(plp), COMMISSION), p.ledger(plp, _seller(plp))
-
-
-@then("the seller's ledger has no REFUND_DEDUCTION or COMMISSION_REVERSAL entry")
-def no_deduction_or_reversal(plp):
-    assert not p.rows(plp, _seller(plp), p.DEDUCTION), p.ledger(plp, _seller(plp))
-    assert not p.rows(plp, _seller(plp), REVERSAL), p.ledger(plp, _seller(plp))
-
-
-@then("the seller's balance equals the credits minus the commissions of the order and the sentinel")
-def balance_after_replay(plp):
-    facts = _facts(plp)
-    sentinel = p.SENTINEL_PRICE + plp.data["sentinels"]
-    want = facts["credit"] - 14000 + sentinel - _commission(sentinel)
-    p.wait_balance(plp, _seller(plp), want)
 
 
 @then(
@@ -215,30 +150,6 @@ def calls_get_settlement(plp, who):
     resp = _get_settlement(plp, who, plp.orders["order"])
     plp.responses["last"] = resp
     plp.data.setdefault("settlements", {})[who] = resp
-
-
-@any_step("the seller calls GetOrderSettlement with an empty order id")
-def calls_with_empty_id(plp):
-    plp.responses["last"] = _get_settlement(plp, "the seller", "")
-
-
-@any_step(parsers.parse("the seller calls GetOrderSettlement for the order {n:d} times"))
-def calls_n_times(plp, n):
-    seller = _seller(plp)
-    plp.data["before_reads"] = (p.ledger(plp, seller), p.balance(plp, seller))
-    for _ in range(n):
-        resp = _get_settlement(plp, "the seller", plp.orders["order"])
-        assert resp.status_code == 200, f"GetOrderSettlement: {p.describe(resp)}"
-        plp.responses["last"] = resp
-
-
-@then("the ledger entries and the balance are unchanged by the reads")
-def reads_wrote_nothing(plp):
-    seller = _seller(plp)
-    ids = lambda rows: sorted(e["id"] for e in rows)  # noqa: E731
-    before, bal = plp.data["before_reads"]
-    assert ids(p.ledger(plp, seller)) == ids(before)
-    assert p.balance(plp, seller) == bal
 
 
 @then(
@@ -270,83 +181,8 @@ def settlement_net_is_balance(plp):
     assert net == grew, f"net {net}, balance grew by {grew}: {p.ledger(plp, _seller(plp))}"
 
 
-@then(parsers.parse("the settlement net is {amount:d}"))
-def settlement_net_is(plp, amount):
-    assert _fields(_last(plp))["net"] == amount
-
-
-@then("both settlements are equal")
-def settlements_equal(plp):
-    seen = plp.data["settlements"]
-    assert _fields(seen["the seller"]) == _fields(seen["an admin"])
-
-
-@then(parsers.parse("the settlement read again by the seller after the replay has net {amount:d}"))
-def settlement_after_replay(plp, amount):
-    resp = _get_settlement(plp, "the seller", plp.orders["order"])
-    assert _fields(resp)["net"] == amount, p.describe(resp)
-
-
 # ── refunds ──────────────────────────────────────────────────────────────
-@any_step(parsers.parse("another seller refunds {amount:d} of the payment"))
-def other_seller_refunds(plp, amount):
-    other = _principal(plp, "another seller")
-    plp.responses["last"] = p.refund(plp, other, _paid(plp)["tx"], amount)
 
 
 # ── held net of commission ───────────────────────────────────────────────
-@then(parsers.parse("the payout is accepted for {amount:d}"))
-def payout_accepted_for(plp, amount):
-    resp = _last(plp)
-    assert resp.status_code == 200, f"expected the payout, got {p.describe(resp)}"
-    assert int((resp.json().get("entry") or {}).get("amount", 0)) == -amount, resp.text[:300]
-
-
 # ── store constraints ────────────────────────────────────────────────────
-@any_step(
-    "a COMMISSION row of -1 with a fresh reference is accepted directly by team-payment's database"
-)
-def accepts_valid_commission(plp):
-    _insert(plp, COMMISSION, -1, f"psc-fresh-{uuid.uuid4()}")
-    proc = plp.data["insert"]
-    assert proc.returncode == 0, f"a valid COMMISSION row is refused: {proc.stderr.strip()[:300]}"
-
-
-@any_step(
-    "a COMMISSION_REVERSAL row of 1 with a fresh reference is accepted directly by "
-    "team-payment's database"
-)
-def accepts_valid_reversal(plp):
-    _insert(plp, REVERSAL, 1, f"psc-fresh-{uuid.uuid4()}")
-    proc = plp.data["insert"]
-    assert proc.returncode == 0, f"a valid reversal is refused: {proc.stderr.strip()[:300]}"
-
-
-@any_step(
-    "a second COMMISSION row with the reference of the credited payment is inserted directly "
-    "into team-payment's database"
-)
-def insert_second_commission(plp):
-    _insert(plp, COMMISSION, -1, _paid(plp)["tx"])
-
-
-@any_step(
-    "a COMMISSION row of 1 with a fresh reference is inserted directly into team-payment's database"
-)
-def insert_positive_commission(plp):
-    _insert(plp, COMMISSION, 1, f"psc-fresh-{uuid.uuid4()}")
-
-
-@any_step(
-    "a COMMISSION_REVERSAL row of -1 with a fresh reference is inserted directly into "
-    "team-payment's database"
-)
-def insert_negative_reversal(plp):
-    _insert(plp, REVERSAL, -1, f"psc-fresh-{uuid.uuid4()}")
-
-
-@any_step(
-    "a COMMISSION row of -1 without a reference is inserted directly into team-payment's database"
-)
-def insert_unreferenced_commission(plp):
-    _insert(plp, COMMISSION, -1, None)

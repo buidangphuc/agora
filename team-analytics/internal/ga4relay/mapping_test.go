@@ -121,11 +121,12 @@ func TestMappingDeniedConsentDoesNotAffectOtherBuyers(t *testing.T) { // Scenari
 func TestMappingAnonymousEventIsIgnored(t *testing.T) { // Scenario: Anonymous event is ignored
 	h, s, _ := newTestHandler(t)
 	ctx := context.Background()
-	rec := trackingRec(t, "", "anonymous", "333.3", true)
-	if err := h.Handle(ctx, rec); err != nil {
-		t.Fatal(err)
+	for _, id := range []string{"", "anonymous"} {
+		if err := h.Handle(ctx, trackingRec(t, id, "anonymous", "333.3", true)); err != nil {
+			t.Fatal(err)
+		}
 	}
-	for _, key := range []string{"", "anon-1"} {
+	for _, key := range []string{"", "anonymous", "anon-1"} {
 		if id, ok := mustGet(ctx, t, s, key); ok {
 			t.Fatalf("mapping written for key %q: %q", key, id)
 		}

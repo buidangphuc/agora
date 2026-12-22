@@ -47,7 +47,7 @@ Defines how a seller lists, pauses and resumes only their own ad campaigns in te
 #### Scenario: Seller sees campaigns after reload through the gateway
 - **WHEN** seller S creates a campaign through the gateway, then a new session of S calls ListMyAdCampaigns through the gateway
 - **THEN** the response contains that campaign with status ACTIVE and spent 0
-- **VERIFIED BY**: platform-e2e `promotion/ad_campaign_management.feature::Seller sees campaigns after reload through the gateway`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promotion/ad_campaign_management.feature` `Seller pauses a campaign through the gateway`
 
 ### Requirement: A seller pauses their own campaign
 
@@ -150,17 +150,17 @@ Defines how a seller lists, pauses and resumes only their own ad campaigns in te
 #### Scenario: Seller resumes a paused campaign through the gateway
 - **WHEN** seller S pauses then resumes a campaign through the gateway and lists campaigns
 - **THEN** the listed campaign shows status ACTIVE
-- **VERIFIED BY**: platform-e2e `promotion/ad_campaign_management.feature::Seller resumes a paused campaign through the gateway`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promotion/ad_campaign_management.feature` `Seller pauses a campaign through the gateway`
 
 #### Scenario: Resume without budget is refused through the gateway
 - **WHEN** seller S resumes a paused campaign whose remaining budget is below its bid through the gateway
 - **THEN** the gateway returns a failed-precondition error and the campaign list still shows PAUSED
-- **VERIFIED BY**: platform-e2e `promotion/ad_campaign_management.feature::Resume without budget is refused through the gateway`
+- **VERIFIED BY**: `team-promotion/internal/rpc/sponsored_campaign_mgmt_test.go` `TestResumeAdCampaignWithoutBudgetIsFailedPrecondition`
 
 #### Scenario: Another seller cannot manage a campaign through the gateway
 - **WHEN** seller T pauses or resumes seller S's campaign through the gateway
 - **THEN** the gateway returns not-found and S's campaign status is unchanged
-- **VERIFIED BY**: platform-e2e `promotion/ad_campaign_management.feature::Another seller cannot manage a campaign through the gateway`
+- **VERIFIED BY**: `team-promotion/internal/rpc/sponsored_campaign_mgmt_test.go` `TestPauseAdCampaignOtherSellerNotFound`
 
 ### Requirement: The gateway forwards campaign management to team-promotion with the caller identity
 

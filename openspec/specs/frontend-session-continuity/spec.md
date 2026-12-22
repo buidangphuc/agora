@@ -28,6 +28,7 @@ exactly when the `session` cookie is secure.
 - **WHEN** `AuthService.Login` fails with Unauthenticated
 - **THEN** the system SHALL set no cookie
 - **AND** the system SHALL return `ok: false` with the existing error message
+- **VERIFIED BY**: `team-frontend/src/features/auth/actions.test.ts` `S4: failed login sets no cookie and keeps the error message`
 
 ### Requirement: Middleware silently refreshes an unusable access token
 
@@ -43,15 +44,18 @@ is present, the middleware (Node runtime, connect-node client) SHALL call `AuthS
 #### Scenario: S6 Missing access, valid refresh
 - **WHEN** a request has no `session` cookie and a valid `agora_refresh`
 - **THEN** the system SHALL behave as S5
+- **VERIFIED BY**: `team-frontend/src/middleware.test.ts` `S6: missing session`
 
 #### Scenario: S7 Usable access token (boundary)
 - **WHEN** a request carries a usable `session` cookie, with or without `agora_refresh`
 - **THEN** the system SHALL make zero `RefreshSession` calls
+- **VERIFIED BY**: `team-frontend/src/middleware.test.ts` `S7: usable session (with or without refresh) makes zero refresh calls`
 
 #### Scenario: S8 No refresh cookie
 - **WHEN** the `session` cookie is expired or missing and no `agora_refresh` exists
 - **THEN** the system SHALL make no `RefreshSession` call
 - **AND** the system SHALL keep today's behaviour (stale `session` cleared, anonymous render)
+- **VERIFIED BY**: `team-frontend/src/middleware.test.ts` `S8: expired session without refresh cookie clears session, no refresh call`
 
 #### Scenario: S9 Refresh rejected (error)
 - **WHEN** `RefreshSession` fails with Unauthenticated (expired, revoked, reused)
@@ -64,6 +68,7 @@ is present, the middleware (Node runtime, connect-node client) SHALL call `AuthS
 - **THEN** the system SHALL render anonymous
 - **AND** the system SHALL leave `agora_refresh` and the stale `session` cookie exactly as received
 - **AND** the system SHALL NOT retry
+- **VERIFIED BY**: `team-frontend/src/middleware.test.ts` `S10: %s renders anonymous, leaves both cookies as received, no retry`
 
 #### Scenario: S11 Empty refresh response (error)
 - **WHEN** `RefreshSession` succeeds but returns an empty access token
@@ -83,6 +88,7 @@ is present, the middleware (Node runtime, connect-node client) SHALL call `AuthS
 #### Scenario: S20 Access token expiring exactly now (boundary)
 - **WHEN** a request carries a `session` cookie whose `exp` equals the current time (or is within the 5 s skew) and a valid `agora_refresh`
 - **THEN** the system SHALL treat the token as not usable and call `RefreshSession` exactly once
+- **VERIFIED BY**: `team-frontend/src/middleware.test.ts` `S20: exp equal to now triggers exactly one refresh`
 
 ### Requirement: Same-request signed-in render
 
@@ -123,16 +129,19 @@ The middleware SHALL set a request header `x-pathname` on every request, for use
 #### Scenario: S14 Revoke fails (error)
 - **WHEN** `RevokeSession` fails or times out after 3 s
 - **THEN** the system SHALL still delete both cookies and redirect to `/`
+- **VERIFIED BY**: `team-frontend/src/features/auth/actions.test.ts` `S14: revoke failure is swallowed, cookies cleared, redirect`
 
 #### Scenario: S15 Logout with only a refresh cookie
 - **WHEN** the access token is missing or not usable and `agora_refresh` exists
 - **THEN** the system SHALL call `RefreshSession` (no bearer) to obtain a fresh access token and read its `sid`
 - **AND** the system SHALL call `RevokeSession` with that `sid` and the fresh bearer
 - **AND** the system SHALL delete both cookies and redirect to `/`
+- **VERIFIED BY**: `team-frontend/src/features/auth/actions.test.ts` `S15: missing access cookie`
 
 #### Scenario: S24 Logout refresh-only path fails (error)
 - **WHEN** logout takes the S15 path and `RefreshSession` fails or returns no `sid`, or the following `RevokeSession` fails
 - **THEN** the system SHALL delete both cookies and redirect to `/`
+- **VERIFIED BY**: `team-frontend/src/features/auth/actions.test.ts` `S24: RefreshSession fails -> no revoke, cookies cleared, redirect`
 
 #### Scenario: S25 Logout with no cookies (boundary)
 - **WHEN** neither a usable access token nor `agora_refresh` exists

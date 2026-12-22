@@ -61,11 +61,13 @@ representative service.
 - **THEN** its bootstrap constructs an OpenFeature client with the Flipt provider, the client
   is available to handlers, and the provider maintains an in-memory flag snapshot streamed
   from Flipt (no per-evaluation round-trip)
+- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/flags/flags_test.go` `TestNewWithProviderEvaluates`
 
 #### Scenario: The flag client shuts down cleanly
 
 - **WHEN** `team-order` shuts down
 - **THEN** the OpenFeature provider / Flipt stream is closed as part of resource teardown
+- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/flags/flags_test.go` `TestCloseKeepsOtherClientWorking`
 
 ### Requirement: OpenFeature + Flipt provider is wired into the frontend, server-side only
 
@@ -93,12 +95,14 @@ restart, and flipping it back on restores checkout the same way. The flag SHALL 
 - **THEN** the checkout / place-order entry point is hidden or disabled in the UI, and if a
   `CreateOrder` request reaches `team-order` it is rejected with a clear "checkout
   unavailable" gRPC error instead of running the purchase saga
+- **VERIFIED BY**: `team-order/internal/rpc/order_test.go` `TestOrderHandler_CreateOrder_KillSwitchOff`
 
 #### Scenario: Kill-switch on allows checkout
 
 - **WHEN** `checkout-enabled` is on (or Flipt is unreachable and the default applies)
 - **THEN** the checkout entry point is shown and a buyer can place an order through the normal
   gateway → team-order path
+- **VERIFIED BY**: `team-order/internal/rpc/order_test.go` `TestOrderHandler_CreateOrder_KillSwitchOn`
 
 #### Scenario: Toggling takes effect without a redeploy
 
@@ -106,3 +110,4 @@ restart, and flipping it back on restores checkout the same way. The flag SHALL 
   are running unchanged
 - **THEN** the new state takes effect within seconds through the streamed in-memory snapshot,
   with no code change, image rebuild, ArgoCD sync, or pod restart
+- **VERIFIED BY**: `team-order/internal/rpc/order_test.go` `TestOrderHandler_CreateOrder_KillSwitchOff`

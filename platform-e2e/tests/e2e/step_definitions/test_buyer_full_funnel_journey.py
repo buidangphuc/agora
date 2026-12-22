@@ -8,6 +8,7 @@ serves the "Gợi ý cho bạn" row from Qdrant + Redis.
 from pytest_bdd import scenario
 
 from tests.e2e.step_definitions.buyer_steps import *  # noqa: F401,F403
+from tests.e2e.step_definitions.cart_checkout_steps import *  # noqa: F401,F403
 from tests.e2e.step_definitions.common_steps import *  # noqa: F401,F403
 from tests.e2e.step_definitions.journey_steps import *  # noqa: F401,F403
 from tests.e2e.step_definitions.promo_steps import *  # noqa: F401,F403

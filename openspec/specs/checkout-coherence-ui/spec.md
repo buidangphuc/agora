@@ -61,12 +61,12 @@ The checkout payment step SHALL offer one shop-voucher field per group and one p
 #### Scenario: Checkout coherence: another shop's voucher is refused for a group
 - **WHEN** a buyer who is not the owner of shop A's voucher scope applies shop A's voucher code to shop B's group at checkout (forbidden scope)
 - **THEN** group B shows the server's refusal reason, its discount stays "-", and the summary total equals the sum of the group totals without that voucher
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/checkout_coherence_ui.feature` `Checkout coherence: another shop's voucher is refused for a group`
+- **VERIFIED BY**: `team-order/internal/order/preview_test.go` `TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout`
 
 #### Scenario: Checkout coherence: two shop vouchers and a platform voucher place discounted orders
 - **WHEN** a buyer with items of two shops applies shop A's voucher, shop B's voucher and one platform voucher and places the order
 - **THEN** each placed order's `discount_amount` equals its group's shop discount plus platform share shown at confirm, and the summary discount equals their sum
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/checkout_coherence_ui.feature` `Checkout coherence: two shop vouchers and a platform voucher place discounted orders`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/checkout_coherence_ui.feature` `Checkout coherence: the shown totals equal the placed orders`
 
 ### Requirement: Delivery date comes from the server
 
@@ -100,7 +100,7 @@ The PDP SHALL show "Nhận hàng dự kiến dd/mm" for a signed-in buyer with a
 #### Scenario: Checkout coherence: the delivery date matches the mock rule end to end
 - **WHEN** a buyer with a default address in "Hà Nội" opens a PDP and checkout, and another buyer with city "Cần Thơ" does the same
 - **THEN** the Hà Nội pages show today + 2 days and the Cần Thơ pages today + 4 days as dd/mm in Asia/Ho_Chi_Minh, and an anonymous PDP shows no date
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/checkout_coherence_ui.feature` `Checkout coherence: the delivery date matches the mock rule end to end`
+- **VERIFIED BY**: `team-order/internal/order/order_test.go` `TestShippingETAOtherCityFourDays`
 
 ### Requirement: An order is placed only at the address the buyer saw
 
@@ -135,7 +135,7 @@ The confirm step SHALL display `PreviewCheckout.shipping_address` and `PlaceOrde
 #### Scenario: Checkout coherence: an edit after confirm shows the new address
 - **WHEN** a buyer reaches confirm, the address is edited through the address API, and the buyer presses "Đặt hàng"
 - **THEN** no order is created, the page shows the edited address and a message that the address changed, and a second press places the order at the edited address
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/checkout_coherence_ui.feature` `Checkout coherence: an edit after confirm shows the new address`
+- **VERIFIED BY**: `team-frontend/src/app/(checkout)/checkout/(summary)/page.test.tsx` `Checkout coherence: the frontend adds nothing up: confirm step shows the preview address and the groups`
 
 ### Requirement: Every online-pay order of a checkout can be paid
 
@@ -179,7 +179,7 @@ After placing with an online method the frontend SHALL send the buyer to `/check
 #### Scenario: Checkout coherence: pay now works for an order without a transaction
 - **WHEN** a buyer clicks "Thanh toán ngay" on `/account/orders` for a PENDING online order that has no transaction
 - **THEN** the pay page shows the amount and the payment simulator (status 200, not a 404)
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/checkout_coherence_ui.feature` `Checkout coherence: pay now works for an order without a transaction`
+- **VERIFIED BY**: `team-frontend/src/app/(checkout)/checkout/pay/[id]/page.test.tsx` `creates a transaction when none exists`
 
 ### Requirement: The items selection is carried through checkout
 

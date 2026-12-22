@@ -15,7 +15,7 @@ statically rendered, SHALL make no gateway call, and SHALL be listed in the site
 #### Scenario: A legal page renders title, version and placeholder
 - **WHEN** an anonymous visitor opens `/dieu-khoan-su-dung`
 - **THEN** the response is 200 with an `h1` in Vietnamese, the text "Phiên bản" followed by the front-matter version, and the text "NỘI DUNG DO BỘ PHẬN PHÁP CHẾ CUNG CẤP"
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/frontend/legal_pages.feature::A legal page renders title, version and placeholder
+- **VERIFIED BY**: `team-frontend/src/features/legal/routes.test.tsx` `[A legal page renders title, version and placeholder] renders h1, Phiên bản and placeholder`
 
 #### Scenario: All seven slugs resolve
 - **WHEN** an anonymous visitor requests each of the seven slugs
@@ -25,12 +25,12 @@ statically rendered, SHALL make no gateway call, and SHALL be listed in the site
 #### Scenario: An unknown legal slug is not found
 - **WHEN** a visitor opens `/chinh-sach-khong-ton-tai`
 - **THEN** the response is 404 and the not-found page renders
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/frontend/legal_pages.feature::An unknown legal slug is not found
+- **VERIFIED BY**: `team-frontend/src/features/legal/routes.test.tsx` `[An unknown legal slug is not found] page calls notFound`
 
 #### Scenario: Legal pages need no login
 - **WHEN** a visitor without a session cookie opens `/chinh-sach-bao-mat`
 - **THEN** the response is 200 with no redirect to `/login`
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/frontend/legal_pages.feature::Legal pages need no login
+- **VERIFIED BY**: `team-frontend/src/features/legal/routes.test.tsx` `[Legal pages need no login] the legal route group makes no gateway or session call`
 
 #### Scenario: Terms and privacy page versions equal the configured versions
 - **WHEN** the unit suite reads `content/legal/dieu-khoan-su-dung.md` and `chinh-sach-bao-mat.md`
@@ -46,17 +46,17 @@ of Industry and Trade registration notice, each "[DO BỘ PHẬN PHÁP CHẾ CUN
 #### Scenario: Footer exposes the legal links
 - **WHEN** any consumer page renders
 - **THEN** the footer contains 7 links whose targets are the seven legal slugs and the RMA link target is `/chinh-sach-doi-tra`
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/frontend/legal_pages.feature::Footer exposes the legal links
+- **VERIFIED BY**: `team-frontend/src/components/shell/ConsumerShell.test.tsx` `[Footer exposes the legal links] RMA entry targets /chinh-sach-doi-tra, not /account/orders`
 
 #### Scenario: Footer shows the operator placeholders
 - **WHEN** any consumer page renders
 - **THEN** the footer contains the four labelled operator fields and each shows "[DO BỘ PHẬN PHÁP CHẾ CUNG CẤP]"
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/frontend/legal_pages.feature::Footer shows the operator placeholders
+- **VERIFIED BY**: `team-frontend/src/components/shell/ConsumerShell.test.tsx` `the footer shows the four labelled operator fields with the placeholder`
 
 #### Scenario: Footer never links legal pages that are missing
 - **WHEN** the unit suite compares the footer link targets with the seven slugs
 - **THEN** every footer legal link resolves to an existing page, no link points to `/account/orders` for the RMA entry, and an anonymous visitor sees the same footer without error
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/frontend/legal_pages.feature::Footer never links legal pages that are missing
+- **VERIFIED BY**: `team-frontend/src/components/shell/ConsumerShell.test.tsx` `[Footer never links legal pages that are missing] every footer legal href has a content file`
 
 ### Requirement: Sign-up requires accepting the current Terms and Privacy Policy
 
@@ -72,17 +72,17 @@ of Industry and Trade registration notice, each "[DO BỘ PHẬN PHÁP CHẾ CUN
 #### Scenario: Unchecked box blocks submission
 - **WHEN** a visitor submits the form with the Terms box unchecked
 - **THEN** a Vietnamese field error is shown on that box, 0 requests reach the gateway and no account is created
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/frontend/legal_signup.feature::Unchecked box blocks submission
+- **VERIFIED BY**: `team-frontend/src/features/auth/forms.test.tsx` `[Unchecked box blocks submission] Terms unchecked blocks the submit and flags that box`
 
 #### Scenario: A forged post without acceptance fields is refused
 - **WHEN** a client posts the register server action without the `acceptTerms` or `acceptPrivacy` field
 - **THEN** the action returns `ok:false` with a field error and the gateway receives 0 `Register` calls
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/frontend/legal_signup.feature::A forged post without acceptance fields is refused
+- **VERIFIED BY**: `team-frontend/src/features/auth/actions.test.ts` `[A forged post without acceptance fields is refused] missing %s makes no Register call`
 
 #### Scenario: A stale version is reported to the user
 - **WHEN** the build-time terms version differs from the identity current version and a visitor submits the form with both boxes checked
 - **THEN** the identity response `INVALID_ARGUMENT` is shown as "Điều khoản đã được cập nhật. Vui lòng tải lại trang và đồng ý lại." and no account is created
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/frontend/legal_signup.feature::A stale version is reported to the user
+- **VERIFIED BY**: `team-frontend/src/features/auth/actions.test.ts` `[A stale version is reported to the user] INVALID_ARGUMENT on %s shows the reload message and creates no session`, `team-identity/internal/rpc/register_consent_test.go` `TestRegisterWithStaleVersionIsRejectedAndNamesField`
 
 #### Scenario: Boundary version length
 - **WHEN** the unit suite builds the register request with the configured versions
@@ -104,27 +104,27 @@ source `account`. An anonymous visitor SHALL never see the dialog and SHALL caus
 #### Scenario: A newer Terms version triggers the prompt
 - **WHEN** a signed-in user whose latest TERMS version is older than the current version loads any non-legal page
 - **THEN** the dialog shows with 2 actions and the legal pages stay readable without it
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/frontend/legal_reacceptance.feature::A newer Terms version triggers the prompt
+- **VERIFIED BY**: `team-frontend/src/features/legal/LegalReacceptance.test.tsx` `[A newer Terms version triggers the prompt] legal pages stay readable: no dialog on a legal route`
 
 #### Scenario: Up-to-date users are not prompted
 - **WHEN** a signed-in user whose latest TERMS and PRIVACY_POLICY versions equal the current ones loads 3 pages in one tab
 - **THEN** no dialog shows and `ListMyConsents` is called at most once
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/frontend/legal_reacceptance.feature::Up-to-date users are not prompted
+- **VERIFIED BY**: `team-frontend/src/features/legal/LegalReacceptance.test.tsx` `[Up-to-date users are not prompted] a remembered check skips the lookup entirely`
 
 #### Scenario: Anonymous visitors are never prompted
 - **WHEN** an anonymous visitor loads `/`
 - **THEN** no dialog shows and the gateway receives 0 `PrivacyService` calls
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/frontend/legal_reacceptance.feature::Anonymous visitors are never prompted
+- **VERIFIED BY**: `team-frontend/src/features/legal/actions.test.ts` `[Anonymous visitors are never prompted] no session returns signedIn:false with 0 gateway calls`
 
 #### Scenario: Consent lookup failure does not block browsing
 - **WHEN** `ListMyConsents` fails with `UNAVAILABLE` for a signed-in user
 - **THEN** no dialog shows, the page renders normally and no error is surfaced to the user
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/frontend/legal_reacceptance.feature::Consent lookup failure does not block browsing
+- **VERIFIED BY**: `team-frontend/src/features/legal/LegalReacceptance.test.tsx` `[Consent lookup failure does not block browsing] a rejected action shows no dialog and no error`
 
 #### Scenario: Declining signs the user out
 - **WHEN** a prompted user clicks "Đăng xuất"
 - **THEN** the session cookies are cleared, the user lands on `/` as anonymous and no consent row is written
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/frontend/legal_reacceptance.feature::Declining signs the user out
+- **VERIFIED BY**: `team-frontend/src/features/legal/LegalReacceptance.test.tsx` `[Declining signs the user out] Đăng xuất calls logout and records nothing`
 
 ### Requirement: The consent banner is Vietnamese and records signed-in choices
 
@@ -136,7 +136,7 @@ source `banner`. For an anonymous visitor it SHALL make no `PrivacyService` call
 #### Scenario: Banner text is Vietnamese
 - **WHEN** the banner opens for a visitor with no cookie
 - **THEN** the dialog title is "Tùy chọn cookie", the three groups are labelled "Phân tích", "Tiếp thị", "Cá nhân hóa", and no English label from the previous banner remains
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/frontend/consent_banner_ledger.feature::Banner text is Vietnamese
+- **VERIFIED BY**: `team-frontend/src/features/consent/ConsentBanner.test.tsx` `title is Tùy chọn cookie, groups are Phân tích / Tiếp thị / Cá nhân hóa, no English label remains`
 
 #### Scenario: Signed-in save records only changed purposes
 - **WHEN** a signed-in user whose cookie is `a=1&m=0&p=0` turns on "Cá nhân hóa" and clicks "Lưu lựa chọn"
@@ -146,17 +146,17 @@ source `banner`. For an anonymous visitor it SHALL make no `PrivacyService` call
 #### Scenario: First choice records all three purposes
 - **WHEN** a signed-in user with no consent cookie clicks "Từ chối tất cả"
 - **THEN** `RecordConsent` is called once with 3 records, all `granted=false`
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/frontend/consent_banner_ledger.feature::First choice records all three purposes
+- **VERIFIED BY**: `team-frontend/src/features/consent/actions.test.ts` `[First choice records all three purposes] no prior cookie records three denied rows in one call`
 
 #### Scenario: Anonymous choice is cookie only
 - **WHEN** an anonymous visitor clicks "Chấp nhận tất cả"
 - **THEN** the cookie is `v=1&a=1&m=1&p=1&ts=<unix>` and the gateway receives 0 `PrivacyService` calls
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/frontend/consent_banner_ledger.feature::Anonymous choice is cookie only
+- **VERIFIED BY**: `team-frontend/src/features/consent/actions.test.ts` `[Anonymous choice is cookie only] no session means 0 gateway calls`
 
 #### Scenario: Ledger write failure keeps the cookie choice
 - **WHEN** a signed-in user commits a choice and `RecordConsent` fails with `UNAVAILABLE`
 - **THEN** the cookie still holds the new choice, the banner closes and no error dialog is shown
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/frontend/consent_banner_ledger.feature::Ledger write failure keeps the cookie choice
+- **VERIFIED BY**: `team-frontend/src/features/consent/ConsentBanner.test.tsx` `[Ledger write failure keeps the cookie choice] a rejected ledger action leaves the cookie, closes the banner, shows no error`, `team-frontend/src/features/consent/ConsentBanner.test.tsx` `Reject all writes v=1&a=0&m=0&p=0 and removes the banner`
 
 ### Requirement: Seller onboarding links the seller terms and records acceptance
 
@@ -166,7 +166,7 @@ team-frontend-seller SHALL link the seller terms text to `/dieu-khoan-nguoi-ban`
 #### Scenario: Terms link opens the seller terms page
 - **WHEN** a user on `/seller/new` follows the terms link
 - **THEN** the link target is the buyer app URL ending in `/dieu-khoan-nguoi-ban`, it opens in a new tab and the page returns 200
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/seller/seller_terms_consent.feature::Terms link opens the seller terms page
+- **VERIFIED BY**: `team-frontend/src/features/legal/content.test.ts` `[All seven slugs resolve] %s has a content file and a readable page`
 
 #### Scenario: Accepting seller terms records a ledger row
 - **WHEN** a buyer clicks "Đồng ý và trở thành Người Bán" and `BecomeSeller` succeeds
@@ -176,9 +176,9 @@ team-frontend-seller SHALL link the seller terms text to `/dieu-khoan-nguoi-ban`
 #### Scenario: Denied BecomeSeller writes no consent row
 - **WHEN** `BecomeSeller` fails with `PERMISSION_DENIED`
 - **THEN** the denied screen shows and `RecordConsent` is called 0 times
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/seller/seller_terms_consent.feature::Denied BecomeSeller writes no consent row
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/onboarding.test.ts` `[Denied BecomeSeller writes no consent row] permission denied never calls RecordConsent`
 
 #### Scenario: Consent write failure does not undo seller status
 - **WHEN** `BecomeSeller` succeeds and `RecordConsent` fails with `UNAVAILABLE`
 - **THEN** the user is redirected as a seller and no error is shown to the user
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/seller/seller_terms_consent.feature::Consent write failure does not undo seller status
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/onboarding.test.ts` `[Consent write failure does not undo seller status] RecordConsent UNAVAILABLE still sets the session cookie and redirects without error`

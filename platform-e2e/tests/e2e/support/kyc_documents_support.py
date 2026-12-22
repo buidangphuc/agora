@@ -257,38 +257,3 @@ def publish_user_erased(
     if producer.flush(15) != 0:
         raise RuntimeError("UserErased was not delivered to identity.events")
     return eid
-
-
-def dlq_mentions(user_id: str) -> bool:
-    """True when any message on the team-verification DLQ carries the user id."""
-    from confluent_kafka import Consumer, TopicPartition
-
-    consumer = Consumer(
-        {
-            "bootstrap.servers": get_settings().kafka_brokers,
-            "group.id": f"e2e-kyc-dlq-{uuid.uuid4().hex[:8]}",
-            "enable.auto.commit": False,
-            "auto.offset.reset": "earliest",
-        }
-    )
-    try:
-        meta = consumer.list_topics(DLQ_TOPIC, timeout=15)
-        if DLQ_TOPIC not in meta.topics or meta.topics[DLQ_TOPIC].error is not None:
-            raise AssertionError(f"topic {DLQ_TOPIC} does not exist")
-        partitions = list(meta.topics[DLQ_TOPIC].partitions)
-        consumer.assign([TopicPartition(DLQ_TOPIC, p, 0) for p in partitions])
-        needle = user_id.encode()
-        idle = 0
-        while idle < 3:
-            msg = consumer.poll(1.0)
-            if msg is None:
-                idle += 1
-                continue
-            if msg.error():
-                continue
-            idle = 0
-            if needle in (msg.value() or b"") or needle in (msg.key() or b""):
-                return True
-        return False
-    finally:
-        consumer.close()

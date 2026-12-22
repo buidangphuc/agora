@@ -78,3 +78,35 @@ def test_schema_accepts_new_fields():
     assert list(v.iter_errors(doc)) == []
     doc["features"][0]["kind"] = "bogus"
     assert list(v.iter_errors(doc))
+
+
+def test_not_testable_entry_must_name_an_existing_test(tmp_path):
+    touch(tmp_path, "svc/u_test.go")
+    (tmp_path / "svc/u_test.go").write_text("func TestRule(t *testing.T) {}")
+
+    def lower(ref, status="not-testable"):
+        f = {"id": "a.b", "status": status, "tests": {"unit": ref}}
+        return features.lower_test_errors("repo", f, tmp_path)
+
+    assert lower("svc/u_test.go::TestRule") == []
+    assert any("missing test:" in e for e in lower("svc/u_test.go::TestGone"))
+    assert any("missing test file" in e for e in lower(["svc/gone_test.go::TestRule"]))
+    assert lower("svc/gone_test.go", status="planned") == []
+
+
+def test_unbound_scenarios_are_reported(tmp_path):
+    feats, steps = tmp_path / "features", tmp_path / "steps"
+    (feats / "a").mkdir(parents=True)
+    steps.mkdir()
+    for name in ("whole", "part", "none"):
+        (feats / f"a/{name}.feature").write_text("Scenario: One\n\nScenario: Two\n")
+    (steps / "test_x.py").write_text(
+        '_F = "a/part.feature"\nscenarios("../features/a/whole.feature")\n\n\n'
+        '@scenario(_F, "One")\ndef test_one():\n    pass\n'
+    )
+    out = features.unbound_scenarios(feats, steps)
+    assert [e.split(" runs ")[1] for e in out] == [
+        "a/none.feature::One",
+        "a/none.feature::Two",
+        "a/part.feature::Two",
+    ]

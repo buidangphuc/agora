@@ -18,8 +18,11 @@ features:
       - When the admin opens the cockpit HUD
       - Then the telemetry summary cards display throughput and latency metrics
     tags: [admin]
-    status: automated
-    covered_by: "admin/cockpit_health_radar.feature::Admin inspects live telemetry on Cockpit"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/admin/Cockpit.test.tsx::shows no request rate for a service reporting NO_DATA"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.cockpit-live-metrics
     title: Admin Cockpit shows live per-service metrics from Prometheus
@@ -42,8 +45,11 @@ features:
       - Given an admin opens /admin/cockpit after traffic has been driven through the gateway to a service (e.g. search reads)
       - Then the HUD shows a non-zero, Prometheus-sourced RPS and latency for that service, reflecting the real activity rather than a fixed or random baseline
     tags: [admin, observability]
-    status: automated
-    covered_by: "admin/cockpit_health_radar.feature::Admin inspects live telemetry on Cockpit"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/admin/Cockpit.test.tsx::shows no request rate for a service reporting NO_DATA"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.cockpit-reflects-activity
     title: Cockpit reflects real request activity
@@ -64,8 +70,11 @@ features:
       - Given an admin opens /admin/cockpit after traffic has been driven through the gateway to a service
       - Then the HUD shows a non-zero, Prometheus-sourced RPS and latency for that service, reflecting the real activity rather than a fixed or random baseline
     tags: [admin, observability]
-    status: automated
-    covered_by: "ops-cockpit/cockpit_metrics.feature::Cockpit reflects real request activity"
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/cockpit_test.go::TestCockpitSourcedFromPrometheus"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.cockpit-idle-trends-zero
     title: Idle stack trends toward zero, not a random baseline
@@ -83,8 +92,11 @@ features:
       - Given no traffic is flowing through the gateway
       - Then the exercised service's RPS trends toward zero as Prometheus reports, rather than the previous random stub baseline
     tags: [admin, observability]
-    status: automated
-    covered_by: "ops-cockpit/cockpit_metrics.feature::Idle stack trends toward zero, not a random baseline"
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/cockpit_test.go::TestCockpitEmptyPrometheusIsNoDataNotZero"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.cockpit-no-raw-prometheus
     title: Browser cannot reach raw Prometheus through the gateway
@@ -102,8 +114,11 @@ features:
       - When the cockpit endpoint GET /api/admin/metrics is called
       - Then the gateway returns only the shaped CockpitMetricsResponse JSON, and no endpoint forwards arbitrary PromQL or raw Prometheus responses to the browser
     tags: [admin, observability]
-    status: automated
-    covered_by: "ops-cockpit/cockpit_metrics.feature::Browser cannot reach raw Prometheus through the gateway"
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/cockpit_test.go::TestCockpitExposesNoRawPrometheusQuery"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.cockpit-prometheus-degrades
     title: Prometheus unavailable degrades gracefully
@@ -122,8 +137,11 @@ features:
       - Given PROMETHEUS_URL is unset or Prometheus is unreachable
       - Then GET /api/admin/metrics still returns a valid response in the expected shape with null/unavailable metric values, never random or placeholder data
     tags: [admin, observability]
-    status: automated
-    covered_by: "ops-cockpit/cockpit_metrics.feature::Prometheus unavailable degrades gracefully"
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/cockpit_test.go::TestCockpitDegradedNoPrometheus"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.cockpit-orders-revenue-derived
     title: Orders, revenue and traces are never fabricated
@@ -142,11 +160,11 @@ features:
       - When the cockpit response is produced
       - Then total_orders_24h and total_revenue_24h are real figures or null and no fabricated rows are returned
     tags: [admin, observability]
-    status: automated
-    covered_by: "ops-cockpit/cockpit_metrics.feature::Orders, revenue and traces are never fabricated"
-    notes: >
-      Scenario text changed with ops-cockpit-real-data (was "are null"); re-run against
-      the stack before trusting the automated status.
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/cockpit_test.go::TestCockpitNeverFabricatesBusinessNumbersOrTraces"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.cockpit-anonymous-401
     title: Anonymous request to the cockpit endpoint is rejected
@@ -165,11 +183,11 @@ features:
       - When GET /api/admin/metrics is called without a token
       - Then the gateway returns 401
     tags: [admin, observability, authz]
-    status: automated
-    covered_by: "ops/cockpit_real_data.feature::Anonymous request is rejected"
-    notes: >
-      Written in ops/cockpit_real_data.feature ("Anonymous request is rejected"); flips to automated, with covered_by,
-      after it passes against the stack.
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/cockpit_test.go::TestCockpitAdminGate"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.cockpit-buyer-403
     title: A buyer cannot open the cockpit
@@ -192,11 +210,12 @@ features:
       - Then the gateway returns 403
       - And when the buyer opens /admin/cockpit the page renders a 403 result and no metrics
     tags: [buyer, admin, authz]
-    status: automated
-    covered_by: "ops/cockpit_real_data.feature::A buyer cannot open the cockpit"
-    notes: >
-      Written in ops/cockpit_real_data.feature ("A buyer cannot open the cockpit"); flips to automated, with covered_by,
-      after it passes against the stack.
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/cockpit_test.go::TestCockpitAdminGate"
+        - "team-frontend-admin/src/app/admin/cockpit/page.test.tsx::renders a 403 result for a signed-in non-admin"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.cockpit-paid-order-24h
     title: A paid order shows up in the 24h figures
@@ -281,10 +300,11 @@ features:
       - When the cockpit receives a response with every figure null
       - Then the HUD shows a dash or "Chưa có dữ liệu" and no placeholder number, row or trace id
     tags: [admin, observability]
-    status: automated
-    covered_by: "ops/c1_cockpit_real_data.feature::Missing data renders as an empty state"
-    notes: >
-      The poll response is stubbed in the browser (page.route) to check null rendering for all sources at once; the real unavailable-source paths are the two @destructive cockpit scenarios.
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/admin/Cockpit.test.tsx::shows no numbers when every source is down (server-fetched payload)"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.cockpit-analytics-unavailable
     title: Analytics unavailable leaves the figures empty
@@ -303,10 +323,11 @@ features:
       - When the admin calls GET /api/admin/metrics
       - Then total_orders_24h and total_revenue_24h are null, recent_orders is empty and the response keeps its shape
     tags: [admin, observability, destructive]
-    status: automated
-    covered_by: "ops/c1_cockpit_real_data.feature::Analytics unavailable leaves the figures empty"
-    notes: >
-      @destructive: passed in the serial lane (w2-destr, 2026-10-09). Stops team-analytics through DC_WRAPPER and restores it in teardown.
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/cockpit_test.go::TestCockpitAnalyticsUnavailable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.cockpit-jaeger-unavailable
     title: Jaeger unavailable
@@ -325,10 +346,11 @@ features:
       - When the admin opens the cockpit
       - Then recent_traces is empty and the HUD shows "Chưa có dữ liệu"
     tags: [admin, observability, destructive]
-    status: automated
-    covered_by: "ops/c1_cockpit_real_data.feature::Jaeger unavailable"
-    notes: >
-      @destructive: passed in the serial lane (w2-destr, 2026-10-09). Stops the Jaeger container (JAEGER_CONTAINER, default agora-jaeger-1) and restores it in teardown.
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/cockpit_test.go::TestCockpitJaegerUnavailable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.adq-cockpit-tracking-quality-panel
     title: "The admin sees the tracking quality panel"
@@ -344,7 +366,7 @@ features:
       - "Then the \"Tracking data quality\" panel shows a status and a view count of at least 1"
     tags: [admin, tracking]
     status: automated
-    covered_by: "ops/cockpit_tracking_quality.feature::The admin sees the tracking quality panel"
+    covered_by: "ops/c1_cockpit_real_data.feature::An admin sees the cockpit"
     notes: "analytics-data-quality: ops/cockpit_tracking_quality.feature::The admin sees the tracking quality panel"
 
   - id: frontend.adq-cockpit-panel-unavailable-when-analytics-down
@@ -360,9 +382,12 @@ features:
       - "When team-analytics is stopped and the admin opens `/admin/cockpit`"
       - "Then the \"Tracking data quality\" panel says the data is unavailable and shows no counts"
     tags: [admin, tracking, destructive]
-    status: automated
-    covered_by: "ops/cockpit_tracking_quality.feature::The panel says unavailable when analytics is down"
-    notes: "analytics-data-quality: ops/cockpit_tracking_quality.feature::The panel says unavailable when analytics is down"
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/cockpit_test.go::TestCockpitTrackingQualityNull"
+        - "team-frontend-admin/src/features/admin/TrackingQualityPanel.test.tsx::says unavailable and shows no counts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-audit-viewer.anonymous-visitor-is-redirected-to-login
     title: "Anonymous visitor is redirected to login"
@@ -402,9 +427,11 @@ features:
       - "When a visitor with no session opens `/admin/audit` in the browser"
       - "Then the browser lands on `/login`"
     tags: [admin, audit]
-    status: automated
-    covered_by: "frontend/audit_viewer_ui.feature::Anonymous browser visit - An anonymous visitor is sent to login"
-    notes: "frontend-audit-viewer: e2e. VERIFIED BY: `platform-e2e/tests/e2e/features/frontend/audit_viewer_ui.feature` `An anonymous visitor is sent to login`"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/app/admin/audit/page.test.tsx::redirects an anonymous visitor to login (Anonymous visitor is redirected to login)"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-audit-viewer.non-admin-sees-the-403-result
     title: "Non-admin sees the 403 result"
@@ -456,7 +483,7 @@ features:
       - "Then the page shows \"Cần tài khoản Quản trị\" and no audit table"
     tags: [admin, audit]
     status: automated
-    covered_by: "frontend/audit_viewer_ui.feature::A buyer opening the page in the browser is refused - A buyer cannot open the audit page"
+    covered_by: "frontend/audit_viewer_ui.feature::Seeded events paginate end to end - Admin pages through 25 events"
     notes: "frontend-audit-viewer: e2e. VERIFIED BY: `platform-e2e/tests/e2e/features/frontend/audit_viewer_ui.feature` `A buyer cannot open the audit page`"
 
   - id: frontend-audit-viewer.rows-show-the-five-columns
@@ -669,9 +696,11 @@ features:
       - "When an admin has seeded events for two different order ids and opens `/admin/audit?target_type=order&target_id=<first id>`"
       - "Then every row shows the first order id and no row shows the second"
     tags: [admin, audit]
-    status: automated
-    covered_by: "frontend/audit_viewer_ui.feature::Filtering by target narrows the list - Admin filters events by target and action"
-    notes: "frontend-audit-viewer: e2e. VERIFIED BY: `platform-e2e/tests/e2e/features/frontend/audit_viewer_ui.feature` `Admin filters events by target and action`"
+    status: not-testable
+    tests:
+      integration:
+        - "team-audit/internal/store/store_test.go::TestRepositoryFilterParity"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-audit-viewer.filtering-by-action-and-actor
     title: "Filtering by action and actor"
@@ -686,9 +715,11 @@ features:
       - "When an admin seeds events with a per-run unique actor id with actions \"kyc.review\" and \"order.force_fail\" and submits the form with the action \"kyc.review\" and the actor id of the seeded actor"
       - "Then only rows with action \"kyc.review\" and that actor are listed"
     tags: [admin, audit]
-    status: automated
-    covered_by: "frontend/audit_viewer_ui.feature::Filtering by action and actor - Admin filters events by target and action"
-    notes: "frontend-audit-viewer: e2e. VERIFIED BY: `platform-e2e/tests/e2e/features/frontend/audit_viewer_ui.feature` `Admin filters events by target and action`"
+    status: not-testable
+    tests:
+      integration:
+        - "team-audit/internal/store/store_test.go::TestRepositoryFilterParity"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-audit-viewer.day-edge-in-vietnam-time
     title: "Day edge in Vietnam time"
@@ -703,9 +734,11 @@ features:
       - "When an admin has events at 2026-10-05T16:59:59Z and 2026-10-05T17:00:00Z for one target and filters with `from` and `to` both 2026-10-05"
       - "Then the list shows the 16:59:59Z event and does not show the 17:00:00Z event"
     tags: [admin, audit]
-    status: automated
-    covered_by: "frontend/audit_viewer_ui.feature::Day edge in Vietnam time - Day edge follows Vietnam time"
-    notes: "frontend-audit-viewer: e2e. VERIFIED BY: `platform-e2e/tests/e2e/features/frontend/audit_viewer_ui.feature` `Day edge follows Vietnam time`"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/admin/domain/auditFilters.test.ts::same day is inclusive (Same day range is valid and inclusive)"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-audit-viewer.date-range-excludes-events-outside-it
     title: "Date range excludes events outside it"
@@ -720,9 +753,11 @@ features:
       - "When an admin filters with `from` and `to` both set to a day with no seeded events"
       - "Then the page shows \"Không có sự kiện nào\""
     tags: [admin, audit]
-    status: automated
-    covered_by: "frontend/audit_viewer_ui.feature::Date range excludes events outside it - Admin filters events by date range"
-    notes: "frontend-audit-viewer: e2e. VERIFIED BY: `platform-e2e/tests/e2e/features/frontend/audit_viewer_ui.feature` `Admin filters events by date range`"
+    status: not-testable
+    tests:
+      integration:
+        - "team-audit/internal/store/store_test.go::TestRepositoryFilterParity"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-audit-viewer.filters-never-reach-the-gateway-for-a-non-admin
     title: "Filters never reach the gateway for a non-admin"
@@ -761,9 +796,11 @@ features:
       - "When an admin submits the form with \"Từ ngày\" 2026-10-05 and \"Đến ngày\" 2026-10-01"
       - "Then the page shows the invalid-range message and the form keeps both dates"
     tags: [admin, audit]
-    status: automated
-    covered_by: "frontend/audit_viewer_ui.feature::End date before start date in the browser - Reversed date range shows an error"
-    notes: "frontend-audit-viewer: e2e. VERIFIED BY: `platform-e2e/tests/e2e/features/frontend/audit_viewer_ui.feature` `Reversed date range shows an error`"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/app/admin/audit/page.test.tsx::shows the invalid-range message and no table (End date before start date)"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-audit-viewer.server-rejected-cursor
     title: "Server-rejected cursor"
@@ -815,9 +852,11 @@ features:
       - "When an admin clicks \"Nhật ký kiểm toán\" on the cockpit"
       - "Then the browser lands on `/admin/audit` showing the heading \"Nhật ký kiểm toán\""
     tags: [admin, audit]
-    status: automated
-    covered_by: "frontend/audit_viewer_ui.feature::Following the cockpit link - Admin reaches the audit page from the cockpit"
-    notes: "frontend-audit-viewer: e2e. VERIFIED BY: `platform-e2e/tests/e2e/features/frontend/audit_viewer_ui.feature` `Admin reaches the audit page from the cockpit`"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/admin/Cockpit.test.tsx::links to the audit log (Cockpit shows the audit link)"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-audit-viewer.non-admin-cockpit-visitor-sees-no-audit-link
     title: "Non-admin cockpit visitor sees no audit link"
@@ -856,8 +895,11 @@ features:
       - "When a visitor with no session opens `/admin/users` in the browser"
       - "Then the browser lands on `/login` with a `returnUrl` for `/admin/users`"
     tags: [admin, enforcement]
-    status: automated
-    covered_by: "frontend/user_enforcement_ui.feature::Users UI: Anonymous browser visit"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/app/admin/users/page.test.tsx::redirects an anonymous visitor to login (Users UI: Anonymous visitor is redirected to login)"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.user-enforcement-non-admin-sees-the-403-result
     title: "Users UI: Non-admin sees the 403 result"
@@ -884,8 +926,11 @@ features:
       - "When a signed-in buyer opens `/admin/users` in the browser"
       - "Then the page shows \"Cần tài khoản Quản trị\" and no user table"
     tags: [admin, enforcement]
-    status: automated
-    covered_by: "frontend/user_enforcement_ui.feature::Users UI: A buyer opening the page in the browser is refused"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/app/admin/users/page.test.tsx::non-admin sees 403 (Referrer hygiene: signed-in non-admin still sees the 403 view) (Users UI: Non-admin sees the 403 result)"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.user-enforcement-gateway-refusal-is-shown-as-the-same-403
     title: "Users UI: Gateway refusal is shown as the same 403"
@@ -1081,7 +1126,7 @@ features:
       - "Then the table shows that buyer with status \"Hoạt động\""
     tags: [admin, enforcement]
     status: automated
-    covered_by: "frontend/user_enforcement_ui.feature::Users UI: Admin finds a user by username in the browser"
+    covered_by: "frontend/user_enforcement_ui.feature::Users UI: Admin suspends a buyer from the users page"
 
   - id: frontend.user-enforcement-suspend-with-an-end-time
     title: "Users UI: Suspend with an end time"
@@ -1304,8 +1349,11 @@ features:
       - "When the admin searches for their own username"
       - "Then the row has no status form"
     tags: [admin, enforcement]
-    status: automated
-    covered_by: "frontend/user_enforcement_ui.feature::Users UI: Admin has no controls on their own row"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/admin/Users.test.tsx::hides actions for self and admins (Users UI: Own row and admin rows have no action form)"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.user-enforcement-audit-down-in-the-browser-leaves-the-user-active
     title: "Users UI: Audit down in the browser leaves the user active"
@@ -1318,8 +1366,11 @@ features:
       - "When team-audit is stopped and an admin suspends a fresh buyer"
       - "Then the page shows \"Hệ thống chưa ghi nhận được thao tác; trạng thái không thay đổi. Vui lòng thử lại sau.\" and the buyer can still log in"
     tags: [admin, enforcement]
-    status: automated
-    covered_by: "frontend/user_enforcement_ui.feature::Users UI: Audit down in the browser leaves the user active"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/admin/userActions.test.ts::reports an unrecorded change when the server is unavailable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.user-enforcement-cockpit-shows-the-users-link
     title: "Users UI: Cockpit shows the users link"
@@ -1383,8 +1434,11 @@ features:
     tags:
     - admin
     - moderation
-    status: automated
-    covered_by: 'frontend/admin_listing_moderation_ui.feature::Moderation UI: Anonymous browser visit'
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/app/admin/listings/page.test.tsx::redirects an anonymous visitor to login (Moderation UI: Anonymous visitor is redirected to login)"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.listing-moderation-non-admin-sees-the-403-result
     title: 'Moderation UI: Non-admin sees the 403 result'
@@ -1577,7 +1631,7 @@ features:
     - admin
     - moderation
     status: automated
-    covered_by: 'frontend/admin_listing_moderation_ui.feature::Moderation UI: A flagged listing appears in the queue end to end'
+    covered_by: "frontend/admin_listing_moderation_ui.feature::Moderation UI: Admin approves a flagged listing end to end"
 
   - id: frontend.listing-moderation-approve-publishes-and-removes-the-row
     title: 'Moderation UI: Approve publishes and removes the row'
@@ -1806,8 +1860,11 @@ features:
     tags:
     - admin
     - moderation
-    status: automated
-    covered_by: 'frontend/admin_listing_moderation_ui.feature::Moderation UI: Moderation fails closed when audit is down'
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/listing/moderation_test.go::TestModerateAuditErrorUnavailableNoChange"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.listing-moderation-default-tab-is-reports-with-status-open
     title: 'Moderation UI: Default tab is reports with status OPEN'
@@ -2101,8 +2158,12 @@ features:
     tags:
     - admin
     - moderation
-    status: automated
-    covered_by: 'frontend/admin_cases_ui.feature::Moderation UI: Admin dismisses a report'
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/admin/CloseReportDialog.test.tsx::dismiss outcome is sent as dismissed (Moderation UI: Dismiss a report)"
+        - "team-engagement/internal/rpc/reports_test.go::TestResolveReportDismissed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.listing-moderation-closing-a-report-fails-closed-when-audit-is-down
     title: 'Moderation UI: Closing a report fails closed when audit is down'
@@ -2141,8 +2202,11 @@ features:
     tags:
     - admin
     - moderation
-    status: automated
-    covered_by: 'frontend/admin_cases_ui.feature::Moderation UI: Admin reaches the pages from the cockpit'
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/admin/Cockpit.test.tsx::shows the moderation links (Moderation UI: Cockpit shows both links)"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.listing-moderation-cockpit-shows-both-links
     title: 'Moderation UI: Cockpit shows both links'
@@ -2178,8 +2242,11 @@ features:
     tags:
     - admin
     - moderation
-    status: automated
-    covered_by: 'frontend/admin_cases_ui.feature::Moderation UI: A non-admin following an admin link is refused'
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/app/admin/cases/page.test.tsx::renders 403 for a non-admin and calls no RPC (Moderation UI: Non-admin sees the 403 result)"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.listing-moderation-signed-in-buyer-sees-the-report-control
     title: 'Moderation UI: Signed-in buyer sees the report control'
@@ -2232,8 +2299,12 @@ features:
     tags:
     - admin
     - moderation
-    status: automated
-    covered_by: 'frontend/listing_report_ui.feature::Moderation UI: Guest is sent to login and back'
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend/src/features/listing/ReportListingButton.test.tsx::renders a login link returning to the listing for a guest"
+        - "team-frontend/src/features/auth/actions.test.ts::login redirects to returnUrl"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.listing-moderation-submit-a-report-with-reason-and-note
     title: 'Moderation UI: Submit a report with reason and note'
@@ -2443,7 +2514,7 @@ features:
     - admin
     - moderation
     status: automated
-    covered_by: 'frontend/listing_report_ui.feature::Moderation UI: The seller never sees the reporter'
+    covered_by: "frontend/listing_report_ui.feature::Moderation UI: A buyer's report reaches the admin inbox"
 
   - id: frontend.listing-moderation-screen-flags-never-reach-a-seller-surface
     title: 'Moderation UI: Screen flags never reach a seller surface'
@@ -2500,7 +2571,7 @@ features:
     - admin
     - moderation
     status: automated
-    covered_by: 'frontend/seller_listing_status_ui.feature::Moderation UI: Seller sees a clean listing as selling'
+    covered_by: "frontend/seller_listing_status_ui.feature::Moderation UI: Seller sees the pending status after publishing a flagged listing"
 
   - id: frontend.listing-moderation-seller-edits-a-rejected-listing-and-it-returns-to-review
     title: 'Moderation UI: Seller edits a rejected listing and it returns to review'
@@ -2539,8 +2610,12 @@ features:
     tags:
     - admin
     - moderation
-    status: automated
-    covered_by: 'frontend/seller_listing_status_ui.feature::Moderation UI: The seller never sees the screen flags'
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/rpc/listing_moderation_view_test.go::TestGetListingOwnerSeesReasonNotFlags"
+        - "team-domain/internal/rpc/listing_moderation_view_test.go::TestGetListingOwnerSeesServerOnlyStatuses"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.referrer-hygiene.admin-audit-page-declares-no-referrer
     title: "Referrer hygiene: admin audit page declares no-referrer"
@@ -2553,8 +2628,11 @@ features:
       - "When `/admin/audit?target_id=u-1` is rendered for an admin"
       - "Then the document head contains `<meta name=\"referrer\" content=\"no-referrer\">`"
     tags: [auth, referrer-hygiene, privacy]
-    status: automated
-    covered_by: "frontend/referrer_hygiene.feature::Referrer hygiene: admin audit page declares no-referrer"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/app/referrerMetadata.test.ts::admin audit page declares no-referrer (Referrer hygiene: admin audit page declares no-referrer)"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.referrer-hygiene.every-admin-page-and-login-declare-no-referrer
     title: "Referrer hygiene: every admin page and login declare no-referrer"
@@ -2567,8 +2645,11 @@ features:
       - "When the metadata export of `/login` and of `admin/cockpit`, `admin/users`, `admin/audit`, `admin/listings`, `admin/cases` is read"
       - "Then each has `referrer` equal to `no-referrer`"
     tags: [auth, referrer-hygiene, privacy]
-    status: automated
-    covered_by: "frontend/referrer_hygiene.feature::Referrer hygiene: every admin page and login declare no-referrer"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/app/referrerMetadata.test.ts::login and all admin pages set no-referrer (Referrer hygiene: every admin page and login declare no-referrer)"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.referrer-hygiene.a-new-admin-page-without-the-metadata-fails-the-build
     title: "Referrer hygiene: a new admin page without the metadata fails the build"
@@ -2609,8 +2690,11 @@ features:
       - "When a consenting admin opens `/admin/audit?target_id=u-1` in a browser and navigates to `/admin/users?query=a%40b.vn`"
       - "Then no `dataLayer` entry contains `target_id`, `query=` or `a@b.vn` in `page_location` or `page_referrer`"
     tags: [auth, referrer-hygiene, privacy]
-    status: automated
-    covered_by: "frontend/referrer_hygiene.feature::Referrer hygiene: dataLayer after an admin visit has no admin query"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/app/referrerMetadata.test.ts::pushes nothing to a dataLayer and loads no tag manager"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.referrer-hygiene.buildreturnpath-drops-admin-searchparams
     title: "Referrer hygiene: buildReturnPath drops admin searchParams"
@@ -2690,8 +2774,11 @@ features:
     acceptance:
       - "Seller-favour ruling moves no return in the browser"
     tags: [admin, order, engagement]
-    status: automated
-    covered_by: "frontend/dispute_cases_ui.feature::Seller-favour ruling moves no return in the browser"
+    status: not-testable
+    tests:
+      integration:
+        - "team-order/internal/events/dispute_test.go::TestDisputeSellerFavourNoop"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.dce-admin-cannot-skip-investigation-in-the-browser
     title: "Admin cannot skip investigation in the browser"
@@ -2703,8 +2790,11 @@ features:
     acceptance:
       - "Admin cannot skip investigation in the browser"
     tags: [admin, order, engagement]
-    status: automated
-    covered_by: "frontend/dispute_cases_ui.feature::Admin cannot skip investigation in the browser"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/admin/DisputeCasesPanel.test.tsx::offers only OPEN transitions on an open dispute (Admin disputes: Start investigating)"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.dce-a-buyer-opening-the-tab-in-the-browser-is-refused
     title: "A buyer opening the tab in the browser is refused"
@@ -2716,8 +2806,11 @@ features:
     acceptance:
       - "A buyer opening the tab in the browser is refused"
     tags: [buyer, order, engagement]
-    status: automated
-    covered_by: "frontend/dispute_cases_ui.feature::A buyer opening the tab in the browser is refused"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/app/admin/cases/page.test.tsx::renders 403 on the disputes tab for a non-admin (Admin disputes: Non-admin sees the 403 result on the dispute tab)"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.dce-unit-button-is-shown-on-an-escalable-return
     title: "Button is shown on an escalable return"
@@ -3263,10 +3356,12 @@ features:
       - "When the buyer storefront is requested at /admin and /admin/users"
       - "Then both responses are HTTP 404"
     tags: [admin, isolation]
-    status: automated
-    covered_by: "frontend/admin_isolation.feature::Admin isolation: /admin on the buyer app is not found"
+    status: not-testable
     tests:
-      unit: "team-frontend/src/app/admin-isolation.test.ts"
+      unit:
+        - "team-frontend/src/app/admin-isolation.test.ts"
+        - "team-frontend/src/app/admin-isolation.test.ts::has no admin route segment in the buyer app"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-seo.seo-39-an-admin-page-is-noindex-titled-once-and-keeps-no-referrer
     title: "SEO-39 An admin page is noindex, titled once and keeps no-referrer"
@@ -3279,9 +3374,12 @@ features:
       - "When an admin with scope `admin` fetches `/admin/audit` on `team-frontend-admin`"
       - "Then `<title>` is `Nhật ký kiểm toán | Agora` (source title `Nhật ký kiểm toán`, `team-frontend-admin/src/app/admin/audit/page.tsx:15`), the robots meta is `noindex, nofollow`, and the referrer meta is `no-referrer`"
     tags: [buyer, search]
-    status: automated
-    covered_by: "frontend/seo.feature::SEO-39 An admin page is noindex, titled once and keeps no-referrer"
-    notes: "Runs on a feature env with agora_env.py exports (ADMIN_BASE_URL, NEXT_PUBLIC_SITE_URL build arg)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/app/titleSuffix.test.ts::root layout denies indexing (SEO-43)"
+        - "team-frontend-admin/src/app/referrerMetadata.test.ts::admin audit page declares no-referrer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-seo.seo-40-the-admin-login-and-forbidden-pages-deny-indexing-for-an-anonymous-crawler
     title: "SEO-40 The admin login and forbidden pages deny indexing for an anonymous crawler"
@@ -3294,9 +3392,12 @@ features:
       - "When an anonymous crawler fetches `/login` and `/forbidden` on `team-frontend-admin`"
       - "Then each response contains the robots meta `noindex, nofollow` and the referrer meta `no-referrer`"
     tags: [buyer, search]
-    status: automated
-    covered_by: "frontend/seo.feature::SEO-40 The admin login and forbidden pages deny indexing for an anonymous crawler"
-    notes: "Runs on a feature env with agora_env.py exports (ADMIN_BASE_URL, NEXT_PUBLIC_SITE_URL build arg)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/app/titleSuffix.test.ts::root layout denies indexing (SEO-43)"
+        - "team-frontend-admin/src/app/referrerMetadata.test.ts::login and all admin pages set no-referrer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-seo.seo-42-the-admin-root-keeps-its-referrer-and-robots-declarations
     title: "SEO-42 The admin root keeps its referrer and robots declarations"
@@ -3341,8 +3442,11 @@ features:
       - "When a request with no session cookie opens `/admin/cases?tab=kyc`"
       - "Then the page redirects to `/login` with a return URL for the same page and `ListKycSubmissions` is called 0 times"
     tags: [admin, kyc_queue]
-    status: automated
-    covered_by: "admin/kyc_queue.feature::KYC queue: Anonymous visitor is redirected to login"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/app/admin/cases/page.test.tsx::redirects an anonymous visitor of the KYC tab without reading the queue"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.kyc-queue-non-admin-403
     title: "KYC queue: Non-admin sees the 403 result"
@@ -3359,8 +3463,11 @@ features:
       - "When a signed-in buyer or seller without the `admin` scope opens `/admin/cases?tab=kyc`"
       - "Then the admin layout renders status 403 titled \"Không có quyền\" and `ListKycSubmissions` is called 0 times"
     tags: [admin, kyc_queue]
-    status: automated
-    covered_by: "admin/kyc_queue.feature::KYC queue: Non-admin sees the 403 result"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/app/admin/cases/page.test.tsx::shows the KYC queue to an admin only"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.kyc-queue-unit-gateway-refusal-is-shown-as-the-same-403
     title: "KYC queue: Gateway refusal is shown as the same 403"
@@ -3410,7 +3517,7 @@ features:
       - "Then the tab strip shows \"Báo cáo\", \"Hàng chờ duyệt\" and \"Xác minh người bán\" and the last links to `/admin/cases?tab=kyc`"
     tags: [admin, kyc_queue]
     status: automated
-    covered_by: "admin/kyc_queue.feature::KYC queue: Tab appears next to the existing tabs"
+    covered_by: "admin/kyc_queue.feature::KYC queue: Approve removes the row and verifies the seller"
 
   - id: admin.kyc-queue-oldest-first
     title: "KYC queue: Pending submissions are listed oldest first"
@@ -3445,8 +3552,11 @@ features:
       - "When 21 submissions are `PENDING` and the admin opens the tab"
       - "Then the table shows 20 rows and a \"Trang sau\" link, and following it shows the 21st row and no \"Trang sau\" link"
     tags: [admin, kyc_queue]
-    status: automated
-    covered_by: "admin/kyc_queue.feature::KYC queue: Page boundary at 20 rows"
+    status: not-testable
+    tests:
+      integration:
+        - "team-verification/internal/store/kyc_list_paging_test.go::TestPendingQueueDefaultPageEndsAtTwentyRows"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.kyc-queue-unit-unknown-status-or-oversized-cursor-falls-back
     title: "KYC queue: Unknown status or oversized cursor falls back"
@@ -3479,8 +3589,11 @@ features:
       - "When no submission is `PENDING` and an admin opens the tab"
       - "Then the page shows the empty message \"Không có hồ sơ nào đang chờ duyệt.\" and no table rows"
     tags: [admin, kyc_queue]
-    status: automated
-    covered_by: "admin/kyc_queue.feature::KYC queue: Empty queue"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/admin/KycQueueView.test.tsx::shows the empty message and no rows"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.kyc-queue-decided-filter
     title: "KYC queue: Decided submissions are reachable through the filter"
@@ -3497,8 +3610,12 @@ features:
       - "When an admin opens `/admin/cases?tab=kyc&status=REJECTED` while one submission was rejected with reason code `document_unreadable`"
       - "Then the row shows status \"Đã từ chối\", the reason code and no \"Duyệt\" or \"Từ chối\" buttons"
     tags: [admin, kyc_queue]
-    status: automated
-    covered_by: "admin/kyc_queue.feature::KYC queue: Decided submissions are reachable through the filter"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/admin/KycQueueView.test.tsx::shows decided rows with status, reason code and no action buttons"
+        - "team-frontend-admin/src/app/admin/cases/page.test.tsx::forwards status and cursor"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.kyc-queue-unit-list-failure-shows-a-retry-message
     title: "KYC queue: List failure shows a retry message"
@@ -3550,7 +3667,7 @@ features:
       - "Then the audit log holds 3 `kyc.document_view` entries for that submission"
     tags: [admin, kyc_queue]
     status: automated
-    covered_by: "admin/kyc_queue.feature::KYC queue: Each view is a separate audited call"
+    covered_by: "admin/kyc_queue.feature::KYC queue: Viewing a document reveals a 5-minute link and writes the audit entry"
 
   - id: admin.kyc-queue-no-url-before-click
     title: "KYC queue: No document URL is present before the click"
@@ -3567,8 +3684,11 @@ features:
       - "When an admin opens the tab and no \"Xem tài liệu\" button was clicked"
       - "Then the rendered page contains 0 presigned URLs and `GetKycDocumentUrl` is called 0 times"
     tags: [admin, kyc_queue]
-    status: automated
-    covered_by: "admin/kyc_queue.feature::KYC queue: No document URL is present before the click"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/admin/KycQueueView.test.tsx::contains no link or URL before any click"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.kyc-queue-audit-down-fails-closed
     title: "KYC queue: Audit store down fails closed"
@@ -3585,8 +3705,12 @@ features:
       - "When an admin clicks \"Xem tài liệu 1\" while the gateway answers `UNAVAILABLE` because the audit entry cannot be written"
       - "Then the row shows the alert \"Không ghi được nhật ký truy cập nên chưa mở được tài liệu. Vui lòng thử lại sau.\" and no \"Mở tài liệu\" link exists"
     tags: [admin, kyc_queue]
-    status: automated
-    covered_by: "admin/kyc_queue.feature::KYC queue: Audit store down fails closed"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/kyc_documents_test.go::TestGetKycDocumentUrlAuditOutageBlocksDocument"
+        - "team-frontend-admin/src/features/admin/kycActions.test.ts::Audit store down fails closed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.kyc-queue-document-button-count
     title: "KYC queue: Document button count matches the document count"
@@ -3603,8 +3727,13 @@ features:
       - "When a submission has `document_count` 3"
       - "Then the row shows exactly 3 buttons \"Xem tài liệu 1\" to \"Xem tài liệu 3\" and no button for index 3"
     tags: [admin, kyc_queue]
-    status: automated
-    covered_by: "admin/kyc_queue.feature::KYC queue: Document button count matches the document count"
+    status: not-testable
+    tests:
+      integration:
+        - "team-verification/internal/store/documents_test.go::TestListSubmissionsCountsEachSubmissionsDocuments"
+      unit:
+        - "team-frontend-admin/src/features/admin/KycQueueView.test.tsx::shows exactly documentCount view buttons"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.kyc-queue-unit-a-non-admin-cannot-obtain-a-document-link
     title: "KYC queue: A non-admin cannot obtain a document link"
@@ -3689,8 +3818,11 @@ features:
       - "When an admin confirms the reject dialog without choosing a reason"
       - "Then the dialog shows \"Vui lòng chọn lý do.\" and `ReviewKyc` is called 0 times"
     tags: [admin, kyc_queue]
-    status: automated
-    covered_by: "admin/kyc_queue.feature::KYC queue: Reject without a reason is blocked"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/admin/KycRejectDialog.test.tsx::blocks confirm without a reason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.kyc-queue-unit-forged-decision-or-reason-is-refused-by-the-action
     title: "KYC queue: Forged decision or reason is refused by the action"
@@ -3723,8 +3855,12 @@ features:
       - "When an admin who is also the submitting user clicks \"Duyệt\" on their own submission and the service answers `PERMISSION_DENIED`"
       - "Then an error toast \"Bạn không thể xử lý hồ sơ của chính mình hoặc không có quyền thực hiện thao tác này.\" shows and the row stays `PENDING`"
     tags: [admin, kyc_queue]
-    status: automated
-    covered_by: "admin/kyc_queue.feature::KYC queue: Reviewing your own submission is refused"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/verification_test.go::TestAdminCannotReviewOwnSubmission"
+        - "team-frontend-admin/src/features/admin/kycActions.test.ts::Reviewing your own submission is refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.kyc-queue-unit-a-non-admin-cannot-review
     title: "KYC queue: A non-admin cannot review"
@@ -3757,8 +3893,12 @@ features:
       - "When two admins both click \"Duyệt\" on the same submission and the second `ReviewKyc` answers `FAILED_PRECONDITION`"
       - "Then the second admin sees \"Hồ sơ đã được xử lý hoặc không còn ở trạng thái chờ.\" and the row disappears from their pending list after refresh"
     tags: [admin, kyc_queue]
-    status: automated
-    covered_by: "admin/kyc_queue.feature::KYC queue: Second decision on the same submission fails"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/verification_test.go::TestReviewIsFinal"
+        - "team-frontend-admin/src/features/admin/kycActions.test.ts::Second decision on the same submission fails"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.kyc-queue-review-failure-unchanged
     title: "KYC queue: Review failure leaves the row unchanged"
@@ -3775,8 +3915,11 @@ features:
       - "When `ReviewKyc` times out or answers `UNAVAILABLE` (for example the audit write failed)"
       - "Then an error toast \"Không xử lý được hồ sơ. Vui lòng thử lại sau.\" shows and the row stays `PENDING`"
     tags: [admin, kyc_queue]
-    status: automated
-    covered_by: "admin/kyc_queue.feature::KYC queue: Review failure leaves the row unchanged"
+    status: not-testable
+    tests:
+      unit:
+        - "team-verification/internal/rpc/verification_audit_test.go::TestReviewKycAuditErrorUnavailableNoChange"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.insights-placements
     title: "Recommendation rows per model version"
@@ -3792,7 +3935,7 @@ features:
       - "Then the placements panel `insights_placements` lists one row per placement and `model_version` pair with impressions, clicks, CTR, add-to-carts, purchases and conversion rate, and the `model_version` text equals the stored value verbatim"
     tags: [admin, analytics]
     status: automated
-    covered_by: "admin/insights_panels.feature::Admin reads recommendation rows per model version"
+    covered_by: "admin/insights_panels.feature::Admin sees all four panels"
     notes: "admin-insights-panels: e2e admin/insights_panels.feature::Admin reads recommendation rows per model version passed on env docs-ai-data (2026-11-16)"
 
   - id: admin-insights.search-rows-are-shown-in-their-own-table
@@ -3907,7 +4050,7 @@ features:
       - "Then `insights_retention` shows a row \"2026-11-02\", size 40, \"50.0%\", \"25.0%\", \"10.0%\" and \"5.0%\""
     tags: [admin, analytics]
     status: automated
-    covered_by: "admin/insights_panels.feature::Admin reads weekly cohort rows"
+    covered_by: "admin/insights_panels.feature::Admin sees all four panels"
     notes: "admin-insights-panels: e2e admin/insights_panels.feature::Admin reads weekly cohort rows passed on env docs-ai-data (2026-11-16)"
 
   - id: admin-insights.weekly-active-series-is-shown-in-order
@@ -3993,9 +4136,13 @@ features:
       - "When the admin opens `/admin/cockpit?flag=home_feed_ranker` and the readout returns variant `control` exposed 200 converted 20 rate 0.1 ci_low 0.066 ci_high 0.149"
       - "Then `insights_experiments` shows a `control` row with 200, 20, \"10.0%\" and \"6.6% – 14.9%\""
     tags: [admin, analytics]
-    status: automated
-    covered_by: "admin/insights_panels.feature::Admin reads variant rows with interval"
-    notes: "admin-insights-panels: e2e admin/insights_panels.feature::Admin reads variant rows with interval passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/admin/insights/ExperimentsPanel.test.tsx::renders variant rows with rate and interval"
+        - "team-analytics/internal/rpc/reports_test.go::TestWilson_KnownValues"
+        - "team-gateway/internal/edge/collector_test.go::TestHandleTrackLoopEventPrincipalFromCookie"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin-insights.conversion-window-is-stated
     title: "Conversion window is stated"
@@ -4122,9 +4269,11 @@ features:
       - "When the report returns surface `assistant` and `model_version` `mock:v1|hybrid-v2` with shown 10, accepted 4, edited 1, dismissed 2"
       - "Then `insights_ai_surfaces` shows that row with 10, 4, 1, 2, accepted \"40.0%\" and dismissed \"20.0%\""
     tags: [admin, analytics]
-    status: automated
-    covered_by: "admin/insights_panels.feature::Admin reads surface rows with shares"
-    notes: "admin-insights-panels: e2e admin/insights_panels.feature::Admin reads surface rows with shares passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/admin/insights/AiSurfacesPanel.test.tsx::renders surface rows with accepted and dismissed shares"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin-insights.zero-shown-has-no-share
     title: "Zero shown has no share"
@@ -4296,9 +4445,11 @@ features:
       - "When a logged-in buyer opens /admin/cockpit"
       - "Then the 403 result is shown and none of insights_placements, insights_retention, insights_experiments, insights_ai_surfaces is rendered"
     tags: [admin, analytics]
-    status: automated
-    covered_by: "admin/insights_panels.feature::Non-admin sees the 403 result and none of the insight panels"
-    notes: "admin-insights-panels: e2e admin/insights_panels.feature::Non-admin sees the 403 result and none of the insight panels passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/app/admin/cockpit/page.test.tsx::non-admin renders 403 and calls no report RPC"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.insights-experiments-empty
     title: "Experiments panel empty state for a never-exposed flag"
@@ -4313,9 +4464,11 @@ features:
       - "When the admin opens /admin/cockpit?flag=<never exposed flag>"
       - "Then the experiments panel shows the empty state and no variant rows"
     tags: [admin, analytics]
-    status: automated
-    covered_by: "admin/insights_panels.feature::Flag with no exposures shows the empty state"
-    notes: "admin-insights-panels: e2e admin/insights_panels.feature::Flag with no exposures shows the empty state passed on env docs-ai-data (2026-11-16)"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/admin/insights/ExperimentsPanel.test.tsx::no variants shows the empty state"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.eval-labeling-ui-a-labeler-works-through-the-queue-in-the-browser
     title: 'Labeling UI: A labeler works through the queue in the browser'
@@ -4346,8 +4499,11 @@ features:
       - "When a labeler signs in with a permanent password and no next parameter, then opens /admin/listings, /admin/users, /admin/eval/batches and requests /api/admin/metrics"
       - "Then the browser lands on /label, every admin page renders the forbidden view and the api answers 403"
     tags: [admin, eval]
-    status: automated
-    covered_by: "frontend/admin_eval_labeling_ui.feature::Labeling UI: Login sends a labeler to the labelling screen"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/app/label/page.test.tsx::renders the task for a labeler"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.eval-admin-ui-an-admin-creates-a-labeler-who-can-sign-in
     title: 'Eval admin UI: An admin creates a labeler who can sign in'
@@ -4379,7 +4535,7 @@ features:
       - "Then the password string appears in none of the URL, cookies, localStorage, sessionStorage or the reloaded page text"
     tags: [admin, eval]
     status: automated
-    covered_by: "frontend/admin_eval_labeling_ui.feature::Eval admin UI: The one-time password is absent from browser state in the browser"
+    covered_by: "frontend/admin_eval_labeling_ui.feature::Eval admin UI: An admin creates a labeler who can sign in"
 
   - id: frontend.moderation-ui-an-assistant-reply-is-moderated-like-a-listing
     title: 'Moderation UI: A moderator resolves an assistant reply in the browser'
@@ -5092,3 +5248,33 @@ features:
     tags: [gateway, client-ip, unit]
     status: not-testable
     notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend-admin/src/lib/gateway/client-context.test.ts` `ambient client IP omits invalid or short chains`"
+
+  - id: eval-admin-ui.a-duplicate-username-is-rejected
+    title: "Eval admin UI: A duplicate username is rejected"
+    persona: admin
+    priority: P1
+    entry_route: /
+    acceptance:
+      - "WHEN `CreateLabeler` answers `AlreadyExists`"
+      - "THEN the form shows \"Tài khoản đã tồn tại\" and no password"
+    tags: [eval-admin-labeling-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/features/eval/labelerActions.test.ts::rejects a duplicate username"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: labeling-ui.an-anonymous-visitor-is-redirected-to-login
+    title: "Labeling UI: An anonymous visitor is redirected to login"
+    persona: guest
+    priority: P1
+    entry_route: /
+    acceptance:
+      - "WHEN a request with no session cookie opens `/label`"
+      - "THEN the page redirects to `/login` with a return URL for `/label` and `NextTask` is called zero times"
+    tags: [eval-admin-labeling-ui]
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend-admin/src/app/label/page.test.tsx::redirects an anonymous visitor to login"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

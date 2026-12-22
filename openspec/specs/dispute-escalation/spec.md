@@ -22,12 +22,12 @@ Escalating a return to a dispute, its persistence and its state machine in team-
 #### Scenario: Dispute escalation: Return that cannot be escalated is refused
 - **WHEN** the buyer calls CreateDispute with the return_id of a return for which team-order reports can_escalate false
 - **THEN** the call returns `FAILED_PRECONDITION` and no dispute row exists for that return
-- **VERIFIED BY**: team-engagement `internal/handler` `TestCreateDisputeReturnNotEscalatable`; platform-e2e `engagement/dispute_escalation.feature` "Dispute escalation: Return that cannot be escalated is refused"
+- **VERIFIED BY**: team-engagement `internal/handler` `TestCreateDisputeReturnNotEscalatable`; `team-engagement/internal/rpc/disputes_escalation_test.go` `TestCreateDisputeReturnNotEscalatable`
 
 #### Scenario: Dispute escalation: Second dispute on the same return is refused while one is open
 - **WHEN** the buyer calls CreateDispute for return "r-1" while an OPEN or INVESTIGATING dispute for "r-1" exists
 - **THEN** the call returns `ALREADY_EXISTS` and the number of disputes for "r-1" stays 1
-- **VERIFIED BY**: team-engagement `internal/handler` `TestCreateDisputeDuplicateOpenOnReturn`; platform-e2e `engagement/dispute_escalation.feature` "Dispute escalation: Second dispute on the same return is refused while one is open"
+- **VERIFIED BY**: team-engagement `internal/handler` `TestCreateDisputeDuplicateOpenOnReturn`; `team-engagement/internal/store/pgtest_dispute_test.go` `TestCreateDisputeRefusedWhileOpenOrInvestigating`, `team-engagement/internal/rpc/disputes_escalation_test.go` `TestCreateDisputeDuplicateOpenOnReturn`
 
 #### Scenario: Dispute escalation: Concurrent creates leave one dispute
 - **WHEN** 5 CreateDispute calls for the same return_id run concurrently against the database
@@ -100,7 +100,7 @@ The `disputes` table SHALL carry `return_id` and `ruling`, existing rows SHALL r
 #### Scenario: Dispute escalation: Open dispute cannot be resolved directly
 - **WHEN** an admin calls ResolveDispute with status RESOLVED, with and without a ruling, on an OPEN dispute
 - **THEN** each call returns `FAILED_PRECONDITION`, the status stays OPEN, 0 audit events are written and 0 DisputeResolved rows exist
-- **VERIFIED BY**: team-engagement `internal/handler` `TestResolveDisputeOpenToResolvedRefused`; platform-e2e `engagement/dispute_escalation.feature` "Dispute escalation: Open dispute cannot be resolved directly"
+- **VERIFIED BY**: team-engagement `internal/handler` `TestResolveDisputeOpenToResolvedRefused`; `team-engagement/internal/rpc/disputes_escalation_test.go` `TestResolveDisputeOpenToResolvedRefused`
 
 #### Scenario: Dispute escalation: Open dispute can be rejected as spam
 - **WHEN** an admin calls ResolveDispute with status REJECTED and no ruling on an OPEN dispute
@@ -179,7 +179,7 @@ The `disputes` table SHALL carry `return_id` and `ruling`, existing rows SHALL r
 #### Scenario: Dispute escalation: The fact reaches Kafka once
 - **WHEN** an admin resolves a return-linked dispute through the gateway with ruling BUYER_FAVOUR
 - **THEN** within 10 seconds `engagement.events` holds exactly 1 envelope of type `platform.engagement.v1.DisputeResolved` keyed by the dispute id whose payload has that return_id and ruling BUYER_FAVOUR
-- **VERIFIED BY**: platform-e2e `engagement/dispute_escalation.feature` "Dispute escalation: The fact reaches Kafka once" (uses `prm_rma_support.scan`)
+- **VERIFIED BY**: `team-engagement/internal/store/facts_pg_test.go` `TestResolveWithEventEnqueuesOneDisputeResolved` (uses `prm_rma_support.scan`)
 
 ### Requirement: Parties and admins list the disputes of an order
 
@@ -188,7 +188,7 @@ The `disputes` table SHALL carry `return_id` and `ruling`, existing rows SHALL r
 #### Scenario: Dispute escalation: Buyer and seller list the order's disputes newest first
 - **WHEN** the buyer, then the seller, of an order with 2 disputes call ListOrderDisputes
 - **THEN** each response holds the 2 disputes with the newer first
-- **VERIFIED BY**: team-engagement `internal/handler` `TestListOrderDisputesPartiesNewestFirst`; platform-e2e `engagement/dispute_escalation.feature` "Dispute escalation: Buyer and seller list the order's disputes newest first"
+- **VERIFIED BY**: team-engagement `internal/handler` `TestListOrderDisputesPartiesNewestFirst`; `team-engagement/internal/store/pgtest_dispute_test.go` `TestListDisputesByOrderNewestFirst`, `team-engagement/internal/rpc/disputes_escalation_test.go` `TestListOrderDisputesPartiesNewestFirst`
 
 #### Scenario: Dispute escalation: Admin lists any order's disputes
 - **WHEN** an admin calls ListOrderDisputes for an order they are not a party of while team-order is down
@@ -198,7 +198,7 @@ The `disputes` table SHALL carry `return_id` and `ruling`, existing rows SHALL r
 #### Scenario: Dispute escalation: Non-party is denied
 - **WHEN** a signed-in user who is neither buyer nor seller of the order calls ListOrderDisputes
 - **THEN** the call returns `PERMISSION_DENIED` and no dispute is returned
-- **VERIFIED BY**: team-engagement `internal/handler` `TestListOrderDisputesNonPartyDenied`; platform-e2e `engagement/dispute_escalation.feature` "Dispute escalation: Non-party is denied"
+- **VERIFIED BY**: team-engagement `internal/handler` `TestListOrderDisputesNonPartyDenied`; `team-engagement/internal/rpc/disputes_escalation_test.go` `TestListOrderDisputesNonPartyDenied`
 
 #### Scenario: Dispute escalation: Unknown order gives the same answer as a foreign order
 - **WHEN** a non-admin calls ListOrderDisputes with an order id team-order does not know
@@ -232,7 +232,7 @@ The `disputes` table SHALL carry `return_id` and `ruling`, existing rows SHALL r
 #### Scenario: Dispute escalation: Admin lists open disputes oldest first
 - **WHEN** an admin calls ListDisputes with status OPEN while 3 OPEN and 2 RESOLVED disputes exist
 - **THEN** the response holds the 3 OPEN disputes ordered by created_at ascending
-- **VERIFIED BY**: team-engagement `internal/repository` `TestListDisputesByStatusOldestFirst`; platform-e2e `engagement/dispute_escalation.feature` "Dispute escalation: Admin lists open disputes oldest first"
+- **VERIFIED BY**: team-engagement `internal/repository` `TestListDisputesByStatusOldestFirst`; `team-engagement/internal/store/pgtest_dispute_test.go` `TestListDisputesByStatusOldestFirst`, `team-engagement/internal/rpc/disputes_escalation_test.go` `TestListDisputesAdminFiltersAndOrders`
 
 #### Scenario: Dispute escalation: Pagination boundary
 - **WHEN** an admin calls ListDisputes with page_size 2 over 3 disputes, then with the returned cursor
@@ -261,7 +261,7 @@ With the q10 compose overlay (short seller answer time) and the e2e stack runnin
 #### Scenario: Dispute escalation: Return keeps its status until the refund consumer acts
 - **WHEN** a dispute is moved to INVESTIGATING
 - **THEN** the linked return's status in team-order stays unchanged
-- **VERIFIED BY**: platform-e2e `engagement/dispute_escalation.feature` "Dispute escalation: Return keeps its status until the refund consumer acts"
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/engagement/dispute_escalation.feature` `Dispute escalation: Rejected return to resolved dispute end to end`
 
 #### Scenario: Dispute escalation: A buyer cannot rule on their own dispute end to end
 - **WHEN** the buyer who opened a return-linked dispute calls ResolveDispute with ruling BUYER_FAVOUR through the gateway without the admin scope

@@ -45,9 +45,7 @@ def _payment(world: World) -> PaymentResultPage:
 def buyer_opens_cart_with_session(world: World) -> None:
     """The shop-name seeding step logs the buyer in through the API only; set the browser cookie."""
     token = world.state.extra["buyer_token"]
-    world.context.add_cookies(
-        session_cookies(world.settings, token)
-    )
+    world.context.add_cookies(session_cookies(world.settings, token))
     world.navigate_to(PageName.CART)
 
 
@@ -61,29 +59,7 @@ def cart_two_shop_groups(world: World, first: str, second: str) -> None:
     expect(cart.shop_groups.get_by_text("Shop #", exact=False)).to_have_count(0)
 
 
-@then("the empty cart offers a link to continue shopping")
-def empty_cart_offers_continue(world: World) -> None:
-    cart = _cart(world)
-    expect(cart.continue_shopping_link).to_have_attribute("href", "/", timeout=timeouts.DEFAULT)
-    expect(cart.order_summary).to_have_count(0)
-
-
 # ── Checkout wizard ──────────────────────────────────────────────────────
-@given(parsers.parse('the buyer has a second saved address for "{recipient}"'))
-def buyer_second_address(world: World, recipient: str) -> None:
-    # The promo seeding step left the buyer's token on the service factory.
-    world.service_factory.address.create_address(
-        recipient_name=recipient,
-        phone="0987654321",
-        street="12 Nguyen Hue",
-        city="Ho Chi Minh",
-        ward="Phuong Ben Nghe",
-        district="Quan 1",
-        is_default=False,
-    )
-    world.state.extra["second_recipient"] = recipient
-
-
 @when("the buyer opens the checkout page")
 def buyer_opens_checkout(world: World) -> None:
     world.navigate_to(PageName.CHECKOUT)
@@ -93,79 +69,6 @@ def buyer_opens_checkout(world: World) -> None:
 @when(parsers.parse('the buyer goes to the "{step}" checkout step'))
 def buyer_goes_to_step(world: World, step: str) -> None:
     _checkout(world).continue_to(step)
-
-
-@when("the buyer reloads the checkout page")
-def buyer_reloads_checkout(world: World) -> None:
-    world.page.reload(wait_until="domcontentloaded")
-
-
-@then("the checkout page shows the stepper without the global search")
-def checkout_shell(world: World) -> None:
-    checkout = _checkout(world)
-    expect(checkout.stepper).to_be_visible(timeout=timeouts.DEFAULT)
-    expect(checkout.global_search).to_have_count(0)
-
-
-@then(parsers.parse('the checkout URL shows step "{step}" and the selected address'))
-def checkout_url_step(world: World, step: str) -> None:
-    world.page.wait_for_url(
-        re.compile(rf".*[?&]step={step}\b.*addr=.+"), timeout=timeouts.NAVIGATION
-    )
-
-
-@then(parsers.parse('the "{step}" step is the current step'))
-def step_is_current(world: World, step: str) -> None:
-    labels = {
-        "address": "Địa chỉ",
-        "shipping": "Vận chuyển",
-        "payment": "Thanh toán",
-        "confirm": "Xác nhận",
-    }
-    expect(_checkout(world).current_step_item).to_contain_text(
-        labels[step], timeout=timeouts.DEFAULT
-    )
-
-
-@when(parsers.parse('the buyer changes the delivery address to "{recipient}"'))
-def buyer_changes_address(world: World, recipient: str) -> None:
-    checkout = _checkout(world)
-    # The opener is server-rendered; a click before hydration is dropped.
-    checkout.wait_until_interactive(checkout.change_address_button)
-    checkout.change_address_button.click()
-    expect(checkout.dialog).to_be_visible(timeout=timeouts.DEFAULT)
-    checkout.address_option(recipient).check()
-    checkout.confirm_address_button.click()
-    expect(checkout.dialog).to_have_count(0, timeout=timeouts.DEFAULT)
-
-
-@then(parsers.parse('the address card shows "{recipient}" and the URL carries that address'))
-def address_card_shows(world: World, recipient: str) -> None:
-    expect(world.page.get_by_text(recipient, exact=False).first).to_be_visible(
-        timeout=timeouts.DEFAULT
-    )
-    addresses = world.service_factory.address.list_addresses().get("addresses", [])
-    chosen = next(a["id"] for a in addresses if a.get("recipientName") == recipient)
-    world.page.wait_for_url(
-        re.compile(rf".*[?&]addr={re.escape(chosen)}\b"), timeout=timeouts.DEFAULT
-    )
-
-
-@when("the buyer presses the Down arrow on the selected payment method")
-def buyer_presses_down(world: World) -> None:
-    checkout = _checkout(world)
-    world.state.extra["pay_before"] = checkout.checked_payment_radio.get_attribute("value")
-    checkout.checked_payment_radio.focus()
-    world.page.keyboard.press("ArrowDown")
-
-
-@then("exactly one payment method is selected and the URL pay parameter follows it")
-def one_payment_selected(world: World) -> None:
-    checkout = _checkout(world)
-    expect(checkout.checked_payment_radio).to_have_count(1, timeout=timeouts.DEFAULT)
-    chosen = checkout.checked_payment_radio.get_attribute("value")
-    assert chosen != world.state.extra["pay_before"], "Down arrow did not move the selection"
-    world.page.wait_for_url(re.compile(rf".*[?&]pay={chosen}\b"), timeout=timeouts.DEFAULT)
 
 
 # ── Placing an order: double submit and saga failure ─────────────────────

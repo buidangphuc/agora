@@ -26,12 +26,8 @@ from src.api.recsys_job import (
     RESET,
     compose_chain,
     job_action,
-    mlflow_container,
-    pointers,
     run_actions,
     serving_state,
-    start_mlflow,
-    stop_mlflow,
 )
 from src.api.services.recommendation_service import CONTEXT_HOMEPAGE
 from tests.e2e.support.pear_edge_support import DC_WRAPPER_DEFAULT
@@ -40,7 +36,6 @@ from tests.e2e.support.world import World
 _SETTLE_S = 20.0  # team-ai memoises the serving pointer for ~5 s
 _POLL_S = 0.5
 _FIXTURE_USER_KEYS = [f"u-{i:04d}" for i in range(1, 51)]
-_MODEL = {"als": "recsys-als", "gbdt": "recsys-gbdt", "two-tower": "recsys-two-tower"}
 
 
 def _ctx(world: World) -> dict:
@@ -63,23 +58,6 @@ def _recommend(world: World) -> dict:
     return world.service_factory.recommendation.recommend(context=CONTEXT_HOMEPAGE, limit=10)
 
 
-def _ranked_ids(answer: dict) -> list[str]:
-    return [i["listingId"] for i in sorted(answer.get("items") or [], key=lambda i: i["rank"])]
-
-
-def _await_recommend_version(world: World, expected: str, timeout_s: float = _SETTLE_S) -> dict:
-    start = time.monotonic()
-    while True:
-        answer = _recommend(world)
-        if answer.get("modelVersion") == expected:
-            return answer
-        assert time.monotonic() - start < timeout_s, (
-            f"gateway Recommend still reports {answer.get('modelVersion')!r} after "
-            f"{timeout_s:.0f}s, expected {expected!r}"
-        )
-        time.sleep(_POLL_S)
-
-
 # ── Given: reset and explicit seeding ─────────────────────────────────────
 @given("the recsys serving state and the recsys registry are reset")
 def reset_everything(world: World) -> None:
@@ -90,21 +68,6 @@ def reset_everything(world: World) -> None:
     state = serving_state()
     assert state["serving"] is None and state["previous"] is None, state
     assert not state["generations"] and not state["collections"], state
-
-
-@given("a prior generation g1 is published and serving, then the registry is cleared again")
-def prior_generation_g1(world: World) -> None:
-    ctx = _ctx(world)
-    # The job bootstraps g1 (the registry is empty). Publishing registers a version, so the
-    # registry is emptied once more: the seeded champion of the scenario is then the only version.
-    (run,) = run_actions([job_action("good_a")], buyer_id=_buyer_id(world))
-    assert run.exit_code == 0, f"publishing g1 failed ({run.exit_code}):\n{run.log[-2500:]}"
-    ctx["g1"] = serving_state()["serving"]
-    assert ctx["g1"], "the job published no generation to act as g1"
-    _registry(world).reset_registry()
-    ctx["before"] = serving_state()
-    # Let team-ai's memoised pointer settle on g1, then remember what a buyer is answered.
-    ctx["answer_before"] = _await_recommend_version(world, ctx["g1"])
 
 
 @given(parsers.parse('a {kind} champion is seeded for "{model}"'))
@@ -138,25 +101,6 @@ def seed_price_dependent_ranking_events(world: World) -> None:
     rank_signal.wait_exported(already + posted)
 
 
-@given("the recsys registry is down")
-def registry_down(world: World) -> None:
-    registry = _registry(world)
-    # Registered first so the teardown runs even when stopping or the scenario fails.
-    world.add_cleanup(lambda: start_mlflow(registry))
-    stop_mlflow()
-    assert not registry.healthy(), f"{mlflow_container()} was stopped but /health still answers"
-
-
-@given("the newest dataset snapshot is 26 hours old")
-def stale_snapshot(world: World) -> None:
-    _ctx(world)["age_hours"] = 26
-
-
-@given("the newest dataset snapshot is 100 minutes old")
-def recent_snapshot(world: World) -> None:
-    _ctx(world)["age_hours"] = 100 / 60
-
-
 @given("a dataset of fifty users keyed u-0001 to u-0050")
 def keyed_dataset(world: World) -> None:
     _ctx(world)["dataset"] = "keyed"
@@ -181,11 +125,6 @@ def run_job(world: World) -> None:
     _run_job(world)
 
 
-@when("the recsys job runs with MAX_DATASET_AGE_MINUTES set to 1500")
-def run_job_with_age_limit(world: World) -> None:
-    _run_job(world, env={"MAX_DATASET_AGE_MINUTES": "1500"})
-
-
 @when("the featurestore materialize and dataset jobs and then the recsys compose job run")
 def run_compose_chain(world: World) -> None:
     ctx = _ctx(world)
@@ -198,19 +137,6 @@ def run_compose_chain(world: World) -> None:
 def exit_code_is(world: World, code: int) -> None:
     run = _ctx(world)["result"]
     assert run.exit_code == code, f"exit {run.exit_code}, expected {code}:\n{run.log[-2500:]}"
-
-
-@then(parsers.parse("the job exits with code {code:d} within {seconds:d} seconds"))
-def exit_code_within(world: World, code: int, seconds: int) -> None:
-    run = _ctx(world)["result"]
-    assert run.exit_code == code, f"exit {run.exit_code}, expected {code}:\n{run.log[-2500:]}"
-    assert run.duration_s <= seconds, f"the job took {run.duration_s:.1f}s, limit {seconds}s"
-
-
-@then("the job did not start Spark")
-def no_spark(world: World) -> None:
-    run = _ctx(world)["result"]
-    assert not run.started_spark, f"Spark started:\n{run.log[-2500:]}"
 
 
 @then("the chain's jobs both exit 0")
@@ -247,42 +173,6 @@ def newest_tagged(world: World, model: str, tag: str, value: str) -> None:
     assert tags.get(tag) == value, f"{model} v{version['version']} tags: {tags}"
 
 
-@then(parsers.parse('the "gate.reason" of the newest version of "{model}" names "{text}"'))
-def newest_reason_names(world: World, model: str, text: str) -> None:
-    reason = _registry(world).tags(_newest(world, model)).get("gate.reason", "")
-    assert text in reason, f"gate.reason {reason!r} does not name {text!r}"
-
-
-@then(parsers.parse('the alias "{alias}" of "{model}" names its newest version'))
-def alias_is_newest(world: World, alias: str, model: str) -> None:
-    newest = int(_newest(world, model)["version"])
-    assert _registry(world).alias(model, alias) == newest, (
-        alias,
-        _registry(world).alias(model, alias),
-        newest,
-    )
-
-
-@then(parsers.parse('the alias "{alias}" of "{model}" still names the seeded version'))
-def alias_is_seeded(world: World, alias: str, model: str) -> None:
-    seeded = _ctx(world)["seeded"][model]
-    assert _registry(world).alias(model, alias) == seeded, (
-        alias,
-        _registry(world).alias(model, alias),
-        seeded,
-    )
-
-
-@then("no recsys model has a new version in MLflow")
-def no_new_versions(world: World) -> None:
-    ctx = _ctx(world)
-    assert (
-        ctx["counts_before"] is not None
-    ), "the registry versions were not recorded before the run"
-    now = _registry(world).version_counts()
-    assert now == ctx["counts_before"], f"versions before {ctx['counts_before']}, now {now}"
-
-
 @then("each of recsys-als, recsys-gbdt and recsys-two-tower has a newest version tagged promoted")
 def three_promoted(world: World) -> None:
     for model in RECSYS_MODELS:
@@ -290,52 +180,6 @@ def three_promoted(world: World) -> None:
 
 
 # ── Then: serving ─────────────────────────────────────────────────────────
-@then("the serving pointer names a generation other than g1")
-def serving_moved(world: World) -> None:
-    ctx = _ctx(world)
-    serving = pointers()["serving"]
-    assert serving and serving != ctx["g1"], f"serving {serving!r}, g1 {ctx['g1']!r}"
-    ctx["g2"] = serving
-
-
-@then("the previous pointer names g1")
-def previous_is_g1(world: World) -> None:
-    assert pointers()["previous"] == _ctx(world)["g1"], (pointers(), _ctx(world)["g1"])
-
-
-@then("a buyer's Recommend answers from the new generation")
-def recommend_from_new(world: World) -> None:
-    ctx = _ctx(world)
-    answer = _await_recommend_version(world, ctx["g2"])
-    ids = _ranked_ids(answer)
-    assert ids, f"Recommend returned no items: {answer}"
-    assert all(i.startswith("rgp-item-") for i in ids), f"items outside the new dataset: {ids}"
-
-
-@then("the serving and previous pointers are unchanged")
-def pointers_unchanged(world: World) -> None:
-    before = _ctx(world)["before"]
-    assert {k: pointers()[k] for k in ("serving", "previous")} == {
-        k: before[k] for k in ("serving", "previous")
-    }, (before, pointers())
-
-
-@then("no new generation keys or collections exist")
-def no_new_generation(world: World) -> None:
-    before, now = _ctx(world)["before"], serving_state()
-    assert now["generations"] == before["generations"], (before["generations"], now["generations"])
-    assert now["collections"] == before["collections"], (before["collections"], now["collections"])
-
-
-@then("a buyer's Recommend answers are identical to before the run")
-def recommend_identical(world: World) -> None:
-    ctx = _ctx(world)
-    answer = _recommend(world)
-    before = ctx["answer_before"]
-    assert answer.get("modelVersion") == before.get("modelVersion"), (answer, before)
-    assert _ranked_ids(answer) == _ranked_ids(before), (_ranked_ids(answer), _ranked_ids(before))
-
-
 # ── PII scan (RAT-25, RAT-49) ─────────────────────────────────────────────
 @then(
     "a scan of every run's params, metrics, tags, run name and artifacts, of the registry's model and version tags and descriptions and of the job's stdout finds no fixture user key"

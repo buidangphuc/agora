@@ -26,7 +26,7 @@ remains. Featured listings SHALL NOT be repeated in the "Sản phẩm của shop
 - **THEN** the page responds 200 with the 2 remaining featured cards, no error text, and the unpublished listing
   appears nowhere on the page
 
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/shop_storefront_ui.feature` `A listing unpublished after being featured is skipped`
+- **VERIFIED BY**: `team-frontend/src/features/shop/domain/featured.test.ts` `skips unpublished and missing listings (scenario: A listing unpublished after being featured is skipped)`
 
 #### Scenario: A featured id of another shop is not shown
 
@@ -40,7 +40,7 @@ remains. Featured listings SHALL NOT be repeated in the "Sản phẩm của shop
 - **WHEN** a visitor opens `/shop/{id}` of a shop with no featured ids, or whose featured ids are all unavailable
 - **THEN** the page has no `featured-listings` element and the main grid shows all the shop's published listings
 
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/shop_storefront_ui.feature` `No featured listings means no block`
+- **VERIFIED BY**: `team-frontend/src/features/shop/ShopStorefrontView.test.tsx` `[No featured listings means no block] absent when the storefront has no featured ids`
 
 #### Scenario: At most 6 featured listings are shown
 
@@ -68,7 +68,7 @@ nothing else on the page, and the hero card SHALL expose the resolved key as `da
 - **THEN** the `shop-header-card` has `data-theme="festive"` and its computed header background colour differs from
   the one of a `default` shop, while the product grid markup is unchanged
 
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/shop_storefront_ui.feature` `A themed shop renders its theme`
+- **VERIFIED BY**: `team-frontend/src/features/shop/ShopHeaderCard.test.tsx` `[A themed shop renders its theme] festive storefront sets data-theme=festive`, `team-frontend/src/features/shop/ShopHeaderCard.test.tsx` `render data-theme=default`
 
 #### Scenario: An unknown theme key falls back to default
 

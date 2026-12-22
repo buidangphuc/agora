@@ -134,12 +134,12 @@ The job SHALL run, in this order: (1) `evaluate` every candidate (ALS first; GBD
 #### Scenario: RAT-15 Gate pass swaps the generation pointer
 - **WHEN** the ALS candidate is `promotable` with generation `g2` while `recs:v1:serving` names `g1`
 - **THEN** `recs:v1:serving` names `g2`, `recs:v1:previous` names `g1`, and team-ai `Recommend` answers from `g2`'s lists and vectors
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/recsys_auto_train.feature::RAT-15 Gate pass swaps the generation pointer`
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_generations.py` `test_successive_promotions_keep_two_generations_and_move_the_pointers`
 
 #### Scenario: RAT-16 Gate fail keeps the previous generation
 - **WHEN** the ALS candidate is rejected while `recs:v1:serving` names `g1`
 - **THEN** `recs:v1:serving` still names `g1`, `recs:v1:previous` is unchanged, no `g2` keys or collections exist, and `Recommend` answers are identical to before the run
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/recsys_auto_train.feature::Gate fail keeps the previous generation`
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_eval_registry.py` `test_pipeline_rejects_degraded_candidate_without_loading`, `platform-recsys/tests/test_pipeline_generations.py` `test_one_size_fits_all_candidate_is_rejected_and_serving_is_unchanged`
 
 #### Scenario: RAT-17 A failed publish rejects the versions and leaves every alias alone
 - **WHEN** the Qdrant write fails after the evaluation returned `promotable`
@@ -168,7 +168,7 @@ At job start, before any training, the job SHALL run a registry reachability pre
 #### Scenario: RAT-19 Registry down at start
 - **WHEN** `MLFLOW_TRACKING_URI` points at a port with no listener
 - **THEN** the job exits 1 within 20 s of start, Spark is not started, `recs:v1:serving` and `recs:v1:previous` are unchanged, and no new Qdrant collection or Redis generation key exists
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/recsys_auto_train.feature::RAT-19 Registry down at start`
+- **VERIFIED BY**: `platform-recsys/tests/test_registry_fail_closed.py` `test_registry_unreachable_at_start_exits_1_before_spark`
 
 #### Scenario: RAT-20 Registry goes down after the ALS evaluation
 - **WHEN** the registry stops answering after `evaluate` of the ALS candidate returned `promotable`, during the GBDT evaluation
@@ -192,7 +192,7 @@ At job start, before any training, the job SHALL run a registry reachability pre
 #### Scenario: RAT-22 A 26-hour-old dataset is refused
 - **WHEN** the newest snapshot is 26 hours old and `MAX_DATASET_AGE_MINUTES=1500`
 - **THEN** the job exits 2, MLflow has no new version of any `recsys-*` model, and serving is unchanged
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/recsys_auto_train.feature::RAT-22 A 26-hour-old dataset is refused`
+- **VERIFIED BY**: `platform-recsys/tests/test_dataset.py` `test_main_refuses_a_stale_dataset_with_exit_2_before_spark`
 
 #### Scenario: RAT-23 Boundary, a dataset just inside the window trains
 - **WHEN** the newest snapshot is 1499 minutes old and `MAX_DATASET_AGE_MINUTES=1500`
@@ -221,7 +221,7 @@ The job SHALL send to MLflow only numeric metrics, an allow-listed set of params
 #### Scenario: RAT-49 The PII scan detects a planted key
 - **WHEN** the scan runs against a run in which the key `u-0001` was deliberately logged as a param and as artifact text
 - **THEN** the scan reports both hits (negative control: the scan can fail)
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/recsys_auto_train.feature::RAT-49 The PII scan detects a planted key`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/recsys_auto_train.feature` `RAT-25 A full run leaks no user id`
 
 #### Scenario: RAT-26 The adapter rejects a payload keyed by user id
 - **WHEN** code passes a param dict or artifact path holding a user key to the recsys registry adapter

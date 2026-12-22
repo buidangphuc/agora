@@ -10,8 +10,3 @@ Feature: Serving ranks with the nearline position-debiased CTR (add-recsys-nearl
     When two home-feed candidates have equal model scores and only the second has a nearline CTR in Redis
     Then a Recommend call through the gateway ranks the second above the first
     And with no nearline row for either, the order is the candidates' own order
-
-  Scenario: Debiased value changes the ranking score
-    Given a buyer is logged in
-    When two candidates have equal model scores and equal raw click-through but the second's clicks came from worse positions
-    Then the second ranks above the first in the Recommend response

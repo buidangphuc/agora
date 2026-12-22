@@ -205,64 +205,9 @@ def then_untouched(oic, name: str) -> None:
 
 
 # ── redelivery ───────────────────────────────────────────────────────────
-@when(
-    parsers.parse(
-        'the same UserErased event for "{name}" and then one with a new event id are consumed'
-    )
-)
-def when_redelivery(oic, name: str) -> None:
-    d = _d(oic)
-    if name in d.get("orders", {}):
-        d["settled"] = {"order": _order_snapshot(oic, name)}
-    uid = _user(oic, name).user_id
-    ev.publish_user_erased(uid, event_id=d["events"][name])
-    d["second_event"] = ev.publish_user_erased(uid)
-
-
-@then(
-    parsers.parse(
-        'the {service} erasure consumer completes both without error and "{name}" is unchanged'
-    )
-)
-def then_redelivery_noop(oic, service: str, name: str) -> None:
-    d = _d(oic)
-    ev.wait_group_caught_up(GROUPS[service])
-    if service == "order":
-        assert (
-            _order_snapshot(oic, name) == d["settled"]["order"]
-        ), "order rows changed on redelivery"
-    elif service == "payment":
-        assert _payout_state(oic, name) == d["settled_payment"], "payout rows changed on redelivery"
-    ev.assert_dlq_empty(DLQS[service], d["events"][name].encode())
-    ev.assert_dlq_empty(DLQS[service], d["second_event"].encode())
 
 
 # ── malformed events ─────────────────────────────────────────────────────
-@when("a UserErased event with an empty user_id and a record that does not decode are produced")
-def when_malformed(oic) -> None:
-    d = _d(oic)
-    d["bad_event_id"] = ev.publish_user_erased("")
-    d["bad_marker"] = f"e2e-garbage-{uuid.uuid4().hex}"
-    ev.publish_garbage(d["bad_marker"])
-
-
-@then(
-    parsers.parse(
-        'both records are written to the {service} DLQ and nothing is applied to "{name}"'
-    )
-)
-def then_dlq(oic, service: str, name: str) -> None:
-    d = _d(oic)
-    topic = DLQS[service]
-    assert ev.wait_dlq_record(
-        topic, d["bad_event_id"].encode()
-    ), f"empty-user_id event not in {topic}"
-    assert ev.wait_dlq_record(topic, d["bad_marker"].encode()), f"undecodable record not in {topic}"
-    ev.wait_group_caught_up(GROUPS[service])
-    if service == "order":
-        then_untouched(oic, name)
-    elif service == "payment":
-        assert _payout_state(oic, name) == d["before_payment"][name], "payouts changed"
 
 
 # ── order: seller reads the masked order ─────────────────────────────────

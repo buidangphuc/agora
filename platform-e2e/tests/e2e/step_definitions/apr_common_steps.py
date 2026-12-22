@@ -56,13 +56,6 @@ def stream_scripted(world: World, script: str) -> None:
     x["apr_reply"] = apr.stream(x["apr_token"], "hello", directive=script, tagged=x["apr_tag"])
 
 
-@when("the buyer streams a chat message")
-def stream_plain(world: World) -> None:
-    x = _x(world)
-    x["apr_tag"] = apr.tag()
-    x["apr_reply"] = apr.stream(x["apr_token"], "hello", tagged=x["apr_tag"])
-
-
 # ── Thens ────────────────────────────────────────────────────────────────
 @then(parsers.parse('the buyer receives one complete reply from "{model}" and no error'))
 def complete_reply_from(world: World, model: str) -> None:
@@ -93,18 +86,3 @@ def no_request_for_message(world: World) -> None:
 def call_fails_with(world: World, code: str) -> None:
     reply: apr.Reply = _x(world)["apr_reply"]
     assert reply.code == code, reply.describe()
-
-
-@then("the error message contains no exception or provider text")
-def message_has_no_leak(world: World) -> None:
-    reply: apr.Reply = _x(world)["apr_reply"]
-    assert reply.message, f"the error carries no message at all: {reply.describe()}"
-    lowered = reply.message.lower()
-    leaked = [m for m in apr.LEAK_MARKERS if m in lowered]
-    assert not leaked and len(reply.message) < 80, f"leaked {leaked}: {reply.message!r}"
-
-
-@then("no reply chunk was streamed")
-def nothing_streamed(world: World) -> None:
-    reply: apr.Reply = _x(world)["apr_reply"]
-    assert not reply.deltas, f"chunks streamed: {reply.deltas}"

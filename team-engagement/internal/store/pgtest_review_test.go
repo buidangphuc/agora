@@ -382,6 +382,13 @@ func TestPGRatingSummaryVerifiedOnly(t *testing.T) {
 			if s.AverageRating != 4.0 || s.ReviewCount != 2 || s.Breakdown != (store.RatingBreakdown{Star5: 1, Star3: 1}) {
 				t.Fatalf("summary = %+v", s)
 			}
+			listed, total, err := repo.ListReviews(ctx, "L1", 0, 0, 10)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := idsOf(listed); total != 3 || !reflect.DeepEqual(got, []string{"a", "b", "c"}) {
+				t.Fatalf("listed = %v total = %d, want the unverified review listed too", got, total)
+			}
 		})
 	}
 }
@@ -555,5 +562,52 @@ func TestReviewRepoMarkHelpfulHiddenIsNotFound(t *testing.T) {
 				t.Fatalf("helpful_count = %d, hidden vote must not count", got.HelpfulCount)
 			}
 		})
+	}
+}
+
+func TestPGMarkHelpfulCountsEachVoterOnce(t *testing.T) {
+	ctx := callerCtx()
+	repo := newPostgresReviews(t)
+	if _, err := repo.CreateReview(ctx, store.Review{ID: "r1", ListingID: "L1", UserID: "author", OrderID: "O1", Rating: 5, VerifiedPurchase: true}); err != nil {
+		t.Fatal(err)
+	}
+	for _, step := range []struct {
+		voter string
+		want  int64
+	}{{"voter-1", 1}, {"voter-1", 1}, {"voter-2", 2}} {
+		if n, err := repo.MarkHelpful(ctx, "r1", step.voter); err != nil || n != step.want {
+			t.Fatalf("MarkHelpful by %s = %d, %v, want %d", step.voter, n, err, step.want)
+		}
+	}
+	got, err := repo.GetReview(ctx, "r1")
+	if err != nil || got.HelpfulCount != 2 {
+		t.Fatalf("stored helpful_count = %d, %v, want 2", got.HelpfulCount, err)
+	}
+}
+
+func TestPGListReviewsPagesNewestFirst(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	base := time.Now().Add(-time.Hour).Truncate(time.Microsecond)
+	const n = 105
+	for age := 0; age < n; age++ {
+		rawReview(t, pool, fmt.Sprintf("r-%03d", (age*37)%n), "l1", "", false, 5, base.Add(-time.Duration(age)*time.Second))
+	}
+	repo := store.NewPostgresReviewRepository(pool, testOutbox(t, pool))
+	age := 0
+	for page := 0; page < 11; page++ {
+		revs, total, err := repo.ListReviews(ctx, "l1", 0, page*10, 10)
+		if err != nil || total != n {
+			t.Fatalf("page %d: total = %d err = %v", page+1, total, err)
+		}
+		if want := min(10, n-page*10); len(revs) != want {
+			t.Fatalf("page %d holds %d reviews, want %d", page+1, len(revs), want)
+		}
+		for _, r := range revs {
+			if want := fmt.Sprintf("r-%03d", (age*37)%n); r.ID != want {
+				t.Fatalf("position %d = %s, want %s (newest first)", age, r.ID, want)
+			}
+			age++
+		}
 	}
 }

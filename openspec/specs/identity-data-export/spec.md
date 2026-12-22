@@ -22,13 +22,13 @@ from data team-identity holds for that user, with `content_type` `application/js
 - **WHEN** a user with a password, a live refresh token and an unused handoff code calls `ExportMyData`
 - **THEN** the response bytes contain none of the password hash, the refresh token, the handoff code or the `status_reason` text, and the top-level keys are exactly `schema_version`, `generated_at`, `account`, `addresses`, `sessions`, `login_history`, `consents`, `deletion`, `truncated`
 - **VERIFIED BY**: `team-identity/internal/rpc/export_test.go` `TestExportMyDataExcludesCredentialsAndPinsKeys`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/identity/data_export.feature` `Export never contains credentials`
+- **VERIFIED BY**: `team-identity/internal/rpc/export_test.go` `TestExportMyDataExcludesCredentialsAndPinsKeys`
 
 #### Scenario: E3 Consents are listed newest first with deletion state
 - **WHEN** a user who accepted Terms at T1, changed analytics consent at T2 later than T1, and requested account deletion calls `ExportMyData`
 - **THEN** `consents[0]` is the analytics record recorded at T2, `consents[1]` the Terms record from T1, and `deletion` is `{"pending": true, "erase_after": <request time + 48 h>}`
 - **VERIFIED BY**: `team-identity/internal/rpc/export_test.go` `TestExportMyDataConsentsNewestFirstAndDeletionState`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/identity/data_export.feature` `Consents are listed newest first with deletion state`
+- **VERIFIED BY**: `team-identity/internal/rpc/export_test.go` `TestExportMyDataConsentsNewestFirstAndDeletionState`, `team-identity/internal/store/export_pg_test.go` `TestExportStoreE1ListsAllRecordsNewestFirst`
 
 #### Scenario: E4 A user with no addresses and no deletion gets empty collections
 - **WHEN** a freshly registered user calls `ExportMyData`
@@ -45,7 +45,7 @@ request. An anonymous caller SHALL receive `UNAUTHENTICATED` and a service princ
 - **WHEN** a caller without a token calls `ExportMyData` through the gateway
 - **THEN** the call fails `UNAUTHENTICATED` and team-identity receives 0 requests
 - **VERIFIED BY**: `team-gateway/internal/edge/privacy_export_test.go` `TestExportMyDataAnonymousRefusedAtEdge`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/identity/data_export.feature` `Anonymous caller is refused`
+- **VERIFIED BY**: `team-gateway/internal/edge/privacy_export_test.go` `TestExportMyDataAnonymousRefusedAtEdge`
 
 #### Scenario: E6 Service principal is refused
 - **WHEN** a service principal with any scope calls `ExportMyData` on team-identity
@@ -56,7 +56,7 @@ request. An anonymous caller SHALL receive `UNAUTHENTICATED` and a service princ
 - **WHEN** user A and user B each hold distinct addresses and user B calls `ExportMyData`
 - **THEN** the document contains only user B's address ids and `account.user_id` equals B's id
 - **VERIFIED BY**: `team-identity/internal/rpc/export_test.go` `TestExportMyDataIsolatedPerUser`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/identity/data_export.feature` `One user never sees another user's data`
+- **VERIFIED BY**: `team-identity/internal/rpc/export_test.go` `TestExportMyDataIsolatedPerUser`, `team-identity/internal/store/export_pg_test.go` `TestExportStoreE1ListsAllRecordsNewestFirst`
 
 #### Scenario: E8 A user with a pending deletion can still export
 - **WHEN** a user whose deletion is pending and whose `erase_after` is in the future calls `ExportMyData`
@@ -73,7 +73,7 @@ reference account (20 addresses, 200 sessions, 1000 login events).
 - **WHEN** a user with 1500 login events calls `ExportMyData`
 - **THEN** `login_history` holds the newest 1000 events, `truncated.login_history` is `true` and `len(data)` is at most 1048576
 - **VERIFIED BY**: `team-identity/internal/rpc/export_test.go` `TestExportMyDataTruncatesLoginHistory`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/identity/data_export.feature` `Login history over the cap is truncated and flagged`
+- **VERIFIED BY**: `team-identity/internal/store/export_pg_test.go` `TestExportStoreE9LoginHistoryOverCapKeepsNewest1000`, `team-identity/internal/rpc/export_test.go` `TestExportMyDataShrinksOversizedDocument`
 
 #### Scenario: E10 Exactly 1000 login events are not truncated
 - **WHEN** a user with exactly 1000 login events calls `ExportMyData`
@@ -104,7 +104,7 @@ server. The edge response SHALL carry `Cache-Control: no-store`. Logs SHALL hold
 - **WHEN** a signed-in user calls `ExportMyData` through the gateway
 - **THEN** the HTTP response header `Cache-Control` equals `no-store`
 - **VERIFIED BY**: `team-gateway/internal/edge/privacy_export_test.go` `TestExportMyDataSetsNoStore`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/identity/data_export.feature` `The edge response is not cacheable`
+- **VERIFIED BY**: `team-gateway/internal/edge/privacy_export_test.go` `TestExportMyDataSetsNoStore`
 
 #### Scenario: E15 Logs carry no personal data
 - **WHEN** a user whose username is `export_log_probe` calls `ExportMyData` with log capture enabled

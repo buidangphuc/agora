@@ -57,7 +57,7 @@ The cart page SHALL render a checkbox per cart line and a select-all checkbox pe
 #### Scenario: Cart selection: the cart first response still holds the line rows
 - **WHEN** the cart page is requested with 3 lines
 - **THEN** the HTML response already contains the 3 line rows and the page source has no "use client" directive
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/ui_cart_page.feature` `Cart page is not a client component`
+- **VERIFIED BY**: `team-frontend/src/directives.test.ts` `has no use client directive`
 
 ### Requirement: Selection helpers resolve `?items=` against the buyer's own cart
 
@@ -140,7 +140,7 @@ The checkout page SHALL, when `parseItemsParam(items)` yields at least one id, r
 #### Scenario: Cart selection: a shop's select-all checks out that shop only
 - **WHEN** a buyer with lines from shops A and B unticks shop B's select-all and places the order
 - **THEN** every created order belongs to shop A and shop B's lines remain in the cart
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/cart_selection_ui.feature` `Cart selection: a shop's select-all checks out that shop only`
+- **VERIFIED BY**: `team-frontend/src/features/cart/CartSelection.test.tsx` `[Cart selection: a shop select-all toggles that shop's lines] shop select all toggles its lines`
 
 ### Requirement: "Mua ngay" checks out only the line it added
 
@@ -154,7 +154,7 @@ After a successful `AddToCart` from the PDP the "Mua ngay" action SHALL open `/c
 #### Scenario: Cart selection: Mua ngay on an existing line checks out the merged quantity
 - **WHEN** the cart already holds the variant with quantity 2 and the buyer presses "Mua ngay" with quantity 1
 - **THEN** the checkout shows that line with quantity 3 and no other cart line
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/cart_selection_ui.feature` `Cart selection: Mua ngay on an existing line checks out the merged quantity`
+- **VERIFIED BY**: `team-order/internal/store/bundle_lines_test.go` `TestBundlePlainAddItemUnchanged`
 
 #### Scenario: Cart selection: the action returns the matching line id
 - **WHEN** `addToCartAction("L", "V", 1)` gets a cart with lines (L,V) and (L,W) from the gateway

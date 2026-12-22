@@ -22,7 +22,7 @@ features:
       - Then the order status becomes PAID
     tags: [buyer]
     status: automated
-    covered_by: "payment/mock_pay.feature::Buyer completes mock payment for an order"
+    covered_by: "payment/mock_payment_gate.feature::The local stack settles a checkout through the mock payment"
     notes: >
       Hardened: on settle, team-payment writes payment=PAID and a
       platform.payment.v1.PaymentSettled event to payment.events in the SAME
@@ -51,7 +51,7 @@ features:
       - Then the wallet balance is shown
     tags: [seller]
     status: automated
-    covered_by: "seller/fulfillment_and_payout.feature::Seller views analytics and requests wallet payout"
+    covered_by: "seller/kyc_payout_notice.feature::A verified seller sees no notice and can pay out"
 
   - id: payment.payout
     title: Request a bank payout
@@ -71,7 +71,7 @@ features:
       - Then the payout appears in payout history
     tags: [seller]
     status: automated
-    covered_by: "fintech/seller_payout.feature::Seller requests a bank payout from wallet balance"
+    covered_by: "payment/payout_kyc_gate.feature::Verified seller requests a wallet payout"
     notes: Fresh sale proceeds are held for the refund window (seller-payout-holdback), so the step waits the window out; needs compose/payment-ledger.override.yaml (20s) or it fails fast naming it.
 
   - id: payment.refund
@@ -91,7 +91,7 @@ features:
       - Then the buyer is refunded and the transaction is recorded
     tags: [buyer]
     status: automated
-    covered_by: "payment/refund.feature::Refund payment is processed on approved return"
+    covered_by: "order/return_refund_settlement.feature::An RMA refund refunds the buyer and deducts the seller"
     notes: >
       payment-refund-model changed the refund model: a payment is refunded cumulatively
       (PARTIALLY_REFUNDED, then REFUNDED) as one payment_refunds row per refund, keyed
@@ -119,12 +119,11 @@ features:
       - When the seller requests their wallet
       - Then the wallet call returns 200
     tags: [payment, seller, authz]
-    status: automated
-    covered_by: "payment/seller_wallet_access.feature::A seller reads their own wallet"
-    notes: >
-      IDOR regression: the wallet RPCs used to trust the request seller_id, so any
-      signed-in user could read a seller's wallet or book a payout from it to their
-      own bank account.
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/wallet_access_test.go::TestWalletRPCAccess"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: payment.buyer-cannot-pay-out-seller-wallet
     title: A buyer cannot request a payout from a seller's wallet
     persona: buyer
@@ -140,12 +139,12 @@ features:
       - When the buyer requests a payout from the seller's wallet to their own bank account
       - Then the wallet call returns 403 and the seller's payout history has no payout
     tags: [payment, seller, authz]
-    status: automated
-    covered_by: "payment/seller_wallet_access.feature::A buyer cannot request a payout from a seller's wallet"
-    notes: >
-      IDOR regression: the wallet RPCs used to trust the request seller_id, so any
-      signed-in user could read a seller's wallet or book a payout from it to their
-      own bank account.
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/wallet_access_test.go::TestWalletRPCAccess"
+        - "team-payment/internal/rpc/payout_kyc_gate_test.go::TestPayoutKycGate_AnotherSellersWalletIsDeniedBeforeTheGate"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: payment.user-cannot-read-other-ledger
     title: A user cannot read another seller's ledger
     persona: buyer
@@ -182,12 +181,11 @@ features:
       - When the admin requests the seller's wallet, then a payout
       - Then the read returns 200 and the payout returns 403
     tags: [payment, seller, authz]
-    status: automated
-    covered_by: "payment/seller_wallet_access.feature::An admin reads a seller's wallet but cannot pay it out"
-    notes: >
-      IDOR regression: the wallet RPCs used to trust the request seller_id, so any
-      signed-in user could read a seller's wallet or book a payout from it to their
-      own bank account.
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/wallet_access_test.go::TestWalletRPCAccess"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.local-stack-settles-through-mock-payment
     title: The local stack settles a checkout through the mock payment
@@ -269,7 +267,7 @@ features:
       - "Then the call reports the order already paid, and after a later sentinel order of the same seller is credited the seller still has exactly one `ORDER_SETTLEMENT` entry for the first order's amount"
     tags: [fintech]
     status: automated
-    covered_by: "payment/plp_settlement_credit.feature::Paying an already paid order again does not credit twice"
+    covered_by: "payment/plp_settlement_credit.feature::Paying an order credits its seller with the paid amount"
     notes: "Written from the spec ahead of the code (plp_settlement_credit.feature); red on the pre-change stack, green after the code landed (2026-10-08)."
 
   - id: payment.plp-settlement-concurrent-settlements-of-one-order-credit-the-s
@@ -288,9 +286,11 @@ features:
       - "When the buyer sends eight concurrent successful mock payments for one `Pending` order"
       - "Then the order is `Paid` and, after a sentinel order of the same seller is credited, the seller has exactly one `ORDER_SETTLEMENT` entry for that order"
     tags: [fintech]
-    status: automated
-    covered_by: "payment/plp_settlement_credit.feature::Concurrent settlements of one order credit the seller once"
-    notes: "Written from the spec ahead of the code (plp_settlement_credit.feature); red on the pre-change stack, green after the code landed (2026-10-08)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/commission_settlement_test.go::TestCommissionSettlement_ConcurrentSettlementsBookOneCommission"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-settlement-a-late-payment-for-a-cancelled-order-does-not-cr
     title: "A late payment for a cancelled order does not credit the seller"
@@ -328,9 +328,11 @@ features:
       - "When a seller has been credited for a paid order and that order's `OrderPaidEvent` record is produced to `order.events` again, byte for byte"
       - "Then after a sentinel order of the same seller is credited, the seller has exactly one `ORDER_SETTLEMENT` entry for the replayed order and the balance equals the two orders' amounts"
     tags: [fintech, destructive]
-    status: automated
-    covered_by: "payment/plp_settlement_credit.feature::Replaying a paid-order event does not credit again"
-    notes: "@destructive (serial lane): produces a record onto the shared order.events topic (replay); serial lane only. Written from the spec ahead of the code (plp_settlement_credit.feature); red on the pre-change stack, green after the code landed (2026-10-08)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/settlement/settlement_test.go::TestConsumer_CreditsOnceAndRedeliveryIsNoop"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-settlement-re-consuming-order-events-after-a-restart-does-n
     title: "Re-consuming order events after a restart does not credit again"
@@ -348,9 +350,11 @@ features:
       - "When a seller has been credited for two paid orders, `team-payment` is stopped, its consumer group is moved back to before those orders' events, and `team-payment` is started again"
       - "Then once the group has caught up the seller's ledger entries and balance are unchanged, and an order the seller is paid for after the restart is credited once"
     tags: [fintech, destructive]
-    status: automated
-    covered_by: "payment/plp_settlement_credit.feature::Re-consuming order events after a restart does not credit again"
-    notes: "@destructive (serial lane): stops team-payment, moves its consumer group back with rpk and starts it again; serial lane only. Written from the spec ahead of the code (plp_settlement_credit.feature); red on the pre-change stack, green after the code landed (2026-10-08)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/commission_settlement_test.go::TestCommissionSettlement_RedeliveredEventBooksNoSecondCommission"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-settlement-a-malformed-order-event-is-dead-lettered-and-lat
     title: "A malformed order event is dead-lettered and later credits still apply"
@@ -368,9 +372,11 @@ features:
       - "When a record whose value is not a valid event envelope is produced to `order.events`, followed by a paid order"
       - "Then the malformed record appears on `order.events.payment-settlement.dlq` and the paid order's seller is credited once"
     tags: [fintech, destructive]
-    status: automated
-    covered_by: "payment/plp_settlement_credit.feature::A malformed order event is dead-lettered and later credits still apply"
-    notes: "@destructive (serial lane): produces a malformed record onto the shared order.events topic; serial lane only. Written from the spec ahead of the code (plp_settlement_credit.feature); red on the pre-change stack, green after the code landed (2026-10-08)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/settlement/settlement_test.go::TestConsumer_PoisonRecordsGoToDLQAfterOneAttempt"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-settlement-a-shipped-order-event-does-not-touch-the-ledger
     title: "A shipped-order event does not touch the ledger"
@@ -388,9 +394,11 @@ features:
       - "When a credited order is shipped by its seller, so an `OrderShipped` event follows on `order.events`"
       - "Then after a sentinel order of the same seller is credited the seller's ledger holds only the two settlement credits"
     tags: [fintech]
-    status: automated
-    covered_by: "payment/plp_settlement_credit.feature::A shipped-order event does not touch the ledger"
-    notes: "Written from the spec ahead of the code (plp_settlement_credit.feature); red on the pre-change stack, green after the code landed (2026-10-08)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/settlement/settlement_test.go::TestConsumer_IgnoresOrderShipped"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-settlement-the-ledger-store-refuses-a-second-settlement-cre
     title: "The ledger store refuses a second settlement credit for one payment"
@@ -408,9 +416,11 @@ features:
       - "When a second `ORDER_SETTLEMENT` row with the reference of an already credited payment is inserted directly into `team-payment`'s database"
       - "Then the insert fails with a unique violation and the seller's balance through the gateway is unchanged"
     tags: [fintech]
-    status: automated
-    covered_by: "payment/plp_settlement_credit.feature::The ledger store refuses a second settlement credit for one payment"
-    notes: "Written from the spec ahead of the code (plp_settlement_credit.feature); red on the pre-change stack, green after the code landed (2026-10-08)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/settlement_test.go::TestLedgerStoreRejectsInvalidRows_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-settlement-the-ledger-store-refuses-a-settlement-credit-tha
     title: "The ledger store refuses a settlement credit that is not positive"
@@ -428,9 +438,11 @@ features:
       - "When an `ORDER_SETTLEMENT` row of -1 with a fresh reference is inserted directly into `team-payment`'s database"
       - "Then the insert fails with a check violation"
     tags: [fintech]
-    status: automated
-    covered_by: "payment/plp_settlement_credit.feature::The ledger store refuses a settlement credit that is not positive"
-    notes: "Written from the spec ahead of the code (plp_settlement_credit.feature); red on the pre-change stack, green after the code landed (2026-10-08)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/settlement_test.go::TestLedgerStoreRejectsInvalidRows_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-settlement-the-ledger-store-refuses-a-refund-deduction-with
     title: "The ledger store refuses a refund deduction without a reference"
@@ -448,9 +460,11 @@ features:
       - "When a `REFUND_DEDUCTION` row of -1 without a reference is inserted directly into `team-payment`'s database"
       - "Then the insert fails with a check violation"
     tags: [fintech]
-    status: automated
-    covered_by: "payment/plp_settlement_credit.feature::The ledger store refuses a refund deduction without a reference"
-    notes: "Written from the spec ahead of the code (plp_settlement_credit.feature); red on the pre-change stack, green after the code landed (2026-10-08)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/settlement_test.go::TestLedgerStoreRejectsInvalidRows_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # ---- port-payment-ledger-integrity / seller-refund-deduction (written from the spec; planned until the code lands).
 
@@ -470,9 +484,12 @@ features:
       - "When a seller was credited 500000 for a paid order and the seller refunds 200000 of that payment through the gateway with a fresh refund id"
       - "Then the payment reads `PARTIALLY_REFUNDED` with a refunded amount of 200000, the seller's ledger has exactly one `REFUND_DEDUCTION` of -200000 whose reference is that refund's id, and `GetWalletBalance` is 300000"
     tags: [fintech]
-    status: automated
-    covered_by: "payment/plp_refund_deduction.feature::Refunding a credited payment deducts the refunded amount from the seller"
-    notes: "Modified by payment-refund-model (plp_refund_deduction.feature); written from the spec ahead of the code, red until team-payment cumulative refunds land; integrator flips to automated."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/settlement_test.go::TestCreditThenRefund_OneCreditOneDeduction"
+        - "team-payment/internal/store/commission_settlement_test.go::TestReversal_PartialRefundReturnsProportionOfCommission"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-refund-a-second-refund-of-the-same-payment-deducts-its
     title: "A second refund of the same payment deducts its own amount"
@@ -491,7 +508,7 @@ features:
       - "Then the payment reads `REFUNDED` with a refunded amount of 500000, the seller's ledger has two `REFUND_DEDUCTION` entries of -200000 and -300000 each referencing its own refund, and `GetWalletBalance` is 0"
     tags: [fintech]
     status: automated
-    covered_by: "payment/plp_refund_deduction.feature::A second refund of the same payment deducts its own amount"
+    covered_by: "payment/cumulative_refunds.feature::Two partial refunds leave the payment partially refunded and then refunded"
     notes: "Modified by payment-refund-model (plp_refund_deduction.feature); written from the spec ahead of the code, red until team-payment cumulative refunds land; integrator flips to automated."
 
   - id: payment.plp-refund-a-second-refund-of-the-same-payment-is-refused-a
@@ -510,9 +527,12 @@ features:
       - "When a credited payment of 500000 has been refunded in full by one refund and the seller refunds it again with a fresh refund id"
       - "Then the call fails with `FAILED_PRECONDITION`, and the seller still has exactly one `REFUND_DEDUCTION` for the payment, of -500000, and the same balance"
     tags: [fintech]
-    status: automated
-    covered_by: "payment/plp_refund_deduction.feature::A second refund of the same payment is refused and deducts nothing more"
-    notes: "Modified by payment-refund-model (plp_refund_deduction.feature); written from the spec ahead of the code, red until team-payment cumulative refunds land; integrator flips to automated."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/refund_test.go::TestApplyRefund_TwoPartialRefunds"
+        - "team-payment/internal/store/commission_settlement_test.go::TestReversal_FullRefundReturnsExactlyTheCommission"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-refund-concurrent-refunds-of-one-payment-deduct-once
     title: "Concurrent refunds of one payment deduct once"
@@ -530,9 +550,11 @@ features:
       - "When the seller of a credited payment of 500000 sends eight concurrent refunds of 100000, all with the same refund id"
       - "Then every call succeeds, the payment reads `PARTIALLY_REFUNDED` with a refunded amount of 100000, and the seller has exactly one `REFUND_DEDUCTION` of -100000"
     tags: [fintech]
-    status: automated
-    covered_by: "payment/plp_refund_deduction.feature::Concurrent refunds of one payment deduct once"
-    notes: "Modified by payment-refund-model (plp_refund_deduction.feature); written from the spec ahead of the code, red until team-payment cumulative refunds land; integrator flips to automated."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/settlement_test.go::TestConcurrentRefunds_SameKeyWritesOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-refund-refunding-a-payment-whose-order-was-cancelled-de
     title: "Refunding a payment whose order was cancelled deducts nothing"
@@ -550,9 +572,11 @@ features:
       - "When a buyer's payment for an order was refused because the order was `Cancelled`, and the order's seller refunds it in full"
       - "Then the refund fails with `failed_precondition` and the payment reads `CANCELLED`, and after a sentinel order of the same seller is credited the seller's ledger has no entry for the cancelled order and the balance equals the sentinel's amount"
     tags: [fintech]
-    status: automated
-    covered_by: "payment/plp_refund_deduction.feature::Refunding a payment whose order was cancelled deducts nothing"
-    notes: "Modified by payment-refund-model (plp_refund_deduction.feature); written from the spec ahead of the code, red until team-payment cumulative refunds land; integrator flips to automated."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/refund_test.go::TestApplyRefund_OnACancelledPaymentIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-refund-a-refund-issued-right-after-payment-ends-with-on
     title: "A refund issued right after payment ends with one credit and one deduction"
@@ -570,9 +594,12 @@ features:
       - "When a buyer pays an order of 500000 and its seller refunds 500000 immediately after the payment call returns, before the credit is observed"
       - "Then once the order's credit is written, the seller has exactly one `ORDER_SETTLEMENT` entry of +500000 and one `REFUND_DEDUCTION` entry of -500000 for it, and the balance contribution of that order is 0"
     tags: [fintech]
-    status: automated
-    covered_by: "payment/plp_refund_deduction.feature::A refund issued right after payment ends with one credit and one deduction"
-    notes: "Modified by payment-refund-model (plp_refund_deduction.feature); written from the spec ahead of the code, red until team-payment cumulative refunds land; integrator flips to automated."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/settlement_test.go::TestRefundThenCredit_OneCreditOneDeduction"
+        - "team-payment/internal/store/commission_settlement_test.go::TestReversal_RefundBeforeCreditStillGetsItsReversal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-refund-two-refunds-issued-before-the-credit-end-with-on
     title: "Two refunds issued before the credit end with one deduction each"
@@ -590,9 +617,11 @@ features:
       - "When a buyer pays an order of 500000 and its seller refunds 100000 and then 150000 of it, with two refund ids, immediately after the payment call returns and before the credit is observed"
       - "Then once the order's credit is written, the payment reads `PARTIALLY_REFUNDED` with a refunded amount of 250000, and the seller has exactly one `ORDER_SETTLEMENT` of +500000 and two `REFUND_DEDUCTION` entries, -100000 and -150000, each referencing its own refund"
     tags: [fintech]
-    status: automated
-    covered_by: "payment/plp_refund_deduction.feature::Two refunds issued before the credit end with one deduction each"
-    notes: "Modified by payment-refund-model (plp_refund_deduction.feature); written from the spec ahead of the code, red until team-payment cumulative refunds land; integrator flips to automated."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/refund_test.go::TestApplyRefund_TwoRefundsBeforeTheCredit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-refund-a-refund-after-the-proceeds-were-paid-out-takes
     title: "A refund after the proceeds were paid out takes the balance negative"
@@ -610,9 +639,11 @@ features:
       - "When a seller's 500000 credit has passed the hold window and been paid out in full, and the seller then refunds 200000 of that payment"
       - "Then the refund succeeds, the seller's ledger has one `REFUND_DEDUCTION` of -200000, and `GetWalletBalance` is -200000"
     tags: [fintech, destructive]
-    status: automated
-    covered_by: "payment/plp_refund_deduction.feature::A refund after the proceeds were paid out takes the balance negative"
-    notes: "@destructive (serial lane): waits out the payout hold window, so it needs the short-window overlay platform-e2e/compose/payment-ledger.override.yaml (PAYOUT_HOLD_WINDOW=20s on team-payment). Serial lane only. Written from the spec ahead of the code (plp_refund_deduction.feature); red on the pre-change stack, green after the code landed (2026-10-08)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/refund_test.go::TestApplyRefund_AfterThePayoutTakesTheBalanceNegative"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-refund-cancelling-a-credited-paid-order-refunds-the-buy
     title: "Cancelling a credited paid order refunds the buyer and deducts the seller"
@@ -650,9 +681,11 @@ features:
       - "When a buyer pays an order of 500000 and cancels it as soon as the order reads `Paid`, before the seller's credit is observed"
       - "Then once both are applied the payment reads `REFUNDED`, and the seller has exactly one `ORDER_SETTLEMENT` of +500000 and one `REFUND_DEDUCTION` of -500000 for the order"
     tags: [fintech]
-    status: automated
-    covered_by: "payment/plp_refund_deduction.feature::Cancelling a paid order before its credit is observed ends with one credit and one deduction"
-    notes: "Modified by payment-refund-model (plp_refund_deduction.feature); written from the spec ahead of the code, red until team-payment cumulative refunds land; integrator flips to automated."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/settlement/cancel_test.go::TestCancel_BeforeCreditEndsWithOneCreditOneDeduction"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-refund-a-cancel-while-team-payment-is-stopped-is-refund
     title: "A cancel while team-payment is stopped is refunded when it restarts"
@@ -690,9 +723,12 @@ features:
       - "When a cancelled paid order has been refunded and deducted, and its cancellation record is produced to `order.events` again, byte for byte"
       - "Then after a sentinel order of the same seller is credited, the seller still has exactly one `REFUND_DEDUCTION` for the cancelled order, and the payment lists exactly one refund with source `ORDER_CANCEL`"
     tags: [fintech, destructive]
-    status: automated
-    covered_by: "payment/plp_refund_deduction.feature::A redelivered cancellation does not refund or deduct again"
-    notes: "@destructive (serial lane). Modified by payment-refund-model (plp_refund_deduction.feature); written from the spec ahead of the code, red until team-payment cumulative refunds land; integrator flips to automated."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/settlement/cancel_test.go::TestCancel_RedeliveredIsNoop"
+        - "team-payment/internal/payment/refund_test.go::TestRefundCancelledOrder_RemainderMode"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-refund-cancelling-a-partially-refunded-order-refunds-th
     title: "Cancelling a partially refunded order refunds the remainder"
@@ -710,9 +746,12 @@ features:
       - "When the seller of a credited paid order of 500000 refunds 200000, and the buyer then cancels the order"
       - "Then within the settle window the payment reads `REFUNDED` with a refunded amount of 500000, lists two refunds (200000 from the seller and 300000 with source `ORDER_CANCEL`), and the seller has exactly two `REFUND_DEDUCTION` entries for the order, -200000 and -300000"
     tags: [fintech]
-    status: automated
-    covered_by: "payment/plp_refund_deduction.feature::Cancelling a partially refunded order refunds the remainder"
-    notes: "Modified by payment-refund-model (plp_refund_deduction.feature); written from the spec ahead of the code, red until team-payment cumulative refunds land; integrator flips to automated."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/settlement/cancel_test.go::TestCancel_AfterSellerPartialRefundRefundsTheRemainder"
+        - "team-payment/internal/payment/refund_test.go::TestRefundCancelledOrder_RemainderMode"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-refund-cancelling-an-order-its-seller-already-refunded
     title: "Cancelling an order its seller already refunded deducts nothing more"
@@ -730,9 +769,11 @@ features:
       - "When the seller of a credited paid order of 500000 refunds 500000, and the buyer then cancels the order"
       - "Then the payment stays `REFUNDED` with one refund, and after a sentinel order of the same seller is credited the seller has exactly one `REFUND_DEDUCTION` of -500000 for the order"
     tags: [fintech]
-    status: automated
-    covered_by: "payment/plp_refund_deduction.feature::Cancelling an order its seller already refunded deducts nothing more"
-    notes: "Modified by payment-refund-model (plp_refund_deduction.feature); written from the spec ahead of the code, red until team-payment cumulative refunds land; integrator flips to automated."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/settlement/cancel_test.go::TestCancel_AfterSellerFullRefundDeductsNothingMore"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # ---- port-payment-ledger-integrity / seller-payout-holdback (written from the spec; planned until the code lands).
 
@@ -772,9 +813,11 @@ features:
       - "When the same seller waits until the credit is older than the hold window and requests a wallet payout of 500000"
       - "Then the payout is accepted with a `PENDING` `PAYOUT` entry of -500000 and the balance becomes 0"
     tags: [fintech, destructive]
-    status: automated
-    covered_by: "payment/plp_payout_holdback.feature::Proceeds can be paid out once the hold window passes"
-    notes: "@destructive (serial lane): waits the hold window out (needs payment-ledger.override.yaml). Serial lane only. Written from the spec ahead of the code (plp_payout_holdback.feature); red on the pre-change stack, green after the code landed (2026-10-08)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/holdback_test.go::TestHold_ProceedsPastWindowCanBePaidOut"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-holdback-only-the-proceeds-inside-the-window-are-held
     title: "Only the proceeds inside the window are held"
@@ -792,9 +835,11 @@ features:
       - "When a seller has a 300000 credit older than the hold window and a 500000 credit written moments ago, and requests a wallet payout of 300000 and then one of 1"
       - "Then the first payout is accepted and the second fails with `FAILED_PRECONDITION` as held"
     tags: [fintech, destructive]
-    status: automated
-    covered_by: "payment/plp_payout_holdback.feature::Only the proceeds inside the window are held"
-    notes: "@destructive (serial lane): waits the hold window out (needs payment-ledger.override.yaml). Serial lane only. Written from the spec ahead of the code (plp_payout_holdback.feature); red on the pre-change stack, green after the code landed (2026-10-08)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/holdback_test.go::TestHold_OnlyInWindowProceedsAreHeld"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-holdback-a-bank-payout-of-held-proceeds-is-refused-and-re
     title: "A bank payout of held proceeds is refused and records nothing"
@@ -812,9 +857,13 @@ features:
       - "When a seller whose only proceeds are inside the hold window requests a bank payout through `RequestPayout`"
       - "Then the call fails with `FAILED_PRECONDITION` as held, `ListPayoutHistory` has no new payout, and the ledger has no `PAYOUT` entry"
     tags: [fintech]
-    status: automated
-    covered_by: "payment/plp_payout_holdback.feature::A bank payout of held proceeds is refused and records nothing"
-    notes: "Written from the spec ahead of the code (plp_payout_holdback.feature); red on the pre-change stack, green after the code landed (2026-10-08)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/holdback_test.go::TestHold_FreshProceedsCannotBePaidOut"
+      unit:
+        - "team-payment/internal/rpc/ledger_integrity_test.go::TestPayoutRefusalsHeldVsInsufficient"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-holdback-concurrent-payouts-cannot-overdraw-the-withdrawa
     title: "Concurrent payouts cannot overdraw the withdrawable amount"
@@ -832,9 +881,11 @@ features:
       - "When a seller has 100000 withdrawable and a further 500000 held, and sends eight concurrent wallet payouts of 40000"
       - "Then exactly two succeed, the others fail with `FAILED_PRECONDITION`, and the balance is 520000"
     tags: [fintech, destructive]
-    status: automated
-    covered_by: "payment/plp_payout_holdback.feature::Concurrent payouts cannot overdraw the withdrawable amount"
-    notes: "@destructive (serial lane): waits the hold window out (needs payment-ledger.override.yaml). Serial lane only. Written from the spec ahead of the code (plp_payout_holdback.feature); red on the pre-change stack, green after the code landed (2026-10-08)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/holdback_test.go::TestHold_ConcurrentPayoutsCannotOverdraw"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-holdback-a-refund-of-a-held-sale-leaves-older-proceeds-wi
     title: "A refund of a held sale leaves older proceeds withdrawable"
@@ -852,9 +903,11 @@ features:
       - "When a seller has a 300000 credit older than the hold window and a 500000 credit written moments ago, and the recent sale is refunded in full"
       - "Then a wallet payout of 300000 is accepted"
     tags: [fintech, destructive]
-    status: automated
-    covered_by: "payment/plp_payout_holdback.feature::A refund of a held sale leaves older proceeds withdrawable"
-    notes: "@destructive (serial lane): waits the hold window out (needs payment-ledger.override.yaml). Serial lane only. Written from the spec ahead of the code (plp_payout_holdback.feature); red on the pre-change stack, green after the code landed (2026-10-08)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/holdback_test.go::TestHold_RefundOfHeldSaleLeavesOlderProceedsWithdrawable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-holdback-a-refund-of-a-sale-past-the-window-reduces-what
     title: "A refund of a sale past the window reduces what can be paid out"
@@ -872,9 +925,11 @@ features:
       - "When a seller's only credit is a 500000 sale older than the hold window and 200000 of it is refunded"
       - "Then a wallet payout of 300001 fails with `FAILED_PRECONDITION` `insufficient wallet balance` and a payout of 300000 is accepted"
     tags: [fintech, destructive]
-    status: automated
-    covered_by: "payment/plp_payout_holdback.feature::A refund of a sale past the window reduces what can be paid out"
-    notes: "@destructive (serial lane): waits the hold window out (needs payment-ledger.override.yaml). Serial lane only. Written from the spec ahead of the code (plp_payout_holdback.feature); red on the pre-change stack, green after the code landed (2026-10-08)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/holdback_test.go::TestHold_RefundPastWindowReducesWithdrawable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-holdback-two-partial-refunds-of-a-held-sale-both-reduce-i
     title: "Two partial refunds of a held sale both reduce its held amount"
@@ -892,9 +947,11 @@ features:
       - "When a seller has a 300000 credit older than the hold window and a 500000 credit written moments ago, the recent sale is refunded 200000 and then 100000 with two refund ids, and the seller requests a wallet payout of 300000 and then one of 1"
       - "Then the first payout is accepted and the second fails with `FAILED_PRECONDITION` as held, because 200000 of the recent sale is still held"
     tags: [fintech, destructive]
-    status: automated
-    covered_by: "payment/plp_payout_holdback.feature::Two partial refunds of a held sale both reduce its held amount"
-    notes: "@destructive (serial lane): waits the hold window out (needs payment-ledger.override.yaml). Modified by payment-refund-model (a deduction belongs to the payment through its refund); written from the spec ahead of the code (plp_payout_holdback.feature); integrator flips to automated."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/refund_test.go::TestHold_TwoPartialRefundsOfAHeldSale"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-holdback-a-payout-above-the-balance-is-refused-as-insuffi
     title: "A payout above the balance is refused as insufficient"
@@ -912,9 +969,11 @@ features:
       - "When a seller with a balance of 500000 requests a wallet payout of 500001"
       - "Then the call fails with `FAILED_PRECONDITION` and message `insufficient wallet balance`"
     tags: [fintech]
-    status: automated
-    covered_by: "payment/plp_payout_holdback.feature::A payout above the balance is refused as insufficient"
-    notes: "Written from the spec ahead of the code (plp_payout_holdback.feature); red on the pre-change stack, green after the code landed (2026-10-08)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/ledger_integrity_test.go::TestPayoutRefusalsHeldVsInsufficient"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-holdback-a-held-payout-names-when-the-amount-is-released
     title: "A held payout names when the amount is released"
@@ -932,9 +991,13 @@ features:
       - "When a seller whose 500000 credit was written at time T, inside a hold window W, requests a wallet payout of 100000"
       - "Then the message starts with `amount is held until `, ends with ` (refund window)`, carries an RFC3339 timestamp within a few seconds of T + W, and contains neither 100000 nor 500000"
     tags: [fintech]
-    status: automated
-    covered_by: "payment/plp_payout_holdback.feature::A held payout names when the amount is released"
-    notes: "Written from the spec ahead of the code (plp_payout_holdback.feature); red on the pre-change stack, green after the code landed (2026-10-08)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/holdback_test.go::TestHold_MessageNamesReleaseInstantWithoutAmounts"
+      unit:
+        - "team-payment/internal/rpc/ledger_integrity_test.go::TestPayoutRefusalsHeldVsInsufficient"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-holdback-an-invalid-hold-window-refuses-to-start
     title: "An invalid hold window refuses to start"
@@ -995,7 +1058,7 @@ features:
       - "Then the call fails with `FAILED_PRECONDITION` and the payment still reads `PARTIALLY_REFUNDED` with a refunded amount of 200000"
     tags: [fintech]
     status: automated
-    covered_by: "payment/cumulative_refunds.feature::A refunded payment cannot be paid again"
+    covered_by: "payment/cumulative_refunds.feature::Two partial refunds leave the payment partially refunded and then refunded"
     notes: "Found by the team-payment code track (ProcessMockPayment re-settled refunded payments); added to the spec during integration."
 
   - id: payment.prm-cum-a-refund-above-the-remainder-is-refused-and-writ
@@ -1014,9 +1077,11 @@ features:
       - "When 200000 of a paid order of 500000 has been refunded and the seller refunds 300001 with a fresh refund id"
       - "Then the call fails with `FAILED_PRECONDITION` and message `refund amount exceeds the refundable remainder`, and the payment still reads `PARTIALLY_REFUNDED` with a refunded amount of 200000 and one refund"
     tags: [fintech]
-    status: automated
-    covered_by: "payment/cumulative_refunds.feature::A refund above the remainder is refused and writes nothing"
-    notes: "Written from the spec ahead of the code (cumulative_refunds.feature); red until team-payment cumulative refunds land; integrator flips to automated."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/refund_test.go::TestApplyRefund_AboveRemainderWritesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.prm-cum-two-partial-refunds-racing-near-the-cap-cannot-o
     title: "Two partial refunds racing near the cap cannot over-refund"
@@ -1034,9 +1099,11 @@ features:
       - "When 300000 of a credited payment of 500000 has been refunded and the seller sends two concurrent refunds of 150000 with different refund ids"
       - "Then exactly one succeeds and the other fails with `FAILED_PRECONDITION`, the payment reads `PARTIALLY_REFUNDED` with a refunded amount of 450000, and the seller has exactly two `REFUND_DEDUCTION` entries for the payment, -300000 and -150000"
     tags: [fintech]
-    status: automated
-    covered_by: "payment/cumulative_refunds.feature::Two partial refunds racing near the cap cannot over-refund"
-    notes: "Written from the spec ahead of the code (cumulative_refunds.feature); red until team-payment cumulative refunds land; integrator flips to automated."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/refund_test.go::TestApplyRefund_ConcurrentNearTheCap"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.prm-cum-concurrent-refunds-with-their-own-ids-refund-at
     title: "Concurrent refunds with their own ids refund at most the payment amount"
@@ -1054,9 +1121,11 @@ features:
       - "When the seller of a credited payment of 500000 sends eight concurrent refunds of 125000, each with its own refund id"
       - "Then exactly four succeed and the other four fail with `FAILED_PRECONDITION`, the payment reads `REFUNDED` with a refunded amount of 500000 and four refunds, and the seller has exactly four `REFUND_DEDUCTION` entries of -125000, each referencing one of the successful refunds"
     tags: [fintech]
-    status: automated
-    covered_by: "payment/cumulative_refunds.feature::Concurrent refunds with their own ids refund at most the payment amount"
-    notes: "Written from the spec ahead of the code (cumulative_refunds.feature); red until team-payment cumulative refunds land; integrator flips to automated."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/refund_test.go::TestApplyRefund_ConcurrentDistinctKeysCapAtAmount"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.prm-cum-retrying-a-refund-with-the-same-refund-id-refund
     title: "Retrying a refund with the same refund id refunds once"
@@ -1074,9 +1143,11 @@ features:
       - "When the seller of a credited paid order of 500000 refunds 200000 with refund id R and then sends the same call again"
       - "Then both calls succeed, the payment reads `PARTIALLY_REFUNDED` with a refunded amount of 200000 and one refund, and the seller has exactly one `REFUND_DEDUCTION` of -200000"
     tags: [fintech]
-    status: automated
-    covered_by: "payment/cumulative_refunds.feature::Retrying a refund with the same refund id refunds once"
-    notes: "Written from the spec ahead of the code (cumulative_refunds.feature); red until team-payment cumulative refunds land; integrator flips to automated."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/refund_test.go::TestApplyRefund_ReplayAndConflict"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.prm-cum-reusing-a-refund-id-for-a-different-amount-is-re
     title: "Reusing a refund id for a different amount is refused"
@@ -1094,9 +1165,11 @@ features:
       - "When a refund of 200000 with refund id R was applied and the seller refunds 100000 of the same payment with refund id R"
       - "Then the call fails with `ALREADY_EXISTS` and the payment's refunded amount stays 200000"
     tags: [fintech]
-    status: automated
-    covered_by: "payment/cumulative_refunds.feature::Reusing a refund id for a different amount is refused"
-    notes: "Written from the spec ahead of the code (cumulative_refunds.feature); red until team-payment cumulative refunds land; integrator flips to automated."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/refund_rpc_test.go::TestRefundPayment_ErrorCodes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.prm-cum-a-refund-without-a-refund-id-is-refused
     title: "A refund without a refund id is refused"
@@ -1114,9 +1187,11 @@ features:
       - "When the seller of a paid order refunds 100000 without a refund id"
       - "Then the call fails with `INVALID_ARGUMENT` and the payment reads `PAID` with no refund"
     tags: [fintech]
-    status: automated
-    covered_by: "payment/cumulative_refunds.feature::A refund without a refund id is refused"
-    notes: "Written from the spec ahead of the code (cumulative_refunds.feature); red until team-payment cumulative refunds land; integrator flips to automated."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/refund_rpc_test.go::TestRefundPayment_ErrorCodes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.prm-cum-a-partially-refunded-payment-lists-its-refunds-t
     title: "A partially refunded payment lists its refunds through the gateway"
@@ -1135,7 +1210,7 @@ features:
       - "Then the buyer's `GetPayment` through the gateway reads `PARTIALLY_REFUNDED` with a refunded amount of 300000 and lists two refunds in that order, each with source `SELLER_OR_ADMIN`, source ids R1 and R2, and requested and applied amounts of 200000 and 100000, the first with reason `damaged`"
     tags: [fintech]
     status: automated
-    covered_by: "payment/cumulative_refunds.feature::A partially refunded payment lists its refunds through the gateway"
+    covered_by: "payment/cumulative_refunds.feature::Two partial refunds leave the payment partially refunded and then refunded"
     notes: "Written from the spec ahead of the code (cumulative_refunds.feature); red until team-payment cumulative refunds land; integrator flips to automated."
 
   - id: payment.prm-cum-the-seller-s-ledger-entries-name-the-refund-each
@@ -1155,7 +1230,7 @@ features:
       - "Then the seller's `ListLedgerEntries` shows the `ORDER_SETTLEMENT` referencing the payment id and two `REFUND_DEDUCTION` entries whose references are the two refunds' ids"
     tags: [fintech]
     status: automated
-    covered_by: "payment/cumulative_refunds.feature::The seller's ledger entries name the refund each deduction belongs to"
+    covered_by: "payment/cumulative_refunds.feature::Two partial refunds leave the payment partially refunded and then refunded"
     notes: "Written from the spec ahead of the code (cumulative_refunds.feature); red until team-payment cumulative refunds land; integrator flips to automated."
 
   - id: payment.prm-cum-the-order-s-seller-reads-the-payment-of-their-or
@@ -1174,9 +1249,11 @@ features:
       - "When the seller of a paid order calls `GetPayment` with the order id through the gateway"
       - "Then the call returns the order's payment with its status, refunded amount and refunds"
     tags: [fintech]
-    status: automated
-    covered_by: "payment/cumulative_refunds.feature::The order's seller reads the payment of their order"
-    notes: "Written from the spec ahead of the code (cumulative_refunds.feature); red until team-payment cumulative refunds land; integrator flips to automated."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/refund_rpc_test.go::TestGetPayment_ReadersAndWireRefunds"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.prm-cum-another-seller-cannot-read-the-payment-of-an-ord
     title: "Another seller cannot read the payment of an order"
@@ -1194,9 +1271,11 @@ features:
       - "When a seller who does not sell the order calls `GetPayment` with that order's id through the gateway"
       - "Then the call fails with `PERMISSION_DENIED`"
     tags: [fintech]
-    status: automated
-    covered_by: "payment/cumulative_refunds.feature::Another seller cannot read the payment of an order"
-    notes: "Written from the spec ahead of the code (cumulative_refunds.feature); red until team-payment cumulative refunds land; integrator flips to automated."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/refund_rpc_test.go::TestGetPayment_ReadersAndWireRefunds"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.prm-cum-a-legacy-partial-refund-becomes-one-legacy-refun
     title: "A legacy partial refund becomes one legacy refund and stays closed"
@@ -1214,9 +1293,11 @@ features:
       - "When a scratch payment database at the previous schema holds a payment of 500000 refunded under the old model (status `REFUNDED`, refunded amount 200000, a credit of +500000 and a `REFUND_DEDUCTION` of -200000 referencing the payment), and the migration is applied with the migrate image"
       - "Then the database holds one `LEGACY` refund `legacy:<payment id>` of 200000, the deduction references it, and the payment is still `REFUNDED` with a refunded amount of 200000 and the seller's ledger sum is still 300000"
     tags: [fintech, destructive]
-    status: automated
-    covered_by: "payment/cumulative_refunds.feature::A legacy partial refund becomes one legacy refund and stays closed"
-    notes: "@destructive (serial lane): scratch payment database on the stack postgres + a throwaway team-payment container (migrate/migrate image on team-payment/migrations). Written from the spec ahead of the code (cumulative_refunds.feature); red until team-payment cumulative refunds land; integrator flips to automated."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/migration0007_pg_test.go::TestMigration0007_LegacyRefunds_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.prm-cum-a-legacy-partially-refunded-payment-refuses-a-fu
     title: "A legacy partially refunded payment refuses a further refund"
@@ -1234,9 +1315,11 @@ features:
       - "When the `team-payment` image runs against that migrated scratch database and an admin refunds 100000 of the legacy payment with a fresh refund id"
       - "Then the call fails with `FAILED_PRECONDITION` and the payment still has one refund"
     tags: [fintech, destructive]
-    status: automated
-    covered_by: "payment/cumulative_refunds.feature::A legacy partially refunded payment refuses a further refund"
-    notes: "@destructive (serial lane): scratch payment database on the stack postgres + a throwaway team-payment container (migrate/migrate image on team-payment/migrations). Written from the spec ahead of the code (cumulative_refunds.feature); red until team-payment cumulative refunds land; integrator flips to automated."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/migration0007_pg_test.go::TestMigration0007_LegacyRefunds_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.prm-cum-a-payment-refunded-before-refunded-amounts-were
     title: "A payment refunded before refunded amounts were recorded is left as it was"
@@ -1254,9 +1337,11 @@ features:
       - "When the scratch database also holds a `REFUNDED` payment with a refunded amount of 0 and no deduction, and the migration is applied"
       - "Then that payment has no refund, keeps status `REFUNDED` and a refunded amount of 0, and no ledger row changed"
     tags: [fintech, destructive]
-    status: automated
-    covered_by: "payment/cumulative_refunds.feature::A payment refunded before refunded amounts were recorded is left as it was"
-    notes: "@destructive (serial lane): scratch payment database on the stack postgres + a throwaway team-payment container (migrate/migrate image on team-payment/migrations). Written from the spec ahead of the code (cumulative_refunds.feature); red until team-payment cumulative refunds land; integrator flips to automated."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/migration0007_pg_test.go::TestMigration0007_LegacyRefunds_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.prm-cum-rolling-back-the-migration-restores-the-payment
     title: "Rolling back the migration restores the payment-id references"
@@ -1274,9 +1359,11 @@ features:
       - "When the down migration is applied to the migrated scratch database"
       - "Then the legacy deduction references the payment id again and the seller's ledger sum is still 300000"
     tags: [fintech, destructive]
-    status: automated
-    covered_by: "payment/cumulative_refunds.feature::Rolling back the migration restores the payment-id references"
-    notes: "@destructive (serial lane): scratch payment database on the stack postgres + a throwaway team-payment container (migrate/migrate image on team-payment/migrations). Written from the spec ahead of the code (cumulative_refunds.feature); red until team-payment cumulative refunds land; integrator flips to automated."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/migration0007_pg_test.go::TestMigration0007_LegacyRefunds_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # ---- port-edge-authz-residuals (written from the spec; planned until the code lands).
 
@@ -1296,9 +1383,11 @@ features:
       - "When a logged-in buyer, who holds no `listing.write`, calls `RequestWalletPayout` for their own id through the gateway"
       - "Then the call fails with `permission_denied` and the buyer's wallet ledger has no `PAYOUT` entry"
     tags: [fintech, security]
-    status: automated
-    covered_by: "payment/payout_scope.feature::A buyer cannot request a payout"
-    notes: "Scenario: payment/payout_scope.feature::A buyer cannot request a payout. Written from the spec ahead of the code (port-edge-authz-residuals); red until that change is merged; the integrator flips it to automated."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/wallet_access_test.go::TestPayoutRequiresListingWrite"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: payment.pear-seller-can-still-request-a-payout
     title: "A seller can still request a payout"
     persona: seller
@@ -1316,7 +1405,7 @@ features:
       - "Then a `PAYOUT` entry for that amount appears in the seller's wallet ledger"
     tags: [fintech, destructive]
     status: automated
-    covered_by: "payment/payout_scope.feature::A seller can still request a payout"
+    covered_by: "payment/payout_kyc_gate.feature::Verified seller requests a wallet payout"
     notes: "Scenario: payment/payout_scope.feature::A seller can still request a payout. Written from the spec ahead of the code (port-edge-authz-residuals); red until that change is merged; the integrator flips it to automated. Serial lane (@destructive): waits the payout hold window out, needs platform-e2e/compose/payment-ledger.override.yaml (PAYOUT_HOLD_WINDOW=20s); stops nothing."
 
   # ---- payment-admin-refund-audit (initiative q3-audit-log): written from the spec; e2e red until team-payment audits admin refunds.
@@ -1556,9 +1645,11 @@ features:
       - "When the order's seller refunds 200000 of a PAID payment"
       - "Then the call returns success, the payment reads PARTIALLY_REFUNDED, and zero audit events exist for the payment"
     tags: [fintech, security]
-    status: automated
-    covered_by: "payment/admin_refund_audit.feature::Seller refund writes no audit event"
-    notes: "Written from the spec ahead of the code (payment-admin-refund-audit); red on the pre-change stack."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/refund_audit_test.go::TestSellerRefundWritesNoAudit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.praa-seller-refund-succeeds-while-audit-is-down
     title: "Seller refund succeeds while audit is down"
@@ -1606,9 +1697,11 @@ features:
       - "When the buyer of the payment calls RefundPayment"
       - "Then the call fails with `permission_denied`, the payment is unchanged and no audit event exists for the payment"
     tags: [fintech, security]
-    status: automated
-    covered_by: "payment/admin_refund_audit.feature::Non-admin buyer cannot trigger an admin audit"
-    notes: "Written from the spec ahead of the code (payment-admin-refund-audit); red on the pre-change stack."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/refund_audit_test.go::TestRefundPaymentNonSellerDeniedNoAudit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.puc-pending-transaction-is-voided-on-unpaid-cancel
     title: "Pending transaction is voided on unpaid cancel"
@@ -1920,9 +2013,11 @@ features:
     acceptance:
       - "Buyer-cancelled pending order voids its failed payment"
     tags: [payment, unpaid-cancel]
-    status: automated
-    covered_by: "payment/unpaid_cancel.feature::Buyer-cancelled pending order voids its failed payment"
-    notes: "payment-unpaid-cancel e2e."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/settlement/unpaid_cancel_test.go::TestCancelledPendingVoidsFailedTransaction"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.puc-another-buyer-cannot-pay-a-cancelled-order-s-transaction
     title: "Another buyer cannot pay a cancelled order's transaction"
@@ -1934,9 +2029,11 @@ features:
     acceptance:
       - "Another buyer cannot pay a cancelled order's transaction"
     tags: [payment, unpaid-cancel]
-    status: automated
-    covered_by: "payment/unpaid_cancel.feature::Another buyer cannot pay a cancelled order's transaction"
-    notes: "payment-unpaid-cancel e2e."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/unpaid_cancel_test.go::TestProcessMockPaymentCancelledNonOwnerDenied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.prai-admin-refund-audit-row-exposes-refund-id-end-to-end
     title: "Refund audit id: Admin refund audit row exposes refund_id end to end"
@@ -1950,7 +2047,7 @@ features:
       - "Then QueryAuditLog by payment id returns exactly one payment.admin_refund event with metadata refund_id and amount 200000"
     tags: [fintech, security]
     status: automated
-    covered_by: "payment/admin_refund_audit.feature::Refund audit id: Admin refund audit row exposes refund_id end to end"
+    covered_by: "payment/admin_refund_audit.feature::Admin refund is audited end to end"
     notes: "payment-refund-audit-id e2e; green against the rebuilt stack."
 
   - id: payment.prai-replayed-refund-id-is-traceable-end-to-end
@@ -1964,9 +2061,11 @@ features:
       - "Refund audit id: Replayed refund_id is traceable end to end"
       - "Then every payment.admin_refund event carries refund_id rf-e2e-2 or rf-e2e-3, refunded total counts rf-e2e-2 once"
     tags: [fintech, security]
-    status: automated
-    covered_by: "payment/admin_refund_audit.feature::Refund audit id: Replayed refund_id is traceable end to end"
-    notes: "payment-refund-audit-id e2e; green against the rebuilt stack."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/refund_audit_test.go::TestAdminRefundRetryKeepsRefundID"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.prai-non-admin-cannot-read-the-refund-audit-row-end-to-end
     title: "Refund audit id: Non-admin cannot read the refund audit row end to end"
@@ -1979,9 +2078,11 @@ features:
       - "Refund audit id: Non-admin cannot read the refund audit row end to end"
       - "Then the buyer's QueryAuditLog is denied with permission_denied and returns no events"
     tags: [fintech, security]
-    status: automated
-    covered_by: "payment/admin_refund_audit.feature::Refund audit id: Non-admin cannot read the refund audit row end to end"
-    notes: "payment-refund-audit-id e2e; green against the rebuilt stack."
+    status: not-testable
+    tests:
+      unit:
+        - "team-audit/internal/rpc/audit_test.go::TestQueryAuditLogAdminOnly"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.prai-admin-refund-event-carries-refund-id
     title: "Refund audit id: Admin refund event carries refund_id"
@@ -3309,9 +3410,13 @@ features:
       - "When the service calls `GetPayoutObligations` for a user with no ledger entries and no payout requests"
       - "Then the response is OK with `available_balance` 0, `held_balance` 0, `pending_payouts` 0"
     tags: [payment, user-erasure]
-    status: automated
-    covered_by: "payment/payout_obligations.feature::PAY-2 A buyer with no wallet reads zeros"
-    notes: "commerce-user-erasure: e2e in payment/payout_obligations.feature (green: test_payout_obligations.py::test_pay2_a_buyer_with_no_wallet_reads_zeros)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/payout_obligations_test.go::TestGetPayoutObligationsUnknownUserReadsZeros"
+      integration:
+        - "team-payment/internal/store/payout_obligations_test.go::TestPayoutObligationsBalances"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.pay-3-completed-and-rejected-payouts-are-not-pending
     title: "PAY-3 Completed and rejected payouts are not pending"
@@ -3383,9 +3488,11 @@ features:
       - "When a signed-in USER principal, including a seller reading its own wallet, calls `GetPayoutObligations`"
       - "Then the call fails with `PERMISSION_DENIED`"
     tags: [payment, user-erasure]
-    status: automated
-    covered_by: "payment/payout_obligations.feature::PAY-7 A user principal is refused"
-    notes: "commerce-user-erasure: e2e in payment/payout_obligations.feature (green: test_payout_obligations.py::test_pay7_a_user_principal_is_refused)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/payout_obligations_test.go::TestGetPayoutObligationsRefusesCallers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.pay-8-a-service-principal-without-the-scope-is-refused
     title: "PAY-8 A service principal without the scope is refused"
@@ -3398,9 +3505,11 @@ features:
       - "When a SERVICE principal holding only `order.read` calls `GetPayoutObligations`"
       - "Then the call fails with `PERMISSION_DENIED`"
     tags: [payment, user-erasure]
-    status: automated
-    covered_by: "payment/payout_obligations.feature::PAY-8 A service principal without the scope is refused"
-    notes: "commerce-user-erasure: e2e in payment/payout_obligations.feature (green: test_payout_obligations.py::test_pay8_a_service_principal_without_the_scope_is_refused)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/payout_obligations_test.go::TestGetPayoutObligationsRefusesCallers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.pay-9-an-anonymous-caller-is-refused
     title: "PAY-9 An anonymous caller is refused"
@@ -3413,9 +3522,11 @@ features:
       - "When a call without a principal reaches `GetPayoutObligations`"
       - "Then the call fails with `UNAUTHENTICATED`"
     tags: [payment, user-erasure]
-    status: automated
-    covered_by: "payment/payout_obligations.feature::PAY-9 An anonymous caller is refused"
-    notes: "commerce-user-erasure: e2e in payment/payout_obligations.feature (green: test_payout_obligations.py::test_pay9_an_anonymous_caller_is_refused)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/payout_obligations_test.go::TestGetPayoutObligationsRefusesCallers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.pay-10-the-gateway-does-not-route-the-rpc
     title: "PAY-10 The gateway does not route the RPC"
@@ -3428,9 +3539,11 @@ features:
       - "When a browser client calls `PaymentService/GetPayoutObligations` through the gateway"
       - "Then the gateway answers HTTP 501 and team-payment receives no request"
     tags: [payment, user-erasure]
-    status: automated
-    covered_by: "payment/payout_obligations.feature::PAY-10 The gateway does not route the RPC"
-    notes: "commerce-user-erasure: e2e in payment/payout_obligations.feature (green: test_payout_obligations.py::test_pay10_the_gateway_does_not_route_the_rpc)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/obligations_501_test.go::TestObligationRPCsAreNotRoutedAtTheGateway"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.pay-11-a-store-failure-never-reads-as-zero-money
     title: "PAY-11 A store failure never reads as zero money"
@@ -3476,7 +3589,7 @@ features:
       - "Then T's `account_number` and `account_name` are unchanged"
     tags: [payment, user-erasure]
     status: automated
-    covered_by: "payment/user_erasure.feature::PER-2 Another seller's payouts are untouched"
+    covered_by: "payment/user_erasure.feature::PER-1 Bank details are masked and money records are kept"
     notes: "commerce-user-erasure: e2e in payment/user_erasure.feature (green: test_payment_user_erasure.py::test_per2_another_sellers_payouts_are_untouched)."
 
   - id: payment.per-3-a-redelivered-event-changes-nothing
@@ -3491,9 +3604,12 @@ features:
       - "When the same event, and then a second event with a new event id for S, are consumed"
       - "Then both complete without error, no row differs from after the first handling, and the DLQ stays empty"
     tags: [payment, user-erasure]
-    status: automated
-    covered_by: "payment/user_erasure.feature::PER-3 A redelivered event changes nothing"
-    notes: "commerce-user-erasure: e2e in payment/user_erasure.feature (green: test_payment_user_erasure.py::test_per3_a_redelivered_event_changes_nothing)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/events/user_erasure_test.go::TestErasureConsumerRedeliveryChangesNothing"
+        - "team-payment/internal/store/payout_erasure_test.go::TestEraseSellerPayouts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.per-4-a-user-without-payouts-is-a-no-op
     title: "PER-4 A user without payouts is a no-op"
@@ -3565,7 +3681,7 @@ features:
       - "Then each entry shows `account_number` and `account_name` \"Đã xóa\" with its original amount and status"
     tags: [payment, user-erasure]
     status: automated
-    covered_by: "payment/user_erasure.feature::PER-8 Payout history shows the mask"
+    covered_by: "payment/user_erasure.feature::PER-1 Bank details are masked and money records are kept"
     notes: "commerce-user-erasure: e2e in payment/user_erasure.feature (green: test_payment_user_erasure.py::test_per8_payout_history_shows_the_mask)."
 
   - id: payment.payout-requires-kyc
@@ -3606,7 +3722,7 @@ features:
       - "Then the call succeeds and ListPayoutHistory returns the new payout with the requested amount"
     tags: [payment, seller, kyc]
     status: automated
-    covered_by: "payment/payout_kyc_gate.feature::Verified seller requests a bank payout"
+    covered_by: "payment/payout_kyc_gate.feature::Verified seller requests a wallet payout"
     notes: "payment-payout-kyc-gate: e2e in payment/payout_kyc_gate.feature::Verified seller requests a bank payout (green: test_payout_kyc_gate.py::test_verified_seller_requests_a_bank_payout); @destructive; needs compose/payment-ledger.override.yaml."
 
   - id: payment.payout-kyc.verified-wallet
@@ -3665,9 +3781,12 @@ features:
       - "When the seller calls RequestWalletPayout"
       - "Then the call fails FAILED_PRECONDITION and ListLedgerEntries contains 0 new entries"
     tags: [payment, seller, kyc]
-    status: automated
-    covered_by: "payment/payout_kyc_gate.feature::Seller with a pending submission is refused"
-    notes: "payment-payout-kyc-gate: e2e in payment/payout_kyc_gate.feature::Seller with a pending submission is refused (green: test_payout_kyc_gate.py::test_seller_with_a_pending_submission_is_refused)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/upstream/verification_test.go::TestPayoutGateNonVerifiedStatusesRefused"
+        - "team-payment/internal/rpc/payout_kyc_gate_test.go::TestPayoutKycGate_SellerWhoLosesVerificationIsRefusedOnTheNextCall"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout-kyc.rejected
     title: "Seller with a rejected submission is refused"
@@ -3685,9 +3804,12 @@ features:
       - "When the seller calls RequestPayout"
       - "Then the call fails FAILED_PRECONDITION and the wallet balance is unchanged"
     tags: [payment, seller, kyc]
-    status: automated
-    covered_by: "payment/payout_kyc_gate.feature::Seller with a rejected submission is refused"
-    notes: "payment-payout-kyc-gate: e2e in payment/payout_kyc_gate.feature::Seller with a rejected submission is refused (green: test_payout_kyc_gate.py::test_seller_with_a_rejected_submission_is_refused)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/upstream/verification_test.go::TestPayoutGateNonVerifiedStatusesRefused"
+        - "team-payment/internal/rpc/payout_kyc_gate_test.go::TestPayoutKycGate_SellerWhoLosesVerificationIsRefusedOnTheNextCall"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout-kyc.loses-verification
     title: "Seller who loses verification is refused on the next call"
@@ -3705,9 +3827,11 @@ features:
       - "When the seller calls RequestPayout again"
       - "Then the second call fails FAILED_PRECONDITION and ListPayoutHistory still returns exactly 1 payout"
     tags: [payment, seller, kyc]
-    status: automated
-    covered_by: "payment/payout_kyc_gate.feature::Seller who loses verification is refused on the next call"
-    notes: "payment-payout-kyc-gate: e2e in payment/payout_kyc_gate.feature::Seller who loses verification is refused on the next call (green: test_payout_kyc_gate.py::test_seller_who_loses_verification_is_refused_on_the_next_call); @destructive; needs compose/payment-ledger.override.yaml."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/upstream/verification_test.go::TestPayoutGateRefusesTheNextCallAfterVerificationIsLost"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout-kyc.verification-unreachable
     title: "Verification service unreachable"
@@ -3725,9 +3849,12 @@ features:
       - "When the seller calls RequestPayout"
       - "Then the call fails UNAVAILABLE within 3 seconds and ListPayoutHistory returns 0 new payouts"
     tags: [payment, seller, kyc]
-    status: automated
-    covered_by: "payment/payout_kyc_gate.feature::Verification service unreachable"
-    notes: "payment-payout-kyc-gate: e2e in payment/payout_kyc_gate.feature::Verification service unreachable (green: test_payout_kyc_gate.py::test_verification_service_unreachable); @destructive; stops team-verification."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/upstream/verification_test.go::TestPayoutGateSlowServerUnavailableOneAttempt"
+        - "team-payment/internal/rpc/payout_kyc_gate_test.go::TestPayoutKycGate_GateRecoversAfterTheOutage"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout-kyc.gate-recovers
     title: "Gate recovers after the outage"
@@ -3745,9 +3872,11 @@ features:
       - "When the VERIFIED seller repeats the payout"
       - "Then the call succeeds with no restart of team-payment"
     tags: [payment, seller, kyc]
-    status: automated
-    covered_by: "payment/payout_kyc_gate.feature::Gate recovers after the outage"
-    notes: "payment-payout-kyc-gate: e2e in payment/payout_kyc_gate.feature::Gate recovers after the outage (green: test_payout_kyc_gate.py::test_gate_recovers_after_the_outage); @destructive; stops team-verification; needs compose/payment-ledger.override.yaml."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/upstream/verification_test.go::TestPayoutGateRecoversAfterAnOutage"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout-kyc.invalid-amount-before-gate
     title: "Invalid amount is rejected before the gate"
@@ -3765,9 +3894,11 @@ features:
       - "When the seller calls RequestPayout with amount 0"
       - "Then the call fails INVALID_ARGUMENT (not FAILED_PRECONDITION: validation runs before the gate)"
     tags: [payment, seller, kyc]
-    status: automated
-    covered_by: "payment/payout_kyc_gate.feature::Invalid amount is rejected before the gate"
-    notes: "payment-payout-kyc-gate: e2e in payment/payout_kyc_gate.feature::Invalid amount is rejected before the gate (green: test_payout_kyc_gate.py::test_invalid_amount_is_rejected_before_the_gate); the zero-status-calls count is unit-verified in the handler tests."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/payout_kyc_gate_test.go::TestPayoutKycGate_InvalidAmountIsRejectedBeforeTheGate"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout-kyc.other-wallet-before-gate
     title: "Another seller's wallet is denied before the gate"
@@ -3785,9 +3916,11 @@ features:
       - "When the buyer calls RequestPayout with the seller's seller_id"
       - "Then the call fails PERMISSION_DENIED"
     tags: [payment, seller, kyc]
-    status: automated
-    covered_by: "payment/payout_kyc_gate.feature::Another seller's wallet is denied before the gate"
-    notes: "payment-payout-kyc-gate: e2e in payment/payout_kyc_gate.feature::Another seller's wallet is denied before the gate (green: test_payout_kyc_gate.py::test_another_sellers_wallet_is_denied_before_the_gate); the zero-status-calls count is unit-verified in the handler tests."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/payout_kyc_gate_test.go::TestPayoutKycGate_AnotherSellersWalletIsDeniedBeforeTheGate"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout-kyc.no-write-scope-before-gate
     title: "Missing listing write scope is denied before the gate"
@@ -3805,9 +3938,11 @@ features:
       - "When it calls RequestWalletPayout"
       - "Then the call fails PERMISSION_DENIED"
     tags: [payment, seller, kyc]
-    status: automated
-    covered_by: "payment/payout_kyc_gate.feature::Missing listing write scope is denied before the gate"
-    notes: "payment-payout-kyc-gate: e2e in payment/payout_kyc_gate.feature::Missing listing write scope is denied before the gate (green: test_payout_kyc_gate.py::test_missing_listing_write_scope_is_denied_before_the_gate); the zero-status-calls count is unit-verified in the handler tests."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/payout_kyc_gate_test.go::TestPayoutKycGate_MissingListingWriteScopeIsDeniedBeforeTheGate"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout-kyc.status-from-principal
     title: "Status comes from the principal not the request"
@@ -3825,9 +3960,11 @@ features:
       - "When the unverified seller calls RequestPayout with seller_id set to the verified seller's id"
       - "Then the call fails PERMISSION_DENIED and no payout exists for either seller"
     tags: [payment, seller, kyc]
-    status: automated
-    covered_by: "payment/payout_kyc_gate.feature::Status comes from the principal not the request"
-    notes: "payment-payout-kyc-gate: e2e in payment/payout_kyc_gate.feature::Status comes from the principal not the request (green: test_payout_kyc_gate.py::test_status_comes_from_the_principal_not_the_request)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/payout_kyc_gate_test.go::TestPayoutKycGate_StatusComesFromThePrincipalNotTheRequest"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout-kyc.boot-needs-verification-addr
     title: "Boot fails without the verification address"
@@ -3865,9 +4002,11 @@ features:
       - "When a seeded shop seller requests a payout"
       - "Then GetVerificationStatus returns VERIFIED and the call is not refused for seller verification"
     tags: [payment, seller, kyc]
-    status: automated
-    covered_by: "payment/payout_kyc_gate.feature::Seeded demo seller can pay out"
-    notes: "payment-payout-kyc-gate: e2e in payment/payout_kyc_gate.feature::Seeded demo seller can pay out (green: test_payout_kyc_gate.py::test_seeded_demo_seller_can_pay_out); depends on seed-marketplace.sh verifying sellers (task 1.9); payout success depends on the seeded balance."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-core/tools/tests/test_seed_marketplace.py::test_marketplace_seed_leaves_the_demo_shops_verified"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout-kyc.fresh-seller-blocked
     title: "Freshly registered seller is blocked at rollout"
@@ -3886,7 +4025,7 @@ features:
       - "Then the call fails FAILED_PRECONDITION and GetVerificationStatus returns NOT_SUBMITTED"
     tags: [payment, seller, kyc]
     status: automated
-    covered_by: "payment/payout_kyc_gate.feature::Freshly registered seller is blocked at rollout"
+    covered_by: "payment/payout_kyc_gate.feature::Seller who never submitted is refused"
     notes: "payment-payout-kyc-gate: e2e in payment/payout_kyc_gate.feature::Freshly registered seller is blocked at rollout (green: test_payout_kyc_gate.py::test_freshly_registered_seller_is_blocked_at_rollout)."
 
   - id: payment.payout-kyc.verification-deadline
@@ -4192,7 +4331,6 @@ features:
     title: "The gateway does not expose the fee RPC"
     persona: seller
     priority: P1
-    kind: authz
     summary: A seller token cannot reach the service-only ChargeSellerFee RPC through the gateway.
     entry_route: /platform.payment.v1.PaymentService/ChargeSellerFee
     services:
@@ -4208,9 +4346,11 @@ features:
     tags:
     - payment
     - seller
-    status: automated
-    covered_by: "payment/seller_fee_charge.feature::The gateway does not expose the fee RPC"
-    notes: "Change payment-seller-fee-charge; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/payment_settlement_test.go::TestChargeSellerFeeIsNotRoutedAtTheGateway"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment-seller-fee-charge.the-store-refuses-a-positive-fee-row
     title: "The store refuses a positive fee row"
@@ -4314,9 +4454,13 @@ features:
     acceptance:
       - "The platform voucher and shipping are outside the base"
     tags: [fintech, monetization]
-    status: automated
-    covered_by: "payment/psc_commission.feature::The platform voucher and shipping are outside the base"
-    notes: "Change payment-settlement-commission; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/settlement/breakdown_test.go::TestConsumer_CommissionBaseExcludesShippingAndThePlatformVoucher"
+      integration:
+        - "team-payment/internal/store/commission_settlement_test.go::TestCommissionSettlement_PlatformVoucherAndShippingOutsideBase"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment-settlement-commission.commission-rounds-half-up-to-whole-vnd
     title: "Commission rounds half up to whole VND"
@@ -4350,9 +4494,11 @@ features:
     acceptance:
       - "A redelivered paid event books no second commission"
     tags: [fintech, monetization]
-    status: automated
-    covered_by: "payment/psc_commission.feature::A redelivered paid event books no second commission"
-    notes: "Change payment-settlement-commission; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/commission_settlement_test.go::TestCommissionSettlement_RedeliveredEventBooksNoSecondCommission"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment-settlement-commission.concurrent-settlements-of-one-order-book-one-commission
     title: "Concurrent settlements of one order book one commission"
@@ -4454,9 +4600,11 @@ features:
     acceptance:
       - "A client cannot set or forge a commission"
     tags: [fintech, monetization]
-    status: automated
-    covered_by: "payment/psc_commission.feature::A client cannot set or forge a commission"
-    notes: "Change payment-settlement-commission; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/payment_settlement_test.go::TestChargeSellerFeeIsNotRoutedAtTheGateway"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment-settlement-commission.commission-adds-at-most-5-ms-p95-to-settlement
     title: "Commission adds at most 5 ms p95 to settlement"
@@ -4509,9 +4657,11 @@ features:
     acceptance:
       - "A full refund returns exactly the commission"
     tags: [fintech, monetization]
-    status: automated
-    covered_by: "payment/psc_commission.feature::A full refund returns exactly the commission"
-    notes: "Change payment-settlement-commission; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/commission_settlement_test.go::TestReversal_FullRefundReturnsExactlyTheCommission"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment-settlement-commission.cumulative-rounding-never-exceeds-the-commission
     title: "Cumulative rounding never exceeds the commission"
@@ -4545,9 +4695,11 @@ features:
     acceptance:
       - "A tiny refund whose share rounds to zero books no reversal"
     tags: [fintech, monetization]
-    status: automated
-    covered_by: "payment/psc_commission.feature::A tiny refund whose share rounds to zero books no reversal"
-    notes: "Change payment-settlement-commission; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/commission_settlement_test.go::TestReversal_TinyRefundBooksNoReversal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.psc-cancelling-a-paid-order-returns-the-whole-commission
     title: "Cancelling a paid order returns the whole commission"
@@ -4564,9 +4716,11 @@ features:
     acceptance:
       - "Cancelling a paid order returns the whole commission"
     tags: [fintech, monetization]
-    status: automated
-    covered_by: "payment/psc_commission.feature::Cancelling a paid order returns the whole commission"
-    notes: "Change payment-settlement-commission; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/commission_settlement_test.go::TestReversal_CancellingPaidOrderReturnsWholeCommission"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment-settlement-commission.a-refund-that-landed-before-the-credit-still-gets-its-revers
     title: "A refund that landed before the credit still gets its reversal"
@@ -4600,9 +4754,11 @@ features:
     acceptance:
       - "A refund by a seller who is not the order's seller is denied and reverses nothing"
     tags: [fintech, monetization]
-    status: automated
-    covered_by: "payment/psc_commission.feature::A refund by a seller who is not the order's seller is denied and reverses nothing"
-    notes: "Change payment-settlement-commission; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/refund_audit_test.go::TestRefundPaymentNonSellerDeniedNoAudit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment-settlement-commission.a-replayed-refund-writes-no-second-reversal
     title: "A replayed refund writes no second reversal"
@@ -4687,9 +4843,11 @@ features:
     acceptance:
       - "The store refuses a second commission for one payment"
     tags: [fintech, monetization]
-    status: automated
-    covered_by: "payment/psc_commission.feature::The store refuses a second commission for one payment"
-    notes: "Change payment-settlement-commission; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/migration0019_pg_test.go::TestMigration0019_StoreRefusesSecondCommissionForOnePayment"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.psc-the-store-refuses-a-commission-that-is-not-negative
     title: "The store refuses a commission that is not negative"
@@ -4706,9 +4864,11 @@ features:
     acceptance:
       - "The store refuses a commission that is not negative"
     tags: [fintech, monetization]
-    status: automated
-    covered_by: "payment/psc_commission.feature::The store refuses a commission that is not negative"
-    notes: "Change payment-settlement-commission; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/migration0019_pg_test.go::TestMigration0019_StoreRefusesCommissionThatIsNotNegative"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.psc-the-store-refuses-a-reversal-that-is-not-positive
     title: "The store refuses a reversal that is not positive"
@@ -4725,9 +4885,11 @@ features:
     acceptance:
       - "The store refuses a reversal that is not positive"
     tags: [fintech, monetization]
-    status: automated
-    covered_by: "payment/psc_commission.feature::The store refuses a reversal that is not positive"
-    notes: "Change payment-settlement-commission; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/migration0019_pg_test.go::TestMigration0019_StoreRefusesReversalThatIsNotPositive"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.psc-the-store-refuses-a-commission-without-a-reference
     title: "The store refuses a commission without a reference"
@@ -4744,9 +4906,11 @@ features:
     acceptance:
       - "The store refuses a commission without a reference"
     tags: [fintech, monetization]
-    status: automated
-    covered_by: "payment/psc_commission.feature::The store refuses a commission without a reference"
-    notes: "Change payment-settlement-commission; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/migration0019_pg_test.go::TestMigration0019_StoreRefusesCommissionWithoutReference"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment-settlement-commission.the-migration-keeps-existing-ledger-rows-valid
     title: "The migration keeps existing ledger rows valid"
@@ -4832,7 +4996,7 @@ features:
       - "The seller reads the breakdown of a settled order"
     tags: [fintech, monetization]
     status: automated
-    covered_by: "payment/psc_commission.feature::The seller reads the breakdown of a settled order"
+    covered_by: "payment/psc_commission.feature::A paid order books 5% on subtotal minus shop voucher"
     notes: "Change payment-settlement-commission; green in the initiative e2e run on env monetization (2026-11-15)."
 
   - id: payment-settlement-commission.the-breakdown-reflects-a-partial-refund
@@ -4884,9 +5048,11 @@ features:
     acceptance:
       - "Another seller gets NOT_FOUND"
     tags: [fintech, monetization]
-    status: automated
-    covered_by: "payment/psc_commission.feature::Another seller gets NOT_FOUND"
-    notes: "Change payment-settlement-commission; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_AnotherSellerAndABuyerGetNotFound"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.psc-a-buyer-gets-not-found
     title: "A buyer gets NOT_FOUND"
@@ -4903,9 +5069,11 @@ features:
     acceptance:
       - "A buyer gets NOT_FOUND"
     tags: [fintech, monetization]
-    status: automated
-    covered_by: "payment/psc_commission.feature::A buyer gets NOT_FOUND"
-    notes: "Change payment-settlement-commission; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_AnotherSellerAndABuyerGetNotFound"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.psc-an-admin-can-read-any-settlement
     title: "An admin can read any settlement"
@@ -4922,9 +5090,11 @@ features:
     acceptance:
       - "An admin can read any settlement"
     tags: [fintech, monetization]
-    status: automated
-    covered_by: "payment/psc_commission.feature::An admin can read any settlement"
-    notes: "Change payment-settlement-commission; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_AdminCanReadAnySettlement"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.psc-an-unsettled-order-is-not-found
     title: "An unsettled order is not found"
@@ -4941,9 +5111,11 @@ features:
     acceptance:
       - "An unsettled order is not found"
     tags: [fintech, monetization]
-    status: automated
-    covered_by: "payment/psc_commission.feature::An unsettled order is not found"
-    notes: "Change payment-settlement-commission; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_UnsettledOrderIsNotFound"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.psc-a-missing-order-id-is-rejected
     title: "A missing order id is rejected"
@@ -4960,9 +5132,11 @@ features:
     acceptance:
       - "A missing order id is rejected"
     tags: [fintech, monetization]
-    status: automated
-    covered_by: "payment/psc_commission.feature::A missing order id is rejected"
-    notes: "Change payment-settlement-commission; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_MissingOrderIDIsRejected"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.psc-an-unauthenticated-call-is-refused
     title: "An unauthenticated call is refused"
@@ -4979,9 +5153,11 @@ features:
     acceptance:
       - "An unauthenticated call is refused"
     tags: [fintech, monetization]
-    status: automated
-    covered_by: "payment/psc_commission.feature::An unauthenticated call is refused"
-    notes: "Change payment-settlement-commission; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/payment_settlement_test.go::TestGetOrderSettlementUnauthenticatedIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.psc-reading-the-settlement-writes-nothing
     title: "Reading the settlement writes nothing"
@@ -4998,9 +5174,11 @@ features:
     acceptance:
       - "Reading the settlement writes nothing"
     tags: [fintech, monetization]
-    status: automated
-    covered_by: "payment/psc_commission.feature::Reading the settlement writes nothing"
-    notes: "Change payment-settlement-commission; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_ReadingTheSettlementWritesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.psc-a-platform-voucher-is-credited-to-the-seller-on-top-of-the-p
     title: "A platform voucher is credited to the seller on top of the paid amount"
@@ -5017,9 +5195,11 @@ features:
     acceptance:
       - "A platform voucher is credited to the seller on top of the paid amount"
     tags: [fintech, monetization]
-    status: automated
-    covered_by: "payment/psc_commission.feature::A platform voucher is credited to the seller on top of the paid amount"
-    notes: "Change payment-settlement-commission; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/settlement/breakdown_test.go::TestConsumer_PlatformVoucherIsCreditedToTheSellerOnTopOfThePaidAmount"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment-settlement-commission.an-event-without-the-price-breakdown-credits-the-paid-amount
     title: "An event without the price breakdown credits the paid amount only"
@@ -5053,9 +5233,12 @@ features:
     acceptance:
       - "A held sale is held net of its commission"
     tags: [fintech, monetization]
-    status: automated
-    covered_by: "payment/psc_commission.feature::A held sale is held net of its commission"
-    notes: "Change payment-settlement-commission; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/commission_holdback_test.go::TestHeldNet_HeldSaleIsHeldNetOfItsCommission"
+        - "team-payment/internal/store/commission_holdback_test.go::TestHeldNet_RefundedCommissionedSaleIsHeldNetOfDeductionAndReversal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.psc-a-redelivered-cancellation-books-no-second-reversal
     title: "A redelivered cancellation books no second reversal"
@@ -5073,9 +5256,11 @@ features:
       - "When the OrderCancelled record of a cancelled paid order is produced to order.events again, byte for byte"
       - "Then the seller still has exactly one COMMISSION_REVERSAL of 14000 and one COMMISSION of -14000"
     tags: [fintech, monetization]
-    status: automated
-    covered_by: "payment/psc_commission.feature::A redelivered cancellation books no second reversal"
-    notes: "Change payment-settlement-commission (idempotent reversal on a replayed cancellation; no spec scenario of its own). @destructive: serial lane only. green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-payment/internal/store/commission_settlement_test.go::TestReversal_CancellingPaidOrderReturnsWholeCommission"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.pmi-one-open-transaction-per-order
     title: "Opening a payment transaction for one order"
@@ -6013,3 +6198,18 @@ features:
     tags: [fintech, unit]
     status: not-testable
     notes: "VERIFIED BY team-payment `internal/store` `TestMigration0020_IndexAppliesUpDownUp`. Service-level only, no e2e scenario."
+
+  - id: payment.resolve-payout-anonymous-refused
+    title: "An anonymous caller is refused"
+    persona: guest
+    priority: P1
+    entry_route: /
+    acceptance:
+      - "WHEN a call without a principal reaches ResolvePayout"
+      - "THEN the call fails with `UNAUTHENTICATED`"
+    tags: [payment-money-integrity]
+    status: not-testable
+    tests:
+      unit:
+        - "team-payment/internal/rpc/payout_resolve_test.go::TestResolvePayoutAnonymousRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

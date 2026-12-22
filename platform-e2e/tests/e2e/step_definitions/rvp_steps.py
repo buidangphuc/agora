@@ -15,7 +15,7 @@ from pytest_bdd import given, parsers, then, when
 
 from config.settings import get_settings
 from src.api.services import AuthService, ListingService
-from src.api.services.base_service import BaseService, GatewayError
+from src.api.services.base_service import BaseService
 from src.constants import PageName, timeouts
 from src.models import Listing, User
 from src.pages import ListingDetailPage
@@ -64,68 +64,6 @@ def _detail(world: World) -> ListingDetailPage:
 
 
 # ── API scenarios ────────────────────────────────────────────────────────
-@given(parsers.parse("a listing with {count:d} reviews"))
-def api_listing(world: World, count: int) -> None:
-    assert count == _TOTAL
-    world.state.extra["rvp_listing_id"] = _listing_with_reviews()
-
-
-@when("a client requests pages of 10 following next_cursor from the start")
-def walk_pages(world: World) -> None:
-    pages, cursor = [], ""
-    for _ in range(30):
-        res = _list({"cursor": cursor, "pageSize": 10})
-        pages.append(res)
-        cursor = res.get("page", {}).get("nextCursor", "")
-        if not cursor:
-            break
-    world.state.extra["rvp_pages"] = pages
-
-
-@then(
-    "every review appears exactly once newest first and the 11th page holds the 5 oldest "
-    "with an empty next_cursor"
-)
-def check_walk(world: World) -> None:
-    pages = world.state.extra["rvp_pages"]
-    assert len(pages) == 11, len(pages)
-    assert all(int(p["page"]["total"]) == _TOTAL for p in pages)
-    comments = [r["comment"] for p in pages for r in p.get("reviews", [])]
-    assert comments == [f"rvp-{i:03d}" for i in range(_TOTAL, 0, -1)]
-    assert len(pages[-1]["reviews"]) == 5
-    assert not pages[-1].get("page", {}).get("nextCursor")
-
-
-@when(parsers.parse("a client requests page_size {size:d} for that listing"))
-def big_page(world: World, size: int) -> None:
-    world.state.extra["rvp_big"] = _list({"pageSize": size})
-
-
-@then("at most 100 reviews are returned and next_cursor is set")
-def check_big(world: World) -> None:
-    res = world.state.extra["rvp_big"]
-    assert len(res["reviews"]) == 100, len(res["reviews"])
-    assert res["page"]["nextCursor"] == "100"
-
-
-@when(parsers.parse('a client sends the cursors "{a}" and "{b}"'))
-def bad_cursors(world: World, a: str, b: str) -> None:
-    codes = []
-    for cursor in (a, b):
-        try:
-            _list({"cursor": cursor, "pageSize": 10})
-            codes.append(200)
-        except GatewayError as err:
-            codes.append(err.status)
-    world.state.extra["rvp_codes"] = codes
-
-
-@then("each call fails with InvalidArgument")
-def check_bad(world: World) -> None:
-    # Connect maps InvalidArgument to HTTP 400.
-    assert world.state.extra["rvp_codes"] == [400, 400], world.state.extra["rvp_codes"]
-
-
 # ── UI scenarios ─────────────────────────────────────────────────────────
 @given(parsers.parse("a listing with {count:d} reviews and a buyer signed in"))
 def ui_listing(world: World, count: int) -> None:

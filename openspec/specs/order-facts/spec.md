@@ -12,6 +12,7 @@ When an order transitions to `PAID`, `team-order` MUST atomically persist an out
 - Given an order in `PENDING` status with line items
 - When the order transitions to `PAID`
 - Then an outbox event is stored in `order_outbox_events` with status `pending` and the exact line item quantities and prices
+- **VERIFIED BY**: `team-order/internal/store/outbox_v1_pg_test.go` `TestPaidTransitionWritesOutboxRow`, `team-order/internal/events/envelope_test.go` `TestPaidEnvelopeMatchesContract`
 
 ### Requirement: Order Events Publishing to Kafka
 A background relayer in `team-order` MUST read pending outbox events, produce them to the `order.events` Kafka topic wrapped in `platform.events.v1.EventEnvelope`, and update outbox status to `published`.
@@ -21,6 +22,7 @@ A background relayer in `team-order` MUST read pending outbox events, produce th
 - When the outbox relayer runs a sweep
 - Then events are published to `order.events` partitioned by `order_id`
 - And the outbox records are marked `published` with a `published_at` timestamp
+- **VERIFIED BY**: `team-order/internal/events/relayer_test.go` `TestRelayerPublishesWithinPollInterval`
 
 ### Requirement: Analytics Ingestion into order_facts
 `team-analytics` MUST consume `order.events`, unpack line items, and append them into the columnar `order_facts` warehouse table with deduplication support.
@@ -37,6 +39,7 @@ A background relayer in `team-order` MUST read pending outbox events, produce th
 - Given multiple order lines in `order_facts` for a seller across several dates
 - When `GetRevenueBreakdown` is queried for that seller
 - Then top SKUs report accurate `revenue` and `units_sold` calculated as `SUM(quantity * unit_price)` and `SUM(quantity)`
+- **VERIFIED BY**: `team-analytics/internal/query/duckdb_test.go` `TestDuckDBRepository_OrderFactsAndFunnel`
 
 ### Requirement: Order facts record the buyer
 

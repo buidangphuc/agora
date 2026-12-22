@@ -73,7 +73,9 @@ def produce_each_type(world: World) -> None:
     _x(world)["loop_sessions"] = sessions
 
 
-@then("the warehouse holds exactly one row per produced event whose event_type is the matching lowercase name")
+@then(
+    "the warehouse holds exactly one row per produced event whose event_type is the matching lowercase name"
+)
 def one_row_per_type(world: World) -> None:
     for name, session in _x(world)["loop_sessions"].items():
         rows = tii.warehouse_rows(
@@ -88,7 +90,7 @@ def one_row_per_type(world: World) -> None:
 
 
 @when(
-    'an ai_interaction event with properties surface=assistant and action=accepted '
+    "an ai_interaction event with properties surface=assistant and action=accepted "
     'and listing id "l-1" is produced by a principal'
 )
 def produce_ai_interaction(world: World) -> None:
@@ -119,53 +121,3 @@ def props_preserved(world: World) -> None:
     assert json.loads(props) == {"surface": "assistant", "action": "accepted"}, props
     assert listing == "l-1", listing
     assert principal == x["loop_principal"], principal
-
-
-@when("a sign_up event carrying a ga_client_id and analytics consent false is produced to analytics.events")
-def produce_sign_up_no_consent(world: World) -> None:
-    x = _x(world)
-    x["loop_session"] = f"e2e-loop-consent-{uuid.uuid4().hex[:10]}"
-    payload = _payload(
-        _NAME_TO_NUMBER["sign_up"],
-        x["loop_session"],
-        ga_client_id="GA1.1.e2e.loop",
-        analytics=False,
-    )
-    _send(relay.envelope(relay.TRACKING_TYPE, payload, f"e2e-loop-user-{uuid.uuid4().hex[:8]}"))
-
-
-@then("the warehouse row for it has an empty ga_client_id")
-def client_id_blank(world: World) -> None:
-    rows = tii.warehouse_rows(
-        "SELECT event_type, ga_client_id FROM tracking_events WHERE session_id = ?",
-        [_x(world)["loop_session"]],
-        timeout_s=30.0,
-    )
-    assert len(rows) == 1, rows
-    assert rows[0][0] == "sign_up", f"stored as {rows[0][0]!r}"
-    assert not rows[0][1], f"ga_client_id not blanked: {rows[0][1]!r}"
-
-
-@when("the same login envelope is produced to analytics.events twice")
-def produce_login_twice(world: World) -> None:
-    x = _x(world)
-    x["loop_session"] = f"e2e-loop-replay-{uuid.uuid4().hex[:10]}"
-    raw = relay.envelope(
-        relay.TRACKING_TYPE,
-        _payload(_NAME_TO_NUMBER["login"], x["loop_session"]),
-        f"e2e-loop-user-{uuid.uuid4().hex[:8]}",
-    )
-    _send(raw)
-    _send(raw)
-
-
-@then("the warehouse holds exactly one row for that event id after a 10 second settle")
-def replay_one_row(world: World) -> None:
-    rows = tii.warehouse_rows(
-        "SELECT event_id, event_type FROM tracking_events WHERE session_id = ?",
-        [_x(world)["loop_session"]],
-        until=lambda r: len(r) == 1 and r[0][1] == "login",
-        settle_s=_SETTLE_S,
-        timeout_s=45.0,
-    )
-    assert len(rows) == 1, rows

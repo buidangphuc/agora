@@ -299,3 +299,31 @@ async def test_closing_the_stream_early_closes_upstream_without_a_failure(
 
     assert models["primary"].events == ["start", "closed"]
     assert calls == [("release", "primary")]
+
+
+async def test_stream_tries_the_whole_chain_in_order(test_settings):
+    instance, _ = _instance(
+        test_settings,
+        {"primary": [_StatusError(500)], "fb1": [_StatusError(429)], "fb2": ["ok"]},
+    )
+    calls = _spy(instance)
+
+    assert await _texts(instance) == ["ok"]
+
+    assert calls == [
+        ("record_error", "primary"),
+        ("record_error", "fb1"),
+        ("record_success", "fb2"),
+    ]
+
+
+async def test_stream_calls_each_failing_target_once(test_settings):
+    instance, models = _instance(
+        test_settings,
+        {name: [_StatusError(500)] for name in ("primary", "fb1", "fb2")},
+    )
+
+    with pytest.raises(_StatusError):
+        await _texts(instance)
+
+    assert [m.events.count("start") for m in models.values()] == [1, 1, 1]

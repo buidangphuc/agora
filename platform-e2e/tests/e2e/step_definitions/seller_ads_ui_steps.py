@@ -12,9 +12,7 @@ import re
 from playwright.sync_api import Locator, expect
 from pytest_bdd import given, parsers, then, when
 
-from config.settings import get_settings
 from src.constants import timeouts
-from src.utils import data as fake
 from tests.e2e.flows.auth_flow import session_cookies
 from tests.e2e.step_definitions.ad_campaign_management_steps import *  # noqa: F401,F403
 from tests.e2e.step_definitions.ad_campaign_management_steps import _manage
@@ -23,7 +21,6 @@ from tests.e2e.support.apps import app_url
 from tests.e2e.support.world import World
 
 ADS_PATH = "/seller/ads"
-EMPTY = "Chưa có chiến dịch nào"
 
 
 def _sign_in(world: World, token: str) -> None:
@@ -61,27 +58,6 @@ def _numeric(cells: list[str]) -> list[int]:
 @when("the seller opens the ads page in the seller app")
 def seller_opens(world: World) -> None:
     _sign_in(world, _x(world)["ad_seller"])
-    _open(world)
-
-
-@when("the second seller opens the ads page in the seller app")
-def other_opens(world: World) -> None:
-    _sign_in(world, _x(world)["ad_other"])
-    _open(world)
-
-
-@when("a visitor without a session opens the ads page in the seller app")
-def guest_opens(world: World) -> None:
-    world.context.clear_cookies()
-    _open(world)
-
-
-@when("a signed-in buyer opens the ads page in the seller app")
-def buyer_opens(world: World) -> None:
-    token = world.service_factory.auth.register(
-        fake.unique_username("ads_ui_buyer"), get_settings().seed_password, "buyer"
-    )
-    _sign_in(world, token)
     _open(world)
 
 
@@ -151,29 +127,6 @@ def row_status(world: World, status: str, button: str) -> None:
         timeout=timeouts.NAVIGATION
     )
     expect(row).to_contain_text(status)
-
-
-@then(parsers.parse('the ads table shows "{text}" and no campaign row'))
-def table_empty(world: World, text: str) -> None:
-    expect(world.page.get_by_text(text).filter(visible=True).first).to_be_visible(
-        timeout=timeouts.NAVIGATION
-    )
-    expect(_data_rows(world).filter(has_not_text=text)).to_have_count(0)
-
-
-@then(parsers.parse('the visitor is redirected to login with "{path}" as the return path'))
-def guest_redirected(world: World, path: str) -> None:
-    encoded = re.escape(path).replace("/", r"(?:/|%2F)")
-    expect(world.page).to_have_url(
-        re.compile(rf"/login.*{encoded}", re.I), timeout=timeouts.NAVIGATION
-    )
-
-
-@then(parsers.parse('the page shows no campaign row and no "{amount}"'))
-def no_campaign_data(world: World, amount: str) -> None:
-    world.page.wait_for_load_state("domcontentloaded")
-    expect(_data_rows(world)).to_have_count(0)
-    assert amount not in _norm(world.page.locator("body").inner_text())
 
 
 @given("the seller pauses the campaign")

@@ -33,10 +33,17 @@ context: |
 
   E2E contract (shift-left): every change that adds/alters a user-facing capability
   MUST update the owning repo's `<repo>/FEATURES.yaml` (schema:
-  platform-e2e/schemas/features.schema.json). A spec `#### Scenario:` maps 1:1 to a
-  FEATURES.yaml `acceptance` line and a platform-e2e `.feature` scenario. A change is
-  archivable only when its scenarios are `status: automated` and green
-  (`make -C platform-e2e features-check`).
+  platform-e2e/schemas/features.schema.json). Every spec `#### Scenario:` has one
+  FEATURES.yaml entry and is proven at the LOWEST level that can prove it:
+  - e2e (`status: automated` + `covered_by`): only a running stack shows it. One main
+    journey per capability, an effect that crosses services (event, saga, erasure,
+    gateway plus service auth), or real browser behaviour.
+  - unit, component or integration (`status: not-testable` + `tests:` naming
+    `path::test`, and a `**VERIFIED BY**:` line in the spec scenario): rules, validation,
+    error mapping, input variations, store and consumer logic, one screen's states.
+  A new e2e scenario states in its FEATURES `notes` what a lower test would miss. A change
+  is archivable when every scenario has green evidence at its level
+  (`make -C platform-e2e spec-check CHANGE=<id>`).
 
 rules:
   proposal:
@@ -50,10 +57,10 @@ rules:
     - "Frontend only: state ownership is a table (Data / State, Owner, Type, Lifecycle / Invalidation) with one owner per state; the error matrix covers 400, 409, 5xx, timeout, double submit and a late result; every testable invariant (INV-n) names the test or task that checks it; hard constraints (HC-n) cite their ADR in fe-platform/docs/ADR. Follow the layers of ADR-0007 (page and actions orchestrate, *View.tsx renders from props, domain/ is pure, lib/ loads)."
   tasks:
     - "Split into two parallel tracks - code (per repo) and e2e (platform-e2e)."
-    - "The e2e track updates the owning repo FEATURES.yaml and adds a .feature + steps + page objects."
+    - "Every scenario names its test level (unit, component, integration, e2e): the lowest one that can prove it. The e2e track updates the owning repo FEATURES.yaml for all of them and adds a .feature + steps + page objects only for the e2e ones."
   spec:
     - "Write requirements as testable '#### Scenario:' WHEN/THEN blocks (Gherkin-adjacent)."
-    - "EARS wording: WHEN <trigger> [WHILE <state>] THE SYSTEM SHALL <response> -> WHEN line = trigger/state, THEN line = 'the system SHALL ...'. Include error + permission scenarios and measurable outcomes. Keep Scenario 1:1 with FEATURES.yaml acceptance and .feature. No NFR/data-classification/threat-model in delta specs (they live in proposal.md)."
+    - "EARS wording: WHEN <trigger> [WHILE <state>] THE SYSTEM SHALL <response> -> WHEN line = trigger/state, THEN line = 'the system SHALL ...'. Include error + permission scenarios and measurable outcomes. Keep Scenario 1:1 with a FEATURES.yaml entry; add a .feature scenario only when no lower test can prove it. No NFR/data-classification/threat-model in delta specs (they live in proposal.md)."
 
 operations:
   apply:
@@ -61,4 +68,4 @@ operations:
       - Run the code and e2e tracks in parallel where the surfaces are disjoint.
   archive:
     guidance:
-      - "Before archiving, confirm 'make -C platform-e2e features-check' is green and the change's scenarios are automated."
+      - "Before archiving, confirm 'make -C platform-e2e features-check' is green and every scenario of the change has green evidence at its level (automated e2e, or VERIFIED BY a lower test)."

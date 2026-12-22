@@ -128,6 +128,36 @@ func TestReturnRefund_Handler(t *testing.T) {
 		}
 	})
 
+	t.Run("the buyer cannot approve their own return", func(t *testing.T) {
+		e := newRMAEnv(seller, t)
+		o := e.order(seller, t, true)
+		id := e.createReturn(seller, t, o.ID, 100000)
+		wantCode(t, e.setStatus(buyer, id, orderv1.ReturnStatus_RETURN_STATUS_APPROVED), codes.PermissionDenied)
+		got, err := e.h.GetReturnRequest(buyer, &orderv1.GetReturnRequestRequest{Id: id})
+		if err != nil || got.GetReturnRequest().GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_PENDING {
+			t.Fatalf("status: %v %v", got, err)
+		}
+	})
+
+	t.Run("a return rejected after approval cannot be refunded", func(t *testing.T) {
+		e := newRMAEnv(seller, t)
+		o := e.order(seller, t, true)
+		id := e.createReturn(seller, t, o.ID, 200000)
+		for _, st := range []orderv1.ReturnStatus{orderv1.ReturnStatus_RETURN_STATUS_APPROVED, orderv1.ReturnStatus_RETURN_STATUS_REJECTED} {
+			if err := e.setStatus(seller, id, st); err != nil {
+				t.Fatal(err)
+			}
+		}
+		wantCode(t, e.setStatus(seller, id, orderv1.ReturnStatus_RETURN_STATUS_REFUNDED), codes.FailedPrecondition)
+		got, err := e.h.GetReturnRequest(seller, &orderv1.GetReturnRequestRequest{Id: id})
+		if err != nil || got.GetReturnRequest().GetStatus() != orderv1.ReturnStatus_RETURN_STATUS_REJECTED {
+			t.Fatalf("status: %v %v", got, err)
+		}
+		if e.refundRows(seller) != 0 {
+			t.Fatal("refused refund wrote a fact")
+		}
+	})
+
 	t.Run("a COD order's approved return is refused with the spec message", func(t *testing.T) {
 		e := newRMAEnv(seller, t)
 		o := e.order(seller, t, false)

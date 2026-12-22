@@ -27,22 +27,26 @@ without reaching the upstream. The cap applies to every `ChatService` procedure 
 
 - **WHEN** a client calls `StreamChat` through the gateway with a bearer token whose signature is invalid
 - **THEN** the stream ends with the Connect error code `unauthenticated` and no chat message is streamed
+- **VERIFIED BY**: `team-gateway/internal/edge/edge_residuals_test.go` `TestStreamInvalidTokenIsUnauthenticatedWithNoUpstreamCall`
 
 #### Scenario: A stream echoes the request id
 
 - **WHEN** a logged-in buyer calls `StreamChat` through the gateway with `X-Request-Id` "e2e-stream-<random>"
 - **THEN** the stream completes and the response carries `X-Request-Id` "e2e-stream-<random>"
+- **VERIFIED BY**: `team-gateway/internal/edge/edge_residuals_test.go` `TestStreamEchoesRequestIDAndLogsOnce`
 
 #### Scenario: Streams are rate limited per caller
 
 - **WHEN** one freshly registered buyer opens more `StreamChat` calls at once than the gateway's rate-limit burst
 - **THEN** at least one of them fails with `resource_exhausted`, and a different buyer's `StreamChat` call made right
   after succeeds
+- **VERIFIED BY**: `team-gateway/internal/edge/edge_residuals_test.go` `TestStreamPastBurstIsResourceExhausted`, `team-gateway/internal/edge/limit_client_ip_test.go` `TestAuthenticatedLimitKeyedByUserNotIP`
 
 #### Scenario: An oversized stream request is refused
 
 - **WHEN** a logged-in buyer calls `StreamChat` with a 20 000-byte message
 - **THEN** the call fails with `resource_exhausted`
+- **VERIFIED BY**: `team-gateway/internal/edge/edge_residuals_test.go` `TestStreamOversizedRequestIsResourceExhausted`, `team-gateway/internal/edge/read_cap_test.go` `TestChatKeepsStreamMaxBytesWhileOthersGetDefaultCap`
 
 ### Requirement: The tracking collector is rate limited
 
@@ -57,11 +61,13 @@ log line per request.
 - **WHEN** one anonymous visitor sends 40 `POST /api/track` batches back to back, each with one event carrying a unique
   marker
 - **THEN** some requests answer HTTP 429, and none of the markers of the 429 requests reach `analytics.events`
+- **VERIFIED BY**: `team-gateway/internal/edge/edge_residuals_test.go` `TestTrackFloodGets429AndProducesNothingForThem`
 
 #### Scenario: The collector echoes the request id
 
 - **WHEN** a visitor sends one valid `POST /api/track` batch with `X-Request-Id` "e2e-track-<random>"
 - **THEN** the response is accepted and carries `X-Request-Id` "e2e-track-<random>"
+- **VERIFIED BY**: `team-gateway/internal/edge/edge_residuals_test.go` `TestTrackEchoesRequestID`
 
 ### Requirement: AI generation calls are sent once with their own deadline
 
@@ -76,6 +82,7 @@ of upstream attempts.
   "e2e-ai-<random>"
 - **THEN** the call fails with `unavailable`, and the gateway's `edge.request` log line for "e2e-ai-<random>" reports
   one upstream attempt
+- **VERIFIED BY**: `team-gateway/internal/edge/edge_residuals_test.go` `TestMagicListingIsSentOnceAndLogsAttempts`
 
 ### Requirement: Edge reflection is off unless enabled, and never in staging or production
 
@@ -132,6 +139,7 @@ enforced.
 - **WHEN** a logged-in buyer whose token expires in about 3 seconds opens a `StreamChat` the model provider holds open
 - **THEN** the stream ends with the Connect error code `unauthenticated` about when the token expires, not after the
   provider answers
+- **VERIFIED BY**: `team-gateway/internal/edge/stream_lifetime_test.go` `TestStreamEndsUnauthenticatedWhenTokenExpires`
 
 #### Scenario: A stream is ended when its session is revoked
 
@@ -144,6 +152,7 @@ enforced.
 
 - **WHEN** a logged-in buyer whose token expires in about 60 seconds calls `StreamChat` and the provider answers at once
 - **THEN** the stream completes with chat text and no error
+- **VERIFIED BY**: `team-gateway/internal/edge/stream_lifetime_test.go` `TestStreamFinishingBeforeExpiryIsUnaffected`
 
 ### Requirement: An SSE connection ends when its token expires or its session is revoked
 
@@ -160,6 +169,7 @@ be refused with HTTP 401 at open.
 
 - **WHEN** a logged-in buyer whose token expires in about 3 seconds opens `/api/events/live` for their own `user:{id}` room
 - **THEN** the gateway sends an `unauthenticated` event about when the token expires and closes the connection
+- **VERIFIED BY**: `team-gateway/internal/edge/sse_lifetime_test.go` `TestSSEEndsWithUnauthenticatedWhenTokenExpires`
 
 #### Scenario: An SSE connection is ended when its session is revoked
 
@@ -172,3 +182,4 @@ be refused with HTTP 401 at open.
 - **WHEN** a client opens `/api/events/live` for a public `listing:{id}` room with no credential and stays connected
   past the time a 3 second token would have expired
 - **THEN** the connection is still open and receives no `unauthenticated` event
+- **VERIFIED BY**: `team-gateway/internal/edge/sse_lifetime_test.go` `TestSSEPublicRoomIsNotCut`

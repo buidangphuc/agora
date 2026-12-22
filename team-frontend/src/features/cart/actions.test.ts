@@ -157,6 +157,7 @@ describe("other cart actions", () => {
     vi.mocked(clearCart).mockResolvedValue(undefined);
     const res = await clearCartAction();
     expect(clearCart).toHaveBeenCalled();
+    expect(revalidatePath).toHaveBeenCalledWith("/cart");
     expect(res).toEqual({ ok: true });
   });
 });

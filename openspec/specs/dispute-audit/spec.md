@@ -124,19 +124,19 @@ With the e2e stack running team-audit and `UPSTREAM_AUDIT_ADDR` set for team-eng
 #### Scenario: Dispute audit: Resolved dispute leaves one audit event end to end
 - **WHEN** a buyer opens a dispute and an admin resolves it through the gateway with resolution "refund buyer"
 - **THEN** QueryAuditLog as admin for target_type `dispute` and the dispute id returns exactly one event with action `dispute.resolve`, the admin's user id as actor, and metadata `resolution`="refund buyer", `order_id` and `status`="resolved"
-- **VERIFIED BY**: platform-e2e `engagement/dispute_audit.feature` "Resolving a dispute leaves an audit event" (uses `assert_one_event`)
+- **VERIFIED BY**: `team-engagement/internal/rpc/disputes_audit_test.go` `TestResolveDisputeWritesAuditEvent` (uses `assert_one_event`)
 
 #### Scenario: Dispute audit: Resolution is refused while team-audit is down end to end
 - **WHEN** team-audit is stopped and an admin resolves an open dispute through the gateway
 - **THEN** the call returns `Unavailable`, GetDispute still shows status open with an empty resolution, and after team-audit is started again QueryAuditLog for the dispute returns no `dispute.resolve` event
-- **VERIFIED BY**: platform-e2e `engagement/dispute_audit.feature` "Resolution is refused while audit is down" (tagged @destructive; uses `stop_audit(world)` / `start_audit(world)`, asserts with `assert_no_event`)
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/engagement/dispute_escalation.feature` `Dispute escalation: Audit down blocks the ruling` (tagged @destructive; uses `stop_audit(world)` / `start_audit(world)`, asserts with `assert_no_event`)
 
 #### Scenario: Dispute audit: A buyer cannot resolve a dispute end to end
 - **WHEN** the buyer who opened the dispute calls ResolveDispute through the gateway
 - **THEN** the call is refused with `PermissionDenied`, the dispute stays open and QueryAuditLog for the dispute returns no event
-- **VERIFIED BY**: platform-e2e `engagement/dispute_audit.feature` "A buyer cannot resolve a dispute"
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/engagement/dispute_escalation.feature` `Dispute escalation: A buyer cannot rule on their own dispute end to end`
 
 #### Scenario: Dispute audit: Resolving a closed dispute writes no second event end to end
 - **WHEN** an admin resolves a dispute and then resolves the same dispute again
 - **THEN** the second call returns `FailedPrecondition` and QueryAuditLog for the dispute still returns exactly one event
-- **VERIFIED BY**: platform-e2e `engagement/dispute_audit.feature` "A closed dispute is not audited twice"
+- **VERIFIED BY**: `team-engagement/internal/rpc/disputes_audit_test.go` `TestResolveDisputeClosedNoAudit`, `team-engagement/internal/rpc/disputes_audit_test.go` `TestResolveDisputeWritesAuditEvent`

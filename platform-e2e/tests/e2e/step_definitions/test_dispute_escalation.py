@@ -12,7 +12,6 @@ from pytest_bdd import given, parsers, scenarios, then, when
 
 from tests.e2e.flows.stack_flow import _docker
 from tests.e2e.support import dde_support as d
-from tests.e2e.support import oic_order_support as o
 from tests.e2e.support import prm_rma_support as r
 from tests.e2e.support.oic_order_support import OicWorld, code_of, ok
 
@@ -36,11 +35,6 @@ def _did(w: OicWorld, name: str) -> str:
 @given("a seller and a buyer exist")
 def seller_and_buyer(dde: OicWorld) -> None:
     d.parties(dde)
-
-
-@given("a second buyer who did not place the order exists")
-def second_buyer(dde: OicWorld) -> None:
-    o.register(dde, "stranger", "buyer")
 
 
 @given(parsers.parse('the buyer has order "{order}" with an "{state}" return "{ret}"'))
@@ -81,14 +75,6 @@ def escalate(dde: OicWorld, ret: str, order: str) -> None:
     )
 
 
-@when(parsers.parse('the buyer opens a plain dispute "{name}" on order "{order}"'))
-def plain_dispute(dde: OicWorld, name: str, order: str) -> None:
-    order_id = dde.orders[order]
-    resp = d.create_dispute(dde, dde.actors["buyer"], order_id, d.order_seller_id(dde, order_id))
-    dde.data["disputes"][name] = ok(resp)["dispute"]["id"]
-    dde.responses["call"] = resp
-
-
 @when(parsers.parse('the admin moves dispute "{name}" to "{status}" with ruling "{ruling}"'))
 def admin_moves_with_ruling(dde: OicWorld, name: str, status: str, ruling: str) -> None:
     dde.responses["call"] = d.resolve(
@@ -127,11 +113,6 @@ def audit_started(dde: OicWorld) -> None:
     d.wait_audit_up(dde)
 
 
-@when(parsers.parse('the second buyer lists the disputes of order "{order}"'))
-def stranger_lists(dde: OicWorld, order: str) -> None:
-    dde.responses["call"] = d.list_order_disputes(dde, dde.actors["stranger"], dde.orders[order])
-
-
 @then("the dispute call succeeds")
 def call_succeeds(dde: OicWorld) -> None:
     resp = dde.responses["call"]
@@ -151,13 +132,6 @@ def call_message(dde: OicWorld, message: str) -> None:
     assert resp.json().get("message") == message, resp.text[:400]
 
 
-@then("the refused response holds no dispute")
-def refused_holds_none(dde: OicWorld) -> None:
-    resp = dde.responses["call"]
-    assert resp.status_code != 200, resp.text[:400]
-    assert not resp.json().get("disputes"), resp.text[:400]
-
-
 @then(
     parsers.parse(
         'the dispute call succeeds with dispute "{name}" OPEN and linked to return "{ret}"'
@@ -172,17 +146,12 @@ def created_linked(dde: OicWorld, name: str, ret: str) -> None:
     assert dispute.get("id") == _did(dde, name), dispute
 
 
-@then(parsers.parse('the admin sees {count:d} disputes on order "{order}"'))
-def admin_sees(dde: OicWorld, count: int, order: str) -> None:
-    body = ok(d.list_order_disputes(dde, d.admin(dde), dde.orders[order]))
-    got = body.get("disputes", [])
-    assert len(got) == count, f"order {order} has {len(got)} dispute(s), want {count}: {got}"
-
-
 @then(parsers.parse('dispute "{name}" reads status "{status}" with ruling "{ruling}"'))
 def reads(dde: OicWorld, name: str, status: str, ruling: str) -> None:
     dispute = d.get_dispute(dde, dde.actors["buyer"], _did(dde, name))
-    assert dispute.get("status", "DISPUTE_STATUS_UNSPECIFIED") == f"DISPUTE_STATUS_{status}", dispute
+    assert (
+        dispute.get("status", "DISPUTE_STATUS_UNSPECIFIED") == f"DISPUTE_STATUS_{status}"
+    ), dispute
     assert dispute.get("ruling", d.RULING_UNSPECIFIED) == f"DISPUTE_RULING_{ruling}", dispute
 
 
@@ -225,62 +194,9 @@ def fact_count(dde: OicWorld, name: str, count: int) -> None:
     assert len(got) == count, f"want {count} DisputeResolved record(s), got {len(got)}"
 
 
-@then(
-    parsers.parse(
-        "within 10 seconds engagement.events holds exactly 1 DisputeResolved envelope keyed by "
-        'dispute "{name}" for return "{ret}" with ruling "{ruling}"'
-    )
-)
-def one_fact(dde: OicWorld, name: str, ret: str, ruling: str) -> None:
-    got = d.wait_resolved_fact(_did(dde, name), 10.0)
-    assert len(got) == 1, f"want exactly 1 DisputeResolved record, got {len(got)}"
-    fact = d.decode_resolved(got[0])
-    assert fact["type"] == d.RESOLVED_TYPE.decode(), fact
-    assert fact["key"] == _did(dde, name), fact
-    assert fact["dispute_id"] == _did(dde, name), fact
-    assert fact["return_id"] == dde.data["returns"][ret], fact
-    assert fact["status"] == d.RESOLVED, fact
-    assert fact["ruling"] == f"DISPUTE_RULING_{ruling}", fact
-    assert fact["resolver_id"] == d.admin(dde).user_id, fact
-
-
 def _listed(dde: OicWorld, actor_name: str, order: str) -> list[str]:
     body = ok(d.list_order_disputes(dde, dde.actors[actor_name], dde.orders[order]))
     return [x["id"] for x in body.get("disputes", [])]
-
-
-@then(parsers.parse('the buyer lists the disputes of order "{order}" and gets "{a}" then "{b}"'))
-def buyer_lists_two(dde: OicWorld, order: str, a: str, b: str) -> None:
-    assert _listed(dde, "buyer", order) == [_did(dde, a), _did(dde, b)]
-
-
-@then(parsers.parse('the seller lists the disputes of order "{order}" and gets "{a}" then "{b}"'))
-def seller_lists_two(dde: OicWorld, order: str, a: str, b: str) -> None:
-    assert _listed(dde, "seller", order) == [_did(dde, a), _did(dde, b)]
-
-
-@then(parsers.parse('the buyer lists the disputes of order "{order}" and gets "{a}"'))
-def buyer_lists_one(dde: OicWorld, order: str, a: str) -> None:
-    assert _listed(dde, "buyer", order) == [_did(dde, a)]
-
-
-@then(
-    parsers.parse(
-        'the admin lists OPEN disputes oldest first and finds "{a}", "{b}", "{c}" in that order '
-        'and not "{gone}"'
-    )
-)
-def admin_lists_open(dde: OicWorld, a: str, b: str, c: str, gone: str) -> None:
-    got = d.list_all_open(dde, d.admin(dde), d.OPEN)
-    ids = [x["id"] for x in got]
-    assert all(x.get("status") == d.OPEN for x in got), "ListDisputes returned a non-OPEN dispute"
-    want = [_did(dde, n) for n in (a, b, c)]
-    assert _did(dde, gone) not in ids, f"closed dispute {gone} is listed as OPEN"
-    missing = [i for i in want if i not in ids]
-    assert not missing, f"missing from the OPEN list: {missing}"
-    assert [i for i in ids if i in want] == want, "OPEN disputes are not oldest first"
-    stamps = [x.get("createdAt", "") for x in got]
-    assert stamps == sorted(stamps), "createdAt is not ascending"
 
 
 @then(parsers.parse('return "{ret}" still reads REJECTED'))

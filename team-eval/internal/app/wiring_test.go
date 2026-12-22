@@ -10,12 +10,18 @@ import (
 	"net/http"
 	"net/http/httptest"
 	neturl "net/url"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/apache/arrow-go/v18/arrow"
+	"github.com/apache/arrow-go/v18/arrow/array"
+	"github.com/apache/arrow-go/v18/arrow/memory"
+	"github.com/apache/arrow-go/v18/parquet/pqarrow"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -197,6 +203,36 @@ func notUnimplemented(t *testing.T, rpcName string, err error) {
 	}
 }
 
+func writeCardClick(t *testing.T, path, principal, impression string) {
+	t.Helper()
+	schema := arrow.NewSchema([]arrow.Field{
+		{Name: "action", Type: arrow.BinaryTypes.String},
+		{Name: "principal_id", Type: arrow.BinaryTypes.String},
+		{Name: "impression_id", Type: arrow.BinaryTypes.String},
+	}, nil)
+	b := array.NewRecordBuilder(memory.DefaultAllocator, schema)
+	defer b.Release()
+	for i, v := range []string{"card_click", principal, impression} {
+		b.Field(i).(*array.StringBuilder).Append(v)
+	}
+	rec := b.NewRecord()
+	defer rec.Release()
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, err := pqarrow.NewFileWriter(schema, f, nil, pqarrow.DefaultWriterProps())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Write(rec); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestRunningAppServesEveryRPCAndRunsWorkers(t *testing.T) {
 	url := ownDatabase(t)
 	brokers := testkit.Redpanda(t)
@@ -227,6 +263,8 @@ func TestRunningAppServesEveryRPCAndRunsWorkers(t *testing.T) {
 	s.Eval.ReviewSampleRate = 1
 	s.Eval.AnalyticsExportDir = t.TempDir()
 
+	writeCardClick(t, filepath.Join(s.Eval.AnalyticsExportDir, "ai_events_wiring.parquet"), "buyer-keep", "req-real-1")
+
 	ctx := context.Background()
 	if err := app.Migrate(ctx, s); err != nil {
 		t.Fatalf("Migrate: %v", err)
@@ -240,6 +278,9 @@ func TestRunningAppServesEveryRPCAndRunsWorkers(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `INSERT INTO eval_trace_snapshots (trace_id, request_id, user_hmac, tags, feature, trace_ts) VALUES ('old-1', 'req-old-1', 'h-old', '{assistant}', 'price', now() - interval '400 days')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO eval_pending_feedback (request_id, principal_id, principal_hmac, verdict, expires_at) VALUES ('req-real-1', 'buyer-keep', 'hmac-real-1', 'pass', now() + interval '1 hour')`); err != nil {
 		t.Fatal(err)
 	}
 
@@ -294,6 +335,36 @@ func TestRunningAppServesEveryRPCAndRunsWorkers(t *testing.T) {
 		t.Fatalf("SubmitLabel: %v", err)
 	}
 	eventually(t, "write-back worker to post the human score", func() bool { return lf.seen("POST /api/public/scores") })
+	eventually(t, "analytics pull to label the clicked reply from the export dir", func() bool {
+		return rowCount(t, pool, `SELECT count(*) FROM eval_labels WHERE source = 'behaviour' AND trace_id = 'real-1' AND verdict = 'pass'`) == 1
+	})
+	eventually(t, "pending feedback worker to attach the early vote", func() bool {
+		return rowCount(t, pool, `SELECT count(*) FROM eval_labels WHERE source = 'buyer_thumb' AND trace_id = 'real-1' AND verdict = 'pass'`) == 1
+	})
+	if _, err := pool.Exec(ctx, `
+WITH b AS (INSERT INTO eval_batches (size, criterion, audience) VALUES (1, 'relevance', 'synthetic') RETURNING batch_id),
+i AS (INSERT INTO eval_items (batch_id, trace_id, kind, question, answer, synthetic, expected_verdict) SELECT batch_id, 'gold-1', 'gold', 'q', 'a', true, 'pass' FROM b RETURNING batch_id, item_id),
+t AS (INSERT INTO eval_tasks (batch_id, item_id, labeler_id, kind, position) SELECT batch_id, item_id, 'gold-labeler', 'gold', 1 FROM i RETURNING task_id, item_id)
+INSERT INTO eval_labels (task_id, item_id, labeler_id, trace_id, criterion, verdict, mode, source) SELECT task_id, item_id, 'gold-labeler', 'gold-1', 'relevance', 'pass', 'blind', 'batch' FROM t`); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, "reliability worker to weigh the gold labeler", func() bool {
+		return rowCount(t, pool, `SELECT count(*) FROM eval_labeler_weights WHERE labeler_id = 'gold-labeler'`) == 1
+	})
+	runnerCtx := as("service-team-ai", "service", "eval.run")
+	record := func(id string, passed int32) error {
+		_, err := admin.RecordEvalRun(runnerCtx, &evalv1.RecordEvalRunRequest{
+			RunId: id, CommitSha: "abc123", Suite: "l1",
+			Results: []*evalv1.FeatureResult{{Feature: "price", Passed: passed, Total: 20, ToleratedFailureRate: 0.1}},
+		})
+		return err
+	}
+	if err := record("wiring-run-1", 18); err != nil {
+		t.Fatalf("RecordEvalRun: %v", err)
+	}
+	if err := record("wiring-run-2", 30); status.Code(err) != codes.InvalidArgument {
+		t.Fatalf("impossible run: %v, want InvalidArgument", err)
+	}
 
 	_, err = admin.GetBatchReport(adminCtx, &evalv1.GetBatchReportRequest{BatchId: batch.GetBatchId()})
 	if err != nil {
@@ -340,6 +411,8 @@ func TestRunningAppServesEveryRPCAndRunsWorkers(t *testing.T) {
 		`eval_langfuse_poll_errors_total`,
 		`eval_consent_sweep_errors_total`,
 		`eval_analytics_pull_errors_total`,
+		`eval_labels_total{mode="blind",source="batch"} 1`,
+		`eval_l1_pass_rate{feature="price"} 0.9`,
 	} {
 		if !strings.Contains(string(raw), series) {
 			t.Errorf("/metrics lacks %s", series)

@@ -12,7 +12,7 @@ After the existing checks, `ValidateAndReserve` SHALL apply, in this order: (1) 
 #### Scenario: Another buyer cannot use a user-bound voucher
 - **WHEN** buyer B calls `ValidateAndReserve` with the code of a VOUCHER_KIND_NEW_USER voucher owned by A, subtotal 200000
 - **THEN** the call returns `valid=false` with reason `VOUCHER_NOT_ELIGIBLE` and no gRPC error, and no `voucher_reservations` row exists for that reservation id
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promotion/voucher_per_user.feature` `Another buyer cannot use a user-bound voucher`; unit `team-promotion/internal/voucher/voucher_test.go` `TestOwnerMismatchRefused`
+- **VERIFIED BY**: `team-promotion/internal/voucher/voucher_user_test.go` `TestOwnerMismatchRefused`; unit `team-promotion/internal/voucher/voucher_test.go` `TestOwnerMismatchRefused`
 
 #### Scenario: The owner uses the voucher once
 - **WHEN** owner A reserves the voucher with subtotal 200000, the hold is committed, and A reserves it again with a new reservation id

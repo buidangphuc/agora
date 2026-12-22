@@ -3,8 +3,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import statistics
-import subprocess
 import time
 import uuid
 from pathlib import Path
@@ -19,8 +17,6 @@ from tests.e2e.support.world import World
 ACCOUNT_ADMIN = "platform.identity.v1.AccountAdminService"
 CONSENT_LOOKUP = "platform.identity.v1.ConsentLookupService"
 PROTO_FILE = "platform/identity/v1/identity.proto"
-OTP_SHAPE = re.compile(r"^[A-Za-z0-9_-]{22}$")
-USERNAME_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789"
 
 Principal = tuple[str, str, str]
 
@@ -97,21 +93,6 @@ def fresh_username(prefix: str = "lbl") -> str:
     return f"{prefix}-{uuid.uuid4().hex[:12]}"
 
 
-def short_username(world: World, admin: Principal) -> tuple[str, Any]:
-    import random
-
-    for _ in range(60):
-        name = "".join(random.choice(USERNAME_CHARS) for _ in range(3))
-        code, data = create_labeler(admin, name)
-        if code != "already_exists":
-            return code, data
-    raise AssertionError("every sampled 3-character username was already taken")
-
-
-def long_username(length: int) -> str:
-    return (uuid.uuid4().hex + uuid.uuid4().hex + uuid.uuid4().hex)[:length]
-
-
 # ── gateway calls ────────────────────────────────────────────────────────────
 def gw_login(username: str, password: str) -> dict:
     resp = ue.login_raw(username, password)
@@ -136,10 +117,6 @@ def change_password(token: str | None, user_id: str, old: str, new: str):
     )
 
 
-def refresh_session(refresh_token: str):
-    return ue.call(ue.REFRESH, {"refreshToken": refresh_token})
-
-
 def connect_code(resp) -> str:
     return ue.code_of(resp).lower() if resp.status_code >= 400 else ""
 
@@ -147,7 +124,11 @@ def connect_code(resp) -> str:
 def record_consent(token: str, granted: bool, purpose: str = "CONSENT_PURPOSE_ANALYTICS"):
     return ue.call(
         f"{ue.IDENTITY}.PrivacyService/RecordConsent",
-        {"records": [{"purpose": purpose, "granted": granted, "version": "e2e", "source": "account"}]},
+        {
+            "records": [
+                {"purpose": purpose, "granted": granted, "version": "e2e", "source": "account"}
+            ]
+        },
         token,
     )
 
@@ -167,41 +148,8 @@ def labeler_row_count() -> int:
     return int(ad.psql("SELECT count(*) FROM users WHERE 'labeler' = ANY(roles);"))
 
 
-def user_row_text(user_id: str) -> str:
-    return ad.psql(f"SELECT row_to_json(u)::text FROM users u WHERE id = {ad.lit(user_id)};")
-
-
 def password_hash(user_id: str) -> str:
     return ad.user_row(user_id)["password_hash"]
-
-
-def acceptance_row_count(user_id: str) -> int:
-    names = ad.psql(
-        "SELECT table_name FROM information_schema.columns "
-        "WHERE table_schema = 'public' AND column_name = 'user_id' ORDER BY table_name;"
-    ).splitlines()
-    tables = {n for n in names if re.search(r"legal|terms|accept|consent", n)} | {"consents"}
-    return sum(
-        int(ad.psql(f"SELECT count(*) FROM {t} WHERE user_id = {ad.lit(user_id)};"))
-        for t in sorted(tables)
-    )
-
-
-def mark_deleted(user_id: str) -> None:
-    ue._psql(f"UPDATE users SET status = 'deleted' WHERE id = {ad.lit(user_id)};")
-
-
-def equalise_consent_timestamps(user_id: str) -> None:
-    cols = ad.psql(
-        "SELECT column_name FROM information_schema.columns WHERE table_name = 'consents' "
-        "AND data_type LIKE 'timestamp%' ORDER BY ordinal_position;"
-    ).splitlines()
-    assert cols, "consents table has no timestamp column"
-    col = "recorded_at" if "recorded_at" in cols else cols[0]
-    ue._psql(
-        f"UPDATE consents SET {col} = (SELECT max({col}) FROM consents WHERE user_id = {ad.lit(user_id)}) "
-        f"WHERE user_id = {ad.lit(user_id)};"
-    )
 
 
 # ── audit ────────────────────────────────────────────────────────────────────
@@ -225,12 +173,6 @@ def all_labeler_create_count(world: World) -> int:
 
 
 # ── logs ─────────────────────────────────────────────────────────────────────
-def identity_logs_since(epoch_s: float) -> str:
-    out = subprocess.run(
-        ["docker", "logs", "--since", str(int(epoch_s)), ad.identity_container()],
-        capture_output=True, text=True, timeout=60,
-    )  # fmt: skip
-    return out.stdout + out.stderr
 
 
 # ── identity.events: UserRegistered ──────────────────────────────────────────
@@ -275,8 +217,3 @@ class RegisteredTap:
 
 
 # ── p95 recording (non-gating) ───────────────────────────────────────────────
-def p95_ms(samples_s: list[float]) -> float:
-    ordered = sorted(samples_s)
-    if len(ordered) < 2:
-        return ordered[0] * 1000 if ordered else 0.0
-    return statistics.quantiles(ordered, n=20)[-1] * 1000

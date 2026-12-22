@@ -23,7 +23,7 @@
   - features: `make -C platform-e2e features-check` — lint
   - repo: `repo_doctor.py`, `validate_plan.py plans/<id>`, `asdlc_config.py --check`, `check_gates.py` — lint
   - proto: `buf lint` + `buf breaking` vs base in `platform-core/packages/proto` — lint
-  - tests-asdlc: pytest `scripts/asdlc/tests platform-e2e/scripts/tests`, `.claude/hooks/tests/test_guard_tests.sh`, `scripts/asdlc/tests/test_red_first.sh` — test
+  - tests-asdlc: pytest `scripts/asdlc/tests platform-e2e/scripts/tests platform-core/tools/tests platform-core/infra/observability/tests` (the dashboard tests start Postgres and Grafana containers), `.claude/hooks/tests/test_guard_tests.sh`, `scripts/asdlc/tests/test_red_first.sh` — test
   - tdd: `red_first.sh --only go,python --base <merge-base>`, `no_self_mock.py --base origin/<base>` — test (needs `Red-First-Exempt:` trailer for guard tests green at base)
   - security: gitleaks, trivy fs (HIGH/CRITICAL), semgrep (advisory) — security
 - services-ci (path-filtered):

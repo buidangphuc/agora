@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import base64
 import json
-import time
 
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
@@ -43,9 +42,7 @@ def seller_listing(rhe, name):
 @given(parsers.parse('a buyer "{name}" with a completed order of "{listing}"'))
 def buyer_completed(rhe, name, listing):
     buyer = register(rhe, name, "buyer")
-    rhe.orders[name] = ros.completed_order_for(
-        rhe, buyer, rhe.actors["seller"], _lid(rhe, listing)
-    )
+    rhe.orders[name] = ros.completed_order_for(rhe, buyer, rhe.actors["seller"], _lid(rhe, listing))
 
 
 @given(
@@ -90,33 +87,10 @@ def admin_hides(rhe, name, reason):
     _hide(rhe, rhe.actors["admin"].token, _review_of(rhe, name), reason)
 
 
-@when(parsers.parse('"{name}" hides their own review with the reason "{reason}"'))
-def buyer_hides(rhe, name, reason):
-    _hide(rhe, rhe.actors[name].token, _review_of(rhe, name), reason)
-
-
-@given(
-    parsers.parse(
-        'the "ReviewCreated" envelope of the review of "{name}" has reached engagement.events'
-    )
-)
-def created_reached(rhe, name):
-    # positive control: the pipeline is live, so a missing ReviewHidden is not vacuous
-    got = e.wait_facts(_review_of(rhe, name), "ReviewCreated", 1)
-    assert got[0]["payload"]["review_id"] == _review_of(rhe, name), got
-
-
 # ── Then ─────────────────────────────────────────────────────────────────
 @then("the hide call succeeds")
 def hide_ok(rhe):
     assert ros.code_of(rhe.responses["hide"]) == "ok", rhe.responses["hide"].text
-
-
-@then(parsers.parse('the hide call is refused with HTTP {status:d} and "{code}"'))
-def hide_refused(rhe, status, code):
-    resp = rhe.responses["hide"]
-    assert resp.status_code == status, (resp.status_code, resp.text)
-    assert ros.code_of(resp) == code, resp.text
 
 
 @then(
@@ -137,17 +111,6 @@ def one_hidden(rhe, kind, name, listing):
 def fact_without(rhe, kind, text):
     got = rhe.data["fact"]
     assert text.encode() not in got["raw"], "hide reason leaked into the envelope"
-
-
-@then(
-    parsers.parse(
-        'no "{kind}" envelope for the review of "{name}" appears on engagement.events within {s:d} seconds'
-    )
-)
-def none_hidden(rhe, kind, name, s):
-    time.sleep(s)
-    got = e.facts(_review_of(rhe, name), kind, timeout_s=8.0)
-    assert not got, f"unexpected {kind} for a refused hide: {got}"
 
 
 @then(

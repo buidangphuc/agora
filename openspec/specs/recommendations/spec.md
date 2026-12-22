@@ -162,6 +162,7 @@ enum identifying where the recommendation is shown, and SHALL accept a `limit` (
   `limit = 12`
 - **THEN** the message is valid under the contract, so the serving layer has every field it needs to
   choose an item-item strategy for an anonymous visitor without a schema change
+- **VERIFIED BY**: `team-ai/tests/unit/transport/test_recommendation_servicer.py` `test_anonymous_keeps_only_anonymous_id`
 
 ### Requirement: Recommend response returns ranked listing ids with scores and a model version
 
@@ -177,6 +178,7 @@ content and the serving layer hydrates cards from the owning services (Rule 3).
   `model_version` of the batch artifact it read
 - **THEN** the consumer can render the ranking in order using each `listing_id`/`rank`, sort/threshold
   on `score`, and trace which offline model produced the result via `model_version`
+- **VERIFIED BY**: `team-ai/tests/unit/transport/test_recommendation_servicer.py` `test_response_maps_items_rank_model_version_and_request_id`
 
 ### Requirement: An offline batch job trains ALS from the behavioral warehouse
 
@@ -258,12 +260,14 @@ _Migration note (recsys-auto-train): the protocol rule is kept (decision D2) but
 - **THEN** the run reports `ndcg@10` and `coverage@10` for that generation
 - **AND** the reported metrics are attributed to the run's own `model_version`, not to a
   previous run's
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_eval_registry.py` `test_pipeline_evaluates_and_promotes_initial_model`
 
 #### Scenario: A run with no usable holdout is not a candidate
 
 - **WHEN** the interaction window yields no test events after the temporal split
 - **THEN** the run records that no evaluation was possible
 - **AND** no candidate is registered, so the promotion gate is not consulted
+- **VERIFIED BY**: `platform-recsys/tests/test_gate_als.py` `test_no_holdout_not_a_candidate`
 
 #### Scenario: The evaluation model never trains on its targets
 
@@ -271,11 +275,13 @@ _Migration note (recsys-auto-train): the protocol rule is kept (decision D2) but
 - **THEN** no held-out (user, listing) pair, and none of that user's later events, is in the
   evaluation model's training data
 - **AND** the metrics carry the evaluation protocol identifier
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_eval_registry.py` `test_published_model_trains_on_the_held_out_pairs_and_the_evaluation_model_does_not`
 
 #### Scenario: Metrics from another evaluation protocol are not compared
 
 - **WHEN** the incumbent champion's metrics were produced under a different evaluation protocol
 - **THEN** the gate does not compare the two values and judges the candidate on the policy floors only, with the reason `eval_protocol changed: <old> -> <new>` naming both protocols (a model with no floors is `promotable`)
+- **VERIFIED BY**: `platform-recsys/tests/test_gate_als.py` `test_protocol_change_floors_only`, `platform-recsys/tests/test_migrate_registry.py` `test_seed_without_protocol_floors_first_run`
 
 ### Requirement: A candidate SHALL reach serving only after passing the promotion gate
 
@@ -290,6 +296,7 @@ _Migration note (recsys-auto-train): `ModelMetadata` and `recs:model:champion` a
 - **WHEN** a run evaluates below the ALS policy's required improvement over the champion's `ndcg@10`
 - **THEN** the candidate is registered as a version tagged `gate.outcome=rejected`
 - **AND** the `champion` alias of `recsys-als` still names the previous version
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_eval_registry.py` `test_pipeline_rejects_degraded_candidate_without_loading`
 
 #### Scenario: A rejected candidate leaves the previous generation serving
 
@@ -297,12 +304,14 @@ _Migration note (recsys-auto-train): `ModelMetadata` and `recs:model:champion` a
 - **THEN** the Qdrant points and Redis keys of the previous generation are unchanged
 - **AND** `recs:v1:model_version` still names the previous generation
 - **AND** no stale-generation prune has been performed
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_eval_registry.py` `test_pipeline_rejects_degraded_candidate_without_loading`
 
 #### Scenario: The first run bootstraps the registry
 
 - **WHEN** a run completes and the registry has no `champion` for `recsys-als`
 - **THEN** that run is promoted and becomes the champion
 - **AND** its artifacts are published to Qdrant and Redis
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_eval_registry.py` `test_pipeline_evaluates_and_promotes_initial_model`
 
 ### Requirement: The promotion decision SHALL be observable from the run itself
 
@@ -316,6 +325,7 @@ inspecting the registry.
 - **THEN** the summary names the candidate `model_version`, the metric compared, the incumbent
   value, the candidate value, and the decision
 - **AND** a rejected run exits without signalling failure, because rejection is a normal outcome
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_eval_registry.py` `test_pipeline_evaluates_and_promotes_initial_model`
 
 ### Requirement: Offline evaluation owns its train/test split
 
@@ -370,6 +380,7 @@ The system SHALL maintain real-time user session signals and recent interactions
 
 - **WHEN** multiple users view `item-A` and `item-B` within the same session
 - **THEN** the co-view count between `item-A` and `item-B` is incremented in Redis
+- **VERIFIED BY**: `platform-recsys/tests/test_nearline.py` `test_redis_coview_counts_accumulate_across_users_in_their_sessions`
 
 ### Requirement: Serving ranks with the nearline signals
 
@@ -422,6 +433,7 @@ contract team-ai reads (see `design.md`).
 
 - **WHEN** nearline keys exist and the recsys job promotes three generations in a row
 - **THEN** the nearline keys are unchanged and keep their TTL
+- **VERIFIED BY**: `platform-recsys/tests/test_generations.py` `test_promoting_generations_leaves_nearline_keys_and_their_ttl_alone`
 
 ### Requirement: Ranker features use position-debiased CTR
 
@@ -440,6 +452,7 @@ rates inflated by favourable display positions.
 
 - **WHEN** the candidates above are scored by the GBDT ranker
 - **THEN** the item with the higher debiased CTR receives the higher ranking score
+- **VERIFIED BY**: `team-ai/tests/unit/modules/recommendation/test_service.py` `test_nearline_ctr_reorders_equal_candidates`
 
 ### Requirement: CTR source is recorded
 
@@ -581,12 +594,14 @@ _Migration note (recsys-auto-train): the two-tower stage is now evaluated on a h
 - **WHEN** `pipeline.run()` executes with the two-tower stage enabled over a sample catalog
 - **THEN** the returned summary contains `two_tower_items` greater than zero
 - **AND** the vector-store loader received that many points in the two-tower collection
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_two_tower.py` `test_enabled_stage_indexes_a_cold_item_with_the_run_generation`
 
 #### Scenario: Two-tower vectors carry the run generation
 
 - **WHEN** the two-tower stage loads vectors during a run
 - **THEN** every loaded point carries the run's `model_version`
 - **AND** points from earlier generations are pruned
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_two_tower.py` `test_earlier_generations_are_pruned`
 
 #### Scenario: Cold-start item receives a vector that ALS cannot produce
 
@@ -594,22 +609,26 @@ _Migration note (recsys-auto-train): the two-tower stage is now evaluated on a h
 - **THEN** that item has a two-tower vector after the run
 - **AND** that item has no ALS factor
 - **AND** that vector is non-zero and differs from the vector of an item with different recorded features
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_two_tower.py` `test_enabled_stage_indexes_a_cold_item_with_the_run_generation`
 
 #### Scenario: A run trains the towers on the dataset's pairs
 
 - **WHEN** the two-tower stage runs over a dataset with interactions
 - **THEN** the summary reports a first-epoch and a last-epoch loss, and the model's metadata records the number of pairs,
   the epochs and the feature snapshots (view, version, file, SHA-256) it trained on
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_two_tower.py` `test_enabled_stage_indexes_a_cold_item_with_the_run_generation`
 
 #### Scenario: Missing feature snapshots stop the run
 
 - **WHEN** the two-tower stage is enabled and no `item_popularity` snapshot exists
 - **THEN** the job exits 2, its log names `ITEM_FEATURES_DIR`, and no model is registered
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_two_tower.py` `test_missing_feature_snapshots_stop_the_run_before_anything_is_registered`
 
 #### Scenario: A degenerate vector never reaches the vector store
 
 - **WHEN** the catalog contains an item whose features are all zero and the towers are untrained
 - **THEN** the summary counts one refused vector and the two-tower collection has no point for that item
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_two_tower.py` `test_a_zero_vector_is_refused_and_never_reaches_qdrant`
 
 ### Requirement: Two-tower stage is additive to the ALS baseline
 
@@ -621,6 +640,7 @@ collection. With the stage disabled the pipeline SHALL behave exactly as before.
 - **WHEN** `pipeline.run()` executes with the two-tower stage disabled
 - **THEN** the summary matches the ALS-only summary produced before this change
 - **AND** no two-tower collection is written
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_two_tower.py` `test_disabled_stage_leaves_the_als_run_unchanged`
 
 ### Requirement: The towers project users and items into one space
 
@@ -666,11 +686,13 @@ The recommendation service in `team-ai` SHALL route requests by `placement_id` (
 
 - **WHEN** a user queries the `home_feed` placement
 - **THEN** the service attempts personalized retrieval (Tier 1) and falls back to global popular items (Tier 4) if personalized candidates are unavailable, stamping `placement_id: "home_feed"` and `fallback_tier` in the result
+- **VERIFIED BY**: `team-ai/tests/unit/modules/recommendation/test_service.py` `test_retrieval_that_finds_nothing_falls_to_the_popular_list`
 
 #### Scenario: Similar items placement retrieves item similarities
 
 - **WHEN** a client queries `similar_items` with `seed_listing_id`
 - **THEN** the service retrieves similar items via vector similarity and falls back to category/global popular items if sparse
+- **VERIFIED BY**: `team-ai/tests/unit/modules/recommendation/test_service.py` `test_a_cache_miss_falls_to_vector_similarity`
 
 ### Requirement: Tracking events are exported for offline training
 
@@ -684,11 +706,13 @@ failure SHALL NOT stop event consumption.
 
 - **WHEN** an export runs while a previous export file exists
 - **THEN** the new data is written to a temporary file and renamed over the old one
+- **VERIFIED BY**: `team-analytics/internal/export/export_test.go` `TestOnce_ReplacesAtomicallyViaTempFile`
 
 #### Scenario: Export disabled by default
 
 - **WHEN** `PARQUET_EXPORT_INTERVAL_SECONDS` is 0 or unset
 - **THEN** no export runs
+- **VERIFIED BY**: `team-analytics/internal/config/config_test.go` `TestDefaultsOfNewKeys_ALocalENVFillsTheDefaults`
 
 ### Requirement: team-ai reads the trained item vectors by listing id
 
@@ -701,6 +725,7 @@ team-ai's Qdrant backend SHALL look up a seed listing by the producer's point id
 - **WHEN** similar items are requested for a listing present in the trained collection
 - **THEN** the query uses that listing's uuid5 point id, and every returned candidate id
   is a listing id from the payload
+- **VERIFIED BY**: `team-ai/tests/unit/modules/recommendation/test_qdrant_adapter.py` `test_hits_map_payload_to_candidates_and_skip_those_without_a_listing_id`
 
 ### Requirement: The local stack serves trained recommendations
 
@@ -734,21 +759,25 @@ the metadata records no attribute snapshot.
 - **WHEN** the job runs with the two-tower stage enabled over attribute snapshots that hold two listings with no
   engagement and no ALS factor, with different categories and the same price
 - **THEN** both have a non-zero two-tower vector and the vectors differ
+- **VERIFIED BY**: `platform-recsys/tests/test_two_tower_attributes.py` `test_cold_items_with_different_categories_embed_differently_and_non_zero`
 
 #### Scenario: The model records the attribute snapshots it trained on
 
 - **WHEN** the job runs with the two-tower stage enabled over attribute and preference snapshots
 - **THEN** the model's metadata records item_attributes@v1 and user_preferences@v1 with their file and SHA-256 and the category vocabulary size
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_two_tower.py` `test_the_run_records_the_attribute_snapshots_it_trained_on`
 
 #### Scenario: Required attribute snapshots missing stop the run
 
 - **WHEN** the job runs with the two-tower stage enabled, TWO_TOWER_REQUIRE_ATTRIBUTES true and no attribute snapshots
 - **THEN** it exits 2, its log names ITEM_ATTRIBUTES_DIR, and no model is registered
+- **VERIFIED BY**: `platform-recsys/tests/test_two_tower_attributes.py` `test_required_attributes_missing_name_the_setting`, `platform-recsys/tests/test_pipeline_two_tower.py` `test_missing_feature_snapshots_stop_the_run_before_anything_is_registered`
 
 #### Scenario: Without attribute snapshots the stage runs as before
 
 - **WHEN** the job runs with the two-tower stage enabled over popularity and activity snapshots only
 - **THEN** it exits 0 and the model's metadata records no attribute snapshot
+- **VERIFIED BY**: `platform-recsys/tests/test_two_tower_attributes.py` `test_without_attributes_those_cold_items_do_not_exist_and_the_stage_is_as_before`
 
 ### Requirement: Training interactions exclude events without personalisation consent
 
@@ -760,11 +789,13 @@ history contains a denied event followed by a granted one, only events after the
 
 - **WHEN** buyer `u-deny` has 10 view events all with `consent_personalization=false` and buyer `u-ok` has 3 with true, and the datasets are built
 - **THEN** `als_interactions` has 0 rows for `u-deny` and at least 1 row for `u-ok`
+- **VERIFIED BY**: `platform-featurestore/tests/test_consent_filter.py` `test_denied_buyer_has_no_interaction_rows`
 
 #### Scenario: Only post-grant events are used after a later grant
 
 - **WHEN** buyer `u-late` has 4 denied events at T1 and 2 granted events at T2 > T1
 - **THEN** the dataset row for `u-late` counts `interactions = 2` and its `last_occurred_at` is at T2
+- **VERIFIED BY**: `platform-featurestore/tests/test_consent_filter.py` `test_only_post_grant_events_are_used_after_a_later_grant`
 
 #### Scenario: Missing consent is treated as denied
 
@@ -790,6 +821,7 @@ event of the same actor, so per-user keys hold only events after the latest deni
 - **WHEN** a view event with `consent.personalization=false` is consumed for actor `u-deny`
 - **THEN** `recs:nearline:user:u-deny:items`, `recs:nearline:user:u-deny:cats` and the session and co-view keys are unchanged
 - **AND** `consent_denied` increases by 1
+- **VERIFIED BY**: `platform-recsys/tests/test_nearline_consent.py` `test_denied_event_changes_no_per_user_key`, `platform-recsys/tests/test_nearline_consent.py` `test_granted_event_is_applied`
 
 #### Scenario: Granted event is applied
 
@@ -837,6 +869,7 @@ events: they SHALL update the actor's recents and category affinity with weights
 
 - **WHEN** a consented actor sends `view_cart` then `begin_checkout` for a listing of category `books`
 - **THEN** `recs:nearline:user:<actor>:cats` field `books` increases by 9.0 (3.0 + 6.0)
+- **VERIFIED BY**: `platform-recsys/tests/test_nearline_checkout.py` `test_checkout_events_raise_category_affinity`
 
 #### Scenario: Cart event without a listing is skipped
 

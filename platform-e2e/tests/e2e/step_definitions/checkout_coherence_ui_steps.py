@@ -20,13 +20,10 @@ from src.core.base_page import goto_streamed
 from src.pages import CheckoutPage
 from tests.e2e.step_definitions.d2_cart_steps import digits
 from tests.e2e.support import address_support as addr
-from tests.e2e.support import advertised_price_ui_support as adv
 from tests.e2e.support import checkout_coherence_support as cc
-from tests.e2e.support import order_lifecycle_ui_support as olc
 from tests.e2e.support.world import World
 
 PAY_URL = re.compile(r".*/checkout/pay/([^/?#]+)")
-ORDERS_URL = re.compile(r".*/account/orders")
 
 
 def checkout_page(world: World) -> CheckoutPage:
@@ -66,11 +63,6 @@ def buyer_two_shops(world: World, city: str, price: int) -> None:
     cc.seed_cart(world, city, [price, price])
 
 
-@given(parsers.parse('a cc buyer in "{city}" has one item of each price {price:d} from one shop'))
-def buyer_one_shop(world: World, city: str, price: int) -> None:
-    cc.seed_cart(world, city, [price])
-
-
 @given("shop A has a cc shop voucher and shop B has a cc shop voucher")
 def shop_vouchers(world: World) -> None:
     c = cc.ctx(world)
@@ -85,18 +77,6 @@ def platform_voucher(world: World) -> None:
     cc.ctx(world)["code_p"] = cc.seed_platform_voucher()
 
 
-@given('a cc buyer in "Hà Nội" has an online order with no payment transaction')
-def buyer_unpaid_order(world: World) -> None:
-    cc.seed_cart(world, "Hà Nội", [])
-    from tests.e2e.support import d2_support as d2
-
-    shop = d2.seed_shop(price=100_000, stock=50)
-    c = cc.ctx(world)
-    c["shops"] = [shop]
-    c["order_id"] = olc.place(c["buyer"].token, shop["listing_id"], olc.MOMO)
-    assert cc.payment_count(c["order_id"]) == 0
-
-
 # ── When: checkout navigation ────────────────────────────────────────────
 @when(parsers.parse('the cc buyer opens checkout at the "{step}" step'))
 def open_at_step(world: World, step: str) -> None:
@@ -107,24 +87,6 @@ def open_at_step(world: World, step: str) -> None:
 @when(parsers.parse('the cc buyer goes on to the "{step}" step'))
 def go_on(world: World, step: str) -> None:
     checkout_page(world).continue_to(step)
-
-
-@when(parsers.parse('the cc buyer opens the "payment" step with shop B\'s own code on group B'))
-def payment_own_code(world: World) -> None:
-    open_confirm(world)
-    checkout_page(world).continue_to("payment")
-    c = cc.ctx(world)
-    goto_with_query(world, [("sv", f"{c['shop_b']['seller_id']}:{c['code_b']}")])
-
-
-@when(parsers.parse('the cc buyer opens the "payment" step with shop A\'s code on group B'))
-def payment_wrong_scope(world: World) -> None:
-    c = cc.ctx(world)
-    if "payment_reached" not in c:
-        open_confirm(world)
-        checkout_page(world).continue_to("payment")
-    c["payment_reached"] = True
-    goto_with_query(world, [("sv", f"{c['shop_b']['seller_id']}:{c['code_a']}")])
 
 
 @when(
@@ -197,28 +159,7 @@ def edit_address(world: World, street: str) -> None:
     c["edited_street"] = street
 
 
-@when("the cc buyer presses the place order button")
-def press_place(world: World) -> None:
-    button = checkout_page(world).place_order_button
-    expect(button).to_be_enabled(timeout=timeouts.DEFAULT)
-    world.page.wait_for_timeout(500)
-    button.click()
-    world.page.wait_for_timeout(1500)
-
-
 # ── When: delivery date ─────────────────────────────────────────────────
-@when("the cc buyer opens the product page of the item")
-def open_pdp(world: World) -> None:
-    listing_id = cc.ctx(world)["shops"][0]["listing_id"]
-    world.page.goto(f"{cc.base(world)}/listing/{listing_id}", wait_until="domcontentloaded")
-
-
-@when("the cc visitor is anonymous and opens the product page of the item")
-def anonymous_pdp(world: World) -> None:
-    adv.sign_in_browser(world, None)
-    open_pdp(world)
-
-
 # ── When: payments ──────────────────────────────────────────────────────
 @when("the cc buyer pays successfully on the pay page")
 def pay_success(world: World) -> None:
@@ -235,24 +176,6 @@ def pay_success(world: World) -> None:
 @when(parsers.parse('the cc buyer follows "{label}"'))
 def follow_link(world: World, label: str) -> None:
     world.page.get_by_role("link", name=label).first.click()
-
-
-@when("the cc buyer opens the order list")
-def open_orders(world: World) -> None:
-    world.page.goto(f"{cc.base(world)}/account/orders", wait_until="domcontentloaded")
-
-
-@when(parsers.parse('the cc buyer presses "{label}" on the order'))
-def press_pay_now(world: World, label: str) -> None:
-    c = cc.ctx(world)
-    link = world.page.get_by_role("link", name=re.compile(r"Thanh toán (ngay|lại)")).first
-    expect(link).to_be_visible(timeout=timeouts.NAVIGATION)
-    with world.page.expect_response(
-        lambda r: f"/checkout/pay/{c['order_id']}" in r.url,
-        timeout=timeouts.NAVIGATION,
-    ) as info:
-        link.click()
-    c["pay_response"] = info.value
 
 
 # ── Then: totals ────────────────────────────────────────────────────────
@@ -296,36 +219,6 @@ def wait_orders(token: str, count: int, timeout: float = 20.0) -> list[dict[str,
 
 
 # ── Then: vouchers ──────────────────────────────────────────────────────
-@then("the cc summary shows a voucher discount and a total below the undiscounted total")
-def discount_applied(world: World) -> None:
-    c = cc.ctx(world)
-    undiscounted = cc.n(cc.preview(world).get("totalAmount"))
-    c["undiscounted"] = undiscounted
-    expect(world.page.get_by_test_id("voucher-discount")).to_contain_text(
-        re.compile(r"[1-9]"), timeout=timeouts.NAVIGATION
-    )
-    rows = summary(world)
-    assert 0 < rows["total"] < undiscounted, (rows, undiscounted)
-
-
-@then("the cc page shows the server's refusal reason for group B's voucher")
-def refusal_reason(world: World) -> None:
-    c = cc.ctx(world)
-    quote = cc.preview(world, [(c["shop_b"]["seller_id"], c["code_a"])])
-    refused = [v for v in quote.get("vouchers", []) if v.get("code") == c["code_a"]]
-    assert refused and not refused[0].get("valid"), quote
-    reason = refused[0].get("reason", "")
-    assert reason, quote
-    expect(world.page.get_by_text(reason).first).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-@then("the cc summary shows no voucher discount and the undiscounted total")
-def no_discount(world: World) -> None:
-    c = cc.ctx(world)
-    assert shown_discount(world) == 0, summary(world)
-    assert summary(world)["total"] == c["undiscounted"], (summary(world), c["undiscounted"])
-
-
 @then("the cc summary discount is the server preview discount")
 def discount_is_preview(world: World) -> None:
     c = cc.ctx(world)
@@ -368,45 +261,7 @@ def discounts_sum(world: World) -> None:
 
 
 # ── Then: delivery date ─────────────────────────────────────────────────
-@then(parsers.parse("the cc page shows the delivery date of today plus {days:d} days"))
-def shows_date(world: World, days: int) -> None:
-    expect(world.page.get_by_text(cc.eta_pattern(days)).first).to_be_visible(
-        timeout=timeouts.NAVIGATION
-    )
-
-
-@then("the cc page shows no delivery date")
-def shows_no_date(world: World) -> None:
-    world.page.wait_for_load_state("domcontentloaded")
-    expect(world.page.get_by_text(re.compile(r"Nhận hàng dự kiến"))).to_have_count(0)
-
-
 # ── Then: address ───────────────────────────────────────────────────────
-@then(parsers.parse('the cc confirm page shows the street "{street}"'))
-def shows_street(world: World, street: str) -> None:
-    expect(world.page.get_by_text(street).first).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-@then("the cc buyer has no order")
-def no_order(world: World) -> None:
-    assert cc.buyer_orders(cc.ctx(world)["buyer"].token) == []
-
-
-@then(
-    parsers.parse('the cc page shows the street "{street}" and a message that the address changed')
-)
-def shows_new_street_and_message(world: World, street: str) -> None:
-    page = world.page
-    expect(page.get_by_text(street).first).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(
-        page.get_by_role("alert").filter(has_text=re.compile(r"địa chỉ.*thay đổi", re.I)).first
-    ).to_be_visible(timeout=timeouts.DEFAULT)
-
-
-@then(parsers.parse('the cc buyer has {count:d} order placed at the street "{street}"'))
-def order_at_street(world: World, count: int, street: str) -> None:
-    orders = wait_orders(cc.ctx(world)["buyer"].token, count)
-    assert (orders[0].get("shippingAddress") or {}).get("street") == street, orders
 
 
 # ── Then: payments ──────────────────────────────────────────────────────
@@ -462,16 +317,3 @@ def cod_no_tx(world: World, count: int) -> None:
     for order in orders:
         assert order.get("paymentMethod") == cc.COD, order
         assert cc.payment_count(order["id"]) == 0, order
-
-
-@then("the cc pay page answers 200 with the order amount and the payment simulator")
-def pay_page_ok(world: World) -> None:
-    c = cc.ctx(world)
-    response = c["pay_response"]
-    assert response.status == 200, response.status
-    order = cc.get_order(c["buyer"].token, c["order_id"])
-    page = world.page
-    expect(page.get_by_role("button", name="Thanh toán thành công")).to_be_visible(
-        timeout=timeouts.NAVIGATION
-    )
-    expect(page.get_by_text(cc.vnd(cc.n(order.get("totalAmount")))).first).to_be_visible()

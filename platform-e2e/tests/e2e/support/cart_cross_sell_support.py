@@ -17,14 +17,12 @@ import re
 import time
 import uuid
 from collections.abc import Callable
-from datetime import datetime, timezone
 from typing import Any
 
 from src.api.services import GatewayError
 from src.api.services.recommendation_service import CONTEXT_HOMEPAGE
 from src.constants import gateway_endpoints as ep
 from tests.e2e.step_definitions.ssa_steps import ssa_point_id, ssa_qdrant
-from tests.e2e.support import pear_edge_support as pe
 from tests.e2e.support import rss_support as rss
 from tests.e2e.support.world import World
 
@@ -90,15 +88,6 @@ def warm_up(world: World, payload: dict[str, Any], attempts: int = 6) -> None:
         except GatewayError:
             pass
         time.sleep(POLL_S)
-
-
-def now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
-
-
-def ai_lines_since(needle: str, since: str) -> list[str]:
-    out = pe.docker("logs", "--since", since, pe.ai_container(), check=False)
-    return [line for line in (out.stdout + out.stderr).splitlines() if needle in line]
 
 
 def point_filter(run: str) -> dict[str, Any]:

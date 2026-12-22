@@ -253,6 +253,9 @@ def test_item_id_is_stable_and_upserts(monkeypatch, langfuse):
         assert f"assistant-{feature}-{scenario}" in first
     for name, ids in first.items():
         assert 45 <= len(ids) <= 50, name
+        for item in langfuse.items_of(name):
+            assert item["metadata"]["source"] == "synthetic", name
+            assert not item.get("expectedOutput"), name
     assert _run(["--seed", "0"]) == 0
     second = {name: langfuse.ids(name) for name in langfuse.names()}
     assert second == first

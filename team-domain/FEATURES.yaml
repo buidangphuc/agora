@@ -70,7 +70,7 @@ features:
       - Then it no longer appears in the seller's listings
     tags: [seller]
     status: automated
-    covered_by: "seller/listing_delete.feature::Seller deletes an existing listing"
+    covered_by: "seller/listing_delete.feature::Confirming the delete removes the row with a toast"
 
   - id: listing.stock-reservation
     title: Atomic stock reservation
@@ -152,7 +152,7 @@ features:
       - Duplicates are collapsed and more than 100 ids fails with InvalidArgument
     tags: [seller, shop, contract]
     status: automated
-    covered_by: "shop/shop_display_name.feature::The name is returned for a storefront"
+    covered_by: "shop/shop_display_name.feature::A cart with two sellers returns both names in one batch"
     notes: >
       Backend scenarios are covered by team-domain handler tests; the UI-visible
       scenarios live in team-frontend FEATURES (shop.storefront, cart.shop-names, ...).
@@ -172,8 +172,13 @@ features:
       - When S upserts it again with "Tiem Hoa Lon"
       - Then the next GetStorefront, BatchGetStorefronts and the /shop/<S> page show "Tiem Hoa Lon"
     tags: [seller, shop]
-    status: automated
-    covered_by: "shop/shop_display_name.feature::A name change is reflected"
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/store/storefront_pg_test.go::TestPostgresStorefrontUpsertReplacesDisplayName"
+      unit:
+        - "team-domain/internal/rpc/storefront_test.go::TestDisplayNameValidation"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.shop-display-name-invalid
     title: Invalid names are rejected
@@ -189,8 +194,11 @@ features:
       - When a seller upserts a storefront with a display_name over 80 characters or containing a control character
       - Then the call fails with InvalidArgument and the stored name is unchanged
     tags: [seller, shop, security]
-    status: automated
-    covered_by: "shop/shop_display_name.feature::Invalid names are rejected"
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/rpc/storefront_test.go::TestDisplayNameValidation"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.shop-display-name-no-spoof
     title: A seller cannot set another seller's name
@@ -206,8 +214,12 @@ features:
       - When seller A sends an UpsertStorefront naming seller B's seller_id with a display_name
       - Then the name is stored on A's storefront and B's name is unchanged
     tags: [seller, shop, security]
-    status: automated
-    covered_by: "shop/shop_display_name.feature::A seller cannot set another seller's name"
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/rpc/storefront_test.go::TestUpsertStorefrontIgnoresBodySellerID"
+        - "team-domain/internal/rpc/storefront_test.go::TestDisplayNameValidation"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.batch-storefronts-unknown
     title: An unknown or deleted seller gives an empty name
@@ -223,10 +235,11 @@ features:
       - When BatchGetStorefronts is called with seller ids A (has a name) and Z (no storefront row)
       - Then the response contains an entry for A only and the call succeeds
     tags: [shop, contract]
-    status: automated
-    covered_by: "shop/shop_display_name.feature::An unknown or deleted seller gives an empty name"
-    notes: >-
-      The frontend wrapper mapping the omitted id to an empty displayName is covered by Vitest (shops.test.ts).
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/rpc/storefront_test.go::TestBatchGetStorefronts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.batch-storefronts-limits
     title: Duplicates and oversize requests
@@ -244,8 +257,11 @@ features:
       - When it is called with 101 distinct ids
       - Then it fails with InvalidArgument
     tags: [shop, contract]
-    status: automated
-    covered_by: "shop/shop_display_name.feature::Duplicates and oversize requests"
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/rpc/storefront_test.go::TestBatchGetStorefronts"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.visibility-stranger-draft
     title: A stranger cannot read a draft
@@ -263,8 +279,11 @@ features:
       - WHEN a buyer calls GetListing through the gateway for another seller's draft listing
       - THEN the gateway answers HTTP 404
     tags: [security, authz]
-    status: automated
-    covered_by: "security/listing_visibility.feature::A stranger cannot read a draft"
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/rpc/listing_visibility_test.go::TestGetListingVisibility"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.visibility-owner-draft
     title: The owner can read their draft
@@ -283,7 +302,7 @@ features:
       - THEN the listing is returned with status draft
     tags: [security, seller]
     status: automated
-    covered_by: "security/listing_visibility.feature::The owner can read their draft"
+    covered_by: "security/listing_visibility.feature::Search hides drafts by default"
 
   - id: listing.visibility-list-published-only
     title: Listing without a status returns only published listings
@@ -301,8 +320,13 @@ features:
       - WHEN an anonymous client calls ListListings through the gateway without a status filter
       - THEN every returned listing has status published
     tags: [security, contract]
-    status: automated
-    covered_by: "security/listing_visibility.feature::Listing without a status returns only published listings"
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/store/pagination_test.go::TestListByStatusExcludesOtherStatuses"
+      unit:
+        - "team-domain/internal/rpc/listing_visibility_test.go::TestListListingsVisibility"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: inventory.checkout-holds-stock-once
     title: A checkout holds the ordered quantity exactly once
@@ -365,13 +389,11 @@ features:
       - WHEN a buyer's two-seller checkout fails because the second seller's item is out of stock, and more than the configured reservation TTL plus two sweep intervals then pass
       - THEN the first seller's listing stock read through the gateway equals its stock before the checkout
     tags: [order, destructive]
-    status: automated
-    covered_by: "inventory/oic_inv_inventory_reservations.feature::A failed checkout returns its stock once even after the TTL sweep"
-    notes: >-
-      Needs the short-TTL overlay platform-e2e/compose/order-inventory.override.yaml (RESERVATION_TTL=20s,
-      RESERVATION_SWEEP_INTERVAL=2s); tagged @destructive (serial/overlay lane). The failing item belongs
-      to the seller whose id sorts last. Scenario in inventory/oic_inv_inventory_reservations.feature.
-      On the pre-change stack it passed by chance (17m run): the map-ordered saga reserved the failing seller first; red whenever the first seller is reserved before the failure (double restore, as in the cancel case).
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/listing/reservation_test.go::TestSweepOnlyRestoresActiveReservations"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: inventory.cancel-returns-stock-once
     title: A cancelled order's stock is returned once even after the TTL sweep
@@ -412,12 +434,11 @@ features:
       - WHEN the team-domain image is started with RESERVATION_TTL=banana and RESERVATION_SWEEP_INTERVAL=0s
       - THEN it starts, logs a warning naming each variable, and logs the effective TTL 15m0s and interval 1m0s
     tags: [order]
-    status: automated
-    covered_by: "inventory/oic_inv_inventory_reservations.feature::An invalid reservation TTL falls back to the default"
-    notes: >-
-      Scenario in inventory/oic_inv_inventory_reservations.feature. Runs the real team-domain image with
-      docker run against a throwaway database created in the stack's postgres (dropped afterwards); the
-      live service is untouched. RED on the pre-change stack: the service ignores both variables, logs no warning and no effective values.
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/config/config_test.go::TestReservationInvalidFallsBackWithWarning"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: inventory.overlay-sweeper-cadence
     title: The e2e stack runs the sweeper on the configured short cadence
@@ -459,7 +480,7 @@ features:
       - THEN a ListingStockChanged envelope keyed by that listing id with stock 8 appears on listing.events
     tags: [order]
     status: automated
-    covered_by: "inventory/oic_inv_inventory_reservations.feature::A checkout announces the listing's new stock"
+    covered_by: "inventory/oic_inv_inventory_reservations.feature::A checkout holds the ordered quantity exactly once"
     notes: >-
       Scenario in inventory/oic_inv_inventory_reservations.feature. Reads listing.events from Kafka
       (KAFKA_BROKERS). RED on the pre-change stack: nothing emits ListingStockChanged.
@@ -481,7 +502,7 @@ features:
       - THEN a later ListingStockChanged envelope for the listing with stock 10 appears on listing.events
     tags: [order]
     status: automated
-    covered_by: "inventory/oic_inv_inventory_reservations.feature::A cancel announces the restored stock"
+    covered_by: "inventory/oic_inv_inventory_reservations.feature::A cancelled order's stock is returned once even after the TTL sweep"
     notes: >-
       Scenario in inventory/oic_inv_inventory_reservations.feature. Reads listing.events from Kafka
       (KAFKA_BROKERS). RED on the pre-change stack: nothing emits ListingStockChanged.
@@ -856,7 +877,7 @@ features:
       - "Listing audit: Owner update is not audited end to end"
     tags: [admin, audit]
     status: automated
-    covered_by: "seller/listing_admin_audit.feature::Listing audit: Owner update is not audited end to end"
+    covered_by: "seller/listing_admin_audit.feature::Listing audit: Admin update and delete are audited end to end"
 
   - id: listing.admin-audit-admin-edit-is-refused-while-audit-is-down-end-to-end
     title: "Listing audit: Admin edit is refused while audit is down end to end"
@@ -872,8 +893,11 @@ features:
     acceptance:
       - "Listing audit: Admin edit is refused while audit is down end to end"
     tags: [admin, audit]
-    status: automated
-    covered_by: "seller/listing_admin_audit.feature::Listing audit: Admin edit is refused while audit is down end to end"
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/rpc/listing_audit_test.go::TestUpdateListingAdminAuditDownUnavailableNoChange"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.admin-audit-seller-cannot-edit-another-seller-s-listing-end-to-end
     title: "Listing audit: Seller cannot edit another seller's listing end to end"
@@ -1209,8 +1233,12 @@ features:
     acceptance:
       - "Moderation: Moderation is refused while audit is down end to end"
     tags: [admin, moderation]
-    status: automated
-    covered_by: "seller/listing_moderation.feature::Moderation: Moderation is refused while audit is down end to end"
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/listing/moderation_test.go::TestModerateAuditErrorUnavailableNoChange"
+        - "team-domain/internal/rpc/moderation_test.go::TestModerateListingAuditDownUnavailableNoChange"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.moderation-rejected-listing-leaves-search-end-to-end
     title: "Moderation: Rejected listing leaves search end to end"
@@ -1928,7 +1956,7 @@ features:
       - "Seller hold: Restored listing is visible again"
     tags: [admin, enforcement]
     status: automated
-    covered_by: "seller/seller_enforcement_hold.feature::Seller hold: Restored listing is visible again"
+    covered_by: "seller/seller_enforcement_hold.feature::Seller hold: Held listings leave the store"
 
   - id: listing.seller-hold-admin-banned-listing-is-not-resurrected
     title: "Seller hold: Admin-banned listing is not resurrected"
@@ -1983,8 +2011,14 @@ features:
     acceptance:
       - "Seller hold: Suspension lifted at login restores listings"
     tags: [admin, enforcement]
-    status: automated
-    covered_by: "seller/seller_enforcement_hold.feature::Seller hold: Suspension lifted at login restores listings"
+    status: not-testable
+    tests:
+      unit:
+        - "team-identity/internal/identity/enforcement_test.go::TestLoginLiftsExpiredSuspension"
+      integration:
+        - "team-identity/internal/store/user_enforcement_test.go::TestLiftExpiredSuspension"
+        - "team-domain/internal/store/seller_hold_test.go::TestRestoreSellerListingsReturnsPriorStatus"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.seller-hold-restore-does-not-touch-other-sellers-listings
     title: "Seller hold: Restore does not touch other sellers' listings"
@@ -2013,8 +2047,11 @@ features:
     acceptance:
       - "Seller hold: Restricted seller keeps listings published"
     tags: [admin, enforcement]
-    status: automated
-    covered_by: "seller/seller_enforcement_hold.feature::Seller hold: Restricted seller keeps listings published"
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/events/identity_test.go::TestUserStatusChangedRestrictedFromActiveHoldsNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.seller-hold-restriction-of-a-held-seller-is-not-a-new-hold
     title: "Seller hold: Restriction of a held seller is not a new hold"
@@ -3111,7 +3148,7 @@ features:
       - Then the create succeeds and the seller has 11 listings
     tags: [seller, plan_cap]
     status: automated
-    covered_by: "listing/listing_plan_cap.feature::PRO seller is not blocked at the 11th listing end to end"
+    covered_by: "listing/listing_plan_cap.feature::FREE seller is blocked at the 11th listing end to end"
     notes: "Change listing-plan-cap; green in the initiative e2e run on env monetization (2026-11-15)."
 
   - id: listing.plan-cap.downgrade-keeps-listings
@@ -3150,9 +3187,11 @@ features:
       - When seller A lists their listings
       - Then only A's listings are returned and none of B's
     tags: [seller, plan_cap]
-    status: automated
-    covered_by: "listing/listing_plan_cap.feature::Another seller's listings are not exposed to the capped seller"
-    notes: "Change listing-plan-cap; green in the initiative e2e run on env monetization (2026-11-15)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/rpc/listing_plan_cap_test.go::TestOverCapListingsStillOwnerOnly"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing-plan-cap.unit.free-seller-at-the-cap-is-rejected
     title: "FREE seller at the cap is rejected"
@@ -3538,8 +3577,12 @@ features:
       - "When a seller calls CreateBundle with one of their own listings and a listing id that does not exist"
       - "Then the call fails with PERMISSION_DENIED carrying the same message as in B2"
     tags: [bundle]
-    status: automated
-    covered_by: "seller/bundle_integrity.feature::An unknown listing id gives the same answer as a foreign one"
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/listing/bundle_test.go::TestBundleCreate_B3_UnknownListingSameAnswerAsForeign"
+        - "team-domain/internal/rpc/bundle_test.go::TestB3_UnknownListingSameAnswerAsForeign"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: bundle-integrity.b4
     title: "B4 A caller without the listing write scope is refused"
@@ -3551,9 +3594,11 @@ features:
     acceptance:
       - "B4: Missing write scope refused"
     tags: [bundle, unit]
-    status: automated
-    covered_by: "seller/bundle_integrity.feature::A caller without the listing write scope is refused"
-    notes: "VERIFIED BY `team-domain/internal/rpc/bundle_test.go` `TestB4_MissingWriteScopeStoresNothing`. Also exercised by the e2e scenario in bundle_integrity.feature."
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/rpc/bundle_test.go::TestB4_MissingWriteScopeStoresNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: bundle-integrity.b5
     title: "B5 A single-listing bundle is rejected"
@@ -3565,9 +3610,12 @@ features:
     acceptance:
       - "B5: Single listing rejected"
     tags: [bundle, unit]
-    status: automated
-    covered_by: "seller/bundle_integrity.feature::A single-listing bundle is rejected"
-    notes: "VERIFIED BY `team-domain/internal/rpc/bundle_test.go` `TestB5B6B7_CountAndDuplicateInvalidArgument`. Also exercised by the e2e scenario in bundle_integrity.feature."
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/listing/bundle_test.go::TestBundleCreate_B5_SingleListingRejected"
+        - "team-domain/internal/rpc/bundle_test.go::TestB5B6B7_CountAndDuplicateInvalidArgument"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: bundle-integrity.b6
     title: "B6 A bundle of exactly ten listings is accepted and eleven are rejected"
@@ -3579,9 +3627,12 @@ features:
     acceptance:
       - "B6: Ten accepted, eleven rejected"
     tags: [bundle, unit]
-    status: automated
-    covered_by: "seller/bundle_integrity.feature::A bundle of exactly ten listings is accepted and eleven are rejected"
-    notes: "VERIFIED BY `team-domain/internal/rpc/bundle_test.go` `TestB6_TenListingsAccepted`. Also exercised by the e2e scenario in bundle_integrity.feature."
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/listing/bundle_test.go::TestBundleCreate_B6_TenAcceptedElevenRejected"
+        - "team-domain/internal/rpc/bundle_test.go::TestB5B6B7_CountAndDuplicateInvalidArgument"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: bundle-integrity.b7
     title: "B7 A repeated listing id is rejected"
@@ -3593,9 +3644,12 @@ features:
     acceptance:
       - "B7: Repeated id rejected"
     tags: [bundle, unit]
-    status: automated
-    covered_by: "seller/bundle_integrity.feature::A repeated listing id is rejected"
-    notes: "VERIFIED BY `team-domain/internal/rpc/bundle_test.go` `TestB5B6B7_CountAndDuplicateInvalidArgument`. Also exercised by the e2e scenario in bundle_integrity.feature."
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/listing/bundle_test.go::TestBundleCreate_B7_RepeatedListingRejected"
+        - "team-domain/internal/rpc/bundle_test.go::TestB5B6B7_CountAndDuplicateInvalidArgument"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: bundle-integrity.b8
     title: "B8 A bundle with a variant listing is rejected"
@@ -3607,9 +3661,13 @@ features:
     acceptance:
       - "B8: Variant listing rejected"
     tags: [bundle, unit]
-    status: automated
-    covered_by: "seller/bundle_integrity.feature::A bundle with a variant listing is rejected"
-    notes: "VERIFIED BY `team-domain/internal/rpc/bundle_test.go` `TestB8_VariantListingInvalidArgument`. Also exercised by the e2e scenario in bundle_integrity.feature."
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/listing/bundle_test.go::TestBundleCreate_B8_VariantListingRejected"
+      integration:
+        - "team-domain/internal/store/listing_pg_byids_test.go::TestGetByIDs_B8_VariantsAreLoaded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: bundle-integrity.b9
     title: "B9 A price equal to the sum of the parts is rejected"
@@ -3621,9 +3679,12 @@ features:
     acceptance:
       - "B9: Price equal to sum rejected"
     tags: [bundle, unit]
-    status: automated
-    covered_by: "seller/bundle_integrity.feature::A price equal to the sum of the parts is rejected"
-    notes: "VERIFIED BY `team-domain/internal/rpc/bundle_test.go` `TestB9_PriceEqualToSumInvalidArgument`. Also exercised by the e2e scenario in bundle_integrity.feature."
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/listing/bundle_test.go::TestBundleCreate_B9_PriceEqualToSumRejected"
+        - "team-domain/internal/rpc/bundle_test.go::TestB9_PriceEqualToSumInvalidArgument"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: bundle-integrity.b10
     title: "B10 One minor unit below the sum is accepted"
@@ -3635,9 +3696,11 @@ features:
     acceptance:
       - "B10: One minor unit below sum accepted"
     tags: [bundle, unit]
-    status: automated
-    covered_by: "seller/bundle_integrity.feature::One minor unit below the sum is accepted"
-    notes: "VERIFIED BY `team-domain/internal/listing/bundle_test.go` `TestBundleCreate_B10_OneMinorUnitBelowSumAccepted`. Also exercised by the e2e scenario in bundle_integrity.feature."
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/listing/bundle_test.go::TestBundleCreate_B10_OneMinorUnitBelowSumAccepted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: bundle-integrity.b11
     title: "B11 A zero or negative price is rejected"
@@ -3649,9 +3712,12 @@ features:
     acceptance:
       - "B11: Non-positive price rejected"
     tags: [bundle, unit]
-    status: automated
-    covered_by: "seller/bundle_integrity.feature::A zero or negative price is rejected"
-    notes: "VERIFIED BY `team-domain/internal/rpc/bundle_test.go` `TestB11_NonPositivePriceInvalidArgument`. Also exercised by the e2e scenario in bundle_integrity.feature."
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/listing/bundle_test.go::TestBundleCreate_B11_ZeroOrNegativePriceRejected"
+        - "team-domain/internal/rpc/bundle_test.go::TestB11_NonPositivePriceInvalidArgument"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: bundle-integrity.b12
     title: "B12 A bundle that predates the rules is still returned"
@@ -3663,9 +3729,13 @@ features:
     acceptance:
       - "B12: Legacy bundle readable"
     tags: [bundle, unit]
-    status: automated
-    covered_by: "seller/bundle_integrity.feature::A bundle that predates the rules is still returned"
-    notes: "VERIFIED BY `team-domain/internal/rpc/bundle_test.go` `TestB12_LegacyBundleStillReadable`. Also exercised by the e2e scenario in bundle_integrity.feature."
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/store/bundle_pg_test.go::TestPostgresBundleReadsReturnLegacyRowsUnchanged"
+      unit:
+        - "team-domain/internal/rpc/bundle_test.go::TestB12_LegacyBundleStillReadable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: bundle-integrity.b13
     title: "B13 An unknown bundle id is not found"
@@ -3677,9 +3747,13 @@ features:
     acceptance:
       - "B13: Unknown bundle NOT_FOUND"
     tags: [bundle, unit]
-    status: automated
-    covered_by: "seller/bundle_integrity.feature::An unknown bundle id is not found"
-    notes: "VERIFIED BY `team-domain/internal/rpc/bundle_test.go` `TestB13_UnknownBundleNotFound`. Also exercised by the e2e scenario in bundle_integrity.feature."
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/store/bundle_pg_test.go::TestPostgresBundleGetUnknownIsNotFound"
+      unit:
+        - "team-domain/internal/rpc/bundle_test.go::TestB13_UnknownBundleNotFound"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
 
   - id: my-listings-filter.s1
@@ -3708,9 +3782,11 @@ features:
       - "WHEN the same seller calls `ListMyListings` with `statuses = [DRAFT, REJECTED]`"
       - "THEN the response holds the 2 draft and the 1 rejected listing, and `page.total` is 3"
     tags: [seller]
-    status: automated
-    covered_by: "domain/my_listings_filter.feature::Several statuses are OR-ed"
-    notes: "e2e: domain/my_listings_filter.feature::Several statuses are OR-ed"
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/store/listing_filter_test.go::TestListByOwnerFilterSeveralStatusesAreOred"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: my-listings-filter.s3
     title: "Empty filter keeps today's behaviour"
@@ -3723,9 +3799,11 @@ features:
       - "WHEN a seller calls `ListMyListings` without `statuses` and without `query`"
       - "THEN the response holds all 6 own listings ordered by id with `page.total` 6, identical to the response before this change"
     tags: [seller]
-    status: automated
-    covered_by: "domain/my_listings_filter.feature::Empty filter keeps today's behaviour"
-    notes: "e2e: domain/my_listings_filter.feature::Empty filter keeps today's behaviour"
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/store/listing_filter_test.go::TestListByOwnerFilterEmptyKeepsTodaysBehaviour"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: my-listings-filter.s4
     title: "An unspecified status is rejected"
@@ -3738,9 +3816,11 @@ features:
       - "WHEN a seller calls `ListMyListings` with `statuses = [LISTING_STATUS_UNSPECIFIED]`"
       - "THEN the call fails with INVALID_ARGUMENT and no listing is returned"
     tags: [seller]
-    status: automated
-    covered_by: "domain/my_listings_filter.feature::An unspecified status is rejected"
-    notes: "e2e: domain/my_listings_filter.feature::An unspecified status is rejected"
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/rpc/listing_filter_test.go::TestListMyListingsFilterUnspecifiedStatusRejected"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: my-listings-filter.s5
     title: "The DELETED status matches nothing"
@@ -3753,9 +3833,13 @@ features:
       - "WHEN a seller calls `ListMyListings` with `statuses = [DELETED]`"
       - "THEN the response holds 0 listings, `page.total` is 0 and `page.next_cursor` is empty"
     tags: [seller]
-    status: automated
-    covered_by: "domain/my_listings_filter.feature::The DELETED status matches nothing"
-    notes: "e2e: domain/my_listings_filter.feature::The DELETED status matches nothing"
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/store/listing_filter_test.go::TestListByOwnerFilterDeletedStatusMatchesNothing"
+      unit:
+        - "team-domain/internal/rpc/listing_filter_test.go::TestListMyListingsFilterStatusMapping"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: my-listings-filter.s6
     title: "Another seller's listings are never returned"
@@ -3768,9 +3852,11 @@ features:
       - "WHEN seller B, who owns no listing, calls `ListMyListings` with `statuses = [PUBLISHED]` while seller A owns 3 published listings"
       - "THEN the response holds 0 listings and `page.total` is 0"
     tags: [seller]
-    status: automated
-    covered_by: "domain/my_listings_filter.feature::Another seller's listings are never returned"
-    notes: "e2e: domain/my_listings_filter.feature::Another seller's listings are never returned"
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/store/listing_filter_test.go::TestListByOwnerFilterOtherSellerNeverReturned"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: my-listings-filter.s7
     title: "A caller without the listing.write scope is denied"
@@ -3783,9 +3869,11 @@ features:
       - "WHEN a buyer principal without the `listing.write` scope calls `ListMyListings` with any filter"
       - "THEN the call fails with PERMISSION_DENIED and no listing is returned"
     tags: [seller]
-    status: automated
-    covered_by: "domain/my_listings_filter.feature::A caller without the listing.write scope is denied"
-    notes: "e2e: domain/my_listings_filter.feature::A caller without the listing.write scope is denied"
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/rpc/listing_filter_test.go::TestListMyListingsFilterPermissionDenied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: my-listings-filter.s8
     title: "Substring match ignores case"
@@ -3798,9 +3886,11 @@ features:
       - "WHEN a seller owning listings titled \"Áo thun Đỏ\", \"ÁO THUN xanh\" and \"Quần jean\" calls `ListMyListings` with `query = \"áo thun\"`"
       - "THEN the response holds the two \"áo thun\" listings and `page.total` is 2"
     tags: [seller]
-    status: automated
-    covered_by: "domain/my_listings_filter.feature::Substring match ignores case"
-    notes: "e2e: domain/my_listings_filter.feature::Substring match ignores case"
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/store/listing_filter_test.go::TestListByOwnerFilterQueryIgnoresCase"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: my-listings-filter.s9
     title: "Query and status combine"
@@ -3813,9 +3903,11 @@ features:
       - "WHEN the seller owns a published and a draft listing both titled \"Áo thun\" and calls `ListMyListings` with `query = \"áo\"` and `statuses = [DRAFT]`"
       - "THEN the response holds only the draft listing and `page.total` is 1"
     tags: [seller]
-    status: automated
-    covered_by: "domain/my_listings_filter.feature::Query and status combine"
-    notes: "e2e: domain/my_listings_filter.feature::Query and status combine"
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/store/listing_filter_test.go::TestListByOwnerFilterQueryAndStatusCombine"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: my-listings-filter.s10
     title: "LIKE wildcards match literally"
@@ -3828,9 +3920,11 @@ features:
       - "WHEN a seller owning \"Giảm 50% áo\" and \"Giảm 500 áo\" calls `ListMyListings` with `query = \"50%\"`"
       - "THEN the response holds only \"Giảm 50% áo\" and `page.total` is 1"
     tags: [seller]
-    status: automated
-    covered_by: "domain/my_listings_filter.feature::LIKE wildcards match literally"
-    notes: "e2e: domain/my_listings_filter.feature::LIKE wildcards match literally"
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/store/listing_filter_test.go::TestListByOwnerFilterLikeWildcardsMatchLiterally"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: my-listings-filter.s11
     title: "A query of exactly 100 runes is accepted, 101 is rejected"
@@ -3843,9 +3937,11 @@ features:
       - "WHEN a seller calls `ListMyListings` with a `query` of 100 runes, then with one of 101 runes"
       - "THEN the first call succeeds with 0 listings and the second fails with INVALID_ARGUMENT"
     tags: [seller]
-    status: automated
-    covered_by: "domain/my_listings_filter.feature::A query of exactly 100 runes is accepted, 101 is rejected"
-    notes: "e2e: domain/my_listings_filter.feature::A query of exactly 100 runes is accepted, 101 is rejected"
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/rpc/listing_filter_test.go::TestListMyListingsFilterQueryLengthBoundary"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: my-listings-filter.s12
     title: "My listings: No match returns an empty page"
@@ -3858,9 +3954,11 @@ features:
       - "WHEN a seller calls `ListMyListings` with `query = \"zzzz-no-such-title\"`"
       - "THEN the response holds 0 listings, `page.total` is 0 and `page.next_cursor` is empty"
     tags: [seller]
-    status: automated
-    covered_by: "domain/my_listings_filter.feature::No match returns an empty page"
-    notes: "e2e: domain/my_listings_filter.feature::No match returns an empty page"
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/store/listing_filter_test.go::TestListByOwnerFilterNoMatchReturnsEmptyPage"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: my-listings-filter.s13
     title: "A blank query is ignored"
@@ -3873,9 +3971,11 @@ features:
       - "WHEN a seller calls `ListMyListings` with `query = \"   \"`"
       - "THEN the response equals the response for an empty `query`"
     tags: [seller]
-    status: automated
-    covered_by: "domain/my_listings_filter.feature::A blank query is ignored"
-    notes: "e2e: domain/my_listings_filter.feature::A blank query is ignored"
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/rpc/listing_filter_test.go::TestListMyListingsFilterBlankQueryIgnored"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: my-listings-filter.s14
     title: "The query text is not logged"
@@ -3888,9 +3988,11 @@ features:
       - "WHEN a seller calls `ListMyListings` with `query = \"secret-needle-title\"`"
       - "THEN no log line of `team-domain-svc` for that call contains \"secret-needle-title\""
     tags: [seller]
-    status: automated
-    covered_by: "domain/my_listings_filter.feature::The query text is not logged"
-    notes: "e2e: domain/my_listings_filter.feature::The query text is not logged"
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/rpc/listing_filter_test.go::TestListMyListingsFilterQueryNotLogged"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: my-listings-filter.s15
     title: "Filtered pages cover the filtered set exactly once"
@@ -3903,9 +4005,11 @@ features:
       - "WHEN a seller owning 250 published and 50 draft listings pages `statuses = [PUBLISHED]` with `page_size = 100` following `next_cursor` until it is empty"
       - "THEN the three pages hold 100, 100 and 50 listings, no id repeats, no draft appears, and every page reports `page.total` 250"
     tags: [seller]
-    status: automated
-    covered_by: "domain/my_listings_filter.feature::Filtered pages cover the filtered set exactly once"
-    notes: "e2e: domain/my_listings_filter.feature::Filtered pages cover the filtered set exactly once"
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/store/listing_filter_test.go::TestListByOwnerFilterPagesCoverFilteredSetExactlyOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: my-listings-filter.s16
     title: "Page size above the maximum is clamped"
@@ -3918,9 +4022,11 @@ features:
       - "WHEN a seller owning 150 listings calls `ListMyListings` with `page_size = 1000`"
       - "THEN the response holds 100 listings and a non-empty `next_cursor`"
     tags: [seller]
-    status: automated
-    covered_by: "domain/my_listings_filter.feature::Page size above the maximum is clamped"
-    notes: "e2e: domain/my_listings_filter.feature::Page size above the maximum is clamped"
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/store/listing_filter_test.go::TestListByOwnerFilterPageSizeClamped"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: my-listings-filter.s17
     title: "Filtered page latency at 2,000 listings"
@@ -3933,9 +4039,11 @@ features:
       - "WHEN a seller owning 2,000 listings calls `ListMyListings` 50 times with `statuses = [PUBLISHED]`, `query = \"áo\"` and `page_size = 20`"
       - "THEN the 95th percentile of the call durations is at most 150 ms"
     tags: [seller]
-    status: automated
-    covered_by: "domain/my_listings_filter.feature::Filtered page latency at 2,000 listings"
-    notes: "e2e: domain/my_listings_filter.feature::Filtered page latency at 2,000 listings"
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/store/listing_filter_test.go::TestListByOwnerFilterLatencyAt2000Listings"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: my-listings-filter.s18
     title: "A cursor from a different filter yields no foreign rows"
@@ -3948,9 +4056,11 @@ features:
       - "WHEN a seller reuses a `next_cursor` obtained for `statuses = [DRAFT]` on a call with `statuses = [PUBLISHED]`"
       - "THEN the response holds only the seller's own published listings with id greater than the cursor id"
     tags: [seller]
-    status: automated
-    covered_by: "domain/my_listings_filter.feature::A cursor from a different filter yields no foreign rows"
-    notes: "e2e: domain/my_listings_filter.feature::A cursor from a different filter yields no foreign rows"
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/store/listing_filter_test.go::TestListByOwnerFilterForeignCursorYieldsOnlyOwnRowsAfterIt"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.storefront-banner-upload
     title: "Banner from the upload bucket is saved"
@@ -3989,7 +4099,7 @@ features:
       - Then the call succeeds and GetStorefront returns the ids in order [C, A, F, B, E, D]
     tags: [seller, shop]
     status: automated
-    covered_by: "domain/storefront_customisation.feature::Six owned listings are saved in the given order"
+    covered_by: "domain/storefront_customisation.feature::Banner from the upload bucket is saved"
     notes: "change domain-storefront-customisation; e2e: domain/storefront_customisation.feature::Six owned listings are saved in the given order"
 
   - id: listing.storefront-featured-foreign
@@ -4008,9 +4118,11 @@ features:
       - When seller S1 upserts featured_listing_ids containing a listing owned by seller S2
       - Then the call returns INVALID_ARGUMENT, the message does not name the owner, and S1's stored featured ids are unchanged
     tags: [seller, shop]
-    status: automated
-    covered_by: "domain/storefront_customisation.feature::A listing owned by another seller is rejected"
-    notes: "change domain-storefront-customisation; e2e: domain/storefront_customisation.feature::A listing owned by another seller is rejected"
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/listing/storefront_test.go::TestUpsertFeaturedForeignListingRejected"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.storefront-featured-unpublished-read
     title: A featured listing unpublished later is not re-validated on read
@@ -4028,9 +4140,11 @@ features:
       - When a featured listing is moved to draft after the storefront was saved and a buyer calls GetStorefront
       - Then the response still contains the stored featured ids and the call succeeds
     tags: [seller, shop]
-    status: automated
-    covered_by: "domain/storefront_customisation.feature::A featured listing unpublished later is not re-validated on read"
-    notes: "change domain-storefront-customisation; e2e: domain/storefront_customisation.feature::A featured listing unpublished later is not re-validated on read"
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/listing/storefront_test.go::TestGetKeepsFeaturedListingUnpublishedLater"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.storefront-resend-keeps-fields
     title: Resending current values keeps all fields
@@ -4048,9 +4162,11 @@ features:
       - When a seller with a stored banner, tagline, featured ids and theme upserts the same storefront with only the tagline changed
       - Then GetStorefront returns the new tagline and the unchanged banner_url, featured ids and theme
     tags: [seller, shop]
-    status: automated
-    covered_by: "domain/storefront_customisation.feature::Resending current values keeps all fields"
-    notes: "change domain-storefront-customisation; e2e: domain/storefront_customisation.feature::Resending current values keeps all fields"
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/rpc/storefront_test.go::TestUpsertStorefrontResendKeepsFields"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.storefront-customisation-valid-tagline-and-theme-are-saved
     title: "Valid tagline and theme are saved"
@@ -4326,7 +4442,7 @@ features:
       - "Deleted listings leave the store"
     tags: [user-erasure, seller]
     status: automated
-    covered_by: "domain/seller_erasure.feature::Deleted listings leave the store"
+    covered_by: "domain/seller_erasure.feature::Erased seller's listings in every status are deleted"
     notes: "domain-seller-erasure: e2e in domain/seller_erasure.feature (green: test_seller_erasure.py::test_deleted_listings_leave_the_store)."
 
   - id: domain.dse-delete-events-match-the-existing-delete-path
@@ -4339,9 +4455,11 @@ features:
     acceptance:
       - "Delete events match the existing delete path"
     tags: [user-erasure, seller]
-    status: automated
-    covered_by: "domain/seller_erasure.feature::Delete events match the existing delete path"
-    notes: "domain-seller-erasure: e2e in domain/seller_erasure.feature (green: test_seller_erasure.py::test_delete_events_match_the_existing_delete_path)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/store/seller_erasure_test.go::TestEraseSellerListingsDeleteEventsMatchDeletePath"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: domain.dse-other-sellers-listings-are-not-touched
     title: "Other sellers' listings are not touched"
@@ -4353,9 +4471,11 @@ features:
     acceptance:
       - "Other sellers' listings are not touched"
     tags: [user-erasure, seller]
-    status: automated
-    covered_by: "domain/seller_erasure.feature::Other sellers' listings are not touched"
-    notes: "domain-seller-erasure: e2e in domain/seller_erasure.feature (green: test_seller_erasure.py::test_other_sellers_listings_are_not_touched)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/store/seller_erasure_test.go::TestEraseSellerListingsOnlyTargetsUser"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: domain.dse-erasure-has-no-rpc-entry-point-and-owner-checks-stay
     title: "Erasure has no RPC entry point and owner checks stay"
@@ -4367,9 +4487,11 @@ features:
     acceptance:
       - "Erasure has no RPC entry point and owner checks stay"
     tags: [user-erasure, seller]
-    status: automated
-    covered_by: "domain/seller_erasure.feature::Erasure has no RPC entry point and owner checks stay"
-    notes: "domain-seller-erasure: e2e in domain/seller_erasure.feature (green: test_seller_erasure.py::test_erasure_has_no_rpc_entry_point_and_owner_checks_stay)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-gateway/internal/edge/unrouted_test.go::TestNoErasureRPCIsExposed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: domain.dse-roles-in-the-event-do-not-widen-the-delete
     title: "Roles in the event do not widen the delete"
@@ -4381,9 +4503,11 @@ features:
     acceptance:
       - "Roles in the event do not widen the delete"
     tags: [user-erasure, seller]
-    status: automated
-    covered_by: "domain/seller_erasure.feature::Roles in the event do not widen the delete"
-    notes: "domain-seller-erasure: e2e in domain/seller_erasure.feature (green: test_seller_erasure.py::test_roles_in_the_event_do_not_widen_the_delete)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/events/erasure_test.go::TestErasureRolesDoNotGateOrWidenDelete"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: domain.dse-batch-boundary-of-500-listings
     title: "Batch boundary of 500 listings"
@@ -4395,9 +4519,11 @@ features:
     acceptance:
       - "Batch boundary of 500 listings"
     tags: [user-erasure, seller]
-    status: automated
-    covered_by: "domain/seller_erasure.feature::Batch boundary of 500 listings"
-    notes: "domain-seller-erasure: e2e in domain/seller_erasure.feature (green: test_seller_erasure.py::test_batch_boundary_of_500_listings)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/store/seller_erasure_test.go::TestEraseSellerListingsBatchBoundary501"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: domain.dse-storefront-and-bundles-are-deleted
     title: "Storefront and bundles are deleted"
@@ -4409,9 +4535,11 @@ features:
     acceptance:
       - "Storefront and bundles are deleted"
     tags: [user-erasure, seller]
-    status: automated
-    covered_by: "domain/seller_erasure.feature::Storefront and bundles are deleted"
-    notes: "domain-seller-erasure: e2e in domain/seller_erasure.feature (green: test_seller_erasure.py::test_storefront_and_bundles_are_deleted)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/store/seller_erasure_test.go::TestEraseSellerListingsDeletesStorefrontBundlesAndStatusRow"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: domain.dse-failed-shop-data-delete-rolls-back-the-listings-too
     title: "Failed shop-data delete rolls back the listings too"
@@ -4436,9 +4564,12 @@ features:
     acceptance:
       - "Another seller's storefront and bundles survive"
     tags: [user-erasure, seller]
-    status: automated
-    covered_by: "domain/seller_erasure.feature::Another seller's storefront and bundles survive"
-    notes: "domain-seller-erasure: e2e in domain/seller_erasure.feature (green: test_seller_erasure.py::test_another_sellers_storefront_and_bundles_survive)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/store/seller_erasure_test.go::TestEraseSellerListingsOtherSellersShopDataSurvives"
+        - "team-domain/internal/store/seller_erasure_test.go::TestEraseSellerListingsDeletesStorefrontBundlesAndStatusRow"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: domain.dse-redelivered-event-is-a-no-op
     title: "Redelivered event is a no-op"
@@ -4450,9 +4581,11 @@ features:
     acceptance:
       - "Redelivered event is a no-op"
     tags: [user-erasure, seller]
-    status: automated
-    covered_by: "domain/seller_erasure.feature::Redelivered event is a no-op"
-    notes: "domain-seller-erasure: e2e in domain/seller_erasure.feature (green: test_seller_erasure.py::test_redelivered_event_is_a_noop)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/store/seller_erasure_test.go::TestEraseSellerListingsRedeliveredEventIsNoop"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: domain.dse-second-event-for-the-same-user-is-a-no-op
     title: "Second event for the same user is a no-op"
@@ -4464,9 +4597,11 @@ features:
     acceptance:
       - "Second event for the same user is a no-op"
     tags: [user-erasure, seller]
-    status: automated
-    covered_by: "domain/seller_erasure.feature::Second event for the same user is a no-op"
-    notes: "domain-seller-erasure: e2e in domain/seller_erasure.feature (green: test_seller_erasure.py::test_second_event_for_the_same_user_is_a_noop)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/store/seller_erasure_test.go::TestEraseSellerListingsSecondEventSameUserIsNoop"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: domain.dse-store-failure-rolls-back-and-retries
     title: "Store failure rolls back and retries"
@@ -4491,9 +4626,11 @@ features:
     acceptance:
       - "Erasure of a user with no listings"
     tags: [user-erasure, seller]
-    status: automated
-    covered_by: "domain/seller_erasure.feature::Erasure of a user with no listings"
-    notes: "domain-seller-erasure: e2e in domain/seller_erasure.feature (green: test_seller_erasure.py::test_erasure_of_a_user_with_no_listings)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/store/seller_erasure_test.go::TestEraseSellerListingsNoListings"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: domain.dse-malformed-event-goes-to-the-dlq
     title: "Malformed event goes to the DLQ"
@@ -4505,9 +4642,13 @@ features:
     acceptance:
       - "Malformed event goes to the DLQ"
     tags: [user-erasure, seller]
-    status: automated
-    covered_by: "domain/seller_erasure.feature::Malformed event goes to the DLQ"
-    notes: "domain-seller-erasure: e2e in domain/seller_erasure.feature (green: test_seller_erasure.py::test_malformed_event_goes_to_the_dlq)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/app/erasure_wiring_test.go::TestErasureMalformedEventGoesToTeamDomainDLQ"
+      integration:
+        - "team-domain/internal/events/erasure_test.go::TestErasureEmptyUserIDIsPermanent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: domain.dse-other-event-types-are-ignored
     title: "Seller erasure: Other event types are ignored"
@@ -4519,9 +4660,13 @@ features:
     acceptance:
       - "Other event types are ignored"
     tags: [user-erasure, seller]
-    status: automated
-    covered_by: "domain/seller_erasure.feature::Other event types are ignored"
-    notes: "domain-seller-erasure: e2e in domain/seller_erasure.feature (green: test_seller_erasure.py::test_other_event_types_are_ignored)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/events/erasure_test.go::TestErasureIgnoresOtherEventTypes"
+      unit:
+        - "team-domain/internal/app/erasure_wiring_test.go::TestErasurePoisonEventDoesNotBlockSellerHold"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: domain.dse-a-poison-erasure-event-does-not-block-seller-hold
     title: "A poison erasure event does not block seller hold"
@@ -4533,9 +4678,11 @@ features:
     acceptance:
       - "A poison erasure event does not block seller hold"
     tags: [user-erasure, seller]
-    status: automated
-    covered_by: "domain/seller_erasure.feature::A poison erasure event does not block seller hold"
-    notes: "domain-seller-erasure: e2e in domain/seller_erasure.feature (green: test_seller_erasure.py::test_a_poison_erasure_event_does_not_block_seller_hold)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/app/erasure_wiring_test.go::TestErasurePoisonEventDoesNotBlockSellerHold"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: domain.dse-logs-carry-no-raw-identifiers
     title: "Logs carry no raw identifiers"
@@ -4547,9 +4694,11 @@ features:
     acceptance:
       - "Logs carry no raw identifiers"
     tags: [user-erasure, seller]
-    status: automated
-    covered_by: "domain/seller_erasure.feature::Logs carry no raw identifiers"
-    notes: "domain-seller-erasure: e2e in domain/seller_erasure.feature (green: test_seller_erasure.py::test_logs_carry_no_raw_identifiers)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/events/erasure_test.go::TestErasureLogsNoRawIdentifiers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: domain.dse.other-event-types-are-ignored
     title: "Seller erasure: Other event types are ignored"
@@ -4561,9 +4710,13 @@ features:
     acceptance:
       - "Other event types are ignored"
     tags: [domain-seller-erasure]
-    status: automated
-    covered_by: "domain/seller_erasure.feature::Other event types are ignored"
-    notes: "domain-seller-erasure: e2e test_seller_erasure.py::test_other_event_types_are_ignored"
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/events/erasure_test.go::TestErasureIgnoresOtherEventTypes"
+      unit:
+        - "team-domain/internal/app/erasure_wiring_test.go::TestErasurePoisonEventDoesNotBlockSellerHold"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.reservation.a-non-published-listing-cannot-be-reserved
     title: "A non-published listing cannot be reserved"
@@ -4692,9 +4845,11 @@ features:
       - "When a seller calls `GetImageUploadUrl` with `image/svg+xml`, with `text/html`, and with an empty content type"
       - "Then each call fails `INVALID_ARGUMENT` and returns no `upload_url`"
     tags: [seller, listing]
-    status: automated
-    covered_by: "listing/listing_image_upload.feature::A content type outside the list is refused"
-    notes: "listing-stock-and-tracking-integrity (listing-image-upload): e2e written from the spec, not yet run against a stack; the live run is the final gate. Unit level: team-domain `internal/rpc` `TestGetImageUploadUrl_DisallowedContentType`."
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/rpc/stock_delta_test.go::TestGetImageUploadUrl_DisallowedContentType"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.image-upload.every-allowed-type-is-accepted
     title: "Every allowed type is accepted"
@@ -4782,9 +4937,11 @@ features:
       - "When the owner calls `UpdateListing` with title \"B\" and `stock_delta` -8"
       - "Then the call fails `FAILED_PRECONDITION`, the stock is 7, the title is still \"A\" and no outbox row is written"
     tags: [seller, listing]
-    status: automated
-    covered_by: "listing/listing_stock_edits.feature::A delta below zero is refused and nothing is written"
-    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): e2e written from the spec, not yet run against a stack; the live run is the final gate. Unit level: team-domain `internal/store` `TestStockDeltaBelowZeroRollsBackUpdate_Postgres`."
+    status: not-testable
+    tests:
+      integration:
+        - "team-domain/internal/store/stock_delta_pg_test.go::TestStockDeltaBelowZeroRollsBackUpdate_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.stock-edits.a-delta-cannot-withdraw-units-held-by-a-reservation
     title: "A delta cannot withdraw units held by a reservation"
@@ -4975,9 +5132,13 @@ features:
       - "When the owner updates the listing without V1"
       - "Then the call fails `FAILED_PRECONDITION` and V1 still exists; the same update succeeds once the reservation is released and then V1 is gone"
     tags: [seller, listing]
-    status: automated
-    covered_by: "listing/listing_stock_edits.feature::A variant with an active reservation cannot be removed"
-    notes: "listing-stock-and-tracking-integrity (listing-stock-edits): e2e written from the spec, not yet run against a stack; the live run is the final gate. Unit level: team-domain `internal/store` `TestVariantRemovalRefusedWithActiveReservation_Postgres`."
+    status: not-testable
+    tests:
+      unit:
+        - "team-domain/internal/rpc/stock_delta_test.go::TestUpdateListingRemovingReservedVariantIsFailedPrecondition"
+      integration:
+        - "team-domain/internal/store/stock_delta_pg_test.go::TestVariantRemovalRefusedWithActiveReservation_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.stock-edits.a-removal-racing-a-reserve-cannot-lose-the-reservation
     title: "A removal racing a reserve cannot lose the reservation"

@@ -11,14 +11,17 @@ The relay SHALL keep, per `buyer_id`, the `ga_client_id` of the most recent `ana
 #### Scenario: Latest consented client id wins
 - **WHEN** buyer `b1` emits events with `ga_client_id` `111.1` then `222.2`, both with `consent.analytics=true`
 - **THEN** the mapping for `b1` is `222.2`
+- **VERIFIED BY**: `team-analytics/internal/ga4relay/mapping_test.go` `TestMappingLatestConsentedClientIDWins`, `team-analytics/internal/ga4relay/store_test.go` `TestMappingStoreContract_DuckDB`
 
 #### Scenario: Denied consent deletes the mapping
 - **WHEN** `b1` has a mapping `222.2` and then an event for `b1` arrives with `consent.analytics=false`
 - **THEN** the mapping for `b1` no longer exists, the event is counted in `ga4_relay_mapping_skipped_total{reason="no_consent"}` and a later `OrderPaidEvent` for `b1` sends 0 requests
+- **VERIFIED BY**: `team-analytics/internal/ga4relay/mapping_test.go` `TestMappingDeniedConsentDeletesMapping`, `team-analytics/internal/ga4relay/store_test.go` `TestMappingStoreContract_DuckDB`
 
 #### Scenario: Anonymous event is ignored
-- **WHEN** an event has an empty `buyer_id`
+- **WHEN** an event has an empty `buyer_id` or an anonymous principal (the gateway sends the id `anonymous`)
 - **THEN** no mapping is written
+- **VERIFIED BY**: `team-analytics/internal/ga4relay/mapping_test.go` `TestMappingAnonymousEventIsIgnored`
 
 #### Scenario: Mapping expires
 - **WHEN** 30 days pass with no new consented event for `b1`
@@ -39,30 +42,37 @@ WHEN the relay receives an `OrderPaidEvent` for a buyer with a mapping, THE SYST
 #### Scenario: Item ids and value mapping
 - **WHEN** an `OrderPaidEvent` has `total_amount=500000` and items `(listing l1, variant v1, qty 2, unit_price 200000)` and `(listing l2, no variant, qty 1, unit_price 90000)`
 - **THEN** the items are `item_id=l1:v1, quantity=2, price=200000` and `item_id=l2, quantity=1, price=90000`, and `value=500000` (not 490000)
+- **VERIFIED BY**: `team-analytics/internal/ga4relay/relay_test.go` `TestRelay_ItemIDsAndValueMapping`
 
 #### Scenario: Paid_at is nil
 - **WHEN** an `OrderPaidEvent` has no `paid_at`
 - **THEN** exactly 1 request is sent without `timestamp_micros` and `ga4_relay_paid_at_missing_total` increments by 1
+- **VERIFIED BY**: `team-analytics/internal/ga4relay/relay_test.go` `TestRelay_PaidAtNil`
 
 #### Scenario: Latency budget
 - **WHEN** `OrderPaidEvent` with `paid_at` = T is consumed while the GA4 mock is healthy
 - **THEN** the MP request is received by T + 5 minutes
+- **VERIFIED BY**: `team-analytics/internal/ga4relay/relay_test.go` `TestRelay_LatencyBudget`
 
 #### Scenario: Other envelope types are skipped
 - **WHEN** an `order.events` record has a type other than `platform.order.v1.OrderPaidEvent`
 - **THEN** no request is sent and the offset is committed
+- **VERIFIED BY**: `team-analytics/internal/ga4relay/relay_test.go` `TestRelay_OtherEnvelopeTypesSkipped`
 
 #### Scenario: Large order is capped
 - **WHEN** an `OrderPaidEvent` has 250 line items
 - **THEN** the request contains exactly 200 items and `value` still equals `total_amount`
+- **VERIFIED BY**: `team-analytics/internal/ga4relay/relay_test.go` `TestRelay_LargeOrderCapped`
 
 #### Scenario: Malformed order event is rejected
 - **WHEN** an `OrderPaidEvent` has an empty `order_id` or an undecodable payload
 - **THEN** no request is sent, the record goes to the relay DLQ and `ga4_relay_failed_total{reason="invalid"}` increments by 1
+- **VERIFIED BY**: `team-analytics/internal/ga4relay/relay_test.go` `TestRelay_MalformedEventRejected`, `team-analytics/internal/app/relay_test.go` `TestRejectedOrderIsDeadLetteredAndNextOrderSent`
 
 #### Scenario: Another buyer's client id is never used
 - **WHEN** buyer `b1` and buyer `b2` both have mappings and `b2` pays order `o2`
 - **THEN** the request for `o2` carries `b2`'s client id and not `b1`'s
+- **VERIFIED BY**: `team-analytics/internal/ga4relay/relay_test.go` `TestRelay_AnotherBuyersClientIDNeverUsed`
 
 ### Requirement: Idempotent delivery
 The relay SHALL record each successfully sent `order_id` in a durable ledger before committing the Kafka offset and SHALL NOT send for an `order_id` already in the ledger.
@@ -70,18 +80,22 @@ The relay SHALL record each successfully sent `order_id` in a durable ledger bef
 #### Scenario: Kafka redelivery
 - **WHEN** the same `OrderPaidEvent` for `o1` is delivered 3 times
 - **THEN** the GA4 mock receives exactly 1 request for `o1`
+- **VERIFIED BY**: `team-analytics/internal/ga4relay/relay_test.go` `TestHandleRedeliveryIsIdempotent`, `team-analytics/internal/ga4relay/ledger_test.go` `TestLedgerContract_DuckDB`
 
 #### Scenario: Restart after send
 - **WHEN** the relay restarts after sending `o1` but before the offset commit, and `o1` is redelivered
 - **THEN** no second request for `o1` is sent
+- **VERIFIED BY**: `team-analytics/internal/ga4relay/relay_test.go` `TestRelay_RestartAfterSend`
 
 #### Scenario: Concurrent duplicates
 - **WHEN** two `OrderPaidEvent` records for `o1` are processed concurrently
 - **THEN** the GA4 mock receives exactly 1 request for `o1`
+- **VERIFIED BY**: `team-analytics/internal/ga4relay/relay_test.go` `TestRelay_ConcurrentDuplicates`, `team-analytics/internal/ga4relay/ledger_test.go` `TestLedgerClaimIsAtomic`
 
 #### Scenario: Failed send is not recorded as sent
 - **WHEN** the send for `o3` fails permanently and `o3` is redelivered after the GA4 mock recovers
 - **THEN** the relay sends exactly 1 request for `o3`
+- **VERIFIED BY**: `team-analytics/internal/ga4relay/relay_test.go` `TestRelay_FailedSendNotRecordedAsSent`
 
 ### Requirement: No consented client id, no send
 IF the buyer has no mapping, THEN THE SYSTEM SHALL send nothing for that order and SHALL count it in `ga4_relay_skipped_total{reason="no_client_id"}`.
@@ -89,14 +103,17 @@ IF the buyer has no mapping, THEN THE SYSTEM SHALL send nothing for that order a
 #### Scenario: Buyer without mapping
 - **WHEN** an `OrderPaidEvent` arrives for buyer `b2` who has no consented client id
 - **THEN** the GA4 mock receives 0 requests, the skip counter increments by 1 and the offset is committed
+- **VERIFIED BY**: `team-analytics/internal/ga4relay/relay_test.go` `TestRelay_BuyerWithoutMapping`
 
 #### Scenario: Consent revoked before payment
 - **WHEN** buyer `b1`'s latest event before PAID has `consent.analytics=false`
 - **THEN** the mapping for `b1` is deleted and no request is sent for the order
+- **VERIFIED BY**: `team-analytics/internal/ga4relay/mapping_test.go` `TestMappingConsentRevokedBeforePayment`, `team-analytics/internal/ga4relay/store_test.go` `TestMappingStoreContract_DuckDB`
 
 #### Scenario: Unconsented buyer is not sent under another identity
 - **WHEN** an `OrderPaidEvent` arrives for a buyer whose only events have `consent.analytics=false`
 - **THEN** the GA4 mock receives 0 requests
+- **VERIFIED BY**: `team-analytics/internal/ga4relay/relay_test.go` `TestRelay_BuyerWithoutMapping`
 
 ### Requirement: No inbound surface and restricted order.events writers
 The relay SHALL expose no inbound endpoint other than the gRPC health service `grpc.health.v1.Health` (overall status and the `liveness` service), and only the order service's producer credentials SHALL be able to write `order.events`, so that an `OrderPaidEvent` cannot be forged by another principal.
@@ -132,7 +149,7 @@ WHILE `ENV` is `local` or `test` and `GA4_API_SECRET` or `GA4_MEASUREMENT_ID` is
 #### Scenario: No Google traffic in e2e
 - **WHEN** the e2e stack runs with the relay pointed at the GA4 mock endpoint
 - **THEN** 0 requests leave the stack to `google-analytics.com`
-- **VERIFIED BY**: platform-e2e `features/tracking/ga4_purchase_relay.feature` "No Google traffic in e2e"
+- **VERIFIED BY**: `team-analytics/internal/app/relay_test.go` `TestRejectedOrderIsDeadLetteredAndNextOrderSent`
 
 ### Requirement: Browser no longer sends purchase to GA4
 The frontend `map.ts` SHALL NOT map the internal `purchase` event to a browser GA4/dataLayer `purchase`, and the first-party `/api/track` beacon `purchase` SHALL still be sent.

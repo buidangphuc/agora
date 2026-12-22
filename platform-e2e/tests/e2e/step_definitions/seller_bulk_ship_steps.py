@@ -6,7 +6,6 @@ cancel go through the real gateway API; the batch itself runs through the real p
 
 from __future__ import annotations
 
-import re
 import uuid
 
 from playwright.sync_api import expect
@@ -106,11 +105,6 @@ def select_all(world: World) -> None:
     _check(world, _st(world)["orders"])
 
 
-@when("the seller selects the first two bulk-ship orders")
-def select_two(world: World) -> None:
-    _check(world, _st(world)["orders"][:2])
-
-
 @when(
     parsers.parse(
         'the seller types the tracking number "{prefix}" for the first order and confirms'
@@ -132,18 +126,6 @@ def confirm_ship(world: World) -> None:
     page.ship_button.click()
     expect(page.modal).to_be_visible(timeout=timeouts.DEFAULT)
     page.confirm_button.click()
-
-
-@when("the seller opens the batch print for the selection")
-def open_print(world: World) -> None:
-    page = _page(world)
-    with world.page.context.expect_page(timeout=timeouts.NAVIGATION) as popup:
-        page.print_button.first.click()
-    printed = popup.value
-    printed.wait_for_url(
-        re.compile(r".*/seller/orders/print\?.*ids=.*"), timeout=timeouts.NAVIGATION
-    )
-    _st(world)["print_page"] = printed
 
 
 @when("the other seller opens the batch print for the first bulk-ship order")
@@ -199,19 +181,6 @@ def cancelled_not_shipped(world: World) -> None:
             "Đang giao" in page.row(order_id).inner_text() if page.row(order_id).count() else False
         )
         assert shipped == (order_id != st["cancelled"]), order_id
-
-
-@then(
-    parsers.parse(
-        "the print page shows {count:d} packing slips with the recipient names of the selection"
-    )
-)
-def slips_with_names(world: World, count: int) -> None:
-    st = _st(world)
-    printed = st["print_page"]
-    expect(SellerBulkShipPage(printed).slips).to_have_count(count, timeout=timeouts.NAVIGATION)
-    for order_id in st["orders"][:count]:
-        expect(printed.locator("body")).to_contain_text(st["names"][order_id])
 
 
 @then('the print page shows no packing slip and names the order in the "Không in được" notice')

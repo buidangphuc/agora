@@ -5,7 +5,6 @@ import hmac
 import json
 import os
 import re
-import subprocess
 import time
 import uuid
 from datetime import date, datetime, timedelta, timezone
@@ -13,17 +12,13 @@ from pathlib import Path
 
 import httpx
 
-from tests.e2e.support import apr_support as apr
 from tests.e2e.support import langfuse_support as lf
-from tests.e2e.support import pear_edge_support as pe
 from tests.e2e.support import plp_stack as stack
 
 DB = os.getenv("EVAL_DB_NAME", "eval_db")
 SNAPSHOT_WAIT_S = float(os.getenv("EVAL_SNAPSHOT_WAIT_S", "180"))
-PSEUDONYM_KEY = os.getenv("EVAL_PSEUDONYM_KEY", "agora-local-eval-pseudonym")
 USER_HMAC_KEY = os.getenv("EVAL_USER_HMAC_KEY", lf.HMAC_KEY)
 EXPORT_DIR = Path(os.getenv("EVAL_ANALYTICS_EXPORT_HOST_DIR", "/tmp/agora-eval-export"))
-EVAL_RO_DEFAULT_PASSWORD = "eval_ro_local"
 
 COLS = {
     "snapshot_trace_id": "trace_id",
@@ -36,10 +31,6 @@ COLS = {
 
 def eval_container() -> str:
     return os.getenv("EVAL_CONTAINER", "agora-team-eval-svc")
-
-
-def compose_service() -> str:
-    return os.getenv("EVAL_COMPOSE_SERVICE", "team-eval")
 
 
 def sql_lit(value: str) -> str:
@@ -107,10 +98,6 @@ def hmac_hex(key: str, value: str) -> str:
     return hmac.new(key.encode(), value.encode(), hashlib.sha256).hexdigest()
 
 
-def pseudonym_of(labeller_id: str) -> str:
-    return hmac_hex(PSEUDONYM_KEY, labeller_id)[:16]
-
-
 def hmac_user_of(user_id: str) -> str:
     return hmac_hex(USER_HMAC_KEY, user_id)
 
@@ -157,48 +144,8 @@ def metric(name: str, **labels: str) -> float | None:
     return None
 
 
-def compose_env_restart(service: str, env: dict[str, str]) -> None:
-    saved = {k: os.environ.get(k) for k in env}
-    os.environ.update(env)
-    try:
-        apr.dc("up", "-d", "--no-deps", "--force-recreate", service, timeout=300)
-    finally:
-        for key, old in saved.items():
-            if old is None:
-                os.environ.pop(key, None)
-            else:
-                os.environ[key] = old
-    pe.wait_healthy(eval_container(), 120)
-
-
-def compose_run_migrate(env: dict[str, str]) -> subprocess.CompletedProcess[str]:
-    args = [apr.dc_wrapper(), "run", "--rm"]
-    for key, value in env.items():
-        args += ["-e", f"{key}={value}"]
-    args += ["team-eval-migrate", "migrate", "up"]
-    return subprocess.run(args, capture_output=True, text=True, timeout=300, check=False)
-
-
-def langfuse_stop() -> None:
-    lf.dc_run("stop", "langfuse-web", timeout=120)
-
-
-def langfuse_start() -> None:
-    lf.dc_run("start", "langfuse-web", timeout=120)
-    lf.require_up(120)
-
-
 def identity_container() -> str:
     return stack.container_name("team-identity")
-
-
-def identity_stop() -> None:
-    stack.docker("stop", identity_container(), timeout=120)
-
-
-def identity_start() -> None:
-    stack.docker("start", identity_container(), timeout=120)
-    pe.wait_healthy(identity_container(), 120)
 
 
 def write_export(rows_: list[dict], name: str | None = None) -> Path:
@@ -262,11 +209,3 @@ def register_buyer(consent: bool) -> dict:
     user = ue.register_user("buyer", "evb")
     analytics_consent(user, consent)
     return user
-
-
-def eval_ro_try(sql: str, password: str = EVAL_RO_DEFAULT_PASSWORD):
-    return psql(sql, user="eval_ro", password=password, check=False)
-
-
-def eval_ro_rows(sql: str, password: str = EVAL_RO_DEFAULT_PASSWORD) -> list[list[str]]:
-    return rows(sql, user="eval_ro", password=password)

@@ -28,6 +28,7 @@ SHALL be idempotent by user id, and SHALL ignore every other event type on the t
 - **GIVEN** a `UserErased` event for U was consumed
 - **WHEN** the same event, and then a second event with a new event id for U, are consumed
 - **THEN** both complete without error, no row differs from after the first handling, and the DLQ stays empty
+- **VERIFIED BY**: `team-order/internal/events/user_erasure_test.go` `TestErasureConsumerRedeliveryChangesNothing`
 
 #### Scenario: ORD-4 A user with no data is a no-op
 - **WHEN** a `UserErased` event for a user with no orders, returns or cart items is consumed
@@ -43,6 +44,7 @@ SHALL be idempotent by user id, and SHALL ignore every other event type on the t
 #### Scenario: ORD-6 A malformed event is parked, not applied
 - **WHEN** a `UserErased` event with an empty `user_id`, or an envelope that does not decode, is consumed
 - **THEN** no row changes and the record is written to `identity.events.order.dlq`
+- **VERIFIED BY**: `team-order/internal/events/user_erasure_test.go` `TestErasureLoopParksMalformedRecordsAndAppliesNothing`
 
 #### Scenario: ORD-7 A store error is retried and leaves no partial erasure
 - **GIVEN** the order database fails after the cart delete but before the commit

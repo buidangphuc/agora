@@ -37,6 +37,8 @@ Feature: Buyer Full Funnel Journey
     When the buyer confirms the order placement
     Then the order is placed with the voucher discount and listed for the buyer
     And no purchase event is pushed to the GA4 dataLayer and tracking_events keeps one purchase row for that order
+    And the page analytics dataLayer holds exactly 1 "begin_checkout" event
+    And the page analytics dataLayer holds at least 1 "apply_promotion" event
 
   # serve-trained-recs-locally: team-ai serves the trained generation (Qdrant backend),
   # so the home row renders cards and its row impressions reach the data layer.

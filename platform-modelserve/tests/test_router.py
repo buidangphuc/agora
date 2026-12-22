@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 
 import httpx
 from httpx import ASGITransport
@@ -44,7 +45,20 @@ class MockUpstreamTransport(httpx.AsyncBaseTransport):
         return httpx.Response(404, json={"error": "not found"})
 
 
-def get_test_app():
+class RecordingUpstream(httpx.AsyncBaseTransport):
+    def __init__(self, reply=None) -> None:
+        self.bodies: list[dict] = []
+        self.reply = reply
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode("utf-8"))
+        self.bodies.append(body)
+        if self.reply is not None:
+            return httpx.Response(200, json=self.reply)
+        return httpx.Response(200, json=[[float(len(t)), 1.0] for t in body["inputs"]])
+
+
+def get_test_app(upstream: httpx.AsyncBaseTransport | None = None, **overrides):
     fake_redis = FakeRedis()
     settings = Settings(
         embed_cache_enabled=True,
@@ -52,9 +66,10 @@ def get_test_app():
         tei_embed_url="http://mock-tei:8101",
         tei_rerank_url="http://mock-tei:8102",
         vllm_url="http://mock-vllm:8103",
+        **overrides,
     )
     cache = EmbeddingCache(settings, redis_client=fake_redis)
-    mock_upstream_client = httpx.AsyncClient(transport=MockUpstreamTransport())
+    mock_upstream_client = httpx.AsyncClient(transport=upstream or MockUpstreamTransport())
     app = create_app(
         custom_settings=settings,
         custom_cache=cache,
@@ -154,3 +169,101 @@ def test_generate_endpoint() -> None:
             assert data["choices"][0]["message"]["content"] == "mock answer"
 
     asyncio.run(_run())
+
+
+def _serve(app, run):
+    async def _run():
+        transport = ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            await run(client)
+
+    asyncio.run(_run())
+
+
+def test_cache_hit_does_not_call_the_upstream_again() -> None:
+    upstream = RecordingUpstream()
+
+    async def run(client):
+        first = await client.post("/embed", json={"texts": ["unique text"]})
+        second = await client.post("/embed", json={"texts": ["unique text"]})
+        assert second.status_code == 200
+        assert second.json() == first.json()
+
+    _serve(get_test_app(upstream), run)
+    assert upstream.bodies == [{"inputs": ["unique text"]}]
+
+
+def test_only_cache_misses_go_upstream_and_vectors_keep_request_order() -> None:
+    upstream = RecordingUpstream()
+    mixed = ["cccc", "a", "ddddd", "bb"]
+
+    async def run(client):
+        await client.post("/embed", json={"texts": ["a", "bb"]})
+        first = await client.post("/embed", json={"texts": mixed})
+        second = await client.post("/embed", json={"texts": mixed})
+        expected = [[float(len(t)), 1.0] for t in mixed]
+        assert first.json() == {"embeddings": expected}
+        assert second.json() == {"embeddings": expected}
+
+    _serve(get_test_app(upstream), run)
+    assert upstream.bodies == [{"inputs": ["a", "bb"]}, {"inputs": ["cccc", "ddddd"]}]
+
+
+def test_rerank_is_proxied_unchanged_in_both_directions() -> None:
+    ranked = [{"index": 1, "score": 0.97}, {"index": 0, "score": 0.12}]
+    upstream = RecordingUpstream(reply=ranked)
+    payload = {"query": "shoes", "texts": ["blue jacket", "red sneakers"]}
+
+    async def run(client):
+        response = await client.post("/rerank", json=payload)
+        assert response.status_code == 200
+        assert response.json() == ranked
+
+    _serve(get_test_app(upstream), run)
+    assert upstream.bodies == [payload]
+
+
+def test_chat_completion_is_proxied_unchanged_in_both_directions() -> None:
+    completion = {"id": "c-1", "choices": [{"message": {"content": "xin chào"}}], "usage": {}}
+    upstream = RecordingUpstream(reply=completion)
+    payload = {
+        "model": "m",
+        "temperature": 0.3,
+        "messages": [{"role": "user", "content": "unique-4711"}],
+    }
+
+    async def run(client):
+        response = await client.post("/v1/chat/completions", json=payload)
+        assert response.status_code == 200
+        assert response.json() == completion
+
+    _serve(get_test_app(upstream), run)
+    assert upstream.bodies == [payload]
+
+
+def test_requests_beyond_the_queue_depth_get_429_and_admitted_ones_finish() -> None:
+    release = asyncio.Event()
+
+    class Slow(RecordingUpstream):
+        async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+            await release.wait()
+            return await super().handle_async_request(request)
+
+    async def run(client):
+        pending = [
+            asyncio.create_task(client.post("/embed", json={"texts": [f"text {i}"]})) for i in range(5)
+        ]
+        for _ in range(100):
+            if sum(task.done() for task in pending) == 3:
+                break
+            await asyncio.sleep(0.01)
+        rejected = [task.result() for task in pending if task.done()]
+        assert [r.status_code for r in rejected] == [429, 429, 429]
+        assert all(r.headers["Retry-After"] for r in rejected)
+
+        release.set()
+        codes = sorted(r.status_code for r in await asyncio.gather(*pending))
+        assert codes == [200, 200, 429, 429, 429]
+        assert (await client.post("/embed", json={"texts": ["later"]})).status_code == 200
+
+    _serve(get_test_app(Slow(), max_queue_depth=2), run)

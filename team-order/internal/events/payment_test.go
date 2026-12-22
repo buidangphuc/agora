@@ -207,7 +207,7 @@ func TestSettleCommitsPlatformVoucherOnFirstPaid(t *testing.T) {
 	ctx := context.Background()
 	r := newRig(t)
 	a := r.createOrder(store.Order{CheckoutID: "chk_1", PlatformVoucherCode: "SAVE10", PlatformDiscountAmount: 5000})
-	r.createOrder(store.Order{CheckoutID: "chk_1", PlatformVoucherCode: "SAVE10", PlatformDiscountAmount: 5000})
+	b := r.createOrder(store.Order{CheckoutID: "chk_1", PlatformVoucherCode: "SAVE10", PlatformDiscountAmount: 5000})
 	promo := &committer{}
 	h := r.paymentHandler(events.WithVoucherCommitter(promo))
 
@@ -219,6 +219,18 @@ func TestSettleCommitsPlatformVoucherOnFirstPaid(t *testing.T) {
 	}
 	if got := r.order(a.ID).Status; got != store.OrderStatusPaid {
 		t.Fatalf("status = %v, want PAID", got)
+	}
+
+	if err := h.Handle(ctx, paymentRecord(t, "evt_pb", paidSettlement(b.ID))); err != nil {
+		t.Fatalf("consume sibling: %v", err)
+	}
+	if got := r.order(b.ID).Status; got != store.OrderStatusPaid {
+		t.Fatalf("sibling status = %v, want PAID", got)
+	}
+	for _, id := range promo.committed {
+		if id != "platform:chk_1" {
+			t.Fatalf("commits = %v, want every one keyed platform:chk_1", promo.committed)
+		}
 	}
 }
 

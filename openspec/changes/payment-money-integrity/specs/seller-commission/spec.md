@@ -17,7 +17,7 @@ write nothing.
   the gateway
 - **THEN** the response is credited 310000, commission 14000, commission_reversed 0, refund_deducted 0, net 296000,
   commission_rate_bps 500
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::The seller reads the breakdown of a settled order`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/payment/psc_commission.feature` `A paid order books 5% on subtotal minus shop voucher`
 
 #### Scenario: The breakdown reflects a partial refund
 
@@ -35,43 +35,43 @@ write nothing.
 
 - **WHEN** a different seller calls it for that order
 - **THEN** the call fails with `NOT_FOUND`, the same as for an unknown order id
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::Another seller gets NOT_FOUND`
+- **VERIFIED BY**: `team-payment/internal/rpc/get_order_settlement_test.go` `TestGetOrderSettlement_AnotherSellerAndABuyerGetNotFound`
 
 #### Scenario: A buyer gets NOT_FOUND
 
 - **WHEN** the buyer of the order calls it
 - **THEN** the call fails with `NOT_FOUND`
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::A buyer gets NOT_FOUND`
+- **VERIFIED BY**: `team-payment/internal/rpc/get_order_settlement_test.go` `TestGetOrderSettlement_AnotherSellerAndABuyerGetNotFound`
 
 #### Scenario: An admin can read any settlement
 
 - **WHEN** an admin calls it for that order
 - **THEN** the response equals the seller's
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::An admin can read any settlement`
+- **VERIFIED BY**: `team-payment/internal/rpc/get_order_settlement_test.go` `TestGetOrderSettlement_AdminCanReadAnySettlement`
 
 #### Scenario: An unsettled order is not found
 
 - **WHEN** the seller calls it for an order that is `Pending`, and for one whose payment was voided by cancellation
 - **THEN** each call fails with `NOT_FOUND`
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::An unsettled order is not found`
+- **VERIFIED BY**: `team-payment/internal/rpc/get_order_settlement_test.go` `TestGetOrderSettlement_UnsettledOrderIsNotFound`
 
 #### Scenario: A missing order id is rejected
 
 - **WHEN** the seller calls it with an empty `order_id`
 - **THEN** the call fails with `INVALID_ARGUMENT`
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::A missing order id is rejected`
+- **VERIFIED BY**: `team-payment/internal/rpc/get_order_settlement_test.go` `TestGetOrderSettlement_MissingOrderIDIsRejected`
 
 #### Scenario: An unauthenticated call is refused
 
 - **WHEN** the gateway receives the call without a token
 - **THEN** it responds `UNAUTHENTICATED` and `team-payment` receives no request
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::An unauthenticated call is refused`
+- **VERIFIED BY**: `team-gateway/internal/edge/payment_settlement_test.go` `TestGetOrderSettlementUnauthenticatedIsRefused`
 
 #### Scenario: Reading the settlement writes nothing
 
 - **WHEN** the seller calls it ten times in a row
 - **THEN** the ledger entry count and the balance are unchanged
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::Reading the settlement writes nothing`
+- **VERIFIED BY**: `team-payment/internal/rpc/get_order_settlement_test.go` `TestGetOrderSettlement_ReadingTheSettlementWritesNothing`
 
 #### Scenario: The net of a fully refunded voucher order is zero
 - **WHEN** an order paid 320000 with a platform voucher of 10000 (credited 330000) is refunded in full and the seller calls it

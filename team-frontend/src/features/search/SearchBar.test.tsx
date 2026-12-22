@@ -48,6 +48,7 @@ describe("SearchBar", () => {
     expect(input).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("listbox")).toBeInTheDocument();
     expect(screen.getAllByRole("option")).toHaveLength(2);
+    expect(screen.getByRole("option", { name: /ao thun/ })).toBeInTheDocument();
   });
 
   it("submits the typed query to /search?q=", () => {

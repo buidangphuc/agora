@@ -3,6 +3,7 @@ package store_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/buidangphuc/team-engagement/internal/store"
 	"github.com/buidangphuc/team-engagement/internal/store/storetest"
@@ -98,5 +99,31 @@ func TestInMemoryQARepository(t *testing.T) {
 	}
 	if emptyTotal != 0 || len(emptyList) != 0 {
 		t.Fatalf("expected empty list, got total %d, len %d", emptyTotal, len(emptyList))
+	}
+}
+
+func TestPostgresQuestionsPageThroughEveryRow(t *testing.T) {
+	ctx := context.Background()
+	repo := store.NewPostgresQARepository(testPool(t))
+	base := time.Now().Add(-time.Hour).Truncate(time.Microsecond)
+	for i := 0; i < 250; i++ {
+		if _, err := repo.CreateQuestion(ctx, store.ProductQuestion{
+			ListingID: "l1", UserID: "buyer-1", QuestionText: "q", CreatedAt: base.Add(time.Duration(i) * time.Second),
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	seen := map[string]bool{}
+	for offset, want := range map[int]int{0: 100, 100: 100, 200: 50} {
+		qs, total, err := repo.ListQuestionsByListing(ctx, "l1", offset, 100)
+		if err != nil || total != 250 || len(qs) != want {
+			t.Fatalf("offset %d: %d questions total = %d err = %v, want %d of 250", offset, len(qs), total, err, want)
+		}
+		for _, q := range qs {
+			seen[q.ID] = true
+		}
+	}
+	if len(seen) != 250 {
+		t.Fatalf("distinct questions over 3 pages = %d, want 250", len(seen))
 	}
 }

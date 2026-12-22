@@ -16,12 +16,12 @@ The system SHALL build the `ShoppingAssistant` product cards from team-search `S
 #### Scenario: Out-of-stock listing is never returned
 - **WHEN** a buyer asks the assistant for the title of a published listing whose stock is 0
 - **THEN** the response contains no product card for that listing
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/ai/assistant_grounding.feature` `An out-of-stock listing is never returned`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/ai/assistant_grounding.feature` `A published in-stock listing becomes a card`
 
 #### Scenario: Unpublished listing is not returned
 - **WHEN** a seller changes a returned listing to draft and a buyer asks for it again
 - **THEN** the response contains no product card for that listing
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/ai/assistant_grounding.feature` `An unpublished listing is not returned`
+- **VERIFIED BY**: `team-ai/tests/unit/test_assistant_grounding.py` `test_unpublished_listing_is_not_returned`, `team-ai/tests/unit/modules/ai_assistant/test_assistant_adapters.py` `test_listing_reader_marks_an_unpublished_listing_not_published`
 
 #### Scenario: Search hit unknown to domain is dropped
 - **WHEN** search returns a hit whose `GetListing` call answers NotFound
@@ -39,7 +39,7 @@ The system SHALL parse a maximum price from the buyer message ("dưới 500k", "
 #### Scenario: Budget phrase narrows the cards
 - **WHEN** a buyer asks "tai nghe dưới 500k" and the catalog holds matching listings priced 300000 and 800000
 - **THEN** every returned card has `price` at most 500000
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/ai/assistant_grounding.feature` `A budget phrase narrows the cards`
+- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_assistant_adapters.py` `test_search_sends_hybrid_in_stock_budget_and_page_size_five_as_search_read`, `team-ai/tests/unit/test_assistant_grounding.py` `test_budget_phrase_is_sent_as_max_price`
 
 #### Scenario: Unit parsing
 - **WHEN** the messages "dưới 500k", "không quá 1 triệu", "under 300000" and "tai nghe" are parsed
@@ -62,7 +62,7 @@ The system SHALL write a reply in which every product title and price appears on
 #### Scenario: Mock reply is deterministic over real cards
 - **WHEN** the same message is asked twice against unchanged catalog data with `ASSISTANT_BACKEND=mock`
 - **THEN** both replies are byte-identical and name the first card's title and its price
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/ai/assistant_grounding.feature` `The mock reply is deterministic over real cards`
+- **VERIFIED BY**: `team-ai/tests/unit/test_assistant_grounding.py` `test_mock_reply_is_deterministic_over_real_cards`
 
 #### Scenario: LLM reply with an invented price is rejected
 - **WHEN** the LLM backend returns text naming a price that no card carries
@@ -82,7 +82,7 @@ The system SHALL write a reply in which every product title and price appears on
 #### Scenario: No match gives a no-result reply without cards
 - **WHEN** a buyer asks for a product that no published in-stock listing matches
 - **THEN** the response has no product cards and a reply that names no product
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/ai/assistant_grounding.feature` `No match gives a no-result reply without cards`
+- **VERIFIED BY**: `team-ai/tests/unit/test_assistant_grounding.py` `test_no_match_gives_no_result_reply_without_cards`
 
 ### Requirement: Ratings come only from review data
 The system SHALL fill `rating_text` only from the search hit's `rating_avg` and `review_count`, formatted `<rating_avg to 1 decimal>/5 (<review_count> đánh giá)`, and SHALL leave it empty when `review_count` is 0. `discount_rate` SHALL be 0.
@@ -126,7 +126,7 @@ The system SHALL set `request_id` (a UUID hex minted per call) and `model_versio
 #### Scenario: Provenance on a grounded answer
 - **WHEN** a buyer asks a question that returns cards with `ASSISTANT_BACKEND=mock`
 - **THEN** `request_id` is 32 hex characters and `model_version` matches `mock:assistant-v1|<search model_version>`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/ai/assistant_grounding.feature` `Provenance on a grounded answer`
+- **VERIFIED BY**: `team-ai/tests/unit/test_assistant_grounding.py` `test_model_version_on_grounded_answer`, `team-ai/tests/unit/test_assistant_grounding.py` `test_request_id_unique_per_call`
 
 #### Scenario: Request ids are unique per call
 - **WHEN** the same message is asked twice
@@ -167,7 +167,7 @@ The system SHALL NOT serve any built-in demo catalog card, and the assistant SHA
 #### Scenario: No demo cards with RAG disabled
 - **WHEN** team-ai runs with `RAG_ENABLED=false` and a buyer asks for a t-shirt
 - **THEN** the response contains only cards whose listing ids exist in team-domain
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/ai/assistant_grounding.feature` `No demo cards with RAG disabled`
+- **VERIFIED BY**: `team-ai/tests/unit/transport/test_ai_servicer.py` `test_no_demo_cards_when_nothing_is_grounded`
 
 #### Scenario: Invalid backend value is rejected at boot
 - **WHEN** team-ai starts with `ASSISTANT_BACKEND=llm_router` and the optional `ai` extra is not installed

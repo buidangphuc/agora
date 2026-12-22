@@ -82,11 +82,6 @@ def open_seeded_listing_recording(world: World) -> None:
     _open_listing_recording(world)
 
 
-@when("the buyer opens the variant listing while recording tracking beacons")
-def open_variant_listing_recording(world: World) -> None:
-    _open_listing_recording(world)
-
-
 # ── Recommendations streaming ────────────────────────────────────────────
 @then("the similar-items Skeleton is gone and the row shows product cards")
 def skeleton_gone_cards_shown(world: World) -> None:
@@ -116,28 +111,4 @@ def similar_items_impression_sent(world: World) -> None:
     raise AssertionError(f"no similar_items impression for position 1 in {beacons}")
 
 
-@then("the product page renders without the similar-items row or its Skeleton")
-def page_without_row_or_skeleton(world: World) -> None:
-    detail = _detail(world)
-    expect(detail.add_to_cart_button).to_be_visible(timeout=timeouts.NAVIGATION)
-    unavailable = bool(world.state.extra.get("recs_error")) or not world.state.extra.get(
-        "recs_items"
-    )
-    if unavailable:
-        # Give the stream time to settle, then neither the row nor a skeleton remains.
-        world.page.wait_for_timeout(2_000)
-        assert detail.recommendations.heading.count() == 0, "row should be hidden"
-        expect(world.page.locator("section[aria-busy='true']")).to_have_count(0)
-    else:
-        # Recs are available in this env: the row shows instead of erroring.
-        expect(detail.recommendations.heading).to_be_visible(timeout=timeouts.LONG)
-
-
 # ── Tracking ─────────────────────────────────────────────────────────────
-@then("exactly one view beacon for the listing was sent from the browser")
-def exactly_one_view_beacon(world: World) -> None:
-    listing_id = world.state.listing.listing_id  # type: ignore[union-attr]
-    world.page.wait_for_timeout(_FLUSH_WAIT_S * 1000)  # let the queue flush
-    beacons: list[dict] = world.state.extra["beacons"]
-    views = [b for b in beacons if b.get("type") == "view" and b.get("listingId") == listing_id]
-    assert len(views) == 1, f"expected exactly one view beacon for {listing_id}, got {views}"

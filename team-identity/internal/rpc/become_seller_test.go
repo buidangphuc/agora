@@ -53,6 +53,9 @@ func (f *bsUsers) GrantSeller(ctx context.Context, userID, _ string, now time.Ti
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	for _, r := range u.Roles {
+		if r == "labeler" {
+			return store.SellerGrantResult{}, store.ErrRoleNotEligible
+		}
 		if r == "seller" {
 			return store.SellerGrantResult{User: u}, nil
 		}
@@ -177,6 +180,12 @@ func TestBecomeSellerRPCNonActivePermissionDenied(t *testing.T) {
 	if _, err := e.users.SetStatus(context.Background(), e.uid, store.StatusRestricted, "test", time.Now().Add(time.Hour), time.Now(), noRow, chg); err != nil {
 		t.Fatalf("SetStatus: %v", err)
 	}
+	e.wantCode(e.userCtx(t), t, bsCurrent, codes.PermissionDenied)
+}
+
+func TestBecomeSellerRPCLabelerPermissionDenied(t *testing.T) {
+	e := newBSRPC(t)
+	e.users.roles[e.uid] = []string{"labeler"}
 	e.wantCode(e.userCtx(t), t, bsCurrent, codes.PermissionDenied)
 }
 

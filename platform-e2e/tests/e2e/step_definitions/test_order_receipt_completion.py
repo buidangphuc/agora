@@ -26,7 +26,6 @@ _SLOT = {"order": "order", "control order": "control", "paid order": "paid"}
 _RET = {"return": "return", "control return": "control"}
 _SLOTS = r"(?P<slot>order|control order|paid order)"
 _METHOD = {"MOCK_MOMO": "PAYMENT_METHOD_MOCK_MOMO", "COD": "PAYMENT_METHOD_COD"}
-_ST = {"Shipped": s.SHIPPED, "Paid": s.PAID, "Completed": s.COMPLETED}
 _RST = {
     "PENDING": r.PENDING,
     "APPROVED": r.APPROVED,
@@ -111,14 +110,6 @@ def has_order(oic, b, which, kind, l):  # noqa: E741
         _ship(oic, slot, order_id, seller)
 
 
-@any_step(parsers.parse("a paid online order of {amount:d} shipped by its seller"))
-def paid_shipped(oic, amount):
-    order_id, _tx = r.paid_order(oic, amount, credited=True)
-    seller = oic.actors["seller"]
-    _register(oic, "order", order_id, oic.actors["b1"], seller)
-    _ship(oic, "order", order_id, seller)
-
-
 @any_step(parsers.parse('"{b}" places a {method} order for {qty:d} of "{listing}"'))
 def places_order(oic, b, method, qty, listing):
     buyer = oic.actors[b]
@@ -134,56 +125,12 @@ def pays_order(oic, b):
     s.wait_status(oic, buyer, oic.orders["order"], s.PAID)
 
 
-@any_step(parsers.re(r'"(?P<a>\w+)" calls UpdateOrderStatus to Completed on the paid order'))
-def update_paid_to_completed(oic, a):
-    oic.responses["last"] = s.post(
-        oic,
-        oic.actors[a],
-        s.ORDER,
-        "UpdateOrderStatus",
-        {"id": oic.orders["paid"], "status": s.COMPLETED},
-    )
-
-
-@any_step(parsers.parse('"{seller}" ships the order'))
-def seller_ships(oic, seller):
-    ol.ship(oic, oic.orders["order"], oic.actors[seller])
-    oic.data["order:shipped_t"] = time.time()
-
-
 # ── confirm receipt ──────────────────────────────────────────────────────
 @any_step(parsers.re(rf'"(?P<a>\w+)" confirms receipt of the {_SLOTS}'))
 def confirms(oic, a, slot):
     oic.responses["last"] = s.post(
         oic, oic.actors[a], s.ORDER, "ConfirmReceipt", {"id": _oid(oic, slot)}
     )
-
-
-@any_step(parsers.parse('"{b}" sends {n:d} concurrent confirms of the order'))
-def concurrent_confirms(oic, b, n):
-    buyer, oid = oic.actors[b], oic.orders["order"]
-    oic.data["race"] = s.race(
-        [lambda: s.post(oic, buyer, s.ORDER, "ConfirmReceipt", {"id": oid})] * n
-    )
-
-
-@then(
-    parsers.parse(
-        'exactly one confirm succeeds and the other {n:d} fail with "{code}"',
-    )
-)
-def one_confirm_wins(oic, n, code):
-    codes = [s.code_of(x) for x in oic.data["race"]]
-    assert codes.count("ok") == 1, codes
-    assert [c for c in codes if c != "ok"] == [code] * n, codes
-
-
-@then(parsers.re(r'the call is refused with "(?P<code>\w+)" and the message "(?P<msg>[^"]+)"'))
-def fails_with_message(oic, code, msg):
-    resp = oic.responses["last"]
-    assert s.code_of(resp) == code, f"HTTP {resp.status_code}: {resp.text[:300]}"
-    got = resp.json().get("message", "")
-    assert msg in got, f"message {got!r} lacks {msg!r}"
 
 
 # ── order reads ──────────────────────────────────────────────────────────
@@ -210,61 +157,11 @@ def order_completed_plain(oic):
     assert not o.get("autoCompleteAt"), o
 
 
-@then(parsers.re(r"the order still reads (?P<st>Shipped|Paid) with no completed_at"))
-def order_still(oic, st):
-    o = _order(oic)
-    assert o.get("status") == _ST[st], o
-    assert not o.get("completedAt"), o
-
-
-@then(
-    "the order reads Shipped with shipped_at set and auto_complete_at one auto-complete window "
-    "later"
-)
-def order_shipped_stamp(oic):
-    o = _order(oic)
-    assert o.get("status") == s.SHIPPED, o
-    assert o.get("shippedAt"), o
-    gap = ol.ts(o.get("autoCompleteAt")) - ol.ts(o["shippedAt"])
-    assert abs(gap - ol.AUTO_COMPLETE_S) <= 1.5, f"gap {gap}s, want {ol.AUTO_COMPLETE_S}: {o}"
-
-
-@any_step(parsers.re(rf"the {_SLOTS} is recorded"))
-def order_recorded(oic, slot):
-    o = _order(oic, slot)
-    oic.data[f"snap:{slot}"] = (o.get("status"), o.get("completedAt"))
-
-
-@then(parsers.re(rf"the {_SLOTS} is unchanged"))
-def order_unchanged(oic, slot):
-    o = _order(oic, slot)
-    assert (o.get("status"), o.get("completedAt")) == oic.data[f"snap:{slot}"], o
-
-
 @when("the auto-complete window passes without a confirm")
 def auto_complete_passes(oic):
     s.wait_status(
         oic, _buyer(oic, "order"), oic.orders["order"], s.COMPLETED, timeout=ol.STATUS_WAIT_S
     )
-
-
-@then("the order stays Shipped past its auto-complete deadline")
-def stays_shipped(oic):
-    end = oic.data["order:shipped_t"] + ol.AUTO_COMPLETE_S + 4 * ol.SWEEP_S
-    b, oid = _buyer(oic, "order"), oic.orders["order"]
-    while True:
-        got = s.order_status(oic, b, oid)
-        assert got == s.SHIPPED, f"order {oid} is {got!r} while a return is open"
-        if time.time() >= end:
-            return
-        time.sleep(1)
-
-
-@when(parsers.re(rf"the return window of the {_SLOTS} has passed"))
-def window_passed(oic, slot):
-    o = _order(oic, slot)
-    assert o.get("returnWindowEndsAt"), f"order has no return window: {o}"
-    ol.sleep_until(ol.ts(o["returnWindowEndsAt"]) + 1.5)
 
 
 # ── returns ──────────────────────────────────────────────────────────────
@@ -278,23 +175,6 @@ def requests_return(oic, b, amt, slot):
         )
 
 
-@any_step(parsers.re(rf'"(?P<b>\w+)" has a return of (?P<amt>\d+) on the {_SLOTS}'))
-def has_return(oic, b, amt, slot):
-    requests_return(oic, b, amt, slot)
-    ret = s.ok(oic.responses["last"]).get("returnRequest", {})
-    assert ret.get("status") == r.PENDING, ret
-
-
-@any_step(
-    parsers.re(
-        r'"(?P<a>\w+)" (?P<verb>approves|rejects|refunds) the (?P<which>return|control return)'
-    )
-)
-def update_return(oic, a, verb, which):
-    status = {"approves": r.APPROVED, "rejects": r.REJECTED, "refunds": r.REFUNDED}[verb]
-    oic.responses["last"] = r.set_return_status(oic, oic.actors[a], _rid(oic, which), status)
-
-
 def _return_json(w, actor, which="return") -> dict:
     resp = s.post(w, actor, s.ORDER, "GetReturnRequest", {"id": _rid(w, which)})
     return s.ok(resp).get("returnRequest", {})
@@ -304,42 +184,6 @@ def _return_json(w, actor, which="return") -> dict:
 def return_reads(oic, st, a):
     got = _return_json(oic, oic.actors[a]).get("status")
     assert got == _RST[st], f"return reads {got!r}, want {_RST[st]!r}"
-
-
-@then(parsers.re(r'the return reads can_escalate (?P<flag>true|false) for "(?P<a>\w+)"'))
-def return_can_escalate(oic, flag, a):
-    ret = _return_json(oic, oic.actors[a])
-    assert bool(ret.get("canEscalate", False)) is (flag == "true"), ret
-
-
-def _wait_return(w, actor, which, status, timeout):
-    deadline = time.monotonic() + timeout
-    got = ""
-    while time.monotonic() < deadline:
-        got = _return_json(w, actor, which).get("status", "")
-        if got == status:
-            return
-        time.sleep(1)
-    raise AssertionError(f"return {which} reads {got!r}, want {status!r}")
-
-
-_APPROVE_WAIT_S = ol.AUTO_APPROVE_S + 4 * ol.SWEEP_S + 25
-
-
-@when("the system approves the return after the auto-approve window")
-def system_approves(oic):
-    _wait_return(oic, _buyer(oic, "order"), "return", r.APPROVED, _APPROVE_WAIT_S)
-
-
-@when("the control return is approved by the system")
-def control_approved(oic):
-    _wait_return(oic, _buyer(oic, "order"), "control return", r.APPROVED, _APPROVE_WAIT_S)
-
-
-@then("the order has no returns")
-def order_no_returns(oic):
-    got = s.ok(r.list_returns(oic, _buyer(oic, "order"), oic.orders["order"])).get("returns", [])
-    assert got == [], got
 
 
 # ── order.events ─────────────────────────────────────────────────────────
@@ -369,12 +213,6 @@ def completed_fields(oic):
     assert ol.pb_int(evt, 9) == 1, ol.pb(evt)
 
 
-@then(parsers.re(rf"no OrderCompleted is published for the {_SLOTS}"))
-def no_completed(oic, slot):
-    evs = ol.payloads_for(_oid(oic, slot), ol.COMPLETED_TYPE, wait_s=4, settle_s=0)
-    assert evs == [], f"unexpected OrderCompleted: {len(evs)}"
-
-
 @then(
     parsers.re(
         rf"exactly one ReturnRequested is published for the {_SLOTS} with the buyer, the seller "
@@ -391,64 +229,4 @@ def one_return_requested(oic, slot, amt):
     assert ol.pb_int(e, 5) == int(amt), ol.pb(e)
 
 
-@then(parsers.re(rf"no ReturnRequested is published for the {_SLOTS}"))
-def no_return_requested(oic, slot):
-    evs = ol.payloads_for(_oid(oic, slot), ol.RETURN_REQUESTED_TYPE, wait_s=4, settle_s=0)
-    assert evs == [], f"unexpected ReturnRequested: {len(evs)}"
-
-
-@then("no ReturnRefunded is published for the return")
-def no_return_refunded(oic):
-    evs = ol.payloads_for(_rid(oic), ol.RETURN_REFUNDED_TYPE, wait_s=4, settle_s=0)
-    assert evs == [], f"unexpected ReturnRefunded: {len(evs)}"
-
-
-@then("exactly one ReturnRefunded is published for the return")
-def one_return_refunded(oic):
-    evs = ol.payloads_for(_rid(oic), ol.RETURN_REFUNDED_TYPE, wait_s=40)
-    assert len(evs) == 1, f"expected one ReturnRefunded, got {len(evs)}"
-
-
 # ── ship_by ──────────────────────────────────────────────────────────────
-@then("the order reads ship_by at paid_at plus the ship-by window")
-def ship_by_paid(oic):
-    o = _order(oic)
-    assert o.get("paidAt"), o
-    assert o.get("shipBy"), f"paid order has no shipBy: {o}"
-    gap = ol.ts(o["shipBy"]) - ol.ts(o["paidAt"])
-    assert abs(gap - ol.SHIP_BY_S) <= 1.5, f"ship_by gap {gap}s, want {ol.SHIP_BY_S}: {o}"
-
-
-@then("the OrderPaidEvent of the order carries the same ship_by and the seller id")
-def paid_event_ship_by(oic):
-    o = _order(oic)
-    evs = ol.payloads_for(oic.orders["order"], ol.PAID_TYPE, wait_s=30)
-    assert len(evs) == 1, len(evs)
-    assert ol.pb_ts(evs[0], 8) == int(ol.ts(o["shipBy"])), (ol.pb(evs[0]), o)
-    assert ol.pb_str(evs[0], 7) == _seller(oic, "order").user_id
-
-
-@then("the order reads ship_by at its creation plus the ship-by window")
-def ship_by_cod(oic):
-    o = _order(oic)
-    assert o.get("shipBy"), f"COD order has no shipBy: {o}"
-    gap = ol.ts(o["shipBy"]) - ol.ts(o["createdAt"])
-    assert abs(gap - ol.SHIP_BY_S) <= 1.5, f"ship_by gap {gap}s, want {ol.SHIP_BY_S}: {o}"
-
-
-@then("the OrderPlaced of the order carries the same ship_by")
-def placed_event_ship_by(oic):
-    o = _order(oic)
-    evs = ol.payloads_for(oic.orders["order"], ol.PLACED_TYPE, wait_s=30)
-    assert len(evs) == 1, len(evs)
-    assert ol.pb_ts(evs[0], 9) == int(ol.ts(o["shipBy"])), (ol.pb(evs[0]), o)
-
-
-@then("the order reads no ship_by and its OrderPlaced carries none")
-def no_ship_by(oic):
-    o = _order(oic)
-    assert o.get("status") == s.PENDING, o
-    assert not o.get("shipBy"), o
-    evs = ol.payloads_for(oic.orders["order"], ol.PLACED_TYPE, wait_s=30)
-    assert len(evs) == 1, f"no OrderPlaced for the online order: {len(evs)}"
-    assert ol.pb_ts(evs[0], 9) == 0, ol.pb(evs[0])

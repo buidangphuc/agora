@@ -1,18 +1,27 @@
 package rpc_test
 
 import (
+	"context"
 	"errors"
+	"log/slog"
 	"strings"
 	"testing"
 	"time"
 
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/auditx"
+	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/flags"
+	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/outbox"
 	commonv1 "github.com/buidangphuc/team-promotion/generated/platform/common/v1"
+	listingv1 "github.com/buidangphuc/team-promotion/generated/platform/listing/v1"
 	promotionv1 "github.com/buidangphuc/team-promotion/generated/platform/promotion/v1"
+	"github.com/buidangphuc/team-promotion/internal/flashsale"
+	"github.com/buidangphuc/team-promotion/internal/rpc"
 	"github.com/buidangphuc/team-promotion/internal/store"
 )
 
@@ -369,5 +378,119 @@ func TestCreateCampaignSellerNoKeyRequired(t *testing.T) {
 	}
 	if n := c.cf.count(); n != 1 {
 		t.Fatalf("%d campaigns created, want 1", n)
+	}
+}
+
+func TestCreateCampaignInvalidListingOrPriceNamesTheFieldAndCreatesNothing(t *testing.T) {
+	c := newCampaignRig(t)
+	notBelow := createReq("l1", "key-price-0001")
+	notBelow.SalePrice = listingPrice
+	for _, tc := range []struct {
+		name  string
+		ctx   context.Context
+		req   *promotionv1.CreateCampaignRequest
+		field string
+	}{
+		{"seller, unknown listing", sellerCtx(t), createReq("no-such-listing", ""), "listing_id"},
+		{"admin, unknown listing", adminCtx(t), createReq("no-such-listing", "key-unknown-01"), "listing_id"},
+		{"admin, price equal to listing price", adminCtx(t), notBelow, "sale_price"},
+	} {
+		_, err := c.fc.CreateCampaign(tc.ctx, tc.req)
+		st := status.Convert(err)
+		if st.Code() != codes.InvalidArgument || !strings.Contains(st.Message(), tc.field) {
+			t.Errorf("%s: got %v %q, want InvalidArgument naming %s", tc.name, st.Code(), st.Message(), tc.field)
+		}
+	}
+	if n := c.cf.count(); n != 0 {
+		t.Fatalf("%d campaigns created", n)
+	}
+	c.rec.requireNone(t, "refused create")
+}
+
+type unreachableListings struct{}
+
+func (unreachableListings) GetListing(context.Context, *listingv1.GetListingRequest, ...grpc.CallOption) (*listingv1.GetListingResponse, error) {
+	return nil, status.Error(codes.Unavailable, "connection refused")
+}
+
+func TestCreateCampaignListingServiceDownIsListingUnavailable(t *testing.T) {
+	r := startRig(t, rigOpts{listings: unreachableListings{}})
+	_, err := r.fc.CreateCampaign(adminCtx(t), createReq("l1", "key-down-0001"))
+	if code(err) != codes.Unavailable {
+		t.Fatalf("got %v, want Unavailable", err)
+	}
+	requireInfo(t, err, "LISTING_UNAVAILABLE")
+	if n := r.cf.count(); n != 0 {
+		t.Fatalf("%d campaigns created", n)
+	}
+}
+
+func TestCreateCampaignReusedKeyWithAnotherPayloadIsAlreadyExists(t *testing.T) {
+	c := newCampaignRig(t)
+	req := createReq("l1", "key-reuse-0001")
+	if _, err := c.fc.CreateCampaign(adminCtx(t), req); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	req.SalePrice--
+	if _, err := c.fc.CreateCampaign(adminCtx(t), req); code(err) != codes.AlreadyExists {
+		t.Fatalf("got %v, want AlreadyExists", err)
+	}
+	got := c.list(t).GetCampaigns()
+	if len(got) != 1 || got[0].GetSalePrice() != 50000 {
+		t.Fatalf("campaigns = %v, want the original only", got)
+	}
+}
+
+func TestCreateCampaignReplayAfterCancelReportsCancelled(t *testing.T) {
+	pool, ob := newPostgres(t)
+	logger := slog.New(slog.DiscardHandler)
+	event := func(_ context.Context, c store.FlashSaleCampaign) (outbox.Row, error) {
+		return outbox.Row{EventID: "ev-" + c.ID, AggregateType: "flash_sale", AggregateID: c.ID, EventType: "FlashSaleChanged", Payload: []byte("p"), Topic: "promotion.events"}, nil
+	}
+	svc := flashsale.New(store.NewPostgresFlashSaleRepository(pool, ob), store.NewPostgresFlashHoldRepository(pool), nil, owned(), auditx.NewGate(&recordingAudit{}, logger), event, logger)
+	fc := promotionv1.NewFlashSaleServiceClient(serve(t, logger, rpc.NewVoucherHandler(nil, logger), rpc.NewFlashSaleHandler(svc, logger), rpc.NewSubscriptionHandler(nil, logger), rpc.NewSponsoredHandler(nil, logger)))
+	req := createReq("l1", "key-replay-0001")
+	first, err := fc.CreateCampaign(adminCtx(t), req)
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	id := first.GetCampaign().GetId()
+	if _, err := fc.CancelCampaign(adminCtx(t), &promotionv1.CancelCampaignRequest{CampaignId: id}); err != nil {
+		t.Fatalf("cancel: %v", err)
+	}
+	replay, err := fc.CreateCampaign(adminCtx(t), req)
+	if err != nil {
+		t.Fatalf("replay: %v", err)
+	}
+	got := replay.GetCampaign()
+	if got.GetId() != id || got.GetStatus() != promotionv1.CampaignStatus_CAMPAIGN_STATUS_CANCELLED || got.GetCancelledAt() == nil {
+		t.Fatalf("replay = %v, want %s CANCELLED with cancelled_at", got, id)
+	}
+	listed, err := fc.ListCampaigns(adminCtx(t), &promotionv1.ListCampaignsRequest{})
+	if err != nil || len(listed.GetCampaigns()) != 1 {
+		t.Fatalf("listed = %v, %v; want one campaign", listed.GetCampaigns(), err)
+	}
+}
+
+type killSwitchOff struct{}
+
+func (killSwitchOff) BooleanEnabled(context.Context, string, bool, ...flags.EvalOption) bool {
+	return false
+}
+
+func TestListCampaignsReportsTheKillSwitch(t *testing.T) {
+	c := &campaignRig{rig: startRig(t, rigOpts{flags: killSwitchOff{}})}
+	id := c.seed(t, "l1", -time.Hour, time.Hour)
+
+	admin := c.list(t, promotionv1.CampaignStatus_CAMPAIGN_STATUS_ACTIVE)
+	if !admin.GetFlashSaleDisabled() || len(admin.GetCampaigns()) != 1 || admin.GetCampaigns()[0].GetId() != id {
+		t.Fatalf("admin list = %v, want the campaign and flash_sale_disabled", admin)
+	}
+	public, err := c.fc.ListActiveCampaigns(anonCtx(t), &promotionv1.ListActiveCampaignsRequest{})
+	if err != nil {
+		t.Fatalf("ListActiveCampaigns: %v", err)
+	}
+	if !public.GetFlashSaleDisabled() || len(public.GetCampaigns()) != 0 {
+		t.Fatalf("active list = %v, want none and flash_sale_disabled", public)
 	}
 }

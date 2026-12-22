@@ -80,6 +80,16 @@ describe("OrderDetailView", () => {
     expect(screen.getByTestId("timeline-slot")).toBeInTheDocument();
   });
 
+  it("keeps the items table inside its own horizontal scroller at 375px", () => {
+    render(view());
+    expect(screen.getByRole("region", { name: "Sản phẩm" })).toHaveClass(
+      "min-w-0",
+    );
+    expect(screen.getByRole("table").parentElement).toHaveClass(
+      "overflow-x-auto",
+    );
+  });
+
   it("hides voucher, tracking and discount rows when there is no data", () => {
     render(view());
     expect(screen.queryByText("Mã giảm giá")).toBeNull();

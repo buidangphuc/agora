@@ -250,3 +250,15 @@ func TestResumeAdCampaignRequiresSellerScope(t *testing.T) {
 		t.Fatalf("status = %d, want PAUSED", got)
 	}
 }
+
+func TestResumeAdCampaignWithoutBudgetIsFailedPrecondition(t *testing.T) {
+	r := startRig(t, rigOpts{})
+	seedAd(t, r, store.AdCampaign{ID: "c1", Budget: 1000, Spent: 800, Bid: 800, Status: store.AdCampaignStatusPaused})
+	_, err := r.ads.ResumeAdCampaign(sellerCtx(t), &promotionv1.ResumeAdCampaignRequest{CampaignId: "c1"})
+	if code(err) != codes.FailedPrecondition {
+		t.Fatalf("got %v, want FailedPrecondition", err)
+	}
+	if got := storedAd(t, r, "c1"); got.Status != store.AdCampaignStatusPaused || got.Spent != 800 {
+		t.Fatalf("campaign = %+v, want PAUSED with spent 800", got)
+	}
+}

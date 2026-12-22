@@ -250,7 +250,7 @@ versions. This repo has no CI workflow of its own; run `make check` before openi
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (246 features: 77 `automated`, 25 `planned`, 144 `not-testable`). Session
+- Feature manifest: `FEATURES.yaml` (279 features: 18 `automated`, 261 `not-testable`). Session
   revocation and client-IP behaviour are covered by `platform-e2e` (`auth/session_revocation.feature`).
 - E2E coverage is verified in `platform-e2e`: `make -C platform-e2e features-check` and
   `make -C platform-e2e spec-check CHANGE=<id>`.

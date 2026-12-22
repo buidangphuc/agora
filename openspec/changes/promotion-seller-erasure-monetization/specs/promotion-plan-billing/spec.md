@@ -38,4 +38,4 @@ On `identity.events/UserErased` team-promotion SHALL, in the same transaction as
 - **GIVEN** a funded seller subscribed to `plan_pro` through the gateway
 - **WHEN** a `UserErased` event for that seller is consumed, the old period end is brought forward and the sweep runs
 - **THEN** the seller's `GetMySubscription` is empty, `GetEntitlements` returns FREE and the seller's ledger holds exactly one SUBSCRIPTION_FEE of -199000
-- **VERIFIED BY**: platform-e2e `features/promotion/seller_erasure_monetization.feature` "An erased seller's plan is never renewed"
+- **VERIFIED BY**: `team-promotion/internal/store/erasure_monetization_test.go` `TestEraseUserSubscriptionNotDueForRenewal`

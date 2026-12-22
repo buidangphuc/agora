@@ -35,6 +35,8 @@ func (r *recordingVerification) GetVerificationStatus(ctx context.Context, req *
 		<-ctx.Done()
 		return nil, ctx.Err()
 	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	if r.err != nil {
 		return nil, r.err
 	}
@@ -108,6 +110,34 @@ func TestPayoutGateNonVerifiedStatusesRefused(t *testing.T) {
 			g := dialGate(t, startVerification(t, rec))
 			wantCode(t, g.Require(context.Background(), "seller-1"), codes.FailedPrecondition, "seller verification required")
 		})
+	}
+}
+
+func TestPayoutGateRefusesTheNextCallAfterVerificationIsLost(t *testing.T) {
+	rec := &recordingVerification{status: verificationv1.VerificationStatus_VERIFICATION_STATUS_VERIFIED}
+	g := dialGate(t, startVerification(t, rec))
+	if err := g.Require(context.Background(), "seller-1"); err != nil {
+		t.Fatalf("first Require: %v", err)
+	}
+	rec.mu.Lock()
+	rec.status = verificationv1.VerificationStatus_VERIFICATION_STATUS_PENDING
+	rec.mu.Unlock()
+	wantCode(t, g.Require(context.Background(), "seller-1"), codes.FailedPrecondition, "seller verification required")
+	if n := rec.calls(); n != 2 {
+		t.Errorf("status calls = %d, want 2", n)
+	}
+}
+
+func TestPayoutGateRecoversAfterAnOutage(t *testing.T) {
+	rec := &recordingVerification{err: status.Error(codes.Unavailable, "down")}
+	g := dialGate(t, startVerification(t, rec))
+	wantCode(t, g.Require(context.Background(), "seller-1"), codes.Unavailable, "verification unavailable")
+	rec.mu.Lock()
+	rec.err = nil
+	rec.status = verificationv1.VerificationStatus_VERIFICATION_STATUS_VERIFIED
+	rec.mu.Unlock()
+	if err := g.Require(context.Background(), "seller-1"); err != nil {
+		t.Fatalf("Require after the outage: %v", err)
 	}
 }
 

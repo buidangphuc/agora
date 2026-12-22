@@ -23,6 +23,7 @@ reports; next it will emit .feature/steps/pages for `status: planned` entries.
 from __future__ import annotations
 
 import argparse
+import ast
 import re
 import sys
 from pathlib import Path
@@ -34,6 +35,7 @@ ROOT = Path(__file__).resolve().parent.parent
 POLYREPO = ROOT.parent
 SCHEMA_PATH = ROOT / "schemas" / "features.schema.json"
 FEATURES_DIR = ROOT / "tests" / "e2e" / "features"
+STEPS_DIR = ROOT / "tests" / "e2e" / "step_definitions"
 
 # kind -> evidence keys required. "e2e" = covered_by resolves; others are `tests:` keys.
 KIND_REQUIRES: dict[str, tuple[str, ...]] = {
@@ -99,6 +101,65 @@ def test_level_errors(repo: str, feat: dict, polyrepo: Path = POLYREPO) -> list[
     return errs
 
 
+def lower_test_errors(repo: str, feat: dict, polyrepo: Path = POLYREPO) -> list[str]:
+    """Lower-level tests named by a not-testable entry that do not exist."""
+    if feat.get("status") != "not-testable":
+        return []
+    errs: list[str] = []
+    for value in (feat.get("tests") or {}).values():
+        for ref in [value] if isinstance(value, str) else value:
+            rel, _, name = ref.partition("::")
+            path = polyrepo / rel
+            if not path.is_file():
+                errs.append(f"{repo}: '{feat.get('id')}' names a missing test file: {rel}")
+            elif name and name not in path.read_text(encoding="utf-8"):
+                errs.append(f"{repo}: '{feat.get('id')}' names a missing test: {ref}")
+    return errs
+
+
+def bound_scenarios(steps_dir: Path = STEPS_DIR) -> tuple[set[str], set[tuple[str, str]]]:
+    """(paths bound whole by scenarios(), (path, title) pairs bound by @scenario)."""
+    whole: set[str] = set()
+    single: set[tuple[str, str]] = set()
+    for module in sorted(steps_dir.glob("test_*.py")):
+        tree = ast.parse(module.read_text(encoding="utf-8"))
+        consts = {
+            n.targets[0].id: n.value.value
+            for n in tree.body
+            if isinstance(n, ast.Assign)
+            and isinstance(n.targets[0], ast.Name)
+            and isinstance(n.value, ast.Constant)
+        }
+        for call in ast.walk(tree):
+            if not isinstance(call, ast.Call) or not isinstance(call.func, ast.Name):
+                continue
+            args = [
+                a.value if isinstance(a, ast.Constant) else consts.get(getattr(a, "id", ""))
+                for a in call.args
+            ]
+            args = [a.split("features/", 1)[-1] if isinstance(a, str) else a for a in args]
+            if call.func.id == "scenarios":
+                whole.update(a for a in args if a)
+            elif call.func.id == "scenario" and len(args) >= 2 and args[0] and args[1]:
+                single.add((args[0], args[1]))
+    return whole, single
+
+
+def unbound_scenarios(features_dir: Path = FEATURES_DIR, steps_dir: Path = STEPS_DIR) -> list[str]:
+    """Scenarios no test module binds: pytest never runs them."""
+    whole, single = bound_scenarios(steps_dir)
+    out: list[str] = []
+    for path in sorted(features_dir.rglob("*.feature")):
+        rel = path.relative_to(features_dir)
+        if any(p.as_posix() in whole for p in (rel, *rel.parents)):
+            continue
+        text = path.read_text(encoding="utf-8")
+        for title in re.findall(r"^\s*Scenario(?: Outline)?:\s*(.+?)\s*$", text, re.MULTILINE):
+            if (rel.as_posix(), title) not in single:
+                out.append(f"platform-e2e: no test module runs {rel.as_posix()}::{title}")
+    return out
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--strict", action="store_true", help="exit non-zero on any error")
@@ -151,11 +212,14 @@ def main() -> int:
                     errors.append(f"{repo}: '{f['id']}' covered_by not found: {covered}")
             elif covered:
                 errors.append(f"{repo}: '{f['id']}' is {status} but sets covered_by")
+            errors.extend(lower_test_errors(repo, f))
             if args.test_levels:
                 level_errors.extend(test_level_errors(repo, f))
 
         summary = "  ".join(f"{s}={by_status[s]}" for s in STATUS_ORDER if by_status[s])
         print(f"  {repo:<16} {len(feats):>2} features   {summary}")
+
+    errors.extend(unbound_scenarios())
 
     autom = totals["automated"]
     coverable = grand_total - totals["not-testable"]

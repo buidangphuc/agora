@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import json
 import os
 import re
 import subprocess
@@ -61,7 +60,9 @@ def rpc(path: str, body: dict, token: str | None = None) -> Outcome:
     if token:
         headers["Authorization"] = f"bearer {token}"
     started = time.perf_counter()
-    resp = httpx.post(f"{get_settings().gateway_url.rstrip('/')}{path}", json=body, headers=headers, timeout=20)
+    resp = httpx.post(
+        f"{get_settings().gateway_url.rstrip('/')}{path}", json=body, headers=headers, timeout=20
+    )
     elapsed = time.perf_counter() - started
     try:
         data = resp.json()
@@ -106,10 +107,6 @@ def new_user(role: str = "buyer", prefix: str = "ho") -> dict:
     return ue.register_user(role, prefix)
 
 
-def mint_code(user: dict, app: str = SELLER) -> str:
-    return minted_code(mint(user["token"], app))
-
-
 def revoke_source(user: dict) -> None:
     from src.api.services import SessionService
     from tests.e2e.flows import session_id_of
@@ -133,7 +130,20 @@ def concurrently(n: int, fn) -> list:
 def _psql(sql: str) -> str:
     container = os.getenv("POSTGRES_CONTAINER", "agora-postgres-1")
     proc = subprocess.run(
-        ["docker", "exec", "-i", container, "psql", "-U", "postgres", "-d", "identity_db", "-Atq", "-v", "ON_ERROR_STOP=1"],
+        [
+            "docker",
+            "exec",
+            "-i",
+            container,
+            "psql",
+            "-U",
+            "postgres",
+            "-d",
+            "identity_db",
+            "-Atq",
+            "-v",
+            "ON_ERROR_STOP=1",
+        ],
         input=sql,
         capture_output=True,
         text=True,
@@ -147,18 +157,11 @@ def rows_for(user_id: str) -> int:
     return int(_psql(f"SELECT count(*) FROM handoff_codes WHERE user_id::text = '{user_id}';"))
 
 
-def live_rows_for(user_id: str) -> int:
-    return int(
-        _psql(
-            "SELECT count(*) FROM handoff_codes WHERE "
-            f"user_id::text = '{user_id}' AND redeemed_at IS NULL AND expires_at >= now();"
-        )
-    )
-
-
 def rows_with_hash(code: str) -> int:
     digest = hashlib.sha256(code.encode()).hexdigest()
-    return int(_psql(f"SELECT count(*) FROM handoff_codes WHERE code_hash = decode('{digest}', 'hex');"))
+    return int(
+        _psql(f"SELECT count(*) FROM handoff_codes WHERE code_hash = decode('{digest}', 'hex');")
+    )
 
 
 def rows_containing_plaintext(code: str) -> int:
@@ -167,19 +170,18 @@ def rows_containing_plaintext(code: str) -> int:
 
 def redeemed_at_is_null(code: str) -> bool:
     digest = hashlib.sha256(code.encode()).hexdigest()
-    return _psql(f"SELECT redeemed_at IS NULL FROM handoff_codes WHERE code_hash = decode('{digest}', 'hex');") == "t"
+    return (
+        _psql(
+            f"SELECT redeemed_at IS NULL FROM handoff_codes WHERE code_hash = decode('{digest}', 'hex');"
+        )
+        == "t"
+    )
 
 
 def audit_entries(world, user_id: str, action: str) -> list[dict]:
     resp = aud.query_events(aud.admin_token(world), actor_id=user_id, action=action)
     assert resp.status_code == 200, f"QueryAuditLog failed: {resp.status_code} {resp.text[:200]}"
     return [e for e in resp.json().get("events", []) if e.get("action") == action]
-
-
-def audit_total(world, user_id: str) -> int:
-    resp = aud.query_events(aud.admin_token(world), actor_id=user_id)
-    assert resp.status_code == 200, f"QueryAuditLog failed: {resp.status_code} {resp.text[:200]}"
-    return len(resp.json().get("events", []))
 
 
 def forbidden_forms(code: str, user_id: str, sid: str) -> list[str]:
@@ -204,12 +206,6 @@ def container_logs(container: str, since_epoch: float) -> str:
     return proc.stdout + proc.stderr
 
 
-def jwt_claims(token: str) -> dict:
-    payload = token.split(".")[1]
-    payload += "=" * (-len(payload) % 4)
-    return json.loads(base64.urlsafe_b64decode(payload))
-
-
 class _FormParser(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
@@ -221,7 +217,13 @@ class _FormParser(HTMLParser):
     def handle_starttag(self, tag, attrs):  # noqa: ANN001
         a = {k: (v or "") for k, v in attrs}
         if tag == "form":
-            self.forms.append({"method": a.get("method", "get").lower(), "action": a.get("action", ""), "fields": {}})
+            self.forms.append(
+                {
+                    "method": a.get("method", "get").lower(),
+                    "action": a.get("action", ""),
+                    "fields": {},
+                }
+            )
         elif tag == "input" and self.forms and a.get("name"):
             self.forms[-1]["fields"][a["name"]] = a.get("value", "")
         if tag in ("script", "link", "img", "iframe", "source", "video", "audio"):
@@ -268,13 +270,11 @@ def cookies_set(resp: httpx.Response) -> dict[str, str]:
     return out
 
 
-def session_cookies_set(resp: httpx.Response) -> dict[str, str]:
-    return {k: v for k, v in cookies_set(resp).items() if v and k.endswith(("_session", "_refresh", "session"))}
-
-
 def app_origin(app: str) -> str:
     s = get_settings()
-    return (s.seller_base_url if app == "seller" else s.admin_base_url if app == "admin" else s.base_url).rstrip("/")
+    return (
+        s.seller_base_url if app == "seller" else s.admin_base_url if app == "admin" else s.base_url
+    ).rstrip("/")
 
 
 def handoff_url(app: str, code: str, next_path: str | None = None) -> str:
@@ -295,17 +295,26 @@ def post_handoff(
         sent["Cookie"] = cookie_header(cookies)
     host = sent.pop("Host", None)
     with app_client() as client:
-        req = client.build_request("POST", f"{app_origin(app)}/auth/handoff", data=fields, headers=sent)
+        req = client.build_request(
+            "POST", f"{app_origin(app)}/auth/handoff", data=fields, headers=sent
+        )
         if host:
             req.headers["Host"] = host
         return client.send(req)
 
 
-def confirmation_fields(app: str, code: str, next_path: str, cookies: dict[str, str] | None = None) -> dict[str, str]:
+def confirmation_fields(
+    app: str, code: str, next_path: str, cookies: dict[str, str] | None = None
+) -> dict[str, str]:
     """The hidden body fields of the confirmation form, exactly as the page renders them."""
     with app_client() as client:
-        resp = client.get(handoff_url(app, code, next_path), headers={"Cookie": cookie_header(cookies)} if cookies else {})
-    assert resp.status_code == 200, f"confirmation page expected, got {resp.status_code} {resp.headers.get('location')}"
+        resp = client.get(
+            handoff_url(app, code, next_path),
+            headers={"Cookie": cookie_header(cookies)} if cookies else {},
+        )
+    assert (
+        resp.status_code == 200
+    ), f"confirmation page expected, got {resp.status_code} {resp.headers.get('location')}"
     forms = [f for f in parse_page(resp.text).forms if f["method"] == "post"]
     assert forms, "confirmation page has no POST form"
     return forms[0]["fields"]
@@ -317,9 +326,3 @@ def own_origin_headers(app: str) -> dict[str, str]:
 
 def location_of(resp: httpx.Response) -> str:
     return resp.headers.get("location", "")
-
-
-def wait_until_age(minted_at: float, age_s: float) -> None:
-    remaining = minted_at + age_s - time.time()
-    if remaining > 0:
-        time.sleep(remaining)

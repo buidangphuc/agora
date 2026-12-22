@@ -4,7 +4,8 @@ Given a change id, read its spec-delta `#### Scenario:` titles and check each is
 covered by an automated feature in some `<repo>/FEATURES.yaml` (`covered_by` points
 to a real `.feature` scenario). Convention: a `.feature` Scenario name should echo
 the spec scenario title. Matching is normalized (case/punctuation-insensitive,
-substring either direction).
+substring either direction). An automated entry titled like the spec scenario also covers it
+when its `covered_by` scenario exists under another name (scenarios merged into one journey).
 
 A scenario that cannot be produced end to end is exempt only when BOTH hold: its spec
 body has a `**VERIFIED BY**:` line naming the unit test, and a FEATURES.yaml entry with
@@ -76,13 +77,16 @@ def not_testable_titles() -> set[str]:
 
 
 def automated_scenarios() -> list[str]:
-    """Every covered_by scenario name across all repo FEATURES.yaml (automated only)."""
+    """covered_by scenario names, plus the titles of automated entries whose scenario exists."""
     names: list[str] = []
+    defined = feature_scenarios()
     for manifest in POLYREPO.glob("*/FEATURES.yaml"):
         data = yaml.safe_load(manifest.read_text("utf-8")) or {}
         for feat in data.get("features", []):
             if feat.get("status") == "automated" and feat.get("covered_by"):
                 names.append(feat["covered_by"].split("::", 1)[-1])
+                if feat.get("title") and _scenario_defined(feat["covered_by"], defined):
+                    names.append(feat["title"])
     return names
 
 

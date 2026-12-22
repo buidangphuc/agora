@@ -18,6 +18,7 @@ as "Marketing".
 #### Scenario: Tab is kept in the URL
 - **WHEN** a seller selects the "Flash sale" tab and reloads the page
 - **THEN** the URL contains `tab=flashsale` and the "Flash sale" tab is selected after reload
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/marketing/page.test.tsx` `Tab is kept in the URL: tab links carry tab= and the flashsale tab is selected for ?tab=flashsale`
 
 #### Scenario: Unknown tab value falls back to the default
 - **WHEN** a seller opens `/seller/marketing?tab=bogus`
@@ -27,6 +28,7 @@ as "Marketing".
 #### Scenario: Buyer account is denied the hub
 - **WHEN** a signed-in buyer without scope `listing.write` opens `/seller/marketing`
 - **THEN** the seller onboarding screen ("Đồng ý và trở thành Người Bán") is shown instead of the hub and no promotion RPC is called
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/marketing/page.test.tsx` `Buyer account is denied the hub: renders nothing and calls no promotion RPC`
 
 #### Scenario: Anonymous visitor is redirected to login
 - **WHEN** an anonymous visitor opens `/seller/marketing`
@@ -46,6 +48,7 @@ and a state label derived from `active`, `starts_at` and `ends_at`.
 #### Scenario: Vouchers of every state are listed with used and quota
 - **WHEN** a seller who owns one active, one scheduled, one ended and one deactivated shop voucher opens the tab
 - **THEN** four rows are shown with the labels Đang chạy, Sắp diễn ra, Đã kết thúc and Đã tắt and each row shows `used/quota`
+- **VERIFIED BY**: `team-frontend-seller/src/lib/gateway/promotion.test.ts` `Vouchers of every state are listed with used and quota: labels active/scheduled/ended/deactivated`, `team-promotion/internal/store/voucher_seller_test.go` `TestListMyShopVouchersStore_SellerSeesOwnVouchersOfEveryState`
 
 #### Scenario: Other sellers' vouchers are never shown
 - **WHEN** seller A opens the tab while seller B owns a shop voucher and a platform voucher exists
@@ -54,10 +57,12 @@ and a state label derived from `active`, `starts_at` and `ends_at`.
 #### Scenario: Empty list shows an empty state
 - **WHEN** a seller with no shop vouchers opens the tab
 - **THEN** an empty state with a "Tạo voucher" call to action is shown and no error is shown
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/marketing/page.test.tsx` `Empty list shows an empty state: vouchers`
 
 #### Scenario: Paging boundary at 21 vouchers
 - **WHEN** a seller with 21 shop vouchers opens the tab
 - **THEN** 20 rows are shown with a next-page control, and the next page shows 1 row
+- **VERIFIED BY**: `team-promotion/internal/store/voucher_seller_test.go` `TestListMyShopVouchersStore_SecondPageHoldsTheTwentyFirst`, `team-frontend-seller/src/app/seller/marketing/page.test.tsx` `Paging boundary at 21 vouchers: 20 rows with a next link, then 1 row without one`
 
 #### Scenario: Principal without listing.write gets no vouchers
 - **WHEN** a principal without scope `listing.write` requests the voucher tab data
@@ -91,6 +96,7 @@ and SHALL show the new voucher in the list after success.
 #### Scenario: Duplicate code shows the server error
 - **WHEN** a seller submits a code that already exists and the RPC answers ALREADY_EXISTS
 - **THEN** an error "Mã voucher đã tồn tại" is shown, the form keeps its values and the list is unchanged
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/actions.test.ts` `Duplicate code shows the server error: ALREADY_EXISTS answers Mã voucher đã tồn tại`
 
 #### Scenario: Seller without listing.write cannot submit
 - **WHEN** a principal without scope `listing.write` posts the create-voucher server action
@@ -105,6 +111,7 @@ with only the voucher id and then shows the row as Đã tắt.
 #### Scenario: Deactivating an active voucher
 - **WHEN** a seller confirms "Tắt voucher" on an active voucher
 - **THEN** the row shows Đã tắt within 2 s and a buyer cannot apply that code at checkout preview
+- **VERIFIED BY**: `team-promotion/internal/voucher/voucher_seller_test.go` `TestDeactivateMyShopVoucher_SellerDeactivatesTheirVoucher`, `team-promotion/internal/store/voucher_admin_test.go` `TestPostgresVoucherDeactivate_V1`
 
 #### Scenario: Cancelling the confirmation changes nothing
 - **WHEN** a seller opens the confirmation and chooses "Huỷ bỏ"
@@ -134,6 +141,7 @@ each row showing listing title, sale price, status and sold/cap.
 #### Scenario: Hub status filter narrows the list
 - **WHEN** a seller selects the filter "Đã huỷ"
 - **THEN** the URL contains `status=cancelled`, `ListMyCampaigns` is called with `statuses=[CANCELLED]`, and only cancelled rows are shown
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/marketing/page.test.tsx` `Hub status filter narrows the list: status=cancelled is sent as statuses=[CANCELLED]`
 
 #### Scenario: Other sellers' campaigns are never shown
 - **WHEN** seller A opens the tab while seller B owns a campaign
@@ -147,6 +155,7 @@ each row showing listing title, sale price, status and sold/cap.
 #### Scenario: Empty list shows an empty state
 - **WHEN** a seller with no campaigns opens the tab
 - **THEN** an empty state with a "Tạo flash sale" call to action is shown and no error is shown
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/marketing/page.test.tsx` `Empty list shows an empty state: vouchers`
 
 #### Scenario: Listing title lookup failure does not hide the row
 - **WHEN** a campaign's listing title cannot be resolved because the listing service is unavailable
@@ -162,6 +171,7 @@ with `FlashSaleService.CreateCampaign`, sending a per-form idempotency key and n
 #### Scenario: Picker searches server-side
 - **WHEN** a seller types "ao" in the listing picker
 - **THEN** one `ListMyListings` call is made with `query="ao"` and `statuses=[PUBLISHED]`, no further pages are walked, and at most 20 options are shown
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/marketing/ListingPicker.test.tsx` `Picker searches server-side: one ListMyListings call with query and PUBLISHED, no more pages, at most 20 options`
 
 #### Scenario: Valid campaign is created and listed
 - **WHEN** a seller picks a published listing and submits sale price 50000, cap 10 and a future window
@@ -200,14 +210,17 @@ with only the campaign id and then shows the row as Đã huỷ.
 #### Scenario: Cancelling a scheduled campaign
 - **WHEN** a seller confirms "Huỷ" on a SCHEDULED campaign
 - **THEN** the row shows Đã huỷ within 2 s and the campaign never becomes active for buyers
+- **VERIFIED BY**: `team-promotion/internal/flashsale/flashsale_seller_test.go` `TestCancelMyCampaign_SellerCancelsTheirScheduledCampaign`, `team-promotion/internal/store/campaign_seller_test.go` `TestCancelIfScheduledOwnedCancels_SellerCancelsTheirScheduledCampaign`
 
 #### Scenario: Active and ended campaigns offer no cancel control
 - **WHEN** a seller views an ACTIVE, an ENDED and a CANCELLED campaign row
 - **THEN** none of the three rows has a "Huỷ" control
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/marketing/FlashSaleTab.test.tsx` `Active and ended campaigns offer no cancel control: ACTIVE, ENDED, CANCELLED rows have no Huỷ`
 
 #### Scenario: Cancelling a campaign that started meanwhile is refused
 - **WHEN** a seller confirms "Huỷ" on a row that became ACTIVE since the page loaded and the RPC answers FAILED_PRECONDITION
 - **THEN** the message "Flash sale đã bắt đầu, không thể huỷ" is shown and the row refreshes to Đang diễn ra
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/actions.test.ts` `Cancelling a campaign that started meanwhile is refused: shows Flash sale đã bắt đầu, không thể huỷ and still revalidates`, `team-promotion/internal/flashsale/flashsale_seller_test.go` `TestCancelMyCampaignRefusals_ActiveForeignAndUnknown`
 
 #### Scenario: Another seller's campaign id is denied
 - **WHEN** a seller posts the cancel action with a campaign id owned by another seller
@@ -221,10 +234,12 @@ voucher catalogue and the buyer's own vouchers.
 #### Scenario: Seller visiting the buyer voucher page sees no create form
 - **WHEN** a signed-in seller with scope `listing.write` opens `/vouchers` on the buyer app
 - **THEN** the page shows the voucher catalogue and no create-voucher form
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/vouchers/page.test.tsx` `Seller visiting the buyer voucher page sees no create form`
 
 #### Scenario: Buyer voucher wallet still renders
 - **WHEN** a buyer who holds a voucher opens `/vouchers`
 - **THEN** the voucher appears in the buyer's vouchers section
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/vouchers/page.test.tsx` `Buyer voucher wallet still renders`
 
 #### Scenario: Create form is not rendered even when the page cannot load vouchers
 - **WHEN** `ListVouchers` fails with UNAVAILABLE and a seller opens `/vouchers`

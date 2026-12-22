@@ -13,6 +13,7 @@ import json
 import uuid
 
 from tests.e2e.flows.fsm_job_flow import Online
+from tests.e2e.flows.recsys_stock_flow import seed_stock
 from tests.e2e.support import rss_support as rss
 from tests.e2e.support.world import World
 
@@ -24,16 +25,6 @@ GAMMA = 0.5  # the consumer's IPS exponent: weight = position ** GAMMA
 
 def weight(position: int) -> float:
     return float(max(1, position)) ** GAMMA
-
-
-def ips_row(impressions: list[int], clicks: list[int]) -> tuple[float, float]:
-    """`(clicks_ips, imprs_ips)` the consumer accumulates for these event positions.
-
-    A click adds its weight to both sums (the consumer counts a click as an impression too).
-    """
-    clicks_ips = sum(weight(p) for p in clicks)
-    imprs_ips = sum(weight(p) for p in impressions) + clicks_ips
-    return clicks_ips, imprs_ips
 
 
 def listing_ids(tag: str, count: int = 2) -> list[str]:
@@ -65,6 +56,7 @@ def remove_ctr(listing_id: str) -> None:
 
 def serve_tied_pair(world: World, first: str, second: str) -> None:
     """Make the buyer's precomputed home-feed list the two candidates with equal model scores."""
+    seed_stock(world, [first, second])
     serving = rss.keys(world, rss.SERVING_DB)
     prefix = rss.serving_prefix(serving)
     serving.put(

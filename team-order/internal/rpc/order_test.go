@@ -632,3 +632,29 @@ func (m *mockOrderServiceRepo) ListVoucherUnsettled(context.Context, store.Vouch
 func (m *mockOrderServiceRepo) ClearVoucherSettleState(context.Context, string, int32) (bool, error) {
 	return false, nil
 }
+
+func TestOrderHandler_CreateOrder_OwnListingRefused(t *testing.T) {
+	domain := upstreamtest.NewDomain(map[string]int32{"lst_1": 10})
+	orders := fake.NewInMemoryOrderRepository()
+	ctx := incomingPrincipalCtx("seller_1", "seller")
+	carts := fake.NewInMemoryCartRepository()
+	if _, err := carts.AddItem(context.Background(), store.CartItem{
+		UserID: "seller_1", ListingID: "lst_1", Quantity: 1, UnitPrice: 1000, SellerID: "seller_1", Title: "item",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	h := newHandler(t, newSvc(t, orders, carts, nil, nil, domain, nil, nil),
+		&fakeAddrClient{addrs: []*identityv1.Address{addrA()}}, nil)
+
+	_, err := h.CreateOrder(ctx, &orderv1.CreateOrderRequest{})
+
+	if status.Code(err) != codes.FailedPrecondition || status.Convert(err).Message() != "cannot buy your own listing" {
+		t.Fatalf("want FailedPrecondition 'cannot buy your own listing', got %v", err)
+	}
+	if n := ordersOf(t, orders, "seller_1"); n != 0 {
+		t.Fatalf("orders = %d, want 0", n)
+	}
+	if domain.Stock("lst_1") != 10 {
+		t.Fatalf("stock = %d, want 10", domain.Stock("lst_1"))
+	}
+}

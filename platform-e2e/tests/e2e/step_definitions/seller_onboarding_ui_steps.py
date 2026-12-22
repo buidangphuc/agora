@@ -59,11 +59,6 @@ def _track_navigation(world: World) -> None:
     )
 
 
-@given("a second freshly registered buyer for the users page")
-def second_buyer(world: World) -> None:
-    _x(world)["buyer"] = ue.register_user("buyer", "so_ui_buyer2")
-
-
 @given("the buyer is signed in on the seller app")
 def signed_in_seller_app(world: World) -> None:
     _sign_in(world, _x(world)["buyer"])
@@ -176,15 +171,6 @@ def seller_centre(world: World) -> None:
     )
 
 
-@then("the browser lands on the seller login")
-def lands_on_login(world: World) -> None:
-    base = urlsplit(_seller(world)).netloc
-    world.page.wait_for_url(
-        lambda u: urlsplit(u).netloc == base and urlsplit(u).path == "/login",
-        timeout=timeouts.NAVIGATION,
-    )
-
-
 @then(parsers.parse('the browser lands on the seller login with returnUrl "{path}"'))
 def lands_on_login_with_return(world: World, path: str) -> None:
     pattern = re.compile(r"/login\?.*returnUrl=" + re.escape(quote(path, safe="")) + r"(&|$)")
@@ -192,15 +178,3 @@ def lands_on_login_with_return(world: World, path: str) -> None:
         lambda u: urlsplit(u).netloc == urlsplit(_seller(world)).netloc and bool(pattern.search(u)),
         timeout=timeouts.NAVIGATION,
     )
-
-
-@then(parsers.parse('the browser never reached "{path}" after the click'))
-def never_reached(world: World, path: str) -> None:
-    after = _x(world)["visited"][_x(world)["click_index"] :]
-    hits = [u for u in after if urlsplit(u).path == path]
-    assert not hits, f"navigated to {path} after the click: {hits}"
-
-
-@then(parsers.parse('the seller page shows "{text}"'))
-def seller_page_shows(world: World, text: str) -> None:
-    expect(world.page.get_by_text(text).first).to_be_visible(timeout=timeouts.NAVIGATION)

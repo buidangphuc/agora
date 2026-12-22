@@ -34,7 +34,7 @@ rate applied.
   platform_discount_amount 10000 is settled at 500 bps
 - **THEN** the `COMMISSION` entry is -15000
 - **AND** the `ORDER_SETTLEMENT` entry is +330000
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::The platform voucher and shipping are outside the base`
+- **VERIFIED BY**: `team-payment/internal/settlement/breakdown_test.go` `TestConsumer_CommissionBaseExcludesShippingAndThePlatformVoucher`, `team-payment/internal/store/commission_settlement_test.go` `TestCommissionSettlement_PlatformVoucherAndShippingOutsideBase`
 
 #### Scenario: Commission rounds half up to whole VND
 
@@ -49,7 +49,7 @@ rate applied.
 - **THEN** after a sentinel order of the same seller is settled, the seller has exactly one `COMMISSION` entry for the
   replayed order
 - **AND** the balance equals the sum of the two orders' credits minus their commissions
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::A redelivered paid event books no second commission`
+- **VERIFIED BY**: `team-payment/internal/store/commission_settlement_test.go` `TestCommissionSettlement_RedeliveredEventBooksNoSecondCommission`
 
 #### Scenario: Concurrent settlements of one order book one commission
 
@@ -91,7 +91,7 @@ rate applied.
 - **THEN** no request message carries a commission amount or rate, and a `COMMISSION` entry exists only for payments
   settled from `order.events`
 - **AND** a direct call to `ChargeSellerFee` with a seller token is denied by `team-gateway` as not routed
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::A client cannot set or forge a commission`
+- **VERIFIED BY**: `team-gateway/internal/edge/payment_settlement_test.go` `TestChargeSellerFeeIsNotRoutedAtTheGateway`
 
 #### Scenario: Commission adds at most 5 ms p95 to settlement
 
@@ -126,7 +126,7 @@ refund of the remainder keyed `cancel:<order_id>`) and a return refund SHALL bot
 - **WHEN** the same order is then refunded the remaining 186000
 - **THEN** a second `COMMISSION_REVERSAL` of +8400 is booked and the reversals total 14000
 - **AND** the seller's balance for that order is 0
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::A full refund returns exactly the commission`
+- **VERIFIED BY**: `team-payment/internal/store/commission_settlement_test.go` `TestReversal_FullRefundReturnsExactlyTheCommission`
 
 #### Scenario: Cumulative rounding never exceeds the commission
 
@@ -139,14 +139,14 @@ refund of the remainder keyed `cancel:<order_id>`) and a return refund SHALL bot
 
 - **WHEN** the same payment is refunded 1 VND once
 - **THEN** a `REFUND_DEDUCTION` of -1 is booked and no `COMMISSION_REVERSAL` entry is written
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::A tiny refund whose share rounds to zero books no reversal`
+- **VERIFIED BY**: `team-payment/internal/store/commission_settlement_test.go` `TestReversal_TinyRefundBooksNoReversal`
 
 #### Scenario: Cancelling a paid order returns the whole commission
 
 - **WHEN** a credited order with a 14000 commission is cancelled from `Paid` and the `OrderCancelled` event is
   applied twice
 - **THEN** exactly one `COMMISSION_REVERSAL` of +14000 exists and the order's net is 0
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::Cancelling a paid order returns the whole commission`
+- **VERIFIED BY**: `team-payment/internal/store/commission_settlement_test.go` `TestReversal_CancellingPaidOrderReturnsWholeCommission`
 
 #### Scenario: A refund that landed before the credit still gets its reversal
 
@@ -160,7 +160,7 @@ refund of the remainder keyed `cancel:<order_id>`) and a return refund SHALL bot
 - **WHEN** another seller calls `RefundPayment` for the payment of a commissioned order
 - **THEN** the call fails with `PERMISSION_DENIED` and the ledger has no new `REFUND_DEDUCTION` or
   `COMMISSION_REVERSAL`
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::A refund by a seller who is not the order's seller is denied and reverses nothing`
+- **VERIFIED BY**: `team-payment/internal/rpc/refund_audit_test.go` `TestRefundPaymentNonSellerDeniedNoAudit`
 
 #### Scenario: A replayed refund writes no second reversal
 
@@ -201,25 +201,25 @@ reference. Entries of the existing types SHALL keep their rules and every existi
 - **WHEN** a second `COMMISSION` row with the reference of an already charged payment is inserted directly into
   `team-payment`'s database
 - **THEN** the insert fails with a unique violation and the seller's balance is unchanged
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::The store refuses a second commission for one payment`
+- **VERIFIED BY**: `team-payment/internal/store/migration0019_pg_test.go` `TestMigration0019_StoreRefusesSecondCommissionForOnePayment`
 
 #### Scenario: The store refuses a commission that is not negative
 
 - **WHEN** a `COMMISSION` row of +1 with a fresh reference is inserted directly
 - **THEN** the insert fails with a check violation
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::The store refuses a commission that is not negative`
+- **VERIFIED BY**: `team-payment/internal/store/migration0019_pg_test.go` `TestMigration0019_StoreRefusesCommissionThatIsNotNegative`
 
 #### Scenario: The store refuses a reversal that is not positive
 
 - **WHEN** a `COMMISSION_REVERSAL` row of -1 with a fresh reference is inserted directly
 - **THEN** the insert fails with a check violation
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::The store refuses a reversal that is not positive`
+- **VERIFIED BY**: `team-payment/internal/store/migration0019_pg_test.go` `TestMigration0019_StoreRefusesReversalThatIsNotPositive`
 
 #### Scenario: The store refuses a commission without a reference
 
 - **WHEN** a `COMMISSION` row of -1 without a reference is inserted directly
 - **THEN** the insert fails with a check violation
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::The store refuses a commission without a reference`
+- **VERIFIED BY**: `team-payment/internal/store/migration0019_pg_test.go` `TestMigration0019_StoreRefusesCommissionWithoutReference`
 
 #### Scenario: The migration keeps existing ledger rows valid
 
@@ -272,7 +272,7 @@ write nothing.
   the gateway
 - **THEN** the response is credited 310000, commission 14000, commission_reversed 0, refund_deducted 0, net 296000,
   commission_rate_bps 500
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::The seller reads the breakdown of a settled order`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/payment/psc_commission.feature` `A paid order books 5% on subtotal minus shop voucher`
 
 #### Scenario: The breakdown reflects a partial refund
 
@@ -290,40 +290,40 @@ write nothing.
 
 - **WHEN** a different seller calls it for that order
 - **THEN** the call fails with `NOT_FOUND`, the same as for an unknown order id
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::Another seller gets NOT_FOUND`
+- **VERIFIED BY**: `team-payment/internal/rpc/get_order_settlement_test.go` `TestGetOrderSettlement_AnotherSellerAndABuyerGetNotFound`
 
 #### Scenario: A buyer gets NOT_FOUND
 
 - **WHEN** the buyer of the order calls it
 - **THEN** the call fails with `NOT_FOUND`
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::A buyer gets NOT_FOUND`
+- **VERIFIED BY**: `team-payment/internal/rpc/get_order_settlement_test.go` `TestGetOrderSettlement_AnotherSellerAndABuyerGetNotFound`
 
 #### Scenario: An admin can read any settlement
 
 - **WHEN** an admin calls it for that order
 - **THEN** the response equals the seller's
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::An admin can read any settlement`
+- **VERIFIED BY**: `team-payment/internal/rpc/get_order_settlement_test.go` `TestGetOrderSettlement_AdminCanReadAnySettlement`
 
 #### Scenario: An unsettled order is not found
 
 - **WHEN** the seller calls it for an order that is `Pending`, and for one whose payment was voided by cancellation
 - **THEN** each call fails with `NOT_FOUND`
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::An unsettled order is not found`
+- **VERIFIED BY**: `team-payment/internal/rpc/get_order_settlement_test.go` `TestGetOrderSettlement_UnsettledOrderIsNotFound`
 
 #### Scenario: A missing order id is rejected
 
 - **WHEN** the seller calls it with an empty `order_id`
 - **THEN** the call fails with `INVALID_ARGUMENT`
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::A missing order id is rejected`
+- **VERIFIED BY**: `team-payment/internal/rpc/get_order_settlement_test.go` `TestGetOrderSettlement_MissingOrderIDIsRejected`
 
 #### Scenario: An unauthenticated call is refused
 
 - **WHEN** the gateway receives the call without a token
 - **THEN** it responds `UNAUTHENTICATED` and `team-payment` receives no request
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::An unauthenticated call is refused`
+- **VERIFIED BY**: `team-gateway/internal/edge/payment_settlement_test.go` `TestGetOrderSettlementUnauthenticatedIsRefused`
 
 #### Scenario: Reading the settlement writes nothing
 
 - **WHEN** the seller calls it ten times in a row
 - **THEN** the ledger entry count and the balance are unchanged
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::Reading the settlement writes nothing`
+- **VERIFIED BY**: `team-payment/internal/rpc/get_order_settlement_test.go` `TestGetOrderSettlement_ReadingTheSettlementWritesNothing`

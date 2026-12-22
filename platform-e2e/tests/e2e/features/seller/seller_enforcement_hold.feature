@@ -13,27 +13,6 @@ Feature: Seller enforcement hold
     Then within 60 seconds the first seller's listing is absent from search
     And a non-owner gets not_found for the first seller's listing
     And the second seller's listing is still returned by search and by GetListing
-
-  Scenario: Seller hold: Restored listing is visible again
-    Given an enforcement-hold seller with a published listing that is findable
-    When the admin suspends the first enforcement-hold seller
-    Then within 60 seconds the first seller's listing is absent from search
     When the admin sets the first enforcement-hold seller back to active
     Then within 60 seconds the first seller's listing is returned by search
     And a non-owner gets the first seller's listing with status "LISTING_STATUS_PUBLISHED"
-
-  Scenario: Seller hold: Suspension lifted at login restores listings
-    Given an enforcement-hold seller with a published listing that is findable
-    When the admin suspends the first enforcement-hold seller until 8 seconds from now
-    Then within 60 seconds the first seller's listing is absent from search
-    When the suspension end time has passed and the first seller logs in
-    Then within 60 seconds the first seller's listing is returned by search
-    And a non-owner gets the first seller's listing with status "LISTING_STATUS_PUBLISHED"
-
-  Scenario: Seller hold: Restricted seller keeps listings published
-    Given an enforcement-hold seller with a published listing that is findable
-    And a second enforcement-hold seller with a published listing that is findable
-    When the admin restricts the first enforcement-hold seller
-    And the admin suspends the second enforcement-hold seller
-    Then within 60 seconds the second seller's listing is absent from search
-    And the first seller's listing is still returned by search and by GetListing

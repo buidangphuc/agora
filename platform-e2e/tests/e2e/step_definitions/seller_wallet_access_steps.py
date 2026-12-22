@@ -29,22 +29,6 @@ def _seller_id(world: World) -> str:
     return world.state.extra["seller_id"]
 
 
-@when("the seller requests their wallet")
-@when("the admin requests the seller's wallet")
-def request_wallet(world: World) -> None:
-    world.state.extra["wallet_resp"] = world.service_factory.payment.wallet_response(
-        _seller_id(world)
-    )
-
-
-@when("the buyer requests a payout from the seller's wallet to their own bank account")
-@when("the admin requests a payout from the seller's wallet")
-def request_foreign_payout(world: World) -> None:
-    world.state.extra["wallet_resp"] = world.service_factory.payment.payout_response(
-        _seller_id(world)
-    )
-
-
 @when("the buyer requests the seller's ledger")
 def request_foreign_ledger(world: World) -> None:
     world.state.extra["wallet_resp"] = world.service_factory.payment.ledger_response(
@@ -56,10 +40,3 @@ def request_foreign_ledger(world: World) -> None:
 def wallet_call_returns(world: World, status: int) -> None:
     resp: httpx.Response = world.state.extra["wallet_resp"]
     assert resp.status_code == status, f"expected {status}, got {resp.status_code}: {resp.text}"
-
-
-@then("the seller's payout history has no payout")
-def seller_has_no_payout(world: World) -> None:
-    world.service_factory.set_token(world.state.extra["seller_token"])
-    history = world.service_factory.payment.list_payout_history(_seller_id(world))
-    assert not history.get("payouts"), f"a foreign payout was booked: {history}"

@@ -12,8 +12,10 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	orderv1 "github.com/buidangphuc/team-payment/generated/platform/order/v1"
+	"github.com/buidangphuc/team-payment/internal/payment"
 	"github.com/buidangphuc/team-payment/internal/settlement"
 	"github.com/buidangphuc/team-payment/internal/store"
+	"github.com/buidangphuc/team-payment/internal/store/fake"
 )
 
 var (
@@ -135,5 +137,29 @@ func TestConsumer_InconsistentBreakdownIsParkedAndWritesNothing(t *testing.T) {
 				t.Fatalf("credits %+v, want only the later paid order's 100000", credits)
 			}
 		})
+	}
+}
+
+func TestConsumer_CommissionBaseExcludesShippingAndThePlatformVoucher(t *testing.T) {
+	p := fake.NewInMemoryPaymentRepository()
+	l := fake.NewInMemoryLedgerRepository()
+	svc, err := payment.NewService(p, fake.NewInMemoryWalletRepository(l), noOrders{}, quiet,
+		fake.NewInMemoryTxWriter(p), l, fake.NewInMemorySettlementLedger(p, l), payment.WithCommissionRate(500))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := fixture{svc: svc, payments: p, ledger: l}
+	tx := f.paid(t, "o1", 320000)
+	dlq := feed(t, f, paidBreakdownRecord(t, "o1", 320000,
+		breakdown{items: amt(300000), shipping: amt(30000), shop: amt(0), platform: amt(10000)}, "s1"))
+	wantNoDLQ(t, dlq)
+	got := f.entries(t, "s1")
+	commission := got[store.LedgerTypeCommission]
+	if len(commission) != 1 || commission[0].Amount != -15000 || commission[0].ReferenceID != tx.ID {
+		t.Fatalf("commission: %+v, want one of -15000 referencing %s", commission, tx.ID)
+	}
+	credits := got[store.LedgerTypeOrderSettlement]
+	if len(credits) != 1 || credits[0].Amount != 330000 {
+		t.Fatalf("credits: %+v, want one of 330000", credits)
 	}
 }

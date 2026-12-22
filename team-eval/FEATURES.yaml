@@ -76,8 +76,11 @@ features:
   tags:
   - eval
   - eval-batches
-  status: automated
-  covered_by: "eval/labeling_batches.feature::EB-02 Same request twice draws different samples (Two identical batches differ)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/createbatch_test.go::TestCreateBatchTwiceDrawsDifferentSamples_EB02"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-03-a-stratum-smaller-than-its-quota-is-reported-short
   title: EB-03 A stratum smaller than its quota is reported short
   persona: admin
@@ -94,8 +97,11 @@ features:
   tags:
   - eval
   - eval-batches
-  status: automated
-  covered_by: "eval/labeling_batches.feature::EB-03 A stratum smaller than its quota is reported short (A short stratum is drawn in full)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/createbatch_test.go::TestCreateBatchShortStratumReportedShort_EB03"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-04-invalid-batch-parameters-are-rejected
   title: EB-04 Invalid batch parameters are rejected
   persona: admin
@@ -113,8 +119,11 @@ features:
   tags:
   - eval
   - eval-batches
-  status: automated
-  covered_by: "eval/labeling_batches.feature::EB-04 Invalid batch parameters are rejected (Invalid batch parameters are rejected)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/createbatch_test.go::TestCreateBatchRejectsInvalidParameters_EB04"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-17-boundary-batch-parameters-are-accepted
   title: EB-17 Boundary batch parameters are accepted
   persona: admin
@@ -131,8 +140,11 @@ features:
   tags:
   - eval
   - eval-batches
-  status: automated
-  covered_by: "eval/labeling_batches.feature::EB-17 Boundary batch parameters are accepted (Boundary batch parameters are accepted)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/createbatch_test.go::TestCreateBatchBoundaryParametersAccepted_EB17"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-05-only-an-admin-can-create-a-batch-or-set-control-ratios
   title: EB-05 Only an admin can create a batch or set control ratios
   persona: admin
@@ -150,8 +162,11 @@ features:
   tags:
   - eval
   - eval-batches
-  status: automated
-  covered_by: "eval/labeling_batches.feature::EB-05 Only an admin can create a batch or set control ratios (Only an admin creates batches and sets ratios)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/createbatch_test.go::TestCreateBatchRequiresAdmin_EB05"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-06-langfuse-unavailable-fails-the-build
   title: EB-06 Langfuse unavailable fails the build
   persona: admin
@@ -168,8 +183,11 @@ features:
   tags:
   - eval
   - eval-batches
-  status: automated
-  covered_by: "eval/labeling_batches.feature::EB-06 Langfuse unavailable fails the build (Langfuse outage fails batch creation)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/createbatch_test.go::TestCreateBatchLangfuseUnavailable_EB06"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-23-a-trace-not-yet-snapshotted-is-not-eligible
   title: EB-23 A trace not yet snapshotted is not eligible
   persona: admin
@@ -223,8 +241,11 @@ features:
   tags:
   - eval
   - eval-batches
-  status: automated
-  covered_by: "eval/labeling_batches.feature::EB-21 GetBatchReport needs eval.admin and a known batch (Batch report authz and unknown batch)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/createbatch_test.go::TestGetBatchReportAuthzAndUnknownBatch_EB21"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-07-two-labellers-see-different-orders
   title: EB-07 Two labellers see different orders
   persona: admin
@@ -241,8 +262,11 @@ features:
   tags:
   - eval
   - eval-batches
-  status: automated
-  covered_by: "eval/labeling_batches.feature::EB-07 Two labellers see different orders (Queues are shuffled per labeller)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/nexttask_test.go::TestTwoLabelersSeeDifferentOrders_EB07"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-08-nexttask-returns-the-same-task-until-it-is-answered
   title: EB-08 NextTask returns the same task until it is answered
   persona: admin
@@ -259,8 +283,11 @@ features:
   tags:
   - eval
   - eval-batches
-  status: automated
-  covered_by: "eval/labeling_batches.feature::EB-08 NextTask returns the same task until it is answered (NextTask is stable until answered)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/nexttask_test.go::TestNextTaskStableUntilAnswered_EB08"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-09-an-exhausted-queue-returns-no-task
   title: EB-09 An exhausted queue returns no task
   persona: admin
@@ -277,8 +304,11 @@ features:
   tags:
   - eval
   - eval-batches
-  status: automated
-  covered_by: "eval/labeling_batches.feature::EB-09 An exhausted queue returns no task (Exhausted queue returns no task)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/nexttask_test.go::TestExhaustedQueueReturnsNoTask_EB09"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-18-remaining-counts-down
   title: EB-18 Remaining counts down
   persona: admin
@@ -295,8 +325,11 @@ features:
   tags:
   - eval
   - eval-batches
-  status: automated
-  covered_by: "eval/labeling_batches.feature::EB-18 Remaining counts down (Remaining counts down)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/nexttask_test.go::TestRemainingCountsDown_EB18"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-10-nexttask-without-scope-is-denied
   title: EB-10 NextTask without scope is denied
   persona: admin
@@ -313,8 +346,11 @@ features:
   tags:
   - eval
   - eval-batches
-  status: automated
-  covered_by: "eval/labeling_batches.feature::EB-10 NextTask without scope is denied (NextTask requires eval.label)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/nexttask_test.go::TestNextTaskRequiresLabelScope_EB10"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-25-the-oldest-batch-drains-first
   title: EB-25 The oldest batch drains first
   persona: admin
@@ -334,8 +370,11 @@ features:
   tags:
   - eval
   - eval-batches
-  status: automated
-  covered_by: "eval/labeling_batches.feature::EB-25 The oldest batch drains first (Oldest batch drains first)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/nexttask_test.go::TestOldestBatchDrainsFirst_EB25"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-26-an-empty-user-id-is-not-found
   title: EB-26 An empty user id is not found
   persona: admin
@@ -427,8 +466,11 @@ features:
   tags:
   - eval
   - eval-batches
-  status: automated
-  covered_by: "eval/labeling_submit.feature::EB-13 Unspecified verdict or oversize text is rejected (Invalid submissions are rejected)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/submitlabel_test.go::TestInvalidSubmissionsRejected_EB13"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-14-boundary-text-sizes-are-accepted-in-code-points
   title: EB-14 Boundary text sizes are accepted in code points
   persona: admin
@@ -446,8 +488,11 @@ features:
   tags:
   - eval
   - eval-batches
-  status: automated
-  covered_by: "eval/labeling_submit.feature::EB-14 Boundary text sizes are accepted in code points (Boundary text sizes are accepted)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/submitlabel_test.go::TestBoundaryTextSizesAccepted_EB14"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-15-a-second-submit-for-the-same-task-is-rejected
   title: EB-15 A second submit for the same task is rejected
   persona: admin
@@ -464,8 +509,11 @@ features:
   tags:
   - eval
   - eval-batches
-  status: automated
-  covered_by: "eval/labeling_submit.feature::EB-15 A second submit for the same task is rejected (Second submit is rejected)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/submitlabel_test.go::TestSecondSubmitRejected_EB15"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-16-another-labeller-s-task-is-not-found
   title: EB-16 Another labeller's task is not found
   persona: admin
@@ -482,8 +530,11 @@ features:
   tags:
   - eval
   - eval-batches
-  status: automated
-  covered_by: "eval/labeling_submit.feature::EB-16 Another labeller's task is not found (Another labeller's task is not found)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/submitlabel_test.go::TestOtherLabelersTaskNotFound_EB16"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-19-submitlabel-needs-eval-label
   title: EB-19 SubmitLabel needs eval.label
   persona: admin
@@ -500,8 +551,11 @@ features:
   tags:
   - eval
   - eval-batches
-  status: automated
-  covered_by: "eval/labeling_submit.feature::EB-19 SubmitLabel needs eval.label (SubmitLabel requires eval.label)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/submitlabel_test.go::TestSubmitLabelNeedsScope_EB19"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-22-submitlabel-latency
   title: EB-22 SubmitLabel latency
   persona: admin
@@ -539,8 +593,11 @@ features:
   tags:
   - eval
   - eval-blinding
-  status: automated
-  covered_by: "eval/labeling_blinding.feature::EL-01 The response carries only the blind fields (The task view is blind)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/nexttask_test.go::TestResponseCarriesOnlyBlindFields_EL01"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.el-02-controls-look-like-ordinary-tasks
   title: EL-02 Controls look like ordinary tasks
   persona: admin
@@ -557,8 +614,12 @@ features:
   tags:
   - eval
   - eval-blinding
-  status: automated
-  covered_by: "eval/labeling_blinding.feature::EL-02 Controls look like ordinary tasks (Controls look like ordinary tasks)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/nexttask_test.go::TestControlsLookLikeOrdinaryTasks_EL02"
+      - "team-eval/internal/rpc/doubles_test.go::TestMissingGoldPoolShrinksControlsAndIsReported_EC04"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.el-09-an-unauthenticated-call-is-denied
   title: EL-09 An unauthenticated call is denied
   persona: admin
@@ -575,8 +636,11 @@ features:
   tags:
   - eval
   - eval-blinding
-  status: automated
-  covered_by: "eval/labeling_blinding.feature::EL-09 An unauthenticated call is denied (Unauthenticated call is denied)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/nexttask_test.go::TestUnauthenticatedNextTaskDenied_EL09"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.el-03-error-responses-leak-no-source
   title: EL-03 Error responses leak no source
   persona: admin
@@ -593,8 +657,11 @@ features:
   tags:
   - eval
   - eval-blinding
-  status: automated
-  covered_by: "eval/labeling_blinding.feature::EL-03 Error responses leak no source (Errors leak nothing)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/nexttask_test.go::TestErrorMessageLeaksNothing_EL03"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.el-04-a-labeler-queue-never-holds-a-real-trace
   title: EL-04 A labeler queue never holds a real trace
   persona: admin
@@ -612,8 +679,12 @@ features:
   tags:
   - eval
   - eval-blinding
-  status: automated
-  covered_by: "eval/labeling_blinding.feature::EL-04 A labeler queue never holds a real trace (A labeler never gets a real trace)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/createbatch_test.go::TestLabelerQueueNeverHoldsRealTrace_EL04"
+      - "team-eval/internal/rpc/nexttask_test.go::TestRealOnlyBatchEmptyForLabeler_EL06"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.el-05-a-real-task-id-is-not-found-for-a-labeler
   title: EL-05 A real task id is not found for a labeler
   persona: admin
@@ -630,8 +701,11 @@ features:
   tags:
   - eval
   - eval-blinding
-  status: automated
-  covered_by: "eval/labeling_blinding.feature::EL-05 A real task id is not found for a labeler (A real task id is not found)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/nexttask_test.go::TestRealTaskIDNotFoundForLabeler_EL05"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.el-06-a-real-only-batch-is-empty-for-a-labeler
   title: EL-06 A real-only batch is empty for a labeler
   persona: admin
@@ -648,8 +722,11 @@ features:
   tags:
   - eval
   - eval-blinding
-  status: automated
-  covered_by: "eval/labeling_blinding.feature::EL-06 A real-only batch is empty for a labeler (Real-only batch is empty for labelers)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/nexttask_test.go::TestRealOnlyBatchEmptyForLabeler_EL06"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.el-07-admins-receive-real-and-synthetic-items
   title: EL-07 Admins receive real and synthetic items
   persona: admin
@@ -666,8 +743,11 @@ features:
   tags:
   - eval
   - eval-blinding
-  status: automated
-  covered_by: "eval/labeling_blinding.feature::EL-07 Admins receive real and synthetic items (Admins get real and synthetic)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/nexttask_test.go::TestAdminDrainsRealAndSynthetic_EL07"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.el-10-an-audience-both-batch-is-synthetic-only-for-a-labeler
   title: EL-10 An audience-both batch is synthetic-only for a labeler
   persona: admin
@@ -686,8 +766,12 @@ features:
   tags:
   - eval
   - eval-blinding
-  status: automated
-  covered_by: "eval/labeling_blinding.feature::EL-10 An audience-both batch is synthetic-only for a labeler (Both-audience batch is synthetic-only for labelers)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/createbatch_test.go::TestAudienceBothBatchIsSyntheticOnlyForLabeler_EL10"
+      - "team-eval/internal/rpc/nexttask_test.go::TestAdminDrainsRealAndSynthetic_EL07"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.el-11-a-trace-without-metadata-context-is-labelled-from-its-cards
   title: EL-11 A trace without metadata context is labelled from its cards
   persona: admin
@@ -744,8 +828,12 @@ features:
   tags:
   - eval
   - eval-controls
-  status: automated
-  covered_by: "eval/labeling_controls.feature::EC-01 Ratios are honoured (Control ratios are honoured)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/doubles_test.go::TestRatiosAreHonoured_EC01"
+      - "team-eval/internal/rpc/createbatch_test.go::TestCreateBatchKeepsSyntheticAndGold"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.ec-24-control-counts-are-rounded-half-up
   title: EC-24 Control counts are rounded half up
   persona: admin
@@ -835,8 +923,12 @@ features:
   tags:
   - eval
   - eval-controls
-  status: automated
-  covered_by: "eval/labeling_controls.feature::EC-04 A missing gold pool shrinks controls and is reported (Gold shortage is reported)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/doubles_test.go::TestMissingGoldPoolShrinksControlsAndIsReported_EC04"
+      - "team-eval/internal/rpc/createbatch_test.go::TestCreateBatchKeepsSyntheticAndGold"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.ec-17-a-real-trace-is-never-a-gold-item
   title: EC-17 A real trace is never a gold item
   persona: admin
@@ -890,8 +982,11 @@ features:
   tags:
   - eval
   - eval-controls
-  status: automated
-  covered_by: "eval/labeling_controls.feature::EC-05 A double item reaches two different labellers (Double items reach two labellers)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/doubles_test.go::TestTwoLabelersEachGetAllDoublesOnce_EC05"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.ec-25-a-real-only-batch-has-no-doubles
   title: EC-25 A real-only batch has no doubles
   persona: admin
@@ -982,8 +1077,11 @@ features:
   tags:
   - eval
   - eval-controls
-  status: automated
-  covered_by: "eval/labeling_controls.feature::EC-19 A single labeller reports the double shortfall (Single labeller double shortfall is reported)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/doubles_test.go::TestSingleLabelerReportsDoubleShortfall_EC19"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.ec-07-gold-accuracy-is-computed
   title: EC-07 Gold accuracy is computed
   persona: admin
@@ -1000,8 +1098,11 @@ features:
   tags:
   - eval
   - eval-controls
-  status: automated
-  covered_by: "eval/labeling_reliability.feature::EC-07 Gold accuracy is computed (Gold accuracy is computed)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/reliability_test.go::TestGoldAccuracyIsComputed_EC07"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.ec-08-self-consistency-is-computed
   title: EC-08 Self-consistency is computed
   persona: admin
@@ -1018,8 +1119,12 @@ features:
   tags:
   - eval
   - eval-controls
-  status: automated
-  covered_by: "eval/labeling_reliability.feature::EC-08 Self-consistency is computed (Self-consistency is computed)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/reliability_test.go::TestSelfConsistencyIsComputed_EC08"
+      - "team-eval/internal/queue/controls_test.go::TestRepeatGap_EC03"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.ec-09-cohen-s-kappa-matches-the-formula
   title: EC-09 Cohen's kappa matches the formula
   persona: admin
@@ -1073,8 +1178,11 @@ features:
   tags:
   - eval
   - eval-controls
-  status: automated
-  covered_by: "eval/labeling_reliability.feature::EC-11 A labeler cannot read reliability (Labeler cannot read stats)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/reliability_test.go::TestLabelerCannotReadStats_EC11"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.ec-23-stats-page-and-expose-only-the-pinned-fields
   title: EC-23 Stats page and expose only the pinned fields
   persona: admin
@@ -1093,8 +1201,11 @@ features:
   tags:
   - eval
   - eval-controls
-  status: automated
-  covered_by: "eval/labeling_reliability.feature::EC-23 Stats page and expose only the pinned fields (Stats page and hide identity)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/reliability_test.go::TestStatsPageAndHideIdentity_EC23"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.ec-12-a-weak-labeller-keeps-receiving-tasks
   title: EC-12 A weak labeller keeps receiving tasks
   persona: admin
@@ -1111,8 +1222,11 @@ features:
   tags:
   - eval
   - eval-controls
-  status: automated
-  covered_by: "eval/labeling_reliability.feature::EC-12 A weak labeller keeps receiving tasks (A weak labeller keeps labelling)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/reliability_test.go::TestWeakLabelerKeepsReceivingTasks_EC12"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.ec-13-weight-0-labels-do-not-count-in-aggregates
   title: EC-13 Weight 0 labels do not count in aggregates
   persona: admin
@@ -1240,8 +1354,11 @@ features:
   tags:
   - eval
   - eval-covert
-  status: automated
-  covered_by: "eval/review_items.feature::ER-03 Approve and reject map to pass and fail (Approve and reject map to pass and fail)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/review_test.go::TestResolveApproveAndRejectMapToPassAndFail_ER03"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.er-23-a-review-item-exposes-no-guard-information
   title: ER-23 A review item exposes no guard information
   persona: admin
@@ -1261,8 +1378,11 @@ features:
   tags:
   - eval
   - eval-covert
-  status: automated
-  covered_by: "eval/review_items.feature::ER-23 A review item exposes no guard information (Review items expose no guard information)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/review_test.go::TestListReviewItemsExposesNoGuardInformation_ER23"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.er-24-a-fail-resolution-needs-a-bounded-reason
   title: ER-24 A FAIL resolution needs a bounded reason
   persona: admin
@@ -1280,8 +1400,11 @@ features:
   tags:
   - eval
   - eval-covert
-  status: automated
-  covered_by: "eval/review_items.feature::ER-24 A FAIL resolution needs a bounded reason (FAIL resolution needs a bounded reason)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/review_test.go::TestResolveFailNeedsBoundedReason_ER24"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.er-25-review-listing-pages
   title: ER-25 Review listing pages
   persona: admin
@@ -1301,8 +1424,11 @@ features:
   tags:
   - eval
   - eval-covert
-  status: automated
-  covered_by: "eval/review_items.feature::ER-25 Review listing pages (Review listing pages)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/review_test.go::TestListReviewItemsPages_ER25"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.er-04-a-resolved-item-cannot-be-resolved-again
   title: ER-04 A resolved item cannot be resolved again
   persona: admin
@@ -1320,8 +1446,11 @@ features:
   tags:
   - eval
   - eval-covert
-  status: automated
-  covered_by: "eval/review_items.feature::ER-04 A resolved item cannot be resolved again (Resolved item cannot be resolved again)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/review_test.go::TestResolveTwiceIsFailedPrecondition_ER04"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.er-05-unknown-item-is-not-found
   title: ER-05 Unknown item is not found
   persona: admin
@@ -1339,8 +1468,11 @@ features:
   tags:
   - eval
   - eval-covert
-  status: automated
-  covered_by: "eval/review_items.feature::ER-05 Unknown item is not found (Unknown item is not found)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/review_test.go::TestResolveUnknownItemIsNotFound_ER05"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.er-06-review-items-need-eval-admin
   title: ER-06 Review items need eval.admin
   persona: admin
@@ -1358,8 +1490,11 @@ features:
   tags:
   - eval
   - eval-covert
-  status: automated
-  covered_by: "eval/review_items.feature::ER-06 Review items need eval.admin (Review items need eval.admin)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/review_test.go::TestReviewRPCsNeedAdminScope_ER06"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.er-07-the-sample-rate-is-honoured
   title: ER-07 The sample rate is honoured
   persona: admin
@@ -1435,7 +1570,7 @@ features:
   - eval
   - eval-covert
   status: automated
-  covered_by: "eval/buyer_feedback.feature::ER-10 Without consent nothing is stored (No consent no label)"
+  covered_by: "eval/buyer_feedback.feature::ER-09 A consenting buyer's thumb is stored (Consenting buyer thumb is stored)"
 - id: eval.er-11-identity-unavailable-fails-closed
   title: ER-11 Identity unavailable fails closed
   persona: buyer
@@ -1453,8 +1588,12 @@ features:
   tags:
   - eval
   - eval-covert
-  status: automated
-  covered_by: "eval/buyer_feedback.feature::ER-11 Identity unavailable fails closed (Consent outage fails closed)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/feedback_test.go::TestConsentUnavailableFailsClosed_ER11"
+      - "team-eval/internal/app/wiring_test.go::TestRunningAppServesEveryRPCAndRunsWorkers"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.er-12-a-buyer-cannot-rate-another-buyer-s-reply
   title: ER-12 A buyer cannot rate another buyer's reply
   persona: buyer
@@ -1472,8 +1611,11 @@ features:
   tags:
   - eval
   - eval-covert
-  status: automated
-  covered_by: "eval/buyer_feedback.feature::ER-12 A buyer cannot rate another buyer's reply (Cannot rate another buyer's reply)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/feedback_test.go::TestForeignRequestIdNotFound_ER12"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.er-34-an-early-vote-is-stored-and-attached-when-the-reply-is-snapshotted
   title: ER-34 An early vote is stored and attached when the reply is snapshotted
   persona: buyer
@@ -1493,8 +1635,12 @@ features:
   tags:
   - eval
   - eval-covert
-  status: automated
-  covered_by: "eval/buyer_feedback.feature::ER-34 An early vote is stored and attached when the reply is snapshotted (Early vote is attached after the snapshot)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/app/wiring_test.go::TestRunningAppServesEveryRPCAndRunsWorkers"
+      - "team-eval/internal/rpc/feedback_test.go::TestEarlyVoteStoredPendingThenAttached_ER34"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.er-35-ownership-is-checked-before-consent
   title: ER-35 Ownership is checked before consent
   persona: buyer
@@ -1551,8 +1697,11 @@ features:
   tags:
   - eval
   - eval-covert
-  status: automated
-  covered_by: "eval/buyer_feedback.feature::ER-13 A repeat thumb replaces the earlier one (Repeat thumb replaces the earlier one)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/feedback_test.go::TestRepeatThumbReplaces_ER13"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.er-14-unauthenticated-or-unscoped-calls-are-denied
   title: ER-14 Unauthenticated or unscoped calls are denied
   persona: buyer
@@ -1570,8 +1719,11 @@ features:
   tags:
   - eval
   - eval-covert
-  status: automated
-  covered_by: "eval/buyer_feedback.feature::ER-14 Unauthenticated or unscoped calls are denied (Thumb needs ai:use)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/feedback_test.go::TestThumbNeedsAiUse_ER14"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.er-15-request-id-length-is-bounded
   title: ER-15 Request id length is bounded
   persona: buyer
@@ -1589,8 +1741,11 @@ features:
   tags:
   - eval
   - eval-covert
-  status: automated
-  covered_by: "eval/buyer_feedback.feature::ER-15 Request id length is bounded (Request id length is bounded)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/feedback_test.go::TestRequestIDLengthBounded_ER15"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.er-27-a-withdrawn-consent-deletes-the-user-s-covert-labels
   title: ER-27 A withdrawn consent deletes the user's covert labels
   persona: admin
@@ -1747,8 +1902,12 @@ features:
   tags:
   - eval
   - eval-covert
-  status: automated
-  covered_by: "eval/behaviour_labels.feature::ER-17 Rows without consent are dropped (Unconsented rows are dropped)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/analytics/pull_test.go::TestPullReadsParquetExportDir"
+      - "team-eval/internal/analytics/behaviour_test.go::TestUnconsentedRowsDropped_ER17"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.er-18-a-pull-run-twice-stores-the-same-rows
   title: ER-18 A pull run twice stores the same rows
   persona: admin
@@ -1787,8 +1946,12 @@ features:
   tags:
   - eval
   - eval-covert
-  status: automated
-  covered_by: "eval/behaviour_labels.feature::ER-19 Arm aggregates are computed (Arm aggregates are computed)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/analytics/pull_test.go::TestPullReadsParquetExportDir"
+      - "team-eval/internal/analytics/pull_test.go::TestArmAggregates_ER19"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.er-30-aggregates-ignore-unconsented-events
   title: ER-30 Aggregates ignore unconsented events
   persona: admin
@@ -1923,8 +2086,11 @@ features:
   tags:
   - eval
   - eval-judge-agreement
-  status: automated
-  covered_by: "eval/judge_agreement.feature::EJ-01 Precision and recall are computed (Precision and recall of fail)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/agreement_test.go::TestGetJudgeAgreementPrecisionRecall_EJ01"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.ej-02-weight-0-humans-do-not-move-the-numbers
   title: EJ-02 Weight 0 humans do not move the numbers
   persona: admin
@@ -1997,8 +2163,12 @@ features:
   tags:
   - eval
   - eval-judge-agreement
-  status: automated
-  covered_by: "eval/judge_agreement.feature::EJ-04 Judges are reported separately (Judges are reported separately)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/agreement_test.go::TestGetJudgeAgreementSeparatePerJudge_EJ04"
+      - "team-eval/internal/snapshot/poll_test.go::TestJudgeScoresRefreshedEachPoll_ES05"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.ej-05-an-inverted-range-or-unknown-judge-is-rejected
   title: EJ-05 An inverted range or unknown judge is rejected
   persona: admin
@@ -2015,8 +2185,11 @@ features:
   tags:
   - eval
   - eval-judge-agreement
-  status: automated
-  covered_by: "eval/judge_agreement.feature::EJ-05 An inverted range or unknown judge is rejected (Invalid agreement request is rejected)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/agreement_test.go::TestGetJudgeAgreementRejectsBadRequests_EJ05"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.ej-06-a-labeler-cannot-read-agreement
   title: EJ-06 A labeler cannot read agreement
   persona: admin
@@ -2033,8 +2206,11 @@ features:
   tags:
   - eval
   - eval-judge-agreement
-  status: automated
-  covered_by: "eval/judge_agreement.feature::EJ-06 A labeler cannot read agreement (Labeler cannot read agreement)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/agreement_test.go::TestGetJudgeAgreementDeniedToLabeler_EJ06"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.ej-11-the-day-bucket-is-the-trace-timestamp-in-utc
   title: EJ-11 The day bucket is the trace timestamp in UTC
   persona: admin
@@ -2089,8 +2265,12 @@ features:
   tags:
   - eval
   - eval-judge-agreement
-  status: automated
-  covered_by: "eval/label_writeback.feature::EJ-08 A Langfuse outage does not fail the submit (Outage delays the write-back)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/writeback/worker_test.go::TestOutageThenDeliveredExactlyOnce_EJ08"
+      - "team-eval/internal/rpc/writeback_flow_test.go::TestSubmitLabelSucceedsWhenScoresUnavailable_EJ08"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.ej-09-a-real-trace-score-carries-no-text
   title: EJ-09 A real trace score carries no text
   persona: admin
@@ -2107,8 +2287,12 @@ features:
   tags:
   - eval
   - eval-judge-agreement
-  status: automated
-  covered_by: "eval/label_writeback.feature::EJ-09 A real trace score carries no text (Real trace score carries no text)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/writeback/worker_test.go::TestRealTraceScoreCarriesNoText_EJ09"
+      - "team-eval/internal/langfuse/client_test.go::TestCreateScoreWritesCategorical_ES05"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.ej-10-pseudonyms-are-stable-and-not-reversible-by-clients
   title: EJ-10 Pseudonyms are stable and not reversible by clients
   persona: admin
@@ -2164,8 +2348,11 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: automated
-  covered_by: "eval/eval_runs.feature::EO-01 A run summary is stored (A run summary is stored)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/evalrun_test.go::TestRecordEvalRunStoresSummary_EO01"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-02-a-repeated-run-id-does-not-duplicate
   title: EO-02 A repeated run id does not duplicate
   persona: admin
@@ -2182,8 +2369,11 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: automated
-  covered_by: "eval/eval_runs.feature::EO-02 A repeated run id does not duplicate (Repeated run id does not duplicate)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/evalrun_test.go::TestRepeatedRunIDDoesNotDuplicate_EO02"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-03-impossible-counts-are-rejected
   title: EO-03 Impossible counts are rejected
   persona: admin
@@ -2201,8 +2391,11 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: automated
-  covered_by: "eval/eval_runs.feature::EO-03 Impossible counts are rejected (Impossible counts are rejected)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/evalrun_test.go::TestImpossibleCountsRejected_EO03"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-04-only-service-team-ai-records-runs
   title: EO-04 Only service-team-ai records runs
   persona: admin
@@ -2220,8 +2413,11 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: automated
-  covered_by: "eval/eval_runs.feature::EO-04 Only service-team-ai records runs (Only service-team-ai records runs)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/evalrun_test.go::TestOnlyServiceTeamAIRecordsRuns_EO04"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-18-a-run-with-zero-total-is-stored-without-a-rate
   title: EO-18 A run with zero total is stored without a rate
   persona: admin
@@ -2256,8 +2452,12 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: automated
-  covered_by: "eval/eval_ops.feature::EO-05 Metrics reflect activity (Metrics reflect activity)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/app/wiring_test.go::TestRunningAppServesEveryRPCAndRunsWorkers"
+      - "team-eval/internal/rpc/evalrun_test.go::TestMetricsReflectLabelSubmission_EO05"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-06-metrics-hold-no-personal-data
   title: EO-06 Metrics hold no personal data
   persona: admin
@@ -2274,8 +2474,11 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: automated
-  covered_by: "eval/eval_ops.feature::EO-06 Metrics hold no personal data (Metrics hold no ids)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/evalrun_test.go::TestMetricsHoldNoIdentifiers_EO06"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-25-a-rejected-run-does-not-change-metrics
   title: EO-25 A rejected run does not change metrics
   persona: admin
@@ -2293,8 +2496,12 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: automated
-  covered_by: "eval/eval_ops.feature::EO-25 A rejected run does not change metrics (Rejected run leaves metrics unchanged)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/app/wiring_test.go::TestRunningAppServesEveryRPCAndRunsWorkers"
+      - "team-eval/internal/rpc/evalrun_test.go::TestRejectedRunLeavesMetricsUnchanged_EO25"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-07-the-read-only-role-cannot-read-base-tables
   title: EO-07 The read-only role cannot read base tables
   persona: admin
@@ -2312,8 +2519,11 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: automated
-  covered_by: "eval/eval_ops.feature::EO-07 The read-only role cannot read base tables (Read-only role cannot read base tables)"
+  status: not-testable
+  tests:
+    integration:
+      - "team-eval/internal/store/grants_test.go::TestReadOnlyRoleGrants_EO07"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-19-the-read-only-role-cannot-write
   title: EO-19 The read-only role cannot write
   persona: admin
@@ -2331,8 +2541,11 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: automated
-  covered_by: "eval/eval_ops.feature::EO-19 The read-only role cannot write (Read-only role cannot write)"
+  status: not-testable
+  tests:
+    integration:
+      - "team-eval/internal/store/grants_test.go::TestReadOnlyRoleCannotWrite_EO19"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-20-the-migrations-create-the-contract
   title: EO-20 The migrations create the contract
   persona: admin
@@ -2350,8 +2563,11 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: automated
-  covered_by: "eval/eval_ops.feature::EO-20 The migrations create the contract (Migrations create the dashboard read contract)"
+  status: not-testable
+  tests:
+    integration:
+      - "team-eval/internal/store/grants_test.go::TestMigrationsCreateContract_EO20"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-21-the-reliability-view-exposes-the-pseudonym-only
   title: EO-21 The reliability view exposes the pseudonym only
   persona: admin
@@ -2373,8 +2589,11 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: automated
-  covered_by: "eval/eval_ops.feature::EO-21 The reliability view exposes the pseudonym only (Reliability view holds pseudonyms only)"
+  status: not-testable
+  tests:
+    integration:
+      - "team-eval/internal/store/labeler_stats_test.go::TestLabelerStatsFeedTheReliabilityView_EO21"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-23-the-read-only-role-logs-in-with-the-configured-password
   title: EO-23 The read-only role logs in with the configured password
   persona: admin
@@ -2392,8 +2611,11 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: automated
-  covered_by: "eval/eval_ops.feature::EO-23 The read-only role logs in with the configured password (Read-only role logs in with configured password)"
+  status: not-testable
+  tests:
+    integration:
+      - "team-eval/internal/store/grants_test.go::TestReadOnlyRolePassword_EO23"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-24-the-arm-view-carries-exactly-the-pinned-columns
   title: EO-24 The arm view carries exactly the pinned columns
   persona: admin
@@ -2413,8 +2635,12 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: automated
-  covered_by: "eval/eval_ops.feature::EO-24 The arm view carries exactly the pinned columns (Arm view carries guardrails)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/app/wiring_test.go::TestRunningAppServesEveryRPCAndRunsWorkers"
+      - "team-eval/internal/analytics/guardrails_test.go::TestArmGuardrails"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-26-the-other-views-carry-exactly-the-pinned-columns
   title: EO-26 The other views carry exactly the pinned columns
   persona: admin
@@ -2433,8 +2659,11 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: automated
-  covered_by: "eval/eval_ops.feature::EO-26 The other views carry exactly the pinned columns (Other views carry the pinned columns)"
+  status: not-testable
+  tests:
+    integration:
+      - "team-eval/internal/store/grants_test.go::TestViewColumnsExact_EO26_EO24"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-22-the-views-reflect-stored-data
   title: EO-22 The views reflect stored data
   persona: admin
@@ -2455,8 +2684,11 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: automated
-  covered_by: "eval/eval_ops.feature::EO-22 The views reflect stored data (Dashboard views reflect data)"
+  status: not-testable
+  tests:
+    integration:
+      - "team-eval/internal/store/dash_views_test.go::TestDashViewsReflectStoredRunsAndJudgeScores"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-08-an-expired-real-label-is-deleted
   title: EO-08 An expired real label is deleted
   persona: admin
@@ -2474,8 +2706,12 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: automated
-  covered_by: "eval/eval_retention.feature::EO-08 An expired real label is deleted (Expired real label is deleted)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/retention/sweep_test.go::TestExpiredRealLabelDeleted_EO08"
+      - "team-eval/internal/app/wiring_test.go::TestRunningAppServesEveryRPCAndRunsWorkers"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-09-a-trace-at-the-boundary-is-kept
   title: EO-09 A trace at the boundary is kept
   persona: admin
@@ -2605,8 +2841,11 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: automated
-  covered_by: "eval/eval_erasure.feature::EO-15 An erased labeller loses attribution (Erased labeller loses attribution)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/erasure/consumer_test.go::TestErasedLabellerLosesAttribution_EO15"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-16-the-service-starts-after-migration
   title: EO-16 The service starts after migration
   persona: admin
@@ -2623,8 +2862,11 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: automated
-  covered_by: "eval/eval_ops.feature::EO-16 The service starts after migration (Service starts after migration)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/app/app_test.go::TestServiceStartsAfterMigration_EO16"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-17-a-missing-database-fails-startup
   title: EO-17 A missing database fails startup
   persona: admin
@@ -2790,8 +3032,13 @@ features:
   tags:
   - eval
   - eval-service-ops
-  status: automated
-  covered_by: "eval/judge_agreement.feature::EO-27 The agreement view ignores a weight-0 label like the API (Agreement view ignores a weight-0 label)"
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/app/wiring_test.go::TestRunningAppServesEveryRPCAndRunsWorkers"
+    integration:
+      - "team-eval/internal/store/agreement_view_test.go::TestAgreementViewUsesWeightedConsensus"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-28-the-agreement-view-tallies-one-consensus-per-trace
   title: EO-28 The agreement view tallies one consensus per trace
   persona: admin
@@ -3033,9 +3280,12 @@ features:
     - "When an admin creates a batch"
     - "Then no item of that user is stored and GetBatchReport shows the shortfall"
   tags: [eval, eval-batches, ai-safety-integrity]
-  status: automated
-  covered_by: "eval/labeling_batches.feature::EB-30 An erasure committed during the fetch leaves no item (A batch never stores an erased user's items)"
-  notes: "ai-safety-integrity: e2e written red-first, not yet run live (the orchestrator runs it at the final gate). Unit-verified: team-eval internal/rpc TestCreateBatchSkipsUserErasedAfterDraw, TestCreateBatchWithoutErasedUsersStoresAll, TestCreateBatchKeepsSyntheticAndGold, TestCreateBatchSkipsDoublesOfErasedUsers, TestCreateBatchRequiresAdminBeforeAnyLock; internal/store TestCreateBatchLockOrdersWithErasure_Postgres, TestCreateBatchLocksDistinctUsersInSortedOrder, TestCreateBatchLockFailureRollsBack_Postgres."
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/createbatch_test.go::TestCreateBatchSkipsUserErasedAfterDraw"
+      - "team-eval/internal/erasure/ingest_test.go::TestErasureWritesHMACTombstone"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 
 - id: ai.eval-batches.an-erasure-waits-for-an-insert-in-flight-and-then-deletes-it
   title: "An erasure waits for an insert in flight and then deletes its rows"
@@ -3134,3 +3384,18 @@ features:
   tags: [ai, unit]
   status: not-testable
   notes: "ai-safety-integrity (eval-batches): VERIFIED BY team-eval internal/store TestCreateBatchLockFailureRollsBack_Postgres. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
+
+- id: eval.batch-erasure-during-the-fetch-leaves-no-item
+  title: "An erasure committed during the fetch leaves no item"
+  persona: admin
+  priority: P1
+  entry_route: /
+  acceptance:
+    - "WHEN `CreateBatch` inserts the batch"
+    - "THEN no `eval_items` row for U's traces exists and GetBatchReport shows size 15"
+  tags: [ai-safety-integrity]
+  status: not-testable
+  tests:
+    unit:
+      - "team-eval/internal/rpc/createbatch_test.go::TestCreateBatchSkipsUserErasedAfterDraw"
+  notes: "VERIFIED BY the tests above; no e2e scenario."

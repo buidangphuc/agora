@@ -32,6 +32,14 @@ func TestArmGuardrails(t *testing.T) {
 	if cost == nil || !near(*cost, 0.002) {
 		t.Errorf("token_cost = %v, want 0.002", cost)
 	}
+	var columns string
+	if err := pool.QueryRow(t.Context(), `SELECT string_agg(column_name::text, ',' ORDER BY ordinal_position) FROM information_schema.columns
+WHERE table_schema = 'eval_dash' AND table_name = 'ab_arm_metrics'`).Scan(&columns); err != nil {
+		t.Fatal(err)
+	}
+	if want := "arm,day,replies,card_click_rate,add_to_cart_rate,error_rate,p95_latency_ms,token_cost"; columns != want {
+		t.Errorf("arm view columns = %s, want %s", columns, want)
+	}
 }
 
 func TestDayBucketUTC(t *testing.T) {

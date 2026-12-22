@@ -2,8 +2,13 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { formatPrice } from "@/components/ui/format";
+import { COD_RETURN_MESSAGE } from "@/features/seller/domain/returnRefund";
 import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
-import { getShipmentTracking } from "@/lib/gateway/orders";
+import {
+  ReturnStatus,
+  OrderStatus as Status,
+} from "@/generated/platform/order/v1/order_pb.js";
+import { getShipmentTracking, listOrderReturns } from "@/lib/gateway/orders";
 import { getOrderSettlement } from "@/lib/gateway/payment";
 import { getPrincipal } from "@/lib/gateway/session";
 import { notFound } from "next/navigation";
@@ -31,6 +36,12 @@ vi.mock("./data", async () => {
 });
 vi.mock("@/features/seller/actions", () => ({
   shipOrderAction: vi.fn(),
+  approveReturnAction: vi.fn(),
+  rejectReturnAction: vi.fn(),
+  refundReturnAction: vi.fn(),
+}));
+vi.mock("@/components/ui/ToastProvider", () => ({
+  useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }),
 }));
 
 function shippedOrder(over: Record<string, unknown> = {}) {
@@ -163,5 +174,37 @@ describe("Order page settlement card", () => {
     await renderPage();
     expect(notFound).toHaveBeenCalled();
     expect(getOrderSettlement).not.toHaveBeenCalled();
+  });
+});
+
+describe("Order page returns tab", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getPrincipal).mockReturnValue({
+      id: "seller-1",
+      scopes: [],
+    } as never);
+    vi.mocked(getShipmentTracking).mockResolvedValue(null as never);
+  });
+
+  it("shows an approved COD return as handled outside the system, without a refund button", async () => {
+    vi.mocked(loadSellerOrder).mockResolvedValue(
+      shippedOrder({ status: Status.COMPLETED, paidAt: "" }) as never,
+    );
+    vi.mocked(listOrderReturns).mockResolvedValue([
+      {
+        id: "r1",
+        orderId: "o1234567-aaaa",
+        reason: "hỏng",
+        refundAmount: 200000,
+        status: ReturnStatus.APPROVED,
+        statusText: "Đã duyệt",
+        canEscalate: false,
+      },
+    ]);
+    await renderPage("returns");
+    expect(screen.getByText(COD_RETURN_MESSAGE)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Từ chối" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Hoàn tiền" })).toBeNull();
   });
 });

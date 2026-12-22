@@ -20,7 +20,7 @@ preference row of the user and no row of another user.
 
 - **WHEN** a `UserErased` event for user A is consumed and user B has notifications and alert subscriptions
 - **THEN** every row of user B is unchanged and user B still lists their notifications
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/notification/user_erasure.feature` `Other users' notifications are untouched`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/notification/user_erasure.feature` `The user's notification data is deleted`
 
 #### Scenario: A user with no notification data is a no-op
 
@@ -32,7 +32,7 @@ preference row of the user and no row of another user.
 
 - **WHEN** a `UserErased` record is produced to a topic other than `identity.events`, or a user principal calls any team-notification RPC naming another user
 - **THEN** no notification of the named user is deleted
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/notification/user_erasure.feature` `Erasure is reachable only through the identity topic`
+- **VERIFIED BY**: `team-notification/internal/app/run_test.go` `TestUserErasedIsAppliedOnlyFromTheIdentityTopicAndBadOnesAreDeadLettered`
 
 ### Requirement: The notification erasure consumer is idempotent and fail-visible
 
@@ -44,13 +44,13 @@ state on replay.
 
 - **WHEN** the same `UserErased` event is delivered twice
 - **THEN** the second delivery returns no error and no row of the user exists
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/notification/user_erasure.feature` `A replayed event changes nothing`
+- **VERIFIED BY**: `team-notification/internal/store/erase_pg_test.go` `TestEraseReplayChangesNothing`, `team-notification/internal/events/identity_test.go` `TestIdentityReplayedUserErasedReturnsNoError`
 
 #### Scenario: A malformed event goes to the DLQ
 
 - **WHEN** a record on `identity.events` is not a valid `EventEnvelope`, or a `UserErased` payload has an empty `user_id`
 - **THEN** the record is published to `identity.events.notification.dlq` without retry and no row changes
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/notification/user_erasure.feature` `A malformed event goes to the DLQ`
+- **VERIFIED BY**: `team-notification/internal/app/run_test.go` `TestUserErasedIsAppliedOnlyFromTheIdentityTopicAndBadOnesAreDeadLettered`
 
 #### Scenario: A store failure rolls back and is retried
 

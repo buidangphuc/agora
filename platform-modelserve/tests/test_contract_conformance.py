@@ -79,5 +79,11 @@ def test_v1_embeddings_conformance_openai_shape() -> None:
             vectors = _extract_vectors(data, count=2, expected_dim=3)
             assert len(vectors) == 2
             assert len(vectors[0]) == 3
+            assert data["object"] == "list"
+
+            single = (await client.post("/v1/embeddings", json={"input": "hello world"})).json()
+            assert single["object"] == "list"
+            assert [item["object"] for item in single["data"]] == ["embedding"]
+            assert len(single["data"][0]["embedding"]) == 3
 
     asyncio.run(_run())

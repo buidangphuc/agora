@@ -123,3 +123,30 @@ func TestInMemoryCollectionItemsPagination(t *testing.T) {
 		t.Fatalf("expected page 2 to continue after cursor, got %v then %v", ids, ids2)
 	}
 }
+
+func TestPostgresCollectionAddViewRemove(t *testing.T) {
+	ctx := context.Background()
+	repo := store.NewPostgresCollectionRepository(testPool(t))
+	col, err := repo.CreateCollection(ctx, "buyer-1", "Đồ công nghệ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cols, err := repo.ListCollections(ctx, "buyer-1")
+	if err != nil || len(cols) != 1 || cols[0].ID != col.ID || cols[0].Name != "Đồ công nghệ" {
+		t.Fatalf("collections = %+v, %v", cols, err)
+	}
+	if added, err := repo.AddToCollection(ctx, "buyer-1", col.ID, "L1"); err != nil || !added {
+		t.Fatalf("add = %v, %v", added, err)
+	}
+	ids, _, total, err := repo.ListCollectionItems(ctx, "buyer-1", col.ID, "", 10)
+	if err != nil || total != 1 || len(ids) != 1 || ids[0] != "L1" {
+		t.Fatalf("items = %v total = %d, %v", ids, total, err)
+	}
+	if removed, err := repo.RemoveFromCollection(ctx, "buyer-1", col.ID, "L1"); err != nil || !removed {
+		t.Fatalf("remove = %v, %v", removed, err)
+	}
+	ids, _, total, err = repo.ListCollectionItems(ctx, "buyer-1", col.ID, "", 10)
+	if err != nil || total != 0 || len(ids) != 0 {
+		t.Fatalf("items after removal = %v total = %d, %v", ids, total, err)
+	}
+}

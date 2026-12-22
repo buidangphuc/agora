@@ -14,7 +14,6 @@ projects it exactly as for a listing created through the gateway.
 from __future__ import annotations
 
 import os
-import uuid
 from collections.abc import Iterable
 from typing import Any
 
@@ -32,14 +31,6 @@ _SCROLL = 1000
 
 def qdrant_url() -> str:
     return os.getenv("QDRANT_URL", "http://localhost:6333")
-
-
-def principal_scopes_env() -> str:
-    return os.getenv("RECS_STOCK_PRINCIPAL_SCOPES_ENV", "RECS_SEARCH_PRINCIPAL_SCOPES")
-
-
-def ai_port() -> str:
-    return os.getenv("RECS_STOCK_AI_PORT", "50060")
 
 
 def _publish_all(records: list[tuple[str, bytes]]) -> None:
@@ -165,31 +156,6 @@ def wait_search_healthy(timeout_s: float = 90.0) -> None:
     from tests.e2e.flows.stack_flow import wait_for_search
 
     wait_for_search(get_settings().gateway_url, timeout_s)
-
-
-def private_ai_without_search_scope(world) -> str:
-    """Run one throwaway team-ai whose search principal lacks `search:read`; return its address.
-
-    Same image and environment as the stack's team-ai, with the scopes variable of its search
-    principal overridden to a scope that does not authorise GetListingStock."""
-    source = pe.ai_container()
-    env = pe.container_env(source)
-    key = principal_scopes_env()
-    assert key in env, (
-        f"{source} has no {key}: set RECS_STOCK_PRINCIPAL_SCOPES_ENV to the variable that holds "
-        "team-ai's search principal scopes"
-    )
-    env[key] = "ai.classify"
-    image = pe.docker("inspect", source, "--format", "{{.Config.Image}}").stdout.strip()
-    name = f"e2e-isr-ai-{uuid.uuid4().hex[:8]}"
-    args = ["run", "-d", "--rm", "--name", name, "--network", pe.stack_network()]
-    for k, v in env.items():
-        if k not in {"PATH", "HOME", "HOSTNAME"}:
-            args += ["-e", f"{k}={v}"]
-    world.add_cleanup(lambda: pe.docker("rm", "-f", name, check=False))
-    pe.docker(*args, image)
-    pe.wait_healthy(name, 120.0)
-    return f"{name}:{ai_port()}"
 
 
 def has_serving_generation() -> bool:

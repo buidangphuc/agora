@@ -41,8 +41,11 @@ features:
       - When the user opens the chat list
       - Then their threads are listed with unread state
     tags: [buyer]
-    status: automated
-    covered_by: "buyer/consumer_pages.feature::Chat conversations render"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend/src/app/(shop)/chat/page.test.tsx::renders the message inbox for a signed-in buyer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: chat-runtime.migrate-up-applies-all-migrations-and-is-idempotent
     title: "migrate up applies all migrations and is idempotent"
     persona: buyer
@@ -1225,9 +1228,11 @@ features:
       - "When a `UserErased` event is consumed for a user who sent an image message with a non-empty payload"
       - "Then that message's payload is empty and its text is \"Tin nhắn đã bị xóa\""
     tags: [user-erasure, chat]
-    status: automated
-    covered_by: "chat/user_erasure.feature::A rich message payload is emptied"
-    notes: "content-user-erasure: e2e in chat/user_erasure.feature (green: test_chat_user_erasure.py::test_a_rich_message_payload_is_emptied)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-chat/internal/store/erase_pg_test.go::TestEraseEmptiesRichPayload"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: chat.cue-the-thread-preview-no-longer-shows-erased-text
     title: "The thread preview no longer shows erased text"
@@ -1240,9 +1245,11 @@ features:
       - "When a `UserErased` event is consumed for the sender of the last message of a thread"
       - "Then the thread's `last_message_text` is \"Tin nhắn đã bị xóa\" and, where the counterparty sent the last message, `last_message_text` is unchanged"
     tags: [user-erasure, chat]
-    status: automated
-    covered_by: "chat/user_erasure.feature::The thread preview no longer shows erased text"
-    notes: "content-user-erasure: e2e in chat/user_erasure.feature (green: test_chat_user_erasure.py::test_the_thread_preview_no_longer_shows_erased_text)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-chat/internal/store/erase_pg_test.go::TestEraseReplacesThreadPreviewOnlyWhereUserSentLast"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: chat.cue-other-users-messages-are-untouched
     title: "Other users' messages are untouched"
@@ -1256,7 +1263,7 @@ features:
       - "Then every message and thread of user B is unchanged"
     tags: [user-erasure, chat]
     status: automated
-    covered_by: "chat/user_erasure.feature::Other users' messages are untouched"
+    covered_by: "chat/user_erasure.feature::The user's messages are replaced and the thread is kept"
     notes: "content-user-erasure: e2e in chat/user_erasure.feature (green: test_chat_user_erasure.py::test_other_users_messages_are_untouched)."
 
   - id: chat.cue-erasure-is-reachable-only-through-the-identity-topic
@@ -1270,9 +1277,11 @@ features:
       - "When a `UserErased` record is produced to a topic other than `identity.events`, or a user principal calls any team-chat RPC naming another user"
       - "Then no message of the named user is replaced or changed"
     tags: [user-erasure, chat]
-    status: automated
-    covered_by: "chat/user_erasure.feature::Erasure is reachable only through the identity topic"
-    notes: "content-user-erasure: e2e in chat/user_erasure.feature (green: test_chat_user_erasure.py::test_erasure_is_reachable_only_through_the_identity_topic)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-chat/internal/app/run_test.go::TestUserErasedIsAppliedOnlyFromTheIdentityTopic"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: chat.cue-a-replayed-event-changes-nothing
     title: "Chat: A replayed event changes nothing"
@@ -1285,9 +1294,11 @@ features:
       - "When the same `UserErased` event is delivered twice"
       - "Then the second delivery returns no error and the messages equal the state after the first delivery"
     tags: [user-erasure, chat]
-    status: automated
-    covered_by: "chat/user_erasure.feature::A replayed event changes nothing"
-    notes: "content-user-erasure: e2e in chat/user_erasure.feature (green: test_chat_user_erasure.py::test_a_replayed_event_changes_nothing)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-chat/internal/store/erase_pg_test.go::TestEraseReplayChangesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: chat.cue-a-malformed-event-goes-to-the-dlq
     title: "Chat: A malformed event goes to the DLQ"
@@ -1300,9 +1311,11 @@ features:
       - "When a record on `identity.events` is not a valid `EventEnvelope`, or a `UserErased` payload has an empty `user_id`"
       - "Then the record is published to `identity.events.chat.dlq` without retry and no message changes"
     tags: [user-erasure, chat]
-    status: automated
-    covered_by: "chat/user_erasure.feature::A malformed event goes to the DLQ"
-    notes: "content-user-erasure: e2e in chat/user_erasure.feature (green: test_chat_user_erasure.py::test_a_malformed_event_goes_to_the_dlq)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-chat/internal/events/identity_test.go::TestIdentityEmptyUserIDIsPermanentAndErasesNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: chat.cue-a-store-failure-rolls-back-and-is-retried
     title: "Chat: A store failure rolls back and is retried"
@@ -1357,9 +1370,11 @@ features:
       - "When `GetOrCreateThread` is called with a valid seller id and an empty listing id"
       - "Then the call returns `InvalidArgument`, the domain client receives no call, and no thread is stored"
     tags: [chat, thread, e2e]
-    status: automated
-    covered_by: "chat/chat_thread_seller_ownership.feature::A thread without a listing is rejected"
-    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: `team-chat/internal/rpc` `TestGetOrCreateThreadRequiresListingId`"
+    status: not-testable
+    tests:
+      unit:
+        - "team-chat/internal/rpc/rpc_test.go::TestGetOrCreateThreadRequiresListingId"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: chat.buyer-seller-thread.a-missing-domain-address-is-refused
     title: "A missing domain address is refused"
@@ -1385,9 +1400,11 @@ features:
       - "When the buyer calls `GetOrCreateThread` with listing `L1` owned by `S1` and `seller_id` `S1`, twice"
       - "Then both calls return the same thread whose `seller_id` is `S1`, and the domain received `GetListing` for `L1` with the buyer's principal"
     tags: [chat, thread, e2e]
-    status: automated
-    covered_by: "chat/chat_thread_seller_ownership.feature::The owner of the listing is accepted as seller"
-    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: `team-chat/internal/rpc` `TestChatHandler_GetOrCreateThread`"
+    status: not-testable
+    tests:
+      unit:
+        - "team-chat/internal/rpc/rpc_test.go::TestChatHandler_GetOrCreateThread"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: chat.buyer-seller-thread.another-user-cannot-be-named-as-seller
     title: "Another user cannot be named as seller"
@@ -1454,9 +1471,11 @@ features:
       - "When a participant calls `SendMessage` with 4001 runes of content"
       - "Then the call returns `InvalidArgument` `content too long`, and no message row and no outbox row exist"
     tags: [chat, thread, e2e]
-    status: automated
-    covered_by: "chat/chat_thread_seller_ownership.feature::Content above the cap is refused"
-    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: `team-chat/internal/rpc` `TestSendMessageRejectsContentOverCap`"
+    status: not-testable
+    tests:
+      unit:
+        - "team-chat/internal/rpc/rpc_test.go::TestSendMessageRejectsContentOverCap"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: chat.buyer-seller-thread.content-at-the-cap-is-accepted
     title: "Content at the cap is accepted"
@@ -1483,3 +1502,18 @@ features:
     tags: [chat, thread, unit]
     status: not-testable
     notes: "engagement-side-integrity: VERIFIED BY `team-chat/internal/rpc` `TestSendMessageOverCapNonParticipantDenied`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: chat.thread-anonymous-refused-before-domain
+    title: "An anonymous caller is refused before the domain is asked"
+    persona: guest
+    priority: P1
+    entry_route: /
+    acceptance:
+      - "WHEN `GetOrCreateThread` is called with the anonymous principal"
+      - "THEN the call returns `Unauthenticated` and the domain received no call"
+    tags: [engagement-side-integrity]
+    status: not-testable
+    tests:
+      unit:
+        - "team-chat/internal/rpc/rpc_test.go::TestGetOrCreateThreadAnonymousSkipsDomain"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

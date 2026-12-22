@@ -267,7 +267,7 @@ def varied_list(text: str) -> list[str] | None:
     ]
 
 
-_OFFERED = re.compile(r"^- (.+?) \| giá ", re.MULTILINE)
+_OFFERED = re.compile(r"^- (?:<listing><title>)?(.+?)(?:</title>)? \| giá ", re.MULTILINE)
 
 
 def reply_words(model: str) -> list[str]:
@@ -387,6 +387,12 @@ def _otlp_events(raw: bytes) -> list[dict]:
                             parsed = _otlp_meta_value(value)
                             if isinstance(parsed, dict):
                                 ev["metadata"].update(parsed)
+                        elif key == "user.id":
+                            ev["userId"] = value
+                        elif key.startswith("langfuse.observation.metadata."):
+                            ev.setdefault("observationMetadata", {})[
+                                key.removeprefix("langfuse.observation.metadata.")
+                            ] = _otlp_meta_value(value)
                         elif key in ("langfuse.observation.output", "langfuse.trace.output"):
                             ev["output"] = _otlp_meta_value(value)
                 events.append(ev)

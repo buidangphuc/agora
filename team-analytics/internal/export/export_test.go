@@ -3,6 +3,7 @@ package export_test
 import (
 	"context"
 	"errors"
+	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -44,9 +45,24 @@ func TestOnce_ReplacesAtomicallyViaTempFile(t *testing.T) {
 	if err := os.WriteFile(path, []byte("old"), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	reader, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reader.Close()
+	before, err := reader.Stat()
+	if err != nil {
+		t.Fatal(err)
+	}
 	e := &fileExporter{body: "new"}
 	if err := export.Once(context.Background(), e, "r", path); err != nil {
 		t.Fatalf("Once: %v", err)
+	}
+	if seen, _ := io.ReadAll(reader); string(seen) != "old" {
+		t.Errorf("open reader saw %q, want the previous file untouched", seen)
+	}
+	if after, err := os.Stat(path); err != nil || os.SameFile(before, after) {
+		t.Errorf("target was rewritten in place, want a new file (err=%v)", err)
 	}
 	if e.seen[0] != path+".tmp" {
 		t.Errorf("exported to %q, want the temp file %q", e.seen[0], path+".tmp")
@@ -469,6 +485,23 @@ func TestListingSellersParquetHasStatusColumn(t *testing.T) {
 	}
 	if err := w.DB().QueryRowContext(ctx, "SELECT count(*) FROM read_parquet('"+path+"') WHERE listing_id = 'L2' AND status IS NULL").Scan(&n2); err != nil || n2 != 1 {
 		t.Errorf("L2 status null rows = %d, err = %v", n2, err)
+	}
+
+	if err := w.UpsertListingSellers(ctx, []*warehouse.ListingSellerRecord{
+		{ListingID: "L1", SellerID: "s1", CategoryID: "cat", Price: 150, Status: "LISTING_STATUS_BANNED", UpdatedAt: at.Add(time.Minute)},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := export.Once(ctx, w, warehouse.ListingSellersTableName, path); err != nil {
+		t.Fatalf("second Once: %v", err)
+	}
+	var rowsL1, price int
+	var status string
+	if err := w.DB().QueryRowContext(ctx, "SELECT count(*), max(price), max(status) FROM read_parquet('"+path+"') WHERE listing_id = 'L1'").Scan(&rowsL1, &price, &status); err != nil {
+		t.Fatal(err)
+	}
+	if rowsL1 != 1 || price != 150 || status != "LISTING_STATUS_BANNED" {
+		t.Errorf("edited L1 = %d rows, price %d, status %q; want one row at 150, LISTING_STATUS_BANNED", rowsL1, price, status)
 	}
 }
 

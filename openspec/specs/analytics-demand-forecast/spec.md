@@ -21,7 +21,7 @@ Defines how team-analytics serves `GetDemandForecast` from the nightly forecast 
 
 - **WHEN** a seller calls `GetDemandForecast` with `horizon_days = 7` on a key holding 14 points, then with `horizon_days = 40` on the same key
 - **THEN** the first response has the first 7 stored points and the second has 14 points, none invented
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/analytics/forecast_serving.feature` `The horizon truncates and never pads`
+- **VERIFIED BY**: `team-analytics/internal/rpc/forecast_test.go` `TestGetDemandForecastHorizonTruncatesNeverPads`
 
 #### Scenario: Reorder point and safety stock are derived from the stored points
 
@@ -39,7 +39,7 @@ Defines how team-analytics serves `GetDemandForecast` from the nightly forecast 
 
 - **WHEN** seller A calls `GetDemandForecast` with `seller_id` of seller B, and separately an unauthenticated caller does the same
 - **THEN** the first call returns `PermissionDenied` and the second `Unauthenticated`, both without a Redis read, while an admin caller receives B's forecast
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/analytics/forecast_serving.feature` `Another seller's forecast is denied`
+- **VERIFIED BY**: `team-analytics/internal/rpc/forecast_test.go` `TestGetDemandForecastDeniedWithoutRedisRead`
 
 ### Requirement: A missing forecast is a cold start with no numbers
 
@@ -51,7 +51,7 @@ default value, even when `order_facts` holds history for that listing.
 
 - **WHEN** a seller calls `GetDemandForecast` for a listing that has no `fc:v1` key but has paid order lines in `order_facts`
 - **THEN** the response has `is_cold_start = true`, zero `daily_forecasts`, `suggested_reorder_point = 0` and no `generated_at`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/analytics/forecast_serving.feature` `No key means cold start without points`
+- **VERIFIED BY**: `team-analytics/internal/rpc/forecast_test.go` `TestGetDemandForecastNoKeyColdStart`
 
 #### Scenario: A key marked cold start carries no invented numbers
 
@@ -81,7 +81,7 @@ SHALL return gRPC `UNAVAILABLE` with no forecast fields.
 
 - **WHEN** a seller calls `GetDemandForecast` for a listing whose key holds invalid JSON, or a point with p10 greater than p50
 - **THEN** the RPC returns `UNAVAILABLE` and no numbers
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/analytics/forecast_serving.feature` `A malformed payload returns UNAVAILABLE`
+- **VERIFIED BY**: `team-analytics/internal/rpc/forecast_test.go` `TestGetDemandForecastMalformedPayloadUnavailable`
 
 #### Scenario: An unset store address returns UNAVAILABLE
 

@@ -280,6 +280,43 @@ func TestApplyRefund_ClampOnUnpaidIsNotRefundable(t *testing.T) {
 	})
 }
 
+func TestApplyRefund_OnACancelledPaymentIsRefused(t *testing.T) {
+	eachBackend(t, func(t *testing.T, s stores) {
+		ctx := context.Background()
+		tx, err := s.payments.CreateTransaction(ctx, store.PaymentTransaction{OrderID: "o-void", BuyerID: "b", Amount: 500000, Status: store.PaymentStatusPending})
+		if err != nil {
+			t.Fatal(err)
+		}
+		cancel(t, s.payments.(unpaidCanceller), "o-void")
+		if _, err := rpcRefund(ctx, s, tx.ID, "late", 500000); !errors.Is(err, store.ErrNotRefundable) {
+			t.Fatalf("want ErrNotRefundable, got %v", err)
+		}
+		wantRefunds(t, s, tx.ID, 0, store.PaymentStatusCancelled, 0)
+		if got, bal := ledgerOf(t, s, "seller"); len(got) != 0 || bal != 0 {
+			t.Fatalf("ledger %+v (%d), want empty", got, bal)
+		}
+	})
+}
+
+func TestApplyRefund_AfterThePayoutTakesTheBalanceNegative(t *testing.T) {
+	eachBackend(t, func(t *testing.T, s stores) {
+		now := time.Now()
+		tx := creditAt(t, s, "seller", "o-paidout", 500000, now.Add(-window-time.Hour))
+		if err := payout(s, "seller", 500000, now, window); err != nil {
+			t.Fatalf("payout: %v", err)
+		}
+		res, err := rpcRefund(context.Background(), s, tx.ID, "r1", 200000)
+		if err != nil || !res.Deducted {
+			t.Fatalf("refund: %+v %v", res, err)
+		}
+		got, bal := ledgerOf(t, s, "seller")
+		wantOne(t, got[store.LedgerTypeRefundDeduction], -200000, "rpc:r1")
+		if bal != -200000 {
+			t.Fatalf("balance %d, want -200000", bal)
+		}
+	})
+}
+
 func TestApplyRefund_RemainderMode(t *testing.T) {
 	eachBackend(t, func(t *testing.T, s stores) {
 		ctx := context.Background()

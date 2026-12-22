@@ -9,6 +9,7 @@ cart/address. Mirrors the seeding + api-login pattern used by buyer/order steps.
 from __future__ import annotations
 
 import re
+from datetime import UTC, datetime, timedelta
 
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
@@ -26,7 +27,6 @@ from tests.e2e.support.world import World
 SETTINGS = get_settings()
 
 # Platform voucher already present in the promotion DB: 10% off, no min-spend.
-_SAVE10_CODE = "SAVE10"
 _SAVE10_PERCENT = 10
 _QUALIFYING_SUBTOTAL = 1_000_000  # >= 500k -> free shipping, so total = subtotal - discount
 _FLASH_SALE_PRICE = 499_000
@@ -182,7 +182,7 @@ def listing_with_flash_sale(world: World) -> None:
             "salePrice": _FLASH_SALE_PRICE,
             "stockCap": _FLASH_STOCK_CAP,
             "startsAt": "2026-09-01T00:00:00Z",
-            "endsAt": "2026-12-31T23:59:59Z",
+            "endsAt": (datetime.now(UTC) + timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ"),
         },
     )
     campaign_id = (resp.get("campaign") or {}).get("id", "")

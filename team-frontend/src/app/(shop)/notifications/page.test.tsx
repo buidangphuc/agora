@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -240,6 +240,28 @@ describe("alert subscriptions and preferences", () => {
       DigestFrequency.OFF,
     );
     expect(toast.success).toHaveBeenCalledWith("Đã lưu tùy chọn thông báo.");
+  });
+
+  it("the save button is busy and disabled until the preferences action resolves", async () => {
+    const user = setupUser();
+    let resolve!: (v: { ok: true }) => void;
+    const pending = new Promise<{ ok: true }>((r) => {
+      resolve = r;
+    });
+    vi.mocked(updateNotificationPrefsAction).mockReturnValue(pending);
+    render(await NotificationsPage({}));
+    const save = screen.getByRole("button", { name: "Lưu tùy chọn" });
+    await user.click(save);
+    expect(save).toHaveAttribute("aria-busy", "true");
+    expect(save).toBeDisabled();
+    expect(toast.success).not.toHaveBeenCalled();
+
+    await act(async () => {
+      resolve({ ok: true });
+      await pending;
+    });
+    expect(toast.success).toHaveBeenCalledWith("Đã lưu tùy chọn thông báo.");
+    expect(save).toBeEnabled();
   });
 
   it("a failed save toasts the error and keeps the unsaved toggles", async () => {

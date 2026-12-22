@@ -11,6 +11,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	identityv1 "github.com/buidangphuc/team-identity/generated/platform/identity/v1"
+	"github.com/buidangphuc/team-identity/internal/config"
 	"github.com/buidangphuc/team-identity/internal/rpc"
 	"github.com/buidangphuc/team-identity/internal/store"
 	"github.com/buidangphuc/team-identity/internal/store/storetest"
@@ -21,6 +22,8 @@ type forcedWire struct {
 	auth    identityv1.AuthServiceClient
 	session identityv1.SessionServiceClient
 	address identityv1.AddressServiceClient
+	privacy identityv1.PrivacyServiceClient
+	admin   identityv1.AccountAdminServiceClient
 	otherID string
 }
 
@@ -56,12 +59,15 @@ func startForcedWire(t *testing.T) *forcedWire {
 		Session: rpc.NewSessionHandler(sess, logger),
 		Profile: rpc.NewProfileHandler(users, logger),
 		Admin:   rpc.NewAccountAdminHandler(svc, users, logger),
+		Privacy: rpc.NewPrivacyHandler(&fakeConsents{}, config.LegalTerms{}, config.PrivacyPolicy{}, config.SellerTerms{}, logger),
 	}, logger)
 	return &forcedWire{
 		conn:    conn,
 		auth:    identityv1.NewAuthServiceClient(conn),
 		session: identityv1.NewSessionServiceClient(conn),
 		address: identityv1.NewAddressServiceClient(conn),
+		privacy: identityv1.NewPrivacyServiceClient(conn),
+		admin:   identityv1.NewAccountAdminServiceClient(conn),
 		otherID: other.GetResult().GetPrincipal().GetId(),
 	}
 }
@@ -106,6 +112,14 @@ func TestForcedChangeWire_EveryOtherCallDeniedUntilPasswordChanged(t *testing.T)
 	_, err = w.address.ListAddresses(ctx, &identityv1.ListAddressesRequest{})
 	if status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("ListAddresses code = %v (%v), want PermissionDenied", status.Code(err), err)
+	}
+	_, err = w.privacy.ListMyConsents(ctx, &identityv1.ListMyConsentsRequest{})
+	if status.Code(err) != codes.PermissionDenied {
+		t.Fatalf("ListMyConsents code = %v (%v), want PermissionDenied", status.Code(err), err)
+	}
+	_, err = w.admin.ListUsers(ctx, &identityv1.ListUsersRequest{})
+	if status.Code(err) != codes.PermissionDenied {
+		t.Fatalf("ListUsers code = %v (%v), want PermissionDenied", status.Code(err), err)
 	}
 }
 

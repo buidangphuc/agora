@@ -20,6 +20,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/auditx"
+	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/flags"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/grpcx"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/healthx"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/migrate"
@@ -101,6 +102,7 @@ type rigOpts struct {
 	voucherEvent func(context.Context, store.Voucher) (outbox.Row, error)
 	logger       *slog.Logger
 	payment      *paymentfake.Charger
+	flags        flags.Evaluator
 }
 
 type rig struct {
@@ -150,7 +152,7 @@ func startRig(t *testing.T, o rigOpts) *rig {
 	}
 
 	voucherSvc := voucher.New(o.vouchers, o.reservations, gate, o.voucherEvent, o.logger)
-	flashSvc := flashsale.New(cf, holds, nil, o.listings, gate, noCampaignEvent, o.logger)
+	flashSvc := flashsale.New(cf, holds, o.flags, o.listings, gate, noCampaignEvent, o.logger)
 	if o.payment == nil {
 		o.payment = paymentfake.New()
 	}

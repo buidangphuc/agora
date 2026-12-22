@@ -24,7 +24,6 @@ LISTING = "/platform.listing.v1.ListingService/"
 SEARCH = "/platform.search.v1.SearchService/SearchListings"
 FLAGGED_MARKERS = "Replica screen-review-marker"
 INDEX_S = 90.0
-BAN_GONE_S = 60.0
 
 
 def _x(world: World) -> dict:
@@ -108,12 +107,9 @@ def flagged_pending(world: World) -> None:
     st["mod_listing"] = listing_id
     _cleanup(world, listing_id)
     got = _status_of(st["mod_seller"], listing_id)
-    assert got == "LISTING_STATUS_PENDING_REVIEW", f"flagged publish stored {got!r}, want pending_review"
-
-
-@given("team-audit is stopped for moderation")
-def audit_stopped(world: World) -> None:
-    aud.stop_audit(world)
+    assert (
+        got == "LISTING_STATUS_PENDING_REVIEW"
+    ), f"flagged publish stored {got!r}, want pending_review"
 
 
 # ── Whens ────────────────────────────────────────────────────────────────
@@ -143,11 +139,6 @@ def admin_bans(world: World, reason: str) -> None:
     assert resp.status_code == 200, f"ModerateListing BAN {resp.status_code}: {resp.text}"
 
 
-@when("team-audit is started again for moderation")
-def audit_started(world: World) -> None:
-    aud.start_audit(world)
-
-
 # ── Thens ────────────────────────────────────────────────────────────────
 @then(parsers.parse('an anonymous reader gets the clean listing with status "{status}"'))
 def anon_clean(world: World, status: str) -> None:
@@ -158,9 +149,9 @@ def anon_clean(world: World, status: str) -> None:
 @then("an anonymous reader gets not_found for the flagged listing")
 def anon_flagged(world: World) -> None:
     resp = _get(None, _x(world)["mod_flagged"])
-    assert resp.status_code == 404 and resp.json().get("code") == "not_found", (
-        f"flagged listing visible to anonymous: {resp.status_code} {resp.text}"
-    )
+    assert (
+        resp.status_code == 404 and resp.json().get("code") == "not_found"
+    ), f"flagged listing visible to anonymous: {resp.status_code} {resp.text}"
 
 
 @then(parsers.parse('the seller sees the flagged listing with status "{status}"'))
@@ -170,24 +161,10 @@ def seller_flagged(world: World, status: str) -> None:
     assert got == status, f"owner sees flagged listing as {got!r}, want {status!r}"
 
 
-@then(parsers.parse('the seller sees the listing with status "{status}"'))
-def seller_listing_status(world: World, status: str) -> None:
-    st = _x(world)
-    got = _status_of(st["mod_seller"], st["mod_listing"])
-    assert got == status, f"owner sees listing as {got!r}, want {status!r}"
-
-
 @then("the moderation call succeeded")
 def moderation_ok(world: World) -> None:
     resp = _x(world)["mod_resp"]
     assert resp.status_code == 200, f"ModerateListing {resp.status_code}: {resp.text}"
-
-
-@then(parsers.parse('the moderation call fails with code "{code}"'))
-def moderation_fails(world: World, code: str) -> None:
-    resp = _x(world)["mod_resp"]
-    assert resp.status_code >= 400, f"expected failure, got {resp.status_code} {resp.text}"
-    assert resp.json().get("code") == code, f"{resp.status_code} {resp.text}"
 
 
 @then(
@@ -211,13 +188,6 @@ def one_event(world: World, action: str, decision: str) -> None:
             "from_status": "pending_review",
             "to_status": "rejected",
         },
-    )
-
-
-@then(parsers.parse('the audit log holds no "{action}" event for the listing'))
-def no_event(world: World, action: str) -> None:
-    aud.assert_no_event(
-        world, target_type="listing", target_id=_x(world)["mod_listing"], action=action
     )
 
 

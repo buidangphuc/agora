@@ -30,7 +30,6 @@ from tests.e2e.support.world import World
 
 _SYNC_WAIT_S = 60
 _ADD = "Thêm combo vào giỏ"
-_UNAVAILABLE = "Combo tạm không khả dụng"
 _KEY = "bsp"
 
 
@@ -119,25 +118,10 @@ def buyer_has_combo(world: World) -> None:
     ok(resp)
 
 
-@given("the second listing of the bsp combo is unpublished")
-def unpublish_second(world: World) -> None:
-    w, combo = _api(world), _combo(world)
-    listing_id = combo["listings"][1]["id"]
-    current = ok(post(w, None, LISTING, "GetListing", {"id": listing_id}))["listing"]
-    current["status"] = "LISTING_STATUS_DRAFT"
-    ok(post(w, combo["seller"], LISTING, "UpdateListing", {"listing": current}))
-
-
 @when("the bsp buyer opens the seller's shop page once the combo can be added")
 def open_shop_addable(world: World) -> None:
     button = world.page.get_by_role("button", name=_ADD)
     _open_shop_until(world, lambda: button.count() > 0)
-
-
-@when("a bsp visitor opens the seller's shop page once the combo shows unavailable")
-def open_shop_unavailable(world: World) -> None:
-    text = world.page.get_by_text(_UNAVAILABLE)
-    _open_shop_until(world, lambda: text.count() > 0)
 
 
 @when(parsers.parse('the bsp buyer clicks "{label}"'))
@@ -157,13 +141,6 @@ def open_checkout(world: World) -> None:
     world.page.wait_for_load_state("networkidle")
 
 
-@when("the bsp buyer removes the first combo line")
-def remove_first_line(world: World) -> None:
-    remove = world.page.get_by_role("button", name=re.compile(r"^(Xóa|Xoá)(?! tất cả)")).first
-    expect(remove).to_be_visible(timeout=timeouts.NAVIGATION)
-    remove.click()
-
-
 @then(parsers.parse('the bsp page shows "{text}" with a link to "{href}"'))
 def shows_added(world: World, text: str, href: str) -> None:
     expect(world.page.get_by_text(text).first).to_be_visible(timeout=timeouts.NAVIGATION)
@@ -174,16 +151,10 @@ def shows_added(world: World, text: str, href: str) -> None:
 def cart_tagged(world: World) -> None:
     combo = _combo(world)
     items = _cart_items(world)
-    assert sorted(i["listingId"] for i in items) == sorted(x["id"] for x in combo["listings"]), (
-        items
-    )
+    assert sorted(i["listingId"] for i in items) == sorted(
+        x["id"] for x in combo["listings"]
+    ), items
     assert all(i.get("bundleId") == combo["id"] for i in items), items
-
-
-@then(parsers.parse('the bsp combo card shows "{unavailable}" and has no "{add}" button'))
-def card_unavailable(world: World, unavailable: str, add: str) -> None:
-    expect(world.page.get_by_text(unavailable).first).to_be_visible(timeout=timeouts.NAVIGATION)
-    assert world.page.get_by_role("button", name=add).count() == 0
 
 
 @then('the bsp cart shows both combo lines under one "Combo" label')
@@ -202,16 +173,6 @@ def cart_discount_row(world: World, amount: int) -> None:
     flat = summary.inner_text().replace("\n", " ")
     digits = re.sub(r"\D", "", flat.split("Giảm giá combo", 1)[1])[: len(str(amount))]
     assert digits == str(amount), flat
-
-
-@then(parsers.parse('the bsp cart shows "{text}"'))
-def cart_shows(world: World, text: str) -> None:
-    expect(world.page.get_by_text(text).first).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-@then('the bsp cart has no "Combo" label left')
-def cart_no_label(world: World) -> None:
-    expect(world.page.get_by_text("Combo", exact=True)).to_have_count(0)
 
 
 @then(

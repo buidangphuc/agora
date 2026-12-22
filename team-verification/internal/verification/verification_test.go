@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/buidangphuc/team-verification/internal/objects"
 	"github.com/buidangphuc/team-verification/internal/store"
 	"github.com/buidangphuc/team-verification/internal/store/storetest"
 	"github.com/buidangphuc/team-verification/internal/verification"
@@ -153,5 +154,26 @@ func TestDocumentKeyOfSweptDocumentIsNotFound(t *testing.T) {
 	svc := verification.NewVerificationService(repo)
 	if _, _, err := svc.DocumentKey(context.Background(), sub.ID, 0); !errors.Is(err, store.ErrNotFound) {
 		t.Fatalf("DocumentKey of a swept document: err = %v, want store.ErrNotFound", err)
+	}
+}
+
+type ttlStore struct {
+	*objects.Fake
+	ttl *time.Duration
+}
+
+func (s ttlStore) PresignGet(ctx context.Context, key string, ttl time.Duration) (string, error) {
+	*s.ttl = ttl
+	return s.Fake.PresignGet(ctx, key, ttl)
+}
+
+func TestDocumentURLIsSignedForFiveMinutes(t *testing.T) {
+	var ttl time.Duration
+	svc := verification.NewVerificationService(storetest.NewInMemoryKycRepo(), verification.WithObjects(ttlStore{objects.NewFake(), &ttl}))
+	if _, _, err := svc.DocumentURL(context.Background(), "kyc/u/k"); err != nil {
+		t.Fatal(err)
+	}
+	if ttl != 5*time.Minute {
+		t.Fatalf("presigned GET ttl = %s, want 5m", ttl)
 	}
 }

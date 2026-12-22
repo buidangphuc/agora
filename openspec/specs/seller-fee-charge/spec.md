@@ -139,7 +139,7 @@ an anonymous caller SHALL be refused, and `team-gateway` SHALL NOT route the RPC
 
 - **WHEN** a client calls the public gateway path for `ChargeSellerFee` with a valid seller token
 - **THEN** the gateway answers 404 and the seller's ledger is unchanged
-- **VERIFIED BY**: platform-e2e `payment/seller_fee_charge.feature::The gateway does not expose the fee RPC`
+- **VERIFIED BY**: `team-gateway/internal/edge/payment_settlement_test.go` `TestChargeSellerFeeIsNotRoutedAtTheGateway`
 
 ### Requirement: The ledger store keeps fee rows unique and sign-consistent
 

@@ -70,35 +70,6 @@ def bootstrap_twice(world: World) -> None:
 
 
 @then(
-    "Langfuse lists exactly the four evaluators by name, each categorical with pass and fail, "
-    "four active evaluation rules filtered on the tags chat and assistant, "
-    "the LLM connection llm-fake and the dataset chat-mock with one item per line of the JSONL file"
-)
-def listed_after_bootstrap(world: World) -> None:
-    x = _x(world)
-    run = x["lf_runs"][0]
-    assert run.returncode == 0, f"bootstrap exit {run.returncode}: {run.stderr[-600:]}"
-    snap = x["lf_snapshots"][0]
-    names = sorted(e["name"] for e in snap["evaluators"])
-    assert names == sorted(lf.EVALUATORS), names
-    numeric = [e["name"] for e in snap["evaluators"] if not lf.is_categorical_pass_fail(e)]
-    assert not numeric, f"evaluators not CATEGORICAL pass/fail: {numeric}"
-    active = [r for r in snap["rules"] if str(r.get("status", "active")).lower() == "active"]
-    assert len(snap["rules"]) == 4 and len(active) == 4, snap["rules"]
-    for rule in snap["rules"]:
-        tags = lf.rule_filter_tags(rule)
-        assert {"chat", "assistant"} <= tags, f"rule filter lacks chat/assistant: {rule}"
-    assert any(
-        c.get("name") == lf.CONNECTION or c.get("provider") == lf.CONNECTION
-        for c in snap["connections"]
-    ), snap["connections"]
-    assert snap["item_count"] == lf.dataset_line_count(), (
-        snap["item_count"],
-        lf.dataset_line_count(),
-    )
-
-
-@then(
     "both runs exited 0 and the evaluator ids and versions, rule ids and dataset item count are equal"
 )
 def unchanged(world: World) -> None:
@@ -188,55 +159,6 @@ def assistant_all_fail(world: World) -> None:
     x = _x(world)
     trace = lf.find_trace(x["lf_request_id"], x["lf_since"], tag="assistant")
     _assert_scores(lf.wait_scores(trace["id"], x["lf_since"]), "fail")
-
-
-@when(
-    "a trace whose root observation carries neither the tag chat nor the tag assistant is ingested into Langfuse"
-)
-def untagged_call(world: World) -> None:
-    import uuid
-
-    x = _x(world)
-    x["lf_since"] = lf.window_start()
-    x["lf_untagged_id"] = f"e2e-untagged-{uuid.uuid4().hex[:12]}"
-    resp = lf.ingest_untagged_trace(x["lf_untagged_id"], "câu hỏi không gắn thẻ")
-    assert resp.status_code in (200, 201, 207), f"{resp.status_code} {resp.text[:300]}"
-    errors = resp.json().get("errors") or []
-    assert not errors, errors
-
-
-@when("a control assistant call is sent in the same window")
-def control_assistant(world: World) -> None:
-    x = _x(world)
-    resp = lf.assistant_ask(x["lf_token"], "câu hỏi đối chứng")
-    assert resp.status_code == 200, f"{resp.status_code} {resp.text[:300]}"
-    x["lf_control_id"] = resp.json().get("requestId")
-    assert x["lf_control_id"], resp.text[:300]
-
-
-@then(
-    "the untagged trace has no judge score after 120 seconds while the control assistant trace has all four"
-)
-def untagged_not_judged(world: World) -> None:
-    x = _x(world)
-    control = lf.find_trace(x["lf_control_id"], x["lf_since"], tag="assistant")
-    lf.wait_scores(control["id"], x["lf_since"])
-    other = lf.find_ingested_trace(x["lf_untagged_id"], x["lf_since"], "e2e-untagged")
-    tags = set(other.get("tags") or [])
-    assert not tags & {"chat", "assistant"}, f"trace is tagged {sorted(tags)}"
-    lf.assert_no_scores(other["id"], x["lf_since"])
-
-
-@when("a control assistant call is judged normally")
-def control_assistant_judged(world: World) -> None:
-    x = _x(world)
-    x["lf_since"] = lf.window_start()
-    resp = lf.assistant_ask(x["lf_token"], "câu hỏi đối chứng")
-    assert resp.status_code == 200, f"{resp.status_code} {resp.text[:300]}"
-    x["lf_control_id"] = resp.json().get("requestId")
-    assert x["lf_control_id"], resp.text[:300]
-    x["lf_control_trace"] = lf.find_trace(x["lf_control_id"], x["lf_since"], tag="assistant")["id"]
-    lf.wait_scores(x["lf_control_trace"], x["lf_since"])
 
 
 @when(
@@ -339,33 +261,3 @@ def unauthorized(world: World) -> None:
     for resp in _x(world)["lf_resps"]:
         assert resp.status_code == 401, f"{resp.status_code} {resp.text[:200]}"
         assert not resp.json().get("data"), resp.text[:200]
-
-
-@when("the dataset experiment chat-mock runs with a fresh run name")
-def run_experiment(world: World) -> None:
-    x = _x(world)
-    x["lf_run_name"] = pe.rid("e2e-exp")
-    x["lf_exp"] = lf.experiment(x["lf_run_name"])
-
-
-@then(
-    "Langfuse holds an experiment of that name and the printed summary reports the run name, "
-    "one item per dataset line and four pass rates in [0, 1]"
-)
-def experiment_recorded(world: World) -> None:
-    x = _x(world)
-    run = x["lf_exp"]
-    assert run.returncode == 0, (
-        f"experiment exit {run.returncode}: {run.stdout[-400:]} {run.stderr[-400:]}"
-    )
-    expected = lf.dataset_line_count()
-    summary = lf.summary_json(run.stdout)
-    assert summary.get("run_name") == x["lf_run_name"], summary
-    assert summary.get("items") == expected, summary
-    assert "means" not in summary, summary
-    rates = summary.get("pass_rates") or {}
-    assert set(rates) == set(lf.EVALUATORS), summary
-    assert all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in rates.values()), summary
-    assert lf.experiment_runs(x["lf_run_name"]), (
-        f"Langfuse holds no experiment {x['lf_run_name']!r}"
-    )

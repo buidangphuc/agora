@@ -1,8 +1,12 @@
 package rpc_test
 
 import (
+	"bytes"
 	"context"
+	"log/slog"
 	"regexp"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -10,7 +14,11 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
+	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/testkit"
+
 	identityv1 "github.com/buidangphuc/team-identity/generated/platform/identity/v1"
+	"github.com/buidangphuc/team-identity/internal/rpc"
+	"github.com/buidangphuc/team-identity/internal/store/storetest"
 )
 
 var otpShape = regexp.MustCompile(`^[A-Za-z0-9_-]{22}$`)
@@ -141,4 +149,45 @@ func TestCreateLabelerRPC_InvalidInputInvalidArgument(t *testing.T) {
 			t.Fatalf("username %q: code = %v (%v), want InvalidArgument", name, status.Code(err), err)
 		}
 	}
+}
+
+func TestCreateLabelerRPC_ServerLogsOmitOneTimePassword(t *testing.T) {
+	out := &lockedBuffer{}
+	logger := slog.New(slog.NewJSONHandler(out, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	prev := slog.Default()
+	slog.SetDefault(logger)
+	t.Cleanup(func() { slog.SetDefault(prev) })
+	users := storetest.NewInMemoryUserRepository()
+	sess := storetest.NewInMemorySessionRepository()
+	users.AttachSessions(sess)
+	svc := newSvc(t, users, sess)
+	c := identityv1.NewAccountAdminServiceClient(startWire(t, rpc.Handlers{Admin: rpc.NewAccountAdminHandler(svc, users, logger)}, logger))
+
+	ctx, cancel := mdCtx("admin")
+	defer cancel()
+	resp, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Username: "quiet.labeler"})
+	if err != nil {
+		t.Fatalf("CreateLabeler: %v", err)
+	}
+	testkit.Eventually(t, 5*time.Second, func() bool { return strings.Contains(out.String(), "CreateLabeler") })
+	if strings.Contains(out.String(), resp.GetOneTimePassword()) {
+		t.Fatal("a server log line carries the one-time password")
+	}
+}
+
+type lockedBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *lockedBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *lockedBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
 }

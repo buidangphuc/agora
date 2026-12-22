@@ -21,7 +21,6 @@ from src.pages.account_security_page import AccountSecurityPage
 from src.utils import data as fake
 from tests.e2e.flows import (
     login_via_ui,
-    login_with_headers,
     public_status_of,
     restart_container,
     session_id_of,
@@ -32,9 +31,6 @@ from tests.e2e.flows import (
 from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
-
-REVOKE_DEADLINE_S = 5.0
-RESTART_DEADLINE_S = 20.0
 
 
 def _register(world: World) -> tuple[str, str]:
@@ -140,36 +136,3 @@ def session_shows_device_and_ip(world: World) -> None:
     newest = sessions[0]
     assert newest.get("device", "").startswith(ua[:200]), newest
     assert newest.get("ip"), f"session ip must not be empty: {newest}"
-
-
-@when(parsers.parse("the buyer logs in directly at the gateway claiming to be {ip}"))
-def login_claiming_ip(world: World, ip: str) -> None:
-    extra = world.state.extra
-    token = login_with_headers(
-        extra["username"],
-        extra["password"],
-        {
-            "X-Forwarded-For": ip,
-            "X-Real-IP": ip,
-            "X-Client-IP": ip,
-            "X-Client-User-Agent": "spoofed-agent",
-        },
-    )
-    assert token, "login returned no token"
-    extra["login_token"] = token
-
-
-@then(parsers.parse("the recorded session IP is not {ip} and is not empty"))
-def recorded_ip_not_spoofed(world: World, ip: str) -> None:
-    token = world.state.extra["login_token"]
-    svc = SessionService(token=token)
-    try:
-        sessions = svc.list_sessions()
-    finally:
-        svc.close()
-    mine = next(s for s in sessions if s["id"] == session_id_of(token))
-    assert mine.get("ip"), f"session ip must not be empty: {mine}"
-    assert mine["ip"] != ip, f"the spoofed X-Forwarded-For must be ignored: {mine}"
-    assert (
-        mine.get("device") != "spoofed-agent"
-    ), f"x-client-user-agent must not pass through: {mine}"

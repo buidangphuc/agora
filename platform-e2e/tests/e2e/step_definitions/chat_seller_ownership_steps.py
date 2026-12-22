@@ -6,7 +6,7 @@ Black box through the gateway with real users. Shared givens (`a seller "S" with
 
 from __future__ import annotations
 
-from pytest_bdd import given, parsers, then, when
+from pytest_bdd import parsers, then, when
 
 from tests.e2e.support import oic_order_support as s
 
@@ -52,52 +52,9 @@ def _open(oic, buyer: str, seller_id: str, listing_id: str | None):
     return resp
 
 
-@when(parsers.parse('"{buyer}" opens a thread with "{seller}" on "{listing}"'))
-def cso_open(oic, buyer: str, seller: str, listing: str) -> None:
-    _open(oic, buyer, _actor(oic, seller).user_id, _listing_id(oic, listing))
-
-
 @when(parsers.parse('"{buyer}" opens a thread naming "{other}" as seller on "{listing}"'))
 def cso_open_other(oic, buyer: str, other: str, listing: str) -> None:
     _open(oic, buyer, _actor(oic, other).user_id, _listing_id(oic, listing))
-
-
-@when(parsers.parse('"{buyer}" opens a thread with "{seller}" without a listing'))
-def cso_open_no_listing(oic, buyer: str, seller: str) -> None:
-    _open(oic, buyer, _actor(oic, seller).user_id, None)
-
-
-@given(parsers.parse('"{buyer}" has a thread with "{seller}" on "{listing}"'))
-def cso_has_thread(oic, buyer: str, seller: str, listing: str) -> None:
-    resp = _open(oic, buyer, _actor(oic, seller).user_id, _listing_id(oic, listing))
-    _cso(oic)["tid"] = s.ok(resp)["thread"]["id"]
-
-
-@when(parsers.parse('"{buyer}" sends a message of {n:d} characters in that thread'))
-def cso_send(oic, buyer: str, n: int) -> None:
-    _cso(oic)["resp"] = s.post(
-        oic,
-        _actor(oic, buyer),
-        CHAT,
-        "SendMessage",
-        {"threadId": _cso(oic)["tid"], "content": "x" * n},
-    )
-
-
-@then(parsers.parse('the thread is created with seller "{seller}" and listing "{listing}"'))
-def cso_created(oic, seller: str, listing: str) -> None:
-    thread = s.ok(_cso(oic)["resp"])["thread"]
-    assert thread.get("id"), thread
-    assert thread.get("sellerId") == _actor(oic, seller).user_id, thread
-    assert thread.get("listingId") == _listing_id(oic, listing), thread
-    _cso(oic)["tid"] = thread["id"]
-
-
-@then(parsers.parse('"{buyer}" and "{seller}" both list the thread'))
-def cso_both_list(oic, buyer: str, seller: str) -> None:
-    tid = _cso(oic)["tid"]
-    for name in (buyer, seller):
-        assert any(t.get("id") == tid for t in _threads(oic, name)), f"{name} does not list {tid}"
 
 
 @then(parsers.parse('the chat call is refused with code "{code}"'))
@@ -106,17 +63,6 @@ def cso_refused(oic, code: str) -> None:
     assert got == code, f"want {code}, got {got}: {_cso(oic)['resp'].text[:300]}"
 
 
-@then("the chat call succeeds")
-def cso_succeeds(oic) -> None:
-    s.ok(_cso(oic)["resp"])
-
-
 @then(parsers.parse('"{name}" lists no thread'))
 def cso_no_thread(oic, name: str) -> None:
     assert _threads(oic, name) == []
-
-
-@then(parsers.parse("that thread holds {n:d} messages"))
-def cso_holds(oic, n: int) -> None:
-    got = _messages(oic, "B", _cso(oic)["tid"])
-    assert len(got) == n, got

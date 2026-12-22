@@ -19,7 +19,7 @@ The `/cart` page SHALL show a "Thường được mua cùng" row of at most 8 li
 
 - **WHEN** a buyer with an empty cart opens `/cart`
 - **THEN** no "Thường được mua cùng" row is rendered and no Recommend call is made
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/cart_cross_sell_ui.feature` `Row is hidden for an empty cart`
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/cart/crossSell.test.tsx` `[Row is hidden for an empty cart] renders nothing and makes no Recommend call for an empty cart`
 
 #### Scenario: Cart renders when recommendations fail
 
@@ -43,4 +43,4 @@ The `/cart` page SHALL show a "Thường được mua cùng" row of at most 8 li
 
 - **WHEN** the row is visible and the buyer clicks an item
 - **THEN** the impression and click beacons carry `impressionId` equal to the response `request_id` and the response `model_version`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/cart_cross_sell_ui.feature` `Beacons carry the recommendation identity`
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/cart/crossSell.test.tsx` `[Beacons carry the recommendation identity] impression beacons carry impressionId, modelVersion and placementId`

@@ -80,6 +80,27 @@ describe("SearchResultsBlock attribution", () => {
     }
   });
 
+  it("[Paging gets a new impression id] page 2 beacons carry that response's id, not page 1's", async () => {
+    const idsFor = async (page: number, requestId: string) => {
+      fetchMock = beginBeaconCapture();
+      loadSearch.mockResolvedValue(
+        loaded({ requestId, page, total: 26, modelVersion: "hybrid@v1" }),
+      );
+      const view = render(
+        await SearchResultsBlock({
+          state: parseSearchParams({ q: "ao", page: String(page) }),
+        }),
+      );
+      await drain();
+      const ids = new Set(beaconsOf(fetchMock).map((b) => b.impressionId));
+      view.unmount();
+      return [...ids];
+    };
+
+    expect(await idsFor(1, "a".repeat(32))).toEqual(["a".repeat(32)]);
+    expect(await idsFor(2, "b".repeat(32))).toEqual(["b".repeat(32)]);
+  });
+
   it("[Search page beacons carry the response identity] an empty request id omits impressionId but keeps modelVersion and placement", async () => {
     loadSearch.mockResolvedValue(
       loaded({ requestId: "", modelVersion: "lexical@v1" }),
@@ -115,6 +136,20 @@ describe("SearchResultsBlock attribution", () => {
     loadSearch.mockResolvedValue({ ok: false });
     render(await SearchResultsBlock({ state: parseSearchParams({ q: "ao" }) }));
     await drain();
+    expect(beaconsOf(fetchMock)).toHaveLength(0);
+  });
+});
+
+describe("SearchResultsBlock empty result", () => {
+  it("renders the empty state and sends no impression beacon", async () => {
+    loadSearch.mockResolvedValue(
+      loaded({ items: [], total: 0, requestId: "r".repeat(32) }),
+    );
+    const { container } = render(
+      await SearchResultsBlock({ state: parseSearchParams({ q: "zz" }) }),
+    );
+    await drain();
+    expect(container.textContent).toContain("Không tìm thấy sản phẩm");
     expect(beaconsOf(fetchMock)).toHaveLength(0);
   });
 });

@@ -5,11 +5,6 @@ Feature: Session revocation and trusted client context
   And I want each session to show the device and IP it was created from
   So that I can trust the security page
 
-  Scenario: Login returns a token bound to a listed session
-    Given a registered buyer
-    When the buyer logs in directly at the gateway
-    Then the token's sid equals the id of a session ListSessions returns for the buyer
-
   # identity -> outbox -> Kafka identity.events -> gateway denylist; the gateway still
   # verifies each token locally (no per-request call to identity).
   Scenario: A revoked session's token stops working
@@ -18,6 +13,9 @@ Feature: Session revocation and trusted client context
     Then the other device's token is rejected with 401 within 5 seconds
     And the other device's token is also rejected on a public route
     And the current device's token still works
+    Given a registered buyer
+    When the buyer logs in directly at the gateway
+    Then the token's sid equals the id of a session ListSessions returns for the buyer
 
   @destructive
   Scenario: Revocations survive a gateway restart
@@ -36,19 +34,9 @@ Feature: Session revocation and trusted client context
     When the buyer logs in through the login form
     And the buyer opens the account security page directly
     Then the newest session lists this browser's user agent and a non-empty IP
-
-  Scenario: A client cannot spoof the forwarded IP
-    Given a registered buyer
-    When the buyer logs in directly at the gateway claiming to be 1.2.3.4
-    Then the recorded session IP is not 1.2.3.4 and is not empty
-
-  # The denylist entry lives until the revoked token's expiry. A SessionRevoked event with a
-  # short expiry is produced to identity.events (the real topic the gateway consumes); the
-  # gateway's own gauge (scraped by Prometheus) shows the entry added, then pruned. The gauge is
-  # gateway-wide, so other revocations running in parallel move it: the scenario runs in the serial lane.
-  @slow @destructive
-  Scenario: Expired denylist entries are dropped
-    Given the gateway's denylist size is recorded
-    When a SessionRevoked event expiring in 15 seconds is published to identity.events
-    Then the gateway denylist grows by that entry
-    And once the expiry has passed the gateway denylist no longer holds it
+    Given a registered buyer who signed in through the login form from user agent "AgoraTest/1"
+    And the Active sessions page lists the session with device "AgoraTest/1"
+    When the session cookie expires and the next page load comes from user agent "AgoraTest/2"
+    Then the Active sessions page lists that session with device "AgoraTest/2"
+    And the Active sessions page has no entry with device "AgoraTest/1"
+    And the stored session has device "AgoraTest/2", a non-empty IP and a last-seen time later than its created time

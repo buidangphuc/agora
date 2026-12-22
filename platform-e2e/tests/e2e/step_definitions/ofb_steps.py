@@ -17,7 +17,7 @@ import os
 import time
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -138,10 +138,6 @@ def _synthetic(c: Ctx, lines_for_user) -> None:
     _materialize(c, synthetic=True)
 
 
-def _line(order: str, buyer: str | None, at: datetime, status: str = "PAID") -> dict:
-    return {"order": order, "buyer": buyer, "at": _naive(at), "status": status}
-
-
 # ── order-facts: A paid order's lines carry the buyer ────────────────────
 @when(
     "a buyer pays an order with two lines of different listings and the next export cycle completes"
@@ -183,92 +179,5 @@ def ofb_online_paid_orders(ofbx):
 
 
 # ── Only orders in the 30 days before AS_OF count ────────────────────────
-@when(
-    "a user has paid orders 31 days, 29 days and 1 day before AS_OF and one after AS_OF, and the "
-    "job runs"
-)
-def ofb_window(ofbx):
-    _synthetic(
-        ofbx,
-        lambda u, now: [
-            _line("o31", u, now - timedelta(days=31)),
-            _line("o29", u, now - timedelta(days=29)),
-            _line("o1", u, now - timedelta(days=1)),
-            _line("ofuture", u, now + timedelta(hours=1)),
-        ],
-    )
-
-
-@when(
-    "a user has one paid order with three lines and one paid order with one line within the window, "
-    "and the job runs"
-)
-def ofb_multi_line(ofbx):
-    _synthetic(
-        ofbx,
-        lambda u, now: [
-            _line("big", u, now - timedelta(days=2)),
-            _line("big", u, now - timedelta(days=2)),
-            _line("big", u, now - timedelta(days=2)),
-            _line("small", u, now - timedelta(days=3)),
-        ],
-    )
-
-
-@then("the user's paid_orders_30d is 2")
-def ofb_user_count_two(ofbx):
-    f = _online_features(ofbx.user)
-    assert f is not None, f"fs:user_activity:v2:{ofbx.user} is not online"
-    assert f[FEATURE] == 2, f
-
-
 # ── An order without a buyer counts for nobody ───────────────────────────
-@when("the order facts hold a paid order line with no buyer_id, and the job runs")
-def ofb_no_buyer(ofbx):
-    _synthetic(
-        ofbx,
-        lambda u, now: [
-            _line("anon-null", None, now - timedelta(days=2)),
-            _line("anon-empty", "", now - timedelta(days=2)),
-            _line("control", u, now - timedelta(days=1)),
-        ],
-    )
-
-
-@then("no user_activity@v2 row has a paid_orders_30d that includes that order")
-def ofb_no_row_for_unattributed(ofbx):
-    snap = fsm.inspect("snapshot", ofbx.offline, entities={"user_activity": "user_key"})
-    runs = snap["snapshots"].get("user_activity", [])
-    assert runs, f"no user_activity snapshot was written: {snap}"
-    for run in runs:
-        assert run["ids"] == [ofbx.user], f"only the control buyer may have a row: {run}"
-    f = _online_features(ofbx.user)
-    assert f is not None and f[FEATURE] == 1, f"control buyer must count only its own order: {f}"
-
-
 # ── A tampered order count fails the parity check ────────────────────────
-@when(
-    "after a run, one buyer's user_activity@v2 online paid_orders_30d is overwritten with a "
-    "different value, and python -m featurestore parity runs"
-)
-def ofb_tamper(ofbx):
-    _synthetic(ofbx, lambda u, now: [_line("t1", u, now - timedelta(days=1))])
-    key = f"fs:user_activity:v2:{ofbx.user}"
-    cli = ofb.online()
-    try:
-        doc = json.loads(cli.get(key) or "null")
-        assert doc, f"{key} is not online after the run"
-        f = doc.get("features", doc)
-        assert f[FEATURE] == 1, f
-        f[FEATURE] = 7
-        cli.set_keepttl(key, json.dumps(doc))
-    finally:
-        cli.close()
-    ofbx.result = ofb.run_job("parity", ofbx.offline, as_of=ofbx.as_of, inputs=ofbx.inputs)
-
-
-@then("the command exits non-zero and its output names that buyer and paid_orders_30d")
-def ofb_parity_names_buyer(ofbx):
-    r = ofbx.result
-    assert r is not None and r.exit_code != 0, f"parity must fail, got {r}"
-    assert ofbx.user in r.output and FEATURE in r.output, r.output[-1500:]

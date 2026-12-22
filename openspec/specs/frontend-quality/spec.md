@@ -25,11 +25,13 @@ line of development.
 - **WHEN** a developer runs `npm test` (`vitest run`) in `team-frontend`
 - **THEN** the Vitest suite executes against jsdom and reports pass/fail, with no dependency on a running
   gateway or backend
+- **VERIFIED BY**: `team-frontend/src/lib/action-result.test.ts` `fail() narrows to an error and exposes no data`
 
 #### Scenario: The quality gate is green
 
 - **WHEN** a developer runs `npm run check` on the branch after this change
 - **THEN** Biome, `tsc --noEmit`, the token lint and Vitest all pass and the command exits 0
+- **VERIFIED BY**: `team-frontend/src/lib/check-tokens.test.ts` `flags arbitrary values and reports the line and token`
 
 ### Requirement: Server Actions and gateway wrappers are unit-tested
 

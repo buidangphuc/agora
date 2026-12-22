@@ -114,6 +114,11 @@ describe("/label page", () => {
     expect(screen.getByText(task.question)).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Đạt" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Không đạt" })).toBeTruthy();
+    expect(
+      screen
+        .queryAllByRole("link")
+        .filter((a) => a.getAttribute("href")?.includes("/admin")),
+    ).toEqual([]);
   });
 
   it("hides the queue length (Labeling UI: Forbidden words are absent from the labelling screen)", async () => {

@@ -20,6 +20,7 @@ with scope `payment.internal.read` and SHALL NOT be routed at the gateway.
 #### Scenario: PAY-2 A buyer with no wallet reads zeros
 - **WHEN** the service calls `GetPayoutObligations` for a user with no ledger entries and no payout requests
 - **THEN** the response is OK with `available_balance` 0, `held_balance` 0, `pending_payouts` 0
+- **VERIFIED BY**: `team-payment/internal/rpc/payout_obligations_test.go` `TestGetPayoutObligationsUnknownUserReadsZeros`, `team-payment/internal/store/payout_obligations_test.go` `TestPayoutObligationsBalances`
 
 #### Scenario: PAY-3 Completed and rejected payouts are not pending
 - **GIVEN** S has payout requests in COMPLETED and REJECTED status only
@@ -47,18 +48,22 @@ with scope `payment.internal.read` and SHALL NOT be routed at the gateway.
 #### Scenario: PAY-7 A user principal is refused
 - **WHEN** a signed-in USER principal, including a seller reading its own wallet, calls `GetPayoutObligations`
 - **THEN** the call fails with `PERMISSION_DENIED`
+- **VERIFIED BY**: `team-payment/internal/rpc/payout_obligations_test.go` `TestGetPayoutObligationsRefusesCallers`
 
 #### Scenario: PAY-8 A service principal without the scope is refused
 - **WHEN** a SERVICE principal holding only `order.read` calls `GetPayoutObligations`
 - **THEN** the call fails with `PERMISSION_DENIED`
+- **VERIFIED BY**: `team-payment/internal/rpc/payout_obligations_test.go` `TestGetPayoutObligationsRefusesCallers`
 
 #### Scenario: PAY-9 An anonymous caller is refused
 - **WHEN** a call without a principal reaches `GetPayoutObligations`
 - **THEN** the call fails with `UNAUTHENTICATED`
+- **VERIFIED BY**: `team-payment/internal/rpc/payout_obligations_test.go` `TestGetPayoutObligationsRefusesCallers`
 
 #### Scenario: PAY-10 The gateway does not route the RPC
 - **WHEN** a browser client calls `PaymentService/GetPayoutObligations` through the gateway
 - **THEN** the gateway answers HTTP 501 and team-payment receives no request
+- **VERIFIED BY**: `team-gateway/internal/edge/obligations_501_test.go` `TestObligationRPCsAreNotRoutedAtTheGateway`
 
 #### Scenario: PAY-11 A store failure never reads as zero money
 - **GIVEN** the payment database is unreachable

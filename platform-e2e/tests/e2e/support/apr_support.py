@@ -37,24 +37,9 @@ from tests.e2e.support import pear_edge_support as pe
 DEFAULT_FAKE_URL = "http://localhost:18099"
 # What the fake appends after the "[<model>] " prefix (fakes/llm_fake/server.py REPLY_WORDS).
 REPLY_TAIL = "xin chào đây là câu trả lời thử nghiệm"
-PROVIDER_ERROR_TEXT = "fake-provider-secret-detail"
-DEFAULT_SYSTEM_PROMPT = "You are the Agora shopping assistant. (e2e fixed system prompt)"
-CHAIN = ("primary", "fb1", "fb2")
-ALL_500 = "primary=500 fb1=500 fb2=500"
 ALL_400 = "primary=400 fb1=400 fb2=400"
 ASSISTANT = "/platform.ai.v1.AIService/ShoppingAssistant"
 # Words that would betray an exception or a provider body in a client-visible error message.
-LEAK_MARKERS = (
-    PROVIDER_ERROR_TEXT,
-    "traceback",
-    "exception",
-    "openai",
-    "llm-fake",
-    "internalservererror",
-    "ratelimiterror",
-    "http://",
-    "status code",
-)
 
 
 def tag() -> str:
@@ -226,21 +211,6 @@ def stream(
         elapsed=elapsed,
         extra={"tag": tagged},
     )
-
-
-def stream_when_available(token: str, text: str, deadline_s: float = 10, **kwargs) -> Reply:
-    """Stream, retrying only while the answer is `unavailable`.
-
-    The team-ai breakers are shared by every parallel scenario; a burst of other scenarios'
-    injected failures can leave a target's breaker open for its short cooldown. A real
-    quota or limit refusal (`resource_exhausted`) is never retried.
-    """
-    end = time.monotonic() + deadline_s
-    while True:
-        reply = stream(token, text, **kwargs)
-        if reply.code != "unavailable" or time.monotonic() >= end:
-            return reply
-        time.sleep(0.5)
 
 
 def answered_by(reply: Reply) -> str | None:

@@ -69,7 +69,7 @@ class Settings(BaseSettings):
     # Fault injection (notification-delivery-hardening): compose container_name of
     # team-notification, restarted for the "price drop after a restart" scenario.
     notification_container: str = Field(default="agora-team-notification-svc")
-    # Offline recsys job (pipeline_eval_registry.feature): the platform-recsys image
+    # Offline recsys job (tests/e2e/flows/recsys_job_flow.py): the platform-recsys image
     # is run with `docker run` on the compose stack's network.
     recsys_image: str = Field(default="platform-recsys:local")
     stack_network: str = Field(default="platform-core_default")

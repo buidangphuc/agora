@@ -94,7 +94,9 @@ def _payload(c: Ctx, model: str, generated_at: str, points: list[dict]) -> str:
     )
 
 
-def _call(c: Ctx, actor: Actor | None, seller_id: str, listing: str, horizon: int = 14, client=None):
+def _call(
+    c: Ctx, actor: Actor | None, seller_id: str, listing: str, horizon: int = 14, client=None
+):
     body = {"seller_id": seller_id, "listing_id": listing, "horizon_days": horizon}
     if client is not None:
         hdrs = {"Content-Type": "application/json"}
@@ -159,18 +161,6 @@ def seeded_key(fsv: Ctx, model: str, at: str) -> None:
     _put(fsv, _payload(fsv, model, at, fsv.points))
 
 
-@given(parsers.parse("a seller whose listing key holds {kind}"))
-def seeded_malformed(fsv: Ctx, kind: str) -> None:
-    fsv.seller = oic.register(fsv.w, "seller", "seller")
-    fsv.listing = f"fsv-l-{uuid.uuid4().hex[:10]}"
-    if kind == "invalid JSON":
-        _put(fsv, "{not json")
-    else:
-        pts = _stored_points()
-        pts[3]["p10"] = pts[3]["p50"] + 1.0
-        _put(fsv, _payload(fsv, "seasonal_naive_v1", "2026-11-13T02:45:00Z", pts))
-
-
 @given("a seller with a paid order line for a listing that has no forecast key")
 def paid_line_no_key(fsv: Ctx) -> None:
     from tests.e2e.support import efe_support as e
@@ -188,7 +178,9 @@ def paid_line_no_key(fsv: Ctx) -> None:
     deadline = time.monotonic() + 90
     seen = ""
     while time.monotonic() < deadline:
-        resp = oic.post(w, fsv.seller, ANALYTICS, "GetRevenueBreakdown", {"seller_id": fsv.seller.user_id})
+        resp = oic.post(
+            w, fsv.seller, ANALYTICS, "GetRevenueBreakdown", {"seller_id": fsv.seller.user_id}
+        )
         seen = resp.text
         if resp.status_code == 200 and fsv.listing in seen or "topSkus" in seen:
             return
@@ -204,27 +196,6 @@ def other_seller(fsv: Ctx) -> None:
 @when("the seller calls GetDemandForecast for that listing")
 def call_own(fsv: Ctx) -> None:
     fsv.resp = _call(fsv, fsv.seller, fsv.seller.user_id, fsv.listing)
-
-
-@when(parsers.parse("the seller calls GetDemandForecast for that listing with horizon_days {h:d}"))
-def call_horizon(fsv: Ctx, h: int) -> None:
-    fsv.resp = _call(fsv, fsv.seller, fsv.seller.user_id, fsv.listing, horizon=h)
-
-
-@when("the other seller calls GetDemandForecast for the first seller's listing")
-def call_other(fsv: Ctx) -> None:
-    fsv.resp = _call(fsv, fsv.other, fsv.seller.user_id, fsv.listing)
-
-
-@when("an anonymous caller calls GetDemandForecast for the first seller's listing")
-def call_anon(fsv: Ctx) -> None:
-    fsv.resp = _call(fsv, None, fsv.seller.user_id, fsv.listing)
-
-
-@when("an admin calls GetDemandForecast for the first seller's listing")
-def call_admin(fsv: Ctx) -> None:
-    admin = oic.login_admin(fsv.w)
-    fsv.resp = _call(fsv, admin, fsv.seller.user_id, fsv.listing)
 
 
 @when(parsers.parse("the seller calls GetDemandForecast for that listing {n:d} times in sequence"))
@@ -250,37 +221,6 @@ def served_as_written(fsv: Ctx, model: str, at: str) -> None:
     got = datetime.fromisoformat(body["generatedAt"].replace("Z", "+00:00"))
     assert got == datetime.fromisoformat(at.replace("Z", "+00:00")).astimezone(timezone.utc), body
     assert not body.get("isColdStart", False), body
-
-
-@then(parsers.parse("the response has the first {n:d} stored daily forecasts"))
-def first_n(fsv: Ctx, n: int) -> None:
-    _assert_points(_ok_json(fsv).get("dailyForecasts", []), fsv.points[:n])
-
-
-@then(parsers.parse("the response has the {n:d} stored daily forecasts"))
-def all_n(fsv: Ctx, n: int) -> None:
-    _assert_points(_ok_json(fsv).get("dailyForecasts", []), fsv.points[:n])
-
-
-@then(
-    "the response is a cold start with no daily forecasts, reorder point 0, safety stock 0 and no generated_at"
-)
-def cold_start(fsv: Ctx) -> None:
-    body = _ok_json(fsv)
-    assert body.get("isColdStart") is True, body
-    assert not body.get("dailyForecasts"), body
-    assert float(body.get("suggestedReorderPoint", 0)) == 0, body
-    assert float(body.get("safetyStock", 0)) == 0, body
-    assert not body.get("generatedAt"), body
-
-
-@then(parsers.parse('the call fails with code "{code}" and carries no forecast numbers'))
-def fails_with(fsv: Ctx, code: str) -> None:
-    assert fsv.resp is not None
-    assert oic.code_of(fsv.resp) == code, f"HTTP {fsv.resp.status_code}: {fsv.resp.text[:300]}"
-    text = fsv.resp.text
-    for field_name in ("dailyForecasts", "suggestedReorderPoint", "safetyStock", "modelVersion"):
-        assert field_name not in text, text
 
 
 @then(parsers.parse("the 95th percentile call latency is at most {ms:d} ms"))

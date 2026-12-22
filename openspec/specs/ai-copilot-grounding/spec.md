@@ -41,7 +41,7 @@ Defines how the seller chat copilot grounds stock, status and ownership answers 
 #### Scenario: Listing owned by another seller
 - **WHEN** seller A calls `ChatCopilot` with a `listing_id` owned by seller B, with stock 5
 - **THEN** no returned draft makes a stock claim, no field of B's listing appears in the response, and no field of it is put in the LLM prompt
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/ai/chat_copilot.feature` `Copilot ignores a listing owned by another seller`
+- **VERIFIED BY**: `team-ai/tests/unit/modules/business/ai_assistant/test_copilot_grounding.py` `test_other_sellers_listing_makes_no_stock_claim_and_leaks_nothing`
 
 #### Scenario: Stock boundary of one
 - **WHEN** a seller asks a stock question about a published own listing whose stock is exactly 1
@@ -54,7 +54,7 @@ No draft returned by `ChatCopilot` SHALL state a delivery duration, a dispatch d
 #### Scenario: Delivery-time question
 - **WHEN** a seller calls `ChatCopilot` with "giao hàng bao lâu vậy shop?"
 - **THEN** no returned draft matches a duration, a cut-off hour or "trong ngày" / "hỏa tốc" / "ngay hôm nay", and at least one draft asks the buyer for the delivery address
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/ai/chat_copilot.feature` `Copilot makes no promise on a delivery-time question`
+- **VERIFIED BY**: `team-ai/tests/unit/modules/business/ai_assistant/test_copilot_grounding.py` `test_delivery_question_makes_no_promise_and_asks_for_address`
 
 #### Scenario: Default drafts carry no availability claim
 - **WHEN** a seller calls `ChatCopilot` with "shop ơi" for a listing whose stock is 0
@@ -97,7 +97,7 @@ team-ai SHALL read `COPILOT_BACKEND` with values `mock` and `llm_router`, defaul
 #### Scenario: Copilot latency with the mock backend
 - **WHEN** 200 sequential `ChatCopilot` calls run with `COPILOT_BACKEND=mock` against a local team-domain
 - **THEN** the p95 latency is at most 300 ms
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/ai/chat_copilot.feature` `Copilot latency with the mock backend stays within budget`
+- **VERIFIED BY**: no automated test (performance figure or environment check)
 
 ### Requirement: Copilot keeps its caller authorisation
 `ChatCopilot` SHALL keep rejecting a `seller_id` that differs from the caller, unless the caller is admin, before any listing lookup.
@@ -118,7 +118,7 @@ team-ai SHALL read `COPILOT_BACKEND` with values `mock` and `llm_router`, defaul
 #### Scenario: Copilot response carries provenance
 - **WHEN** a seller calls `ChatCopilot` with the mock backend
 - **THEN** the response has a 32-character hex `request_id` and `model_version` equal to `rules-v1`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/ai/chat_copilot.feature` `Copilot response carries provenance`
+- **VERIFIED BY**: `team-ai/tests/unit/transport/test_ai_provenance.py` `test_chat_copilot_has_provenance`
 
 #### Scenario: Copilot LLM output names the prompt version
 - **WHEN** `COPILOT_BACKEND=llm_router` and a valid LLM draft set is returned
@@ -128,7 +128,7 @@ team-ai SHALL read `COPILOT_BACKEND` with values `mock` and `llm_router`, defaul
 #### Scenario: Magic Listing response carries provenance
 - **WHEN** a seller calls `MagicListing` with a title and category
 - **THEN** the response has a 32-character hex `request_id` and `model_version` equal to `rules-v1`, and the generated fields are unchanged
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/ai/magic_listing.feature` `Magic Listing response carries provenance`
+- **VERIFIED BY**: `team-ai/tests/unit/transport/test_ai_provenance.py` `test_magic_listing_has_provenance`
 
 #### Scenario: Review summary carries provenance
 - **WHEN** a buyer calls `SummarizeReviews` with 3 reviews

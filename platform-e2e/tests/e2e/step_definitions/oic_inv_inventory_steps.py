@@ -8,12 +8,10 @@ running containers (see tests/e2e/support/oic_inv_stack.py) and are tagged @dest
 from __future__ import annotations
 
 import time
-import uuid
 
 from pytest_bdd import given, parsers, then, when
 
 from src.api.services import OrderService
-from src.api.services.base_service import GatewayError
 from tests.e2e.flows.oic_inv_events_flow import read_stock_events
 from tests.e2e.flows.oic_inv_flow import _svc as svc
 from tests.e2e.flows.oic_inv_flow import (
@@ -39,30 +37,9 @@ def seller_with_listing(world: World, stock: int) -> None:
     create_listing(world, seller, stock)
 
 
-@given(parsers.parse("two sellers whose listings have stock {first:d} and {second:d}"))
-def two_sellers(world: World, first: int, second: int) -> None:
-    """The failing (second) listing belongs to the seller whose id sorts last, so a checkout
-    that reserves in sorted seller order has already reserved the first seller's stock."""
-    sellers = sorted((register(world, "seller") for _ in range(2)), key=lambda s: s.id)
-    fx = fixture(world)
-    fx.sellers.extend(sellers)
-    create_listing(world, sellers[0], first, "oic-first")
-    create_listing(world, sellers[1], second, "oic-second")
-
-
 @given("a buyer with a saved address")
 def buyer_with_address(world: World) -> None:
     make_buyer(world)
-
-
-@given(
-    parsers.parse(
-        "the buyer's cart holds quantity {q1:d} of the first listing and quantity {q2:d} of the second"
-    )
-)
-def cart_two_listings(world: World, q1: int, q2: int) -> None:
-    fx = fixture(world)
-    fill_cart(world, fx.buyer, [(fx.listings[0], q1), (fx.listings[1], q2)])
 
 
 @given(parsers.parse("the buyer has checked out quantity {qty:d} of the listing"))
@@ -105,18 +82,6 @@ def buyer_checks_out(world: World, qty: int) -> None:
     checkout(world, fx.buyer)
 
 
-@when("the buyer's checkout fails because the second seller's item is out of stock")
-def checkout_fails(world: World) -> None:
-    fx = fixture(world)
-    try:
-        checkout(world, fx.buyer)
-    except GatewayError as exc:
-        fx.checkout_error = exc
-        world.logger.info(f"checkout failed as expected: HTTP {exc.status} {exc.body[:200]}")
-        return
-    raise AssertionError(f"the checkout succeeded but the second item is out of stock: {fx.orders}")
-
-
 @when("the buyer cancels the Pending order")
 @when("the buyer then cancels that order")
 def buyer_cancels(world: World) -> None:
@@ -152,78 +117,7 @@ def order_still_pending(world: World) -> None:
     assert status == "ORDER_STATUS_PENDING", f"order status {status}"
 
 
-@then(
-    "the first seller's listing stock read through the gateway equals its stock before the checkout"
-)
-def first_stock_restored(world: World) -> None:
-    fx = fixture(world)
-    first = fx.listings[0]
-    actual = stock_of(world, first)
-    assert (
-        actual == fx.stock_before[first]
-    ), f"first listing {first}: stock {actual}, before the checkout {fx.stock_before[first]}"
-
-
 # ── Configuration (boot a throwaway team-domain) ─────────────────────────
-@when(
-    parsers.parse(
-        'the team-domain image is started with RESERVATION_TTL "{ttl}" and RESERVATION_SWEEP_INTERVAL "{sweep}"'
-    )
-)
-def start_domain_image(world: World, ttl: str, sweep: str) -> None:
-    """Run the real team-domain image against a scratch database (never the live one)."""
-    tag = uuid.uuid4().hex[:8]
-    db = f"oic_inv_boot_{tag}"
-    name = f"oic-inv-boot-{tag}"
-    url = stack.create_scratch_database(db)
-    world.add_cleanup(lambda: stack.drop_scratch_database(db))
-    stack.docker(
-        "run", "-d", "--name", name, "--network", stack.stack_network(),
-        "-e", "ENV=local", "-e", "GRPC_PORT=50061",
-        "-e", f"DATABASE_URL={url}",
-        "-e", "UPSTREAM_AI_ADDR=team-ai-svc:50060", "-e", "UPSTREAM_AUDIT_ADDR=team-audit-svc:50066",
-        "-e", "KAFKA_BROKERS=redpanda:9092",
-        "-e", f"RESERVATION_TTL={ttl}", "-e", f"RESERVATION_SWEEP_INTERVAL={sweep}",
-        stack.image_name("team-domain"),
-    )  # fmt: skip
-    world.add_cleanup(lambda: stack.docker("rm", "-f", name, check=False))
-
-    def logs() -> str:
-        proc = stack.docker("logs", name, check=False)
-        return proc.stdout + proc.stderr
-
-    # Wait for either the effective-values line or the process dying.
-    poll(
-        lambda: "15m0s" in logs()
-        or stack.docker(
-            "inspect", name, "--format", "{{.State.Running}}", check=False
-        ).stdout.strip()
-        != "true",
-        timeout_s=30,
-    )
-    state = stack.docker("inspect", name, "--format", "{{.State.Running}}", check=False)
-    world.state.extra["oic_inv_boot"] = {"logs": logs(), "running": state.stdout.strip() == "true"}
-
-
-@then("it starts and logs a warning naming each variable")
-def boot_warns(world: World) -> None:
-    boot = world.state.extra["oic_inv_boot"]
-    assert boot[
-        "running"
-    ], f"team-domain did not stay up with invalid values:\n{boot['logs'][-600:]}"
-    lines = boot["logs"].splitlines()
-    for var in ("RESERVATION_TTL", "RESERVATION_SWEEP_INTERVAL"):
-        assert any(
-            "warn" in line.lower() and var in line for line in lines
-        ), f"no warning names {var}:\n{boot['logs'][-800:]}"
-
-
-@then(parsers.parse('it logs the effective TTL "{ttl}" and interval "{sweep}"'))
-def boot_logs_effective(world: World, ttl: str, sweep: str) -> None:
-    logs = world.state.extra["oic_inv_boot"]["logs"]
-    assert ttl in logs and sweep in logs, f"effective {ttl}/{sweep} not logged:\n{logs[-800:]}"
-
-
 @then(
     "team-domain and team-order each log the overlay values as their effective reservation TTL and sweep interval"
 )

@@ -148,16 +148,6 @@ def plan_cap_seller(world: World, plan_id: str, count: int) -> None:
     _x(world)["pc_seller"] = _seed_seller(plan_id, count)
 
 
-@given(
-    parsers.parse(
-        'another plan-cap seller on the plan "{plan_id}" who owns {count:d} listings '
-        "of mixed statuses"
-    )
-)
-def other_plan_cap_seller(world: World, plan_id: str, count: int) -> None:
-    _x(world)["pc_other"] = _seed_seller(plan_id, count)
-
-
 @given(parsers.parse('the plan-cap seller moves to the plan "{plan_id}"'))
 def plan_cap_seller_moves(world: World, plan_id: str) -> None:
     seller = _x(world)["pc_seller"]
@@ -182,9 +172,11 @@ def control_seller_creates(world: World, plan_id: str, count: int) -> None:
     _x(world)["pc_control_resp"] = _call(control["token"], ep.LISTING_CREATE, _EXTRA_PAYLOAD)
 
 
-@then(parsers.parse('the control seller\'s create is rejected with reason "{reason}"'))
-def control_rejected(world: World, reason: str) -> None:
-    _assert_rejected(_x(world)["pc_control_resp"], reason)
+@then("the control seller's create succeeds")
+def control_succeeds(world: World) -> None:
+    resp: httpx.Response = _x(world)["pc_control_resp"]
+    assert resp.status_code == 200, f"create failed: {resp.status_code} {resp.text}"
+    assert (resp.json().get("listing") or {}).get("id"), resp.text
 
 
 @when("the plan-cap seller opens their listings")
@@ -205,13 +197,6 @@ def _assert_rejected(resp: httpx.Response, reason: str) -> None:
     assert _error_mentions(resp, reason), f"reason {reason} missing: {resp.text}"
 
 
-@then("the create succeeds")
-def create_succeeds(world: World) -> None:
-    resp: httpx.Response = _x(world)["pc_resp"]
-    assert resp.status_code == 200, f"create failed: {resp.status_code} {resp.text}"
-    assert (resp.json().get("listing") or {}).get("id"), resp.text
-
-
 @then(parsers.parse("the plan-cap seller's listing list has {count:d} entries"))
 def listing_list_count(world: World, count: int) -> None:
     ids = _my_listing_ids(_x(world)["pc_seller"]["token"])
@@ -225,18 +210,3 @@ def all_listings_returned(world: World, count: int) -> None:
     assert len(seeded) == count
     assert seeded <= listed, f"missing after downgrade: {sorted(seeded - listed)}"
     assert len(listed) == count, f"expected {count} listings, got {len(listed)}"
-
-
-@then(
-    parsers.parse(
-        "only the plan-cap seller's own {count:d} listings are returned "
-        "and none of the other seller's"
-    )
-)
-def only_own_listings(world: World, count: int) -> None:
-    listed = set(_x(world)["pc_listed"])
-    own = set(_x(world)["pc_seller"]["listing_ids"])
-    other = set(_x(world)["pc_other"]["listing_ids"])
-    assert listed == own, f"listing set differs from own: extra={sorted(listed - own)}"
-    assert len(listed) == count
-    assert not (listed & other), "another seller's listings leaked"

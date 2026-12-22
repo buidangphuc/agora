@@ -22,6 +22,7 @@ describe("FavoriteButton loop events", () => {
     render(<FavoriteButton id="L1" initial={false} />);
     fireEvent.click(screen.getByRole("button", { name: "Yêu thích" }));
     await waitFor(() => expect(trackEcommerce).toHaveBeenCalledTimes(1));
+    expect(addFavoriteAction).toHaveBeenCalledWith("L1");
     expect(trackEcommerce).toHaveBeenCalledWith("add_to_wishlist", {
       items: [{ itemId: "L1" }],
     });

@@ -100,7 +100,7 @@ def test_a_gid_reply_names_the_offered_product_in_bold(base):
         "messages": [
             {
                 "role": "user",
-                "content": "Câu hỏi: x [[fake gid=g1]]\nSản phẩm:\n- Áo khoác xanh | giá 250000 VND",
+                "content": "Câu hỏi: x [[fake gid=g1]]\nSản phẩm:\n- <listing><title>Áo khoác xanh</title> | giá 250000 VND</listing>",
             }
         ],
     }
@@ -143,3 +143,28 @@ def test_otlp_observation_output_is_recorded_as_parsed_output(base):
         rows = json.loads(resp.read().decode())["ingested"]
     events = [e["body"] for e in json.loads(rows[0]["body"])["batch"]]
     assert events[0]["output"] == output
+
+
+def test_otlp_user_id_and_observation_metadata_are_recorded(base):
+    body = _otlp(
+        bytes(range(16)),
+        bytes(range(8)),
+        [
+            _kv("user.id", _str_value("pseudonym-1")),
+            _kv("langfuse.observation.metadata.request_id", _str_value("req-otlp-3")),
+        ],
+    )
+    req = urllib.request.Request(
+        base + "/api/public/otel/v1/traces",
+        data=body,
+        headers={"Content-Type": "application/x-protobuf"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        assert resp.status == 200
+    q = urllib.parse.urlencode({"contains": "req-otlp-3"})
+    with urllib.request.urlopen(f"{base}/_ingested?{q}", timeout=10) as resp:
+        rows = json.loads(resp.read().decode())["ingested"]
+    events = [e["body"] for e in json.loads(rows[0]["body"])["batch"]]
+    assert events[0]["userId"] == "pseudonym-1"
+    assert events[0]["observationMetadata"] == {"request_id": "req-otlp-3"}

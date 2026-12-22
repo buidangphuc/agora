@@ -15,6 +15,9 @@ vi.mock("@/features/notification/actions", () => ({
 }));
 vi.mock("@/components/ui/ToastProvider", () => ({ useToast: () => toast }));
 
+import { AlertSubscriptions } from "@/features/notification/AlertSubscriptions";
+import { AlertType } from "@/generated/platform/notification/v1/notification_pb.js";
+
 import { AlertToggle } from "./AlertToggle";
 
 const toggle = (kind: string): HTMLElement => {
@@ -78,5 +81,38 @@ describe("AlertToggle loop events", () => {
     fireEvent.click(toggle("price_drop"));
     expect(subscribeAlertAction).not.toHaveBeenCalled();
     expect(trackEcommerce).not.toHaveBeenCalled();
+  });
+});
+
+describe("AlertToggle back-in-stock subscription", () => {
+  it("subscribes the listing, turns only that toggle on and is listed as back_in_stock", async () => {
+    subscribeAlertAction.mockResolvedValue({ ok: true, subscriptionId: "s9" });
+    render(<AlertToggle listingId="L1" initial={{}} loggedIn={true} />);
+    fireEvent.click(toggle("back_in_stock"));
+    await waitFor(() =>
+      expect(toggle("back_in_stock")).toHaveAttribute("data-active", "true"),
+    );
+    expect(subscribeAlertAction).toHaveBeenCalledWith(
+      "L1",
+      AlertType.BACK_IN_STOCK,
+    );
+    expect(toggle("price_drop")).toHaveAttribute("data-active", "false");
+
+    render(
+      <AlertSubscriptions
+        initial={[
+          {
+            id: "s9",
+            listingId: "L1",
+            title: "Áo",
+            type: AlertType.BACK_IN_STOCK,
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByTestId("alert-subscription")).toHaveAttribute(
+      "data-type",
+      "back_in_stock",
+    );
   });
 });

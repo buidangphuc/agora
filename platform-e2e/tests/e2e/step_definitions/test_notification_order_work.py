@@ -27,10 +27,6 @@ def _link(oic, template: str) -> str:
     return template.replace("{order_id}", oic.orders.get("order", ""))
 
 
-def _edit_link(oic, listing: str) -> str:
-    return f"/seller/{oic.listings[listing]['id']}/edit"
-
-
 # ── orders ───────────────────────────────────────────────────────────────
 @given(parsers.parse('a seller "{name}" with a listing "{listing}" priced {price:d}'))
 def given_seller_priced(oic, name, listing, price):
@@ -120,27 +116,3 @@ def then_none_titled(oic, who, title):
         if n.get("title") == title and oid in (n.get("linkUrl") or "")
     ]
     assert found == [], f"{who} unexpectedly has {title!r} for the order: {found}"
-
-
-@then(
-    parsers.parse(
-        '"{who}" has exactly one "{title}" notification linking to the edit page of "{l}"'
-    )
-)
-def then_low_stock_one(oic, who, title, l):  # noqa: E741
-    actor, url = oic.actors[who], _edit_link(oic, l)
-    found = nw.wait_count(oic, actor, title=title, link=url)
-    assert found, f'{who} never received "{title}" -> {url}; feed={nw.feed(oic, actor)}'
-    found = nw.settle(oic, actor, title=title, link=url)
-    assert len(found) == 1, f"{who}: expected exactly one {title!r} for {url}, got {found}"
-
-
-@then(
-    parsers.parse(
-        '"{who}" still has exactly one "{title}" notification linking to the edit page of "{l}"'
-    )
-)
-def then_low_stock_still_one(oic, who, title, l):  # noqa: E741
-    actor, url = oic.actors[who], _edit_link(oic, l)
-    found = nw.settle(oic, actor, title=title, link=url)
-    assert len(found) == 1, f"{who}: expected still exactly one {title!r} for {url}, got {found}"

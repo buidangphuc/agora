@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-import re
 from playwright.sync_api import expect
-from pytest_bdd import given, then, when
+from pytest_bdd import then, when
 
 from src.constants import timeouts
 from tests.e2e.support.world import World

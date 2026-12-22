@@ -16,6 +16,8 @@ import (
 	"time"
 
 	"google.golang.org/grpc"
+	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/reflect/protoregistry"
 
 	aiv1 "github.com/buidangphuc/team-gateway/generated/platform/ai/v1"
 	auditv1 "github.com/buidangphuc/team-gateway/generated/platform/audit/v1"
@@ -65,6 +67,25 @@ func (hitVoucher) ValidateAndReserve(context.Context, *promotionv1.ValidateAndRe
 	return &promotionv1.ValidateAndReserveResponse{}, nil
 }
 
+type hitFlashSale struct {
+	promotionv1.FlashSaleServiceClient
+}
+
+func (hitFlashSale) ReserveFlashSaleStock(context.Context, *promotionv1.ReserveFlashSaleStockRequest, ...grpc.CallOption) (*promotionv1.ReserveFlashSaleStockResponse, error) {
+	upstreamHits.Add(1)
+	return &promotionv1.ReserveFlashSaleStockResponse{}, nil
+}
+
+func (hitFlashSale) CommitFlashSaleStock(context.Context, *promotionv1.CommitFlashSaleStockRequest, ...grpc.CallOption) (*promotionv1.CommitFlashSaleStockResponse, error) {
+	upstreamHits.Add(1)
+	return &promotionv1.CommitFlashSaleStockResponse{}, nil
+}
+
+func (hitFlashSale) ReleaseFlashSaleStock(context.Context, *promotionv1.ReleaseFlashSaleStockRequest, ...grpc.CallOption) (*promotionv1.ReleaseFlashSaleStockResponse, error) {
+	upstreamHits.Add(1)
+	return &promotionv1.ReleaseFlashSaleStockResponse{}, nil
+}
+
 type hitAI struct{ aiv1.AIServiceClient }
 
 func (hitAI) ClassifyTags(context.Context, *aiv1.ClassifyTagsRequest, ...grpc.CallOption) (*aiv1.ClassifyTagsResponse, error) {
@@ -98,7 +119,7 @@ func TestInternalRPCsAreNotRoutedAtTheEdge(t *testing.T) {
 	userToken := mint(t, key, "kid-1", time.Now().Add(time.Hour))
 
 	e := edge.NewEdge(token.NewVerifier(jwks.URL, time.Minute), []string{"listing.read"}, time.Second, 0, 1000, 1000)
-	clients := &upstream.Clients{Listing: hitListing{}, Voucher: hitVoucher{}, Audit: hitAudit{}, AI: hitAI{}}
+	clients := &upstream.Clients{Listing: hitListing{}, Voucher: hitVoucher{}, FlashSale: hitFlashSale{}, Audit: hitAudit{}, AI: hitAI{}}
 	srv := httptest.NewServer(edge.NewMux(clients, e, nil, edge.CockpitConfig{}, slog.New(slog.DiscardHandler)))
 	t.Cleanup(srv.Close)
 
@@ -135,6 +156,9 @@ func TestInternalRPCsAreNotRoutedAtTheEdge(t *testing.T) {
 			"/platform.promotion.v1.VoucherService/ReleaseReservation",
 			"/platform.audit.v1.AuditService/WriteAuditEvent",
 			"/platform.ai.v1.AIService/ClassifyTags",
+			"/platform.promotion.v1.FlashSaleService/ReserveFlashSaleStock",
+			"/platform.promotion.v1.FlashSaleService/CommitFlashSaleStock",
+			"/platform.promotion.v1.FlashSaleService/ReleaseFlashSaleStock",
 		} {
 			if code, body := post(path); code != http.StatusNotImplemented || !strings.Contains(body, "unimplemented") {
 				t.Errorf("%s %s = %d %s, want 501 unimplemented", caller.name, path, code, body)
@@ -253,5 +277,56 @@ func TestUnroutedGuardCoversDisputeLists(t *testing.T) {
 		if n := c.calls(up); n != 1 {
 			t.Fatalf("%s upstream calls = %d, want 1", c.name, n)
 		}
+	}
+}
+
+func TestConsentLookupIsNotRoutedForSpoofedServicePrincipals(t *testing.T) {
+	f := newCockpitFixture(t)
+	srv := httptest.NewServer(edge.NewMux(&upstream.Clients{}, f.edge, nil, edge.CockpitConfig{}, slog.New(slog.DiscardHandler)))
+	t.Cleanup(srv.Close)
+	for _, auth := range []string{"", "Bearer " + f.token(t, "listing.read")} {
+		req, err := http.NewRequest(http.MethodPost, srv.URL+"/platform.identity.v1.ConsentLookupService/GetUserConsent", strings.NewReader(`{"userId":"u-b","purpose":"CONSENT_PURPOSE_ANALYTICS"}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("x-principal-id", "service-team-eval")
+		req.Header.Set("x-principal-type", "service")
+		req.Header.Set("x-principal-scopes", "identity.read")
+		if auth != "" {
+			req.Header.Set("Authorization", auth)
+		}
+		res, err := srv.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		if res.StatusCode != http.StatusNotFound || strings.Contains(string(b), "granted") {
+			t.Fatalf("GetUserConsent (authenticated=%v) = %d %s, want 404 not routed", auth != "", res.StatusCode, b)
+		}
+	}
+}
+
+func TestNoErasureRPCIsExposed(t *testing.T) {
+	found := 0
+	protoregistry.GlobalFiles.RangeFiles(func(fd protoreflect.FileDescriptor) bool {
+		if !strings.HasPrefix(string(fd.Package()), "platform.") {
+			return true
+		}
+		for i := 0; i < fd.Services().Len(); i++ {
+			methods := fd.Services().Get(i).Methods()
+			for j := 0; j < methods.Len(); j++ {
+				found++
+				name := string(methods.Get(j).FullName())
+				if strings.Contains(strings.ToLower(string(methods.Get(j).Name())), "erase") {
+					t.Errorf("contract exposes an erasure RPC: %s", name)
+				}
+			}
+		}
+		return true
+	})
+	if found == 0 {
+		t.Fatal("no platform RPC descriptors registered")
 	}
 }

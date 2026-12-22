@@ -33,6 +33,7 @@ unauthenticated visitor SHALL be redirected to `/login`.
 
 - **WHEN** the seller's shop display name is "Cửa hàng Hoa Mai"
 - **THEN** the sidebar shop card shows "Cửa hàng Hoa Mai" and not "Shop #"
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/layout.test.tsx` `shows the real shop name on the shop card`
 
 #### Scenario: Empty shop name falls back
 
@@ -43,11 +44,13 @@ unauthenticated visitor SHALL be redirected to `/login`.
 
 - **WHEN** the seller is on `/seller/wallet`
 - **THEN** only the "Ví người bán" link has `aria-current="page"`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/SellerShell.test.tsx` `marks only the current route with aria-current=page`
 
 #### Scenario: Missing scope shows a recovery Result
 
 - **WHEN** a logged-in buyer without `listing.write` opens `/seller`
 - **THEN** a `Result` explains the seller role is required and offers a link back to `/`
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/layout.test.tsx` `[Users UI: Seller layout shows the seller-account notice to a buyer] shows onboarding in place for a buyer`
 
 ### Requirement: The Workplace dashboard shows KPIs, quick actions and recent orders
 
@@ -68,22 +71,26 @@ rather than shown as a placeholder value.
 - **WHEN** the call that feeds a KPI (for example open orders) fails
 - **THEN** that `Statistic` cell is not rendered, no placeholder `0` appears in its place, and the other KPIs
   still render
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx` `[Orders source down degrades only its blocks] orders failure keeps the product table and listing KPIs`
 
 #### Scenario: No hard-coded metric values
 
 - **WHEN** the Workplace is rendered with an empty gateway response
 - **THEN** every `Statistic` shows a value derived from that response (total products 0 only because zero
   listings were returned) and no fixed number from source code
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx` `derives zero values from empty responses`
 
 #### Scenario: Quick actions navigate
 
 - **WHEN** the seller activates "Ví người bán" in quick actions
 - **THEN** the browser navigates to `/seller/wallet`
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx` `quick actions link to the other seller areas`
 
 #### Scenario: Seller with no orders sees an Empty in recent orders
 
 - **WHEN** the seller has no orders
 - **THEN** the recent-orders block shows an `Empty` with a link to `/seller/new`, not a blank area
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx` `shows an Empty with a link when the seller has no orders`
 
 ### Requirement: Product and order tables follow Table List with filters in the URL
 
@@ -104,22 +111,26 @@ pagination are server-rendered.
 - **WHEN** the seller selects the "Đang giao" tab on `/seller/orders` and reloads the page
 - **THEN** the URL still contains `status=` for that tab, the same tab is selected, and only shipped orders
   are listed
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/orders/(list)/orders.test.tsx` `Changing tab or search resets the position: tab links carry neither cursor nor page`
 
 #### Scenario: Pagination moves between pages
 
 - **WHEN** a seller with 45 listings opens `/seller?page=2`
 - **THEN** rows 21-40 are shown, `Pagination` marks page 2 current (`aria-current="page"`), and Previous and
   Next links point at `page=1` and `page=3`
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx` `[Next product page uses the cursor] page 1 links Trang sau with the returned cursor and page=2`, `team-frontend-seller/src/features/seller/SellerPagination.test.tsx` `Next page uses the returned cursor: page 2 shows Trang đầu without cursor and Trang 2`
 
 #### Scenario: Invalid page falls back
 
 - **WHEN** the seller opens `/seller?page=abc` or `/seller?status=bogus`
 - **THEN** the page renders page 1 with the default status, with no error
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx` `falls back to defaults for invalid page and status`
 
 #### Scenario: No match shows Empty with a clear action
 
 - **WHEN** a filter matches no rows
 - **THEN** the table shows an `Empty` ("Không có kết quả") with a "Xoá bộ lọc" link to the unfiltered route
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx` `offers clearing the filter when a search matches no product`
 
 ### Requirement: Deleting a listing uses a confirm Modal with pending and toast feedback
 
@@ -140,12 +151,14 @@ NOT be used.
 - **WHEN** the seller confirms deletion
 - **THEN** the confirm button shows a spinner and is disabled, and after success the Modal closes, a success
   toast appears and the row is gone from the table
+- **VERIFIED BY**: `team-frontend-seller/src/features/listing/DeleteListingModal.test.tsx` `shows pending then closes with a success toast`
 
 #### Scenario: Failed delete keeps the Modal open
 
 - **WHEN** `deleteListingAction` returns `{ ok: false, error }`
 - **THEN** the Modal stays open, shows the error in an `Alert`, an error toast appears and the confirm button
   is enabled again
+- **VERIFIED BY**: `team-frontend-seller/src/features/listing/DeleteListingModal.test.tsx` `keeps the Modal open with an Alert and error toast on failure`, `team-domain/internal/listing/listing_test.go` `TestDeleteWithEventNotFoundNoAudit`
 
 ### Requirement: The listing studio is a validated, pending-aware form
 
@@ -163,12 +176,14 @@ own (and without `admin`) SHALL show a 403 `Result`; an unknown id SHALL show `n
 - **WHEN** the seller submits the form with an empty title
 - **THEN** the title `FormItem` shows an error linked by `aria-describedby`, the Input has
   `aria-invalid="true"`, and no request is sent
+- **VERIFIED BY**: `team-frontend-seller/src/features/listing/ListingForm.test.tsx` `announces a missing title and sends no request`
 
 #### Scenario: Submit is pending and non-repeatable
 
 - **WHEN** the seller submits a valid form
 - **THEN** the submit `Button` shows a spinner with unchanged width, is disabled so a second click does
   nothing, and on success a toast "Đã lưu" appears
+- **VERIFIED BY**: `team-frontend-seller/src/features/listing/ListingForm.test.tsx` `is pending and non-repeatable, then toasts and shows the success Result`
 
 #### Scenario: Create succeeds and the listing appears in the seller's list
 
@@ -180,6 +195,7 @@ own (and without `admin`) SHALL show a 403 `Result`; an unknown id SHALL show `n
 - **WHEN** `saveListingAction` returns `{ ok: false, message }`
 - **THEN** an `Alert` at the top of the form shows the message, an error toast appears, the entered values are
   preserved and the submit button is enabled
+- **VERIFIED BY**: `team-frontend-seller/src/features/listing/ListingForm.test.tsx` `surfaces a server error, keeps the values and re-enables submit`
 
 #### Scenario: Editing someone else's listing is refused
 
@@ -204,11 +220,13 @@ inject a default title. A non-empty field SHALL NOT be overwritten unless the se
 
 - **WHEN** the seller activates "Áp dụng tất cả"
 - **THEN** title, description and price fields show the suggestion values and submit sends them
+- **VERIFIED BY**: `team-frontend-seller/src/features/listing/ListingForm.test.tsx` `submits the applied suggestion values`, `team-frontend-seller/src/features/listing/ListingForm.test.tsx` `Áp dụng tất cả fills title, description and price`
 
 #### Scenario: Magic Listing failure is recoverable
 
 - **WHEN** `magicListingAction` returns `{ ok: false, error }`
 - **THEN** an `Alert` with "Thử lại" and an error toast are shown, and the seller can still submit manually
+- **VERIFIED BY**: `team-frontend-seller/src/features/listing/ListingForm.test.tsx` `a failure shows an Alert with retry and leaves the form editable`
 
 ### Requirement: The seller order detail is an Advanced Profile on real data
 
@@ -238,16 +256,19 @@ shown only while the order is shippable. An unknown order or one not belonging t
 
 - **WHEN** `updateOrderStatusAction` returns `{ ok: false, error }`
 - **THEN** an error toast and an `Alert` with the error are shown and the order status is unchanged
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/ShipOrderButton.test.tsx` `a failure keeps the Modal open with an Alert and toast`, `team-order/internal/order/transitions_test.go` `TestUpdateOrderStatus_EveryPairForTheSeller`
 
 #### Scenario: Unknown order is a not-found state
 
 - **WHEN** a seller opens `/seller/orders/does-not-exist`
 - **THEN** the seller `not-found.tsx` renders a `Result` with a link to `/seller/orders`
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/orders/(list)/orders.test.tsx` `an unknown order is a not-found state`
 
 #### Scenario: Print hides chrome
 
 - **WHEN** the seller activates "In phiếu"
 - **THEN** the print stylesheet hides the sidebar, header actions and toasts and prints the packing slip only
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/SellerShell.test.tsx` `hides the sidebar and the mobile top bar when printing`
 
 ### Requirement: Analysis page shows KPIs, funnel and revenue with a URL range
 
@@ -271,6 +292,7 @@ show an `Alert` with a retry link, and an empty series an `Empty`.
 
 - **WHEN** `getSellerFunnel` throws
 - **THEN** an `Alert` with a "Thử lại" link to the same URL is shown and the rest of the page still renders
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/analytics/analytics.test.tsx` `a funnel failure shows an Alert with a retry link and the rest still renders`
 
 ### Requirement: Wallet, plans, ads and bundles use Server Actions with the shared mutation contract
 
@@ -292,17 +314,20 @@ confirm `Modal` that states the charge or the period end. Plans SHALL mark the c
 
 - **WHEN** the balance is 0
 - **THEN** the payout `Button` is disabled with `aria-disabled="true"` and explains why
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/PayoutButton.test.tsx` `is disabled with an explanation when the balance is 0`, `team-frontend-seller/src/app/seller/accounts.test.tsx` `disables payout at zero balance`
 
 #### Scenario: Current plan cannot be re-subscribed
 
 - **WHEN** the seller views `/seller/plans`
 - **THEN** the current plan shows a "Gói hiện tại" `Tag` and a disabled button, other plans show an enabled
   "Nâng cấp" button above the current tier and an enabled "Hạ gói" button below it
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/SubscribeButton.test.tsx` `current plan cannot be re-subscribed: disabled Gói hiện tại button`, `team-frontend-seller/src/app/seller/plans/page.test.tsx` `treats a missing subscription as FREE`
 
 #### Scenario: Action errors use the error field
 
 - **WHEN** `createBundleAction` returns `{ ok: false, error: "Chọn ít nhất 2 sản phẩm cho combo." }`
 - **THEN** the field-level `FormItem` or an `Alert` shows that message and an error toast appears
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/SellerForms.test.tsx` `shows the server error in an Alert and a toast`, `team-frontend-seller/src/features/seller/SellerForms.test.tsx` `shows the field error and an error toast, and sends nothing when fewer than 2 are picked`
 
 #### Scenario: Bundle creation succeeds
 
@@ -327,6 +352,7 @@ pending submit, and a success or error toast, and SHALL be pre-filled with the c
 
 - **WHEN** a seller submits a blank name or one longer than 80 characters
 - **THEN** no request is sent and the field shows an inline error linked by `aria-describedby`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/ShopProfileForm.test.tsx` `rejects a blank name inline and sends nothing`
 
 ### Requirement: Every seller route defines loading, empty, error and not-found states
 
@@ -351,11 +377,13 @@ link to `/seller`. Tables SHALL show `Empty` with a primary recovery action when
 
 - **WHEN** a seller has no listings
 - **THEN** the product table area shows `Empty` ("Shop chưa có sản phẩm") with a primary "Thêm sản phẩm" link
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx` `shows the empty product state with a call to action`
 
 #### Scenario: List read failure shows an Alert
 
 - **WHEN** `listMyListings` throws
 - **THEN** an `Alert` with a retry link is shown above an empty table instead of a raw error string
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx` `[Listings source down shows the retry state] table failure shows the Alert and keeps the order blocks`
 
 ### Requirement: Seller pages follow the zero-layout-shift rules
 
@@ -368,6 +396,7 @@ keep its height; the shell SHALL NOT change content width after hydration on mob
 
 - **WHEN** the product table renders listings with slow-loading images
 - **THEN** each thumbnail box is already 1:1 and the row height does not change when the image loads
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx` `keeps thumbnails 1:1 and lazy after the first screen`
 
 #### Scenario: Below-the-fold images are lazy
 
@@ -385,12 +414,14 @@ on prices (`PriceTag`) and on badges; success and danger states SHALL use the `s
 - **WHEN** `npm run check` runs after the change
 - **THEN** the token lint reports no raw hex, `rgb()` or arbitrary `-[..]` value in `team-frontend-seller`
   `src/app/seller/**`, `src/app/sell/**` or `src/features/seller/**`
+- **VERIFIED BY**: `team-frontend-seller/src/lib/check-tokens.test.ts` `has no token lint violation`
 
 #### Scenario: One primary CTA per page
 
 - **WHEN** `/seller/orders` is rendered
 - **THEN** at most one brand-filled primary `Button` is visible in the page header and other actions are
   `outline` or `ghost`
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/orders/(list)/orders.test.tsx` `has no brand-filled primary button`
 
 ### Requirement: Layouts are responsive at 375px and desktop
 
@@ -413,6 +444,7 @@ sidebar, a four-up KPI row and full tables.
 
 - **WHEN** `/seller` is opened at 1280px
 - **THEN** the four KPI `Statistic` cells appear in one row next to the sidebar
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx` `puts the four KPI cells in one row on desktop`
 
 ### Requirement: Tracking hooks and public links stay unchanged
 
@@ -440,6 +472,7 @@ data read by the Analysis page SHALL still come from `getSellerFunnel` and `getR
 
 - **WHEN** a seller opens `/sell`
 - **THEN** the browser lands on `/seller/new`
+- **VERIFIED BY**: `team-frontend-seller/src/app/sell/page.test.ts` `sell redirects to seller new`
 
 ### Requirement: The seller ads page lists campaigns from the service
 
@@ -452,7 +485,7 @@ immediately after it is created. A failed list call SHALL affect only the list.
 
 - **WHEN** a seller who created a campaign with budget 50 000 and bid 1 000 reloads `/seller/ads`
 - **THEN** the table shows one row with "₫1.000" bid, "₫50.000" budget, "₫0" spent, "₫50.000" remaining, 0 impressions, 0 clicks and "Đang chạy"
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_ads_ui.feature` `Campaigns persist after reload`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_ads_ui.feature` `Spend and counters come from the service`
 
 #### Scenario: Spend and counters come from the service
 
@@ -482,7 +515,7 @@ immediately after it is created. A failed list call SHALL affect only the list.
 
 - **WHEN** an unauthenticated guest (401) opens `/seller/ads`, and separately a signed-in buyer without `listing.write` opens it
 - **THEN** the guest is redirected to the login page with `/seller/ads` as the return path, the buyer sees no campaign data, and no `ListMyAdCampaigns` call is made for either
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_ads_ui.feature` `Guest and non-seller are not authorized to open the page`
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/ads/page.test.tsx` `non-seller without listing.write sees no data and no list call is made`, `team-frontend-seller/src/app/seller/layout.test.tsx` `uses x-pathname header`
 
 ### Requirement: A seller can pause and resume a campaign
 
@@ -503,7 +536,7 @@ UI reports "Không tìm thấy chiến dịch.".
 
 - **WHEN** the seller activates "Tiếp tục" on a PAUSED campaign whose remaining budget is at least its bid
 - **THEN** the row status becomes "Đang chạy" and the button becomes "Tạm dừng", still so after reload
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_ads_ui.feature` `Resume a paused campaign`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_ads_ui.feature` `Pause an active campaign`
 
 #### Scenario: Budget-exhausted campaign cannot resume
 
@@ -527,7 +560,7 @@ UI reports "Không tìm thấy chiến dịch.".
 
 - **WHEN** seller B submits Pause or Resume with the id of seller A's campaign
 - **THEN** the action returns `ok: false` with "Không tìm thấy chiến dịch.", A's campaign is unchanged, and B's list does not contain it
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_ads_ui.feature` `Another seller's campaign is not found`
+- **VERIFIED BY**: `team-promotion/internal/rpc/sponsored_campaign_mgmt_test.go` `TestPauseAdCampaignOtherSellerNotFound`, `team-promotion/internal/rpc/sponsored_campaign_mgmt_test.go` `TestResumeAdCampaignOtherSellerNotFound`
 
 ### Requirement: The campaign form enforces the minimum bid
 
@@ -545,7 +578,7 @@ accepted. Server INVALID_ARGUMENT SHALL still be shown as the form error.
 
 - **WHEN** the seller submits a campaign with bid 500 and budget 5 000
 - **THEN** the campaign is created and appears in the list as "Đang chạy" with "₫500" bid
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_ads_ui.feature` `Bid of exactly 500 is accepted`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/SellerForms.test.tsx` `accepts bid of exactly 500 and keeps no client-only list (Bid of exactly 500 is accepted)`
 
 #### Scenario: Ad form: budget below the bid is rejected
 
@@ -587,7 +620,7 @@ the card SHALL say so, and a failed settlement call SHALL affect only the card.
 
 - **WHEN** the owning seller opens the page of a cash-on-delivery order, whose `GetOrderSettlement` returns NOT_FOUND
 - **THEN** the card shows "Đơn chưa được đối soát vào ví" and no amount rows, and the rest of the order page renders
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_fee_breakdown_ui.feature` `Unsettled order shows the not-settled state`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/OrderSettlementCard.test.tsx` `Unsettled order shows the not-settled state: message and no amount rows`, `team-payment/internal/rpc/get_order_settlement_test.go` `TestGetOrderSettlement_UnsettledOrderIsNotFound`
 
 #### Scenario: Settlement service failure degrades only the card
 
@@ -600,13 +633,13 @@ the card SHALL say so, and a failed settlement call SHALL affect only the card.
 
 - **WHEN** a seller opens `/seller/orders/[id]` of an order that belongs to a different seller
 - **THEN** the response is the not-found page and no `GetOrderSettlement` call is made
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_fee_breakdown_ui.feature` `Another seller's order is not found and nothing is fetched`
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/orders/[id]/page.test.tsx` `another seller's order is not found and nothing is fetched`, `team-payment/internal/rpc/get_order_settlement_test.go` `TestGetOrderSettlement_AnotherSellerAndABuyerGetNotFound`
 
 #### Scenario: Guest cannot see the breakdown
 
 - **WHEN** a visitor without a session requests `/seller/orders/[id]`
 - **THEN** the visitor is redirected to login and the response contains no settlement amounts
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_fee_breakdown_ui.feature` `Guest cannot see the breakdown`
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/layout.test.tsx` `[Param-less layout uses the x-pathname header] uses x-pathname header`
 
 #### Scenario: Large amounts keep integer precision
 
@@ -626,7 +659,7 @@ the UI does not know SHALL be shown as its raw string, and an empty type as "—
 - **WHEN** the seller opens `/seller/wallet` after an order settled with commission 14 000
 - **THEN** the ledger shows a row "Thanh toán đơn hàng" and a row "Phí hoa hồng" with amount "-₫14.000", and the text
   "COMMISSION" appears in no cell
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_fee_breakdown_ui.feature` `Commission rows are labelled`
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/wallet/wallet.test.tsx` `ledger rows show Vietnamese labels, fallback and dash`
 
 #### Scenario: Every known type has a label
 

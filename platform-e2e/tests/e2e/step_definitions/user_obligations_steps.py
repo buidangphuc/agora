@@ -7,9 +7,6 @@ prove the gateway answers 501. State is seeded only through public gateway RPCs.
 
 from __future__ import annotations
 
-import uuid
-
-import httpx
 from pytest_bdd import given, parsers, then, when
 
 from tests.e2e.support import erasure_events_support as ev
@@ -23,10 +20,6 @@ PRICE = 600_000
 SERVICE_SCOPE = {"order": "order.internal.read", "payment": "payment.internal.read"}
 TARGET = {"order": ev.ORDER_OBLIGATIONS, "payment": ev.PAYMENT_OBLIGATIONS}
 METHOD = {"order": "GetUserObligations", "payment": "GetPayoutObligations"}
-GATEWAY_PATH = {
-    "order": "/platform.order.v1.OrderService/GetUserObligations",
-    "payment": "/platform.payment.v1.PaymentService/GetPayoutObligations",
-}
 PENDING_PAYOUT = 50_000
 
 
@@ -118,29 +111,6 @@ def given_pending_return(oic, name: str) -> None:
     assert ret.get("id"), ret
 
 
-@given(parsers.parse('"{name}" has a rejected return on its completed order'))
-def given_rejected_return(oic, name: str) -> None:
-    buyer = oic.actors[name]
-    order_id = oic.data["obl_orders"][(name, "completed")][-1]
-    ret = rma.new_return(oic, buyer, order_id, 10_000)
-    seller = _seller_of(oic, "L")
-    s.ok(rma.set_return_status(oic, seller, ret["id"], rma.REJECTED))
-
-
-@given(
-    parsers.parse('"{name}" has a refunded return on an online-paid completed order of "{listing}"')
-)
-def given_refunded_return(oic, name: str, listing: str) -> None:
-    buyer = oic.actors[name]
-    order_id, _ = p.place_and_pay(oic, buyer, listing)
-    seller = _seller_of(oic, listing)
-    ol.ship(oic, order_id, seller)
-    s.ok(s.post(oic, buyer, s.ORDER, "ConfirmReceipt", {"id": order_id}))
-    s.wait_status(oic, buyer, order_id, s.COMPLETED)
-    ret = rma.new_return(oic, buyer, order_id, 10_000)
-    rma.approve_and_refund(oic, seller, ret["id"])
-
-
 # ── payout obligations: seeding ──────────────────────────────────────────
 @given(parsers.parse('a seller "{name}" with a wallet credit that has aged past the hold window'))
 def given_aged_credit(oic, name: str) -> None:
@@ -172,11 +142,6 @@ def given_pending_payouts(oic, name: str, count: int) -> None:
         s.ok(p.bank_payout(oic, seller, PENDING_PAYOUT))
 
 
-@given(parsers.parse('a user "{name}" with no orders, returns, wallet entries or payouts'))
-def given_stranger(oic, name: str) -> None:
-    oic.actors[name] = s.Actor(f"nobody-{uuid.uuid4().hex[:8]}", "", "buyer", str(uuid.uuid4()))
-
-
 # ── the calls ────────────────────────────────────────────────────────────
 def _call(oic, kind: str, name: str, principal: str | None, scope: str | None = None) -> None:
     uid = oic.actors[name].user_id
@@ -199,34 +164,6 @@ def when_order_service_call(oic, name: str) -> None:
 @when(parsers.parse('the identity service calls GetPayoutObligations for "{name}"'))
 def when_payment_service_call(oic, name: str) -> None:
     _call(oic, "payment", name, "service")
-
-
-@when(parsers.parse('a signed-in user principal calls {method} for "{name}"'))
-def when_user_call(oic, method: str, name: str) -> None:
-    _call(oic, "order" if method == "GetUserObligations" else "payment", name, "user")
-
-
-@when(parsers.parse('a service principal holding only order.read calls {method} for "{name}"'))
-def when_wrong_scope_call(oic, method: str, name: str) -> None:
-    _call(oic, "order" if method == "GetUserObligations" else "payment", name, "service-no-scope")
-
-
-@when(parsers.parse('a call without a principal reaches {method} for "{name}"'))
-def when_anonymous_call(oic, method: str, name: str) -> None:
-    _call(oic, "order" if method == "GetUserObligations" else "payment", name, None)
-
-
-@when(parsers.parse("a browser client calls {service}/{method} through the gateway {how}"))
-def when_gateway_call(oic, service: str, method: str, how: str) -> None:
-    kind = "order" if method == "GetUserObligations" else "payment"
-    headers = {"Content-Type": "application/json"}
-    if how == "with a token":
-        buyer = oic.actors.get("U") or s.register(oic, "U", "buyer")
-        headers["Authorization"] = f"bearer {buyer.token}"
-    resp = httpx.post(
-        f"{oic.gateway}{GATEWAY_PATH[kind]}", json={"userId": "x"}, headers=headers, timeout=30
-    )
-    oic.data["obl_http"] = resp.status_code
 
 
 # ── assertions ───────────────────────────────────────────────────────────
@@ -256,11 +193,6 @@ def then_order_counts(oic, buyer: int, seller: int, returns: int) -> None:
     ), f"obligations {got}, want {(buyer, seller, returns)}: {body}"
 
 
-@then("the response is OK with all three counts 0")
-def then_all_zero(oic) -> None:
-    then_order_counts(oic, 0, 0, 0)
-
-
 @then(
     parsers.parse(
         "the payout obligations are held {held}, available {avail}, pending payouts {pending:d}"
@@ -269,10 +201,16 @@ def then_all_zero(oic) -> None:
 def then_payout_numbers(oic, held: str, avail: str, pending: int) -> None:
     body = _body(oic)
     seller = oic.actors["S"]
-    credits = [e for e in p.ledger(oic, seller) if e.get("type") == p.SETTLEMENT]
+    entries = p.ledger(oic, seller)
+    credits = [e for e in entries if e.get("type") == p.SETTLEMENT]
     assert len(credits) == 2, credits
     fresh = max(credits, key=lambda e: p.parse_ts(e["createdAt"]))
-    want_held = int(fresh["amount"])
+    commission = sum(
+        int(e["amount"])
+        for e in entries
+        if e.get("type") == "COMMISSION" and e.get("referenceId") == fresh["referenceId"]
+    )
+    want_held = int(fresh["amount"]) + commission
     want_avail = max(0, p.balance(oic, seller) - want_held)
     assert (held, avail) == ("the fresh credit", "the balance minus held"), (held, avail)
     got = (
@@ -287,23 +225,7 @@ def then_payout_numbers(oic, held: str, avail: str, pending: int) -> None:
     ), f"{got}, want {(want_avail, want_held, pending)}: {body}"
 
 
-@then("the payout obligations are zero")
-def then_payout_zero(oic) -> None:
-    body = _body(oic)
-    got = (
-        int(body.get("availableBalance", 0)),
-        int(body.get("heldBalance", 0)),
-        int(body.get("pendingPayouts", 0)),
-    )
-    assert got == (0, 0, 0), f"{got}: {body}"
-
-
 @then(parsers.parse('the call fails with "{code}"'))
 def then_fails(oic, code: str) -> None:
     got, body = oic.data["obl_result"]
     assert got == code, f"call answered {got!r} ({str(body)[:200]}), want {code!r}"
-
-
-@then("the gateway answers HTTP 501")
-def then_501(oic) -> None:
-    assert oic.data["obl_http"] == 501, f"gateway answered {oic.data['obl_http']}"

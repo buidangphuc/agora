@@ -29,16 +29,19 @@ rejected change SHALL leave the order unchanged.
 
 - **WHEN** the seller calls `UpdateOrderStatus` to `Pending` on their `Completed` order
 - **THEN** the call fails and the order read through the gateway is still `Completed`
+- **VERIFIED BY**: `team-order/internal/order/transitions_test.go` `TestUpdateOrderStatus_EveryPairForTheSeller`
 
 #### Scenario: A seller cannot mark an order paid
 
 - **WHEN** the seller calls `UpdateOrderStatus` to `Paid` on their `Pending` order
 - **THEN** the call fails with `permission_denied` and the order is still `Pending`
+- **VERIFIED BY**: `team-order/internal/rpc/shipment_guard_test.go` `TestUpdateOrderStatusPaidTargetRefused`
 
 #### Scenario: Skipping from paid straight to completed is refused
 
 - **WHEN** the seller calls `UpdateOrderStatus` to `Completed` on their `Paid` order
 - **THEN** the call fails with `failed_precondition` and the order is still `Paid`
+- **VERIFIED BY**: `team-order/internal/order/transitions_test.go` `TestUpdateOrderStatus_EveryPairForTheSeller`
 
 #### Scenario: The seller ships a paid order
 
@@ -49,6 +52,7 @@ rejected change SHALL leave the order unchanged.
 
 - **WHEN** a buyer who is neither the order's buyer nor its seller calls `UpdateOrderStatus` on it
 - **THEN** the call fails with `permission_denied` and the order is unchanged
+- **VERIFIED BY**: `team-order/internal/rpc/order_test.go` `TestOrderHandler_UpdateOrderStatus_Authz`
 
 #### Scenario: Order expiry: System may cancel only from Pending
 - **WHEN** the transition table is asked for the source statuses from which the system actor may reach `Cancelled`
@@ -78,6 +82,7 @@ the transition (`Paid`, `Shipped`) SHALL keep doing so in the same transaction. 
 
 - **WHEN** the seller ships a `Paid` order while its buyer cancels it at the same time
 - **THEN** exactly one call succeeds; the order is `Shipped` with stock unchanged, or `Cancelled` with its stock restored once
+- **VERIFIED BY**: `team-order/internal/store/status_cas_test.go` `TestUpdateOrderStatusFrom_Postgres`
 
 ### Requirement: Cancelling claims the order first, then returns its stock and voucher hold
 
@@ -97,6 +102,7 @@ failure SHALL be logged and SHALL NOT fail the cancel. A cancel of an order that
 
 - **WHEN** a buyer cancels their `Shipped` order
 - **THEN** the call fails with `failed_precondition`, the order is still `Shipped` and the listing's stock is unchanged
+- **VERIFIED BY**: `team-order/internal/order/cancel_test.go` `TestCancel_ShippedOrderIsRefusedAndReleasesNothing`
 
 #### Scenario: A cancel whose stock release fails is retried until the stock returns
 
@@ -130,6 +136,7 @@ remain a no-op. A payment attempted after the order is `Cancelled` SHALL be refu
 - **WHEN** a buyer checks out with a voucher whose quota is 1, cancels the order, and then pays it
 - **THEN** the payment call fails with `failed_precondition`, the order stays `Cancelled` and another buyer can still
   check out with that voucher
+- **VERIFIED BY**: `team-order/internal/order/cancel_test.go` `TestCancel_ReleasesTheVoucherOnceAndToleratesItsFailure`, `team-order/internal/events/payment_test.go` `TestLateSettleAfterExpiryLeavesOrderCancelled`
 
 ### Requirement: Shipment creation moves the order through the table
 
@@ -141,3 +148,4 @@ create no shipment and leave the order unchanged. It SHALL NOT discard a failed 
 
 - **WHEN** the seller calls `CreateShipment` for an order the buyer has cancelled
 - **THEN** the call fails with `failed_precondition`, no shipment exists for the order, and the order is still `Cancelled`
+- **VERIFIED BY**: `team-order/internal/order/shipment_guard_test.go` `TestCreateShipment_CancelledOrderIsRefused`

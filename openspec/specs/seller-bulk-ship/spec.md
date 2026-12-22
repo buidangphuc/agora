@@ -143,7 +143,7 @@ Bulk ship and batch print SHALL work against the real gateway and team-order: sh
 #### Scenario: Bulk ship: batch print shows one slip per selected order in the browser
 - **WHEN** a seller selects 2 orders and clicks "In phiếu hàng loạt"
 - **THEN** the print page shows 2 packing slips with the two buyers' recipient names
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_bulk_ship.feature` `Bulk ship: batch print shows one slip per selected order in the browser`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/BulkShipBar.test.tsx` `opens the batch print page for exactly the selected orders`
 
 #### Scenario: Bulk ship: another seller cannot ship or print a foreign order in the browser
 - **WHEN** seller B opens `/seller/orders/print?ids=` with an order id of seller A

@@ -65,20 +65,6 @@ def seller_reads_other_revenue(world: World) -> None:
     )
 
 
-@when("GetDemandForecast is requested for some seller without a token")
-def anonymous_forecast(world: World) -> None:
-    world.state.extra["analytics_resp"] = world.service_factory.analytics.forecast_response(
-        f"seller-{uuid.uuid4().hex[:8]}"
-    )
-
-
-@when("the admin requests GetSellerFunnel for that seller's id")
-def admin_reads_seller_funnel(world: World) -> None:
-    world.state.extra["analytics_resp"] = world.service_factory.analytics.funnel_response(
-        world.state.extra["seller_id"]
-    )
-
-
 @then(parsers.parse("the analytics gateway call returns {status:d} with a funnel"))
 def returns_funnel(world: World, status: int) -> None:
     resp: httpx.Response = world.state.extra["analytics_resp"]
@@ -93,9 +79,3 @@ def returns_denied_without_data(world: World, status: int) -> None:
     assert resp.status_code == status, f"expected {status}, got {resp.status_code}: {resp.text}"
     body = resp.text
     assert "days" not in body and "topSkus" not in body and "top_skus" not in body
-
-
-@then(parsers.parse("the analytics gateway call returns {status:d}"))
-def returns_status(world: World, status: int) -> None:
-    resp: httpx.Response = world.state.extra["analytics_resp"]
-    assert resp.status_code == status, f"expected {status}, got {resp.status_code}: {resp.text}"

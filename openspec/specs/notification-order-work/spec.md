@@ -52,7 +52,7 @@ team-notification tells buyers and sellers about order lifecycle work: new order
 #### Scenario: Order work: A COD order reaches the seller feed end to end
 - **WHEN** a buyer places a COD order with a seller's listing through the gateway
 - **THEN** the seller's `ListNotifications` returns one "Đơn hàng mới" notification whose link_url is `/seller/orders/{order_id}`, and the buyer's list has none for that order
-- **VERIFIED BY**: platform-e2e `features/notification/order_work.feature` "Order work: A COD order reaches the seller feed end to end"
+- **VERIFIED BY**: `team-notification/internal/events/order_test.go` `TestOrderPlacedCODNotifiesSeller`
 
 #### Scenario: Order work: A paid online order reaches the seller feed once end to end
 - **WHEN** a buyer places an online-pay order and pays it through `ProcessMockPayment`
@@ -130,7 +130,7 @@ team-notification tells buyers and sellers about order lifecycle work: new order
 #### Scenario: Order work: A return request reaches the seller feed end to end
 - **WHEN** a buyer creates a return on a shipped order through the gateway
 - **THEN** the seller's `ListNotifications` returns one "Yêu cầu trả hàng mới" notification whose link_url ends with `?tab=returns`
-- **VERIFIED BY**: platform-e2e `features/notification/order_work.feature` "Order work: A return request reaches the seller feed end to end"
+- **VERIFIED BY**: `team-notification/internal/events/order_test.go` `TestReturnRequestedNotifiesSeller`
 
 #### Scenario: Order work: A completed order reaches the buyer feed end to end
 - **WHEN** a buyer confirms receipt of a shipped order through `ConfirmReceipt`
@@ -209,4 +209,4 @@ team-notification tells buyers and sellers about order lifecycle work: new order
 #### Scenario: Order work: Selling stock down notifies the seller once end to end
 - **WHEN** a seller's listing with stock 6 is bought down by a buyer's order of 2 units (stock 4) and then of 1 unit (stock 3)
 - **THEN** the seller's `ListNotifications` returns exactly one "Sắp hết hàng" notification for that listing
-- **VERIFIED BY**: platform-e2e `features/notification/order_work.feature` "Order work: Selling stock down notifies the seller once end to end"
+- **VERIFIED BY**: `team-notification/internal/events/listing_test.go` `TestLowStockNoRepeatWhileLow`, `team-notification/internal/events/listing_test.go` `TestLowStockCrossingNotifiesSeller`

@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 from pytest_bdd import given, parsers, then, when
 
-from src.api.services import CartService, OrderService
+from src.api.services import OrderService
 from src.api.services.base_service import GatewayError
 from tests.e2e.flows import oic_inv_flow as flow
 from tests.e2e.support import address_support as addr
@@ -80,32 +80,23 @@ def buyer_with_cart(world: World, label: str) -> None:
     flow.fill_cart(world, buyer, [(st["listing"], 1)])
 
 
-@given(parsers.parse('a buyer "{label}" with a default address'))
-def buyer_with_address(world: World, label: str) -> None:
-    buyer = flow.register(world, "buyer")
-    st = _x(world)
-    st["buyers"][label] = buyer
-    st.setdefault("addresses", {})[label] = addr.create_address(world, buyer, "Hà Nội")
-
-
 @given(parsers.parse('"{label}" has confirmed their address'))
 def confirmed(world: World, label: str) -> None:
     st = _x(world)
     st["confirmed"][label] = dict(st["addresses"][label])
 
 
-@when(parsers.parse('the buyer asks for a shipping quote for city "{city}" and items subtotal {sub:d}'))
+@when(
+    parsers.parse(
+        'the buyer asks for a shipping quote for city "{city}" and items subtotal {sub:d}'
+    )
+)
 def ask_quote(world: World, city: str, sub: int) -> None:
     svc = OrderService(token=_buyer(world, "quote").token)
     world.add_cleanup(svc.close)
     before = datetime.now(_HCM).date()
     _x(world)["quote"] = svc.post(_QUOTE, {"city": city, "itemsSubtotal": sub})
     _x(world)["quote_days"] = {before, datetime.now(_HCM).date()}
-
-
-@when(parsers.parse('"{label}" places the order with the address id of "{other}"'))
-def place_with_other_address(world: World, label: str, other: str) -> None:
-    _place(world, label, addressId=_x(world)["addresses"][other]["id"])
 
 
 @when(parsers.parse('"{label}" edits the confirmed address to city "{city}"'))
@@ -124,7 +115,11 @@ def place_with_confirmed(world: World, label: str) -> None:
 @when(parsers.parse('"{label}" refreshes the confirmed address'))
 def refresh_confirmed(world: World, label: str) -> None:
     st = _x(world)
-    mine = [a for a in addr.list_addresses(world, _buyer(world, label)) if a["id"] == st["addresses"][label]["id"]]
+    mine = [
+        a
+        for a in addr.list_addresses(world, _buyer(world, label))
+        if a["id"] == st["addresses"][label]["id"]
+    ]
     assert mine, "the edited address is missing from the buyer's list"
     st["confirmed"][label] = mine[0]
 
@@ -134,7 +129,11 @@ def quote_fee(world: World, fee: int) -> None:
     assert int(_x(world)["quote"].get("shippingFee", 0) or 0) == fee, _x(world)["quote"]
 
 
-@then(parsers.parse("the quote delivery date is {days:d} calendar days after today in Asia/Ho_Chi_Minh"))
+@then(
+    parsers.parse(
+        "the quote delivery date is {days:d} calendar days after today in Asia/Ho_Chi_Minh"
+    )
+)
 def quote_date(world: World, days: int) -> None:
     quote = _x(world)["quote"]
     stamp = quote.get("estimatedDeliveryAt")
@@ -155,22 +154,6 @@ def refused(world: World, code: str, message: str) -> None:
 @then(parsers.parse('"{label}" has {n:d} orders'))
 def has_orders(world: World, label: str, n: int) -> None:
     assert len(_orders(world, label)) == n
-
-
-@then(parsers.parse('the cart of "{label}" still holds 1 of the listing'))
-def cart_intact(world: World, label: str) -> None:
-    svc = CartService(token=_buyer(world, label).token)
-    world.add_cleanup(svc.close)
-    items = svc.get_cart().get("cart", {}).get("items", [])
-    assert [(i.get("listingId"), int(i.get("quantity", 0))) for i in items] == [(_x(world)["listing"], 1)], items
-
-
-@then(parsers.parse('"{label}" can place the order with their own address id'))
-def own_address_works(world: World, label: str) -> None:
-    st = _x(world)
-    _place(world, label, addressId=st["addresses"][label]["id"])
-    assert label not in st["errors"], st["errors"].get(label)
-    assert len(st["placed"][label]) == 1
 
 
 @then(parsers.parse('"{label}" has 1 order whose shipping address city is "{city}"'))

@@ -17,7 +17,7 @@
 #### Scenario: Dispute escalation: Open dispute cannot be resolved directly
 - **WHEN** an admin calls ResolveDispute with status RESOLVED, with and without a ruling, on an OPEN dispute
 - **THEN** each call returns `FAILED_PRECONDITION`, the status stays OPEN, 0 audit events are written and 0 DisputeResolved rows exist
-- **VERIFIED BY**: team-engagement `internal/handler` `TestResolveDisputeOpenToResolvedRefused`; platform-e2e `engagement/dispute_escalation.feature` "Dispute escalation: Open dispute cannot be resolved directly"
+- **VERIFIED BY**: team-engagement `internal/handler` `TestResolveDisputeOpenToResolvedRefused`; `team-engagement/internal/rpc/disputes_escalation_test.go` `TestResolveDisputeOpenToResolvedRefused`
 
 #### Scenario: Dispute escalation: Open dispute can be rejected as spam
 - **WHEN** an admin calls ResolveDispute with status REJECTED and no ruling on an OPEN dispute

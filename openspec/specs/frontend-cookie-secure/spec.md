@@ -25,10 +25,12 @@ Every cookie the frontend sets for authentication (`session`, `agora_refresh`, `
 #### Scenario: Cookie secure: unset keeps the proxy rule
 - **WHEN** `COOKIE_SECURE` is unset and a login succeeds on a request with `x-forwarded-proto: https`
 - **THEN** the system SHALL set `session`, `agora_refresh` and `agora_auth_evt` with the `Secure` attribute
+- **VERIFIED BY**: `team-frontend/src/features/auth/actions.test.ts` `Cookie secure: unset keeps the proxy rule - https header makes all three cookies Secure`
 
 #### Scenario: Cookie secure: unset and plain http (boundary)
 - **WHEN** `COOKIE_SECURE` is unset and a login succeeds on a request with no `x-forwarded-proto`
 - **THEN** the system SHALL set all three cookies without the `Secure` attribute, so local http login keeps working
+- **VERIFIED BY**: `team-frontend/src/features/auth/actions.test.ts` `Cookie secure: unset and plain http - no cookie is Secure (login and sign_up)`
 
 #### Scenario: Cookie secure: non-true values are ignored (boundary)
 - **WHEN** `COOKIE_SECURE` is `false`, `1`, `yes` or the empty string and the request has no `x-forwarded-proto: https`
@@ -58,6 +60,7 @@ The middleware that rotates `session` and `agora_refresh` SHALL use `isSecureReq
 - **WHEN** `COOKIE_SECURE` is unset, `x-forwarded-proto: https` is present and a silent refresh succeeds
 - **THEN** the response SHALL set `session` and `agora_refresh` with `Secure`
 - **AND** the same refresh without the header SHALL set neither with `Secure`
+- **VERIFIED BY**: `team-frontend/src/middleware.test.ts` `Cookie secure: middleware refresh unset over https - Secure with header, not without`
 
 #### Scenario: Cookie secure: failed refresh sets nothing (error)
 - **WHEN** `COOKIE_SECURE=true` and `RefreshSession` fails with Unauthenticated

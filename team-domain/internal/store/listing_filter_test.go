@@ -114,6 +114,16 @@ func TestListByOwnerFilterQueryIgnoresCase(t *testing.T) {
 	})
 }
 
+func TestListByOwnerFilterNoMatchReturnsEmptyPage(t *testing.T) {
+	forEachRepo(t, func(t *testing.T, repo ownerRepo) {
+		seedMixed(t, repo)
+		p, got := listIDs(t, repo, "S1", store.ListingFilter{Query: "zzzz-no-such-title"}, "", 50)
+		if len(got) != 0 || p.Total != 0 || p.NextCursor != "" {
+			t.Errorf("page = %v total %d next %q, want empty, 0, no cursor", got, p.Total, p.NextCursor)
+		}
+	})
+}
+
 func TestListByOwnerFilterQueryAndStatusCombine(t *testing.T) {
 	forEachRepo(t, func(t *testing.T, repo ownerRepo) {
 		seedFilterListing(t, repo, "S1", "c-1", "Áo thun", "published")

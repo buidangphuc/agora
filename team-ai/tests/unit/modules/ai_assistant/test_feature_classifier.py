@@ -50,6 +50,8 @@ def test_no_match_without_cards_is_general():
 def test_grounding_failure_is_general():
     """Scenario: Grounding failure is classified general."""
     assert classify_feature("xin chào bạn", GroundedCards(failed=True)) == "general"
+    assert classify_feature("giá bao nhiêu", GroundedCards(failed=True)) == "general"
+    assert classify_feature("giá bao nhiêu", GroundedCards()) == "general"
 
 
 @pytest.mark.parametrize(

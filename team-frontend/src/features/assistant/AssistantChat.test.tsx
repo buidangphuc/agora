@@ -414,6 +414,21 @@ describe("AssistantChatView buyer feedback", () => {
     );
   });
 
+  it("sends thumbs down with the impression id of the reply cards", async () => {
+    vi.mocked(askAssistantAction).mockResolvedValue(
+      reply([card("lst_1", "Tai nghe A")], "Trả lời 1", { requestId: "req-7" }),
+    );
+    render(<AssistantChat signedIn />);
+    await askAndWait("q", "Trả lời 1");
+    await waitFor(() => expect(impressionItems()).toHaveLength(1));
+    fireEvent.click(downs()[0]);
+    await waitFor(() =>
+      expect(feedbackCalls()).toEqual([
+        [impressionItems()[0].impressionId, false],
+      ]),
+    );
+  });
+
   // Scenario: Changing the vote sends the opposite value once
   it("changes the vote", async () => {
     render(<AssistantChat signedIn />);

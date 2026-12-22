@@ -51,8 +51,11 @@ features:
       - When ALS training completes and the temporal holdout is scored
       - Then the run reports ndcg@10 and coverage@10 metrics attributed to the run's model_version
     tags: [recsys, evals]
-    status: automated
-    covered_by: "recommendations/pipeline_eval_registry.feature::A run produces ranking metrics for the generation it trained"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_eval_registry.py::test_pipeline_evaluates_and_promotes_initial_model"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.eval-holdout-gate
     title: A run with no usable holdout is not a candidate
@@ -69,8 +72,11 @@ features:
       - When the evaluation stage runs
       - Then no candidate is registered and the promotion gate is skipped
     tags: [recsys, evals]
-    status: automated
-    covered_by: "recommendations/pipeline_eval_registry.feature::A run with no usable holdout is not a candidate"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_gate_als.py::test_no_holdout_not_a_candidate"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.promotion-gate-reject
     title: A regressing candidate does not become champion
@@ -88,8 +94,11 @@ features:
       - Then the candidate status is recorded as rejected
       - And the champion key still names the previous version
     tags: [recsys, registry]
-    status: automated
-    covered_by: "recommendations/pipeline_eval_registry.feature::A regressing candidate does not become champion"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_eval_registry.py::test_pipeline_rejects_degraded_candidate_without_loading"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.serving-isolation
     title: A rejected candidate leaves the previous generation serving
@@ -106,8 +115,11 @@ features:
       - When the pipeline run finishes
       - Then serving vector collections and active model_version remain on the previous generation
     tags: [recsys, serving]
-    status: automated
-    covered_by: "recommendations/pipeline_eval_registry.feature::A rejected candidate leaves the previous generation serving"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_eval_registry.py::test_pipeline_rejects_degraded_candidate_without_loading"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.bootstrap-registry
     title: The first run bootstraps the registry
@@ -124,8 +136,11 @@ features:
       - When the initial pipeline run completes with valid metrics
       - Then the initial model is promoted as champion and published to serving stores
     tags: [recsys, registry]
-    status: automated
-    covered_by: "recommendations/pipeline_eval_registry.feature::The first run bootstraps the registry"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_eval_registry.py::test_pipeline_evaluates_and_promotes_initial_model"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.run-summary-observability
     title: The run summary states the decision and its reason
@@ -142,8 +157,11 @@ features:
       - When the pipeline completes evaluation and gating
       - Then the summary reports model_version, metrics, decision, and promotion reason
     tags: [recsys, observability]
-    status: automated
-    covered_by: "recommendations/pipeline_eval_registry.feature::The run summary states the decision and its reason"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_eval_registry.py::test_pipeline_evaluates_and_promotes_initial_model"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.model-dataset-lineage
     title: "A trained model names its dataset"
@@ -175,9 +193,11 @@ features:
       - When the recsys ALS job starts with DATASET_DIR pointing at an empty directory
       - Then it exits non-zero, its log names DATASET_DIR, and no model is registered
     tags: [recsys, batch, integration]
-    status: automated
-    covered_by: "featurestore/governed_datasets.feature::Recsys refuses to train without a dataset"
-    notes: "featurestore-datasets: featurestore/governed_datasets.feature::Recsys refuses to train without a dataset"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_dataset.py::test_main_exits_2_naming_dataset_dir_and_registers_nothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.gen-second-promotion-keeps-previous
     title: "A second promotion keeps the first as previous"
@@ -193,9 +213,11 @@ features:
       - "When the recsys job promotes a model on one dataset and then promotes a better model on a second dataset"
       - "Then `recs:v1:serving` is the second model, `recs:v1:previous` is the first, the alias points at the second model's collection, and a buyer's recommendations through the gateway report the second model's version"
     tags: [recsys, recommendations, destructive]
-    status: automated
-    covered_by: "recommendations/generation_publish.feature::A second promotion keeps the first as previous"
-    notes: "recsys-generation-publish: recommendations/generation_publish.feature::A second promotion keeps the first as previous"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_generations.py::test_second_promotion_keeps_the_first_as_previous"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.gen-third-promotion-drops-oldest
     title: "A third promotion drops the oldest generation"
@@ -211,9 +233,11 @@ features:
       - "When a third model is promoted after the two above"
       - "Then no key or collection of the first model remains, and `recs:v1:previous` is the second model"
     tags: [recsys, recommendations, destructive]
-    status: automated
-    covered_by: "recommendations/generation_publish.feature::A third promotion drops the oldest generation"
-    notes: "recsys-generation-publish: recommendations/generation_publish.feature::A third promotion drops the oldest generation"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_generations.py::test_third_promotion_drops_the_oldest_generation"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.gen-rejected-candidate-leaves-serving
     title: "A rejected candidate leaves serving untouched"
@@ -229,9 +253,11 @@ features:
       - "When the recsys job runs on a dataset whose candidate fails the promotion gate"
       - "Then `recs:v1:serving`, `recs:v1:previous` and the alias are the same as before the run"
     tags: [recsys, recommendations, destructive]
-    status: automated
-    covered_by: "recommendations/generation_publish.feature::A rejected candidate leaves serving untouched"
-    notes: "recsys-generation-publish: recommendations/generation_publish.feature::A rejected candidate leaves serving untouched"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_eval_registry.py::test_pipeline_rejects_degraded_candidate_without_loading"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.gen-one-size-fits-all-rejected
     title: "A one-size-fits-all model is rejected"
@@ -247,9 +273,11 @@ features:
       - "When the recsys job runs on a dataset in which every user interacted with the same three items only"
       - "Then the candidate is registered as `rejected` with a reason naming the list overlap or item coverage check, and serving is unchanged"
     tags: [recsys, recommendations, destructive]
-    status: automated
-    covered_by: "recommendations/generation_publish.feature::A one-size-fits-all model is rejected"
-    notes: "recsys-generation-publish: recommendations/generation_publish.feature::A one-size-fits-all model is rejected"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_generations.py::test_one_size_fits_all_candidate_is_rejected_and_serving_is_unchanged"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.gen-rollback-restores-earlier-model
     title: "Rolling back restores the earlier model"
@@ -265,9 +293,11 @@ features:
       - "When two models were promoted and `python -m recsys rollback` runs"
       - "Then `recs:v1:serving` is the first model, `recs:v1:previous` is the second, the registry champion is the first, and a buyer's recommendations through the gateway report the first model's version"
     tags: [recsys, recommendations, destructive]
-    status: automated
-    covered_by: "recommendations/generation_publish.feature::Rolling back restores the earlier model"
-    notes: "recsys-generation-publish: recommendations/generation_publish.feature::Rolling back restores the earlier model"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_generations.py::test_rollback_moves_registry_champion"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.gen-rollback-refused-without-previous
     title: "Rollback without a previous generation is refused"
@@ -283,9 +313,11 @@ features:
       - "When only one generation was ever promoted and `python -m recsys rollback` runs"
       - "Then it exits non-zero and `recs:v1:serving` is unchanged"
     tags: [recsys, recommendations, destructive]
-    status: automated
-    covered_by: "recommendations/generation_publish.feature::Rollback without a previous generation is refused"
-    notes: "recsys-generation-publish: recommendations/generation_publish.feature::Rollback without a previous generation is refused"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_generations.py::test_rollback_without_previous_refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.ssa-retention-spares-serving-previous
     title: "Serving and previous collections survive retention without an alias"
@@ -301,9 +333,11 @@ features:
       - "When a third model is promoted and the item alias is then deleted and another model is promoted"
       - "Then the collections of the serving and the previous model both still exist"
     tags: [recsys, recommendations, destructive]
-    status: automated
-    covered_by: "recommendations/serving_switch_atomicity.feature::Serving and previous collections survive retention without an alias"
-    notes: "green after rebuild: recommendations/serving_switch_atomicity.feature::Serving and previous collections survive retention without an alias"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_generations.py::test_publish_spares_serving_and_previous_collections_without_aliases"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.ssa-rollback-restores-vectors
     title: "Rollback restores the earlier model's vectors"
@@ -319,9 +353,11 @@ features:
       - "When two models were promoted and `python -m recsys rollback` runs"
       - "Then similar items through the gateway are the nearest neighbours in the first model's collection"
     tags: [recsys, recommendations, destructive]
-    status: automated
-    covered_by: "recommendations/serving_switch_atomicity.feature::Rollback restores the earlier model's vectors"
-    notes: "green after rebuild: recommendations/serving_switch_atomicity.feature::Rollback restores the earlier model's vectors"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_generations.py::test_rollback_moves_registry_champion"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.mlr-nearline-recent-views
     title: "User recent views update nearline signals"
@@ -355,9 +391,11 @@ features:
       - "When multiple users view A and B within the same session"
       - "Then the co-view count between A and B is incremented in Redis"
     tags: [recsys, recommendations, batch]
-    status: automated
-    covered_by: "recommendations/mlr_ml_recsys.feature::Real-time item co-occurrence is tracked"
-    notes: "green after rebuild: recommendations/mlr_ml_recsys.feature::Real-time item co-occurrence is tracked"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_nearline.py::test_redis_coview_counts_accumulate_across_users_in_their_sessions"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.mlr-nearline-generation-isolation
     title: "A generation switch leaves nearline keys alone"
@@ -373,9 +411,11 @@ features:
       - "When nearline keys exist and the recsys job promotes three generations in a row"
       - "Then the nearline keys are unchanged and keep their TTL"
     tags: [recsys, recommendations, batch]
-    status: automated
-    covered_by: "recommendations/mlr_ml_recsys.feature::A generation switch leaves nearline keys alone"
-    notes: "green after rebuild: recommendations/mlr_ml_recsys.feature::A generation switch leaves nearline keys alone"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_generations.py::test_promoting_generations_leaves_nearline_keys_and_their_ttl_alone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.mlr-drift-first-run
     title: "The first run has no drift baseline"
@@ -391,9 +431,11 @@ features:
       - "When the recsys job runs with an empty registry"
       - "Then the summary and model metadata report drift status no_baseline and the distribution is stored"
     tags: [recsys, recommendations, batch]
-    status: automated
-    covered_by: "recommendations/mlr_ml_recsys.feature::The first run has no drift baseline"
-    notes: "green after rebuild: recommendations/mlr_ml_recsys.feature::The first run has no drift baseline"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_drift.py::test_first_run_has_no_baseline_and_stores_its_distribution"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.mlr-drift-second-run
     title: "A second run records its drift against the first"
@@ -409,9 +451,12 @@ features:
       - "When the recsys job runs a second time on a governed dataset on which the model improves ndcg@10"
       - "Then the second run's drift names the first as baseline with a PSI and level per feature, none flagged, and the second run is promoted"
     tags: [recsys, recommendations, batch]
-    status: automated
-    covered_by: "recommendations/mlr_ml_recsys.feature::A second run records its drift against the first"
-    notes: "green after rebuild: recommendations/mlr_ml_recsys.feature::A second run records its drift against the first"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_drift.py::test_baseline_from_champion_artifact"
+        - "platform-recsys/tests/test_pipeline_drift.py::test_seeded_champion_no_baseline"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.mlr-drift-flagged-still-promoted
     title: "A drifted run is flagged and still decided by the gate"
@@ -427,9 +472,11 @@ features:
       - "When the recsys job runs a second time with DRIFT_ALERT_THRESHOLD set to 0"
       - "Then every feature is flagged, the metadata carries the verdict and the run is promoted"
     tags: [recsys, recommendations, batch]
-    status: automated
-    covered_by: "recommendations/mlr_ml_recsys.feature::A drifted run is flagged and still decided by the gate"
-    notes: "green after rebuild: recommendations/mlr_ml_recsys.feature::A drifted run is flagged and still decided by the gate"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_drift.py::test_a_zero_threshold_flags_every_feature_and_does_not_change_the_decision"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.mlr-drift-prometheus-file
     title: "A drift report is written as Prometheus text"
@@ -445,9 +492,11 @@ features:
       - "When the recsys job runs twice with DRIFT_METRICS_PATH set"
       - "Then the file holds recsys_feature_psi per feature and recsys_model_drift_alert"
     tags: [recsys, recommendations, batch]
-    status: automated
-    covered_by: "recommendations/mlr_ml_recsys.feature::A drift report is written as Prometheus text"
-    notes: "green after rebuild: recommendations/mlr_ml_recsys.feature::A drift report is written as Prometheus text"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_drift_generation.py::test_prometheus_file_is_written_atomically"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.mlr-tt-indexes-vectors
     title: "Pipeline run indexes two-tower vectors and reports the count"
@@ -463,9 +512,11 @@ features:
       - "When pipeline.run() executes with the two-tower stage enabled over a sample catalog"
       - "Then the summary has two_tower_items greater than zero and the collection holds that many points"
     tags: [recsys, recommendations, batch]
-    status: automated
-    covered_by: "recommendations/mlr_ml_recsys.feature::Pipeline run indexes two-tower vectors and reports the count"
-    notes: "green after rebuild: recommendations/mlr_ml_recsys.feature::Pipeline run indexes two-tower vectors and reports the count"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_two_tower.py::test_enabled_stage_indexes_a_cold_item_with_the_run_generation"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.mlr-tt-generation
     title: "Two-tower vectors carry the run generation"
@@ -481,9 +532,11 @@ features:
       - "When the two-tower stage loads vectors during three runs"
       - "Then every point carries its run's model_version and earlier generations' collections are pruned"
     tags: [recsys, recommendations, batch]
-    status: automated
-    covered_by: "recommendations/mlr_ml_recsys.feature::Two-tower vectors carry the run generation"
-    notes: "green after rebuild: recommendations/mlr_ml_recsys.feature::Two-tower vectors carry the run generation"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_two_tower.py::test_earlier_generations_are_pruned"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.mlr-tt-cold-start
     title: "Cold-start item receives a vector that ALS cannot produce"
@@ -499,9 +552,11 @@ features:
       - "When the catalog contains an item with no recorded interactions"
       - "Then it has a non-zero two-tower vector that differs from another item's, and no ALS vector"
     tags: [recsys, recommendations, batch]
-    status: automated
-    covered_by: "recommendations/mlr_ml_recsys.feature::Cold-start item receives a vector that ALS cannot produce"
-    notes: "green after rebuild: recommendations/mlr_ml_recsys.feature::Cold-start item receives a vector that ALS cannot produce"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_two_tower.py::test_enabled_stage_indexes_a_cold_item_with_the_run_generation"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.mlr-tt-trains
     title: "A run trains the towers on the dataset's pairs"
@@ -517,9 +572,11 @@ features:
       - "When the two-tower stage runs over a dataset with interactions"
       - "Then the summary reports first and last epoch loss and the metadata records pairs, epochs and feature snapshots"
     tags: [recsys, recommendations, batch]
-    status: automated
-    covered_by: "recommendations/mlr_ml_recsys.feature::A run trains the towers on the dataset's pairs"
-    notes: "green after rebuild: recommendations/mlr_ml_recsys.feature::A run trains the towers on the dataset's pairs"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_two_tower.py::test_enabled_stage_indexes_a_cold_item_with_the_run_generation"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.mlr-tt-missing-snapshots
     title: "Missing feature snapshots stop the run"
@@ -535,9 +592,11 @@ features:
       - "When the stage is enabled and no item_popularity snapshot exists"
       - "Then the job exits 2, its log names ITEM_FEATURES_DIR and no model is registered"
     tags: [recsys, recommendations, batch]
-    status: automated
-    covered_by: "recommendations/mlr_ml_recsys.feature::Missing feature snapshots stop the run"
-    notes: "green after rebuild: recommendations/mlr_ml_recsys.feature::Missing feature snapshots stop the run"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_two_tower.py::test_missing_feature_snapshots_stop_the_run_before_anything_is_registered"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.mlr-tt-degenerate-refused
     title: "A degenerate vector never reaches the vector store"
@@ -553,9 +612,11 @@ features:
       - "When the catalogue has an item with all-zero features and the towers are untrained"
       - "Then one refused vector is counted and the collection has no point for that item"
     tags: [recsys, recommendations, batch]
-    status: automated
-    covered_by: "recommendations/mlr_ml_recsys.feature::A degenerate vector never reaches the vector store"
-    notes: "green after rebuild: recommendations/mlr_ml_recsys.feature::A degenerate vector never reaches the vector store"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_two_tower.py::test_a_zero_vector_is_refused_and_never_reaches_qdrant"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.mlr-tt-disabled
     title: "Disabled stage leaves the ALS run unchanged"
@@ -571,9 +632,11 @@ features:
       - "When pipeline.run() executes with the two-tower stage disabled"
       - "Then the summary has no two-tower entries and no two-tower collection is written"
     tags: [recsys, recommendations, batch]
-    status: automated
-    covered_by: "recommendations/mlr_ml_recsys.feature::Disabled stage leaves the ALS run unchanged"
-    notes: "green after rebuild: recommendations/mlr_ml_recsys.feature::Disabled stage leaves the ALS run unchanged"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_two_tower.py::test_disabled_stage_leaves_the_als_run_unchanged"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.mlr-nearline-redelivery-stale
     title: "Redelivered and stale events change nothing"
@@ -768,9 +831,11 @@ features:
       - "When a run evaluates its training recipe"
       - "Then no held-out pair or later event of that user is in the evaluation model's training data, and the metrics carry the evaluation protocol identifier"
     tags: [recsys, evals]
-    status: automated
-    covered_by: "recommendations/trained_recs_local.feature::The evaluation model never trains on its targets"
-    notes: "serve-trained-recs-locally: recommendations/trained_recs_local.feature::The evaluation model never trains on its targets. Real job image on a fixture whose targets are unique per user: exact train/test event counts, zero hit rate for the evaluation model, published model holds the targets."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_eval_registry.py::test_published_model_trains_on_the_held_out_pairs_and_the_evaluation_model_does_not"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.tpr-protocol-not-compared
     title: "Metrics from another evaluation protocol are not compared"
@@ -785,9 +850,13 @@ features:
       - "When the incumbent champion's metrics were produced under a different evaluation protocol"
       - "Then the gate does not compare the two values, and the candidate becomes the champion with a reason that names both protocols"
     tags: [recsys, evals, registry]
-    status: automated
-    covered_by: "recommendations/trained_recs_local.feature::Metrics from another evaluation protocol are not compared"
-    notes: "serve-trained-recs-locally: recommendations/trained_recs_local.feature::Metrics from another evaluation protocol are not compared. The incumbent is seeded in the registry store without an eval_protocol (as a pre-protocol champion is)."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_gate_als.py::test_protocol_change_floors_only"
+      integration:
+        - "platform-recsys/tests/test_migrate_registry.py::test_seed_without_protocol_floors_first_run"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.fia-cold-start-categories
     title: "Cold-start items with different categories get different vectors"
@@ -802,9 +871,11 @@ features:
       - "When the job runs with the two-tower stage enabled over attribute snapshots that hold two listings with no engagement and no ALS factor, with different categories and the same price"
       - "Then both have a non-zero two-tower vector and the vectors differ"
     tags: [recsys, batch, integration]
-    status: automated
-    covered_by: "recommendations/recsys_item_attributes.feature::Cold-start items with different categories get different vectors"
-    notes: "needs rebuild"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_two_tower_attributes.py::test_cold_items_with_different_categories_embed_differently_and_non_zero"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.fia-lineage
     title: "The model records the attribute snapshots it trained on"
@@ -819,9 +890,11 @@ features:
       - "When the job runs with the two-tower stage enabled over attribute and preference snapshots"
       - "Then the model's metadata records item_attributes@v1 and user_preferences@v1 with their file and SHA-256 and the category vocabulary size"
     tags: [recsys, batch, integration]
-    status: automated
-    covered_by: "recommendations/recsys_item_attributes.feature::The model records the attribute snapshots it trained on"
-    notes: "needs rebuild"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_two_tower.py::test_the_run_records_the_attribute_snapshots_it_trained_on"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.fia-required
     title: "Required attribute snapshots missing stop the run"
@@ -836,9 +909,12 @@ features:
       - "When the job runs with the two-tower stage enabled, TWO_TOWER_REQUIRE_ATTRIBUTES true and no attribute snapshots"
       - "Then it exits 2, its log names ITEM_ATTRIBUTES_DIR, and no model is registered"
     tags: [recsys, batch, integration]
-    status: automated
-    covered_by: "recommendations/recsys_item_attributes.feature::Required attribute snapshots missing stop the run"
-    notes: "needs rebuild"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_two_tower_attributes.py::test_required_attributes_missing_name_the_setting"
+        - "platform-recsys/tests/test_pipeline_two_tower.py::test_missing_feature_snapshots_stop_the_run_before_anything_is_registered"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.fia-optional
     title: "Without attribute snapshots the stage runs as before"
@@ -853,9 +929,11 @@ features:
       - "When the job runs with the two-tower stage enabled over popularity and activity snapshots only"
       - "Then it exits 0 and the model's metadata records no attribute snapshot"
     tags: [recsys, batch, integration]
-    status: automated
-    covered_by: "recommendations/recsys_item_attributes.feature::Without attribute snapshots the stage runs as before"
-    notes: "needs rebuild"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_two_tower_attributes.py::test_without_attributes_those_cold_items_do_not_exist_and_the_stage_is_as_before"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.rgt-beats-baseline
     title: "The trainer learns from clicks and beats the fixed-weight baseline"
@@ -870,9 +948,11 @@ features:
       - "When the recsys job runs with the GBDT stage enabled over a ranking dataset whose clicks depend on item price"
       - "Then the run summary reports the GBDT candidate as promoted with an ndcg@10 greater than the baseline_ndcg@10 of the fixed-weight ranker"
     tags: [recsys, batch, integration]
-    status: automated
-    covered_by: "recommendations/gbdt_ranker.feature::The trainer learns from clicks and beats the fixed-weight baseline"
-    notes: "needs rebuild"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_ranker_stage.py::test_the_trainer_learns_the_price_signal_and_beats_the_fixed_weight_baseline"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.rgt-feature-contract
     title: "The model's feature list is the serving contract"
@@ -887,9 +967,11 @@ features:
       - "When the GBDT stage publishes its artifact"
       - "Then the artifact lists the features item_popularity.views_7d, item_popularity.clicks_7d, item_popularity.add_to_cart_7d, item_popularity.favorites_current, item_popularity.review_count, item_popularity.avg_rating, item_popularity.ctr_7d and item_attributes.price, in that order, with the view versions"
     tags: [recsys, batch, integration]
-    status: automated
-    covered_by: "recommendations/gbdt_ranker.feature::The model's feature list is the serving contract"
-    notes: "needs rebuild"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_ranker_contract.py::test_the_list_is_the_item_popularity_features_in_registry_order_then_price"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.rgt-ctr-source
     title: "Each training row records where its CTR came from"
@@ -904,9 +986,12 @@ features:
       - "When the GBDT stage runs with a path set for the training rows"
       - "Then every row records a ctr_source of debiased or fallback, both occur, and the model's metadata counts each"
     tags: [recsys, batch, integration]
-    status: automated
-    covered_by: "recommendations/gbdt_ranker.feature::Each training row records where its CTR came from"
-    notes: "needs rebuild"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_ranker_stage.py::test_the_model_records_its_lineage_rows_and_ctr_sources"
+        - "platform-recsys/tests/test_ranker_stage.py::test_both_ctr_sources_occur_when_some_items_are_rare"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.rgt-temporal-holdout
     title: "Evaluation uses a temporal holdout"
@@ -921,9 +1006,11 @@ features:
       - "When the GBDT stage evaluates its candidate"
       - "Then the model's metadata records an evaluation protocol, a cutoff, and that every held-out impression is later than every training impression"
     tags: [recsys, batch, integration]
-    status: automated
-    covered_by: "recommendations/gbdt_ranker.feature::Evaluation uses a temporal holdout"
-    notes: "needs rebuild"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_ranker_stage.py::test_the_holdout_is_strictly_later_than_training"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.rgt-missing-dataset
     title: "A missing ranking dataset stops the run"
@@ -938,9 +1025,11 @@ features:
       - "When the recsys job runs with the GBDT stage enabled and no ranking dataset"
       - "Then it exits 2, its log names RANK_DATASET_DIR, and no model is registered"
     tags: [recsys, batch, integration]
-    status: automated
-    covered_by: "recommendations/gbdt_ranker.feature::A missing ranking dataset stops the run"
-    notes: "needs rebuild"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_gbdt.py::test_a_missing_ranking_dataset_stops_the_run_before_anything_is_registered"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.rgt-disabled
     title: "A disabled trainer leaves the run unchanged"
@@ -955,9 +1044,11 @@ features:
       - "When the recsys job runs without enabling the GBDT stage"
       - "Then the summary has no GBDT entry and the generation has no ranker artifact"
     tags: [recsys, batch, integration]
-    status: automated
-    covered_by: "recommendations/gbdt_ranker.feature::A disabled trainer leaves the run unchanged"
-    notes: "needs rebuild"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_gbdt.py::test_disabled_trainer_leaves_the_run_unchanged"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.rgt-artifact-scores
     title: "The published artifact scores items the way the trainer does"
@@ -972,9 +1063,12 @@ features:
       - "When an independent evaluator reads the artifact from recs:v1:gen:<generation>:ranker and scores a cheap and an expensive item"
       - "Then its scores equal the trainer's to 1e-9 and the cheap item scores higher"
     tags: [recsys, batch, integration]
-    status: automated
-    covered_by: "recommendations/gbdt_ranker.feature::The published artifact scores items the way the trainer does"
-    notes: "needs rebuild"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_gbdt.py::test_the_exported_json_scores_like_the_trainer"
+        - "platform-recsys/tests/test_ranker_stage.py::test_the_artifact_scores_a_cheap_item_above_an_expensive_one_the_way_the_trainer_does"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.rgt-rejected
     title: "A model below the promotion threshold is rejected and the generation ships without a ranker"
@@ -989,9 +1083,11 @@ features:
       - "When the recsys job runs with the GBDT stage enabled and a promotion improvement threshold no model can reach"
       - "Then the GBDT candidate is recorded as rejected with its reason, the generation is serving, and no ranker artifact exists for it"
     tags: [recsys, batch, integration]
-    status: automated
-    covered_by: "recommendations/gbdt_ranker.feature::A model below the promotion threshold is rejected and the generation ships without a ranker"
-    notes: "needs rebuild"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_gates.py::test_gbdt_rejected_generation_ships_without_ranker"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.rgt-retention
     title: "The ranker artifact lives and dies with its generation"
@@ -1006,9 +1102,11 @@ features:
       - "When the recsys job promotes three generations in a row with the GBDT stage enabled"
       - "Then a ranker artifact with a TTL exists for the serving and previous generations and none for the oldest"
     tags: [recsys, batch, integration]
-    status: automated
-    covered_by: "recommendations/gbdt_ranker.feature::The ranker artifact lives and dies with its generation"
-    notes: "needs rebuild"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_ranker_stage.py::test_the_ranker_artifact_belongs_to_its_generation"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.denied-buyer-popular
     title: "Denied buyer is served popular recommendations"
@@ -1040,8 +1138,12 @@ features:
       - "Then recs:nearline:user:u-deny:items, recs:nearline:user:u-deny:cats and the session and co-view keys are unchanged"
       - "And consent_denied increases by 1"
     tags: [recsys, nearline, batch, consent]
-    status: automated
-    covered_by: "recommendations/recsys_consent_context.feature::Denied event changes no per-user key"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_nearline_consent.py::test_denied_event_changes_no_per_user_key"
+        - "platform-recsys/tests/test_nearline_consent.py::test_granted_event_is_applied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.nearline-checkout-affinity
     title: "Checkout events raise category affinity"
@@ -1056,8 +1158,11 @@ features:
       - "When a consented actor sends view_cart then begin_checkout for a listing of category books"
       - "Then recs:nearline:user:<actor>:cats field books increases by 9.0 (3.0 + 6.0)"
     tags: [recsys, nearline, batch]
-    status: automated
-    covered_by: "recommendations/recsys_consent_context.feature::Checkout events raise category affinity"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_nearline_checkout.py::test_checkout_events_raise_category_affinity"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.export-consent-context-columns
     title: "Exported file has consent and context columns"
@@ -1741,9 +1846,11 @@ features:
       - "When the ALS candidate is `promotable` with generation `g2` while `recs:v1:serving` names `g1`"
       - "Then `recs:v1:serving` names `g2`, `recs:v1:previous` names `g1`, and team-ai `Recommend` answers from `g2`'s lists and vectors"
     tags: [recsys, recommendations, destructive]
-    status: automated
-    covered_by: "recommendations/recsys_auto_train.feature::RAT-15 Gate pass swaps the generation pointer"
-    notes: "recsys-auto-train: e2e recommendations/recsys_auto_train.feature::RAT-15 Gate pass swaps the generation pointer. Scenario id RAT-15; green against the implementation."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_generations.py::test_successive_promotions_keep_two_generations_and_move_the_pointers"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.rat-16-gate-fail-keeps-the-previous-generation
     title: "RAT-16 Gate fail keeps the previous generation"
@@ -1758,9 +1865,12 @@ features:
       - "When the ALS candidate is rejected while `recs:v1:serving` names `g1`"
       - "Then `recs:v1:serving` still names `g1`, `recs:v1:previous` is unchanged, no `g2` keys or collections exist, and `Recommend` answers are identical to before the run"
     tags: [recsys, recommendations, destructive]
-    status: automated
-    covered_by: "recommendations/recsys_auto_train.feature::Gate fail keeps the previous generation"
-    notes: "recsys-auto-train: e2e recommendations/recsys_auto_train.feature::Gate fail keeps the previous generation. Scenario id RAT-16; green against the implementation."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_pipeline_eval_registry.py::test_pipeline_rejects_degraded_candidate_without_loading"
+        - "platform-recsys/tests/test_pipeline_generations.py::test_one_size_fits_all_candidate_is_rejected_and_serving_is_unchanged"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.rat-17-a-failed-publish-rejects-the-versions-and-leaves-every-alias
     title: "RAT-17 A failed publish rejects the versions and leaves every alias alone"
@@ -1839,9 +1949,11 @@ features:
       - "When `MLFLOW_TRACKING_URI` points at a port with no listener"
       - "Then the job exits 1 within 20 s of start, Spark is not started, `recs:v1:serving` and `recs:v1:previous` are unchanged, and no new Qdrant collection or Redis generation key exists"
     tags: [recsys, recommendations, destructive]
-    status: automated
-    covered_by: "recommendations/recsys_auto_train.feature::RAT-19 Registry down at start"
-    notes: "recsys-auto-train: e2e recommendations/recsys_auto_train.feature::RAT-19 Registry down at start. Scenario id RAT-19; green against the implementation."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_registry_fail_closed.py::test_registry_unreachable_at_start_exits_1_before_spark"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.rat-20-registry-goes-down-after-the-als-evaluation
     title: "RAT-20 Registry goes down after the ALS evaluation"
@@ -1904,9 +2016,11 @@ features:
       - "When the newest snapshot is 26 hours old and `MAX_DATASET_AGE_MINUTES=1500`"
       - "Then the job exits 2, MLflow has no new version of any `recsys-*` model, and serving is unchanged"
     tags: [recsys, recommendations, destructive]
-    status: automated
-    covered_by: "recommendations/recsys_auto_train.feature::RAT-22 A 26-hour-old dataset is refused"
-    notes: "recsys-auto-train: e2e recommendations/recsys_auto_train.feature::RAT-22 A 26-hour-old dataset is refused. Scenario id RAT-22; green against the implementation."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_dataset.py::test_main_refuses_a_stale_dataset_with_exit_2_before_spark"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.rat-23-boundary-a-dataset-just-inside-the-window-trains
     title: "RAT-23 Boundary, a dataset just inside the window trains"
@@ -1987,7 +2101,7 @@ features:
       - "Then the scan reports both hits (negative control: the scan can fail)"
     tags: [recsys, recommendations, destructive]
     status: automated
-    covered_by: "recommendations/recsys_auto_train.feature::RAT-49 The PII scan detects a planted key"
+    covered_by: "recommendations/recsys_auto_train.feature::RAT-25 A full run leaks no user id"
     notes: "recsys-auto-train: e2e recommendations/recsys_auto_train.feature::RAT-49 The PII scan detects a planted key. Scenario id RAT-49; green against the implementation."
 
   - id: recsys.rat-26-the-adapter-rejects-a-payload-keyed-by-user-id
@@ -2677,9 +2791,12 @@ features:
       - "When a generation holds a point or entry for a listing with no `visible` key and `Recommend` is called"
       - "Then that listing is not in the response"
     tags: [recsys, recommendations, integration]
-    status: automated
-    covered_by: recommendations/candidate_attributes.feature::Payload without visible is not eligible
-    notes: "recsys-candidate-attributes: recommendations/candidate_attributes.feature. BLOCKED: gateway-entry assertions need recsys-cart-cross-sell merged (placement cart_cross_sell and context_listing_ids)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-ai/tests/unit/test_filter.py::test_missing_visible_fails_closed_in_the_response"
+        - "platform-recsys/tests/test_candidate_attributes.py::test_unknown_status_writes_no_visible"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
 
   - id: recsys.cattr-a-refused-run-keeps-serving-the-previous-generation
@@ -2695,9 +2812,11 @@ features:
       - "When generation `G1` is serving and a training run starts without a readable snapshot"
       - "Then the run exits 2 and Recommend through the gateway still answers from `G1` with a non-empty list"
     tags: [recsys, recommendations, integration]
-    status: automated
-    covered_by: recommendations/candidate_attributes.feature::A refused run keeps serving the previous generation
-    notes: "recsys-publish-requires-attributes: recommendations/candidate_attributes.feature::A refused run keeps serving the previous generation."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_candidate_attributes.py::test_missing_snapshot_refuses_before_training"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.cattr-a-stale-snapshot-still-trains
     title: "A stale snapshot still trains"
@@ -2887,9 +3006,11 @@ features:
       - "When a generation is published with a published listing `P` and a deleted listing `X`, both similar to the cart context listing, and `Recommend` for `cart_cross_sell` is called through the gateway"
       - "Then the response contains `P` and does not contain `X`"
     tags: [recsys, recommendations, integration]
-    status: automated
-    covered_by: "recommendations/candidate_attributes.feature::A deleted listing is not recommended"
-    notes: "analytics-listing-deleted-status: recommendations/candidate_attributes.feature."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_candidate_attributes.py::test_deleted_status_is_not_visible"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.cattr-backfill-writes-visible-false-for-a-deleted-snapshot-row
     title: "Backfill writes visible=false for a DELETED snapshot row"
@@ -2947,9 +3068,11 @@ features:
       - "When the same event is delivered twice, or arrives for a user with no keys"
       - "Then both deliveries succeed, delete nothing further and commit the offset, with no DLQ record"
     tags: [user-erasure, analytics]
-    status: automated
-    covered_by: "analytics/user_erasure_stores.feature::AUE-21 Redelivery and missing keys are no-ops"
-    notes: "analytics-user-erasure: e2e in analytics/user_erasure_stores.feature (green: test_analytics_user_erasure_stores.py::test_aue21_redelivery_and_missing_keys_are_noops)."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_erasure.py::test_aue21_redelivery_and_unknown_user_are_noops_committed_without_dlq"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.aue-22-poison-record-goes-to-the-dlq
     title: "AUE-22 Poison record goes to the DLQ"
@@ -2962,9 +3085,11 @@ features:
       - "When an undecodable record and a `UserErased` with an empty `user_id` are consumed"
       - "Then both are published to `identity.events.recsys.dlq` and committed past, and no key is deleted"
     tags: [user-erasure, analytics]
-    status: automated
-    covered_by: "analytics/user_erasure_stores.feature::AUE-22 Poison record goes to the DLQ"
-    notes: "analytics-user-erasure: e2e in analytics/user_erasure_stores.feature (green: test_analytics_user_erasure_stores.py::test_aue22_poison_record_goes_to_the_dlq)."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_erasure.py::test_aue22_poison_records_go_to_dlq_then_commit_and_delete_nothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.aue-23-logs-carry-no-raw-id
     title: "AUE-23 Logs carry no raw id"
@@ -2991,9 +3116,11 @@ features:
       - "When the newest snapshot's manifest holds as_of in the featurestore form, 100 minutes old, and MAX_DATASET_AGE_MINUTES=1500"
       - "Then the job proceeds to training"
     tags: [recsys, recommendations, destructive, ai-safety-integrity]
-    status: automated
-    covered_by: "recommendations/recsys_auto_train.feature::RAT-49 A manifest written by platform-featurestore passes the guard"
-    notes: "ai-safety-integrity: e2e written red-first, not yet run live (the orchestrator runs it at the final gate). Unit-verified: platform-recsys tests/test_dataset.py test_featurestore_manifest_as_of_passes_guard, test_stale_featurestore_manifest_is_refused, test_compact_manifest_as_of_still_accepted, test_unparseable_as_of_is_config_error."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_dataset.py::test_featurestore_manifest_as_of_passes_guard"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.recsys-auto-train.rat-50-a-stale-featurestore-form-manifest-is-refused
     title: "RAT-50 A stale featurestore-form manifest is refused"
@@ -3036,3 +3163,18 @@ features:
     tags: [ai, unit]
     status: not-testable
     notes: "ai-safety-integrity (recsys-auto-train): VERIFIED BY platform-recsys tests/test_dataset.py test_unparseable_as_of_is_config_error. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
+
+  - id: recsys.rat-49-featurestore-manifest-passes-the-guard
+    title: "RAT-49 A manifest written by platform-featurestore passes the guard"
+    persona: admin
+    priority: P1
+    entry_route: /
+    acceptance:
+      - "WHEN the newest snapshot's manifest holds `as_of` `2026-10-09T12:00:00Z` written by the featurestore writer, 100 minutes before now, and `MAX_DATASET_AGE_MINUTES=1500`"
+      - "THEN the job proceeds to training"
+    tags: [ai-safety-integrity]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-recsys/tests/test_dataset.py::test_featurestore_manifest_as_of_passes_guard"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

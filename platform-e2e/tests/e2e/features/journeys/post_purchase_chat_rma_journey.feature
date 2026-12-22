@@ -35,20 +35,6 @@ Feature: Post-Purchase Chat, Notification, and RMA Return Journey
     Then the buyer has a chat notification for the seller's reply
     And the seller has no chat notification for their own reply
 
-  # chat.events is keyed by thread, so one consumer handles a thread's messages in
-  # order: once the seller is notified of the follow-up (sent after the reply), the
-  # reply has certainly been processed, so "no notification" is not a vacuous pass.
-  @needsBuyer @needsSeller @needsListing @needsAddress @needsOrder
-  Scenario: Chat notifications respect preferences
-    Given the buyer who placed the order is logged in
-    And an order has been placed and is pending fulfillment
-    And the buyer has disabled chat notifications
-    When the buyer sends a chat inquiry to the seller regarding the order
-    And the seller replies to the buyer inquiry
-    And the buyer sends a follow-up chat message
-    Then the seller has a chat notification for the follow-up
-    And the buyer has no chat notification for the seller's reply
-
   # team-order writes OrderShipped to its outbox with the shipment; team-notification
   # turns it into an ORDER notification for the buyer.
   @needsBuyer @needsSeller @needsListing @needsAddress @needsOrder

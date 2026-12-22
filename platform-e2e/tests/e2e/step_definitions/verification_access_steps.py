@@ -65,11 +65,6 @@ def _owner_badge(world: World) -> bool:
     return bool(res.get("badge"))
 
 
-@then("the buyer's verification status is still not verified")
-def buyer_not_verified(world: World) -> None:
-    assert not _owner_badge(world), "a self-approved KYC must not verify the buyer"
-
-
 @then("the seller's verification status is verified")
 def seller_verified(world: World) -> None:
     assert _owner_badge(world), "admin approval should verify the seller"

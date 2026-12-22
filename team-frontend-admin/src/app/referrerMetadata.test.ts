@@ -84,3 +84,30 @@ describe("referrer metadata", () => {
     );
   });
 });
+
+function sources(dir: string): string[] {
+  const out: string[] = [];
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) {
+      if (name !== "generated") out.push(...sources(full));
+    } else if (/\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name)) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+describe("admin analytics", () => {
+  it("pushes nothing to a dataLayer and loads no tag manager", () => {
+    const src = join(APP_DIR, "..");
+    const found = sources(src);
+    expect(found.length).toBeGreaterThan(20);
+    const offenders = found
+      .filter((f) =>
+        /dataLayer|googletagmanager|\bgtag\b/.test(readFileSync(f, "utf8")),
+      )
+      .map((f) => relative(src, f));
+    expect(offenders).toEqual([]);
+  });
+});

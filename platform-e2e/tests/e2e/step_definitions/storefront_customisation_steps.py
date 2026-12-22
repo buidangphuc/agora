@@ -13,7 +13,6 @@ import httpx
 from pytest_bdd import given, parsers, then, when
 
 from src.api.services import ListingService
-from src.api.services.base_service import GatewayError
 from src.models import Listing
 from tests.e2e.step_definitions.follow_seller_steps import _principal_id
 from tests.e2e.support.plan_support import set_seller_plan
@@ -89,40 +88,11 @@ def seller_owns_listings(world: World, n: int) -> None:
     }
 
 
-@given("a second seller owns a published listing")
-def second_seller_listing(world: World) -> None:
-    from config.settings import get_settings
-    from src.utils import data as fake
-
-    auth = world.service_factory.auth
-    token = auth.register(fake.unique_username("seller"), get_settings().seed_password, "seller")
-    world.state.extra["foreign_listing"] = _create_listing(token, "[E2E] Foreign listing")
-    world.state.extra["foreign_seller_id"] = _principal_id(token)
-
-
 @given(parsers.parse('the seller features the listings in the order "{order}"'))
 @when(parsers.parse('the seller features the listings in the order "{order}"'))
 def seller_features(world: World, order: str) -> None:
     set_seller_plan(_token(world))
     _save(world, featuredListingIds=_ids(world, order))
-
-
-@given(
-    parsers.parse(
-        "the seller has a stored storefront with an uploaded banner, featured listings "
-        '"{order}", tagline "{tagline}" and theme "{theme}"'
-    )
-)
-def seller_has_full_storefront(world: World, order: str, tagline: str, theme: str) -> None:
-    set_seller_plan(_token(world))
-    banner = _upload_banner(world)
-    _save(
-        world,
-        bannerUrl=banner,
-        featuredListingIds=_ids(world, order),
-        tagline=tagline,
-        theme=theme,
-    )
 
 
 @when("the seller uploads a banner image through the image bucket")
@@ -133,28 +103,6 @@ def seller_uploads_banner(world: World) -> None:
 @when("the seller saves the storefront with the uploaded banner")
 def seller_saves_banner(world: World) -> None:
     _save(world, bannerUrl=world.state.extra["banner_url"])
-
-
-@when("the seller features the second seller's listing")
-def seller_features_foreign(world: World) -> None:
-    mine = _ids(world, "A,B")
-    try:
-        _save(world, featuredListingIds=[*mine, world.state.extra["foreign_listing"]])
-        world.state.extra["upsert_error"] = None
-    except GatewayError as exc:
-        world.state.extra["upsert_error"] = exc
-
-
-@when(parsers.parse('the seller moves listing "{letter}" to draft'))
-def seller_moves_to_draft(world: World, letter: str) -> None:
-    _svc(world).set_listing_status(_ids(world, letter)[0], "draft")
-
-
-@when(parsers.parse('the seller resends the same storefront with the tagline "{tagline}"'))
-def seller_resends_with_tagline(world: World, tagline: str) -> None:
-    current = _stored(world)
-    current["tagline"] = tagline
-    _svc(world).upsert_full_storefront(current)
 
 
 @then("the storefront API returns the uploaded banner url")
@@ -173,25 +121,3 @@ def api_returns_banner(world: World) -> None:
 )
 def api_returns_featured(world: World, order: str) -> None:
     assert _stored(world).get("featuredListingIds") == _ids(world, order)
-
-
-@then("the upsert fails with invalid_argument without naming the owner")
-def upsert_invalid_argument(world: World) -> None:
-    err = world.state.extra["upsert_error"]
-    assert err is not None, "upsert of a foreign listing unexpectedly succeeded"
-    assert "invalid_argument" in err.body.lower(), err.body
-    assert world.state.extra["foreign_seller_id"] not in err.body, err.body
-
-
-@then(
-    parsers.parse(
-        'the storefront API returns tagline "{tagline}", the same banner, featured listings '
-        '"{order}" and theme "{theme}"'
-    )
-)
-def api_returns_all(world: World, tagline: str, order: str, theme: str) -> None:
-    got = _stored(world)
-    assert got.get("tagline") == tagline, got
-    assert got.get("bannerUrl") == world.state.extra["banner_url"], got
-    assert got.get("featuredListingIds") == _ids(world, order), got
-    assert got.get("theme") == theme, got

@@ -18,10 +18,12 @@ and write the audit entry `auth.handoff_mint` inside the same transaction as the
 #### Scenario: Mint writes its audit entry and the row commits together
 - **WHEN** `CreateHandoffCode` succeeds
 - **THEN** team-audit holds one `auth.handoff_mint` entry whose metadata has the target app and no code, no hash and no sid
+- **VERIFIED BY**: `team-identity/internal/store/handoff_pg_test.go` `TestHandoffCapRefusalAndCallbackFailureWriteNothing`
 
 #### Scenario: Unspecified target is refused
 - **WHEN** `CreateHandoffCode` is called with `HANDOFF_APP_UNSPECIFIED`
 - **THEN** the call fails `INVALID_ARGUMENT` and no row and no audit entry is written
+- **VERIFIED BY**: `team-identity/internal/identity/handoff_test.go` `TestMintUnspecifiedTarget`
 
 #### Scenario: Service principal cannot mint
 - **WHEN** a service principal calls `CreateHandoffCode`
@@ -31,10 +33,12 @@ and write the audit entry `auth.handoff_mint` inside the same transaction as the
 #### Scenario: Anonymous caller cannot mint
 - **WHEN** an anonymous caller calls `CreateHandoffCode`
 - **THEN** the call fails `UNAUTHENTICATED` and no row is written
+- **VERIFIED BY**: `team-gateway/internal/edge/auth_handoff_test.go` `TestAuthForwarderCreateHandoffRequiresToken`
 
 #### Scenario: Non-ACTIVE account cannot mint
 - **WHEN** a user whose account is suspended calls `CreateHandoffCode` with a still-valid access token
 - **THEN** the call fails `PERMISSION_DENIED` and no row is written
+- **VERIFIED BY**: `team-identity/internal/identity/handoff_test.go` `TestMintSuspendedDenied`
 
 #### Scenario: Audit down blocks the mint
 - **IF** team-audit is unreachable
@@ -44,14 +48,17 @@ and write the audit entry `auth.handoff_mint` inside the same transaction as the
 #### Scenario: Eleventh live code is refused
 - **WHEN** a user who already holds 10 unexpired unredeemed codes calls `CreateHandoffCode`
 - **THEN** the call fails `RESOURCE_EXHAUSTED`, the row count stays 10 and no `auth.handoff_mint` entry is written
+- **VERIFIED BY**: `team-identity/internal/identity/handoff_test.go` `TestMintCapRefusalWritesNoAudit`
 
 #### Scenario: Expired and redeemed codes do not count toward the cap
 - **WHEN** a user holds 9 live codes plus 5 expired and 5 redeemed codes and calls `CreateHandoffCode`
 - **THEN** the call succeeds and the user has 10 live codes
+- **VERIFIED BY**: `team-identity/internal/store/handoff_pg_test.go` `TestHandoffCapIgnoresExpiredAndRedeemed`
 
 #### Scenario: Concurrent mints cannot exceed the cap
 - **WHEN** 20 concurrent `CreateHandoffCode` calls run for a user with 0 live codes
 - **THEN** exactly 10 succeed, 10 fail `RESOURCE_EXHAUSTED`, the user has 10 live rows, and team-audit holds exactly 10 `auth.handoff_mint` entries
+- **VERIFIED BY**: `team-identity/internal/store/handoff_pg_test.go` `TestHandoffCapAtomicUnderConcurrency`
 
 ### Requirement: Peeking at a hand-off code
 
@@ -62,14 +69,17 @@ invalid code (including a non-ACTIVE account) SHALL return the same fixed `UNAUT
 #### Scenario: Peek returns the username and does not consume
 - **WHEN** a fresh seller-target code is peeked 3 times and then redeemed
 - **THEN** each peek returns the minting user's username and `expires_at`, and the redeem still succeeds
+- **VERIFIED BY**: `team-identity/internal/store/handoff_pg_test.go` `TestHandoffPeekDoesNotConsume`
 
 #### Scenario: Peek writes nothing
 - **WHEN** a valid code is peeked
 - **THEN** `redeemed_at` stays null and team-audit receives no entry
+- **VERIFIED BY**: `team-identity/internal/identity/handoff_test.go` `TestPeekReturnsUsername`
 
 #### Scenario: Peek of an invalid code is indistinguishable
 - **WHEN** an unknown, used, expired, wrong-target, malformed, revoked-source and non-ACTIVE-account code are each peeked
 - **THEN** all responses have the same gRPC code `UNAUTHENTICATED` and the byte-identical message used by redeem
+- **VERIFIED BY**: `team-identity/internal/identity/handoff_test.go` `TestPeekFailuresIndistinguishable`, `team-identity/internal/store/handoff_pg_test.go` `TestHandoffPeekRefusesInvalid`
 
 #### Scenario: Peek of a malformed code does no lookup
 - **WHEN** a code of the wrong length is peeked
@@ -79,6 +89,7 @@ invalid code (including a non-ACTIVE account) SHALL return the same fixed `UNAUT
 #### Scenario: Peek needs no token
 - **WHEN** an anonymous caller peeks a valid code
 - **THEN** the call succeeds
+- **VERIFIED BY**: `team-identity/internal/rpc/handoff_test.go` `TestHandoffPeekAnonymousAllowed`
 
 ### Requirement: Redeeming a hand-off code
 
@@ -113,26 +124,32 @@ session after redeem. Every failure SHALL return `UNAUTHENTICATED` with one fixe
 #### Scenario: Concurrent redeems create one session
 - **WHEN** 20 requests redeem the same fresh code at once
 - **THEN** exactly one succeeds, 19 fail `UNAUTHENTICATED`, one new session exists, team-audit holds exactly one `auth.handoff_redeem` entry, and the 19 losers each return within the redeem p95 of 150 ms and write no audit entry
+- **VERIFIED BY**: `team-identity/internal/store/handoff_pg_test.go` `TestHandoffRedeemIsAtomic`
 
 #### Scenario: Expired code is refused
 - **WHEN** a code 61 s old is redeemed
 - **THEN** the call fails `UNAUTHENTICATED`
+- **VERIFIED BY**: `team-identity/internal/store/handoff_pg_test.go` `TestHandoffRedeemAtExpiryBoundary`
 
 #### Scenario: Wrong target is refused
 - **WHEN** a buyer-target code is redeemed with `target_app=HANDOFF_APP_SELLER`
 - **THEN** the call fails `UNAUTHENTICATED` and the code stays unredeemed for its true target
+- **VERIFIED BY**: `team-identity/internal/store/handoff_pg_test.go` `TestHandoffRedeemRefusesWrongTargetAndUnknown`
 
 #### Scenario: Revoked source session is refused
 - **WHEN** the source session was logged out or revoked after minting and the code is redeemed
 - **THEN** the call fails `UNAUTHENTICATED` and no session is opened
+- **VERIFIED BY**: `team-identity/internal/identity/handoff_test.go` `TestRedeemRevokedSource`
 
 #### Scenario: Account suspended after minting
 - **WHEN** the account is set to a non-ACTIVE status after minting and the code is redeemed
 - **THEN** the call fails `UNAUTHENTICATED` and no session is opened
+- **VERIFIED BY**: `team-identity/internal/identity/handoff_test.go` `TestRedeemSuspendedAccount`
 
 #### Scenario: Every failure is indistinguishable
 - **WHEN** an unknown code, used code, expired code, wrong-target code, malformed (wrong length) code and a revoked-source code are each redeemed
 - **THEN** all six responses have the same gRPC code and byte-identical message
+- **VERIFIED BY**: `team-identity/internal/identity/handoff_test.go` `TestRedeemFailuresIndistinguishable`
 
 #### Scenario: Audit down blocks the redeem and keeps the code usable (accepted oracle)
 - **IF** team-audit is unreachable
@@ -150,6 +167,7 @@ team-identity and team-gateway SHALL NOT log, trace, audit or error-message the 
 #### Scenario: Code absent from logs even on failure
 - **WHEN** a code is minted, redeemed successfully, and redeemed again unsuccessfully with log capture on for identity and gateway
 - **THEN** the failed redeem is rejected and the captured output contains neither the plaintext code, nor its SHA-256 hex or base64, nor the user id
+- **VERIFIED BY**: `team-identity/internal/app/handoff_test.go` `TestHandoffCodeNeverReachesLogs`, `team-identity/internal/rpc/handoff_test.go` `TestHandoffCodeNeverLogged`
 
 ### Requirement: TTL override only in the test environment
 
@@ -207,10 +225,12 @@ team-gateway SHALL expose `CreateHandoffCode` to authenticated user callers and 
 #### Scenario: Peek needs no token at the gateway
 - **WHEN** a request without an Authorization header calls `PeekHandoffCode` through the gateway with a valid code
 - **THEN** the gateway forwards it and returns the username
+- **VERIFIED BY**: `team-gateway/internal/edge/auth_handoff_test.go` `TestAuthForwarderPeekPublicHandoff`, `team-gateway/internal/edge/bearer_test.go` `TestBearerResolution`
 
 #### Scenario: Mint without a token is refused
 - **WHEN** a request without an Authorization header calls `CreateHandoffCode` through the gateway
 - **THEN** the gateway returns `UNAUTHENTICATED` and identity receives no call
+- **VERIFIED BY**: `team-gateway/internal/edge/auth_handoff_test.go` `TestAuthForwarderCreateHandoffRequiresToken`
 
 #### Scenario: Redeem is never retried
 - **WHEN** identity answers `UNAVAILABLE` to a redeem forwarded by the gateway

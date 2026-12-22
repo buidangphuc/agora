@@ -115,3 +115,22 @@ def test_strict_exit_code(tmp_path, monkeypatch):
     assert spec_sync.main() == 1
     (spec_sync.OPENSPEC / "changes/chg/tasks.md").write_text(TASKS_OK)
     assert spec_sync.main() == 0
+
+
+MERGED = FEAT_OK.replace('"pay.feature::Buyer pays"', '"pay.feature::Whole journey"')
+
+
+def test_title_covers_when_the_merged_scenario_exists(tmp_path, monkeypatch):
+    build(
+        tmp_path,
+        monkeypatch,
+        "",
+        MERGED,
+        {"pay.feature": "Feature: f\n  Scenario: Whole journey\n"},
+    )
+    assert "Buyer pays" in spec_sync.automated_scenarios()
+
+
+def test_title_does_not_cover_when_the_merged_scenario_is_missing(tmp_path, monkeypatch):
+    build(tmp_path, monkeypatch, "", MERGED, {"pay.feature": "Feature: f\n  Scenario: Other\n"})
+    assert "Buyer pays" not in spec_sync.automated_scenarios()

@@ -79,6 +79,26 @@ describe("BulkShipBar", () => {
     ).toBeEnabled();
   });
 
+  it("opens the batch print page for exactly the selected orders", () => {
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+    mount([
+      order("pay00001", OrderStatus.PAID),
+      order("pay00002", OrderStatus.PAID),
+      order("pay00003", OrderStatus.PAID),
+    ]);
+    for (const id of ["pay00001", "pay00002"]) {
+      fireEvent.click(
+        screen.getByRole("checkbox", { name: `Chọn đơn #${id}` }),
+      );
+    }
+    fireEvent.click(screen.getByRole("button", { name: "In phiếu hàng loạt" }));
+    expect(open).toHaveBeenCalledWith(
+      "/seller/orders/print?ids=pay00001%2Cpay00002",
+      "_blank",
+    );
+    open.mockRestore();
+  });
+
   it("Bulk ship: nothing selected disables both buttons: buttons disabled when empty", () => {
     mount([order("pay00001", OrderStatus.PAID)]);
     expect(

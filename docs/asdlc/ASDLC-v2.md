@@ -110,9 +110,9 @@ W0-S3 result: inside a subagent, the `PreToolUse` hook stdin JSON carries `agent
 
 | Scenario type | Required tests |
 |---|---|
-| User behaviour | 1 e2e + unit for the main logic |
+| User behaviour | 1 e2e for the capability's main journey; its variations, errors and states in unit / component tests |
 | Proto / contract | consumer <-> provider contract test + `buf breaking` |
-| Permission / security | e2e attack probe (user A touches user B's resource) |
+| Permission / security | service-level attack probe (user A touches user B's resource) + 1 e2e probe per service through the gateway |
 | Invariant logic (wallet, price, stock) | unit + property test |
 | Kafka / outbox | integration against a real broker: produce and consume |
 | ML pipeline | black-box job + leakage check |

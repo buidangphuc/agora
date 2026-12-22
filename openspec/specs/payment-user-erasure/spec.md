@@ -27,6 +27,7 @@ idempotent by user id, and SHALL ignore every other event type on the topic.
 - **GIVEN** a `UserErased` event for S was consumed
 - **WHEN** the same event, and then a second event with a new event id for S, are consumed
 - **THEN** both complete without error, no row differs from after the first handling, and the DLQ stays empty
+- **VERIFIED BY**: `team-payment/internal/events/user_erasure_test.go` `TestErasureConsumerRedeliveryChangesNothing`, `team-payment/internal/store/payout_erasure_test.go` `TestEraseSellerPayouts`
 
 #### Scenario: PER-4 A user without payouts is a no-op
 - **WHEN** a `UserErased` event for a buyer with payment transactions but no payout requests is consumed

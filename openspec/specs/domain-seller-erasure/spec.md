@@ -17,32 +17,32 @@ WHEN team-domain consumes `platform.identity.v1.UserErased` from `identity.event
 #### Scenario: Deleted listings leave the store
 - **WHEN** the erasure of a seller with a published listing has been applied
 - **THEN** within 60 s a search for the listing title returns 0 results and `GetListing` for its id returns `NotFound`
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/domain/seller_erasure.feature::Deleted listings leave the store
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/domain/seller_erasure.feature` `Erased seller's listings in every status are deleted`
 
 #### Scenario: Delete events match the existing delete path
 - **WHEN** a listing is deleted by the erasure
 - **THEN** its `ListingChanged` envelope has `change_type` DELETED, carries the listing id and its pre-delete snapshot, and principal `service-team-domain`
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/domain/seller_erasure.feature::Delete events match the existing delete path
+- **VERIFIED BY**: `team-domain/internal/store/seller_erasure_test.go` `TestEraseSellerListingsDeleteEventsMatchDeletePath`
 
 #### Scenario: Other sellers' listings are not touched
 - **WHEN** seller A is erased while seller B owns published listings
 - **THEN** seller B's listings keep status `published` and no outbox row is written for them
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/domain/seller_erasure.feature::Other sellers' listings are not touched
+- **VERIFIED BY**: `team-domain/internal/store/seller_erasure_test.go` `TestEraseSellerListingsOnlyTargetsUser`
 
 #### Scenario: Erasure has no RPC entry point and owner checks stay
 - **WHEN** seller B calls `DeleteListing` on a listing owned by seller A, or an anonymous caller calls any team-domain RPC naming seller A
 - **THEN** the call is denied (`PermissionDenied` or `Unauthenticated`) and seller A's listing still exists
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/domain/seller_erasure.feature::Erasure has no RPC entry point and owner checks stay
+- **VERIFIED BY**: `team-gateway/internal/edge/unrouted_test.go` `TestNoErasureRPCIsExposed`
 
 #### Scenario: Roles in the event do not widen the delete
 - **WHEN** `UserErased` carries `roles` empty or without `seller` for a user who owns 1 listing
 - **THEN** that listing is deleted, and when the user owns none the handler succeeds and writes 0 rows
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/domain/seller_erasure.feature::Roles in the event do not widen the delete
+- **VERIFIED BY**: `team-domain/internal/events/erasure_test.go` `TestErasureRolesDoNotGateOrWidenDelete`
 
 #### Scenario: Batch boundary of 500 listings
 - **WHEN** a seller owning 501 listings is erased
 - **THEN** all 501 listings are deleted and 501 outbox rows exist, from one committed transaction
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/domain/seller_erasure.feature::Batch boundary of 500 listings
+- **VERIFIED BY**: `team-domain/internal/store/seller_erasure_test.go` `TestEraseSellerListingsBatchBoundary501`
 
 ### Requirement: Erasure also removes the seller's shop data
 
@@ -51,7 +51,7 @@ WHEN the erasure of a seller is applied, THE SYSTEM SHALL in the same transactio
 #### Scenario: Storefront and bundles are deleted
 - **WHEN** an erased seller has 1 storefront and 2 bundles
 - **THEN** `GetStorefront` for the former slug returns `NotFound` and 0 bundles exist for that seller
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/domain/seller_erasure.feature::Storefront and bundles are deleted
+- **VERIFIED BY**: `team-domain/internal/store/seller_erasure_test.go` `TestEraseSellerListingsDeletesStorefrontBundlesAndStatusRow`
 
 #### Scenario: Failed shop-data delete rolls back the listings too
 - **WHEN** deleting the bundles fails after the listings were deleted in the transaction
@@ -61,7 +61,7 @@ WHEN the erasure of a seller is applied, THE SYSTEM SHALL in the same transactio
 #### Scenario: Another seller's storefront and bundles survive
 - **WHEN** seller A is erased while seller B has a storefront and 3 bundles
 - **THEN** seller B's storefront and 3 bundles are unchanged
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/domain/seller_erasure.feature::Another seller's storefront and bundles survive
+- **VERIFIED BY**: `team-domain/internal/store/seller_erasure_test.go` `TestEraseSellerListingsOtherSellersShopDataSurvives`, `team-domain/internal/store/seller_erasure_test.go` `TestEraseSellerListingsDeletesStorefrontBundlesAndStatusRow`
 
 ### Requirement: Erasure is idempotent and atomic
 
@@ -70,12 +70,12 @@ THE SYSTEM SHALL record the event id in `processed_events` in the erasure transa
 #### Scenario: Redelivered event is a no-op
 - **WHEN** the same `UserErased` event id is consumed twice
 - **THEN** the second delivery succeeds, deletes 0 rows and adds 0 outbox rows
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/domain/seller_erasure.feature::Redelivered event is a no-op
+- **VERIFIED BY**: `team-domain/internal/store/seller_erasure_test.go` `TestEraseSellerListingsRedeliveredEventIsNoop`
 
 #### Scenario: Second event for the same user is a no-op
 - **WHEN** a `UserErased` with a different event id for an already erased user is consumed
 - **THEN** the handler succeeds and writes 0 outbox rows
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/domain/seller_erasure.feature::Second event for the same user is a no-op
+- **VERIFIED BY**: `team-domain/internal/store/seller_erasure_test.go` `TestEraseSellerListingsSecondEventSameUserIsNoop`
 
 #### Scenario: Store failure rolls back and retries
 - **WHEN** the outbox write fails after 3 of 6 listings were deleted in the transaction
@@ -85,7 +85,7 @@ THE SYSTEM SHALL record the event id in `processed_events` in the erasure transa
 #### Scenario: Erasure of a user with no listings
 - **WHEN** `UserErased` is consumed for a user who owns 0 listings
 - **THEN** the handler succeeds, 0 outbox rows are written and the event id is recorded as processed
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/domain/seller_erasure.feature::Erasure of a user with no listings
+- **VERIFIED BY**: `team-domain/internal/store/seller_erasure_test.go` `TestEraseSellerListingsNoListings`
 
 ### Requirement: The erasure consumer is isolated and fails safe
 
@@ -94,19 +94,19 @@ THE SYSTEM SHALL consume `UserErased` with consumer group `team-domain-erasure` 
 #### Scenario: Malformed event goes to the DLQ
 - **WHEN** a record on `identity.events` has an undecodable envelope, an empty `user_id` or no `erased_at`
 - **THEN** the handler returns a permanent error, the record appears on `identity.events.team-domain.dlq`, and 0 listings are deleted
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/domain/seller_erasure.feature::Malformed event goes to the DLQ
+- **VERIFIED BY**: `team-domain/internal/app/erasure_wiring_test.go` `TestErasureMalformedEventGoesToTeamDomainDLQ`, `team-domain/internal/events/erasure_test.go` `TestErasureEmptyUserIDIsPermanent`
 
 #### Scenario: Other event types are ignored
 - **WHEN** a `UserStatusChanged(BANNED)` or `UserRegistered` envelope is read by the erasure consumer
 - **THEN** it returns success without deleting any listing, and the existing hold consumer still holds the listings
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/domain/seller_erasure.feature::Other event types are ignored
+- **VERIFIED BY**: `team-domain/internal/events/erasure_test.go` `TestErasureIgnoresOtherEventTypes`, `team-domain/internal/app/erasure_wiring_test.go` `TestErasurePoisonEventDoesNotBlockSellerHold`
 
 #### Scenario: A poison erasure event does not block seller hold
 - **WHEN** a malformed `UserErased` sits in the erasure group while a `UserStatusChanged(SUSPENDED)` arrives
 - **THEN** the suspended seller's listings are held within 60 s because the groups are independent
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/domain/seller_erasure.feature::A poison erasure event does not block seller hold
+- **VERIFIED BY**: `team-domain/internal/app/erasure_wiring_test.go` `TestErasurePoisonEventDoesNotBlockSellerHold`
 
 #### Scenario: Logs carry no raw identifiers
 - **WHEN** an erasure of a seller is applied
 - **THEN** the log lines of the consumer contain a hashed user key and counts, and contain neither the raw user id nor any listing id
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/domain/seller_erasure.feature::Logs carry no raw identifiers
+- **VERIFIED BY**: `team-domain/internal/events/erasure_test.go` `TestErasureLogsNoRawIdentifiers`

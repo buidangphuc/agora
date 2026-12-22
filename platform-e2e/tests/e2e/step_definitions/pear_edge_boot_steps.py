@@ -9,7 +9,6 @@ removed either way.
 from __future__ import annotations
 
 import subprocess
-import tempfile
 import uuid
 
 from pytest_bdd import then, when
@@ -55,44 +54,3 @@ def start_gateway(world: World) -> None:
 @then("the gateway process exits non-zero and its log names GRPC_REFLECTION_ENABLED")
 def gateway_refused(world: World) -> None:
     _assert_refused(world, "GRPC_REFLECTION_ENABLED")
-
-
-def _own_signing_key() -> str:
-    with tempfile.TemporaryDirectory() as tmp:
-        key = f"{tmp}/k.pem"
-        subprocess.run(
-            [
-                "openssl",
-                "genpkey",
-                "-algorithm",
-                "RSA",
-                "-pkeyopt",
-                "rsa_keygen_bits:2048",
-                "-out",
-                key,
-            ],
-            check=True,
-            capture_output=True,
-        )
-        return open(key).read()
-
-
-@when(
-    "the team-identity image is started with ENV=staging, its own non-development signing key, "
-    "and PASSWORD_RESET_EXPOSE_TOKEN=true"
-)
-def start_identity(world: World) -> None:
-    env = pe.compose_env("team-identity")
-    env.update(
-        ENV="staging",
-        JWT_PRIVATE_KEY=_own_signing_key(),
-        JWT_KID=f"e2e-staging-{uuid.uuid4().hex[:8]}",
-        PASSWORD_RESET_EXPOSE_TOKEN="true",
-        SEED_ADMIN_ENABLED="false",
-    )
-    world.state.extra["pe_boot"] = _run(world, pe.identity_boot_image(), env, "identity")
-
-
-@then("the identity process exits non-zero and its log names PASSWORD_RESET_EXPOSE_TOKEN")
-def identity_refused(world: World) -> None:
-    _assert_refused(world, "PASSWORD_RESET_EXPOSE_TOKEN")

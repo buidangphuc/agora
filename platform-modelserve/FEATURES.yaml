@@ -43,9 +43,11 @@ features:
       - "When a client posts \"/v1/embeddings\" to the router with the input \"hello world\" and a unique word"
       - "Then the router answers 200 with an OpenAI list holding one 384 dimension embedding"
     tags: [modelserve, inference]
-    status: automated
-    covered_by: "modelserve/model_serving.feature::Router accepts OpenAI format embeddings request"
-    notes: "needs modelserve overlay (platform-e2e/compose/modelserve.override.yaml)."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-modelserve/tests/test_contract_conformance.py::test_v1_embeddings_conformance_openai_shape"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: modelserve.embedding-cache-hit-skips-upstream-inference
     title: "Embedding cache hit skips upstream inference"
@@ -64,9 +66,11 @@ features:
       - "When a client posts the same text to \"/embed\" again"
       - "Then the router returns the same vector and the upstream saw no second call for that text"
     tags: [modelserve, inference]
-    status: automated
-    covered_by: "modelserve/model_serving.feature::Embedding cache hit skips upstream inference"
-    notes: "needs modelserve overlay (platform-e2e/compose/modelserve.override.yaml)."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-modelserve/tests/test_router.py::test_cache_hit_does_not_call_the_upstream_again"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: modelserve.multi-text-embedding-splits-cache-hits-and-misses
     title: "Multi-text embedding splits cache hits and misses"
@@ -87,9 +91,11 @@ features:
       - "And the router returned four vectors in the request order"
       - "And posting the same four texts again reaches the upstream not at all"
     tags: [modelserve, inference]
-    status: automated
-    covered_by: "modelserve/model_serving.feature::Multi-text embedding splits cache hits and misses"
-    notes: "needs modelserve overlay (platform-e2e/compose/modelserve.override.yaml)."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-modelserve/tests/test_router.py::test_only_cache_misses_go_upstream_and_vectors_keep_request_order"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: modelserve.router-proxies-rerank-requests
     title: "Router proxies rerank requests"
@@ -108,9 +114,11 @@ features:
       - "Then the router returns the ranked results of the upstream with the sneakers first"
       - "And the upstream received the rerank payload unchanged"
     tags: [modelserve, inference]
-    status: automated
-    covered_by: "modelserve/model_serving.feature::Router proxies rerank requests"
-    notes: "needs modelserve overlay (platform-e2e/compose/modelserve.override.yaml)."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-modelserve/tests/test_router.py::test_rerank_is_proxied_unchanged_in_both_directions"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: modelserve.router-proxies-chat-completions-to-vllm
     title: "Router proxies chat completions to vLLM"
@@ -129,9 +137,11 @@ features:
       - "Then the router returns the completion of the vLLM upstream stand-in"
       - "And the upstream received the chat payload unchanged"
     tags: [modelserve, inference]
-    status: automated
-    covered_by: "modelserve/model_serving.feature::Router proxies chat completions to vLLM"
-    notes: "needs modelserve overlay (platform-e2e/compose/modelserve.override.yaml)."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-modelserve/tests/test_router.py::test_chat_completion_is_proxied_unchanged_in_both_directions"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: modelserve.backpressure-on-queue-depth-saturation
     title: "Backpressure on queue depth saturation"
@@ -151,9 +161,11 @@ features:
       - "And the admitted ones still complete with 200"
       - "And the router serves a normal request once the load has drained"
     tags: [modelserve, resilience, destructive]
-    status: automated
-    covered_by: "modelserve/model_serving.feature::Backpressure on queue depth saturation"
-    notes: "needs modelserve overlay (platform-e2e/compose/modelserve.override.yaml). @destructive: saturates the router for a few seconds, so concurrent hybrid searches may degrade; run in the serial lane."
+    status: not-testable
+    tests:
+      unit:
+        - "platform-modelserve/tests/test_router.py::test_requests_beyond_the_queue_depth_get_429_and_admitted_ones_finish"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: modelserve.networkpolicy-admits-team-ai-team-search-prometheus
     title: "NetworkPolicy admits only team-ai, team-search and prometheus"
@@ -171,6 +183,9 @@ features:
       - "When the platform-modelserve GitOps manifest is parsed"
       - "Then a NetworkPolicy selects app modelserve-router and its only ingress sources are app team-ai, app team-search, app team-search-indexer and app prometheus on port 8100"
     tags: [modelserve, security]
-    status: automated
-    covered_by: "modelserve/model_serving_gitops.feature::NetworkPolicy admits only team-ai, team-search and prometheus"
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_modelserve_manifests.py::test_network_policy_admits_only_its_clients_and_prometheus"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 

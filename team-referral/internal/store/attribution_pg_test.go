@@ -2,8 +2,10 @@ package store_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"sync"
 	"testing"
 	"testing/fstest"
@@ -13,6 +15,7 @@ import (
 
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/migrate"
 
+	referralv1 "github.com/buidangphuc/team-referral/generated/platform/referral/v1"
 	"github.com/buidangphuc/team-referral/internal/store"
 	"github.com/buidangphuc/team-referral/migrations"
 )
@@ -328,5 +331,73 @@ func TestProcessedEventsOlderThanSevenDaysArePurged(t *testing.T) {
 	}
 	if n := count(t, pool, `SELECT count(*) FROM referral_processed_events WHERE event_id = 'fresh'`); n != 1 {
 		t.Errorf("fresh processed event was purged")
+	}
+}
+
+func TestPostgresRedeemAfterACompletedOrderIsRefusedAndWritesNothing(t *testing.T) {
+	ctx := context.Background()
+	pool := schemaPool(t)
+	r := store.NewPostgresReferralRepo(pool)
+	if _, err := r.CreateCode(ctx, "alice", "REFAAAA1111"); err != nil {
+		t.Fatal(err)
+	}
+	signup(t, r, "erin", "", t0)
+	complete(t, r, "erin", "o1", t0.Add(time.Hour), t0, 50)
+
+	if err := r.Redeem(ctx, redeemIn("erin", "REFAAAA1111")); !errors.Is(err, store.ErrNotEligible) {
+		t.Fatalf("Redeem after a completed order = %v, want ErrNotEligible", err)
+	}
+	for _, table := range []string{"referrals", "referral_rewards", "referral_outbox_events"} {
+		if n := count(t, pool, `SELECT count(*) FROM `+table); n != 0 {
+			t.Errorf("%s rows = %d, want 0", table, n)
+		}
+	}
+}
+
+func TestPostgresDailyCapDefersARewardAndVoidedRewardsAreNotListed(t *testing.T) {
+	ctx := context.Background()
+	pool := schemaPool(t)
+	r := store.NewPostgresReferralRepo(pool)
+	if _, err := r.CreateCode(ctx, "alice", "REFAAAA1111"); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"1", "2", "3", "4"} {
+		signup(t, r, "b"+id, "REFAAAA1111", t0)
+		complete(t, r, "b"+id, "o"+id, t0.Add(time.Hour), t0, 50)
+	}
+	if err := r.ApplyReturnRequested(ctx, store.ReturnRequestedInput{EventID: "rr-o4", OrderID: "o4", At: t0}); err != nil {
+		t.Fatal(err)
+	}
+	listed := func() map[referralv1.ReferralRewardStatus]int {
+		rewards, err := r.ListRewards(ctx, "alice", 10, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := map[referralv1.ReferralRewardStatus]int{}
+		for _, rw := range rewards {
+			out[rw.GetStatus()]++
+		}
+		return out
+	}
+
+	day1 := t0.Add(2 * time.Hour)
+	if n, err := r.ReleaseDue(ctx, releaseIn(day1, 2, 50)); err != nil || n != 2 {
+		t.Fatalf("first sweep = %d, %v; want 2 releases under a daily cap of 2", n, err)
+	}
+	if n, err := r.ReleaseDue(ctx, releaseIn(day1.Add(time.Minute), 2, 50)); err != nil || n != 0 {
+		t.Fatalf("same day sweep = %d, %v; want 0", n, err)
+	}
+	want := map[referralv1.ReferralRewardStatus]int{
+		referralv1.ReferralRewardStatus_REFERRAL_REWARD_STATUS_RELEASED: 2,
+		referralv1.ReferralRewardStatus_REFERRAL_REWARD_STATUS_PENDING:  1,
+	}
+	if got := listed(); !maps.Equal(got, want) {
+		t.Fatalf("listed = %v, want %v and no voided reward", got, want)
+	}
+	if tot, err := r.RewardTotals(ctx, "alice"); err != nil || tot.PendingXU != 10000 || tot.ReleasedXU != 20000 {
+		t.Fatalf("RewardTotals = %+v, %v; want pending 10000 released 20000", tot, err)
+	}
+	if n, err := r.ReleaseDue(ctx, releaseIn(day1.Add(24*time.Hour), 2, 50)); err != nil || n != 1 {
+		t.Fatalf("next day sweep = %d, %v; want the deferred reward", n, err)
 	}
 }

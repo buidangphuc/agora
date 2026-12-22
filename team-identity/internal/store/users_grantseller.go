@@ -8,9 +8,14 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/buidangphuc/team-identity/internal/authz"
 )
 
-var ErrNotActive = errors.New("account not active")
+var (
+	ErrNotActive       = errors.New("account not active")
+	ErrRoleNotEligible = errors.New("role cannot become seller")
+)
 
 const roleSeller = "seller"
 
@@ -43,6 +48,9 @@ func (r *PostgresUserRepository) GrantSeller(ctx context.Context, userID, versio
 	}
 	if u.Status != StatusActive {
 		return SellerGrantResult{}, ErrNotActive
+	}
+	if slices.Contains(u.Roles, authz.RoleLabeler) {
+		return SellerGrantResult{}, ErrRoleNotEligible
 	}
 	if slices.Contains(u.Roles, roleSeller) {
 		return SellerGrantResult{User: u}, nil

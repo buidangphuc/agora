@@ -24,8 +24,6 @@ from tests.e2e.support.oic_order_support import OicWorld, ok, post
 SALES_TYPE = "platform.order.v1.ListingSalesChanged"
 WAIT_S = 30.0
 SETTLE_S = 4.0
-EVENT_LATENCY_S = 5.0
-SOLD_COUNT_PROBE = 999
 
 
 @pytest.fixture
@@ -114,16 +112,6 @@ def _ensure_seller(w: OicWorld) -> o.Actor:
     return w.actors.get("seller") or o.register(w, "seller", "seller")
 
 
-def _place_multi(w: OicWorld, buyer: o.Actor, lines: list[tuple[str, int]]) -> str:
-    post(w, buyer, o.CART, "ClearCart", {})
-    o.ensure_address(w, buyer)
-    for listing, qty in lines:
-        o.add_to_cart(w, buyer, listing, qty)
-    orders = ok(o.checkout(w, buyer)).get("orders", [])
-    assert len(orders) == 1, orders
-    return orders[0]["id"]
-
-
 @given(parsers.parse('a seller with a listing "{name}"'))
 def seller_with_listing(ols, name):
     o.create_listing(ols, name, _ensure_seller(ols), 200)
@@ -158,21 +146,6 @@ def pays_order(ols, buyer, label, qty, listing):
     _pay_new(ols, buyer, label, qty, listing)
 
 
-@given(parsers.parse('"{buyer}" has a pending order "{label}" of {qty:d} of "{listing}"'))
-def has_pending(ols, buyer, label, qty, listing):
-    ols.orders[label] = o.place_order(ols, ols.actors[buyer], listing, qty)
-    ols.data.setdefault("order_buyer", {})[label] = buyer
-
-
-@when(parsers.parse('"{buyer}" pays one order "{label}" of {q1:d} of "{l1}" and {q2:d} of "{l2}"'))
-def pays_multi(ols, buyer, label, q1, l1, q2, l2):
-    b = ols.actors[buyer]
-    order_id = _place_multi(ols, b, [(l1, q1), (l2, q2)])
-    p.pay(ols, b, order_id)
-    o.wait_status(ols, b, order_id, o.PAID)
-    ols.orders[label] = order_id
-
-
 def _cancel(w: OicWorld, buyer: str, label: str):
     return post(
         w, w.actors[buyer], o.ORDER, "CancelOrder", {"id": w.orders[label], "reason": "e2e"}
@@ -186,51 +159,9 @@ def cancels(ols, buyer, label):
     o.wait_status(ols, ols.actors[buyer], ols.orders[label], o.CANCELLED)
 
 
-@when(parsers.parse('"{buyer}" cancels the order "{label}" again'))
-def cancels_again(ols, buyer, label):
-    ols.responses["last"] = _cancel(ols, buyer, label)
-
-
-@when(parsers.parse('"{buyer}" requests a return of the order "{label}" and the seller refunds it'))
-def return_and_refund(ols, buyer, label):
-    ret = r.new_return(ols, ols.actors[buyer], ols.orders[label], 100_000)
-    assert ret.get("id"), "the return request was refused"
-    r.approve_and_refund(ols, _seller(ols), ret["id"])
-
-
 @when(parsers.parse('"{buyer}" requests a return of the order "{label}"'))
 def request_return(ols, buyer, label):
     ols.responses["last"] = r.request_return(ols, ols.actors[buyer], ols.orders[label], 100_000)
-
-
-@then("the return request is refused")
-def return_refused(ols):
-    resp = ols.responses["last"]
-    assert not resp.is_success, f"a return of a cancelled order was accepted: {resp.text}"
-
-
-@when(
-    parsers.parse(
-        '"{buyer}" sends cart and order requests carrying a sold count of 999 for "{listing}"'
-    )
-)
-def probe_sold_count(ols, buyer, listing):
-    b = ols.actors[buyer]
-    post(ols, b, o.CART, "ClearCart", {"soldCount": SOLD_COUNT_PROBE})
-    post(
-        ols,
-        b,
-        o.CART,
-        "AddToCart",
-        {"listingId": _lid(ols, listing), "quantity": 1, "soldCount": SOLD_COUNT_PROBE},
-    )
-    post(
-        ols,
-        b,
-        o.ORDER,
-        "CreateOrder",
-        {"paymentMethod": "PAYMENT_METHOD_COD", "soldCount": SOLD_COUNT_PROBE},
-    )
 
 
 @then(parsers.parse('the ListingSalesChanged values for "{listing}" are exactly {values}'))
@@ -238,56 +169,8 @@ def exact_values(ols, listing, values):
     want = [int(v) for v in values.split(",")]
     got = sales_events(_lid(ols, listing), len(want))
     ols.data[f"events:{listing}"] = got
-    assert [e["sold_count"] for e in got] == want, (
+    assert [
+        e["sold_count"] for e in got
+    ] == want, (
         f"ListingSalesChanged for {listing}: got {[e.get('sold_count') for e in got]}, want {want}"
     )
-
-
-@then(
-    parsers.parse(
-        'the last ListingSalesChanged for "{listing}" arrived within 5 seconds of the payment of "{label}"'
-    )
-)
-def arrived_within_latency(ols, listing, label):
-    got = ols.data.get(f"events:{listing}") or sales_events(_lid(ols, listing), 1)
-    assert got, f"no ListingSalesChanged for {listing} within {WAIT_S:.0f} s"
-    paid_at = ols.data["paid_at"][label]
-    lag = got[-1]["ts_ms"] / 1000.0 - paid_at
-    assert lag <= EVENT_LATENCY_S, (
-        f"ListingSalesChanged for {listing} landed on order.events {lag:.1f} s after the payment "
-        f"of {label} completed, want <= {EVENT_LATENCY_S:.0f} s"
-    )
-
-
-@then(
-    parsers.parse(
-        'the ListingSalesChanged message for "{listing}" is keyed by the listing id and holds only '
-        "listing_id, sold_count and changed_at"
-    )
-)
-def only_three_fields(ols, listing):
-    lid = _lid(ols, listing)
-    got = sales_events(lid, 1)
-    ols.data[f"events:{listing}"] = got
-    assert len(got) == 1, f"expected one ListingSalesChanged for {listing}, got {len(got)}"
-    msg = got[0]
-    assert msg["key"] == lid, f"record key {msg['key']!r} is not the listing id {lid!r}"
-    assert msg["payload_fields"] == [1, 2, 3], msg["payload_fields"]
-    assert msg["sold_count"] == 2 and msg.get("changed_at"), msg
-
-
-@then(
-    parsers.parse(
-        'the ListingSalesChanged record for "{listing}" mentions neither the order, the buyer nor '
-        "the seller"
-    )
-)
-def mentions_no_party(ols, listing):
-    got = ols.data.get(f"events:{listing}") or sales_events(_lid(ols, listing), 1)
-    assert got, "no ListingSalesChanged record to inspect"
-    raw = got[0]["raw"]
-    forbidden = {"order": ols.orders["O"], "buyer": ols.actors["b1"].user_id}
-    forbidden["seller"] = _seller(ols).user_id
-    for what, value in forbidden.items():
-        if value:
-            assert value.encode() not in raw, f"the record carries the {what} id {value}"

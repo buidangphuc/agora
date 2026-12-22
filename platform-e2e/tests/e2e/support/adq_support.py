@@ -20,7 +20,6 @@ from tests.e2e.support import tii_support as tii
 
 REPORT = "/platform.analytics.v1.AnalyticsQueryService/GetTrackingQualityReport"
 REPORT_TIMEOUT_S = 90.0
-DEFAULT_MISSING_LISTING_MAX = 0.05
 
 
 def admin_token(world: Any) -> str:
@@ -92,15 +91,6 @@ def post_views(n: int, **extra: Any) -> None:
         resp = tii.post_track([beacon])
         assert resp.status_code == 202, (resp.status_code, resp.text[:300])
         assert resp.json().get("accepted") == 1, resp.text[:300]
-
-
-def missing_listing_max() -> float:
-    """The configured TRACKING_MISSING_LISTING_MAX_RATIO of the running team-analytics."""
-    try:
-        env = pe.container_env(tii.analytics_container())
-        return float(env.get("TRACKING_MISSING_LISTING_MAX_RATIO", DEFAULT_MISSING_LISTING_MAX))
-    except Exception:  # noqa: BLE001 - docker not reachable: fall back to the documented default
-        return DEFAULT_MISSING_LISTING_MAX
 
 
 def dc(*args: str, timeout: int = 240) -> subprocess.CompletedProcess[str]:

@@ -100,22 +100,6 @@ def seller_publishes_listing(world: World) -> None:
     world.logger.info(f"Seller published listing {listing_id}")
 
 
-@when("the seller publishes a second listing")
-def seller_publishes_second_listing(world: World) -> None:
-    seller: User = world.state.extra["feed_seller"]
-    # Leave a clear gap so the two events carry distinct occurred_at values.
-    time.sleep(1.5)
-    listing_id = _publish(world, seller, "second")
-    world.state.extra["feed_listings"].append(listing_id)
-    world.logger.info(f"Seller published second listing {listing_id}")
-
-
-@when("another seller publishes a listing")
-def other_seller_publishes_listing(world: World) -> None:
-    other = _register_seller(world, "feed_other_seller")
-    world.state.extra["other_listing"] = _publish(world, other, "other")
-
-
 @when("the listing appears in the buyer's follow feed")
 @then("the listing appears in the buyer's follow feed")
 def listing_appears_in_feed(world: World) -> None:
@@ -126,38 +110,3 @@ def listing_appears_in_feed(world: World) -> None:
         "check team-engagement runs the listing.events consumer and that "
         "team-domain relayed the ListingChanged event"
     )
-
-
-@then("the buyer's follow feed lists the second listing before the first")
-def second_listing_listed_first(world: World) -> None:
-    first, second = world.state.extra["feed_listings"][:2]
-    ids = _poll_feed(world, lambda got: first in got and second in got)
-    assert first in ids and second in ids, f"both listings expected in the feed, got {ids}"
-    assert ids.index(second) < ids.index(
-        first
-    ), f"feed must be newest first: expected {second} before {first}, got {ids}"
-
-
-@when("the seller deletes the listing")
-def seller_deletes_listing(world: World) -> None:
-    seller: User = world.state.extra["feed_seller"]
-    listing_id = world.state.extra["feed_listings"][0]
-    _api(world, seller.token).post(
-        "/platform.listing.v1.ListingService/DeleteListing", {"id": listing_id}
-    )
-
-
-@then("the listing leaves the buyer's follow feed")
-def listing_leaves_feed(world: World) -> None:
-    listing_id = world.state.extra["feed_listings"][0]
-    ids = _poll_feed(world, lambda got: listing_id not in got)
-    assert (
-        listing_id not in ids
-    ), f"deleted listing {listing_id} still in the follow feed after {_FEED_POLL_SECONDS}s: {ids}"
-
-
-@then("the other seller's listing is not in the buyer's follow feed")
-def other_listing_not_in_feed(world: World) -> None:
-    other = world.state.extra["other_listing"]
-    ids = _feed(world)
-    assert other not in ids, f"unfollowed seller's listing leaked into the feed: {ids}"

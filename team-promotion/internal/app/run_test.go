@@ -298,3 +298,24 @@ func shopVoucher(code string) *promotionv1.CreateVoucherRequest {
 		DiscountType: promotionv1.DiscountType_DISCOUNT_TYPE_PERCENT,
 	}
 }
+
+func TestRunLapsesACancelledPlanAtPeriodEnd(t *testing.T) {
+	url := migratedURL(t)
+	conn := dial(t, url)
+	if _, err := conn.Exec(t.Context(), `INSERT INTO seller_subscriptions
+		(id, seller_id, plan_id, status, current_period_start, current_period_end, auto_renew, period_seq)
+		VALUES ('sub-1', 'seller-1', 'plan_pro', 'active', now() - interval '31 days', now() - interval '1 minute', false, 1)`); err != nil {
+		t.Fatalf("seed subscription: %v", err)
+	}
+
+	r := start(t, promoSettings(testkit.FreePort(t), url, deadBroker))
+	waitServing(t, r)
+
+	testkit.Eventually(t, 5*time.Second, func() bool {
+		var status string
+		if err := conn.QueryRow(t.Context(), `SELECT status FROM seller_subscriptions WHERE id = 'sub-1'`).Scan(&status); err != nil {
+			t.Fatalf("read status: %v", err)
+		}
+		return status == "cancelled"
+	})
+}

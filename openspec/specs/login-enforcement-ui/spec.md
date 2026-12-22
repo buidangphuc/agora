@@ -71,9 +71,9 @@ Every page under `team-frontend-seller/src/app/seller/` SHALL call `redirectGues
 #### Scenario: Users UI: Restricted seller sees the notice in the browser
 - **WHEN** an admin has restricted a freshly registered seller, and that seller logs in and opens `/seller/new` on the seller app
 - **THEN** the browser stays on `/seller/new` and the page shows "Tài khoản Người Bán đang bị hạn chế" and "Tài khoản bị hạn chế? Người bán bị hạn chế không thể dùng kênh người bán cho đến khi tài khoản được khôi phục."
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `Users UI: Restricted seller sees the notice in the browser`
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/layout.test.tsx` `[Users UI: Seller layout shows the restricted notice] shows the restricted notice in place for a restricted seller`, `fe-platform/packages/session/src/token.test.ts` `reads the restricted status and ignores any other value`
 
 #### Scenario: Users UI: Buyer sees the seller-account notice in the browser
 - **WHEN** a freshly registered buyer logs in on the seller app and opens `/seller/new`
 - **THEN** the browser stays on `/seller/new`, the page shows the button "Đồng ý và trở thành Người Bán", and it shows neither "Cần tài khoản Người Bán", the restricted line nor a "Đăng ký bán hàng" link
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `Users UI: Buyer sees the seller-account notice in the browser`
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/layout.test.tsx` `[Users UI: Seller layout shows the seller-account notice to a buyer] shows onboarding in place for a buyer`

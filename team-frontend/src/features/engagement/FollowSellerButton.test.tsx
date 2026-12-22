@@ -25,6 +25,10 @@ describe("FollowSellerButton loop events", () => {
     expect(trackEcommerce).toHaveBeenCalledWith("follow_seller", {
       properties: { seller_id: "S1" },
     });
+    expect(followSellerAction).toHaveBeenCalledWith("S1");
+    expect(
+      screen.getByRole("button", { name: "✓ Đang theo dõi" }),
+    ).toBeTruthy();
   });
 
   it("tracks nothing on unfollow or failure: unfollow", async () => {
@@ -32,6 +36,8 @@ describe("FollowSellerButton loop events", () => {
     render(<FollowSellerButton sellerId="S1" initialFollowing={true} />);
     fireEvent.click(screen.getByRole("button", { name: "✓ Đang theo dõi" }));
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect(unfollowSellerAction).toHaveBeenCalledWith("S1");
+    expect(screen.getByRole("button", { name: "+ Theo dõi" })).toBeTruthy();
     expect(trackEcommerce).not.toHaveBeenCalled();
   });
 

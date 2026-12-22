@@ -116,7 +116,12 @@ def register(w: OicWorld, name: str, role: str) -> Actor:
         None,
         AUTH,
         "Register",
-        {"username": username, "password": get_settings().seed_password, "role": role, **legal.versions()},
+        {
+            "username": username,
+            "password": get_settings().seed_password,
+            "role": role,
+            **legal.versions(),
+        },
     )
     token = (ok(resp).get("result") or {}).get("token", "")
     assert token, f"register {role}: {resp.text[:300]}"
@@ -165,14 +170,6 @@ def create_listing(
 def listing_stock(w: OicWorld, name: str) -> int:
     resp = post(w, None, LISTING, "GetListing", {"id": w.listings[name]["id"]})
     return int(ok(resp)["listing"].get("stock", 0))
-
-
-def set_listing_stock(w: OicWorld, name: str, stock: int) -> None:
-    """Seller brings the stock to ``stock`` with a signed delta from the stock just read."""
-    entry = w.listings[name]
-    cur = ok(post(w, None, LISTING, "GetListing", {"id": entry["id"]}))["listing"]
-    delta = stock - int(cur.get("stock", 0))
-    ok(post(w, entry["seller"], LISTING, "UpdateListing", {"listing": cur, "stockDelta": delta}))
 
 
 def wait_stock(

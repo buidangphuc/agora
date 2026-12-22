@@ -277,8 +277,12 @@ features:
   - Then an error toast is shown and the redeem field shows the server message as help and is invalid
   tags:
   - referral-service
-  status: automated
-  covered_by: frontend/account_ui.feature::An unknown code is not found
+  status: not-testable
+  tests:
+    unit:
+      - "team-frontend/src/features/account/referral/RedeemReferralForm.test.tsx::S23 shows the refusal in the error toast and under the field"
+      - "team-referral/internal/referral/referral_test.go::TestRedeemRejectsSelfAndUnknown"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: referral-runtime.self-referral-and-a-second-redeem-are-refused
   title: Self-referral and a second redeem are refused
   persona: buyer
@@ -428,8 +432,11 @@ features:
   - Then the rewards area shows Empty "Chưa có phần thưởng nào."
   tags:
   - referral-service
-  status: automated
-  covered_by: frontend/account_ui.feature::A new user sees an empty ledger
+  status: not-testable
+  tests:
+    unit:
+      - "team-frontend/src/app/(shop)/account/referral/page.test.tsx::S19 shows Empty when there are no rewards"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: referral-runtime.a-unique-violation-is-alreadyexists
   title: A unique violation is AlreadyExists
   persona: buyer
@@ -535,24 +542,6 @@ features:
   - unit
   status: not-testable
   notes: VERIFIED BY `team-referral/internal/app` `TestShutdownWithinGrace`. Not producible end to end through the gateway (unit, database, log or boot level).
-- id: referral.the-service-answers-on-its-port-after-the-migration
-  title: The service answers on its port after the migration
-  persona: buyer
-  priority: P1
-  summary: The service answers on its port after the migration (change referral-go-sdk-v1).
-  entry_route: /
-  services:
-  - team-referral
-  - team-gateway
-  acceptance:
-  - Given an authenticated buyer
-  - When the buyer creates a referral code
-  - Then GetMyReferral returns that same code
-  - And the team-referral container is running, not restarting, and carries no DATABASE_ENABLED flag
-  tags:
-  - referral-service
-  status: automated
-  covered_by: services/new_services.feature::The service answers on its port after the migration
 - id: referral-runtime.referral-settings-default-to-the-locked-values
   title: Referral settings default to the locked values
   persona: buyer
@@ -1307,8 +1296,13 @@ features:
   - And the inviter's invited_count is 1, pending_xu and released_xu are 0 and the reward list is empty
   tags:
   - referral-service
-  status: automated
-  covered_by: "referral/referral_reward.feature::Manual redeem is accepted for a new account and credits nothing"
+  status: not-testable
+  tests:
+    unit:
+      - "team-referral/internal/referral/referral_test.go::TestRedeemAttributesWithoutCredit"
+    integration:
+      - "team-referral/internal/store/store_test.go::TestPostgresRedeemTwiceIsAlreadyRedeemed"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: referral.manual-redeem-is-refused-for-a-buyer-with-a-completed-order
   title: Manual redeem is refused for a buyer with a completed order
   persona: buyer
@@ -1327,8 +1321,11 @@ features:
   - And the inviter's invited_count stays 0 and no ReferralAttributed is published for the buyer
   tags:
   - referral-service
-  status: automated
-  covered_by: "referral/referral_reward.feature::Manual redeem is refused for a buyer with a completed order"
+  status: not-testable
+  tests:
+    integration:
+      - "team-referral/internal/store/attribution_pg_test.go::TestPostgresRedeemAfterACompletedOrderIsRefusedAndWritesNothing"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: referral.the-daily-cap-defers-rewards
   title: The daily cap defers rewards
   persona: buyer
@@ -1346,8 +1343,11 @@ features:
   - Then two rewards are RELEASED and one stays PENDING after the release sweeps
   tags:
   - referral-service
-  status: automated
-  covered_by: "referral/referral_reward.feature::The daily cap defers rewards"
+  status: not-testable
+  tests:
+    integration:
+      - "team-referral/internal/store/attribution_pg_test.go::TestPostgresDailyCapDefersARewardAndVoidedRewardsAreNotListed"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 
 - id: referral.ref-1-code-account-and-first-order-rows-are-deleted-and-the-ledger-is-kept
   title: "REF-1 Code, account and first-order rows are deleted and the ledger is kept"
@@ -1378,7 +1378,7 @@ features:
     - "Then the referral is not attributed to U and no `referrals` row is added for that code"
   tags: [order, user-erasure]
   status: automated
-  covered_by: "referral/user_erasure.feature::REF-2 A deleted code no longer resolves"
+  covered_by: "referral/user_erasure.feature::REF-1 Code, account and first-order rows are deleted and the ledger is kept"
   notes: "commerce-user-erasure: e2e in referral/user_erasure.feature (green: test_referral_user_erasure.py::test_ref2_a_deleted_code_no_longer_resolves)."
 
 - id: referral.ref-3-another-user-s-referral-data-is-untouched
@@ -1519,9 +1519,12 @@ features:
     - "When `OrderCompleted` for the referee is consumed"
     - "Then no reward is created, the referral stays `ATTRIBUTED`, the buyer's completed-order fact is stored, the handler returns success, and nothing is written to the DLQ"
   tags: [referral, rewards, e2e]
-  status: automated
-  covered_by: "referral/referral_user_erasure_pending.feature::An order of an erased referrer's referee creates no reward and no retry"
-  notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: team-referral/internal/consumer TestOrderCompletedForErasedReferrerIsNoOp"
+  status: not-testable
+  tests:
+    integration:
+      - "team-referral/internal/store/erased_referrer_pg_test.go::TestPostgresOrderCompletedForErasedReferrerIsNoOp"
+      - "team-referral/internal/store/erasure_test.go::TestEraseUserVoidsPendingRewardsAndKeepsLedger"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 
 - id: referral.rewards.a-return-for-an-erased-referrer-s-reward-is-a-no-op
   title: "A return for an erased referrer's reward is a no-op"

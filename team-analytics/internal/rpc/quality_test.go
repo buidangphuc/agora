@@ -142,7 +142,7 @@ func TestGetTrackingQualityReport_Status(t *testing.T) {
 		status  string
 		reasons []string
 	}{
-		{"ok", query.TrackingQualityData{Types: good, HasLag: true, LagP95Seconds: 300, LastIngestedAt: fresh}, "OK", nil},
+		{"ok", query.TrackingQualityData{Types: good, HasLag: true, LagP95Seconds: 300, LastIngestedAt: fresh, Duplicates: 7, DecodeFailures: 3}, "OK", nil},
 		{"stale: last ingest too old", query.TrackingQualityData{Types: good, LastIngestedAt: now.Add(-901 * time.Second)}, "DEGRADED", []string{"stale"}},
 		{"not stale at exactly the threshold", query.TrackingQualityData{Types: good, LastIngestedAt: now.Add(-900 * time.Second)}, "OK", nil},
 		{"stale: no event in the window", query.TrackingQualityData{}, "DEGRADED", []string{"stale"}},
@@ -171,6 +171,20 @@ func TestGetTrackingQualityReport_Status(t *testing.T) {
 				asPrincipal("admin-1", "user", "admin"), &analyticsv1.GetTrackingQualityReportRequest{})
 			if err != nil {
 				t.Fatal(err)
+			}
+			if resp.GetDuplicatesSkipped() != c.data.Duplicates || resp.GetDecodeFailures() != c.data.DecodeFailures {
+				t.Fatalf("duplicates_skipped/decode_failures = %d/%d, want %d/%d",
+					resp.GetDuplicatesSkipped(), resp.GetDecodeFailures(), c.data.Duplicates, c.data.DecodeFailures)
+			}
+			if len(resp.GetTypes()) != len(c.data.Types) {
+				t.Fatalf("types = %v, want %v", resp.GetTypes(), c.data.Types)
+			}
+			for i, ty := range c.data.Types {
+				got := resp.GetTypes()[i]
+				if got.GetMissingListingRatio() != ty.MissingListingRatio || got.GetListingScoped() != ty.ListingScoped {
+					t.Fatalf("type %s = %v/%v, want ratio %v scoped %v", ty.EventType,
+						got.GetMissingListingRatio(), got.GetListingScoped(), ty.MissingListingRatio, ty.ListingScoped)
+				}
 			}
 			if resp.GetStatus() != c.status {
 				t.Fatalf("status = %q, want %q (reasons %v)", resp.GetStatus(), c.status, resp.GetReasons())

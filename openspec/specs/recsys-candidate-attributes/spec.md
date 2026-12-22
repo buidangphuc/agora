@@ -82,7 +82,7 @@ backfilled. The consumer-side behaviour is specified and tested in `recsys-cart-
 
 - **WHEN** a generation holds a point or entry for a listing with no `visible` key and `Recommend` is called
 - **THEN** that listing is not in the response
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/candidate_attributes.feature` `Payload without visible is not eligible`
+- **VERIFIED BY**: `team-ai/tests/unit/test_filter.py` `test_missing_visible_fails_closed_in_the_response`, `platform-recsys/tests/test_candidate_attributes.py` `test_unknown_status_writes_no_visible`
 
 ### Requirement: Existing generations are backfilled by an explicit command
 
@@ -215,7 +215,7 @@ of the user collection SHALL NOT receive these keys. The loader SHALL NOT write 
 
 - **WHEN** a generation is published with a published listing `P` and a deleted listing `X`, both similar to the cart context listing, and `Recommend` for `cart_cross_sell` is called through the gateway
 - **THEN** the response contains `P` and does not contain `X`, and the item point of `X` in the serving collection carries `visible=false`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/candidate_attributes.feature` "A deleted listing is not recommended"
+- **VERIFIED BY**: `platform-recsys/tests/test_candidate_attributes.py` `test_deleted_status_is_not_visible`
 
 #### Scenario: Backfill writes visible=false for a DELETED snapshot row
 
@@ -248,7 +248,7 @@ snapshot exists or the snapshot is not readable Parquet with a `listing_id` colu
 
 - **WHEN** generation `G1` is serving and a training run starts without a readable snapshot
 - **THEN** the run exits 2 and Recommend through the gateway still answers from `G1` with a non-empty list
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/candidate_attributes.feature` `A refused run keeps serving the previous generation`
+- **VERIFIED BY**: `platform-recsys/tests/test_candidate_attributes.py` `test_missing_snapshot_refuses_before_training`
 
 #### Scenario: A stale snapshot still trains
 

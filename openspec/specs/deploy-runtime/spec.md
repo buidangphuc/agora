@@ -20,31 +20,31 @@ The shared `charts/service` chart SHALL, when a service declares a `grpcPort`, r
 
 - **WHEN** `helm template` renders `charts/service` for a service with `grpcPort` set (team-domain, port 50051) against its baseline values
 - **THEN** the Deployment container has a `readinessProbe`, a `livenessProbe` and a `startupProbe`, each a `grpc:` probe on port 50051, and only the `livenessProbe` has `service: liveness`
-- **VERIFIED BY**: `platform-e2e` `features/ops/gitops_render.feature` "Every Go service renders a liveness probe by name"
+- **VERIFIED BY**: `platform-e2e` `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_every_go_service_probes_liveness_by_name`
 
 #### Scenario: HTTP service also gets liveness and startup
 
 - **WHEN** `helm template` renders `charts/service` for a service with `healthPath` set (team-frontend)
 - **THEN** the container includes an HTTP `readinessProbe` (as today) plus HTTP `livenessProbe` and `startupProbe` on the same path and port
-- **VERIFIED BY**: `platform-e2e` `features/ops/gitops_render.feature` "An HTTP service ignores the value"
+- **VERIFIED BY**: `platform-e2e` `platform-gitops/tests/test_chart_render.py` `test_http_service_ignores_the_liveness_service_value`
 
 #### Scenario: Every Go service renders a liveness probe by name
 
 - **WHEN** `helm template` renders `charts/service` for each of the fourteen chart-based Go services against its baseline values
 - **THEN** each Deployment's `livenessProbe.grpc.service` equals `liveness` and each `readinessProbe.grpc` and `startupProbe.grpc` has no `service` key
-- **VERIFIED BY**: `platform-e2e` `features/ops/gitops_render.feature` "Every Go service renders a liveness probe by name"; `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_every_go_service_probes_liveness_by_name`
+- **VERIFIED BY**: `platform-e2e` `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_every_go_service_probes_liveness_by_name`; `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_every_go_service_probes_liveness_by_name`
 
 #### Scenario: The gateway renders no HTTP probe
 
 - **WHEN** `helm template` renders `charts/service` for team-gateway against its baseline values
 - **THEN** the container has `grpc:` probes on port 8080 and the output contains no `httpGet` probe and no `healthPath`
-- **VERIFIED BY**: `platform-e2e` `features/ops/gitops_render.feature` "The gateway is probed over gRPC"
+- **VERIFIED BY**: `platform-e2e` `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_scenario_the_gateway_renders_no_http_probe`
 
 #### Scenario: Disabling migrate renders the with-liveness golden
 
 - **WHEN** `helm template team-verification platform-gitops/charts/service --namespace marketplace -f platform-gitops/envs/services/team-verification.yaml --set migrate.enabled=false` runs
 - **THEN** the output is byte-identical to the golden render `platform-gitops/tests/golden/team-verification.with-liveness.yaml`
-- **VERIFIED BY**: `platform-e2e` `features/ops/gitops_render.feature` "The default render matches the with-liveness golden"
+- **VERIFIED BY**: `platform-e2e` `platform-gitops/tests/test_chart_render.py` `test_default_render_matches_the_with_liveness_golden`
 
 ### Requirement: Services declare resource requests so autoscaling works
 
@@ -191,13 +191,13 @@ The staging and prod overlays in `platform-gitops/envs/` SHALL set `ENV` to `sta
 
 - **WHEN** `charts/service` is rendered for team-gateway against the staging overlay and again against the prod overlay
 - **THEN** the gateway container has `ENV` "staging" and "production" respectively
-- **VERIFIED BY**: `platform-e2e` `features/ops/gitops_render.feature` "The rendered gateway knows its environment"
+- **VERIFIED BY**: `platform-e2e` `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_every_go_service_renders_strict_env`
 
 #### Scenario: Every Go service renders its strict environment
 
 - **WHEN** `charts/service` is rendered for each of the fourteen chart-based Go services against the staging layering and then the prod layering (`envs/<env>/values.yaml`, `envs/services/<svc>.yaml`, `envs/<env>/services.yaml`, `envs/<env>/services/<svc>.yaml`)
 - **THEN** every container has `ENV` "staging" in the first render and "production" in the second render
-- **VERIFIED BY**: `platform-e2e` `features/ops/gitops_render.feature` "Every Go service renders its strict environment"; `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_every_go_service_renders_strict_env`
+- **VERIFIED BY**: `platform-e2e` `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_every_go_service_renders_strict_env`; `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_every_go_service_renders_strict_env`
 
 #### Scenario: A service without an overlay is flagged
 
@@ -224,6 +224,7 @@ The team-ai deployment SHALL ship an ingress NetworkPolicy that admits only thes
 - **WHEN** `charts/service` is rendered for team-ai with its service values
 - **THEN** a `NetworkPolicy` selects `app: team-ai` and its only ingress sources are `app: team-gateway`,
   `app: team-search-indexer`, `app: team-domain` and `app: prometheus`
+- **VERIFIED BY**: `platform-gitops/tests/test_audit_wiring_manifests.py` `test_team_ai_renders_exactly_its_ingress_allow_list`
 
 ### Requirement: Local compose gives team-ai no database credentials
 
@@ -236,6 +237,7 @@ replaced through `TEAM_AI_AUTH_API_KEYS`, documented in the root `.env.example`.
 
 - **WHEN** the running `team-ai-svc` container's environment is inspected
 - **THEN** none of its variables starts with `POSTGRES_`, `DATABASE_` or `DB_`, and none holds `listing_svc` or `listing_pass`
+- **VERIFIED BY**: `platform-recsys/tests/test_compose_wiring.py` `test_team_ai_container_holds_no_database_credentials`
 
 ### Requirement: Every database service migrates through a PreSync Job running the service image
 
@@ -245,7 +247,7 @@ For each Go service that owns a Postgres database (team-chat, team-verification,
 
 - **WHEN** `charts/service` is rendered for team-order against its baseline values and the staging overlay
 - **THEN** exactly one `Job` named `team-order-migrate` is rendered with hook `PreSync`, delete policy `BeforeHookCreation`, `backoffLimit` 2, `activeDeadlineSeconds` 600, `args` `migrate` and `up`, the Deployment's image, `ENV` "staging" and `envFrom` secret `team-order-env`
-- **VERIFIED BY**: `platform-e2e` `features/ops/gitops_render.feature` "A database service renders a PreSync migrate job"
+- **VERIFIED BY**: `platform-e2e` `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_database_service_renders_one_presync_migrate_job`
 
 #### Scenario: Every database service renders a migrate Job and no other service does
 
@@ -257,7 +259,7 @@ For each Go service that owns a Postgres database (team-chat, team-verification,
 
 - **WHEN** `charts/service` is rendered for team-verification with `migrate.enabled=false`
 - **THEN** no `Job` is rendered
-- **VERIFIED BY**: `platform-e2e` `features/ops/gitops_render.feature` "The migrate Job is absent when disabled"
+- **VERIFIED BY**: `platform-e2e` `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_absent_when_disabled`
 
 #### Scenario: The secret exists before the migrate Job runs
 
@@ -423,7 +425,7 @@ In this first rollout the old pods are already at 0 when the Job runs, so a fail
 
 - **WHEN** `helm template` renders `charts/service` for team-order with the value `strategy.type=Recreate` (passed with `--set` in the render test only; the runbook sets it in the overlay)
 - **THEN** the Deployment has `spec.strategy.type` equal to `Recreate`
-- **VERIFIED BY**: `platform-e2e` `features/ops/gitops_render.feature` "The strategy value renders a Recreate Deployment"
+- **VERIFIED BY**: `platform-e2e` `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_strategy_value_renders_recreate_deployment`
 
 #### Scenario: Recreate is never committed to a deployed overlay
 
@@ -557,7 +559,7 @@ Deployed configuration SHALL never enable the refused settings: no staging or pr
 
 - **WHEN** the team-identity image is started with `ENV=staging`, its own non-development signing key and `PASSWORD_RESET_EXPOSE_TOKEN=true`
 - **THEN** the process exits non-zero and its log names `PASSWORD_RESET_EXPOSE_TOKEN`
-- **VERIFIED BY**: `team-identity/internal/config` `TestPasswordResetExposeTokenDefaultsOffAndRefusedInProd`; `platform-e2e` `features/ops/boot_guard_identity.feature` "team-identity refuses an exposed reset token in staging"
+- **VERIFIED BY**: `team-identity/internal/config` `TestPasswordResetExposeTokenDefaultsOffAndRefusedInProd`; `platform-e2e` `team-identity/internal/config/config_test.go` `TestPasswordResetExposeTokenDefaultsOffAndRefusedInProd`
 
 #### Scenario: Strict environments refuse missing brokers and log key secret
 
@@ -605,7 +607,7 @@ Deployed configuration SHALL never enable the refused settings: no staging or pr
 
 - **WHEN** the team-search image is started with `ENV=production` and `DATABASE_URL` empty
 - **THEN** the process exits non-zero and its log names `DATABASE_URL`, because team-search has no durable-storage switch and no in-memory mode
-- **VERIFIED BY**: `team-search/internal/config` `TestServerLoadRequiresDatabaseURL`; `platform-e2e` `features/ops/boot_guard_search.feature` "team-search refuses in-memory storage in production"
+- **VERIFIED BY**: `team-search/internal/config` `TestServerLoadRequiresDatabaseURL`; `platform-e2e` `team-search/internal/config/config_test.go` `TestServerLoadRequiresDatabaseURL`
 
 #### Scenario: team-search refuses to boot without a reachable database
 
@@ -623,4 +625,4 @@ Deployed configuration SHALL never enable the refused settings: no staging or pr
 
 - **WHEN** the staging and prod overlays of every chart-based Go service, the staging and prod raw-manifest overlays and the shared chart values are scanned for `GRPC_REFLECTION_ENABLED` and `MOCK_DATA`
 - **THEN** no file sets either key
-- **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_no_deployed_manifest_sets_reflection_or_mock_data`; `platform-e2e` `features/ops/gitops_render.feature` "No deployed overlay enables reflection or mock data"
+- **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_no_deployed_manifest_sets_reflection_or_mock_data`; `platform-e2e` `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_no_deployed_manifest_sets_reflection_or_mock_data`

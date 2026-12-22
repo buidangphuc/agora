@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import random
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -260,7 +259,3 @@ def batch_kwargs(args: str) -> dict:
         if src in kv:
             kw[dst] = float(kv[src])
     return kw
-
-
-def coin() -> random.Random:
-    return random.Random()

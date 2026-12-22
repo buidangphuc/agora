@@ -175,6 +175,33 @@ describe("CockpitView with real data", () => {
     expectNoFabricated();
   });
 
+  it("shows no request rate for a service reporting NO_DATA", () => {
+    mockFetch(() => new Promise(() => {}));
+    render(
+      <Cockpit
+        initial={{
+          ...REAL,
+          services: [
+            {
+              name: "team-audit",
+              port: 50063,
+              status: "NO_DATA",
+              rps: 9.9,
+              p95_latency_ms: null,
+              p99_latency_ms: null,
+              error_rate: null,
+            },
+          ],
+        }}
+      />,
+    );
+    const row = within(screen.getByTestId("cockpit_health"))
+      .getByText("team-audit")
+      .closest("tr");
+    expect(row).toHaveTextContent("NO_DATA");
+    expect(row?.textContent).not.toContain("9.9");
+  });
+
   it("renders the order count, GMV, recent orders and traces from the payload", () => {
     mockFetch(() => new Promise(() => {}));
     render(<Cockpit initial={REAL} />);

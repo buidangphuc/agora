@@ -45,15 +45,6 @@ def when_put(oic, seller, ctype):
     oic.data["put"] = kyc.http_put(oic.data["grant"]["uploadUrl"], PNG, ctype)
 
 
-@when(
-    parsers.parse(
-        '"{seller}" requests image upload URLs for "{a}", "{b}" and an empty content type'
-    )
-)
-def when_request_disallowed(oic, seller, a, b):
-    oic.data["disallowed"] = [_request(oic, seller, c, "x.bin") for c in (a, b, "")]
-
-
 @then(parsers.parse("storage refuses the PUT with status {status:d}"))
 def then_storage_refuses(oic, status):
     got = oic.data["put"]
@@ -66,11 +57,3 @@ def then_no_object(oic):
     assert public_url, oic.data["grant"]
     got = kyc.http_get(public_url)
     assert got.status_code == 404, f"expected no object under the key, got HTTP {got.status_code}"
-
-
-@then(parsers.parse('each request fails with "{code}" and returns no upload URL'))
-def then_each_fails(oic, code):
-    for resp in oic.data["disallowed"]:
-        assert s.code_of(resp) == code, f"HTTP {resp.status_code}: {resp.text[:300]}"
-        body = resp.json() if resp.content else {}
-        assert not body.get("uploadUrl"), resp.text

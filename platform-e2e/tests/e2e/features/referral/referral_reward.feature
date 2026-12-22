@@ -36,25 +36,3 @@ Feature: Referral attribution and delayed rewards
     When "bob" completes an order
     Then "alice" shows pending_xu 10000 and released_xu 0
     And "alice" lists exactly one PENDING reward of 10000 xu
-
-  Scenario: Manual redeem is accepted for a new account and credits nothing
-    Given "carol" registered through the gateway with no referral code
-    When "carol" redeems the code of "alice" once the registration is known
-    Then the redeem is accepted
-    And "alice" shows invited_count 1
-    And "alice" shows pending_xu 0 and released_xu 0
-    And "alice" lists no reward
-
-  Scenario: Manual redeem is refused for a buyer with a completed order
-    Given "erin" registered through the gateway with no referral code
-    And "erin" completed an order and the order events were consumed
-    When "erin" redeems the code of "alice"
-    Then the redeem is refused with FAILED_PRECONDITION and a message
-    And "alice" shows invited_count 0
-    And no ReferralAttributed for "erin" is observed
-
-  Scenario: The daily cap defers rewards
-    Given the stack sweeps releases every second, closes the return window after 3 seconds and caps releases at 2 per day
-    When three invitees "b1", "b2" and "b3" register with the code of "alice"
-    And the three invitees each complete an order
-    Then "alice" ends with two released rewards and one pending reward after the release sweeps

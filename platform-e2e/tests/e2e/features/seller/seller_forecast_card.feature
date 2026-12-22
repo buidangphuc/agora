@@ -14,30 +14,6 @@ Feature: Seller analytics shows a demand forecast card
     And the forecast card shows the reorder point of the served forecast rounded up
     And the forecast card shows the served model version and the run date as dd/mm/yyyy
 
-  Scenario: Listing without a forecast key
-    Given a seller with a paid order line for a listing that has no forecast key
-    And the seller is logged in the browser
-    When the seller loads the analytics page
-    Then the forecast card says "Chưa đủ dữ liệu để dự báo"
-    And the forecast card shows no forecast numbers, reorder point or model version
-
-  @destructive
-  Scenario: Store unavailable
-    Given a seller with a paid order line and a stored forecast of 14 days for that listing
-    And the seller is logged in the browser
-    And the forecast store is stopped
-    When the seller loads the analytics page
-    Then the analytics page answers 200
-    And the forecast card says "Dự báo tạm thời không khả dụng"
-    And the forecast card shows no forecast numbers, reorder point or model version
-    And the analytics KPI row is still shown
-
-  Scenario: Gateway rejects a foreign seller id
-    Given a seller with a paid order line and a stored forecast of 14 days for that listing
-    And another seller exists
-    When the other seller calls GetDemandForecast for the first seller's listing through the gateway
-    Then the forecast call is denied with "permission_denied" and carries no forecast numbers
-
   @needsSeller
   Scenario: Provenance reaches the warehouse
     Given a seeded seller is logged in

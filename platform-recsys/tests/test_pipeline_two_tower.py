@@ -7,6 +7,9 @@ the test needs a promotable candidate (an equal model would not beat its own cha
 
 from __future__ import annotations
 
+import hashlib
+
+import pandas as pd
 import pytest
 
 pytest.importorskip("pyspark")
@@ -60,6 +63,9 @@ def test_enabled_stage_indexes_a_cold_item_with_the_run_generation(tmp_path, reg
     assert tt["decision"] == "promoted"
     assert tt["items"] == 7 and tt["epochs"] == 5 and tt["loss_last"] is not None
     assert tt["features"]["items"]["view"] == "item_popularity"
+    assert tt["loss_first"] is not None and tt["pairs"] > 0
+    assert len(tt["features"]["items"]["sha256"]) == 64
+    assert len(tt["features"]["users"]["sha256"]) == 64
     (v,) = versions(reg, TWO_TOWER)
     assert reg.aliases(TWO_TOWER) == {"champion": v} and outcome(reg, TWO_TOWER, v) == "promoted"
 
@@ -143,3 +149,49 @@ def test_a_stage_that_cannot_produce_vectors_rejects_the_candidate_and_publishes
     assert reg.tags(ALS, v)["gate.reason"].startswith("two-tower stage failed")
     assert reg.aliases(ALS) == {}
     assert not qdrant.collections and "recs:v1:serving" not in redis.store
+
+
+def test_the_run_records_the_attribute_snapshots_it_trained_on(tmp_path, reg):
+    write_dataset(tmp_path / "d", als_rows())
+    feats = cold_item_features(tmp_path)
+    attributes = tmp_path / "attr" / "as_of=20261005T000000Z.parquet"
+    preferences = tmp_path / "pref" / "as_of=20261005T000000Z.parquet"
+    for path, frame in (
+        (
+            attributes,
+            pd.DataFrame(
+                [["la", "s1", "cat-a", 100], ["l-cold", "s2", "cat-b", 200]],
+                columns=["listing_id", "seller_id", "category_id", "price"],
+            ),
+        ),
+        (preferences, pd.DataFrame([["u1", "cat-a,cat-b"]], columns=["user_key", "preferred_categories"])),
+    ):
+        path.parent.mkdir(parents=True)
+        frame.to_parquet(path, index=False)
+
+    summary = run(
+        _cfg(
+            tmp_path / "d",
+            "g1",
+            reg,
+            enable_two_tower=True,
+            item_attributes_dir=str(attributes.parent),
+            user_preferences_dir=str(preferences.parent),
+            **feats,
+        ),
+        redis_client=FakeRedis(),
+        qdrant_client=FakeQdrantClient(),
+    )
+
+    recorded = summary["two_tower"]["features"]
+    for key, view, path in (
+        ("attributes", "item_attributes", attributes),
+        ("preferences", "user_preferences", preferences),
+    ):
+        assert recorded[key] == {
+            "view": view,
+            "version": 1,
+            "snapshot": path.name,
+            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        }
+    assert recorded["category_vocab"] == 2

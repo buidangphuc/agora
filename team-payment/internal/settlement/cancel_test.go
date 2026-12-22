@@ -108,6 +108,27 @@ func TestCancel_AfterSellerPartialRefundRefundsTheRemainder(t *testing.T) {
 	})
 }
 
+func TestCancel_AfterSellerFullRefundDeductsNothingMore(t *testing.T) {
+	eachBackend(t, func(t *testing.T, f fixture) {
+		tx := f.paid(t, "o1", 500000)
+		feed(t, f, paidRecord(t, "o1", 500000, "s1"))
+		if _, _, _, err := f.svc.RefundPayment(context.Background(), tx.ID, "R1", 500000, "seller"); err != nil {
+			t.Fatal(err)
+		}
+		dlq := feed(t, f, cancelledRecord(t, "o1", orderv1.OrderStatus_ORDER_STATUS_PAID, 500000))
+		if got := f.status(t, tx.ID); got.Status != store.PaymentStatusRefunded || got.RefundedAmount != 500000 {
+			t.Fatalf("payment: %+v", got)
+		}
+		if refunds := f.refunds(t, tx.ID); len(refunds) != 1 || refunds[0].ID != "rpc:R1" {
+			t.Fatalf("refunds: %+v", refunds)
+		}
+		f.wantLedger(t, "s1", tx.ID, 500000, map[string]int64{"rpc:R1": -500000})
+		if len(dlq.parked()) != 0 {
+			t.Fatalf("dlq %v", dlq.parked())
+		}
+	})
+}
+
 func TestCancel_WithoutSettledTransactionIsDeadLettered(t *testing.T) {
 	eachBackend(t, func(t *testing.T, f fixture) {
 		dlq := feed(t, f, cancelledRecord(t, "o-unknown", orderv1.OrderStatus_ORDER_STATUS_PAID, 1))

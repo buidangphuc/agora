@@ -50,6 +50,15 @@ func TestFactsWrittenWithTheChange(t *testing.T) {
 		fa.GetUserId() != "buyer-1" || fa.GetListingId() != "L1" {
 		t.Fatalf("row = %+v env=%v payload=%v", first, first.env, &fa)
 	}
+	second := factRows(t, pool)[1]
+	var fr engagementv1.FavoriteRemoved
+	if err := proto.Unmarshal(second.env.GetPayload(), &fr); err != nil {
+		t.Fatal(err)
+	}
+	if second.aggregateType != "Listing" || second.aggregateID != "L1" ||
+		second.env.GetPrincipal().GetId() != "buyer-1" || fr.GetUserId() != "buyer-1" || fr.GetListingId() != "L1" {
+		t.Fatalf("removal row = %+v env=%v payload=%v", second, second.env, &fr)
+	}
 	var column string
 	if err := pool.QueryRow(context.Background(), `SELECT request_id FROM `+factsTable+` ORDER BY seq LIMIT 1`).Scan(&column); err != nil || column != "r-9" {
 		t.Fatalf("row request_id = %q err=%v, want r-9", column, err)

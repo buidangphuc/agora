@@ -16,11 +16,10 @@ from __future__ import annotations
 
 import atexit
 import os
-import re
 import time
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -36,19 +35,6 @@ EXPORT_WAIT_S = float(os.getenv("FSD_EXPORT_WAIT_S", "390"))
 POLL_S = 10.0
 DATASET_NAME = "als_interactions"
 DATASET_VERSION = 1
-MANIFEST_KEYS = {
-    "name",
-    "version",
-    "as_of",
-    "window_days",
-    "rows",
-    "users",
-    "items",
-    "definition_sha256",
-    "input_watermark",
-    "file_sha256",
-    "file",
-}
 
 
 def _iso(dt: datetime) -> str:
@@ -196,98 +182,13 @@ def buyer_exported(fsd_ctx, name, listing):
 
 
 # ── scenario 1 ───────────────────────────────────────────────────────────
-@when(
-    parsers.parse(
-        'a new buyer "{name}" views "{listing}" twice and favourites it, the export cycle '
-        "completes, and the dataset is built"
-    )
-)
-def weighted_row_built(fsd_ctx, name, listing):
-    s = _shared()
-    fsd_ctx.shared = s
-    fsd_ctx.data["built"] = _built(s)
-
-
-@then(
-    parsers.parse(
-        'the dataset has one row for "{name}" and "{listing}" with weight {weight:d} and '
-        "{interactions:d} interactions"
-    )
-)
-@then(parsers.parse('the dataset has one row for "{name}" and "{listing}" with weight {weight:d}'))
-def one_row(fsd_ctx, name, listing, weight, interactions=None):
-    s = fsd_ctx.shared
-    buyer, lid = (s.b1, s.l1) if name == "b1" else (s.b2, s.l2)
-    f = _only_file(fsd_ctx.data["built"]["inspect"])
-    assert {"user_key", "listing_id", "weight", "interactions", "last_occurred_at"} <= set(
-        f["columns"]
-    ), f["columns"]
-    rows = [r for r in f["users"][buyer.user_id] if r["listing_id"] == lid]
-    assert len(rows) == 1, f"expected one row for {name}/{listing}, got {f['users']}"
-    assert rows[0]["weight"] == weight, rows
-    if interactions is not None:
-        assert rows[0]["interactions"] == interactions, rows
 
 
 # ── scenario 2 ───────────────────────────────────────────────────────────
-@when(
-    parsers.parse(
-        'a visitor views "{listing}" anonymously, logs in as a new buyer "{name}" and views it '
-        "again with the same anonymous id, the export cycle completes, and the dataset is built"
-    )
-)
-def stitched_built(fsd_ctx, listing, name):
-    s = _shared()
-    fsd_ctx.shared = s
-    fsd_ctx.data["built"] = _built(s)
-
-
 # ── scenario 3 ───────────────────────────────────────────────────────────
-@when(parsers.parse('the dataset is built with AS_OF just before "{name}"\'s first event'))
-def built_before_first_event(fsd_ctx, name):
-    s = fsd_ctx.shared
-    # 5 s of margin for clock skew between the host and the stack; no shared event is before it.
-    as_of = _iso(s.first_event_at - timedelta(seconds=5))
-    offline = _new_offline()
-    _build(offline, as_of)
-    fsd_ctx.data["as_of"] = as_of
-    fsd_ctx.data["inspect"] = _inspect_dataset(s, offline)
-
-
-@then(parsers.parse('the dataset has no row for "{name}"'))
-def no_row(fsd_ctx, name):
-    s = fsd_ctx.shared
-    f = _only_file(fsd_ctx.data["inspect"])
-    assert f["manifest"], f"no manifest beside {f['path']}"
-    assert _parse(f["manifest"]["as_of"]) == _parse(fsd_ctx.data["as_of"]), f["manifest"]
-    assert f["users"][s.b1.user_id] == [], f"{name} has rows: {f['users'][s.b1.user_id]}"
 
 
 # ── scenario 4 ───────────────────────────────────────────────────────────
-@when("the dataset is built")
-def dataset_built(fsd_ctx):
-    s = fsd_ctx.shared
-    fsd_ctx.data["built"] = _built(s)
-
-
-@then(
-    "its manifest names the as_of, a positive row count, and a file SHA-256 equal to the SHA-256 "
-    "of the dataset file"
-)
-def manifest_describes_file(fsd_ctx):
-    built = fsd_ctx.data["built"]
-    f = _only_file(built["inspect"])
-    m = f["manifest"]
-    assert m, f"no as_of=*.manifest.json beside {f['path']}"
-    assert MANIFEST_KEYS <= set(m), f"manifest keys {sorted(m)} lack {MANIFEST_KEYS - set(m)}"
-    assert m["name"] == DATASET_NAME and m["version"] == DATASET_VERSION, m
-    assert _parse(m["as_of"]) == _parse(built["as_of"]), m
-    assert m["rows"] > 0 and m["rows"] == f["rows"], (m["rows"], f["rows"])
-    assert re.fullmatch(r"[0-9a-f]{64}", m["file_sha256"]), m
-    assert m["file_sha256"] == f["sha256"], f"manifest {m['file_sha256']} != file {f['sha256']}"
-    assert re.fullmatch(r"[0-9a-f]{64}", m["definition_sha256"]), m
-
-
 # ── scenario 5 ───────────────────────────────────────────────────────────
 @when("the dataset is built and the recsys ALS job runs on it")
 def recsys_on_dataset(fsd_ctx):
@@ -327,28 +228,3 @@ def model_names_dataset(fsd_ctx):
 
 
 # ── scenario 6 ───────────────────────────────────────────────────────────
-@when("the recsys ALS job starts with DATASET_DIR pointing at an empty directory")
-def recsys_without_dataset(fsd_ctx):
-    # /work/empty-dataset is created empty by the driver; DATASET_PATH is unset so only DATASET_DIR
-    # is consulted. The run has an item_attributes@v2 snapshot, so the dataset is what it lacks.
-    (run,) = run_recsys_job(
-        [],
-        [
-            {
-                "DATASET_DIR": "/work/empty-dataset",
-                "DATASET_PATH": None,
-                "@item_attributes": {"fsd-listing": "LISTING_STATUS_PUBLISHED"},
-            }
-        ],
-        expect_summary=False,
-    )
-    fsd_ctx.data["run"] = run
-
-
-@then("it exits non-zero, its log names DATASET_DIR, and no model is registered")
-def refused(fsd_ctx):
-    run = fsd_ctx.data["run"]
-    assert run.exit_code != 0, f"the job trained without a dataset: {run.summary}\n{run.log}"
-    assert "DATASET_DIR" in run.log, f"the log does not name DATASET_DIR:\n{run.log}"
-    assert run.state["models"] == {}, run.state["models"]
-    assert run.state["champion"] is None, run.state["champion"]

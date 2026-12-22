@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import os
-import re
 import time
 import uuid
 
@@ -34,11 +33,6 @@ FORGED_SERVICE_HEADERS = {
     "x-principal-type": "service",
     "x-principal-scopes": "ai:use,eval.run",
 }
-
-HOST_PORT_RE = re.compile(
-    r"(\d{1,3}(\.\d{1,3}){3})|:\d{4,5}\b|dial tcp|connection refused|team-eval|team-identity|no such host",
-    re.I,
-)
 
 
 def eval_container() -> str:
@@ -131,11 +125,6 @@ def restore_containers(w: s.OicWorld) -> None:
             while eval_grpc.health_status() != "SERVING" and time.monotonic() < deadline:
                 time.sleep(1)
         w.data["egw_stopped"].remove(name)
-
-
-def gateway_log_since(since: str) -> str:
-    proc = pe.docker("logs", "--since", since, pe.gateway_container(), check=False)
-    return proc.stdout + proc.stderr
 
 
 def utc_now() -> str:

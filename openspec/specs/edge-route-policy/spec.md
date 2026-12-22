@@ -28,6 +28,7 @@ failures, and which tokens and request headers it accepts, as defence in depth i
 - **WHEN** a logged-in seller, then an anonymous caller, calls `ListingService/CommitReservation` through the gateway with
   the reservation id of a buyer's live order
 - **THEN** each call answers HTTP 501 with code `unimplemented` and the listing's stock is unchanged
+- **VERIFIED BY**: `team-gateway/internal/edge/unrouted_test.go` `TestInternalRPCsAreNotRoutedAtTheEdge`
 
 ### Requirement: Admin-only RPCs are gated at the edge
 
@@ -56,6 +57,7 @@ failures, and which tokens and request headers it accepts, as defence in depth i
 
 - **WHEN** a buyer calls `ForceFailSaga` through the gateway on their own `Pending` order
 - **THEN** the gateway answers HTTP 403 and the order is still `Pending` with its stock still held
+- **VERIFIED BY**: `team-order/internal/rpc/order_test.go` `TestOrderHandler_ForceFailSaga_AdminOnly`
 
 ### Requirement: Upstream failures are reported without internal detail
 
@@ -69,6 +71,7 @@ gateway SHALL log the original error with the request id.
 
 - **WHEN** team-audit is stopped and the seeded admin calls `QueryAuditLog` through the gateway
 - **THEN** the gateway answers HTTP 503 `service unavailable` or HTTP 504 `upstream timed out`, and the body contains no host, port, dial or load-balancer text
+- **VERIFIED BY**: `team-gateway/internal/edge/sanitize_test.go` `TestUpstreamErrorMessagesAreSanitisedAtTheEdge`
 
 ### Requirement: Tokens must carry an expiry and a subject
 
@@ -79,11 +82,13 @@ SHALL answer `unauthenticated` (HTTP 401).
 
 - **WHEN** a client calls an authenticated RPC with a token signed by the identity key that has no `exp` claim
 - **THEN** the gateway answers HTTP 401
+- **VERIFIED BY**: `team-gateway/internal/token/token_test.go` `TestVerifierRequiresExpAndSub`, `team-gateway/internal/edge/edge_residuals_test.go` `TestStreamInvalidTokenIsUnauthenticatedWithNoUpstreamCall`
 
 #### Scenario: A signed token without a subject is rejected
 
 - **WHEN** a client calls an authenticated RPC with a token signed by the identity key whose `sub` is empty
 - **THEN** the gateway answers HTTP 401
+- **VERIFIED BY**: `team-gateway/internal/token/token_test.go` `TestVerifierRequiresExpAndSub`, `team-gateway/internal/edge/edge_residuals_test.go` `TestStreamInvalidTokenIsUnauthenticatedWithNoUpstreamCall`
 
 ### Requirement: Request correlation and idempotency headers are validated
 
@@ -96,16 +101,19 @@ an `Idempotency-Key` header that is not a single printable-ASCII value of 1 to 2
 
 - **WHEN** a client sends `X-Request-Id: e2e-req.42` on an RPC
 - **THEN** the response header `X-Request-Id` is `e2e-req.42`
+- **VERIFIED BY**: `team-gateway/internal/edge/headers_test.go` `TestRequestIDIsValidatedBeforeForwarding`
 
 #### Scenario: A malformed request id is replaced
 
 - **WHEN** a client sends an `X-Request-Id` containing spaces and angle brackets
 - **THEN** the response header `X-Request-Id` is a different, well-formed id
+- **VERIFIED BY**: `team-gateway/internal/edge/headers_test.go` `TestRequestIDIsValidatedBeforeForwarding`
 
 #### Scenario: A malformed idempotency key is rejected
 
 - **WHEN** a logged-in buyer calls `CreateOrder` with an `Idempotency-Key` longer than 255 bytes
 - **THEN** the gateway answers HTTP 400
+- **VERIFIED BY**: `team-gateway/internal/edge/headers_test.go` `TestIdempotencyKeyForwardedAndValidated`
 
 ### Requirement: HideReview is admin-gated and forwarded at the edge
 
@@ -198,6 +206,7 @@ verified caller without `promotion.admin`, including a token that carries `admin
 
 - **WHEN** a request without a token calls `CancelCampaign` through the gateway
 - **THEN** the gateway answers HTTP 401
+- **VERIFIED BY**: `team-gateway/internal/edge/promotion_admin_scope_test.go` `TestPromotionAdminProceduresAnonymousUnauthenticated`
 
 #### Scenario: Promotion admin edge: the seeded admin lists campaigns
 

@@ -12,12 +12,12 @@ An admin creating a SHOP voucher writes one voucher.admin_create audit event fir
 #### Scenario: Shop voucher audit: admin creates a shop voucher
 - **WHEN** an admin creates a SHOP voucher with code "SHOP-ADM10", discount type percent, value 10 through the gateway
 - **THEN** the call returns OK, the voucher exists, and QueryAuditLog (admin) for target_type `voucher` and target_id "SHOP-ADM10" returns exactly one event with action `voucher.admin_create`, the admin's id as actor_id, and metadata `discount_type`=`DISCOUNT_TYPE_PERCENT`, `value`=`10`, `seller_id`=the admin's id
-- **VERIFIED BY**: platform-e2e `features/promo/promotion_shop_voucher_audit.feature` "An admin creates a shop voucher with an audit event"
+- **VERIFIED BY**: `team-promotion/internal/rpc/audit_test.go` `TestCreateVoucherShopAdminAudited`
 
 #### Scenario: Shop voucher audit: seller's own shop voucher is not audited
 - **WHEN** a seller creates a SHOP voucher with code "SHOP-SELL10" while team-audit is stopped
 - **THEN** the call returns OK and QueryAuditLog returns zero events for target_id "SHOP-SELL10" once team-audit is restarted
-- **VERIFIED BY**: platform-e2e `features/promo/promotion_shop_voucher_audit.feature` "A seller's own shop voucher is not audited"
+- **VERIFIED BY**: `team-promotion/internal/rpc/audit_test.go` `TestCreateVoucherShopSellerWritesNoAudit`
 
 #### Scenario: Shop voucher audit: audit precedes the insert
 - **WHEN** an admin creates a SHOP voucher
@@ -27,7 +27,7 @@ An admin creating a SHOP voucher writes one voucher.admin_create audit event fir
 #### Scenario: Shop voucher audit: audit down blocks an admin shop voucher
 - **WHEN** team-audit is stopped and an admin creates a SHOP voucher with code "SHOP-DOWN"
 - **THEN** the call returns `unavailable` and GetVoucher for "SHOP-DOWN" returns not found
-- **VERIFIED BY**: platform-e2e `features/promo/promotion_shop_voucher_audit.feature` "Admin shop voucher creation is refused while audit is down"
+- **VERIFIED BY**: `team-promotion/internal/rpc/audit_test.go` `TestCreateVoucherShopAdminAuditDownUnavailable`
 
 #### Scenario: Shop voucher audit: audit error blocks the voucher
 - **WHEN** the audit write returns an error or exceeds the 2 s `auditx` write bound

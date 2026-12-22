@@ -1057,17 +1057,26 @@ describe("auth event cookie Secure (frontend-cookie-secure)", () => {
     expect((await evt())[2].secure).toBe(true);
   });
 
-  it("Cookie secure: unset keeps the proxy rule - https header makes event cookie Secure", async () => {
+  it("Cookie secure: unset keeps the proxy rule - https header makes all three cookies Secure", async () => {
     vi.stubEnv("COOKIE_SECURE", "");
     hdrs({ "x-forwarded-proto": "https" });
     await doLogin();
-    expect((await evt())[2].secure).toBe(true);
+    for (const name of ["session", "agora_refresh", EVT]) {
+      const c = await sets(name);
+      expect(c, name).toHaveLength(1);
+      expect(c[0][2].secure, name).toBe(true);
+    }
   });
 
-  it("Cookie secure: unset and plain http - event cookie not Secure (login and sign_up)", async () => {
+  it("Cookie secure: unset and plain http - no cookie is Secure (login and sign_up)", async () => {
     vi.stubEnv("COOKIE_SECURE", "");
     await doLogin();
-    expect((await evt())[2].secure).toBeFalsy();
+    for (const name of ["session", "agora_refresh", EVT]) {
+      const c = await sets(name);
+      expect(c, name).toHaveLength(1);
+      expect(c[0][2].secure, name).toBe(false);
+    }
+    expect((await sets("session"))[0][2].maxAge).toBe(3600);
     vi.mocked((await cookies()).set).mockClear();
     await doRegister();
     expect((await evt())[2].secure).toBeFalsy();

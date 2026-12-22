@@ -16,7 +16,6 @@ from typing import Any
 
 import httpx
 
-from tests.e2e.flows.tracking_flow import _fields
 from tests.e2e.support import oic_order_support as o
 from tests.e2e.support import plp_stack as stack
 from tests.e2e.support import plp_support as p
@@ -30,7 +29,6 @@ APPROVED = "RETURN_STATUS_APPROVED"
 REJECTED = "RETURN_STATUS_REJECTED"
 REFUNDED = "RETURN_STATUS_REFUNDED"
 SRC_RETURN = "PAYMENT_REFUND_SOURCE_RETURN"
-SRC_CANCEL = "PAYMENT_REFUND_SOURCE_ORDER_CANCEL"
 SRC_SELLER = "PAYMENT_REFUND_SOURCE_SELLER_OR_ADMIN"
 PAY_PARTIAL = "PAYMENT_STATUS_PARTIALLY_REFUNDED"
 PAY_REFUNDED = "PAYMENT_STATUS_REFUNDED"
@@ -110,11 +108,6 @@ def approve(w: OicWorld, seller: Actor, return_id: str) -> None:
     ok(set_return_status(w, seller, return_id, APPROVED))
 
 
-def approve_and_refund(w: OicWorld, seller: Actor, return_id: str) -> None:
-    approve(w, seller, return_id)
-    ok(set_return_status(w, seller, return_id, REFUNDED))
-
-
 # ── payments ─────────────────────────────────────────────────────────────
 def refunded_of(tx: dict) -> int:
     return int(tx.get("refundedAmount", 0) or 0)
@@ -176,24 +169,6 @@ def wait_refunded(
     )
 
 
-def wait_return_refund(
-    w: OicWorld, actor: Actor, order_id: str, return_id: str, timeout: float = SETTLE_WAIT_S
-) -> dict:
-    """Poll until the payment lists the RETURN refund of `return_id`; returns that refund."""
-    deadline = time.monotonic() + timeout
-    tx: dict = {}
-    while time.monotonic() < deadline:
-        try:
-            tx = p.payment_of(w, actor, order_id)
-        except (AssertionError, httpx.HTTPError):
-            tx = {}
-        for r in refunds_of(tx, SRC_RETURN):
-            if r.get("sourceId") == return_id:
-                return r
-        time.sleep(0.5)
-    raise AssertionError(f"payment of {order_id} lists no RETURN refund of {return_id}: {tx}")
-
-
 def deductions(w: OicWorld, seller: Actor) -> list[dict]:
     """The seller's REFUND_DEDUCTION rows with their reference (psql: it is not on the wire)."""
     rows = stack.psql_rows(
@@ -202,19 +177,6 @@ def deductions(w: OicWorld, seller: Actor) -> list[dict]:
         "ORDER BY created_at, id"
     )
     return [{"id": r[0], "amount": int(r[1]), "reference": r[2]} for r in rows]
-
-
-def wait_deductions(
-    w: OicWorld, seller: Actor, count: int, timeout: float = SETTLE_WAIT_S
-) -> list[dict]:
-    deadline = time.monotonic() + timeout
-    got: list[dict] = []
-    while time.monotonic() < deadline:
-        got = deductions(w, seller)
-        if len(got) >= count:
-            return got
-        time.sleep(0.5)
-    raise AssertionError(f"seller has {len(got)} REFUND_DEDUCTION row(s), want {count}: {got}")
 
 
 # ── order.events facts ───────────────────────────────────────────────────
@@ -291,26 +253,6 @@ def wait_fact(return_id: str, timeout: float = 40.0) -> list[dict]:
     return []
 
 
-def decode_fact(record: dict) -> dict:
-    """{type, return_id, order_id, buyer_id, seller_id, refund_amount, currency} of a record."""
-    out: dict[str, Any] = {}
-    payload = b""
-    for number, wire, value in _fields(record["value"]):
-        if number == 1 and wire == 2:
-            out["event_id"] = bytes(value).decode()
-        elif number == 2 and wire == 2:
-            out["type"] = bytes(value).decode()
-        elif number == 7 and wire == 2:
-            payload = bytes(value)
-    names = {1: "return_id", 2: "order_id", 3: "buyer_id", 4: "seller_id", 6: "currency"}
-    for number, wire, value in _fields(payload):
-        if number in names and wire == 2:
-            out[names[number]] = bytes(value).decode()
-        elif number == 5 and wire == 0:
-            out["refund_amount"] = int(value)
-    return out
-
-
 def dlq_records(needle: str, tail_s: float = 0.0) -> list[dict]:
     return scan(stack.DLQ_TOPIC, needle.encode(), tail_s)
 
@@ -326,35 +268,3 @@ def _varint(n: int) -> bytes:
         else:
             out.append(b)
             return bytes(out)
-
-
-def _field_bytes(number: int, data: bytes) -> bytes:
-    return _varint(number << 3 | 2) + _varint(len(data)) + data
-
-
-def _field_varint(number: int, value: int) -> bytes:
-    return _varint(number << 3) + _varint(value)
-
-
-def build_return_refunded(
-    return_id: str, order_id: str, buyer_id: str, seller_id: str, amount: int
-) -> tuple[bytes, bytes]:
-    """(key, value) of a well-formed `EventEnvelope{ReturnRefunded}` as team-order would write it."""
-    now = int(time.time())
-    stamp = _field_varint(1, now)
-    payload = (
-        _field_bytes(1, return_id.encode())
-        + _field_bytes(2, order_id.encode())
-        + _field_bytes(3, buyer_id.encode())
-        + _field_bytes(4, seller_id.encode())
-        + _field_varint(5, amount)
-        + _field_bytes(6, b"VND")
-        + _field_bytes(7, stamp)
-    )
-    envelope = (
-        _field_bytes(1, str(uuid.uuid4()).encode())
-        + _field_bytes(2, RETURN_REFUNDED_TYPE)
-        + _field_bytes(3, stamp)
-        + _field_bytes(7, payload)
-    )
-    return order_id.encode(), envelope

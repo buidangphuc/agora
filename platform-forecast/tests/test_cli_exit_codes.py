@@ -81,6 +81,8 @@ def test_listing_key_payload_and_ttl(write_order_facts, env, tmp_path, redis_srv
     """FNJ-6, FNJ-7, FNJ-8: 14-day key with TTL; unpaid-only listing has no key."""
     rows = _rows({"L1": 30})
     rows.append(("S1", "X", 3, DAY0.replace(hour=9), "CANCELLED", "buyer-secret-1"))
+    as_of_day = DAY0.replace(day=10, hour=1)
+    rows.append(("S1", "X", 4, as_of_day, "PAID", "buyer-secret-1"))
     write_order_facts(tmp_path / "in", rows)
     env(redis_srv.url)
     assert main(["run"]) == 0
@@ -101,7 +103,9 @@ def test_summary_counts_the_run(write_order_facts, env, tmp_path, redis_srv, cap
     write_order_facts(tmp_path / "in", _rows({"L1": 30, "L2": 28, "C": 5}))
     env(redis_srv.url)
     assert main(["run"]) == 0
-    meta = json.loads(redis_srv.store[b"fc:v1:meta"][0])
+    raw, ttl = redis_srv.store[b"fc:v1:meta"]
+    assert 172700 <= ttl <= 172800
+    meta = json.loads(raw)
     assert meta["listings"] == 3
     assert meta["cold_starts"] == 1
     assert meta["status"] == "ok"
@@ -115,5 +119,14 @@ def test_empty_export_writes_nothing(write_order_facts, env, tmp_path, redis_srv
     env(redis_srv.url)
     assert main(["run"]) == 0
     assert json.loads(capsys.readouterr().out.strip().splitlines()[-1])["status"] == "empty"
+    assert redis_srv.keys() == []
+    assert redis_srv.write_log == []
+
+
+def test_missing_export_file_exits_2_and_writes_no_key(env, tmp_path, redis_srv, capsys):
+    (tmp_path / "in").mkdir()
+    env(redis_srv.url)
+    assert main(["run"]) == 2
+    assert "order_facts.parquet" in capsys.readouterr().err
     assert redis_srv.keys() == []
     assert redis_srv.write_log == []

@@ -1108,22 +1108,22 @@ The `platform-gitops/charts/service` value `probes.livenessService` SHALL defaul
 #### Scenario: A gRPC service with the value set probes liveness by name
 - **WHEN** `charts/service` is rendered for team-verification (`grpcPort` 50064) with `--set probes.livenessService=liveness`
 - **THEN** the container `livenessProbe` is a `grpc:` probe with `service: liveness`, and the `readinessProbe` and `startupProbe` have no `service` key
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/ops/gitops_render.feature` (helm template) scenario "A gRPC service with the value set probes liveness by name"
+- **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_every_go_service_probes_liveness_by_name`
 
 #### Scenario: The default render matches the with-liveness golden
 - **WHEN** `charts/service` is rendered for team-verification with its service values and `--set migrate.enabled=false`
 - **THEN** the output is byte-identical to the golden render `platform-gitops/tests/golden/team-verification.with-liveness.yaml`, and the liveness probe alone carries `service: liveness`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/ops/gitops_render.feature` (helm template) scenario "The default render matches the with-liveness golden"
+- **VERIFIED BY**: `platform-gitops/tests/test_chart_render.py` `test_default_render_matches_the_with_liveness_golden`
 
 #### Scenario: An HTTP service ignores the value
 - **WHEN** `charts/service` is rendered for team-gateway (`healthPath=/healthz`, no `grpcPort`) with `--set probes.livenessService=liveness`
 - **THEN** the container probes are `httpGet` probes and the rendered output contains no `service: liveness`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/ops/gitops_render.feature` (helm template) scenario "An HTTP service ignores the value"
+- **VERIFIED BY**: `platform-gitops/tests/test_chart_render.py` `test_http_service_ignores_the_liveness_service_value`
 
 #### Scenario: The canary Rollout renders the same liveness probe
 - **WHEN** `charts/service` is rendered for team-verification with `--set rollout.enabled=true --set probes.livenessService=liveness`
 - **THEN** the Rollout container `livenessProbe` carries `service: liveness`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/ops/gitops_render.feature` (helm template) scenario "The canary Rollout renders the same liveness probe"
+- **VERIFIED BY**: `platform-gitops/tests/test_chart_render.py` `test_canary_rollout_carries_the_liveness_service`
 
 ### Requirement: gRPC servers share one interceptor chain, safe errors and opt-in reflection
 

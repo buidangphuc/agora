@@ -12,6 +12,7 @@ import (
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/consume"
 
 	analyticsv1 "github.com/buidangphuc/team-analytics/generated/platform/analytics/v1"
+	commonv1 "github.com/buidangphuc/team-analytics/generated/platform/common/v1"
 	eventsv1 "github.com/buidangphuc/team-analytics/generated/platform/events/v1"
 	"github.com/buidangphuc/team-analytics/internal/warehouse"
 )
@@ -68,7 +69,7 @@ func (h *MappingHandler) Handle(ctx context.Context, rec consume.Record) error {
 		return consume.Permanent(fmt.Errorf("%w: invalid tracking event", ErrDeadLetter))
 	}
 	principalID := env.GetPrincipal().GetId()
-	if principalID == "" {
+	if principalID == "" || env.GetPrincipal().GetType() == commonv1.PrincipalType_PRINCIPAL_TYPE_ANONYMOUS {
 		return nil
 	}
 	if !te.GetConsent().GetAnalytics() {

@@ -2,11 +2,14 @@ package store_test
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/buidangphuc/team-payment/internal/store"
 )
 
 // precheck0007 is design D9's pre-check: both queries must return zero rows before 0007
@@ -199,6 +202,14 @@ func TestMigration0007_LegacyRefunds_Postgres(t *testing.T) {
 		`INSERT INTO payment_refunds (id, payment_id, source, source_id, requested_amount, amount) VALUES ('return:z', 'tx-paid', 'RETURN', 'z', 10, 11)`)
 	wantCode(t, pool, "23505", "duplicate refund key",
 		`INSERT INTO payment_refunds (id, payment_id, source, source_id, requested_amount, amount) VALUES ('legacy:tx-full', 'tx-paid', 'LEGACY', 'x', 10, 10)`)
+
+	if _, err := rpcRefund(context.Background(), stores{settle: store.NewPostgresSettlementLedger(pool)},
+		"tx-partial", "after-upgrade", 100000); !errors.Is(err, store.ErrNotRefundable) {
+		t.Fatalf("refund of a legacy partially refunded payment: want ErrNotRefundable, got %v", err)
+	}
+	if n := scalar[int64](t, pool, `SELECT count(*) FROM payment_refunds WHERE payment_id = 'tx-partial'`); n != 1 {
+		t.Fatalf("legacy payment has %d refunds, want 1", n)
+	}
 
 	// A new partial refund under the new model, so the down migration has a 5 to map.
 	mustExec(t, pool, `UPDATE payment_transactions SET status = 5, refunded_amount = 40000 WHERE id = 'tx-paid'`)

@@ -9,6 +9,7 @@ vi.mock("@/features/engagement/FavoriteButton", () => ({
 
 import { ListingGrid } from "@/features/listing/ListingGrid";
 import { beaconQueue } from "@/lib/analytics/queue";
+import { AnalyticsProvider } from "./AnalyticsProvider";
 import { SearchImpressions } from "./SearchImpressions";
 
 type Wire = Record<string, unknown>;
@@ -158,5 +159,55 @@ describe("SearchImpressions", () => {
     const beacons = JSON.parse(init.body) as Wire[];
     expect(beacons).toHaveLength(5);
     expect(new Set(beacons.map((b) => b.eventGroupId)).size).toBe(1);
+  });
+});
+
+describe("signed-in buyer payloads", () => {
+  afterEach(() => {
+    document.cookie = "agora_consent=; Max-Age=0; Path=/";
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("keep the buyer's email, phone and name out of the dataLayer and beacons", async () => {
+    vi.useFakeTimers();
+    beaconQueue.flush();
+    (window as { dataLayer?: unknown[] }).dataLayer = [];
+    document.cookie = `agora_consent=v=1&a=1&m=0&p=0&ts=${Math.floor(Date.now() / 1000)}; Path=/`;
+    const buyer = {
+      email: "lan.nguyen@example.vn",
+      phone: "0912345678",
+      name: "Nguyễn Thị Lan",
+    };
+    const fetchMock = vi.fn((url: string) =>
+      Promise.resolve(
+        url === "/api/analytics/identity"
+          ? Response.json({ userId: "hashed-id", ...buyer })
+          : new Response(null),
+      ),
+    );
+    vi.stubGlobal("navigator", { sendBeacon: undefined });
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("IntersectionObserver", undefined);
+    render(
+      <AnalyticsProvider>
+        <ListingGrid listings={listings(2)} placementId="home_feed" />
+      </AnalyticsProvider>,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2500);
+    });
+    const bodies = fetchMock.mock.calls
+      .map((c) => (c as unknown as [string, { body?: string }])[1]?.body)
+      .filter(Boolean);
+    expect(bodies.length).toBeGreaterThan(0);
+    const layer = JSON.stringify(
+      (window as { dataLayer?: unknown[] }).dataLayer,
+    );
+    expect(layer).toContain("hashed-id");
+    for (const value of Object.values(buyer)) {
+      expect(layer).not.toContain(value);
+      expect(bodies.join()).not.toContain(value);
+    }
   });
 });

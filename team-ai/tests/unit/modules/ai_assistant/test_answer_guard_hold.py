@@ -242,10 +242,12 @@ async def test_service_judge_never_sees_user_identifier():
     """Scenario: The judge never sees a user identifier."""
     judge = FakeJudge(FAIL, PASS)
     await _service(judge, _Replier()).answer(
-        ShoppingAssistantRequest(message="giá bao nhiêu", user_id="buyer-123")
+        ShoppingAssistantRequest(message="giá bao nhiêu", user_id="buyer-123"),
+        principal_id="buyer-principal-9",
     )
     assert judge.requests
     assert "buyer-123" not in judge.request_text
+    assert "buyer-principal-9" not in judge.request_text
 
 
 async def test_service_guard_disabled_returns_replier_text_with_zero_judge_calls():

@@ -15,7 +15,7 @@ page as return URL. A failed read SHALL show an inline error with a retry for th
 - **WHEN** a signed-in buyer clicks "Quyền riêng tư" in the account menu
 - **THEN** the browser lands on `/account/privacy`, the heading "Quyền riêng tư" shows and the menu entry has `aria-current="page"`
 - **VERIFIED BY**: `team-frontend/src/features/account/AccountShell.test.tsx` `lists the privacy entry and marks it current`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/account_privacy_ui.feature` `PV1 Signed-in user reaches the page from the account menu`
+- **VERIFIED BY**: `team-frontend/src/features/account/AccountShell.test.tsx` `PV1 lists the privacy entry and marks it current`
 
 #### Scenario: PV2 Guest is sent to login
 - **WHEN** a guest opens `/account/privacy`
@@ -45,7 +45,7 @@ PRIVACY_POLICY or SELLER_TERMS records.
 - **WHEN** a user with 25 consent records opens `/account/privacy`
 - **THEN** the history shows 20 rows ordered newest first, the first row is the newest record and a pagination link to page 2 shows 5 more rows
 - **VERIFIED BY**: `team-frontend/src/app/(shop)/account/privacy/page.test.tsx` `lists consents newest first, 20 per page`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/account_privacy_ui.feature` `PV4 History is listed newest first and paged`
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/account/privacy/page.test.tsx` `PV4 lists consents newest first, 20 per page`, `team-identity/internal/store/consents_pg_test.go` `TestConsentListPagesTenTenFiveNewestFirst`
 
 #### Scenario: PV5 Saving a change records one row per changed purpose
 - **WHEN** a user with analytics granted switches analytics off and marketing on and saves
@@ -134,7 +134,7 @@ password SHALL NOT be stored, logged or returned to the page.
 - **WHEN** the gateway answers `PermissionDenied` to `RequestAccountDeletion`
 - **THEN** the modal stays open with "Mật khẩu không đúng.", the password field is cleared and the status read still shows nothing pending
 - **VERIFIED BY**: `team-frontend/src/features/privacy/DeleteAccountModal.test.tsx` `wrong password keeps the modal open and clears the field`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/account_privacy_ui.feature` `PV17 Wrong password schedules nothing`
+- **VERIFIED BY**: `team-frontend/src/features/privacy/DeleteAccountModal.test.tsx` `PV17 wrong password keeps the modal open and clears the field`
 
 #### Scenario: PV18 Empty password is blocked locally
 - **WHEN** the user clicks confirm with an empty password

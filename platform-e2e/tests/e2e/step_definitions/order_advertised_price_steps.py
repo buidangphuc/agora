@@ -9,8 +9,6 @@ from __future__ import annotations
 
 import json
 import uuid
-from concurrent.futures import ThreadPoolExecutor
-from threading import Barrier
 from typing import Any
 
 from pytest_bdd import given, parsers, then, when
@@ -19,7 +17,6 @@ from src.api.services import CartService, ListingService, OrderService
 from src.api.services.base_service import GatewayError
 from src.models import Listing
 from tests.e2e.flows.oic_inv_flow import Actor, make_buyer, poll, register
-from tests.e2e.support import flash_hold_support as fh
 from tests.e2e.support import flash_support as fs
 from tests.e2e.support.world import World
 
@@ -72,9 +69,10 @@ def _cart_lines(world: World, label: str = _DEFAULT) -> list[dict[str, Any]]:
 def _assert_refused_price_changed(exc: GatewayError | None) -> None:
     assert exc is not None, "the checkout succeeded but was expected to be refused"
     code, message = _error_parts(exc)
-    assert (code, message) == ("failed_precondition", "price changed"), (
-        f"expected failed_precondition 'price changed', got HTTP {exc.status}: {exc.body[:300]}"
-    )
+    assert (code, message) == (
+        "failed_precondition",
+        "price changed",
+    ), f"expected failed_precondition 'price changed', got HTTP {exc.status}: {exc.body[:300]}"
 
 
 def _address(world: World, buyer: Actor) -> None:
@@ -156,19 +154,6 @@ def named_places(world: World, label: str) -> None:
     _place(world, label)
 
 
-@when(parsers.parse('"{a}" and "{b}" place their orders at the same time'))
-def both_place(world: World, a: str, b: str) -> None:
-    barrier = Barrier(2)
-
-    def go(label: str) -> None:
-        barrier.wait(timeout=30)
-        _place(world, label)
-
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        for fut in [pool.submit(go, a), pool.submit(go, b)]:
-            fut.result()
-
-
 @when(parsers.parse('"{label}" cancels the order'))
 def named_cancels(world: World, label: str) -> None:
     st = _x(world)
@@ -177,25 +162,12 @@ def named_cancels(world: World, label: str) -> None:
     _svc(world, OrderService, _buyer(world, label).token).cancel_order(orders[0]["id"], "adv-price")
 
 
-@when("the buyer calls ReserveFlashSaleStock directly through the gateway")
-def buyer_reserves_directly(world: World) -> None:
-    st = _x(world)
-    resp = fh.gateway_hold_call(
-        _buyer(world).token,
-        "ReserveFlashSaleStock",
-        {
-            "reservationId": f"adv-{uuid.uuid4().hex[:10]}:{st['listing']}:",
-            "campaignId": st["campaign"],
-            "listingId": st["listing"],
-            "quantity": 1,
-            "expectedSalePrice": st["sale"],
-        },
-    )
-    st["direct"] = resp
-
-
 # ── Then ─────────────────────────────────────────────────────────────────
-@then(parsers.parse("the buyer's cart line has unit price {price:d} and the cart subtotal is {subtotal:d}"))
+@then(
+    parsers.parse(
+        "the buyer's cart line has unit price {price:d} and the cart subtotal is {subtotal:d}"
+    )
+)
 def cart_line_and_subtotal(world: World, price: int, subtotal: int) -> None:
     cart = _svc(world, CartService, _buyer(world).token).get_cart().get("cart", {})
     lines = cart.get("items", [])
@@ -241,26 +213,11 @@ def named_order_item_price(world: World, label: str, price: int) -> None:
     assert _item_price(st["orders"][label]) == price, st["orders"][label]
 
 
-@then(parsers.parse("exactly one order is created and its item has unit price {price:d}"))
-def exactly_one_order(world: World, price: int) -> None:
-    st = _x(world)
-    created = {k: v for k, v in st["orders"].items() if v}
-    assert len(created) == 1, f"orders {created}, errors { {k: str(e) for k, e in st['errors'].items()} }"
-    st["winner"] = next(iter(created))
-    assert _item_price(next(iter(created.values()))) == price, created
-
-
-@then('the other buyer\'s checkout is refused with failed_precondition "price changed"')
-def other_refused(world: World) -> None:
-    st = _x(world)
-    losers = [k for k in ("b1", "b2") if k != st.get("winner")]
-    assert len(losers) == 1, st
-    _assert_refused_price_changed(st["errors"].get(losers[0]))
-
-
 @then(parsers.parse("the campaign's stock_sold is {n:d} higher without a payment"))
 def sold_grows_unpaid(world: World, n: int) -> None:
-    assert _DEFAULT in _x(world)["orders"], f"CreateOrder failed: {_x(world)['errors'].get(_DEFAULT)}"
+    assert (
+        _DEFAULT in _x(world)["orders"]
+    ), f"CreateOrder failed: {_x(world)['errors'].get(_DEFAULT)}"
     sold_grows(world, n)
 
 
@@ -271,7 +228,11 @@ def sold_grows(world: World, n: int) -> None:
     assert sold, f"stock_sold {fs.flash_sold(st['campaign'])}, expected {st['sold_before'] + n}"
 
 
-@then(parsers.parse("the campaign's stock_sold decreases by {n:d} and the flash stock remaining is {remaining:d}"))
+@then(
+    parsers.parse(
+        "the campaign's stock_sold decreases by {n:d} and the flash stock remaining is {remaining:d}"
+    )
+)
 def sold_returns(world: World, n: int, remaining: int) -> None:
     st = _x(world)
     ok = poll(
@@ -283,23 +244,3 @@ def sold_returns(world: World, n: int, remaining: int) -> None:
         f"stock_sold {fs.flash_sold(st['campaign'])} (before the order {st['sold_before']}), "
         f"remaining {fs.flash_remaining(st['campaign'])}, expected {remaining} after returning {n}"
     )
-
-
-@then(parsers.parse("the flash stock remaining is {remaining:d}"))
-def remaining_is(world: World, remaining: int) -> None:
-    assert fs.flash_remaining(_x(world)["campaign"]) == remaining
-
-
-@then("the call is refused with permission_denied, not_found or unimplemented")
-def direct_refused(world: World) -> None:
-    resp = _x(world)["direct"]
-    assert resp.status_code >= 400, f"the buyer's direct reserve was accepted: {resp.text}"
-    try:
-        code = str(resp.json().get("code", ""))
-    except ValueError:
-        code = ""
-    assert code in {"permission_denied", "not_found", "unimplemented"} or resp.status_code in {
-        403,
-        404,
-        501,
-    }, f"HTTP {resp.status_code}: {resp.text[:300]}"

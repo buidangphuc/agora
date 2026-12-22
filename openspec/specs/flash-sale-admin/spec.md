@@ -32,7 +32,7 @@ TBD - created by archiving change promotion-admin-campaigns. Update Purpose afte
 #### Scenario: Kill-switch off is reported
 - **WHEN** the flash-sale kill-switch is OFF and an admin calls ListCampaigns, and anyone calls ListActiveCampaigns
 - **THEN** ListCampaigns returns the campaigns with `flash_sale_disabled=true` and ListActiveCampaigns returns zero campaigns with `flash_sale_disabled=true`
-- **VERIFIED BY**: platform-e2e `features/promo/promotion_admin_campaigns.feature` "Kill-switch off is reported by both list calls"
+- **VERIFIED BY**: `team-promotion/internal/rpc/campaign_admin_test.go` `TestListCampaignsReportsTheKillSwitch` by both list calls"
 
 #### Scenario: Non-admin cannot list all campaigns
 - **WHEN** a seller or an anonymous caller calls ListCampaigns through the gateway
@@ -169,7 +169,7 @@ TBD - created by archiving change promotion-admin-campaigns. Update Purpose afte
 #### Scenario: Unknown listing
 - **WHEN** an admin creates a campaign for a listing id that does not exist
 - **THEN** the call returns INVALID_ARGUMENT naming `listing_id`
-- **VERIFIED BY**: platform-e2e `features/promo/promotion_admin_campaigns.feature` "Unknown listing is refused"
+- **VERIFIED BY**: `team-promotion/internal/rpc/campaign_admin_test.go` `TestCreateCampaignInvalidListingOrPriceNamesTheFieldAndCreatesNothing` is refused"
 
 #### Scenario: Listing service down
 - **WHEN** team-listing is stopped and an admin creates a campaign

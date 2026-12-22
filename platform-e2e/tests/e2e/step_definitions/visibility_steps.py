@@ -79,18 +79,6 @@ def _hit_ids(resp: httpx.Response) -> list[str]:
     return [h["listingId"] for h in resp.json().get("hits", [])]
 
 
-@given("a seller with a draft listing")
-def seller_with_draft(world: World) -> None:
-    token = _ensure_seller(world)
-    token_tag = uuid.uuid4().hex[:8]
-    world.state.extra["draft_id"] = _create(token, f"vis draft {token_tag}", "LISTING_STATUS_DRAFT")
-
-
-@given("a logged-in buyer")
-def logged_in_buyer(world: World) -> None:
-    world.state.extra["buyer_token"] = _register(world, "buyer")
-
-
 @given("a seller with a draft and a published listing sharing a unique title token")
 def seller_with_draft_and_published(world: World) -> None:
     token = _ensure_seller(world)
@@ -101,21 +89,10 @@ def seller_with_draft_and_published(world: World) -> None:
     extra["published_id"] = _create(token, f"{unique} published", "LISTING_STATUS_PUBLISHED")
 
 
-@when("the buyer reads that draft through GetListing")
-def buyer_reads_draft(world: World) -> None:
-    extra = world.state.extra
-    extra["resp"] = _post(LISTING + "GetListing", {"id": extra["draft_id"]}, extra["buyer_token"])
-
-
 @when("the seller reads that draft through GetListing")
 def seller_reads_draft(world: World) -> None:
     extra = world.state.extra
     extra["resp"] = _post(LISTING + "GetListing", {"id": extra["draft_id"]}, extra["seller_token"])
-
-
-@when("the client lists listings without a status filter")
-def anonymous_lists(world: World) -> None:
-    world.state.extra["resp"] = _post(LISTING + "ListListings", {})
 
 
 @when("the published listing is indexed in search")
@@ -141,21 +118,6 @@ def anonymous_searches(world: World) -> None:
     extra["resp"] = _post(SEARCH + "SearchListings", {"query": extra["unique"]})
 
 
-@when("the buyer searches with status draft and the seller's seller_id")
-def buyer_searches_foreign_drafts(world: World) -> None:
-    extra = world.state.extra
-    extra["resp"] = _post(
-        SEARCH + "SearchListings",
-        {"query": "vis", "filters": {"status": "draft", "seller_id": extra["seller_id"]}},
-        extra["buyer_token"],
-    )
-
-
-@when("the client calls SaveSearch")
-def anonymous_save_search(world: World) -> None:
-    world.state.extra["resp"] = _post(SEARCH + "SaveSearch", {"query": "laptop"})
-
-
 @then(parsers.parse("the gateway answers HTTP {status:d}"))
 def gateway_answers(world: World, status: int) -> None:
     resp: httpx.Response = world.state.extra["resp"]
@@ -168,20 +130,6 @@ def returned_is_draft(world: World) -> None:
     listing = resp.json()["listing"]
     assert listing["id"] == world.state.extra["draft_id"], listing
     assert listing["status"] == "LISTING_STATUS_DRAFT", listing
-
-
-@then("every returned listing has status published")
-def all_published(world: World) -> None:
-    listings = world.state.extra["resp"].json().get("listings", [])
-    assert listings, "ListListings returned nothing; the check would be vacuous"
-    statuses = {item.get("status") for item in listings}
-    assert statuses == {"LISTING_STATUS_PUBLISHED"}, statuses
-
-
-@then("the seller's draft is not among them")
-def draft_not_listed(world: World) -> None:
-    ids = {item.get("id") for item in world.state.extra["resp"].json().get("listings", [])}
-    assert world.state.extra["draft_id"] not in ids
 
 
 @then("the search returns the published listing")

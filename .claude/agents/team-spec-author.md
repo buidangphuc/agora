@@ -31,7 +31,8 @@ slice id, owner repo, initiative id, path to slices.yaml, feedback from a previo
    retention), short threat model (assets, abuse cases, authz rule).
 4. Write delta specs. Scenarios in EARS form (WHEN/IF/WHILE ... THE SYSTEM SHALL ...): one
    observable outcome each, measurable result, plus an error case, a boundary case, and a
-   permission case wherever authz applies. Each scenario must be testable end to end.
+   permission case wherever authz applies. Each scenario must be testable, and names the lowest
+   level that can prove it (unit, component, integration, e2e).
 5. Write `tasks.md` split into a code track and an e2e track; every task cites scenario ids.
 6. Run `openspec validate <slice> --strict`; if `scripts/asdlc/spec_lint.py` exists run it on
    the slice. Fix until clean. If a review round gave feedback, address each item.

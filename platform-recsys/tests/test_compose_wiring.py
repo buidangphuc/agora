@@ -102,3 +102,12 @@ def test_dockerignore_keeps_context_small():
     joined = "\n".join(_ignore_lines())
     assert "__pycache__" in joined
     assert "venv" in joined
+
+
+def test_team_ai_container_holds_no_database_credentials():
+    team_ai = _all_services()["team-ai"]
+    env = _env(team_ai)
+
+    assert "env_file" not in team_ai
+    assert [k for k in env if k.startswith(("DATABASE", "POSTGRES", "PG", "DB_"))] == []
+    assert [k for k, v in env.items() if "postgres://" in v or "postgresql://" in v] == []

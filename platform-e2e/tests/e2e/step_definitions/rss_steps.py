@@ -55,106 +55,8 @@ def rss_call_succeeds_with_version(world: World, prefix: str) -> None:
 
 
 # ── Cold start ───────────────────────────────────────────────────────────
-@when(
-    "the serving generation's popular list is L and a buyer with no recommendations of their own requests homepage recommendations"
-)
-def rss_cold_start(world: World) -> None:
-    popular = rss.in_stock_listing_ids(world, 6, "rss-pop")
-    redis = rss.keys(world, rss.SERVING_DB)
-    prefix = rss.serving_prefix(redis)
-    redis.remove(f"{prefix}:user:{rss.buyer_id(world)}")
-    redis.put(
-        f"{prefix}:popular",
-        json.dumps(
-            [
-                {"listing_id": lid, "score": 100.0 - n, "visible": True}
-                for n, lid in enumerate(popular)
-            ]
-        ),
-    )
-    _x(world)["popular"] = popular
-    _x(world)["response"] = rss.await_recommend(
-        world,
-        lambda r: rss.ids(r)[:3] == popular[:3],
-        "Recommend does not serve the published popular list",
-        limit=5,
-    )
-
-
-@then("the returned listing ids are the first items of L, in L's order")
-def rss_first_items_of_popular(world: World) -> None:
-    popular = _x(world)["popular"]
-    got = rss.ids(_x(world)["response"])
-    assert got == popular[: len(got)] and len(got) >= 3, (got, popular)
-
-
 # ── Attribution through the gateway ──────────────────────────────────────
-@when("a buyer requests homepage recommendations twice through the gateway")
-def rss_two_calls(world: World) -> None:
-    _x(world)["responses"] = [rss.recommend(world), rss.recommend(world)]
-
-
-@then(
-    'both responses have placement_id "home_feed" and two different non-empty request_ids, and team-ai logged a recs.served line for each'
-)
-def rss_distinct_request_ids(world: World) -> None:
-    responses = _x(world)["responses"]
-    request_ids = [r.get("requestId") for r in responses]
-    assert all(r.get("placementId") == "home_feed" for r in responses), responses
-    assert all(request_ids) and request_ids[0] != request_ids[1], request_ids
-    deadline = time.monotonic() + 15
-    missing = list(request_ids)
-    while missing and time.monotonic() < deadline:
-        lines = rss.ai_log_lines("recs.served")
-        missing = [rid for rid in request_ids if not any(rid in line for line in lines)]
-        if missing:
-            time.sleep(1)
-    assert not missing, f"no recs.served log line for request id(s) {missing}"
-
-
 # ── Online features ──────────────────────────────────────────────────────
-@when(
-    "two candidates have equal model scores and only the second has item_popularity features with ctr_7d 0.5"
-)
-def rss_tie_break(world: World) -> None:
-    serving = rss.keys(world, rss.SERVING_DB)
-    features = rss.keys(world, rss.FEATURES_DB)
-    first, second = rss.in_stock_listing_ids(world, 2, "rss-tie")
-    version = features.get("fs:item_popularity:current")
-    if not version:
-        version = "1"
-        features.put("fs:item_popularity:current", version)
-    features.put(
-        f"fs:item_popularity:v{version}:{second}",
-        json.dumps({"ctr_7d": 0.5, "favorites_current": 3}),
-    )
-    features.remove(f"fs:item_popularity:v{version}:{first}")
-    prefix = rss.serving_prefix(serving)
-    serving.put(
-        f"{prefix}:user:{rss.buyer_id(world)}",
-        json.dumps([
-                {"listing_id": first, "score": 0.5, "visible": True},
-                {"listing_id": second, "score": 0.5, "visible": True},
-            ]),
-    )
-    _x(world)["pair"] = (first, second)
-    _x(world)["response"] = rss.await_recommend(
-        world,
-        # team-ai memoises fs:<view>:current for 5 s (also "absent"), so the first answers after
-        # the key is written can still be unranked: poll until the features take effect.
-        lambda r: set(rss.ids(r)) >= {first, second}
-        and rss.ids(r).index(second) < rss.ids(r).index(first),
-        "Recommend does not rank the seeded pair by its online features",
-    )
-
-
-@then("the second ranks above the first in the response")
-def rss_second_above_first(world: World) -> None:
-    first, second = _x(world)["pair"]
-    got = rss.ids(_x(world)["response"])
-    assert got.index(second) < got.index(first), got
-
-
 # ── Storefront attribution ───────────────────────────────────────────────
 @when("a buyer opens the homepage and its recommendation row is shown")
 def rss_open_home_with_row(world: World) -> None:
@@ -168,10 +70,7 @@ def rss_open_home_with_row(world: World) -> None:
     serving.put(
         f"{prefix}:user:{rss.buyer_id(world)}",
         json.dumps(
-            [
-                {"listing_id": i, "score": 10.0 - n, "visible": True}
-                for n, i in enumerate(wanted)
-            ]
+            [{"listing_id": i, "score": 10.0 - n, "visible": True} for n, i in enumerate(wanted)]
         ),
     )
     # The pointer is memoised by team-ai: wait until the buyer's own list is what is served.

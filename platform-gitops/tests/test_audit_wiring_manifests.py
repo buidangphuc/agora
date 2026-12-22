@@ -108,6 +108,22 @@ class SyncGrpcPeers(unittest.TestCase):
     def test_team_ai_admits_domain(self):
         self.assert_admits("team-ai", {"team-domain"})
 
+    def test_team_ai_renders_exactly_its_ingress_allow_list(self):
+        out = subprocess.run(["helm", "template", "team-ai", str(ROOT / "charts/service"),
+                              "-f", str(ROOT / "envs/services/team-ai.yaml")],
+                             capture_output=True, text=True, check=True).stdout
+        docs = [yq_json(d) for d in out.split("\n---")]
+        found = [d for d in docs if d.get("kind") == "NetworkPolicy"]
+        self.assertEqual(len(found), 1)
+        spec = found[0]["spec"]
+        self.assertEqual(spec["podSelector"]["matchLabels"], {"app": "team-ai"})
+        self.assertIn("Ingress", spec["policyTypes"])
+        peers = [p for rule in spec["ingress"] for p in rule["from"]]
+        for peer in peers:
+            self.assertEqual(list(peer), ["podSelector"])
+        self.assertEqual({p["podSelector"]["matchLabels"]["app"] for p in peers},
+                         {"team-gateway", "team-search-indexer", "team-domain", "prometheus"})
+
 
 if __name__ == "__main__":
     unittest.main()

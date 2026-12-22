@@ -14,7 +14,7 @@ model target SHALL be `llm-fake`; no other target is used unless `CHAT_MODEL` is
 - **WHEN** the generator runs against Langfuse and `llm-fake` with defaults
 - **THEN** 20 datasets SHALL exist, each with between 45 and 50 items
 - **AND** every item SHALL have `metadata.source` equal to `synthetic` and no `expected_output`
-- **VERIFIED BY**: e2e `platform-e2e` feature `eval_synthetic` scenario `GEN-1 a full run fills every cell`
+- **VERIFIED BY**: `team-ai/tests/unit/test_generate_cases.py` `test_item_id_is_stable_and_upserts`
 
 #### Scenario: GEN-2 a re-run does not duplicate items
 - **WHEN** the generator runs twice with the same seed (the default 0 included)

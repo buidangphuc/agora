@@ -18,6 +18,7 @@ import (
 
 	chatv1 "github.com/buidangphuc/team-notification/generated/platform/chat/v1"
 	eventsv1 "github.com/buidangphuc/team-notification/generated/platform/events/v1"
+	identityv1 "github.com/buidangphuc/team-notification/generated/platform/identity/v1"
 	notificationv1 "github.com/buidangphuc/team-notification/generated/platform/notification/v1"
 	"github.com/buidangphuc/team-notification/internal/app"
 )
@@ -306,5 +307,66 @@ func TestReflectionOffByDefault(t *testing.T) {
 	}
 	if status.Code(err) != codes.Unimplemented {
 		t.Fatalf("reflection err = %v, want Unimplemented", err)
+	}
+}
+
+func userErased(t *testing.T, userID string) []byte {
+	t.Helper()
+	payload, err := proto.Marshal(&identityv1.UserErased{UserId: userID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := proto.Marshal(&eventsv1.EventEnvelope{EventId: "evt-erase-" + userID, Type: "platform.identity.v1.UserErased", Payload: payload})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
+func TestUserErasedIsAppliedOnlyFromTheIdentityTopicAndBadOnesAreDeadLettered(t *testing.T) {
+	url := migratedURL(t)
+	brokers := testkit.Redpanda(t)
+	s := notifSettings(testkit.FreePort(t), url, brokers)
+	db := dial(t, url)
+	for _, user := range []string{"buyer-1", "buyer-2"} {
+		if _, err := db.Exec(context.Background(),
+			`INSERT INTO alert_subscriptions (id, user_id, listing_id, type) VALUES ($1, $1, 'listing-1', 1)`, user); err != nil {
+			t.Fatalf("seed %s: %v", user, err)
+		}
+	}
+	subscriptions := func(user string) (n int) {
+		if err := db.QueryRow(context.Background(), `SELECT count(*) FROM alert_subscriptions WHERE user_id = $1`, user).Scan(&n); err != nil {
+			t.Fatalf("count %s: %v", user, err)
+		}
+		return n
+	}
+
+	const dlq = "identity.events.notification.dlq"
+	testkit.Produce(t, brokers, dlq, "k", []byte("topic marker"))
+	testkit.Produce(t, brokers, s.Notification.ChatTopic, "buyer-1", userErased(t, "buyer-1"))
+	testkit.Produce(t, brokers, s.Notification.ChatTopic, "buyer-1", chatEvent(t, "evt-after-foreign-erasure"))
+	testkit.Produce(t, brokers, s.Notification.OrderTopic, "buyer-1", userErased(t, "buyer-1"))
+	testkit.Produce(t, brokers, s.Notification.ListingTopic, "buyer-1", userErased(t, "buyer-1"))
+	testkit.Produce(t, brokers, "identity.events", "k", userErased(t, ""))
+	testkit.Produce(t, brokers, "identity.events", "k", []byte("not a protobuf envelope \xff\xff"))
+	testkit.Produce(t, brokers, "identity.events", "k", userErased(t, "buyer-2"))
+
+	r := start(t, s)
+	waitServing(t, r)
+
+	testkit.Eventually(t, 30*time.Second, func() bool {
+		var chats int
+		if err := db.QueryRow(context.Background(), `SELECT count(*) FROM notifications WHERE user_id = 'buyer-1'`).Scan(&chats); err != nil {
+			t.Fatalf("count notifications: %v", err)
+		}
+		return chats == 1 && subscriptions("buyer-2") == 0
+	})
+	dead := testkit.ReadAll(t, brokers, dlq, 3, 30*time.Second)
+	if len(dead) != 3 {
+		t.Fatalf("records on the DLQ = %d, want the marker and the 2 malformed ones", len(dead))
+	}
+	time.Sleep(2 * time.Second)
+	if got := subscriptions("buyer-1"); got != 1 {
+		t.Fatalf("buyer-1 subscriptions = %d after UserErased on other topics, want 1", got)
 	}
 }

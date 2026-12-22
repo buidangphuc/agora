@@ -14,7 +14,6 @@ from typing import Any
 
 import httpx
 
-from tests.e2e.flows.tracking_flow import _fields
 from tests.e2e.support import audit_support as aud
 from tests.e2e.support import oic_order_support as o
 from tests.e2e.support import plp_support as p
@@ -29,10 +28,7 @@ INVESTIGATING = "DISPUTE_STATUS_INVESTIGATING"
 RESOLVED = "DISPUTE_STATUS_RESOLVED"
 REJECTED = "DISPUTE_STATUS_REJECTED"
 BUYER_FAVOUR = "DISPUTE_RULING_BUYER_FAVOUR"
-SELLER_FAVOUR = "DISPUTE_RULING_SELLER_FAVOUR"
 RULING_UNSPECIFIED = "DISPUTE_RULING_UNSPECIFIED"
-_STATUS_NUM = {1: OPEN, 2: INVESTIGATING, 3: RESOLVED, 4: REJECTED}
-_RULING_NUM = {0: RULING_UNSPECIFIED, 1: BUYER_FAVOUR, 2: SELLER_FAVOUR}
 
 
 def audit_container() -> str:
@@ -115,25 +111,11 @@ def list_order_disputes(w: OicWorld, actor: Actor | None, order_id: str) -> http
     return post(w, actor, ENGAGEMENT, "ListOrderDisputes", {"orderId": order_id})
 
 
-def list_all_open(w: OicWorld, actor: Actor, status: str, max_pages: int = 60) -> list[dict]:
-    """Every dispute of `status`, following the cursor (oldest first)."""
-    out: list[dict] = []
-    cursor = ""
-    for _ in range(max_pages):
-        page: dict[str, Any] = {"pageSize": 100}
-        if cursor:
-            page["cursor"] = cursor
-        body = ok(post(w, actor, ENGAGEMENT, "ListDisputes", {"status": status, "page": page}))
-        out.extend(body.get("disputes", []))
-        cursor = (body.get("page") or {}).get("nextCursor", "")
-        if not cursor:
-            return out
-    raise AssertionError("ListDisputes paging did not terminate")
-
-
 def audit_events(w: OicWorld, dispute_id: str) -> list[dict]:
     token = admin(w).token
-    resp = aud.query_events(token, target_type="dispute", target_id=dispute_id, action="dispute.resolve")
+    resp = aud.query_events(
+        token, target_type="dispute", target_id=dispute_id, action="dispute.resolve"
+    )
     assert resp.status_code == 200, f"QueryAuditLog {resp.status_code}: {resp.text}"
     return [e for e in resp.json().get("events", []) if e.get("action") == "dispute.resolve"]
 
@@ -158,34 +140,3 @@ def resolved_facts(dispute_id: str, tail_s: float = 0.0) -> list[dict]:
         for rec in r.scan(EVENTS_TOPIC, dispute_id.encode(), tail_s)
         if RESOLVED_TYPE in rec["value"]
     ]
-
-
-def wait_resolved_fact(dispute_id: str, timeout: float = 10.0) -> list[dict]:
-    """Poll up to `timeout` for the fact, then read on a little for a duplicate."""
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if resolved_facts(dispute_id):
-            return resolved_facts(dispute_id, tail_s=3.0)
-        time.sleep(1)
-    return []
-
-
-def decode_resolved(record: dict) -> dict:
-    """{type, key, dispute_id, order_id, return_id, status, ruling, resolver_id} of a record."""
-    out: dict[str, Any] = {"key": record["key"].decode()}
-    payload = b""
-    for number, wire, value in _fields(record["value"]):
-        if number == 2 and wire == 2:
-            out["type"] = bytes(value).decode()
-        elif number == 7 and wire == 2:
-            payload = bytes(value)
-    names = {1: "dispute_id", 2: "order_id", 3: "return_id", 6: "resolver_id"}
-    for number, wire, value in _fields(payload):
-        if number in names and wire == 2:
-            out[names[number]] = bytes(value).decode()
-        elif number == 4 and wire == 0:
-            out["status"] = _STATUS_NUM.get(int(value), str(value))
-        elif number == 5 and wire == 0:
-            out["ruling"] = _RULING_NUM.get(int(value), str(value))
-    out.setdefault("ruling", RULING_UNSPECIFIED)
-    return out

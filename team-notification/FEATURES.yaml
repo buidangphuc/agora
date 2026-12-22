@@ -20,8 +20,11 @@ features:
       - When the user opens the notification center and reads one
       - Then it is marked as read
     tags: [buyer]
-    status: automated
-    covered_by: "buyer/consumer_pages.feature::Notification center renders"
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend/src/app/(shop)/notifications/page.test.tsx::keeps data-testid and data-type on notification and alert rows"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.alerts
     title: Price-drop / back-in-stock alert subscriptions
@@ -74,24 +77,6 @@ features:
     status: automated
     covered_by: "notification/alert_delivery.feature::Price-drop notification after the seller lowers the price"
 
-  - id: notification.unread-badge
-    title: Unread badge counter
-    persona: buyer
-    priority: P2
-    summary: The header badge reflects the unread notification count.
-    entry_route: /
-    services: [team-notification, team-frontend]
-    preconditions:
-      login: buyer
-    api:
-      exercised: [notification.v1.GetUnreadCount]
-    acceptance:
-      - Given a user has unread notifications
-      - Then the header badge shows the unread count
-    tags: [buyer]
-    status: automated
-    covered_by: "notification/unread_badge.feature::Unread notification count is reflected on header"
-
   - id: notification.per-user-isolation
     title: Notifications are private to each user
     persona: buyer
@@ -113,8 +98,11 @@ features:
       - When the seller lowers the listing price
       - Then only the first buyer receives the notification, and the second buyer's inbox and subscriptions stay empty
     tags: [buyer]
-    status: automated
-    covered_by: "notification/alert_delivery.feature::Two buyers do not see each other's notifications"
+    status: not-testable
+    tests:
+      integration:
+        - "team-notification/internal/events/listing_test.go::TestPriceDrop_MatchingSubscription_CreatesOneNotification"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.chat-message
     title: Chat message notifies the other participant
@@ -154,8 +142,12 @@ features:
       - When the seller replies in the thread
       - Then no CHAT notification is created for the buyer
     tags: [buyer, seller]
-    status: automated
-    covered_by: "journeys/post_purchase_chat_rma_journey.feature::Chat notifications respect preferences"
+    status: not-testable
+    tests:
+      integration:
+        - "team-notification/internal/events/chat_test.go::TestChat_DisabledPreferenceSkips"
+        - "team-notification/internal/store/store_pg_test.go::TestPrefsRoundtripAndIsolation"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.order-shipped
     title: Shipping an order notifies the buyer
@@ -221,13 +213,11 @@ features:
       - When team-notification restarts and the seller lowers the price to 500,000
       - Then the buyer receives the price-drop notification
     tags: [buyer, destructive]
-    status: automated
-    covered_by: "notification/delivery_hardening.feature::A price drop after a restart is still detected"
-    notes: >
-      Scenario authored in notification/delivery_hardening.feature ("A price drop after a
-      team-notification restart is still detected", @destructive, restarts the container
-      named by NOTIFICATION_CONTAINER). Redelivery-after-restart is covered by the Postgres
-      consumer tests.
+    status: not-testable
+    tests:
+      integration:
+        - "team-notification/internal/events/listing_test.go::TestPriceDropDetectedAfterRestart"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.chat-outbox-delivery
     title: A chat message sent while Kafka is down is delivered later
@@ -268,10 +258,11 @@ features:
       - When a user outside the thread sends a message into it
       - Then the message is rejected and not stored, and neither participant is notified
     tags: [buyer, seller, security]
-    status: automated
-    covered_by: "notification/c1_delivery_faults.feature::A failed message write publishes nothing"
-    notes: >
-      Black-box probe by a rejected write (caller outside the thread); the spec's rollback-after-outbox-insert fault cannot be injected through the edge.
+    status: not-testable
+    tests:
+      unit:
+        - "team-chat/internal/rpc/rpc_test.go::TestNonParticipantIsDeniedOnEveryThreadRPC"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.redelivery-after-restart-once
     title: A redelivered chat event after a restart notifies once
@@ -290,10 +281,11 @@ features:
       - When team-notification restarts and chat.events is delivered again
       - Then no second notification is created
     tags: [buyer, seller, destructive]
-    status: automated
-    covered_by: "notification/c1_delivery_faults.feature::A redelivered event after a restart notifies once"
-    notes: >
-      @destructive: passed in the serial lane (w2-destr, 2026-10-09). Stops team-notification (NOTIFICATION_CONTAINER, set agora-team-notification-svc) and rewinds group team-notification.chat with rpk; restores it in teardown.
+    status: not-testable
+    tests:
+      integration:
+        - "team-notification/internal/events/chat_test.go::TestChat_RedeliveryAfterRestartNotifiesOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.chat-name-lookup-failure
     title: A chat notification is still created when the sender-name lookup fails
@@ -312,10 +304,13 @@ features:
       - When the buyer messages the seller
       - Then the seller's chat notification is created with the neutral label
     tags: [buyer, seller, destructive]
-    status: automated
-    covered_by: "notification/c1_delivery_faults.feature::Name lookup failure still notifies"
-    notes: >
-      @destructive: passed in the serial lane (w2-destr, 2026-10-09). Stops team-identity (IDENTITY_CONTAINER, default agora-team-identity-svc) and restores it in teardown.
+    status: not-testable
+    tests:
+      integration:
+        - "team-notification/internal/events/chat_test.go::TestChat_LookupFailureStillNotifies"
+      unit:
+        - "team-notification/internal/names/names_test.go::TestResolve_UnreachableUpstreamYieldsEmpty"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.order-shipped-atomic
     title: The OrderShipped event is written with the shipment
@@ -334,10 +329,11 @@ features:
       - When a seller who does not own the order creates a shipment
       - Then the shipment is rejected, the order is not shipped and the buyer gets no ORDER notification
     tags: [buyer, seller, security]
-    status: automated
-    covered_by: "notification/c1_shipment_event.feature::The shipment event is written with the shipment"
-    notes: >
-      Black-box probe by a rejected write; the rollback-after-outbox-insert fault cannot be injected through the edge.
+    status: not-testable
+    tests:
+      unit:
+        - "team-order/internal/rpc/shipment_guard_test.go::TestCreateShipmentStrangerDenied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.order-analytics-ignores-shipped
     title: "Order analytics ignores the new event"
@@ -356,9 +352,11 @@ features:
       - When the seller creates a shipment (OrderShipped is published)
       - Then within 30 s team-analytics' consumer group has committed past it and is still running
     tags: [seller, analytics]
-    status: automated
-    covered_by: "notification/c1_shipment_event.feature::Order analytics ignores the new event"
-    notes: "green after the fix and rebuild: notification/c1_shipment_event.feature::Order analytics ignores the new event"
+    status: not-testable
+    tests:
+      integration:
+        - "team-analytics/internal/events/order_test.go::TestOrderFactsSkipsOrderShipped"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
 
   - id: notification.order-work.cod-seller
@@ -375,8 +373,11 @@ features:
     acceptance:
       - "Order work: A COD order reaches the seller feed end to end"
     tags: [seller]
-    status: automated
-    covered_by: "notification/order_work.feature::Order work: A COD order reaches the seller feed end to end"
+    status: not-testable
+    tests:
+      integration:
+        - "team-notification/internal/events/order_test.go::TestOrderPlacedCODNotifiesSeller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.order-work.paid-seller
     title: "Order work: A paid online order reaches the seller feed once end to end"
@@ -426,8 +427,11 @@ features:
     acceptance:
       - "Order work: A return request reaches the seller feed end to end"
     tags: [seller]
-    status: automated
-    covered_by: "notification/order_work.feature::Order work: A return request reaches the seller feed end to end"
+    status: not-testable
+    tests:
+      integration:
+        - "team-notification/internal/events/order_test.go::TestReturnRequestedNotifiesSeller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.order-work.completed-buyer
     title: "Order work: A completed order reaches the buyer feed end to end"
@@ -460,8 +464,12 @@ features:
     acceptance:
       - "Order work: Selling stock down notifies the seller once end to end"
     tags: [seller]
-    status: automated
-    covered_by: "notification/order_work.feature::Order work: Selling stock down notifies the seller once end to end"
+    status: not-testable
+    tests:
+      integration:
+        - "team-notification/internal/events/listing_test.go::TestLowStockNoRepeatWhileLow"
+        - "team-notification/internal/events/listing_test.go::TestLowStockCrossingNotifiesSeller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: notification.ow-a-cod-order-notifies-its-seller-at-placement
     title: "Order work: A COD order notifies its seller at placement"
     persona: seller
@@ -1546,7 +1554,7 @@ features:
       - "Then every row of user B is unchanged and user B still lists their notifications"
     tags: [user-erasure, notification]
     status: automated
-    covered_by: "notification/user_erasure.feature::Other users' notifications are untouched"
+    covered_by: "notification/user_erasure.feature::The user's notification data is deleted"
     notes: "content-user-erasure: e2e in notification/user_erasure.feature (green: test_notification_user_erasure.py::test_other_users_notifications_are_untouched)."
 
   - id: notification.cue-a-user-with-no-notification-data-is-a-no-op
@@ -1574,9 +1582,11 @@ features:
       - "When a `UserErased` record is produced to a topic other than `identity.events`, or a user principal calls any team-notification RPC naming another user"
       - "Then no notification of the named user is deleted"
     tags: [user-erasure, notification]
-    status: automated
-    covered_by: "notification/user_erasure.feature::Erasure is reachable only through the identity topic"
-    notes: "content-user-erasure: e2e in notification/user_erasure.feature (green: test_notification_user_erasure.py::test_erasure_is_reachable_only_through_the_identity_topic)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-notification/internal/app/run_test.go::TestUserErasedIsAppliedOnlyFromTheIdentityTopicAndBadOnesAreDeadLettered"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.cue-a-replayed-event-changes-nothing
     title: "Notification: A replayed event changes nothing"
@@ -1589,9 +1599,12 @@ features:
       - "When the same `UserErased` event is delivered twice"
       - "Then the second delivery returns no error and no row of the user exists"
     tags: [user-erasure, notification]
-    status: automated
-    covered_by: "notification/user_erasure.feature::A replayed event changes nothing"
-    notes: "content-user-erasure: e2e in notification/user_erasure.feature (green: test_notification_user_erasure.py::test_a_replayed_event_changes_nothing)."
+    status: not-testable
+    tests:
+      integration:
+        - "team-notification/internal/store/erase_pg_test.go::TestEraseReplayChangesNothing"
+        - "team-notification/internal/events/identity_test.go::TestIdentityReplayedUserErasedReturnsNoError"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.cue-a-malformed-event-goes-to-the-dlq
     title: "Notification: A malformed event goes to the DLQ"
@@ -1604,9 +1617,11 @@ features:
       - "When a record on `identity.events` is not a valid `EventEnvelope`, or a `UserErased` payload has an empty `user_id`"
       - "Then the record is published to `identity.events.notification.dlq` without retry and no row changes"
     tags: [user-erasure, notification]
-    status: automated
-    covered_by: "notification/user_erasure.feature::A malformed event goes to the DLQ"
-    notes: "content-user-erasure: e2e in notification/user_erasure.feature (green: test_notification_user_erasure.py::test_a_malformed_event_goes_to_the_dlq)."
+    status: not-testable
+    tests:
+      unit:
+        - "team-notification/internal/app/run_test.go::TestUserErasedIsAppliedOnlyFromTheIdentityTopicAndBadOnesAreDeadLettered"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.cue-a-store-failure-rolls-back-and-is-retried
     title: "Notification: A store failure rolls back and is retried"

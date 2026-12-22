@@ -201,9 +201,9 @@ The stack SHALL charge a real wallet through team-payment for a plan subscribed 
 #### Scenario: Cancelled plan lapses at period end
 - **WHEN** a PRO seller cancels and the period end is brought forward by the test hook of the stack and the sweep runs
 - **THEN** `GetEntitlements` returns FREE and no second SUBSCRIPTION_FEE exists
-- **VERIFIED BY**: platform-e2e `features/promotion/seller_plan_billing.feature` "Cancelled plan lapses at period end"
+- **VERIFIED BY**: `team-promotion/internal/app/run_test.go` `TestRunLapsesACancelledPlanAtPeriodEnd`, `team-promotion/internal/consumer/renewal_test.go` `TestSweepCancelledLapsesToFree`
 
 #### Scenario: Another seller cannot cancel my plan
 - **WHEN** seller B calls `CancelSubscription` through the gateway while seller A holds PRO
 - **THEN** A's `GetMySubscription` still shows `auto_renew` true
-- **VERIFIED BY**: platform-e2e `features/promotion/seller_plan_billing.feature` "Another seller cannot cancel my plan"
+- **VERIFIED BY**: `team-promotion/internal/rpc/subscription_billing_test.go` `TestSubscriptionRPCsIgnoreOtherSellers`

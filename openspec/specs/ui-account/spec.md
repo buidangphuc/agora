@@ -21,6 +21,7 @@ horizontally scrollable row above the content with no page-level horizontal scro
 - **WHEN** a signed-in buyer opens `/account/security`
 - **THEN** the "Bảo mật" menu item has `aria-current="page"`, the others do not, and the `h1` is "Bảo mật
   tài khoản"
+- **VERIFIED BY**: `team-frontend/src/features/account/AccountShell.test.tsx` `labels the menu landmark and marks only the current entry`
 
 #### Scenario: Menu navigation is a real navigation
 
@@ -43,6 +44,7 @@ rendering account data.
 
 - **WHEN** an anonymous visitor opens `/account/addresses`
 - **THEN** they are redirected to `/login` and no address data is in the response
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/account/addresses/page.test.tsx` `redirects an anonymous visitor to /login`
 
 ### Requirement: Login and register use validated FormItems with an inline error Alert
 
@@ -56,6 +58,7 @@ render an `Alert type="error"` with `role="alert"` above the submit button; succ
 - **WHEN** a visitor submits `/login` with an empty username
 - **THEN** no request is sent, the username `FormItem` shows help text and `aria-invalid="true"`, and focus
   moves to the username input
+- **VERIFIED BY**: `team-frontend/src/features/auth/forms.test.tsx` `blocks an empty username, shows help, marks it invalid and focuses it`
 
 #### Scenario: Pending submit is visible and inert
 
@@ -73,6 +76,7 @@ render an `Alert type="error"` with `role="alert"` above the submit button; succ
 
 - **WHEN** a visitor enters a 2-character username or a 3-character password on `/register`
 - **THEN** the matching `FormItem` shows its minimum-length help text and the form is not submitted
+- **VERIFIED BY**: `team-frontend/src/features/auth/forms.test.tsx` `enforces the minimum lengths before submit`
 
 ### Requirement: Address book supports add, edit, delete and set-default with feedback
 
@@ -99,12 +103,14 @@ its button, and finish with a success or error toast.
 - **WHEN** set-default fails because the gateway returns an error
 - **THEN** an error toast is shown, the previous default keeps its "Mặc định" `Tag`, and the button is enabled
   again
+- **VERIFIED BY**: `team-identity/internal/store/address_pg_test.go` `TestSetDefaultOnDeletedAddressKeepsCurrentDefault`, `team-frontend/src/features/address/address.test.tsx` `a failed set-default shows an error toast and re-enables the button`
 
 #### Scenario: Empty address book
 
 - **WHEN** the buyer has no addresses
 - **THEN** an `Empty` block with the description "Bạn chưa có địa chỉ nhận hàng nào." and a "Thêm địa chỉ ngay"
   action is shown
+- **VERIFIED BY**: `team-frontend/src/features/address/address.test.tsx` `renders the empty state with its action`
 
 ### Requirement: Security page lists sessions and login history in Tables
 
@@ -123,12 +129,14 @@ with a toast. Rows beyond 20 SHALL be paginated with `Pagination` via `?page=`.
 
 - **WHEN** the buyer has no login history rows
 - **THEN** the history `Table` renders an `Empty` with "Chưa có lịch sử đăng nhập."
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/account/security/page.test.tsx` `renders Empty for an empty history`
 
 #### Scenario: Gateway read failure
 
 - **WHEN** the sessions request fails
 - **THEN** the sessions section shows an inline `Alert type="error"` with a "Thử lại" action that reloads the
   route, and the history section still renders
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/account/security/page.test.tsx` `a failed sessions read shows an inline Alert with retry`, `team-frontend/src/lib/gateway/outage.test.ts` `listSessions: empty list stays empty, an RPC error throws`
 
 ### Requirement: Referral page uses Statistic, Descriptions and Timeline
 
@@ -148,11 +156,13 @@ toasts and SHALL revalidate `/account/referral`.
 - **WHEN** a buyer redeems a code the server rejects
 - **THEN** an error toast is shown and the redeem `FormItem` displays the server message as help with
   `aria-invalid="true"`
+- **VERIFIED BY**: `team-frontend/src/features/account/referral/RedeemReferralForm.test.tsx` `S23 shows the refusal in the error toast and under the field`
 
 #### Scenario: No rewards yet
 
 - **WHEN** the rewards list is empty
 - **THEN** the `Timeline` area renders `Empty` "Chưa có phần thưởng nào."
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/account/referral/page.test.tsx` `S19 shows Empty when there are no rewards`
 
 ### Requirement: Following page is URL-tabbed and skeleton-backed
 
@@ -165,6 +175,7 @@ characters of the id only when the name is empty), and link to `/shop/{id}`; pro
 
 - **WHEN** a buyer opens `/account/following?tab=items`
 - **THEN** the "Sản phẩm" tab is selected (`aria-selected="true"`) on first render without client JS
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/account/following/page.test.tsx` `?tab=items selects the items tab and renders the feed`
 
 #### Scenario: Shop cards show the real shop name
 
@@ -181,6 +192,7 @@ characters of the id only when the name is empty), and link to `/shop/{id}`; pro
 - **WHEN** the buyer follows no shops
 - **THEN** the shops tab shows `Empty` "Bạn chưa theo dõi gian hàng nào." with a "Khám phá gian hàng" action
   linking to `/search`
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/account/following/page.test.tsx` `an empty follow list shows Empty with a link to /search`
 
 ### Requirement: Favorites page keeps URL state and reuses ListingGrid unchanged
 
@@ -194,11 +206,13 @@ unknown collection id SHALL render a `Result status="404"` with a link back to `
 - **WHEN** a buyer selects a collection
 - **THEN** the URL becomes `/favorites?collection=<id>`, the header shows the collection name, and reloading
   the page shows the same items
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/favorites/page.test.tsx` `an active collection filters by id and shows its name`, `team-engagement/internal/store/paging_test.go` `TestDefaultPageSizesPerList`
 
 #### Scenario: Unknown collection
 
 - **WHEN** a buyer opens `/favorites?collection=does-not-exist`
 - **THEN** a `Result` explains the collection was not found and offers "Xem tất cả sản phẩm yêu thích"
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/favorites/page.test.tsx` `an unknown collection renders a 404 Result with a way back`
 
 #### Scenario: Collection management gives feedback
 
@@ -218,22 +232,26 @@ state SHALL be simulated locally. The preferences form SHALL use `Checkbox`,
 
 - **WHEN** a buyer selects the "Đơn hàng" tab and reloads
 - **THEN** the URL contains `?tab=order`, the tab is selected, and only order notifications are listed
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/notifications/page.test.tsx` `selects the tab from ?tab= and lists only that group`
 
 #### Scenario: No mark-all-read control
 
 - **WHEN** `/notifications` renders a list with unread items
 - **THEN** no "Đánh dấu đã đọc" or equivalent mark-all-read control is rendered
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/notifications/page.test.tsx` `renders no mark-all-read control`
 
 #### Scenario: Empty tab
 
 - **WHEN** a tab has no notifications
 - **THEN** `Empty` "Chưa có thông báo nào trong mục này." is shown inside the list area
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/notifications/page.test.tsx` `an empty tab shows Empty inside the list area`
 
 #### Scenario: Saving preferences
 
 - **WHEN** a buyer changes a toggle and presses "Lưu"
 - **THEN** the button is pending, then a success toast appears; on failure an error toast appears and the
   toggles keep the unsaved values
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/notifications/page.test.tsx` `the save button is busy and disabled until the preferences action resolves`
 
 ### Requirement: Every account route has a loading and an error state
 
@@ -264,11 +282,13 @@ pending, and end with a success or error toast (or inline `Alert` for the login/
 
 - **WHEN** any in-scope Server Action fails with a gateway error
 - **THEN** it resolves (does not throw) with `{ ok: false, error }` where `error` is a user-readable string
+- **VERIFIED BY**: `team-frontend/src/features/address/actions.test.ts` `setDefaultAddressAction resolves with an error instead of throwing`
 
 #### Scenario: Double submit is blocked
 
 - **WHEN** a user double-clicks any in-scope mutation button
 - **THEN** exactly one request is sent
+- **VERIFIED BY**: `team-frontend/src/features/address/address.test.tsx` `is pending while the action runs`
 
 ### Requirement: Type scale and brand colour discipline
 
@@ -309,6 +329,7 @@ and `data-type`, and `AnalyticsProvider` still wraps the pages.
 - **WHEN** `/favorites` renders a grid of listings and the buyer clicks one
 - **THEN** the same impression events and the same click event with its placement attribution are emitted as
   before this change
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/favorites/page.listId.test.tsx` `[Fan-out rows share a group id] beacons and view_item_list carry item list id favorites`
 
 #### Scenario: Test hooks are preserved
 

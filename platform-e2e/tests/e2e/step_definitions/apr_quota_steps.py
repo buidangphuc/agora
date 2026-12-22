@@ -10,7 +10,6 @@ refunds its quota, so the only thing that can stop the buyer is the limiter.
 
 from __future__ import annotations
 
-import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -44,41 +43,6 @@ def _spend(token: str, replies: int) -> None:
 
 
 # ── usage log ────────────────────────────────────────────────────────────
-@when("the buyer's chat reply completes and the fake provider reports 11 input and 7 output tokens")
-def completed_reply(world: World) -> None:
-    x = _x(world)
-    x["apr_since"] = apr.log_start()
-    x["apr_request_id"] = pe.rid("e2e-usage")
-    x["apr_reply"] = apr.stream(
-        x["apr_token"], "hello", request_id=x["apr_request_id"], tagged=apr.tag()
-    )
-    assert x["apr_reply"].ok, x["apr_reply"].describe()
-
-
-@then(
-    "team-ai's log has one usage line for that request id with 11 input tokens, 7 output tokens and the target"
-)
-def usage_line(world: World) -> None:
-    x = _x(world)
-    rid = x["apr_request_id"]
-    deadline = time.monotonic() + 15
-    lines: list[str] = []
-    while time.monotonic() < deadline:
-        lines = [
-            line
-            for line in apr.ai_logs(x["apr_since"]).splitlines()
-            if rid in line and "usage" in line.lower()
-        ]
-        if lines:
-            break
-        time.sleep(0.5)
-    assert len(lines) == 1, f"{len(lines)} usage lines for {rid}: {lines}"
-    line = lines[0]
-    assert re.search(r"(?<!\d)11(?!\d)", line), f"no input token count of 11: {line}"
-    assert re.search(r"(?<!\d)7(?!\d)", line), f"no output token count of 7: {line}"
-    assert re.search(r"primary", line), f"the usage line does not name the target: {line}"
-
-
 # ── quota ────────────────────────────────────────────────────────────────
 @given("a buyer who has used up the per-principal chat quota")
 def quota_used_up(world: World) -> None:
@@ -87,38 +51,11 @@ def quota_used_up(world: World) -> None:
     _spend(x["apr_token"], _quota())
 
 
-@given("a buyer with quota for exactly one more reply")
-def quota_for_one_more(world: World) -> None:
-    x = _x(world)
-    x["apr_token"] = pe.register(world, "buyer")
-    _spend(x["apr_token"], _quota() - 1)
-
-
 @when("the buyer streams another chat message")
 def stream_another(world: World) -> None:
     x = _x(world)
     x["apr_tag"] = apr.tag()
     x["apr_reply"] = apr.stream(x["apr_token"], "one too many", tagged=x["apr_tag"])
-
-
-@when(
-    "the buyer streams a message for which every target answers 500, then streams a message with healthy targets"
-)
-def fail_then_succeed(world: World) -> None:
-    x = _x(world)
-    x["apr_failed"] = apr.stream(
-        x["apr_token"], "all down", directive=apr.ALL_500, tagged=apr.tag()
-    )
-    x["apr_reply"] = apr.stream_when_available(x["apr_token"], "all healthy", tagged=apr.tag())
-
-
-@then('the first call fails with "unavailable" and the second reply completes')
-def first_failed_second_completed(world: World) -> None:
-    x = _x(world)
-    assert x["apr_failed"].code == "unavailable", x["apr_failed"].describe()
-    assert x["apr_reply"].ok, (
-        "the failed call consumed the buyer's last reply of quota: " + x["apr_reply"].describe()
-    )
 
 
 # ── rate limit ───────────────────────────────────────────────────────────

@@ -13,12 +13,3 @@ Feature: Disputes lose the erased user's id and the free text the user wrote
     When a UserErased event for the dispute buyer is consumed by engagement
     Then dispute "d1" has claimant "erased", an empty reason and no evidence URLs
     And dispute "d1" still reads status "RESOLVED" with ruling "BUYER_FAVOUR" and the seller as defendant
-
-  Scenario: An open dispute of the erased user is kept open
-    Given a dispute seller and buyer exist
-    And the buyer filed dispute "d1" on a plain order and the admin moved it to "INVESTIGATING"
-    When a UserErased event for the dispute buyer is consumed by engagement
-    Then dispute "d1" has claimant "erased", an empty reason and no evidence URLs
-    And dispute "d1" still reads status "INVESTIGATING" with ruling "UNSPECIFIED" and the seller as defendant
-    When the admin resolves dispute "d1" after the erasure
-    Then dispute "d1" has exactly 1 DisputeResolved facts

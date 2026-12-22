@@ -85,3 +85,15 @@ describe("use client / use server directives", () => {
     expect(directiveProblems("export const x = 1;\n")).toEqual([]);
   });
 });
+
+describe("server-rendered pages", () => {
+  it.each([
+    "app/(shop)/cart/page.tsx",
+    "app/(shop)/account/orders/(list)/page.tsx",
+    "app/(shop)/account/orders/[id]/page.tsx",
+  ])("%s has no use client directive", (page) => {
+    expect(readFileSync(join(SRC_DIR, page), "utf8")).not.toMatch(
+      /^\s*["']use client["']/m,
+    );
+  });
+});

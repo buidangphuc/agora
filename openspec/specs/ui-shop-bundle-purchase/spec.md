@@ -24,7 +24,7 @@ button, when any of its listings is absent from the shop's published listings or
 - **WHEN** a visitor opens `/shop/{id}` and one listing of a combo has been unpublished
 - **THEN** that combo card shows "Combo tạm không khả dụng" and has no "Thêm combo vào giỏ" button
 
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/shop_bundle_purchase_ui.feature` `C2 A combo with an unpublished listing is shown unavailable`
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/shop/[id]/page.test.tsx` `[C2] renders the combo as unavailable without a button when a listing is unpublished`
 
 #### Scenario: C3 A refused add flips the card to unavailable
 
@@ -73,7 +73,7 @@ cart SHALL show "Combo đã bị huỷ, các sản phẩm tính giá thường".
 - **WHEN** a buyer opens `/cart` holding a combo of 2 lines with a bundle discount total of 30000 VND
 - **THEN** both lines appear under one "Combo" label and the summary shows "Giảm giá combo" with 30.000 VND
 
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/shop_bundle_purchase_ui.feature` `C8 Combo lines and the discount are shown in the cart`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/shop_bundle_purchase_ui.feature` `C12 The order total reflects the bundle price`
 
 #### Scenario: C9 A cart without bundles is unchanged
 
@@ -87,7 +87,7 @@ cart SHALL show "Combo đã bị huỷ, các sản phẩm tính giá thường".
 - **WHEN** a buyer removes one line of a bundle or changes its quantity
 - **THEN** the cart shows "Combo đã bị huỷ, các sản phẩm tính giá thường" and no "Combo" label remains for the remaining lines
 
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/shop_bundle_purchase_ui.feature` `C10 Removing one combo line shows the cancellation notice`
+- **VERIFIED BY**: `team-frontend/src/features/cart/CartQuantityControl.test.tsx` `C10 removing a bundled line passes its bundle id and shows the cancellation notice`, `team-order/internal/order/bundle_test.go` `TestBundleRemoveLineDropsTagFromOthers`
 
 #### Scenario: C11 A combo line with a missing discount does not break the cart
 

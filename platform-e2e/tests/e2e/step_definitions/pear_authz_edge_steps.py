@@ -7,26 +7,4 @@ Reuses the order/inventory fixtures and the order and stock assertions of the OI
 
 from __future__ import annotations
 
-from pytest_bdd import parsers, then, when
-
 from tests.e2e.step_definitions.oic_order_steps import *  # noqa: F401,F403
-from tests.e2e.support import oic_order_support as s
-
-
-@when(
-    parsers.parse('the buyer "{buyer}" calls ForceFailSaga on their own order through the gateway')
-)
-def buyer_force_fails_own_order(oic, buyer):
-    oic.responses["last"] = s.post(
-        oic,
-        oic.actors[buyer],
-        s.ORDER,
-        "ForceFailSaga",
-        {"orderId": oic.orders["order"], "failStep": "payment"},
-    )
-
-
-@then("the gateway answers HTTP 403 to the force-fail call")
-def force_fail_403(oic):
-    resp = oic.responses["last"]
-    assert resp.status_code == 403, f"expected HTTP 403, got {resp.status_code}: {resp.text[:300]}"

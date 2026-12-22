@@ -120,10 +120,11 @@ describe("listing generateMetadata", () => {
     vi.mocked(getListing).mockResolvedValue(makeListing({ id, description }));
     const md = await metaFor(id);
     const d = descriptionOf(md) ?? "";
-    expect(d.length).toBeGreaterThan(0);
+    expect(d.startsWith("dong 0 xx")).toBe(true);
     expect(d.length).toBeLessThanOrEqual(160);
     expect(d).not.toMatch(/[\r\n]/);
     const od = (md.openGraph as { description?: string }).description ?? "";
+    expect(od.startsWith("dong 0 xx")).toBe(true);
     expect(od.length).toBeLessThanOrEqual(160);
     expect(od).not.toMatch(/[\r\n]/);
   });

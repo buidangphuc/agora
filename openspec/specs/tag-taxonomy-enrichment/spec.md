@@ -20,6 +20,7 @@ The system SHALL provide high-performance online inference endpoints (`POST /api
 - **GIVEN** a parent listing with multiple child SKU variants (e.g. "Titan Tự Nhiên / 256GB" and "Xanh Navy / 512GB")
 - **WHEN** hierarchical classification is invoked via `/api/v1/ai/tags/classify-sku-hierarchy`
 - **THEN** each SKU inherits common parent SPU tags while resolving its specific variant dimensions (`color`, `capacity`, `size`, `material`), and outputs an OpenSearch 2.11 nested document structure.
+- **VERIFIED BY**: `team-ai/tests/unit/modules/tag_classifier/test_golden.py` `test_replay_matches_team_ai`
 
 ### Requirement: Offline Candidate Exploration and Mining
 
@@ -67,17 +68,20 @@ A request filter `sku.<group>` (comma-separated slugs: OR inside a group, AND ac
 - **GIVEN** a published listing with variants "Titan Tự Nhiên / 256GB" and "Xanh Navy / 512GB" in stock, and a second listing with variants "Xanh Navy / 256GB" and "Titan Tự Nhiên / 512GB"
 - **WHEN** a buyer searches with `sku.color` = `xanh-navy` and `sku.capacity` = `512gb`
 - **THEN** only the first listing is returned (the second has both values, but on different variants).
+- **VERIFIED BY**: `team-search/internal/index/attributes_integration_test.go` `TestIT_Attr_SkuFiltersDoNotMatchAcrossVariants`
 
 #### Scenario: Sold-Out Variants Do Not Satisfy SKU Filters
 
 - **GIVEN** a published listing whose only "Xanh Navy / 512GB" variant has stock 0, and another with that variant in stock
 - **WHEN** a buyer searches with `sku.color` = `xanh-navy` and `sku.capacity` = `512gb`
 - **THEN** only the listing whose matching variant is in stock is returned.
+- **VERIFIED BY**: `team-search/internal/index/attributes_integration_test.go` `TestIT_Attr_VariantStockEventUpdatesNestedInStock`, `team-search/internal/index/attributes_integration_test.go` `TestIT_Attr_SkuFiltersDoNotMatchAcrossVariants`
 
 #### Scenario: Malformed Facet Filters Are Rejected
 
 - **WHEN** a buyer calls `SearchListings` with the filter `sku.Colour Name` = `x` or `tag.color` = `den:other`
 - **THEN** the call fails with `invalid_argument` and no search is run.
+- **VERIFIED BY**: `team-search/internal/rpc/visibility_test.go` `TestEffectiveFilters`, `team-search/internal/rpc/visibility_handler_test.go` `TestSearchListings_VisibilityPolicy`
 
 ### Requirement: Search Responses Carry Dynamic Facets
 
@@ -88,6 +92,7 @@ A request filter `sku.<group>` (comma-separated slugs: OR inside a group, AND ac
 - **GIVEN** published listings with classified SPU tags and variants
 - **WHEN** a buyer searches for their keyword through the gateway
 - **THEN** `facets.tags` lists a `connectivity` group with the `bluetooth-5-3` bucket and `facets.skus` lists `color` and `capacity` groups, each bucket counting listings.
+- **VERIFIED BY**: `team-search/internal/rpc/search_test.go` `TestSearchHandler`
 
 ### Requirement: Search Page Offers Dynamic Facets
 
@@ -116,16 +121,19 @@ Every tag route of team-ai (`POST /api/v1/ai/tags/classify`, `/classify-sku-hier
 
 - **WHEN** a caller without an `Authorization` header calls each of the five tag routes, the mutating ones with a valid body
 - **THEN** every call answers 401 and the taxonomy is unchanged
+- **VERIFIED BY**: `team-ai/tests/integration/test_tag_routes.py` `test_missing_token_is_401`
 
 #### Scenario: A buyer's token is refused
 
 - **WHEN** a signed-in buyer presents the session JWT the gateway accepts (or any other wrong bearer token) to a read route and to `promote`
 - **THEN** both answer 401 and the taxonomy is unchanged
+- **VERIFIED BY**: `team-ai/tests/integration/test_tag_routes.py` `test_session_jwt_is_refused_and_leaves_the_taxonomy_unchanged`
 
 #### Scenario: A read-only service principal cannot mutate the taxonomy
 
 - **WHEN** a service principal holding only `ai.classify` classifies and lists tags, then calls `explore` and `promote`
 - **THEN** classify and list answer 200, `explore` and `promote` answer 403, and no candidate is registered or promoted
+- **VERIFIED BY**: `team-ai/tests/integration/test_tag_routes.py` `test_service_key_gets_only_the_read_routes`
 
 #### Scenario: An admin principal explores and promotes
 
@@ -146,6 +154,7 @@ team-ai SHALL always store its canonical tags and exploring candidates in Redis 
 
 - **WHEN** an admin promotes a tag, a second candidate is explored but left exploring, and team-ai is restarted
 - **THEN** after the restart the promoted tag is canonical (listed as promoted and carried by a classification, with its bound synonym) and the other is still an exploring candidate
+- **VERIFIED BY**: `team-ai/tests/integration/test_taxonomy_restart.py` `test_promoted_tag_and_candidates_survive_restart`, `team-ai/tests/unit/modules/tag_classifier/test_store.py` `test_restore_overlays_the_seed_and_survives_a_new_service`
 
 #### Scenario: A failed store write fails the promotion
 

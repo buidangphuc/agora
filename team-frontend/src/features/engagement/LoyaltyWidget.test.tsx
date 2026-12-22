@@ -47,3 +47,28 @@ describe("LoyaltyWidget loop events", () => {
     expect(trackEcommerce).not.toHaveBeenCalled();
   });
 });
+
+describe("LoyaltyWidget display", () => {
+  it("shows the streak and coin balance it was given, with no earned amount", () => {
+    render(
+      <LoyaltyWidget initial={{ streak: 2, coinBalance: 1200 } as never} />,
+    );
+    expect(screen.getByText("2")).toBeInTheDocument();
+    expect(screen.getByText("1.200 xu")).toBeInTheDocument();
+    expect(screen.queryByText(/^\(\+/)).toBeNull();
+  });
+
+  it("shows the new streak, balance and earned coins after a check-in", async () => {
+    checkInAction.mockResolvedValue({
+      ok: true,
+      result: { streak: 3, coinBalance: 1205, coinsEarned: 5 },
+    });
+    render(
+      <LoyaltyWidget initial={{ streak: 2, coinBalance: 1200 } as never} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Điểm danh" }));
+    expect(await screen.findByText("1.205 xu")).toBeInTheDocument();
+    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.getByText("(+5)")).toBeInTheDocument();
+  });
+});

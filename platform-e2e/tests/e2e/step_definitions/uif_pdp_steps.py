@@ -11,7 +11,6 @@ from src.models import User
 from tests.e2e.step_definitions.review_ratings_steps import _register_buyer
 from tests.e2e.support import d2_support as d2
 from tests.e2e.support import review_order_support as ros
-from tests.e2e.support.uif_support import ALERTS
 from tests.e2e.support.world import World
 
 
@@ -83,20 +82,6 @@ def summary_shown(world: World) -> None:
 
 
 @then(
-    "the reviews section renders with its reviews and no AI summary, error text or leftover skeleton"
-)
-def reviews_without_ai(world: World) -> None:
-    page = world.page
-    _header_visible(world)
-    reviews = _reviews_section(world)
-    expect(reviews.get_by_test_id("review-item")).to_have_count(2, timeout=timeouts.NAVIGATION)
-    expect(page.get_by_test_id("ai-review-summary")).to_have_count(0)
-    expect(page.get_by_text("Tóm tắt đánh giá bằng AI")).to_have_count(0)
-    expect(reviews.locator('[aria-busy="true"]')).to_have_count(0)
-    expect(page.locator(ALERTS)).to_have_count(0)
-
-
-@then(
     "the listing header, price and actions are visible while the recommendations show one skeleton row"
 )
 def header_before_recs(world: World) -> None:
@@ -105,18 +90,6 @@ def header_before_recs(world: World) -> None:
     expect(rows).to_have_count(1, timeout=timeouts.DEFAULT)
     expect(rows.first.locator('[data-variant="card"]')).to_have_count(6)
     expect(world.page.get_by_text("Gợi ý cho bạn", exact=True)).to_have_count(0)
-
-
-@then('the page has no "Gợi ý cho bạn" row, no recommendations skeleton and no error state')
-def recs_hidden(world: World) -> None:
-    page = world.page
-    _header_visible(world)
-    expect(_reviews_section(world).get_by_test_id("review-item")).to_have_count(
-        2, timeout=timeouts.NAVIGATION
-    )
-    expect(page.get_by_text("Gợi ý cho bạn", exact=True)).to_have_count(0)
-    expect(page.locator('section[aria-busy="true"]')).to_have_count(0)
-    expect(page.locator(ALERTS)).to_have_count(0)
 
 
 @then(parsers.parse('an error alert "{title}" with a "{label}" button is shown'))

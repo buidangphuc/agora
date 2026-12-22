@@ -474,3 +474,46 @@ func TestPreviewCheckoutReleaseErrorIgnored_MultishopCheckout(t *testing.T) {
 		t.Fatalf("release must still be attempted, got %v", r.promo.releasedIDs())
 	}
 }
+
+func TestPreviewCheckoutIgnoresAnotherBuyersCart_MultishopCheckout(t *testing.T) {
+	r := pvNew(t, pvOpts{addrs: []*identityv1.Address{pvHome()}})
+
+	_, err := r.svc.PreviewCheckout(context.Background(), "buyer_2", "", []string{"ci_a", "ci_b"})
+	if !errors.Is(err, order.ErrEmptyCart) {
+		t.Fatalf("want ErrEmptyCart, got %v", err)
+	}
+	if got := r.cartSnapshot(t, "buyer_1"); len(got) != 3 {
+		t.Fatalf("buyer_1 cart = %v, want its 3 lines", got)
+	}
+}
+
+func TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout(t *testing.T) {
+	cases := map[string]order.CheckoutOption{
+		"shop voucher on another shop's group": order.WithVouchers([]*orderv1.ShopVoucher{{SellerId: "sb", Code: "SHOPA"}}, ""),
+		"refused platform voucher":             order.WithVouchers(nil, "PHIGH"),
+	}
+	for name, vouchers := range cases {
+		t.Run(name, func(t *testing.T) {
+			r := pvNew(t, pvOpts{addrs: []*identityv1.Address{pvHome()}})
+
+			resp, err := r.svc.PreviewCheckout(context.Background(), "buyer_1", "", nil, vouchers)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(resp.GetVouchers()) != 1 {
+				t.Fatalf("vouchers = %v", resp.GetVouchers())
+			}
+			if v := resp.GetVouchers()[0]; v.GetValid() || v.GetReason() == "" || v.GetDiscountAmount() != 0 {
+				t.Fatalf("voucher = %v, want invalid with a reason and no discount", v)
+			}
+			for _, g := range resp.GetGroups() {
+				if g.GetShopDiscountAmount() != 0 || g.GetPlatformDiscountAmount() != 0 {
+					t.Fatalf("group %s carries a discount: %v", g.GetSellerId(), g)
+				}
+			}
+			if resp.GetDiscountAmount() != 0 || resp.GetTotalAmount() != 45000 {
+				t.Fatalf("discount=%d total=%d, want the undiscounted 45000", resp.GetDiscountAmount(), resp.GetTotalAmount())
+			}
+		})
+	}
+}

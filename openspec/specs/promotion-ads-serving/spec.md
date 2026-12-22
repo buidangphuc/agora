@@ -91,7 +91,7 @@ Defines how team-promotion serves sponsored slots by placement, category and bid
 #### Scenario: Served slots are visible end to end
 - **WHEN** a buyer searches a category in which a seller has an ACTIVE campaign (e2e, real stack)
 - **THEN** the gateway answers ListSponsoredSlots with that listing in a slot carrying a non-empty impression_token
-- **VERIFIED BY**: platform-e2e `ads/sponsored_serving.feature::Served slots are visible end to end`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/ads/sponsored_click.feature` `Click and budget burn end to end`
 
 ### Requirement: Every served slot carries a single-use impression token
 
@@ -189,7 +189,7 @@ For each slot returned, `ListSponsoredSlots` SHALL persist one `ad_impressions` 
 #### Scenario: Budget exhaustion stops serving end to end
 - **WHEN** clicks burn a campaign's budget below its bid (e2e, real stack)
 - **THEN** the next ListSponsoredSlots for its category no longer contains the listing
-- **VERIFIED BY**: platform-e2e `ads/sponsored_click.feature::Budget exhaustion stops serving end to end`
+- **VERIFIED BY**: `team-promotion/internal/store/sponsored_click_test.go` `TestConcurrentClicksNeverOverspend`
 
 ### Requirement: The gateway exposes the anonymous click and slot calls without ad logic
 

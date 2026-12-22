@@ -19,19 +19,3 @@ from tests.e2e.step_definitions.notification_alert_steps import *  # noqa: F401,
 )
 def test_price_drop_delivery() -> None:
     pass
-
-
-@scenario(
-    "notification/alert_delivery.feature",
-    "Back-in-stock notification after the seller restocks",
-)
-def test_back_in_stock_delivery() -> None:
-    pass
-
-
-@scenario(
-    "notification/alert_delivery.feature",
-    "Two buyers do not see each other's notifications",
-)
-def test_notifications_are_per_user() -> None:
-    pass

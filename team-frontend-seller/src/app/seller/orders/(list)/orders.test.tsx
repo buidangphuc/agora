@@ -197,6 +197,13 @@ describe("/seller/orders", () => {
     expect(screen.queryByRole("link", { name: "#o1" })).toBeNull();
   });
 
+  it("falls back to the first page for an invalid page and status", async () => {
+    await renderList({ page: "abc", status: "bogus" });
+    expect(lastRequest().statuses ?? []).toEqual([]);
+    expect(lastRequest().cursor ?? "").toBe("");
+    expect(screen.getAllByRole("link", { name: "Chi tiết" })).toHaveLength(4);
+  });
+
   it("Status tab filters on the server: Chờ xử lý sends PENDING and PAID", async () => {
     await renderList({ status: "pending" });
     expect(lastRequest().statuses).toEqual([
@@ -326,6 +333,9 @@ describe("/seller/orders", () => {
     expect(
       within(tabs).getByRole("link", { name: /Hoàn thành/ }),
     ).toHaveAttribute("href", "/seller/orders?q=abc&status=completed");
+    expect(
+      within(tabs).getByRole("link", { name: /Đang giao/ }),
+    ).toHaveAttribute("href", "/seller/orders?q=abc&status=shipped");
   });
 
   it("No match shows the empty result: Không có kết quả with Xoá bộ lọc to the bare list", async () => {
@@ -495,6 +505,11 @@ describe("/seller/orders/[id]", () => {
     const css = document.querySelector("style")?.textContent ?? "";
     expect(css).toContain("@media print");
     expect(css).toContain("header");
+    expect(
+      screen
+        .getByTestId("packing-slip")
+        .closest("header, footer, [data-print-hidden], .print\\:hidden"),
+    ).toBeNull();
   });
 });
 

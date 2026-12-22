@@ -202,3 +202,41 @@ func hasFingerprintOnly(l map[string]any, rawID string) bool {
 	_, raw := l["principal_id"]
 	return !raw
 }
+
+func TestRegisterLogsCarryNoRawIdentifiers(t *testing.T) {
+	url := migratedURL(t)
+	logs := captureLogs(t)
+	s := logSettings(t, url)
+	s.LogLevel = "debug"
+	r := start(t, s)
+	waitServing(t, r)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	auth := identityv1.NewAuthServiceClient(r.conn)
+	const username, firstCode, secondCode = "lograw-qz7xk9", "LOGD1QZ", "LOGD2WV"
+	reg, err := auth.Register(ctx, &identityv1.RegisterRequest{Username: username, Password: testPassword, Role: "buyer", ReferralCode: firstCode})
+	if err != nil {
+		t.Fatalf("Register: %v", err)
+	}
+	userID := reg.GetResult().GetPrincipal().GetId()
+	if userID == "" {
+		t.Fatal("no user id")
+	}
+	if _, err := auth.Register(ctx, &identityv1.RegisterRequest{Username: username, Password: testPassword, Role: "buyer", ReferralCode: secondCode}); status.Code(err) != codes.AlreadyExists {
+		t.Fatalf("duplicate Register = %v, want AlreadyExists", err)
+	}
+
+	r.stop(t)
+	text := logs.String()
+	for _, want := range []string{`"grpc.method":"Register"`, "AlreadyExists"} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("captured logs lack %q; the capture is not working", want)
+		}
+	}
+	for name, raw := range map[string]string{"user id": userID, "username": username, "referral code": firstCode, "failed call's referral code": secondCode} {
+		if strings.Contains(text, raw) {
+			t.Errorf("a captured log line carries the %s", name)
+		}
+	}
+}

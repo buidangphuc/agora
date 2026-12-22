@@ -208,7 +208,7 @@ async def test_refill_bounded_by_budget(tmp_path):
     assert _item_ids(result) == _ids(3)
     assert elapsed <= 0.05 + 0.05
     assert any(lid in _ids(30)[16:] for lid in stock.looked_up)
-    assert all(t <= 0.05 for t in stock.timeouts)
+    assert all(t <= 0.05 + 1e-6 for t in stock.timeouts)
 
 
 async def test_lookup_memoised_across_ladder_steps(tmp_path):

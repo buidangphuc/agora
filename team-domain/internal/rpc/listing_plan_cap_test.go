@@ -220,7 +220,7 @@ func TestNonCreatePathsIgnoreEntitlements(t *testing.T) {
 }
 
 func TestOverCapListingsStillOwnerOnly(t *testing.T) {
-	rig := startCapRig(t, map[string]int{"sA": 14, "sB": 0}, 10)
+	rig := startCapRig(t, map[string]int{"sA": 14, "sB": 3}, 10)
 	ctx, cancel := principalCtxAs(t, "sB", "user", capScopes)
 	defer cancel()
 
@@ -234,5 +234,24 @@ func TestOverCapListingsStillOwnerOnly(t *testing.T) {
 	got, err := rig.repo.Get(t.Context(), "sA-0")
 	if err != nil || got.Title != "t" {
 		t.Fatalf("listing changed: %+v err=%v", got, err)
+	}
+
+	ownerCtx, ownerCancel := principalCtxAs(t, "sA", "user", capScopes)
+	defer ownerCancel()
+	mine, err := rig.client.ListMyListings(ownerCtx, &listingv1.ListMyListingsRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(mine.GetListings()) != 14 {
+		t.Fatalf("listings = %d, want the seller's own 14", len(mine.GetListings()))
+	}
+	for _, l := range mine.GetListings() {
+		if l.GetSellerId() != "sA" {
+			t.Errorf("capped seller sees listing %s of %s", l.GetId(), l.GetSellerId())
+		}
+	}
+	_, err = rig.client.CreateListing(ownerCtx, &listingv1.CreateListingRequest{Listing: capDraft()})
+	if status.Code(err) != codes.ResourceExhausted || errorReason(t, err) != "PLAN_LISTING_LIMIT" {
+		t.Fatalf("create over cap = %v, want ResourceExhausted PLAN_LISTING_LIMIT", err)
 	}
 }

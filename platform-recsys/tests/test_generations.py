@@ -758,3 +758,20 @@ def test_publish_spares_serving_and_previous_collections_without_aliases(redis_c
     assert not {n for n in names if n.endswith("__g1")}
     assert redis_client.get("recs:v1:serving") == "g3"
     assert redis_client.get("recs:v1:previous") == "g2"
+
+
+def test_promoting_generations_leaves_nearline_keys_and_their_ttl_alone(redis_client, qdrant):
+    keys = [
+        "recs:nearline:user:u0:items",
+        "recs:nearline:coview:g1-l0",
+        "recs:nearline:ctr:g1-l0",
+        "recs:nearline:seen:e1",
+    ]
+    for key in keys:
+        redis_client.set(key, f"value-of-{key}", ex=900)
+
+    for gen in ("g1", "g2", "g3"):
+        _publish(redis_client, qdrant, gen)
+
+    assert [redis_client.get(k) for k in keys] == [f"value-of-{k}" for k in keys]
+    assert all(840 < redis_client.ttl(k) <= 900 for k in keys)

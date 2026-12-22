@@ -17,12 +17,14 @@ removed. The `Principal{id,type,scopes}` claims and token TTL are unchanged.
 - **WHEN** a user logs in successfully through `team-identity`
 - **THEN** the returned JWT header has `alg = RS256` and a non-empty `kid`, and its claims still
   carry `sub`, `name`, `typ`, and `scopes`
+- **VERIFIED BY**: `team-identity/internal/app/run_test.go` `TestLoginTokenCarriesRS256AndTheConfiguredKID`
 
 #### Scenario: The HS256 shared-secret signing path is gone
 
 - **WHEN** `team-identity` starts
 - **THEN** it requires an RSA private key + `kid` from configuration and does not read or require a
   shared `JWT_SECRET`, and it cannot mint an HS256 token
+- **VERIFIED BY**: `team-identity/internal/config/config_test.go` `TestRemovedVariablesAreIgnored`
 
 ### Requirement: Identity publishes its public keys at a JWKS endpoint
 
@@ -37,6 +39,7 @@ material (never the private key).
 - **WHEN** a client requests `GET /.well-known/jwks.json` from `team-identity`
 - **THEN** the response is a JWKS whose `keys` array contains an RSA public JWK whose `kid` matches
   the `kid` in a freshly issued token, and no private key material is present
+- **VERIFIED BY**: `team-identity/internal/token/jwt_test.go` `TestJWKSHandlerMethodsAndPaths`
 
 ### Requirement: Gateway verifies RS256 tokens against the cached JWKS by kid
 
@@ -53,6 +56,7 @@ every route, public ones included (RFC 6750 §3.1), and never downgraded to anon
 - **WHEN** a request reaches the gateway with a bearer token freshly issued by `team-identity`
 - **THEN** the gateway verifies it against the JWKS public key matching the token's `kid` and
   forwards the resolved `x-principal-*` metadata to the upstream service
+- **VERIFIED BY**: `team-gateway/internal/token/token_test.go` `TestVerifierAcceptsCurrentKey`, `team-gateway/internal/edge/bearer_test.go` `TestBearerResolution`
 
 #### Scenario: Gateway rejects a token not signed by a current JWKS key
 
@@ -62,6 +66,7 @@ every route, public ones included (RFC 6750 §3.1), and never downgraded to anon
 - **THEN** the gateway answers `Unauthenticated` (401, with a `WWW-Authenticate: Bearer
   error="invalid_token"` challenge) on public and protected routes alike, and the request is not
   forwarded upstream; the same holds for a malformed, expired or garbage token
+- **VERIFIED BY**: `team-gateway/internal/edge/bearer_test.go` `TestBearerResolution`
 
 #### Scenario: A request without a token is anonymous
 
@@ -83,6 +88,7 @@ newly rotated into the JWKS becomes usable without redeploying the gateway.
   refreshed its cached JWKS
 - **THEN** the gateway finds the matching public key in the refreshed JWKS and accepts the token,
   and tokens signed by the still-published previous `kid` also continue to verify
+- **VERIFIED BY**: `team-gateway/internal/token/token_test.go` `TestVerifierAcceptsRotatedInKey`
 
 ### Requirement: Role tokens carry the AI and recommendation scopes
 
@@ -94,6 +100,7 @@ SHALL NOT be granted to any role.
 
 - **WHEN** a buyer logs in through the gateway
 - **THEN** the token's scopes include `recommendations:read` and `ai:use` and include none of the service-only scopes
+- **VERIFIED BY**: `team-identity/internal/authz/scopes_test.go` `TestUserRolesCarryRecommendationsAndAI`, `team-identity/internal/authz/coverage_test.go` `TestServiceOnlyScopesGrantedToNoRole`
 
 ### Requirement: Login attempts are recorded
 
@@ -114,11 +121,13 @@ accounts, and tokens held by service principals, SHALL NOT include `order.admin`
 
 - **WHEN** the seeded admin logs in through the gateway
 - **THEN** the token's scopes include `admin` and `order.admin`
+- **VERIFIED BY**: `team-identity/internal/authz/scopes_test.go` `TestAdminTokenScopesIncludeAllAdminMarkers`
 
 #### Scenario: Buyer and seller tokens carry no order.admin
 
 - **WHEN** a buyer and a seller each log in through the gateway
 - **THEN** neither token's scopes include `order.admin` or `admin`
+- **VERIFIED BY**: `team-identity/internal/authz/scopes_test.go` `TestOrderAdminIsAdminOnly`
 
 ### Requirement: Every user token carries the session it belongs to
 
@@ -161,6 +170,7 @@ to identity).
 - **WHEN** the revoked token's expiry has passed
 - **THEN** the gateway no longer holds its denylist entry (the token is rejected as
   expired anyway)
+- **VERIFIED BY**: `team-gateway/internal/revocation/revocation_test.go` `TestRunPrunesExpiredDenylistEntries`
 
 ### Requirement: The gateway forwards trusted client context for auditing
 
@@ -180,6 +190,7 @@ device and IP), never for authorization.
 
 - **WHEN** an untrusted client sends `X-Forwarded-For: 1.2.3.4` and `x-client-ip: 1.2.3.4`
 - **THEN** the recorded session IP is the socket address, not `1.2.3.4`
+- **VERIFIED BY**: `team-gateway/internal/edge/clientctx_test.go` `TestClientContextDirectIgnoresSpoofedHeaders`
 
 ### Requirement: The admin role is issued the promotion.admin scope
 
@@ -190,8 +201,10 @@ issued to buyer and seller accounts, and tokens held by service principals, SHAL
 
 - **WHEN** the seeded admin logs in through the gateway
 - **THEN** the token's scopes include `admin` and `promotion.admin`
+- **VERIFIED BY**: `team-identity/internal/authz/scopes_test.go` `TestAdminTokenScopesIncludeAllAdminMarkers`
 
 #### Scenario: Buyer and seller tokens never carry promotion.admin
 
 - **WHEN** a buyer and a seller each log in through the gateway
 - **THEN** neither token carries the `promotion.admin` scope or the `admin` scope
+- **VERIFIED BY**: `team-identity/internal/authz/scopes_test.go` `TestPromotionAdminIsAdminOnly`

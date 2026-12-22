@@ -193,7 +193,9 @@ def test_langfuse_ingestion_and_otlp_are_recorded(server):
     r = httpx.post(f"{base}/api/public/ingestion", json={"batch": [{"id": "e2e-trace-zzz"}]})
     assert r.status_code == 207 and r.json() == {"successes": [], "errors": []}
     assert (
-        httpx.post(f"{base}/api/public/otel/v1/traces", content=b"\x0a\x03e2e-otlp").status_code
+        httpx.post(
+            f"{base}/api/public/otel/v1/traces", content=b"\n\x0e\x12\x0c\x12\n*\x08e2e-otlp"
+        ).status_code
         == 200
     )
     hits = httpx.get(f"{base}/_ingested", params={"contains": "e2e-trace-zzz"}).json()["ingested"]
@@ -202,4 +204,4 @@ def test_langfuse_ingestion_and_otlp_are_recorded(server):
         len(httpx.get(f"{base}/_ingested", params={"contains": "e2e-otlp"}).json()["ingested"]) == 1
     )
     assert len(httpx.get(f"{base}/_ingested").json()["ingested"]) == 2
-    assert httpx.get(f"{base}/api/public/v2/prompts/x").status_code == 404
+    assert httpx.get(f"{base}/api/public/unknown").status_code == 404

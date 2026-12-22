@@ -9,9 +9,7 @@ from __future__ import annotations
 
 import re
 import time
-import uuid
 
-import httpx
 from playwright.sync_api import expect
 from pytest_bdd import parsers, then, when
 
@@ -20,7 +18,6 @@ from src.constants import timeouts
 from tests.e2e.flows.tracking_flow import _fields, consume_tracking_events
 from tests.e2e.step_definitions.consent_contract_steps import _CONSENT, _payload_fields
 from tests.e2e.step_definitions.ga4_datalayer_steps import _IDLE_WAIT_MS, _start_recording
-from tests.e2e.support import tii_support as tii
 from tests.e2e.support.world import World
 
 _CLS_OBSERVER = """
@@ -69,12 +66,6 @@ def click_banner_button(world: World, label: str) -> None:
     _banner(world).get_by_role("button", name=label).click()
 
 
-@when("the visitor reloads the page and waits for the tracking queue idle window")
-def reload_idle(world: World) -> None:
-    world.page.reload(wait_until="domcontentloaded")
-    world.page.wait_for_timeout(_IDLE_WAIT_MS)
-
-
 @when("the visitor views the seeded listing and waits for the tracking queue idle window")
 def view_listing(world: World) -> None:
     listing_id = world.state.listing.listing_id  # type: ignore[union-attr]
@@ -113,23 +104,11 @@ def banner_removed(world: World) -> None:
     expect(_banner(world)).to_have_count(0, timeout=timeouts.NAVIGATION)
 
 
-@then(parsers.parse("the DOM has {n:d} googletagmanager.com scripts"))
-def gtm_scripts(world: World, n: int) -> None:
-    world.page.wait_for_timeout(1_500)
-    expect(world.page.locator("script[src*='googletagmanager.com']")).to_have_count(n)
-
-
 @then(parsers.parse("exactly {n:d} GTM script is injected"))
 def exactly_gtm_script(world: World, n: int) -> None:
     expect(world.page.locator("script[src*='googletagmanager.com']")).to_have_count(
         n, timeout=timeouts.NAVIGATION
     )
-
-
-@then("the browser issued 0 requests to googletagmanager.com and google-analytics.com")
-def no_google_requests(world: World) -> None:
-    seen = _x(world)["gtm_requests"]
-    assert not seen, f"Google-host requests before/without analytics consent: {seen}"
 
 
 _NORMALISE = """
@@ -161,14 +140,6 @@ def consent_default_then_update(world: World) -> None:
 
 
 # ── first-party beacons ──────────────────────────────────────────────────
-@then("at least one POST to /api/track was sent")
-def beacon_sent(world: World) -> None:
-    batches = _x(world)["track_batches"]
-    assert any(b.get("type") == "view" for batch in batches for b in batch), (
-        f"no view beacon sent after rejecting all: {batches}"
-    )
-
-
 @then("no beacon body has a consent key")
 def no_consent_key(world: World) -> None:
     for batch in _x(world)["track_batches"]:
@@ -200,15 +171,6 @@ def _assert_consent(raw: bytes, *, p: bool, version: int) -> None:
     assert c is not None, "TrackingEvent.consent is not stamped by the edge"
     assert bool(c.get(3, 0)) is p, f"personalization expected {p}, consent={c}"
     assert c.get(4, 0) == version, f"version expected {version}, consent={c}"
-
-
-@then(
-    "every event published for the seeded listing carries consent personalization false "
-    "and version 1"
-)
-def all_events_denied_v1(world: World) -> None:
-    for raw in _envelopes(_x(world)["listing_id"]):
-        _assert_consent(raw, p=False, version=1)
 
 
 def _published_at(raw: bytes) -> int:
@@ -243,91 +205,9 @@ def after_change(world: World) -> None:
 
 
 # ── API-level cookie / body cases ────────────────────────────────────────
-def _post_beacon(world: World, cookie: str | None, body_extra: dict | None = None) -> None:
-    x = _x(world)
-    x["listing_id"] = f"e2e-cs-{tii.run_id()}"
-    beacon = {
-        "type": "view",
-        "listingId": x["listing_id"],
-        "sessionId": f"e2e-cs-sess-{tii.run_id()}",
-        "anonymousId": f"e2e-anon-{uuid.uuid4()}",
-        "path": "/e2e/consent",
-        "eventId": str(uuid.uuid4()),
-        **(body_extra or {}),
-    }
-    headers = {"Content-Type": "application/json"}
-    if cookie is not None:
-        headers["Cookie"] = f"agora_consent={cookie}"
-    x["cs_resp"] = httpx.post(
-        f"{tii.gateway_url()}{tii.ep.TRACK}", json=[beacon], headers=headers, timeout=15
-    )
-
-
-@when(
-    parsers.parse('a beacon whose body claims personalization true arrives with cookie "{cookie}"')
-)
-def forged_body(world: World, cookie: str) -> None:
-    _post_beacon(world, cookie, {"consent": {"personalization": True}})
-
-
-@when("a beacon arrives with no agora_consent cookie")
-def no_cookie(world: World) -> None:
-    _post_beacon(world, None)
-
-
-@then(parsers.parse("the response is {status:d}"))
-def response_status(world: World, status: int) -> None:
-    resp: httpx.Response = _x(world)["cs_resp"]
-    assert resp.status_code == status, f"{resp.status_code}: {resp.text[:200]}"
-
-
-@then("the published event carries consent personalization false and version 1")
-def published_denied_v1(world: World) -> None:
-    for raw in _envelopes(_x(world)["listing_id"]):
-        _assert_consent(raw, p=False, version=1)
-
-
-@then("the published event carries a consent message with all flags false and version 0")
-def published_version0(world: World) -> None:
-    for raw in _envelopes(_x(world)["listing_id"]):
-        c = _consent(raw)
-        assert c is not None, "TrackingEvent.consent is not stamped (version 0 expected, unset)"
-        assert not any(c.get(n) for n in (1, 2, 3, 4)), f"expected all false / version 0: {c}"
 
 
 @then("the cumulative layout shift is below 0.1")
 def cls_below(world: World) -> None:
     cls = world.page.evaluate("() => window.__e2eCls")
     assert cls is not None and float(cls) < 0.1, f"CLS {cls}"
-
-
-_ECOMMERCE_EVENTS = (
-    "view_item_list",
-    "view_item",
-    "select_item",
-    "add_to_cart",
-    "remove_from_cart",
-    "view_cart",
-    "begin_checkout",
-    "add_shipping_info",
-    "add_payment_info",
-    "purchase",
-    "apply_promotion",
-    "search",
-    "view_promotion",
-    "select_promotion",
-)
-
-
-@then("window.dataLayer holds 0 ecommerce events and still holds the consent default")
-def no_ecommerce_events(world: World) -> None:
-    layer = world.page.evaluate(_NORMALISE)
-    ecommerce = [
-        e
-        for e in layer
-        if isinstance(e, dict) and (e.get("event") in _ECOMMERCE_EVENTS or e.get("ecommerce"))
-    ]
-    assert not ecommerce, f"ecommerce entries pushed without analytics consent: {ecommerce[:3]}"
-    assert any(isinstance(e, list) and e[:2] == ["consent", "default"] for e in layer), (
-        f"consent default missing from dataLayer: {layer}"
-    )

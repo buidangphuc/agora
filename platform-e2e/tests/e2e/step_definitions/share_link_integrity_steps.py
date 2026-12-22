@@ -1,5 +1,4 @@
-"""Steps for services/share_link_validation.feature and services/share_link_user_erasure.feature
-(change engagement-side-integrity).
+"""Steps for services/share_link_user_erasure.feature (change engagement-side-integrity).
 
 Black box through the gateway. created_by is exposed by no RPC, so the erasure scenario reads
 share_links.created_by directly in sharing_db and waits on the team-sharing-erasure consumer group.
@@ -79,45 +78,10 @@ def sl_records_creator(oic, name: str, who: str) -> None:
     assert _creator(_sl(oic)["codes"][name]) == oic.actors[who].user_id
 
 
-@when(parsers.parse('"{name}" creates a share link for target type "{ttype}" and id "{tid}"'))
-def sl_create(oic, name: str, ttype: str, tid: str) -> None:
-    _sl(oic)["resp"] = _create(oic, oic.actors[name], ttype, tid)
-
-
-@when(
-    parsers.parse(
-        '"{name}" creates a share link for target type "{ttype}" and an id of {n:d} characters'
-    )
-)
-def sl_create_long(oic, name: str, ttype: str, n: int) -> None:
-    tid = "t" * n
-    _sl(oic)["tid"] = tid
-    _sl(oic)["resp"] = _create(oic, oic.actors[name], ttype, tid)
-
-
 @when(parsers.parse('a UserErased event for "{name}" is consumed by team-sharing'))
 def sl_erase(oic, name: str) -> None:
     ev.publish_user_erased(oic.actors[name].user_id)
     stack.wait_group_caught_up(SHARING_GROUP, timeout=ev.CONSUME_WAIT_S)
-
-
-@then(parsers.parse('the share call is refused with code "{code}"'))
-def sl_refused(oic, code: str) -> None:
-    resp = _sl(oic)["resp"]
-    assert s.code_of(resp) == code, resp.text[:300]
-
-
-@then("the share call succeeds with a short code")
-def sl_ok(oic) -> None:
-    body = s.ok(_sl(oic)["resp"])
-    assert body.get("shortCode"), body
-    _sl(oic)["short"] = body["shortCode"]
-
-
-@then(parsers.parse("resolving that short code returns the {n:d} character id"))
-def sl_resolve_long(oic, n: int) -> None:
-    body = s.ok(s.post(oic, None, SHARING, "ResolveShareLink", {"shortCode": _sl(oic)["short"]}))
-    assert body.get("targetId") == _sl(oic)["tid"] and len(body["targetId"]) == n, body
 
 
 @then(parsers.parse('the share link of "{name}" records no creator'))

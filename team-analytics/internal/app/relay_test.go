@@ -116,13 +116,21 @@ func TestRelaySecretUnsetIsDisabledAndServing(t *testing.T) {
 		Relay:          func(*ga4relay.Relay) { built.Store(true) },
 	})
 	g := newGA4Stub(t, "")
-	s := baseSettings(t, closedBroker(t), map[string]string{"GA4_ENDPOINT": g.srv.URL})
+	s := baseSettings(t, closedBroker(t), map[string]string{"GA4_ENDPOINT": g.srv.URL, "LOG_LEVEL": "info"})
+	logs, err := os.CreateTemp(t.TempDir(), "relay.log")
+	require.NoError(t, err)
+	stdout := os.Stdout
+	os.Stdout = logs
+	t.Cleanup(func() { os.Stdout = stdout })
 	p := startProc(t, app.RunGA4Relay, s)
 	conn := waitUp(t, p)
 
 	requireStatusHolds(t, conn, "", grpc_health_v1.HealthCheckResponse_SERVING, 1500*time.Millisecond)
 	requireStatusHolds(t, conn, "liveness", grpc_health_v1.HealthCheckResponse_SERVING, 100*time.Millisecond)
-	_, err := os.Stat(s.Warehouse.DuckDBPath)
+	written, err := os.ReadFile(logs.Name())
+	require.NoError(t, err)
+	assert.Equal(t, 1, strings.Count(string(written), "ga4 relay disabled"))
+	_, err = os.Stat(s.Warehouse.DuckDBPath)
 	assert.True(t, errors.Is(err, os.ErrNotExist), "disabled relay must not open its DuckDB file")
 	assert.False(t, built.Load(), "disabled relay must not build a relay")
 	assert.Zero(t, g.count(""))

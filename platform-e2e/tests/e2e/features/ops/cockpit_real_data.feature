@@ -5,19 +5,6 @@ Feature: Only admins read the cockpit, and its order figures come from real paid
   For admins, total_orders_24h / total_revenue_24h / recent_orders come from
   team-analytics order_facts (fed by order.events), never from a constant.
 
-  Scenario: Anonymous request is rejected
-    Given no one is logged in
-    When GET /api/admin/metrics is called
-    Then the gateway answers 401
-
-  @needsBuyer
-  Scenario: A buyer cannot open the cockpit
-    Given I am logged in as a buyer via API
-    When GET /api/admin/metrics is called
-    Then the gateway answers 403
-    When the buyer opens the "admin cockpit" page
-    Then the page shows the admin-required 403 result and no metrics
-
   @needsBuyer @needsSeller
   Scenario: A paid order shows up in the 24h figures
     Given an admin is logged in

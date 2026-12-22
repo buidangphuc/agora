@@ -15,11 +15,3 @@ Feature: The warehouse stores engagement facts and their current state
     And a buyer "b1"
     When "b1" follows the seller
     Then follows_current lists "b1" and the seller
-
-  Scenario: A malformed engagement record is dead-lettered
-    Given a seller with 1 published listing "L1"
-    And a buyer "b1"
-    When a malformed record is produced to engagement.events
-    And "b1" adds "L1" to their favourites through the gateway
-    Then the malformed record appears on engagement.events.analytics.dlq
-    And the favourite of "b1" and "L1" reaches engagement_facts

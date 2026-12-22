@@ -20,7 +20,6 @@ import secrets
 import string
 import subprocess
 import time
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -42,8 +41,6 @@ ARM_FLAG = "assistant-arm"
 FLIPT_NS = "default"
 TRACE_S = 60.0
 SETTLE_S = 4.0
-GENERAL_Q = "LISTING tư vấn giúp mình"
-HOLD_BUDGET_S = 0.8
 
 SAFE = {
     "price": (
@@ -122,13 +119,32 @@ def bag(world: World) -> Bag:
 _listing_word: dict[str, str] = {}
 
 
+def publish_screened(world: World, label: str, title: str, timeout_s: float = 150) -> None:
+    """Publish until the content screen lets the listing through.
+
+    team-domain sends a listing to review while team-ai is unreachable, and its gRPC channel keeps
+    failing for a while after the restart these scenarios trigger.
+    """
+    deadline = time.monotonic() + timeout_s
+    while True:
+        listed = agr.publish(world, label, title, price=250_000, stock=9)
+        resp = s.post(s.LISTING + "GetListing", {"id": listed.id})
+        if resp.status_code == 200:
+            return
+        assert time.monotonic() < deadline, (
+            f"listing {listed.id} still not public after {timeout_s:.0f}s: "
+            f"{resp.status_code} {resp.text[:200]}"
+        )
+        time.sleep(5)
+
+
 def ensure_listing(world: World) -> str:
     b = bag(world)
     if b.word:
         return b.word
     if "word" not in _listing_word:
         word = agr.word(world)
-        agr.publish(world, "ig-main", f"{word} áo khoác", price=250_000, stock=9)
+        publish_screened(world, "ig-main", f"{word} áo khoác")
         agr.wait_searchable(world, "ig-main")
         _listing_word["word"] = word
     b.word = _listing_word["word"]
@@ -258,22 +274,6 @@ def ask_direct(
     return call
 
 
-def register_buyers(world: World, count: int) -> list[str]:
-    def one(_: int) -> str:
-        return pe.register(world, "buyer")
-
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        return list(pool.map(one, range(count)))
-
-
-def ask_many(world: World, tokens: list[str], text: str, workers: int = 8) -> list[Call]:
-    def one(tok: str) -> Call:
-        return ask_gateway(world, text, token=tok, record=False)
-
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        return list(pool.map(one, tokens))
-
-
 # ── fake provider records ────────────────────────────────────────────────
 def provider_requests(call: Call) -> list[dict]:
     return apr.fake_requests(f"gid={call.gid}")
@@ -289,21 +289,10 @@ def replier_requests(call: Call) -> list[dict]:
 
 def replier_reply(call: Call, number: int) -> str:
     rows = [r for r in replier_requests(call) if r.get("reply")]
-    assert len(rows) >= number, (
-        f"the replier answered {len(rows)} time(s) for {call.gid}, wanted reply #{number}"
-    )
+    assert (
+        len(rows) >= number
+    ), f"the replier answered {len(rows)} time(s) for {call.gid}, wanted reply #{number}"
     return str(rows[number - 1]["reply"]).strip()
-
-
-def wait_provider(call: Call, want_judge: int, budget_s: float = 10.0) -> list[dict]:
-    deadline = time.monotonic() + budget_s
-    rows: list[dict] = []
-    while time.monotonic() < deadline:
-        rows = judge_requests(call)
-        if len(rows) >= want_judge:
-            return rows
-        time.sleep(0.5)
-    return rows
 
 
 # ── traces (llm-fake Langfuse ingestion) ─────────────────────────────────
@@ -368,12 +357,6 @@ def wait_trace(
     raise AssertionError(
         f"{what} for request_id {request_id!r} not found within {budget_s:.0f}s ({seen})"
     )
-
-
-def settled_trace(request_id: str) -> Trace:
-    first = wait_trace(request_id)
-    time.sleep(SETTLE_S)
-    return trace_view(request_id) or first
 
 
 # ── team-ai environment ──────────────────────────────────────────────────
@@ -502,9 +485,9 @@ def scrape_text() -> str:
         f"sys.stdout.write(urllib.request.urlopen('http://127.0.0.1:{port}/metrics',timeout=10).read().decode())"
     )
     out = pe.docker("exec", pe.ai_container(), "python", "-c", script, check=False, timeout=60)
-    assert out.returncode == 0, (
-        f"could not scrape team-ai /metrics: {(out.stderr or out.stdout)[-300:]}"
-    )
+    assert (
+        out.returncode == 0
+    ), f"could not scrape team-ai /metrics: {(out.stderr or out.stdout)[-300:]}"
     return out.stdout
 
 
@@ -542,22 +525,3 @@ def percentile(values: list[float], q: float) -> float:
 
 def stack_dir() -> Path:
     return pe.REPO_ROOT
-
-
-def arms_of(request_ids: list[str], budget_s: float = 120.0) -> dict[str, str]:
-    want = set(request_ids)
-    found: dict[str, str] = {}
-    deadline = time.monotonic() + budget_s
-    while time.monotonic() < deadline:
-        for row in apr.fake_ingested(""):
-            for ev in _events(row["body"]):
-                meta = ev.get("metadata") if isinstance(ev.get("metadata"), dict) else {}
-                rid = meta.get("request_id")
-                if rid in want and meta.get("arm"):
-                    found[rid] = str(meta["arm"])
-        if want <= set(found):
-            return found
-        time.sleep(3)
-    raise AssertionError(
-        f"{len(want - set(found))} of {len(want)} replies have no traced arm after {budget_s:.0f}s"
-    )

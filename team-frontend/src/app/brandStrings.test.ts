@@ -2,7 +2,14 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+import { metadata as assistantMetadata } from "./(shop)/assistant/page";
+import { metadata as rootMetadata } from "./layout";
+
+vi.mock("@/features/assistant/AssistantChat", () => ({
+  AssistantChat: () => null,
+}));
 
 const APP_DIR = dirname(fileURLToPath(import.meta.url));
 const SRC = join(APP_DIR, "..");
@@ -56,5 +63,14 @@ describe("hand-written title suffixes", () => {
         /\|\s*Marketplace/,
       ]),
     ).toEqual([]);
+  });
+});
+
+describe("rendered page title", () => {
+  it("SEO-1 the assistant page title ends with one Agora suffix", () => {
+    const { template } = rootMetadata.title as { template: string };
+    expect(template.replace("%s", String(assistantMetadata.title))).toBe(
+      "Trợ Lý Mua Sắm AI Thông Minh | Agora",
+    );
   });
 });

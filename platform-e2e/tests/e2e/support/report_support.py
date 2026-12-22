@@ -12,7 +12,7 @@ import httpx
 
 from tests.e2e.support import audit_support as aud
 from tests.e2e.support import review_order_support as ros
-from tests.e2e.support.oic_order_support import Actor, OicWorld
+from tests.e2e.support.oic_order_support import Actor
 
 ENGAGEMENT = ros.ENGAGEMENT
 LISTING_TYPE = "REPORT_TARGET_TYPE_LISTING"
@@ -46,9 +46,7 @@ def list_reports(
     return ros.post(_token(actor), ENGAGEMENT, "ListReports", body)
 
 
-def resolve_report(
-    actor: Actor | None, report_id: str, status: str, note: str
-) -> httpx.Response:
+def resolve_report(actor: Actor | None, report_id: str, status: str, note: str) -> httpx.Response:
     return ros.post(
         _token(actor),
         ENGAGEMENT,

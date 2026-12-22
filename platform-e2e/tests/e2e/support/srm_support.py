@@ -258,33 +258,6 @@ def list_saved(token: str) -> list[dict[str, Any]]:
 
 
 # ── real events on the topic ─────────────────────────────────────────────
-def real_event(world: World, label: str, type_name: str, change_type: int | None = None):
-    return ev.wait_for_record(
-        listing(world, label).id,
-        type_name=type_name,
-        change_type=change_type,
-        since_ms=ctx(world).started_ms,
-    )
-
-
-def last_real_stock_event(world: World, label: str, stock: int):
-    """The real ListingStockChanged for `label` carrying `stock` (polled until written)."""
-    lid = listing(world, label).id
-    since = ctx(world).started_ms
-
-    def _find():
-        for rec in ev.records_for(lid, since):
-            if rec.type == ev.STOCK_CHANGED and rec.stock == stock:
-                return rec
-        return None
-
-    return eventually(_find, f"a ListingStockChanged with stock {stock} for {label}", 30.0)
-
-
-def craft_listing(world: World, label: str, **fields: Any) -> bytes:
-    """A Listing message for `label` (seller id and defaults filled in)."""
-    fields.setdefault("seller_id", subject(seller_of(world).token))
-    return ev.listing_msg(listing(world, label).id, **fields)
 
 
 # ── deletes ──────────────────────────────────────────────────────────────

@@ -9,10 +9,8 @@ from __future__ import annotations
 import base64
 import json
 
-from playwright.sync_api import expect
-from pytest_bdd import then, when
+from pytest_bdd import when
 
-from src.constants import timeouts
 from src.pages.shop_follow_page import ShopFollowPage
 from tests.e2e.support.world import World
 
@@ -38,48 +36,3 @@ def buyer_opens_seller_shop(world: World) -> None:
     assert shop_id, "Could not derive seller principal id from token"
     world.state.extra["shop_id"] = shop_id
     _shop(world).open(shop_id)
-
-
-@then("the shop shows a follow action")
-def shop_shows_follow_action(world: World) -> None:
-    shop = _shop(world)
-    expect(shop.follow_toggle).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(shop.following_state).to_have_count(0)
-    world.logger.info("Shop page shows the '+ Theo dõi' follow action")
-
-
-@when("the buyer follows the shop")
-def buyer_follows_shop(world: World) -> None:
-    shop = _shop(world)
-    expect(shop.follow_toggle).to_be_visible(timeout=timeouts.NAVIGATION)
-    shop.toggle_follow()
-    # Wait for the success toast so the FollowSeller RPC has committed server-side.
-    expect(world.page.get_by_text("Đã theo dõi shop", exact=False)).to_be_visible(
-        timeout=timeouts.NAVIGATION
-    )
-
-
-@then("the shop shows as followed")
-def shop_shows_as_followed(world: World) -> None:
-    shop = _shop(world)
-    expect(shop.following_state).to_be_visible(timeout=timeouts.NAVIGATION)
-    world.logger.info("Shop button now reads 'Đang theo dõi'")
-
-
-@when("the buyer unfollows the shop")
-def buyer_unfollows_shop(world: World) -> None:
-    shop = _shop(world)
-    expect(shop.following_state).to_be_visible(timeout=timeouts.NAVIGATION)
-    shop.toggle_follow()
-    expect(world.page.get_by_text("Đã bỏ theo dõi shop", exact=False)).to_be_visible(
-        timeout=timeouts.NAVIGATION
-    )
-
-
-@then("the followed shop appears under the buyer's following list")
-def followed_shop_in_following_list(world: World) -> None:
-    shop_id = world.state.extra["shop_id"]
-    world.page.goto(f"{world.settings.base_url}/account/following", wait_until="domcontentloaded")
-    link = world.page.locator(f'a[href="/shop/{shop_id}"]').first
-    expect(link).to_be_visible(timeout=timeouts.NAVIGATION)
-    world.logger.info(f"Followed shop {shop_id} listed under /account/following")

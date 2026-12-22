@@ -7,7 +7,6 @@ from pytest_bdd import given, parsers, then, when
 
 from config.settings import get_settings
 from src.constants import PageName, timeouts
-from src.core.base_page import goto_streamed
 from src.models import User
 from src.pages import OrderDetailPage, OrdersListPage
 from src.utils import data as fake
@@ -57,37 +56,6 @@ def _url(world: World, path: str) -> str:
 
 
 # ── Given: order data ────────────────────────────────────────────────────
-@given("the buyer has a pending, a delivered and a cancelled order")
-def buyer_has_three_orders(world: World) -> None:
-    sf = world.service_factory
-    sf.set_token(_buyer(world).token)
-    _place_order(world)  # stays pending
-    delivered = _place_order(world)
-    _complete(world, delivered)
-    cancelled = _place_order(world)
-    sf.set_token(_buyer(world).token)
-    sf.order.cancel_order(cancelled, "e2e")
-
-
-@given(parsers.re(r"the buyer has (?P<count>\d+) orders?"))
-def buyer_has_n_orders(world: World, count: str) -> None:
-    for _ in range(int(count)):
-        _place_order(world)
-
-
-@given("the buyer has an order whose payment failed")
-def buyer_has_failed_payment_order(world: World) -> None:
-    order_id = _place_order(world)
-    sf = world.service_factory
-    # ForceFailSaga is admin-only; act as the seeded admin, then back as the buyer.
-    admin = get_test_data_manager().get_user_by_role("admin")
-    sf.set_token(sf.auth.login(admin.username, admin.password))
-    try:
-        sf.order.force_fail_saga(order_id)
-    finally:
-        sf.set_token(_buyer(world).token)
-
-
 @given("the buyer has a delivered order")
 def buyer_has_delivered_order(world: World) -> None:
     _complete(world, _place_order(world))
@@ -105,54 +73,7 @@ def order_of_another_buyer(world: World) -> None:
     login_via_api(world, _buyer(world))
 
 
-@given(parsers.parse("the viewport is {width:d} by {height:d}"))
-def set_viewport(world: World, width: int, height: int) -> None:
-    world.page.set_viewport_size({"width": width, "height": height})
-
-
 # ── When: list ───────────────────────────────────────────────────────────
-@when(parsers.parse('I select the "{label}" order tab'))
-def select_order_tab(world: World, label: str) -> None:
-    orders = _orders(world)
-    orders.tab(label).click()
-    world.page.wait_for_url("**/account/orders?*", timeout=timeouts.DEFAULT)
-
-
-@when(parsers.parse('I open the orders list with the query "{query}"'))
-def open_orders_with_query(world: World, query: str) -> None:
-    goto_streamed(world.page, _url(world, f"/account/orders?{query}"))
-
-
-@when("I reload the page")
-def reload_page(world: World) -> None:
-    world.page.reload(wait_until="domcontentloaded")
-
-
-@when(parsers.parse('I follow the pagination link "{number:d}"'))
-def follow_pagination_link(world: World, number: int) -> None:
-    _orders(world).page_link(number).click()
-    world.page.wait_for_url(f"**/account/orders?*page={number}*", timeout=timeouts.DEFAULT)
-
-
-@when("I follow the link to all orders")
-def follow_link_to_all_orders(world: World) -> None:
-    _orders(world).view_all_link.click()
-    world.page.wait_for_url(_url(world, "/account/orders"), timeout=timeouts.DEFAULT)
-
-
-@when("I open the order detail from the list")
-def open_order_detail_from_list(world: World) -> None:
-    orders = _orders(world)
-    expect(orders.detail_links.first).to_be_visible(timeout=timeouts.DEFAULT)
-    orders.detail_links.first.click()
-    world.page.wait_for_url("**/account/orders/*", timeout=timeouts.DEFAULT)
-
-
-@when(parsers.parse('I click "{label}" on the first order'))
-def click_on_first_order(world: World, label: str) -> None:
-    card = _orders(world).order_cards.first
-    expect(card).to_be_visible(timeout=timeouts.DEFAULT)
-    card.get_by_role("button", name=label, exact=True).click()
 
 
 # ── When: detail ─────────────────────────────────────────────────────────
@@ -181,49 +102,7 @@ def submit_return_with_reason(world: World, reason: str) -> None:
 
 
 # ── Then: list ───────────────────────────────────────────────────────────
-@then(parsers.parse('the orders URL is "{path}"'))
-def orders_url_is(world: World, path: str) -> None:
-    expect(world.page).to_have_url(_url(world, path), timeout=timeouts.DEFAULT)
-
-
-@then(parsers.parse('every listed order has the status "{text}"'))
-def every_order_has_status(world: World, text: str) -> None:
-    orders = _orders(world)
-    expect(orders.order_cards.first).to_be_visible(timeout=timeouts.DEFAULT)
-    expect(orders.order_statuses).to_have_text([text] * orders.order_cards.count())
-
-
-@then(parsers.re(r"the orders list shows (?P<count>\d+) orders?"))
-def orders_list_shows(world: World, count: str) -> None:
-    expect(_orders(world).order_cards).to_have_count(int(count), timeout=timeouts.DEFAULT)
-
-
-@then(parsers.parse('the "{label}" order tab is the current tab'))
-def order_tab_is_current(world: World, label: str) -> None:
-    expect(_orders(world).tab(label)).to_have_attribute(
-        "aria-current", "page", timeout=timeouts.DEFAULT
-    )
-
-
-@then("the empty tab message is shown with a link to all orders")
-def empty_tab_message(world: World) -> None:
-    orders = _orders(world)
-    expect(orders.empty_text).to_be_visible(timeout=timeouts.DEFAULT)
-    expect(orders.view_all_link).to_have_attribute("href", "/account/orders")
-
-
 # ── Then: detail ─────────────────────────────────────────────────────────
-@then("the timeline shows the failure checkpoint")
-def timeline_shows_failure(world: World) -> None:
-    expect(_detail(world).timeline_failure.first).to_be_visible(timeout=timeouts.DEFAULT)
-
-
-@then(parsers.parse('the failure alert offers "{label}"'))
-def failure_alert_offers(world: World, label: str) -> None:
-    alert = world.page.get_by_role("alert").filter(has_text="Đơn hàng không hoàn tất")
-    expect(alert.get_by_role("button", name=label)).to_be_visible(timeout=timeouts.DEFAULT)
-
-
 @then("the return form shows the reason error and stays open")
 def return_form_shows_reason_error(world: World) -> None:
     detail = _detail(world)
@@ -262,16 +141,3 @@ def no_horizontal_scroll(world: World) -> None:
         "() => ({scroll: document.documentElement.scrollWidth, inner: window.innerWidth})"
     )
     assert widths["scroll"] <= widths["inner"], f"horizontal scroll: {widths}"
-
-
-@then("the buyer lands on the cart")
-def buyer_lands_on_cart(world: World) -> None:
-    world.page.wait_for_url("**/cart", timeout=timeouts.DEFAULT)
-
-
-@then("the analytics data layer is initialised")
-def data_layer_initialised(world: World) -> None:
-    ready = world.page.evaluate(
-        "() => Array.isArray(window.dataLayer) && window.dataLayer.length > 0"
-    )
-    assert ready, "window.dataLayer is missing or empty on the cart page"

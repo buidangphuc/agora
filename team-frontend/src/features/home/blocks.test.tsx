@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { RecommendationsRow } from "@/features/recommendations/RecommendationsRow";
 import type { ViewListing } from "@/lib/gateway/listings";
 
 const loadFeed = vi.hoisted(() => vi.fn());
@@ -9,6 +10,7 @@ const listCategories = vi.hoisted(() => vi.fn());
 const getListing = vi.hoisted(() => vi.fn());
 
 const loadSponsored = vi.hoisted(() => vi.fn());
+const getRecommendations = vi.hoisted(() => vi.fn());
 
 vi.mock("./data", () => ({ loadFeed }));
 vi.mock("@/features/ads/data", () => ({ loadSponsored }));
@@ -20,6 +22,10 @@ vi.mock("@/lib/gateway/engagement", () => ({ getRecentlyViewed }));
 vi.mock("@/lib/gateway/listings", () => ({
   listCategories,
   getListing,
+}));
+vi.mock("@/lib/gateway/recommendations", () => ({
+  getRecommendations,
+  RecommendationContext: { HOMEPAGE: 1, SIMILAR_ITEMS: 2 },
 }));
 
 import { CategoryGridBlock } from "./CategoryGridBlock";
@@ -53,6 +59,7 @@ beforeEach(() => {
   getRecentlyViewed.mockReset();
   listCategories.mockReset();
   getListing.mockReset();
+  getRecommendations.mockReset();
 });
 
 describe("FeedBlock", () => {
@@ -102,6 +109,11 @@ describe("FeedBlock sponsored slots", () => {
     const slots = screen.getAllByTestId("sponsored-slot");
     expect(slots).toHaveLength(1);
     expect(screen.getByText("Tài trợ")).toBeInTheDocument();
+    const organic = document.querySelector('a[href^="/listing/a"]') as Node;
+    expect(
+      (slots[0] as HTMLElement).compareDocumentPosition(organic) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("Home dedupes the sponsored listing", async () => {
@@ -154,6 +166,11 @@ describe("hidden blocks", () => {
     expect(await RecentlyViewedRow({})).toBeNull();
     getRecentlyViewed.mockRejectedValue(new Error("down"));
     expect(await RecentlyViewedRow({})).toBeNull();
+  });
+
+  it("RecommendationsRow hides when the recommendation call fails", async () => {
+    getRecommendations.mockRejectedValue(new Error("team-ai down"));
+    expect(await RecommendationsRow({})).toBeNull();
   });
 
   it("RecentlyViewedRow survives a listing-service outage (hides, never throws)", async () => {
