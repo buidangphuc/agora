@@ -1,9 +1,10 @@
 # platform-featurestore — nightly batch (CronJob), a sibling of platform-recsys. Runs the
 # three featurestore commands in ONE pod, in order (featurestore-cluster-job):
 #   init materialize -> init parity -> main dataset (als_interactions@v1)
-# Init containers run sequentially and stop at the first failure, so a parity mismatch
-# (exit 3) or registry drift (exit 4) means no dataset is built that night and recsys's
-# freshness guard then refuses to train. Mirrors docker-compose featurestore-job/-dataset.
+# Init containers run sequentially and stop at the first failure, so refused row counts, a
+# parity mismatch (exit 3) or registry drift (exit 4) means no dataset is built that night.
+# recsys then trains on the previous dataset for one night (MAX_DATASET_AGE_MINUTES) and is
+# refused from the second. A run refused for its row counts publishes no snapshot. Mirrors docker-compose featurestore-job/-dataset.
 #
 # Inputs: team-analytics Parquet exports on PVC analytics-data (read-only).
 # Outputs: offline snapshots + datasets on PVC featurestore-data (recsys mounts it

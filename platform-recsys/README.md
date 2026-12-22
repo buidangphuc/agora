@@ -234,7 +234,9 @@ The job service (`docker-compose.services.yaml`) builds from the monorepo root (
 `ENABLE_GBDT=true`, `ENABLE_TWO_TOWER=true` and the five snapshot dirs under `/features/`; it depends on `qdrant`,
 `redis` and `mlflow`. The nearline service uses the same build. The CronJob in `platform-gitops/platform/recsys` sets
 the same variables, has `activeDeadlineSeconds: 3600` and egress to `mlflow:5050`. Run
-order: the featurestore builds the dataset, then the job. Until the job has run and been promoted,
+order: the featurestore builds the dataset, then the job. When the featurestore refuses a run for its row counts it
+publishes no snapshot, so this job resolves the last accepted ones; the cluster then builds no dataset either, and the
+job trains again on the previous one while it is within `MAX_DATASET_AGE_MINUTES`. Until the job has run and been promoted,
 `team-ai` Recommend answers empty.
 
 **Standalone**

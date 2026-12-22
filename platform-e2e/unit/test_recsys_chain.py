@@ -7,7 +7,6 @@ import pytest
 from src.api import recsys_job
 
 EMPTY = (
-    "materialized user_activity@v2 rows=0 as_of=2026-11-23T00:00:00Z\n"
     "row count refused view=user_activity@v2 rows=0 previous=none reason=required_view_empty\n"
     "row count refused view=item_popularity@v1 rows=0 previous=none reason=required_view_empty\n"
 )
@@ -30,7 +29,7 @@ def chain(monkeypatch, results):
     return recsys_job.compose_chain("dc")
 
 
-def test_an_empty_early_snapshot_does_not_stop_the_chain(monkeypatch):
+def test_an_empty_early_run_does_not_stop_the_chain(monkeypatch):
     runs = chain(monkeypatch, [(3, EMPTY), (0, ""), (0, ""), (0, "")])
     assert [r.step for r in runs] == STEPS
     assert all(r.succeeded for r in runs)

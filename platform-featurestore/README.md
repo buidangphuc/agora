@@ -45,7 +45,9 @@ the job. 7-day windows are `(AS_OF - 7d, AS_OF]`. Current favourites/follows use
 
 **Offline output.** `<offline dir>/<view>/v<ver>/as_of=<YYYYMMDDTHHMMSSZ>.parquet` (entity column plus feature columns)
 and `<offline dir>/runs/<YYYYMMDDTHHMMSSZ>/manifest.json` (`as_of`, `materialized_at`, `input_watermark`, per-view
-`rows`/`definition_sha256`/`snapshot`, input files with size and mtime, `max_row_drop_pct`, `row_counts_refused`). Earlier runs are kept.
+`rows`/`definition_sha256`/`snapshot`, input files with size and mtime, `max_row_drop_pct`, `row_counts_refused`,
+`row_count_refusals`). Earlier runs are kept. A refused run (see Parity) writes only its manifest, with `snapshot` null;
+when it repeats an `AS_OF` that was accepted, that manifest goes to `refused.json` beside the accepted `manifest.json`.
 
 **Online output.** `fs:<view>:v<ver>:<entity_id>` = flat JSON `{feature: value}` with TTL; then `fs:<view>:current`
 (the version) and `fs:<view>:meta` (JSON `as_of`, `materialized_at`, `input_watermark`), written last. Timestamps are
@@ -57,12 +59,15 @@ RFC 3339 UTC ending in `Z`. The old `fs:u:` / `fs:i:` keys are gone.
 Parity also checks the manifest's row counts and refuses the run (exit 3, `row count refused view=.. rows=.. previous=..
 reason=..`) when `user_activity` or `item_popularity` has no rows, or when any view lost more than
 `FEATURESTORE_MAX_ROW_DROP_PCT` percent of its rows (default 50; exactly 50 passes, 100 turns the check off) against the
-previous manifest: the greatest earlier `as_of` that was not itself refused. A refused run is marked
-`row_counts_refused` when its manifest is written, before the online write, so a retry does not accept the drop even if
-the run died in Redis. If the drop is real, run `materialize` once with `FEATURESTORE_MAX_ROW_DROP_PCT=100`; that run
+previous manifest: the greatest earlier `as_of` that was not itself refused. The refusal is decided before anything is
+published: a refused run writes no snapshot and touches no online key, so platform-recsys and team-ai keep reading the
+last accepted run. Its manifest is marked `row_counts_refused`, so a retry does not accept the drop, and a refused
+repeat of an accepted `AS_OF` leaves the accepted manifest as the baseline; a refused run that
+died before its manifest leaves nothing behind. If the drop is real, run `materialize` once with `FEATURESTORE_MAX_ROW_DROP_PCT=100`; that run
 becomes the new baseline. The manifest records the threshold as `max_row_drop_pct` and `parity` uses it, so `parity`
-needs no override (a manifest without the field is judged by the environment). A refused run still writes its snapshot and
-its online keys, then exits 3.
+needs no override (a manifest without the field is judged by the environment); on a refused run it repeats the recorded
+refusals. Refused runs do not renew the online keys: they expire `FEATURESTORE_ONLINE_TTL_SECONDS` after the last accepted
+run.
 
 | Command | Does |
 | --- | --- |
@@ -89,7 +94,8 @@ moderation decision is dropped. Facts input `review_id` is nullable (null for no
 
 **Erasure.** Rows keyed `erased:<hex>` never become user features or `als_interactions` rows, and `materialize`
 deletes `user_activity` and `user_preferences` online keys of users absent from the run before it writes the
-`current` and `meta` pointers. A Redis failure there fails the run.
+`current` and `meta` pointers. A Redis failure there fails the run. A refused run deletes nothing, so the keys of a user
+erased meanwhile stay until the next accepted run or their TTL.
 
 ## Configuration
 
@@ -123,7 +129,7 @@ The compose `featurestore-job` service (profile `featurestore`) is owned by the 
 
 - Features are at most one export cycle behind the warehouse (`PARQUET_EXPORT_INTERVAL_SECONDS`).
 - Users without events or facts before `AS_OF` have no row at all.
-- An `AS_OF` before the first event gives empty required views: the snapshot is written and the run exits 3.
+- An `AS_OF` before the first event gives empty required views: the run is refused, writes no snapshot and exits 3.
 - `user_key` equals the user id for logged-in users and `anon:<id>` otherwise; engagement facts join on `user_id`.
 
 ## Links

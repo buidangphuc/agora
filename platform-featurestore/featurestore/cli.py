@@ -51,7 +51,7 @@ def main(argv: list[str] | None = None, env: dict | None = None, redis_client=No
             manifest.pop("_rows", None)
             refusals = parity.row_count_refusals(settings, manifest)
             mismatches = parity.check_manifest(r, settings.offline_dir, manifest, settings.parity_sample)
-            for v in manifest["views"]:
+            for v in [] if refusals else manifest["views"]:
                 print(f"materialized {v['name']}@v{v['version']} rows={v['rows']} as_of={manifest['as_of']}")
         else:
             manifest = parity.latest_manifest(settings.offline_dir)

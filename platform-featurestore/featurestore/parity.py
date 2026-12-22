@@ -14,6 +14,8 @@ from featurestore.online import read_row
 from featurestore.settings import ConfigError, Settings
 
 REQUIRED_VIEWS = ("user_activity", "item_popularity")
+MANIFEST = "manifest.json"
+REFUSED_REPEAT = "refused.json"
 
 
 @dataclass(frozen=True)
@@ -82,9 +84,10 @@ def check_view(r, view: str, version: int, rows: list[dict], as_of_key: str, n: 
 
 def latest_manifest(offline_dir: Path) -> dict:
     best = None
-    for p in (offline_dir / "runs").glob("*/manifest.json"):
+    runs = offline_dir / "runs"
+    for p in [*runs.glob(f"*/{MANIFEST}"), *runs.glob(f"*/{REFUSED_REPEAT}")]:
         m = json.loads(p.read_text())
-        k = (m["materialized_at"], p.parent.name)
+        k = (m["materialized_at"], p.parent.name, p.name == REFUSED_REPEAT)
         if best is None or k > best[0]:
             best = (k, m)
     if best is None:
@@ -94,7 +97,7 @@ def latest_manifest(offline_dir: Path) -> dict:
 
 def previous_manifest(offline_dir: Path, as_of: str) -> dict | None:
     """The newest run before `as_of` whose row counts were not refused."""
-    manifests = [json.loads(p.read_text()) for p in (offline_dir / "runs").glob("*/manifest.json")]
+    manifests = [json.loads(p.read_text()) for p in (offline_dir / "runs").glob(f"*/{MANIFEST}")]
     earlier = [m for m in manifests if m["as_of"] < as_of and not m.get("row_counts_refused")]
     return max(earlier, key=lambda m: m["as_of"], default=None)
 
@@ -116,15 +119,21 @@ def check_row_counts(manifest: dict, previous: dict | None, max_drop_pct: int) -
 
 
 def row_count_refusals(settings: Settings, manifest: dict) -> list[RowCountRefusal]:
-    """Judge a manifest by the threshold its run used, so `parity` agrees with the run that wrote it."""
+    """The refusals the run recorded, else judge its manifest by the threshold that run used."""
+    recorded = manifest.get("row_count_refusals")
+    if recorded:
+        return [RowCountRefusal(**x) for x in recorded]
     previous = previous_manifest(settings.offline_dir, manifest["as_of"])
     max_drop = manifest.get("max_row_drop_pct", settings.max_row_drop_pct)
     return check_row_counts(manifest, previous, max_drop)
 
 
 def check_manifest(r, offline_dir: Path, manifest: dict, n: int) -> list[Mismatch]:
+    """A refused run published no snapshot, so it has nothing to compare."""
     out: list[Mismatch] = []
     for v in manifest["views"]:
+        if v["snapshot"] is None:
+            continue
         ent = v.get("entity", "entity_id")
         rows = [
             {("entity_id" if k == ent else k): val for k, val in r.items()}
