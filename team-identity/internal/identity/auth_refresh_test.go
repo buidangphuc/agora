@@ -520,18 +520,18 @@ func TestRefreshGraceReturnsSameSuccessor(t *testing.T) { // scenario: Grace rep
 	e.wantNotRevoked(t)
 }
 
-func TestRefreshStaleTokenNoRevoke(t *testing.T) { // scenario: Token older than one rotation is rejected without revoke
+func TestRefreshOlderGenerationRevokesSession(t *testing.T) { // scenario: Token older than one rotation revokes the session
 	e := newRefreshEnv(t)
 	r1 := e.first.RefreshToken
 	r2 := e.mustRefresh(t, r1).RefreshToken
 	e.clock.Advance(time.Second)
 	r3 := e.mustRefresh(t, r2).RefreshToken
 	e.wantInvalid(t, r1)
-	e.wantNotRevoked(t)
-	e.clock.Advance(time.Minute)
-	if res := e.mustRefresh(t, r3); res.RefreshToken == "" {
-		t.Fatalf("R3 must still be accepted")
+	e.wantRevokedOnce(t)
+	for _, tok := range []string{r1, r2, r3} {
+		e.wantInvalid(t, tok)
 	}
+	e.wantRevokedOnce(t)
 }
 
 func TestRefreshPrevTokenAfterLogoutUnauthenticated(t *testing.T) { // scenario: Prev-token replay within grace after logout

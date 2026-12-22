@@ -12,7 +12,7 @@ package store_test
 //	RotateRefresh(ctx, presentedHash, newHash string, now time.Time, grace time.Duration, ev EnqueueFn) (RotateResult, error)
 //
 // A hash matching neither refresh_hash nor prev_refresh_hash of a live session
-// (unknown, older than one rotation, or belonging to a revoked session whose
+// (unknown, or belonging to a revoked session whose
 // hashes were cleared) yields Outcome RotateStale with a nil error and no change.
 
 import (
@@ -196,25 +196,26 @@ func TestRotateRefresh_OutboxFailureRollsBack_RevokeAndEventAreAtomic(t *testing
 	}
 }
 
-func TestRotateRefresh_StaleTokenNoRevoke_OlderThanOneRotation(t *testing.T) {
+func TestRotateRefresh_OlderThanOneRotationRevokes(t *testing.T) {
 	r := storetest.NewInMemorySessionRepository()
 	s := seedRefreshSession(t, r, "u1", "h1")
 	mustRotate(t, r, "h1", "h2", refreshT0, okEv("n"))
-	mustRotate(t, r, "h2", "h3", refreshT0.Add(time.Minute), okEv("n"))
-	before := getSession(t, r, "u1", s.ID)
+	mustRotate(t, r, "h2", "h3", refreshT0.Add(time.Second), okEv("n"))
 
-	res := mustRotate(t, r, "h1", "h9", refreshT0.Add(2*time.Minute), okEv("e"))
-	if res.Outcome != store.RotateStale {
+	res := mustRotate(t, r, "h1", "h9", refreshT0.Add(2*time.Second), okEv("evt-old"))
+	if res.Outcome != store.RotateReuse {
 		t.Fatalf("outcome = %v", res.Outcome)
 	}
-	if after := getSession(t, r, "u1", s.ID); after != before || after.Revoked {
-		t.Fatalf("stale must not change or revoke: %+v", after)
+	if after := getSession(t, r, "u1", s.ID); !after.Revoked || after.RefreshHash != "" || after.PrevRefreshHash != "" {
+		t.Fatalf("want revoked with cleared hashes: %+v", after)
 	}
-	if len(r.OutboxRows()) != 0 {
-		t.Fatal("no outbox row for stale")
+	if rows := r.OutboxRows(); len(rows) != 1 || rows[0].EventID != "evt-old" {
+		t.Fatalf("outbox rows = %+v", rows)
 	}
-	if res := mustRotate(t, r, "h3", "h4", refreshT0.Add(3*time.Minute), okEv("n")); res.Outcome != store.RotateRotated {
-		t.Fatalf("R3 must still be accepted, got %v", res.Outcome)
+	for _, p := range []string{"h1", "h2", "h3"} {
+		if res := mustRotate(t, r, p, "h4", refreshT0.Add(3*time.Minute), okEv("x")); res.Outcome != store.RotateStale {
+			t.Fatalf("%s after revoke outcome = %v", p, res.Outcome)
+		}
 	}
 }
 
