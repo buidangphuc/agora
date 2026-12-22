@@ -17,6 +17,7 @@ import {
 import { createShareLink } from "@/lib/gateway/sharing";
 
 const INVITE_LINK_ERROR = "Không tạo được link mời. Vui lòng thử lại.";
+const CODE_NOT_FOUND = "Mã giới thiệu không tồn tại.";
 const REDEEM_REFUSED =
   "Không thể nhập mã: tài khoản đã quá 7 ngày, đã có đơn hoàn thành, đã nhập mã hoặc mã là của chính bạn.";
 
@@ -61,6 +62,9 @@ export async function redeemReferralAction(
   } catch (err: unknown) {
     if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
       return fail(err.rawMessage || REDEEM_REFUSED);
+    }
+    if (err instanceof ConnectError && err.code === Code.NotFound) {
+      return fail(CODE_NOT_FOUND);
     }
     return fail(GENERIC_ERROR_MESSAGE);
   }
