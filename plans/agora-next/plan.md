@@ -13,7 +13,7 @@ service decisions; where the two differ, this file wins (section 7).
 3. Refactor the 16 multi-step flows into named steps, after the defects in those flows are fixed.
 4. Keep one copy of the proto contract.
 5. Put the three web apps in one npm workspace **where they are**, then extract the proven duplicates.
-6. Stop and reassess. Moving directories, merging services and a mobile app are separate later decisions.
+6. Next round: name directories by context and use one Go module (track D). Merging services and a mobile app stay separate later decisions.
 
 Order:
 
@@ -21,6 +21,7 @@ Order:
 A: defects
 B: context map -> 16 flows -> one proto -> error reasons
 C: dead code -> session -> test tools -> REASSESS -> FE workspace -> FE packages -> STOP
+D: tools read the map -> move directories -> one Go module -> service count (next round)
 ```
 
 Each PR below merges alone and leaves `main` working. Sizes are S (one package), M (one
@@ -238,8 +239,7 @@ The measured recurring costs are then gone. Run the full e2e suite and decide th
 
 | Item | Why not now |
 |---|---|
-| Move directories by context | 86 to 2,734 path references per context, tools assume a flat layout and would skip moved units without failing. Benefit is navigation only |
-| Merge `team-sharing` into `team-referral` | Saves 2 containers; moves a table and a route |
+| Merge `team-sharing` into `team-referral` | Saves 2 containers; moves a table and a route. Looked at again in D4 |
 | Mobile app | No product decision. Contract, tokens, mappers and validation can be shared; screens are rewritten. 6 to 8% of buyer and seller code runs unchanged on React Native. First step would be a trial of login, refresh and one listing page |
 | H8: one request id across the frontend, gateway and team-ai | Debugging value; do it after B8 |
 | G9: a seller in debt can delete the account | Needs a contract field; do it after B7. Payout approval screen needs a product decision |
@@ -256,6 +256,63 @@ Closed by an earlier owner decision; not reopened here: the model promotion gate
 guard (C5), anonymous ad clicks (G10), the settlement consumer starting at the end (part of G9), back-in-stock alerts only on a seller edit
 (part of G27), the `useAsyncAction` error channel (bug 12), and the wider national-id pattern (X4).
 Bug 12 deserves a second look (decision 7).
+
+## 5a. Track D: directories by context (next round)
+
+Approved by the owner on 2026-12-23 as the round after tracks A to C. It starts only when the three track PRs are merged and no other
+branch is open. Goal: a directory name says what the code does, and a library bump happens in one place. It does not reduce coupling;
+section 3 still holds.
+
+Target:
+
+```
+apps/{buyer,seller,admin}            apps/mobile only with a mobile decision
+contexts/
+  ordering/order                     payment/payment
+  catalog/{listing,search}           growth/{promotion,referral,sharing}
+  identity/{identity,verification}   community/engagement
+  messaging/{chat,notification}      audit/audit
+  ai/{assistant,eval,recsys,modelserve,featurestore,finetune,langfuse}
+  analytics/{warehouse,forecast}
+edge/gateway
+contracts/                           the proto source
+packages/go/                         the SDK and shared Go tooling
+packages/web/{contract,gateway-server,session,ui,tokens,config,checks}
+infra/                               compose, gitops, deploy
+e2e/  docs/  openspec/  tools/
+```
+
+Unchanged on purpose: compose service names, images, Kubernetes names, databases, topics, consumer groups and metric names keep `team-*`.
+Consumer groups hold offsets and databases hold data, so renaming them is a migration without a benefit.
+
+**D1. Tools read units from the map (M).** `scripts`, `platform-e2e/scripts`, `scripts/devenv`, CI, `asdlc.config.yaml`
+- `platform-core/docs/contexts.yaml` gains the path of every unit. Every tool that scans top-level directories or `team-*` reads it instead:
+  the `*/FEATURES.yaml` globs, `repo_doctor.py`, `agora_env.py`, `red_first.sh`, `gate_digest.py`, the path rules for auth and payment
+  risk, the workflow path filters and `CODEOWNERS`.
+- Guard against a false green: fail when a unit in the map has no directory, a directory with a `FEATURES.yaml` is not in the map, or the
+  number of manifests, scenarios or risk rules differs from before.
+- No directory moves. Red test: a unit moved in a scratch tree is still found, and a missing one fails.
+
+**D2. Move the directories (L, scripted).** One PR per step, no logic change in any of them:
+1. `apps/` and `packages/web/` (about 2,700 path references).
+2. `contexts/`, smallest first: audit, community, messaging, payment, ordering, identity, catalog, ai, growth, analytics (about 4,500).
+3. `edge/`, `contracts/`, `packages/go/`, `infra/`, `e2e/`, `tools/`. Count these references first; they were not measured.
+- The script reads old and new paths from the map, uses `git mv`, and rewrites references. `openspec/changes/archive` and finished `plans/`
+  stay as history; open OpenSpec changes are landed or rewritten first.
+- Verify per PR: D1 counts equal, all gates, unit suites of the moved units, their image builds, e2e smoke. Full e2e once at the end.
+- Rollback: revert that PR.
+
+**D3. One Go module (L).** Supersedes ADR-0018 and part of ADR-0016
+- One `go.mod` at the root replaces the 16 service modules and the SDK module. The SDK becomes an ordinary package: no tag, no bump PR.
+- Service import paths change once, by script. Generated code becomes one shared package if D3 shows it builds; otherwise each service keeps its own.
+- Boundary: a service must not import another service's packages. Go `internal/` directories enforce most of it, `repo_doctor.py` the rest.
+- Costs to accept: every service uses the same library versions, and Docker builds need the root context with an allow-list per image.
+- Pilot with `audit` and `order`, including both images and build times, and stop if images grow or builds slow down noticeably.
+- Needs all services on compatible versions; they already share Go 1.26 and the main libraries.
+
+**D4. Review the service count (S, decision only).** After a few weeks of use, look again at merging `sharing` into `referral` with the rule of ADR-0020.
+
+Order: D1, D2, D3, D4. D3 can be dropped without losing D1 and D2.
 
 ## 6. How each PR is run
 
@@ -288,3 +345,4 @@ Bug 12 deserves a second look (decision 7).
 | 6 | Flow refactor: local step loop, log the failed step, one PR per service group? | Yes |
 | 7 | Reopen bug 12 with the small fix only? It was closed earlier; today a thrown server action shows the user nothing | Yes, inside A6 |
 | 8 | Frontend workspace in place, without moving app directories? | Yes |
+| 9 | Directories by context and one Go module as the next round (track D)? | Yes, decided 2026-12-23 |
