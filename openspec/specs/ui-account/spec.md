@@ -2,7 +2,7 @@
 
 ## Purpose
 Defines the account and authentication screens of `team-frontend` (`/login`, `/register`,
-`/account/addresses`, `/account/security`, `/account/verification`, `/account/referral`,
+`/account/addresses`, `/account/security`, `/account/referral`,
 `/account/following`, `/favorites`, `/notifications`), modelled on Ant Design Pro's Account Settings,
 Account Center and Login/Register templates and built only from the core components of `ui-components`.
 
@@ -10,7 +10,7 @@ Account Center and Login/Register templates and built only from the core compone
 
 ### Requirement: Account pages share a URL-driven settings shell
 
-The five `/account/addresses`, `/account/security`, `/account/verification`, `/account/referral` and
+The four `/account/addresses`, `/account/security`, `/account/referral` and
 `/account/following` pages SHALL render inside a server `AccountShell` with a `Breadcrumb`, an `h1` (24px),
 and a navigation menu whose items are links. The active item SHALL be derived from the route (not client
 state) and carry `aria-current="page"`. On desktop the menu is a 240px left column; at 375px it is a single
@@ -24,8 +24,8 @@ horizontally scrollable row above the content with no page-level horizontal scro
 
 #### Scenario: Menu navigation is a real navigation
 
-- **WHEN** the buyer clicks "Xác minh" in the menu and then uses the browser Back button
-- **THEN** the URL becomes `/account/verification` and Back returns to `/account/security` with that page
+- **WHEN** the buyer clicks "Giới thiệu" in the menu and then uses the browser Back button
+- **THEN** the URL becomes `/account/referral` and Back returns to `/account/security` with that page
   re-rendered
 
 #### Scenario: Menu collapses on mobile
@@ -129,31 +129,6 @@ with a toast. Rows beyond 20 SHALL be paginated with `Pagination` via `?page=`.
 - **WHEN** the sessions request fails
 - **THEN** the sessions section shows an inline `Alert type="error"` with a "Thử lại" action that reloads the
   route, and the history section still renders
-
-### Requirement: KYC form is fully labelled and status is a Tag
-
-`/account/verification` SHALL show the current status as `Descriptions` with a `Tag` (Verified success,
-Pending promo, Rejected danger, Not submitted neutral) whose text states the status, and a verified-badge
-line when `badge` is true. `SubmitKycForm` SHALL bind every control to its label through `FormItem`
-(`htmlFor`/`id`), expose help as `aria-describedby`, and disable submit until the document reference is
-non-empty. Submit SHALL show pending, then success or error toast, and revalidate the page.
-
-#### Scenario: Every KYC control has an accessible name
-
-- **WHEN** the verification page is audited with the accessibility tree
-- **THEN** the document-type select is named "Loại giấy tờ" and the reference input is named "Mã tham chiếu
-  tài liệu"
-
-#### Scenario: Submitting a KYC document
-
-- **WHEN** a buyer enters a reference and presses "Gửi hồ sơ xác minh"
-- **THEN** the button is pending, a success toast appears, the field is cleared and the status `Tag` shows
-  "Chờ duyệt" after revalidation
-
-#### Scenario: Status is not conveyed by colour alone
-
-- **WHEN** the status is Verified
-- **THEN** the `Tag` contains the text from `statusText` in addition to its colour
 
 ### Requirement: Referral page uses Statistic, Descriptions and Timeline
 
@@ -262,7 +237,7 @@ state SHALL be simulated locally. The preferences form SHALL use `Checkbox`,
 
 ### Requirement: Every account route has a loading and an error state
 
-Each of the nine routes SHALL provide a route `loading.tsx` whose `Skeleton` matches the final footprint
+Each of the eight routes SHALL provide a route `loading.tsx` whose `Skeleton` matches the final footprint
 (shell, header and card heights), so content replaces it without layout shift, and SHALL surface route-level
 failures through `error.tsx` as `Result status="error"` with a "Thử lại" action. Images (shop avatars) SHALL
 use `Image` with a fixed aspect; images below the fold SHALL be lazy.
@@ -306,20 +281,15 @@ unread badges.
 - **WHEN** `scripts/check-tokens.mjs` runs on the files of this change
 - **THEN** it reports 0 violations
 
-#### Scenario: Status colours are semantic
-
-- **WHEN** the KYC status is Verified, Pending or Rejected
-- **THEN** the `Tag` uses the success, promo or danger token respectively and not the brand colour
-
 ### Requirement: Responsive layout at mobile and desktop
 
-All nine routes SHALL be usable at 375px and at 1280px: at 375px content is a single column with no
+All eight routes SHALL be usable at 375px and at 1280px: at 375px content is a single column with no
 horizontal page scroll, form buttons are full-width, interactive targets are at least 40px high, and `Modal`s
 fill the width; at 1280px the settings pages show the 240px menu beside a `max-w-3xl` content column.
 
 #### Scenario: No horizontal scroll on mobile
 
-- **WHEN** each of the nine routes is rendered at 375px wide for a signed-in buyer
+- **WHEN** each of the eight routes is rendered at 375px wide for a signed-in buyer
 - **THEN** `document.documentElement.scrollWidth` is not greater than 375
 
 #### Scenario: Desktop layout
