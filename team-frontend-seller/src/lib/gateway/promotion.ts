@@ -332,7 +332,7 @@ function mapSubscription(sub?: SellerSubscription): ViewSubscription {
   return {
     tier: sub.tier,
     tierText: planTierText(sub.tier),
-    currentPeriodEnd: tsToString(sub.currentPeriodEnd),
+    currentPeriodEnd: tsToIso(sub.currentPeriodEnd),
     autoRenew: sub.autoRenew,
   };
 }

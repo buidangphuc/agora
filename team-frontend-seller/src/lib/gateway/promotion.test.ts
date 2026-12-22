@@ -2,6 +2,7 @@ import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError, createPromiseClient } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { formatPeriodEnd } from "@/features/seller/domain/periodEnd";
 import {
   AdCampaignStatus,
   CampaignStatus,
@@ -90,6 +91,17 @@ function protoSub(over: Record<string, unknown> = {}) {
 }
 
 describe("getMySubscription", () => {
+  it("shows a single-digit day and month as dd/MM/yyyy", async () => {
+    subscriptionRpc.getMySubscription.mockResolvedValue({
+      subscription: {
+        ...protoSub(),
+        currentPeriodEnd: Timestamp.fromDate(new Date("2027-01-05T03:00:00Z")),
+      },
+    });
+    const sub = await getMySubscription();
+    expect(formatPeriodEnd(sub.currentPeriodEnd)).toBe("05/01/2027");
+  });
+
   it("Active PRO seller sees period end and renewal state", async () => {
     subscriptionRpc.getMySubscription.mockResolvedValue({
       subscription: protoSub(),
@@ -97,7 +109,7 @@ describe("getMySubscription", () => {
     const sub = await getMySubscription();
     expect(subscriptionRpc.getMySubscription).toHaveBeenCalledTimes(1);
     expect(sub.tier).toBe(PlanTier.PRO);
-    expect(sub.currentPeriodEnd).toBe("13/12/2026");
+    expect(formatPeriodEnd(sub.currentPeriodEnd)).toBe("13/12/2026");
     expect(sub.autoRenew).toBe(true);
   });
 
@@ -135,7 +147,7 @@ describe("cancelSubscription", () => {
     expect(subscriptionRpc.cancelSubscription).toHaveBeenCalledTimes(1);
     expect(subscriptionRpc.cancelSubscription).toHaveBeenCalledWith({});
     expect(sub.autoRenew).toBe(false);
-    expect(sub.currentPeriodEnd).toBe("13/12/2026");
+    expect(formatPeriodEnd(sub.currentPeriodEnd)).toBe("13/12/2026");
   });
 
   it("Cancel denied by the gateway rejects with the gateway error", async () => {
