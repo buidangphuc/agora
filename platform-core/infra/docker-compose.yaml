@@ -134,10 +134,11 @@ services:
       timeout: 3s
       retries: 10
 
-  # MLflow model registry (pinned 3.14.0, same image as localinfra and prod).
+  # MLflow model registry (pinned 3.18.2, the official -full image: psycopg2 and boto3 included).
   # Artifacts proxied to MinIO bucket mlflow-artifacts (private; created by minio-init).
   mlflow:
-    image: burakince/mlflow:3.14.0
+    image: ghcr.io/mlflow/mlflow:v3.18.2-full
+    user: "1001:1001"
     entrypoint: ["/bin/sh", "-c"]
     command:
       - >-
@@ -150,6 +151,7 @@ services:
       MLFLOW_S3_ENDPOINT_URL: http://minio:9000
       AWS_ACCESS_KEY_ID: minioadmin
       AWS_SECRET_ACCESS_KEY: minioadmin
+      HOME: /tmp
     ports:
       - "5050:5050"
     depends_on:
