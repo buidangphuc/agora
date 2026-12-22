@@ -19,7 +19,7 @@ import (
 	"github.com/buidangphuc/team-identity/internal/store"
 )
 
-const latestMigration = 24
+const latestMigration = 25
 
 func schemaDSN(t testing.TB) string {
 	t.Helper()
