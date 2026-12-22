@@ -114,7 +114,7 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 		}
 		return orderNotification(e.GetBuyerId(), "Đơn hàng sắp hết hạn thanh toán",
 			fmt.Sprintf("Đơn %s (%d %s) cần thanh toán trước %s", e.GetOrderId(), e.GetTotalAmount(), e.GetCurrency(),
-				e.GetPaymentDueAt().AsTime().Format("15:04 02/01/2006")),
+				formatVN(e.GetPaymentDueAt(), "15:04 02/01/2006")),
 			"/checkout/pay/"+e.GetOrderId()), nil
 	case *orderv1.OrderCancelled:
 		if e.GetReasonCode() != orderv1.CancelReason_CANCEL_REASON_PAYMENT_EXPIRED {
@@ -131,7 +131,7 @@ func buildOrderNotification(ctx context.Context, logger *slog.Logger, msg proto.
 		}
 		return orderNotification(e.GetBuyerId(), "Đơn hàng đã hoàn tất",
 			fmt.Sprintf("Đơn %s đã hoàn tất. Hãy đánh giá sản phẩm; có thể trả hàng đến hết %s", e.GetOrderId(),
-				e.GetReturnWindowEndsAt().AsTime().Format("02/01/2006")),
+				formatVN(e.GetReturnWindowEndsAt(), "02/01/2006")),
 			"/account/orders/"+e.GetOrderId()), nil
 	case *orderv1.ReturnRequested:
 		if e.GetSellerId() == "" {
