@@ -116,6 +116,8 @@ valid, all its lines are selected with equal quantities and the stored discount 
 quote and the order SHALL use the allocated line prices, `Order.total_amount` SHALL reflect the bundle price, and the
 order items SHALL carry `bundle_id` and `bundle_discount`. OTHERWISE the bundle tag SHALL be dropped from its cart
 lines and the call SHALL fail with the existing price-changed error before any stock, voucher or payment is touched.
+A bundle whose lines are absent from the second cart read (removed by a concurrent change) SHALL count as not holding:
+its tag is dropped and the same error returned, and the check SHALL NOT index into an empty line list.
 
 #### Scenario: The order total reflects the bundle price
 
@@ -158,6 +160,11 @@ lines and the call SHALL fail with the existing price-changed error before any s
 - **WHEN** the buyer requests a return without an amount on a paid bundle order with `total_amount` 120000
 - **THEN** the return `refund_amount` is 120000 and a request above 120000 fails with INVALID_ARGUMENT
 - **VERIFIED BY**: `team-order/internal/order/bundle_test.go` `TestBundleReturnRefundsOrderTotal`, `team-order/internal/rpc/return_window_test.go` `TestCreateReturnRequestAboveCapIsInvalidArgument`
+
+#### Scenario: Fulfilment: A bundle whose lines vanished at the second read is reported dropped
+- **WHEN** every cart line of a bundle is removed between the first and the second cart read of `CreateOrder`
+- **THEN** the call fails with the price-changed error, the process does not panic, and no stock or voucher reservation exists
+- **VERIFIED BY**: team-order `internal/order` `TestBundleLinesGoneAtSecondReadIsDropped`
 
 ### Requirement: Existing carts and orders are unchanged by the bundle migration
 

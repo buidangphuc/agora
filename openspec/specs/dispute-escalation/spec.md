@@ -85,7 +85,7 @@ The `disputes` table SHALL carry `return_id` and `ruling`, existing rows SHALL r
 
 ### Requirement: Dispute state machine is enforced
 
-`EngagementService.ResolveDispute` SHALL allow only `OPEN -> INVESTIGATING`, `OPEN -> REJECTED` (spam), `INVESTIGATING -> INVESTIGATING` (note update), `INVESTIGATING -> RESOLVED` and `INVESTIGATING -> REJECTED`. Every other transition, including any move out of RESOLVED or REJECTED, SHALL return `FAILED_PRECONDITION` and write no audit event and no outbox row. RESOLVED on a return-linked dispute SHALL require a `ruling` (`INVALID_ARGUMENT` otherwise); a ruling sent with a status other than RESOLVED SHALL be `INVALID_ARGUMENT`. The status change SHALL be a compare-and-set on the previous status.
+`EngagementService.ResolveDispute` SHALL allow only `OPEN -> INVESTIGATING`, `OPEN -> REJECTED` (spam), `INVESTIGATING -> INVESTIGATING` (note update), `INVESTIGATING -> RESOLVED` and `INVESTIGATING -> REJECTED`. Every other transition, including any move out of RESOLVED or REJECTED, SHALL return `FAILED_PRECONDITION` and write no audit event and no outbox row. RESOLVED on a return-linked dispute SHALL require a `ruling` (`INVALID_ARGUMENT` otherwise); a ruling sent with a status other than RESOLVED SHALL be `INVALID_ARGUMENT`. Every status change, including the `OPEN -> INVESTIGATING` and `INVESTIGATING -> INVESTIGATING` updates, SHALL be a compare-and-set on the status the service read before deciding: a write whose stored status differs SHALL change nothing and return `FAILED_PRECONDITION`, and the audit event of that attempt is not followed by any dispute write or outbox row.
 
 #### Scenario: Dispute escalation: Open dispute moves to investigating
 - **WHEN** an admin calls ResolveDispute with status INVESTIGATING and a note on an OPEN dispute
@@ -130,12 +130,28 @@ The `disputes` table SHALL carry `return_id` and `ruling`, existing rows SHALL r
 #### Scenario: Dispute escalation: Concurrent resolutions apply once
 - **WHEN** two admins call ResolveDispute with RESOLVED at the same time on one INVESTIGATING dispute
 - **THEN** exactly 1 call returns OK, the other returns `FAILED_PRECONDITION`, and exactly 1 DisputeResolved row is written
-- **VERIFIED BY**: team-engagement `internal/repository` `TestResolveDisputeCompareAndSetOnce`
+- **VERIFIED BY**: team-engagement `internal/store` `TestResolveDisputeCompareAndSetOnce`
 
 #### Scenario: Dispute escalation: Non-admin cannot rule
 - **WHEN** the claimant, the defendant and an anonymous caller each call ResolveDispute with a ruling
 - **THEN** the claimant and the defendant get `PERMISSION_DENIED`, the anonymous caller gets `UNAUTHENTICATED`, and the dispute is unchanged
 - **VERIFIED BY**: team-engagement `internal/handler` `TestResolveDisputeRulingNonAdminDenied`
+
+#### Scenario: Dispute escalation: A stale investigating update does not reopen a resolved dispute
+- **WHEN** admin B read a dispute as INVESTIGATING, admin A resolved it with ruling BUYER_FAVOUR, and then B calls ResolveDispute with status INVESTIGATING and a note
+- **THEN** B's call returns `FAILED_PRECONDITION`, the dispute stays RESOLVED with ruling BUYER_FAVOUR and A's resolution note, and exactly 1 DisputeResolved row exists
+- **VERIFIED BY**: team-engagement `internal/engagement` `TestResolveDisputeStaleInvestigatingUpdateRefused`
+- **VERIFIED BY**: team-engagement `internal/store` `TestUpdateDisputeGuardedOnStatus`
+
+#### Scenario: Dispute escalation: A guarded note update applies when the status is unchanged
+- **WHEN** an admin calls ResolveDispute with status INVESTIGATING and a new note on an INVESTIGATING dispute nobody else touched
+- **THEN** the call returns OK and the stored note equals the new note
+- **VERIFIED BY**: team-engagement `internal/store` `TestUpdateDisputeAppliesWhenStatusMatches`
+
+#### Scenario: Dispute escalation: A guarded update on a missing dispute is NotFound
+- **WHEN** the repository `UpdateDispute` is called with an id that does not exist
+- **THEN** it returns `ErrDisputeNotFound` and not `ErrDisputeNotInState`
+- **VERIFIED BY**: team-engagement `internal/store` `TestUpdateDisputeMissingIsNotFound`
 
 ### Requirement: A ruling is audited first and announced once
 

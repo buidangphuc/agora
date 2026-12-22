@@ -109,7 +109,7 @@ team-gateway SHALL require `github.com/buidangphuc/agora/platform-core/packages/
 
 ### Requirement: The session revocation consumer always runs and has no consumer group
 
-`app.Run` SHALL start the revocation consumer in every `ENV`. It SHALL read `IDENTITY_EVENTS_TOPIC` through `kafkax.NewConsumerClient` with an empty group, so that every replica reads every partition from the earliest offset and no consumer group exists on the broker. A `SessionRevoked` event SHALL put its session id on the denylist until the event's expiry (24 hours when absent), and the edge SHALL answer `unauthenticated` for a token whose `sid` is on it. While the consumer cannot read the topic it SHALL keep retrying every 5 seconds and `gateway_revocation_consumer_up` SHALL be 0; the consumer state is reported through that gauge and its lag and size gauges. Kafka is not a readiness check: there SHALL be no producer or broker ping check. The `revocation` check SHALL fail until the consumer has read up to the end offset of every partition captured when it started (an empty topic is caught up at once, once the offsets are known), and SHALL return nil from then on, even if the broker later becomes unreachable, so a replica never serves while its denylist is behind the revocations that existed at its start, and a later broker outage does not take the pod out of the Service. A record that cannot be decoded SHALL be skipped and logged with its partition and offset only.
+`app.Run` SHALL start the revocation consumer in every `ENV`. It SHALL read `IDENTITY_EVENTS_TOPIC` through `kafkax.NewConsumerClient` with an empty group, so that every replica reads every partition from the earliest offset and no consumer group exists on the broker. A `SessionRevoked` event SHALL put its session id on the denylist until the event's expiry (24 hours when absent), and the edge SHALL answer `unauthenticated` for a token whose `sid` is on it. While the consumer cannot read the topic it SHALL keep retrying every 5 seconds and `gateway_revocation_consumer_up` SHALL be 0; the consumer state is reported through that gauge and its lag and size gauges. The lag gauge SHALL be recomputed every 5 seconds from the polled end offset of each partition minus the next offset to apply (the start offset for a partition that has applied nothing), so a consumer that stops receiving records reports a growing lag instead of its last value. Kafka is not a readiness check: there SHALL be no producer or broker ping check. The `revocation` check SHALL fail until the consumer has read up to the end offset of every partition that held records when it started, captured as the start and end offsets (a partition whose end offset equals its start offset, whether empty or with every record aged out by retention, and an empty topic are caught up at once, once the offsets are known), and SHALL return nil from then on, even if the broker later becomes unreachable, so a replica never serves while its denylist is behind the revocations that existed at its start, and a later broker outage does not take the pod out of the Service. A record that cannot be decoded SHALL be skipped and logged with its partition and offset only.
 
 #### Scenario: A revoked session is rejected after the event is read
 - **WHEN** a `SessionRevoked` event for session "sid-1" is produced to `identity.events` and a token with `sid` "sid-1" is then presented
@@ -166,6 +166,31 @@ team-gateway SHALL require `github.com/buidangphuc/agora/platform-core/packages/
 - **THEN** both answer `unauthenticated` without an upstream call
 - **VERIFIED BY**: team-gateway `internal/edge` `TestRevokedSessionIsRejected`
 
+#### Scenario: A partition whose records all aged out is caught up at once
+- **WHEN** the gateway starts against a broker whose `identity.events` partition 0 has start offset 120 and end offset 120 (retention removed every record) and partition 1 has start offset 0 and end offset 3 with 3 records
+- **THEN** the revocation check returns an error until the 3 records of partition 1 are applied, then returns nil, and it never waits for a record of partition 0
+- **VERIFIED BY**: team-gateway `internal/revocation` `TestCaughtUpIgnoresPartitionWithAllRecordsAgedOut`
+
+#### Scenario: A topic whose every partition aged out is caught up at once
+- **WHEN** the gateway starts against a broker whose `identity.events` has end offset 500 and start offset 500 on every partition
+- **THEN** the revocation check returns nil within 10 s
+- **VERIFIED BY**: team-gateway `internal/revocation` `TestFullyAgedOutTopicIsCaughtUpImmediately`
+
+#### Scenario: A partition with unread records is still waited for
+- **WHEN** the gateway starts against a partition with start offset 100 and end offset 105 and the consumer has applied offsets up to 102
+- **THEN** the revocation check still returns an error naming the consumer, and returns nil once offset 104 is applied
+- **VERIFIED BY**: team-gateway `internal/revocation` `TestCaughtUpWaitsForRecordsAfterStartOffset`
+
+#### Scenario: The lag gauge grows while the consumer is stalled
+- **WHEN** the consumer has applied every record (lag 0), the fetch loop then receives nothing while 7 new records are produced, and the next end-offset poll runs
+- **THEN** within 10 s `gateway_revocation_consumer_lag` reads 7 and returns to 0 once the 7 records are applied
+- **VERIFIED BY**: team-gateway `internal/revocation` `TestLagGaugeGrowsWhenConsumerStalls`
+
+#### Scenario: A partition that never returned a record reports its lag
+- **WHEN** a partition has start offset 0 and end offset 4 and the consumer has applied nothing from it
+- **THEN** `gateway_revocation_consumer_lag` reads 4
+- **VERIFIED BY**: team-gateway `internal/revocation` `TestLagGaugeCountsPartitionWithNoAppliedRecord`
+
 ### Requirement: Health reports readiness as the overall status and liveness independently
 
 The gateway SHALL serve `grpc.health.v1.Health/Check` through its Connect mux, backed by `healthx`. The service `""` (readiness) SHALL be SERVING only once the revocation consumer has caught up (see the revocation requirement) and the JWKS has been fetched at least once; the gateway SHALL register no Kafka check and no Postgres check (it holds no database), so a broker outage after start does not change readiness. The service `liveness` SHALL be SERVING from start, SHALL stay SERVING while any dependency is down (before and after catch-up), and both SHALL become NOT_SERVING when shutdown starts. A check of an unknown service name SHALL answer `not_found`. `GET /healthz` SHALL answer 200 `ok` without consulting any dependency. The health handler SHALL be mounted outside the bearer resolution, the per-IP rate limit, the procedure policy tables and the request-id interceptor, and SHALL carry no data beyond SERVING or NOT_SERVING.
@@ -217,7 +242,7 @@ The gateway SHALL serve `grpc.health.v1.Health/Check` through its Connect mux, b
 
 ### Requirement: Tokens are verified against the cached JWKS and a bad token never becomes anonymous
 
-The edge SHALL verify bearer tokens with RS256 against the keys of `JWKS_URL`, selected by `kid`, decoded with the SDK `jwtx` wire types, cached for `JWKS_CACHE_TTL` seconds and refreshed once per 10 s on an unknown `kid`. A token SHALL need `exp` and a non-empty `sub`. A request without a bearer credential SHALL resolve to the anonymous principal with `PUBLIC_SCOPES`; a request with a bearer credential that does not verify SHALL be answered `unauthenticated` with `WWW-Authenticate: Bearer error="invalid_token"`. `app.Run` SHALL start when the JWKS URL is unreachable: it SHALL call `Verifier.Prime` at boot under a 5 s bound, log a failure at warn level without failing boot, and until the first successful fetch SHALL retry `Prime` every 5 s in a background component that stops at the first success or at shutdown. `Verifier.Check` SHALL NOT fetch and SHALL NOT depend on a request arriving.
+The edge SHALL verify bearer tokens with RS256 against the keys of `JWKS_URL`, selected by `kid`, decoded with the SDK `jwtx` wire types, cached for `JWKS_CACHE_TTL` seconds and refreshed once per 10 s on an unknown `kid`. Refreshes SHALL be single-flight: at most one JWKS fetch is in progress at a time, and concurrent requests share its outcome. When the cache is older than `JWKS_CACHE_TTL` and the token's `kid` is cached, the verifier SHALL verify with the cached key at once and refresh in the background, so no request waits for the fetch; only a first fetch or an unknown `kid` waits, for the one shared fetch, bounded by 5 s. A failed fetch SHALL keep the cached keys and SHALL not be retried by requests for 10 s, whatever the number of requests in that time. A token SHALL need `exp` and a non-empty `sub`. A request without a bearer credential SHALL resolve to the anonymous principal with `PUBLIC_SCOPES`; a request with a bearer credential that does not verify SHALL be answered `unauthenticated` with `WWW-Authenticate: Bearer error="invalid_token"`. `app.Run` SHALL start when the JWKS URL is unreachable: it SHALL call `Verifier.Prime` at boot under a 5 s bound, log a failure at warn level without failing boot, and until the first successful fetch SHALL retry `Prime` every 5 s in a background component that stops at the first success or at shutdown. `Verifier.Check` SHALL NOT fetch and SHALL NOT depend on a request arriving.
 
 #### Scenario: A current key verifies
 - **WHEN** a token signed by a key published in the JWKS is verified
@@ -263,6 +288,26 @@ The edge SHALL verify bearer tokens with RS256 against the keys of `JWKS_URL`, s
 - **WHEN** `Run` starts with `JWKS_URL` pointing at a closed port
 - **THEN** the listener accepts connections within 5 s and anonymous public reads are served
 - **VERIFIED BY**: team-gateway `internal/app` `TestRunStartsWhenJWKSUnreachable`
+
+#### Scenario: Concurrent requests after the TTL cause one fetch
+- **WHEN** the cache is older than `JWKS_CACHE_TTL` and 50 requests with tokens of a cached `kid` are verified concurrently while the JWKS server is healthy
+- **THEN** all 50 verify with the cached key without waiting for the fetch and the JWKS server receives exactly 1 request
+- **VERIFIED BY**: team-gateway `internal/token` `TestExpiredCacheRefreshIsSingleFlight`
+
+#### Scenario: A slow identity does not stall token verification
+- **WHEN** the cache is older than `JWKS_CACHE_TTL`, the JWKS server takes 5 s to answer, and a token of a cached `kid` is verified
+- **THEN** `Verify` returns the claims in under 200 ms
+- **VERIFIED BY**: team-gateway `internal/token` `TestStaleKeyServedWhileRefreshIsSlow`
+
+#### Scenario: A failed refresh is not retried by every request
+- **WHEN** the cache is stale, the JWKS server answers 503, and 100 requests with tokens of a cached `kid` are verified within 10 s
+- **THEN** all 100 verify with the stale keys and the JWKS server receives at most 1 request in that 10 s, and a request after the 10 s triggers one more attempt
+- **VERIFIED BY**: team-gateway `internal/token` `TestFailedRefreshBacksOff`
+
+#### Scenario: Stale keys keep verifying through an identity outage
+- **WHEN** identity is unreachable for longer than `JWKS_CACHE_TTL` after a successful first fetch
+- **THEN** tokens of the cached `kid` keep verifying and a token of an unknown `kid` is refused with `unauthenticated` after at most one shared 5 s attempt per 10 s
+- **VERIFIED BY**: team-gateway `internal/token` `TestUnknownKidDuringOutageIsRefusedWithOneAttempt`
 
 ### Requirement: Upstream reads retry on Unavailable, writes and AI calls do not
 

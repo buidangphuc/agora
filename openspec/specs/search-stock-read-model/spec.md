@@ -39,9 +39,9 @@ gateway within 30 seconds of the event being written to `listing.events`.
 The read-model SHALL order stock writes by the envelope's `occurred_at`, independently of the order in which other
 listing fields are written: a `ListingStockChanged` or `ListingChanged` whose `occurred_at` is not newer than the
 stock already stored SHALL leave the stored stock unchanged. A `ListingStockChanged` SHALL NOT create a document for a
-listing the read-model does not hold. A `ListingStockChanged` with an empty `listing_id`, a negative `stock` or no
-`occurred_at` SHALL NOT be applied and SHALL be retried and then parked on the dead-letter topic
-(`listing.events.dlq`), never acknowledged silently.
+listing the read-model does not hold. A `ListingStockChanged` with an empty `listing_id` SHALL NOT be applied and SHALL be
+parked on the dead-letter topic (`listing.events.dlq`) at once without retries; one with a negative `stock` or no
+`occurred_at` SHALL NOT be applied and SHALL be retried and then parked on the same topic, never acknowledged silently.
 
 #### Scenario: A stale stock event does not roll stock back
 
@@ -62,6 +62,12 @@ listing the read-model does not hold. A `ListingStockChanged` with an empty `lis
 - **WHEN** a `ListingStockChanged` for that listing with stock -1 is published to `listing.events`
 - **THEN** within 60 seconds that record appears on `listing.events.dlq` and `SearchListings` still returns the listing with `stock` 10
 - **VERIFIED BY**: `team-search/internal/app/indexer_test.go` `TestIndexerParksMalformedStockEvent`
+
+#### Scenario: A stock event with no listing id is parked at once
+
+- **WHEN** a `ListingStockChanged` with an empty `listing_id` is published to `listing.events`
+- **THEN** within 10 seconds that record appears on `listing.events.dlq` and no document changes
+- **VERIFIED BY**: team-search `internal/events` `TestListingEventHandler_MalformedStockEventReturnsError` (empty listing_id is permanent); team-search `internal/app` `TestIndexerParksUndecodableRecordWithoutRetry` (a permanent error is parked on the DLQ without retry)
 
 ### Requirement: A listing update keeps newer stock
 

@@ -9,14 +9,15 @@ TBD - created by archiving change commerce-user-erasure. Update Purpose after ar
 
 On `identity.events/UserErased` team-referral SHALL, in one transaction and keyed only by the event's `user_id`,
 delete the user's rows in `referral_codes`, `referral_accounts` and `referral_buyer_orders`. It SHALL keep
-`referrals` rows (referrer id, referee id, code, status) and the `referral_rewards` ledger with ids and amounts. It
+`referrals` rows (referrer id, referee id, code, status) and the `referral_rewards` ledger with ids and amounts, except that, in the same transaction and before the code row is deleted, it SHALL set every `PENDING` reward of the user as referrer to `VOID` (the existing terminal status; the reward's referral keeps its status), so no `PENDING` reward ever exists without its referrer's code row. `RELEASED` and `VOID` rewards are unchanged. It
 SHALL consume with its own consumer group (separate from the existing identity and order consumers) and DLQ
 `identity.events.referral.dlq`, SHALL be idempotent by user id, and SHALL ignore every other event type.
 
 #### Scenario: REF-1 Code, account and first-order rows are deleted and the ledger is kept
-- **GIVEN** user U has a referral code, a `referral_accounts` row, a `referral_buyer_orders` row, 2 referral attributions as referrer and 3 reward rows totalling 150 coins
+- **GIVEN** user U has a referral code, a `referral_accounts` row, a `referral_buyer_orders` row, 2 referral attributions as referrer and 3 reward rows totalling 150 coins, one `PENDING`, one `RELEASED` and one `VOID`
 - **WHEN** a `UserErased` event for U is consumed
-- **THEN** U's code, account and first-order rows are gone, and the 2 attributions and the 3 reward rows (ids, amounts, status) are unchanged
+- **THEN** U's code, account and first-order rows are gone, the 2 attributions are unchanged, the `PENDING` reward is `VOID`, the other two rewards keep their status, and all 3 reward rows keep their ids and amounts
+- **VERIFIED BY**: team-referral/internal/store TestEraseUserVoidsPendingRewardsAndKeepsLedger
 
 #### Scenario: REF-2 A deleted code no longer resolves
 - **GIVEN** U's referral code was `ABC123` before erasure
@@ -55,3 +56,21 @@ SHALL consume with its own consumer group (separate from the existing identity a
 - **WHEN** a `UserErased` event reaches the existing `UserRegistered` identity consumer group
 - **THEN** it is skipped without error and without writing a `referral_accounts` row
 - **VERIFIED BY**: team-referral/internal/consumer TestIdentityConsumerSkipsUserErased
+
+#### Scenario: REF-9 The void and the code delete are one transaction
+- **GIVEN** U has a `PENDING` reward and the referral database fails after the reward is voided but before the commit
+- **WHEN** a `UserErased` event for U is consumed
+- **THEN** the transaction rolls back (reward still `PENDING`, code still present), and after recovery the reward is `VOID` and the code is gone
+- **VERIFIED BY**: team-referral/internal/store TestEraseUserVoidRollsBackWithCodeDelete
+
+#### Scenario: REF-10 A released reward is never changed by erasure
+- **GIVEN** U has one `RELEASED` reward of 50 coins and no `PENDING` reward
+- **WHEN** a `UserErased` event for U is consumed
+- **THEN** the reward stays `RELEASED` with the same amount and `released_at`
+- **VERIFIED BY**: team-referral/internal/store TestEraseUserKeepsReleasedReward
+
+#### Scenario: REF-11 Another referrer's pending reward is untouched
+- **GIVEN** user W has a `PENDING` reward
+- **WHEN** a `UserErased` event for U is consumed
+- **THEN** W's reward is still `PENDING`
+- **VERIFIED BY**: team-referral/internal/store TestEraseUserLeavesOtherPendingRewards
