@@ -59,7 +59,7 @@ docker build -t team-frontend-admin:local -f Dockerfile ..   # context is the re
 
 The tests need Node >= 22.12 (vitest 5, jsdom 26, the versions `fe-platform` uses).
 
-`@fe-platform/tokens`, `ui`, `api-client`, `session` and `checks` are packages of the npm workspace at the repository root (`fe-platform/docs/ADR/0009-one-npm-workspace.md`): a change in `fe-platform/packages/` is used here at once, with nothing to pack or copy. There is one `package-lock.json`, at the root. `Dockerfile.dockerignore` is the allow-list of the image build.
+`@fe-platform/tokens`, `ui`, `api-client`, `session`, `checks` and `config` are packages of the npm workspace at the repository root (`fe-platform/docs/ADR/0009-one-npm-workspace.md`): a change in `fe-platform/packages/` is used here at once, with nothing to pack or copy. There is one `package-lock.json`, at the root. `Dockerfile.dockerignore` is the allow-list of the image build.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -89,7 +89,7 @@ CI: `.github/workflows/team-frontend-admin-ci.yml` (`npm run proto`, `check`, `b
 
 - `eval-admin-labeling-ui`: the screens are unit-tested against mocked gateway clients only; the gateway routes, team-eval and the labeler role were not in the build branch, and the browser scenarios run later on the integration branch.
 - `make -C platform-e2e features-check` fails on this change: `FEATURES.yaml:4322`/`:4328` and `:4338`/`:4344` use `persona: labeler` and `preconditions.login: labeler`, which `platform-e2e/schemas/features.schema.json:36` and `:64` do not allow (`guest`, `buyer`, `seller`, `admin`).
-- Duplicated with `team-frontend` until shared pieces move to `fe-platform` (plan step D): `src/lib/gateway/` (client, auth interceptor, config, client context, refresh, revoke, token expiry, disputes, reports), `src/components/ui/` (facades over `@fe-platform/ui` plus local Badge, Descriptions, Empty, Modal, Table, Toast), `src/features/auth/` (login form, return URL, guard path), `src/features/dispute/` (resolve action, allowed actions), `src/lib/{action-result,useRouteRetry}.ts`, `src/components/LinkButton.tsx`, `tailwind.config.ts`, `scripts/`, `proto/`.
+- Duplicated with `team-frontend` until shared pieces move to `fe-platform` (plan step D): `src/lib/gateway/` (client, auth interceptor, config, client context, refresh, revoke, token expiry, disputes, reports), `src/components/ui/` (facades over `@fe-platform/ui` plus local Badge, Descriptions, Empty, Modal, Table, Toast), `src/features/auth/` (login form, return URL, guard path), `src/features/dispute/` (resolve action, allowed actions), `src/lib/{action-result,useRouteRetry}.ts`, `src/components/LinkButton.tsx`, `proto/`.
 - Platform vouchers cannot be deleted; they can only be stopped (`DeactivateVoucher`) or have `ends_at`/`quota` extended.
 - Voucher screens were tested with a fake Connect transport only, not against a running team-promotion, team-audit and gateway; the buyer checkout redemption of a new platform voucher (plan E1c check) is not verified.
 - Campaign and plan screens are tested with an in-memory Connect router transport and in the browser against an unreachable gateway; they have not been run against the real promotion, audit and gateway services.

@@ -455,7 +455,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/lib/check-tokens.test.ts::flags arbitrary values and reports the line and token"
+        - "fe-platform/scripts/token-lint.test.mjs::flags arbitrary values and reports the line and token"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: account.the-menu-reflects-the-url
