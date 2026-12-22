@@ -39,7 +39,7 @@ func TestReleaseNotesDescribeGoalsG1ToG6(t *testing.T) {
 func TestReadmeDocumentsRelease(t *testing.T) {
 	rd := readFile(t, "README.md")
 	requireAll(t, "README.md", rd,
-		"go get "+wantModule+"@v1.1.1",
+		"go get "+wantModule+"@v1.2.0",
 		"mockdata", "auditx",
 		"MOCK_DATA", "UPSTREAM_AUDIT_ADDR", "LOG_KEY_FP_SECRET",
 		"enable flag",
