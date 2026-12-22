@@ -1,4 +1,4 @@
-# ── Generated protobuf/gRPC/Connect code (regenerated via buf; ADR-0001) ──
+# ── Generated protobuf/gRPC/Connect code (regenerated via buf; ADR-0021) ──
 **/generated/
 **/src/generated/
 **/app/transport/grpc/_pb/

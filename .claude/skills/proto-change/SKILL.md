@@ -1,6 +1,6 @@
 ---
 name: proto-change
-description: Make a change to the gRPC/proto contract the right way — edit it once in platform-core/packages/proto, lint + breaking-check, regenerate, then propagate to every consuming team-* service. Use whenever an RPC or message needs to be added or changed. Enforces AGENTS.md rule #4 (contract is the single source of truth; never fork it, never hand-edit generated code).
+description: Make a change to the gRPC/proto contract the right way — edit it once in platform-core/packages/proto, lint + breaking-check, regenerate, then regenerate in every consuming team-* service. Use whenever an RPC or message needs to be added or changed. Enforces AGENTS.md rule #4 (contract is the single source of truth; never fork it, never hand-edit generated code).
 disable-model-invocation: true
 ---
 
@@ -15,7 +15,8 @@ code and never fork/duplicate a message into a service to "fix it locally".
 - Is it **breaking** (removed/renumbered field, changed type, removed RPC)? Breaking
   changes hit every consumer and need a coordinated rollout — call it out explicitly.
 - Which services **consume** this message/RPC? Grep the workspace:
-  `grep -rl "platform/<domain>/v1" team-*/proto team-*/generated`.
+  `grep -l "platform/<domain>/v1" team-*/buf.gen.yaml fe-platform/packages/*/buf.gen.yaml`, plus `team-ai` when
+  `PACKAGES` in `team-ai/scripts/gen_proto.py` lists the domain.
 
 ## Steps → verify
 
@@ -33,16 +34,15 @@ code and never fork/duplicate a message into a service to "fix it locally".
    → verify: lint passes; if `buf breaking` flags something, either make it additive
    or confirm the coordinated breaking rollout with the user.
 
-3. **Propagate to each consuming service.** Each `team-*` service vendors the proto
-   subset it needs in its own `proto/` and generates into `generated/` via its
-   `buf.gen.yaml`. For every consumer found in step 0:
+3. **Regenerate in each consuming unit.** Every consumer reads `platform-core/packages/proto` in place (ADR-0021);
+   there are no copies to update. For every consumer found in step 0:
    ```bash
-   # sync the updated .proto into the service's proto/ tree, then:
-   cd team-<name> && buf generate      # regenerates ./generated
+   cd team-<name> && buf generate      # apps: npm run proto; team-ai: make proto
    ```
-   (Check the repo for an existing sync script/Make target before copying by hand.)
-   → verify: `git status` in each consumer shows only regenerated `generated/**` +
-   the vendored `proto/**` — no hand edits inside `generated/`.
+   A unit that starts to use a package needs it, and the packages it imports, under `paths` in its `buf.gen.yaml`
+   (and `buf.gen.local.yaml`).
+   → verify: `platform-e2e/.venv/bin/python scripts/repo_doctor.py` reports no second `.proto` copy;
+   `platform-core/packages/proto/consumer_codegen_test.sh` builds every consumer.
 
 4. **Update call sites.** Adjust handlers/clients that use the new/changed field or
    RPC. New RPCs that expose or mutate protected data need a `RequireScopes` gate in

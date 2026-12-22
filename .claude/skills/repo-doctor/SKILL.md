@@ -27,7 +27,8 @@ it reports; you (or the right skill) fix.
    ```
    Catches: a `team-*` dir absent from compose (won't run) or from the AGENTS.md §2
    port table (doc drift), port collisions, a Go service with `buf.gen.yaml` but no
-   `generated/`/`proto-vendor/` (codegen not run), missing `FEATURES.yaml`.
+   `generated/` (codegen not run), missing `FEATURES.yaml`.
+   Against ADR-0021: a `.proto` file outside `platform-core/packages/proto`, or a `buf.gen*.yaml` that reads another input (❌).
    Against `platform-core/docs/contexts.yaml` (ADR-0020): a unit without a context, an
    address of another unit in compose or in `team-ai` settings with no declared call, a
    map entry that names an unknown unit or spec (❌), a declared call nobody uses (⚠️).
@@ -37,13 +38,13 @@ it reports; you (or the right skill) fix.
    every consumer. Find who consumes the changed package and confirm each regenerated:
    ```bash
    pkg=platform/<domain>/v1
-   grep -rl "$pkg" team-*/proto team-*/proto-vendor team-*/generated 2>/dev/null
+   grep -l "$pkg" team-*/buf.gen.yaml; grep -n -A10 "^PACKAGES" team-ai/scripts/gen_proto.py
    ```
    For each consumer, its `generated/` must be newer than the contract change and
    must NOT be hand-edited. The `guard-generated` hook blocks hand-edits live; here
    confirm none slipped in via `git -C <consumer> diff --stat -- generated/` (should
    be codegen-shaped only). Behind consumers → run the `proto-change` skill's
-   propagation step.
+   regeneration step.
    → drift = a consumer still on the old contract.
 
 3. **Spec↔e2e drift (when an OpenSpec change is in flight).** Delegate to the owned gate:

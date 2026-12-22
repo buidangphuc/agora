@@ -1,7 +1,7 @@
 # hardening-contract Specification
 
 ## Purpose
-Contract for privacy-audit-hardening: the ReviewHidden engagement event and the voucher.admin_create audit action, kept identical across vendored proto copies.
+Contract for privacy-audit-hardening: the ReviewHidden engagement event and the voucher.admin_create audit action.
 
 ## Requirements
 
