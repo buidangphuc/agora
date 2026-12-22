@@ -364,3 +364,34 @@ func TestBoundHoldKeepsQuotaAcrossCommitRaceAtReserve(t *testing.T) {
 		t.Fatalf("used = %d, want 1", u)
 	}
 }
+
+func TestUpdateVoucherChangesAllFieldsOrNone(t *testing.T) {
+	// Scenario: A failed update of several fields changes none
+	svc, pool, vrepo := raceSvc(t)
+	ctx := t.Context()
+	v := seedRaceVoucher(t, vrepo, "ATOMIC", 10, 1)
+	if _, err := pool.Exec(ctx, `ALTER TABLE vouchers ADD CONSTRAINT refuse_limit CHECK (per_user_limit <> 7)`); err != nil {
+		t.Fatalf("add constraint: %v", err)
+	}
+	ends, quota, limit := time.Now().UTC().Add(72*time.Hour).Truncate(time.Microsecond), int64(50), int32(7)
+	params := voucher.UpdateVoucherParams{VoucherID: v.ID, AuditActorID: "admin-1", EndsAt: &ends, Quota: &quota, PerUserLimit: &limit}
+	if _, err := svc.UpdateVoucher(ctx, params); err == nil {
+		t.Fatal("UpdateVoucher succeeded, want the refused limit to fail it")
+	}
+	got, err := vrepo.GetByID(ctx, v.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Quota != 10 || got.PerUserLimit != 1 || got.EndsAt.Equal(ends) {
+		t.Fatalf("after a failed update = quota %d limit %d ends %v, want nothing changed", got.Quota, got.PerUserLimit, got.EndsAt)
+	}
+
+	limit = 3
+	got, err = svc.UpdateVoucher(ctx, params)
+	if err != nil {
+		t.Fatalf("UpdateVoucher: %v", err)
+	}
+	if got.Quota != 50 || got.PerUserLimit != 3 || !got.EndsAt.Equal(ends) {
+		t.Fatalf("updated = quota %d limit %d ends %v, want 50, 3, %v", got.Quota, got.PerUserLimit, got.EndsAt, ends)
+	}
+}

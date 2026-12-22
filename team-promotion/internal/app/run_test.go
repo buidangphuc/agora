@@ -319,3 +319,34 @@ func TestRunLapsesACancelledPlanAtPeriodEnd(t *testing.T) {
 		return status == "cancelled"
 	})
 }
+
+func TestVoucherReservationPurgeRemovesOldReleasedAndExpired(t *testing.T) {
+	// scenario: Old released and expired unbound holds are purged
+	url := migratedURL(t)
+	conn := dial(t, url)
+	if _, err := conn.Exec(t.Context(), `INSERT INTO vouchers (id, code, scope, quota) VALUES ('v-1', 'PURGE', 1, 100);
+		INSERT INTO voucher_reservations (id, reservation_id, voucher_id, buyer_id, status, updated_at, expires_at, bound_at) VALUES
+		('r1', 'released-old',    'v-1', 'b', 'released',  now() - interval '31 days', now() - interval '31 days', NULL),
+		('r2', 'expired-old',     'v-1', 'b', 'reserved',  now() - interval '31 days', now() - interval '31 days', NULL),
+		('r3', 'released-recent', 'v-1', 'b', 'released',  now() - interval '29 days', now() - interval '31 days', NULL),
+		('r4', 'expired-recent',  'v-1', 'b', 'reserved',  now() - interval '31 days', now() - interval '29 days', NULL),
+		('r5', 'bound-old',       'v-1', 'b', 'reserved',  now() - interval '31 days', now() - interval '31 days', now() - interval '31 days'),
+		('r6', 'committed-old',   'v-1', 'b', 'committed', now() - interval '31 days', now() - interval '31 days', NULL)`); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+
+	r := start(t, promoSettings(testkit.FreePort(t), url, deadBroker))
+	waitServing(t, r)
+
+	count := func(where string) int {
+		var n int
+		if err := conn.QueryRow(t.Context(), `SELECT count(*) FROM voucher_reservations WHERE `+where).Scan(&n); err != nil {
+			t.Fatalf("count: %v", err)
+		}
+		return n
+	}
+	testkit.Eventually(t, 10*time.Second, func() bool { return count(`reservation_id IN ('released-old', 'expired-old')`) == 0 })
+	if n := count("true"); n != 4 {
+		t.Fatalf("rows left = %d, want the recent, bound and committed ones (4)", n)
+	}
+}

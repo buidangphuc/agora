@@ -68,14 +68,6 @@ func TestValidateAndReserveHandlerEchoesScope(t *testing.T) {
 	if !f.hasHold(t, "o1") {
 		t.Error("service reserve left no hold")
 	}
-	if _, err := f.vc.ValidateAndReserve(orderSvcCtx(t), &promotionv1.ValidateAndReserveRequest{
-		ReservationId: "preview:b1:x", Code: "SHOPV", BuyerId: "b1", CartSubtotal: 1000, SellerId: "seller-1",
-	}); err != nil {
-		t.Fatalf("service reserve under a preview id: %v", err)
-	}
-	if !f.hasHold(t, "preview:b1:x") {
-		t.Error("service principal under a preview id left no hold")
-	}
 }
 
 // Scenario: The order service receives the scope (rejection path keeps scope)
@@ -196,5 +188,29 @@ func TestValidateAndReserveStoreFailureInternal(t *testing.T) {
 	st, _ := status.FromError(err)
 	if st.Code() != codes.Internal || st.Message() != "internal error" || strings.Contains(st.Message(), "pq") {
 		t.Errorf("code=%v message=%q, want Internal / %q", st.Code(), st.Message(), "internal error")
+	}
+}
+
+func TestValidateAndReserveServicePreviewWritesNothing(t *testing.T) {
+	// Scenario: A service preview leaves no trace
+	f := startScopeServer(t, nil)
+	f.seed(t, "SHOPV", promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP, "seller-1")
+	for range 6 {
+		resp, err := f.vc.ValidateAndReserve(orderSvcCtx(t), &promotionv1.ValidateAndReserveRequest{
+			ReservationId: "preview:b1:x", Code: "SHOPV", BuyerId: "b1", CartSubtotal: 1000, SellerId: "seller-1",
+		})
+		if err != nil {
+			t.Fatalf("service preview: %v", err)
+		}
+		if !resp.GetValid() || resp.GetDiscountAmount() != 100 || resp.GetScope() != promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP || resp.GetSellerId() != "seller-1" {
+			t.Fatalf("service preview = %+v, want valid, discount 100, SHOP seller-1", resp)
+		}
+	}
+	if f.hasHold(t, "preview:b1:x") {
+		t.Fatal("service preview left a hold")
+	}
+	rel, err := f.vc.ReleaseReservation(orderSvcCtx(t), &promotionv1.ReleaseReservationRequest{ReservationId: "preview:b1:x"})
+	if err != nil || rel.GetReleased() {
+		t.Fatalf("release of a preview = %v err %v, want released=false without an error", rel, err)
 	}
 }
