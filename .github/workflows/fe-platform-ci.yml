@@ -3,9 +3,9 @@ name: fe-platform-ci
 on:
   push:
     branches: [main]
-    paths: ["fe-platform/**", "package.json", "package-lock.json", "team-frontend*/package.json", "team-frontend*/tailwind.config.ts", "team-frontend*/next.config.mjs", "contracts/**", ".github/workflows/fe-platform-ci.yml"]
+    paths: ["packages/web/**", "package.json", "package-lock.json", "apps/*/package.json", "apps/*/tailwind.config.ts", "apps/*/next.config.mjs", "contracts/**", ".github/workflows/fe-platform-ci.yml"]
   pull_request:
-    paths: ["fe-platform/**", "package.json", "package-lock.json", "team-frontend*/package.json", "team-frontend*/tailwind.config.ts", "team-frontend*/next.config.mjs", "contracts/**", ".github/workflows/fe-platform-ci.yml"]
+    paths: ["packages/web/**", "package.json", "package-lock.json", "apps/*/package.json", "apps/*/tailwind.config.ts", "apps/*/next.config.mjs", "contracts/**", ".github/workflows/fe-platform-ci.yml"]
   workflow_dispatch:
 
 permissions:
@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: fe-platform
+        working-directory: packages/web
     steps:
       - uses: actions/checkout@v4
         with:

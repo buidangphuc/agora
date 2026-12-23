@@ -13,12 +13,12 @@ Every `ai_interaction` beacon SHALL be sent through `trackEcommerce("ai_interact
 - **WHEN** `trackAiInteraction("magic_listing", "accepted", "lst_1")` is called
 - **THEN** exactly one beacon is queued with `type = "ai_interaction"`, `listingId = "lst_1"` and `properties` equal to `{ surface: "magic_listing", action: "accepted" }`, with no other property key
 - **AND** the beacon carries no `impressionId` and no `modelVersion` because no provenance was passed
-- **VERIFIED BY**: `fe-platform/packages/analytics/src/ai.test.ts` `sends only surface and action` (unit-only: cannot be produced with mock ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
+- **VERIFIED BY**: `packages/web/analytics/src/ai.test.ts` `sends only surface and action` (unit-only: cannot be produced with mock ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
 
 #### Scenario: A failing tracker never breaks the AI action
 - **WHEN** `trackEcommerce` throws or `navigator.sendBeacon` is unavailable
 - **THEN** the AI action completes, the result still renders and no error is shown
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/ai.test.ts` `swallows tracker failure` (unit-only: cannot be produced with mock ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
+- **VERIFIED BY**: `apps/buyer/src/lib/analytics/ai.test.ts` `swallows tracker failure` (unit-only: cannot be produced with mock ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
 
 #### Scenario: AI events are accepted by the collector and carry no free text
 - **WHEN** a buyer asks the assistant a question containing the marker text "SECRET-PROMPT-7" and the mock AI answers with product cards
@@ -33,32 +33,32 @@ Every `ai_interaction` beacon SHALL be sent through `trackEcommerce("ai_interact
 #### Scenario: Suggestions render and are reported once
 - **WHEN** the seller clicks "Gợi ý AI" and the mock AI returns 3 suggestions
 - **THEN** exactly one `chat_copilot` `shown` is queued, even after the seller types or the thread list re-renders
-- **VERIFIED BY**: `team-frontend/src/features/chat/Chat.test.tsx` `reports shown once per copilot load`; `team-frontend/src/features/chat/Chat.test.tsx` `reports shown once per copilot load`
+- **VERIFIED BY**: `apps/buyer/src/features/chat/Chat.test.tsx` `reports shown once per copilot load`; `apps/buyer/src/features/chat/Chat.test.tsx` `reports shown once per copilot load`
 
 #### Scenario: Inserting a suggestion reports accepted
 - **WHEN** the seller clicks a suggestion chip
 - **THEN** the composer holds that suggestion and exactly one `chat_copilot` `accepted` is queued
-- **VERIFIED BY**: `team-frontend/src/features/chat/Chat.test.tsx` `reports accepted on insert`; `team-frontend/src/features/chat/Chat.test.tsx` `reports accepted on insert`
+- **VERIFIED BY**: `apps/buyer/src/features/chat/Chat.test.tsx` `reports accepted on insert`; `apps/buyer/src/features/chat/Chat.test.tsx` `reports accepted on insert`
 
 #### Scenario: Inserting a second suggestion reports a second accepted and re-arms edited
 - **WHEN** after inserting suggestion A and editing it (one `edited`), the seller clicks suggestion B and edits again
 - **THEN** a second `chat_copilot` `accepted` is queued and exactly one more `edited` follows the second edit (two `accepted`, two `edited` in total)
-- **VERIFIED BY**: `team-frontend/src/features/chat/Chat.test.tsx` `second insert re-arms edited`; `team-frontend/src/features/chat/Chat.test.tsx` `second insert re-arms edited`
+- **VERIFIED BY**: `apps/buyer/src/features/chat/Chat.test.tsx` `second insert re-arms edited`; `apps/buyer/src/features/chat/Chat.test.tsx` `second insert re-arms edited`
 
 #### Scenario: Changing the inserted suggestion reports edited once
 - **WHEN** after inserting a suggestion the seller types 3 more characters
 - **THEN** exactly one `chat_copilot` `edited` is queued (not one per keystroke); sending the message as-is without any change queues no `edited`
-- **VERIFIED BY**: `team-frontend/src/features/chat/Chat.test.tsx` `reports edited once and only when changed`; `team-frontend/src/features/chat/Chat.test.tsx` `reports edited once and only when changed`
+- **VERIFIED BY**: `apps/buyer/src/features/chat/Chat.test.tsx` `reports edited once and only when changed`; `apps/buyer/src/features/chat/Chat.test.tsx` `reports edited once and only when changed`
 
 #### Scenario: No suggestions or a failed load reports nothing
 - **WHEN** the copilot call returns an empty list or fails
 - **THEN** zero `ai_interaction` events are queued
-- **VERIFIED BY**: `team-frontend/src/features/chat/Chat.test.tsx` `reports nothing for empty or failed copilot` (unit-only: cannot be produced with mock ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
+- **VERIFIED BY**: `apps/buyer/src/features/chat/Chat.test.tsx` `reports nothing for empty or failed copilot` (unit-only: cannot be produced with mock ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
 
 #### Scenario: Not the owner of the thread, no copilot and no copilot events
 - **WHEN** a buyer opens a thread (and, in the unit test, clicks a seller-configured quick-reply chip)
 - **THEN** the "Gợi ý AI" button is absent and zero `ai_interaction` events are queued
-- **VERIFIED BY**: `team-frontend/src/features/chat/Chat.test.tsx` `buyer quick replies emit nothing`; `team-frontend/src/features/chat/Chat.test.tsx` `buyer quick replies emit nothing`
+- **VERIFIED BY**: `apps/buyer/src/features/chat/Chat.test.tsx` `buyer quick replies emit nothing`; `apps/buyer/src/features/chat/Chat.test.tsx` `buyer quick replies emit nothing`
 
 ### Requirement: Magic Listing reports shown, accepted and edited
 
@@ -67,32 +67,32 @@ Every `ai_interaction` beacon SHALL be sent through `trackEcommerce("ai_interact
 #### Scenario: A generated draft reports shown once
 - **WHEN** the seller clicks "Tạo gợi ý" and the mock AI returns a draft
 - **THEN** exactly one `magic_listing` `shown` is queued, and none when the form re-renders after typing elsewhere
-- **VERIFIED BY**: `team-frontend-seller/src/features/listing/MagicListingAssist.test.tsx` `reports shown once per draft`; `team-frontend-seller/src/features/listing/MagicListingAssist.test.tsx` `reports shown once per draft`
+- **VERIFIED BY**: `apps/seller/src/features/listing/MagicListingAssist.test.tsx` `reports shown once per draft`; `apps/seller/src/features/listing/MagicListingAssist.test.tsx` `reports shown once per draft`
 
 #### Scenario: Applying reports accepted
 - **WHEN** the seller clicks "Áp dụng tất cả"
 - **THEN** the form fields are filled and exactly one `magic_listing` `accepted` is queued
-- **VERIFIED BY**: `team-frontend-seller/src/features/listing/MagicListingAssist.test.tsx` `reports accepted on apply`; `team-frontend-seller/src/features/listing/MagicListingAssist.test.tsx` `reports accepted on apply`, `team-frontend-seller/src/features/listing/ListingForm.test.tsx` `Áp dụng tất cả fills title, description and price`
+- **VERIFIED BY**: `apps/seller/src/features/listing/MagicListingAssist.test.tsx` `reports accepted on apply`; `apps/seller/src/features/listing/MagicListingAssist.test.tsx` `reports accepted on apply`, `apps/seller/src/features/listing/ListingForm.test.tsx` `Áp dụng tất cả fills title, description and price`
 
 #### Scenario: Changing an applied field reports edited once
 - **WHEN** after applying the draft the seller edits the title and then the description
 - **THEN** exactly one `magic_listing` `edited` is queued for that draft; editing a field that was never applied, or editing before any apply, queues none
-- **VERIFIED BY**: `team-frontend-seller/src/features/listing/ListingForm.test.tsx` `reports edited once after apply`; `team-frontend-seller/src/features/listing/ListingForm.test.tsx` `reports edited once after apply`
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.test.tsx` `reports edited once after apply`; `apps/seller/src/features/listing/ListingForm.test.tsx` `reports edited once after apply`
 
 #### Scenario: A failed or empty generation reports nothing
 - **WHEN** `magicListingAction` returns an error or no data
 - **THEN** the error alert shows and zero `ai_interaction` events are queued
-- **VERIFIED BY**: `team-frontend-seller/src/features/listing/MagicListingAssist.test.tsx` `reports nothing on failed generation` (unit-only: cannot be produced with mock ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
+- **VERIFIED BY**: `apps/seller/src/features/listing/MagicListingAssist.test.tsx` `reports nothing on failed generation` (unit-only: cannot be produced with mock ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
 
 #### Scenario: A guest cannot reach Magic Listing and emits nothing
 - **WHEN** a guest (no session) requests `/seller/new`
 - **THEN** the guest is not authorised (unauthenticated, redirected to `/login`), the Magic Listing card never renders and zero `ai_interaction` events are queued
-- **VERIFIED BY**: `team-frontend-seller/src/app/seller/restrictedGuard.test.tsx` `no principal calls redirectGuestToLogin with the page's own path`
+- **VERIFIED BY**: `apps/seller/src/app/seller/restrictedGuard.test.tsx` `no principal calls redirectGuestToLogin with the page's own path`
 
 #### Scenario: A new draft starts a new cycle
 - **WHEN** the seller generates a second draft after editing the first
 - **THEN** a second `shown` is queued and a later change of an applied field of the second draft queues a second `edited`
-- **VERIFIED BY**: `team-frontend-seller/src/features/listing/ListingForm.test.tsx` `reports edited once after apply`; `team-frontend-seller/src/features/listing/ListingForm.test.tsx` `reports edited once after apply: a new draft starts a new cycle`
+- **VERIFIED BY**: `apps/seller/src/features/listing/ListingForm.test.tsx` `reports edited once after apply`; `apps/seller/src/features/listing/ListingForm.test.tsx` `reports edited once after apply: a new draft starts a new cycle`
 
 ### Requirement: The AI review summary reports shown
 
@@ -101,12 +101,12 @@ The summary card SHALL contain a client leaf that emits `{surface=review_summary
 #### Scenario: The summary card reports shown once
 - **WHEN** a PDP with reviews renders the AI summary card and the page re-renders on the client in any way
 - **THEN** exactly one `review_summary` `shown` with the listing id is queued per mounted card
-- **VERIFIED BY**: `team-frontend/src/features/review/AiReviewSummary.test.tsx` `reports shown once on mount`; `team-frontend/src/features/review/AiReviewSummary.test.tsx` `reports shown once on mount`
+- **VERIFIED BY**: `apps/buyer/src/features/review/AiReviewSummary.test.tsx` `reports shown once on mount`; `apps/buyer/src/features/review/AiReviewSummary.test.tsx` `reports shown once on mount`
 
 #### Scenario: No summary, no event
 - **WHEN** the listing has no reviews or `summarizeReviews` fails
 - **THEN** the card is absent and zero `ai_interaction` events are queued
-- **VERIFIED BY**: `team-frontend/src/features/review/AiReviewSummary.test.tsx` `reports nothing without a summary`; `team-frontend/src/features/review/AiReviewSummary.test.tsx` `reports nothing without a summary`
+- **VERIFIED BY**: `apps/buyer/src/features/review/AiReviewSummary.test.tsx` `reports nothing without a summary`; `apps/buyer/src/features/review/AiReviewSummary.test.tsx` `reports nothing without a summary`
 
 ### Requirement: The shopping assistant reports shown and accepted per grounded reply
 
@@ -115,19 +115,19 @@ The summary card SHALL contain a client leaf that emits `{surface=review_summary
 #### Scenario: A reply with product cards reports shown once
 - **WHEN** the assistant reply renders with 2 product cards and the component then re-renders (the visitor types in the input box)
 - **THEN** exactly one `ai_interaction` with `surface=assistant`, `action=shown` is queued for that reply, and none for the greeting
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `reports shown once per reply with cards`; `team-frontend/src/features/assistant/AssistantChat.test.tsx` `reports shown once per reply with cards`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `reports shown once per reply with cards`; `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `reports shown once per reply with cards`
 
 #### Scenario: A reply without cards reports nothing
 - **WHEN** the assistant answers with text only (zero product cards) or the unary call fails
 - **THEN** zero `ai_interaction` events are queued
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `reports nothing without cards` (unit-only: cannot be produced with mock ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `reports nothing without cards` (unit-only: cannot be produced with mock ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
 
 #### Scenario: Clicking a product card reports accepted with the listing
 - **WHEN** the visitor clicks "Xem Ngay" or "Mua Ngay" on the card for listing `lst_9` (one click each, separately)
 - **THEN** each click queues exactly one `ai_interaction` with `surface=assistant`, `action=accepted`, `listingId=lst_9`, and the navigation (`/listing/lst_9` or `/checkout`) proceeds
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `reports accepted with the card listing`; `team-frontend/src/features/assistant/AssistantChat.test.tsx` `reports accepted with the card listing`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `reports accepted with the card listing`; `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `reports accepted with the card listing`
 
 #### Scenario: Two replies report two shown events
 - **WHEN** the visitor gets a second reply that also has cards
 - **THEN** exactly two `shown` events exist for the conversation, one per reply, and the first reply is not re-reported
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `reports shown once per reply with cards`; `team-frontend/src/features/assistant/AssistantChat.test.tsx` `reports shown once per reply with cards`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `reports shown once per reply with cards`; `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `reports shown once per reply with cards`

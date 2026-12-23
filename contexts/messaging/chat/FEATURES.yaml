@@ -44,7 +44,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/app/(shop)/chat/page.test.tsx::renders the message inbox for a signed-in buyer"
+        - "apps/buyer/src/app/(shop)/chat/page.test.tsx::renders the message inbox for a signed-in buyer"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: chat-runtime.migrate-up-applies-all-migrations-and-is-idempotent
     title: "migrate up applies all migrations and is idempotent"

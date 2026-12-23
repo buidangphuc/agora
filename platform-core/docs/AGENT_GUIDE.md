@@ -24,7 +24,7 @@ make contract-check   # the merge gate: proto lint, breaking check, dashboards. 
 ## How a unit consumes the contract
 
 1. A Go unit imports `packages/go/gen`; `make proto` writes it for the whole contract.
-2. The web apps share `fe-platform/packages/contract` (`npm run proto`), and `ai` runs `scripts/gen_proto.py`; each lists
+2. The web apps share `packages/web/contract` (`npm run proto`), and `ai` runs `scripts/gen_proto.py`; each lists
    the packages it uses. Generated code is gitignored.
 3. Never copy a `.proto` file into your unit. See `ADR/0021` and `ADR/0023`.
 

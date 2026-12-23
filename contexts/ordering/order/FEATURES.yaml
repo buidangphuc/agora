@@ -119,7 +119,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/lib/flags/index.test.ts::no client component reaches the flag module or SDK, and the address is not public"
+        - "apps/buyer/src/lib/flags/index.test.ts::no client component reaches the flag module or SDK, and the address is not public"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.saga-compensation
@@ -682,7 +682,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/features/order/OrderList.test.tsx::renders a card per order with badge, items, total and actions"
+        - "apps/buyer/src/features/order/OrderList.test.tsx::renders a card per order with badge, items, total and actions"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.seller-management

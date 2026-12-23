@@ -182,7 +182,7 @@ A Postgres unique violation (SQLSTATE 23505) that reaches the handler SHALL map 
 #### Scenario: An unknown code is not found
 - **WHEN** a user calls `RedeemReferral` with the code `NOT-A-REAL-CODE`
 - **THEN** the call returns `NotFound`, and the referral page shows "Mã giới thiệu không tồn tại." in the error toast and under the field, chosen by the code and not by the message
-- **VERIFIED BY**: `contexts/growth/referral/internal/rpc` `TestHandlerScopesToPrincipal`, `team-frontend/src/features/account/referral/actions.test.ts` `tells the buyer that an unknown code does not exist, by code and not by message`
+- **VERIFIED BY**: `contexts/growth/referral/internal/rpc` `TestHandlerScopesToPrincipal`, `apps/buyer/src/features/account/referral/actions.test.ts` `tells the buyer that an unknown code does not exist, by code and not by message`
 
 #### Scenario: Self-referral and a second redeem are refused
 - **WHEN** `alice` redeems her own code, and separately `bob` redeems `alice`'s code and then `carol`'s code

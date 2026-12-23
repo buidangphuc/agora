@@ -3,9 +3,9 @@ name: team-frontend-seller-ci
 on:
   push:
     branches: [main]
-    paths: ["team-frontend-seller/**", "package.json", "package-lock.json", "fe-platform/package.json", "fe-platform/packages/**", "fe-platform/scripts/patch-*.mjs", "contracts/**", ".github/workflows/team-frontend-seller-ci.yml"]
+    paths: ["apps/seller/**", "package.json", "package-lock.json", "packages/web/package.json", "packages/web/**", "packages/web/scripts/patch-*.mjs", "contracts/**", ".github/workflows/team-frontend-seller-ci.yml"]
   pull_request:
-    paths: ["team-frontend-seller/**", "package.json", "package-lock.json", "fe-platform/package.json", "fe-platform/packages/**", "fe-platform/scripts/patch-*.mjs", "contracts/**", ".github/workflows/team-frontend-seller-ci.yml"]
+    paths: ["apps/seller/**", "package.json", "package-lock.json", "packages/web/package.json", "packages/web/**", "packages/web/scripts/patch-*.mjs", "contracts/**", ".github/workflows/team-frontend-seller-ci.yml"]
   workflow_dispatch:
 
 permissions:
@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: team-frontend-seller
+        working-directory: apps/seller
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,4 +49,4 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm run proto -w team-frontend-seller
-      - run: docker build -t team-frontend-seller:ci -f team-frontend-seller/Dockerfile .
+      - run: docker build -t team-frontend-seller:ci -f apps/seller/Dockerfile .

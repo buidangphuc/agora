@@ -3821,7 +3821,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend-admin/src/features/vouchers/CreateVoucherForm.test.tsx::V20 shows the duplicate message on the code field and returns to the form"
+        - "apps/admin/src/features/vouchers/CreateVoucherForm.test.tsx::V20 shows the duplicate message on the code field and returns to the form"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v20a-no-voucher-added-on-duplicate
@@ -4088,7 +4088,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend-admin/src/features/vouchers/VoucherActions.test.tsx::V26a shows the audit-down change message and keeps the form open"
+        - "apps/admin/src/features/vouchers/VoucherActions.test.tsx::V26a shows the audit-down change message and keeps the form open"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v27-admin-ui-promotion-down-message
@@ -4113,7 +4113,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend-admin/src/features/vouchers/actions.test.ts::V27 explains that nothing was created when promotion is down"
+        - "apps/admin/src/features/vouchers/actions.test.ts::V27 explains that nothing was created when promotion is down"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v27b-admin-ui-promotion-down-on-stop-and-edit
@@ -4139,7 +4139,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend-admin/src/features/vouchers/VoucherActions.test.tsx::V27b shows the promotion-down change message and keeps the form open"
+        - "apps/admin/src/features/vouchers/VoucherActions.test.tsx::V27b shows the promotion-down change message and keeps the form open"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v27c-the-two-messages-differ
@@ -4165,7 +4165,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend-admin/src/features/vouchers/actions.test.ts::V27c the audit and promotion messages differ and never mention each other"
+        - "apps/admin/src/features/vouchers/actions.test.ts::V27c the audit and promotion messages differ and never mention each other"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v27a-non-admin-write-is-denied-before-audit
@@ -4261,7 +4261,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/features/voucher/VoucherModal.test.tsx::V28b: a reason other than inactive keeps its text"
+        - "apps/buyer/src/features/voucher/VoucherModal.test.tsx::V28b: a reason other than inactive keeps its text"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v29-edit-end-date-and-quota
@@ -4310,7 +4310,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend-admin/src/features/vouchers/VoucherActions.test.tsx::V29a offers no input for discount, min spend, max discount or scope"
+        - "apps/admin/src/features/vouchers/VoucherActions.test.tsx::V29a offers no input for discount, min spend, max discount or scope"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v30-edit-validation-shown-on-the-field
@@ -4339,7 +4339,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend-admin/src/features/vouchers/VoucherActions.test.tsx::V30 shows the quota error for a quota below the current one"
+        - "apps/admin/src/features/vouchers/VoucherActions.test.tsx::V30 shows the quota error for a quota below the current one"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v30a-quota-field-hidden-for-unlimited-vouchers
@@ -4365,7 +4365,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend-admin/src/features/vouchers/VoucherActions.test.tsx::V30a does not render the quota field for an unlimited voucher"
+        - "apps/admin/src/features/vouchers/VoucherActions.test.tsx::V30a does not render the quota field for an unlimited voucher"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v31-stopped-voucher-has-no-edit
@@ -4391,7 +4391,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend-admin/src/app/admin/vouchers/[code]/page.test.tsx::V31 a stopped voucher shows state Đã ngừng and no Stop or Edit control"
+        - "apps/admin/src/app/admin/vouchers/[code]/page.test.tsx::V31 a stopped voucher shows state Đã ngừng and no Stop or Edit control"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v32-non-admin-sees-no-controls
@@ -4437,7 +4437,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend-admin/src/features/vouchers/CreateVoucherForm.test.tsx::V33 the confirmation dialog does not claim the voucher is immutable"
+        - "apps/admin/src/features/vouchers/CreateVoucherForm.test.tsx::V33 the confirmation dialog does not claim the voucher is immutable"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v34-gaps-removed
@@ -4951,7 +4951,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend-admin/src/features/campaigns/CreateCampaignForm.test.tsx::create retry reuses the key after a timeout"
+        - "apps/admin/src/features/campaigns/CreateCampaignForm.test.tsx::create retry reuses the key after a timeout"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-campaigns-list-with-no-filter-newest-first

@@ -6,12 +6,11 @@
     "node": ">=20"
   },
   "workspaces": [
-    "team-frontend",
-    "team-frontend-seller",
-    "team-frontend-admin",
-    "fe-platform",
-    "fe-platform/packages/*",
-    "fe-platform/templates/*"
+    "apps/buyer",
+    "apps/seller",
+    "apps/admin",
+    "packages/web",
+    "packages/web/*"
   ],
   "devDependencies": {
     "@biomejs/biome": "1.9.4",

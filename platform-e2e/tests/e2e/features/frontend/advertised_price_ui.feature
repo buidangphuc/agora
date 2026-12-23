@@ -5,7 +5,7 @@ Feature: The PDP and checkout show the server's shipping and price figures
   fabricated shipping and insurance texts are gone. Everything is seeded through the gateway;
   a sale ends by moving its ends_at into the past (never the shared Flipt kill switch).
   (openspec change frontend-advertised-price, initiative q5-advertised-price; scenario names echo
-  the spec titles, the unit-level scenarios are not-testable entries in team-frontend/FEATURES.yaml)
+  the spec titles, the unit-level scenarios are not-testable entries in apps/buyer/FEATURES.yaml)
 
   Scenario: Advertised price: PDP never exposes another buyer's city
     Given an advertised-price listing priced 400000

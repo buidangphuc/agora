@@ -227,7 +227,7 @@ jobs:
           d=$(git diff --name-only --diff-filter=AM "origin/$BASE_REF"...HEAD || true)
           echo "$d" | grep -E '^contexts/ai/ai/.*\.py$' | grep -v test | tr '\n' ' ' > py.txt || true
           echo "$d" | grep -E '^[^/]+/.*\.go$' | grep -v _test.go | cut -d/ -f1 | sort -u | grep -E '^[A-Za-z0-9._-]+$' | tr '\n' ' ' > go.txt || true
-          echo "$d" | grep -E '^team-frontend/.*\.(ts|tsx)$' | grep -v test | tr '\n' ',' | sed 's/,$//' > ts.txt || true
+          echo "$d" | grep -E '^apps/buyer/.*\.(ts|tsx)$' | grep -v test | tr '\n' ',' | sed 's/,$//' > ts.txt || true
           echo "## Mutation (advisory, threshold ${THRESHOLD}%)" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
@@ -261,8 +261,8 @@ jobs:
         run: |
           [ -s ts.txt ] || { echo "- ts: no changed team-frontend files" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
           npm ci
-          cd team-frontend
-          npx --yes @stryker-mutator/core@8 run --inPlace --mutate "$(cat ../ts.txt | sed 's#team-frontend/##g')" --thresholds.break "$THRESHOLD" || true
+          cd apps/buyer
+          npx --yes @stryker-mutator/core@8 run --inPlace --mutate "$(cat ../ts.txt | sed 's#apps/buyer/##g')" --thresholds.break "$THRESHOLD" || true
           echo "- ts stryker: ran on changed files, break threshold ${THRESHOLD}%" >> "$GITHUB_STEP_SUMMARY"
 
   security-review:

@@ -1000,7 +1000,7 @@ features:
     tests:
       unit:
         - "edge/gateway/internal/edge/consent_cookie_test.go::TestConsentStamp_RejectedBuyerIsFlaggedPersonalizationDenied"
-        - "team-frontend/src/features/consent/ConsentBanner.test.tsx::Reject all writes v=1&a=0&m=0&p=0"
+        - "apps/buyer/src/features/consent/ConsentBanner.test.tsx::Reject all writes v=1&a=0&m=0&p=0"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: consent.body-consent-ignored

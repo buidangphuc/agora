@@ -12,39 +12,39 @@ After login or register the user returns to the page they came from, through one
 #### Scenario: Same-origin path with query is kept
 - **WHEN** `safeReturnUrl("/listing/abc?variant=v2")` is called
 - **THEN** it returns `/listing/abc?variant=v2` unchanged
-- **VERIFIED BY**: `fe-platform/packages/session/src/return-url.test.ts` `keeps a same-origin path with query`
+- **VERIFIED BY**: `packages/web/session/src/return-url.test.ts` `keeps a same-origin path with query`
 
 #### Scenario: Absolute, protocol-relative and scheme URLs are rejected
 - **WHEN** `safeReturnUrl` is called with `https://evil.example`, `//evil`, `/\evil`, `javascript:alert(1)` and `/\t/evil` (tab after the slash)
 - **THEN** each call returns `/`
-- **VERIFIED BY**: `fe-platform/packages/session/src/return-url.test.ts` `rejects open-redirect shapes`
+- **VERIFIED BY**: `packages/web/session/src/return-url.test.ts` `rejects open-redirect shapes`
 
 #### Scenario: Percent-encoded tricks are rejected
 - **WHEN** `safeReturnUrl` is called with `/a%0d%0ab`, `/a%0Ab`, `/a%09b`, `/a%5Cb`, `/%5Cevil` and `/%2F%2Fevil`
 - **THEN** each call returns `/`
 - **AND** `/a%20b` and `/a%2Fb` are returned unchanged
-- **VERIFIED BY**: `fe-platform/packages/session/src/return-url.test.ts` `rejects percent-encoded tricks`
+- **VERIFIED BY**: `packages/web/session/src/return-url.test.ts` `rejects percent-encoded tricks`
 
 #### Scenario: Login and register targets are rejected to avoid a loop
 - **WHEN** `safeReturnUrl` is called with `/login`, `/login?returnUrl=%2Fx`, `/Register`, `/register/`, `/LOGIN`, `/login#x` and `/login/x`
 - **THEN** each call returns `/`
-- **VERIFIED BY**: `fe-platform/packages/session/src/return-url.test.ts` `rejects login and register targets`
+- **VERIFIED BY**: `packages/web/session/src/return-url.test.ts` `rejects login and register targets`
 
 #### Scenario: Paths merely prefixed by login or register are kept
 - **WHEN** `safeReturnUrl` is called with `/loginfoo` and `/registered`
 - **THEN** each is returned unchanged
-- **VERIFIED BY**: `fe-platform/packages/session/src/return-url.test.ts` `keeps look-alike prefixes`
+- **VERIFIED BY**: `packages/web/session/src/return-url.test.ts` `keeps look-alike prefixes`
 
 #### Scenario: Missing, empty and oversize input fall back
 - **WHEN** `safeReturnUrl` is called with `undefined`, `null`, `""`, and a 2049-character path starting with `/`
 - **THEN** each call returns `/`, and a 2048-character path starting with `/` is returned unchanged
-- **VERIFIED BY**: `fe-platform/packages/session/src/return-url.test.ts` `falls back on missing and oversize input`
+- **VERIFIED BY**: `packages/web/session/src/return-url.test.ts` `falls back on missing and oversize input`
 
 #### Scenario: loginPath encodes the return target
 - **WHEN** `loginPath("/listing/abc?variant=v2")` is called
 - **THEN** it returns `/login?returnUrl=%2Flisting%2Fabc%3Fvariant%3Dv2`
 - **AND** `loginPath("//evil")` and `loginPath(undefined)` return `/login` with no `returnUrl` parameter
-- **VERIFIED BY**: `fe-platform/packages/session/src/return-url.test.ts` `loginPath encodes and guards`
+- **VERIFIED BY**: `packages/web/session/src/return-url.test.ts` `loginPath encodes and guards`
 
 ### Requirement: Login and register honour returnUrl
 
@@ -53,7 +53,7 @@ After login or register the user returns to the page they came from, through one
 #### Scenario: Successful login returns to the requested page
 - **WHEN** a user submits valid credentials on `/login?returnUrl=%2Flisting%2Fabc%3Fvariant%3Dv2`
 - **THEN** the browser lands on `/listing/abc?variant=v2`
-- **VERIFIED BY**: e2e `login-return.spec.ts` `guard redirect round trip` and `no auto replay after login`; unit `team-frontend/src/features/auth/actions.test.ts` `login redirects to returnUrl`
+- **VERIFIED BY**: e2e `login-return.spec.ts` `guard redirect round trip` and `no auto replay after login`; unit `apps/buyer/src/features/auth/actions.test.ts` `login redirects to returnUrl`
 
 #### Scenario: Login without returnUrl goes home
 - **WHEN** a user submits valid credentials with no `returnUrl` field
@@ -90,39 +90,39 @@ Rebuild rule: path segments come from route params, each re-encoded with `encode
 #### Scenario: Guest opening a protected page is sent to login with its path
 - **WHEN** an anonymous visitor requests `/account/orders/o-9`
 - **THEN** the response is a redirect to `/login?returnUrl=%2Faccount%2Forders%2Fo-9`
-- **VERIFIED BY**: e2e `platform-e2e/tests/e2e/features/auth/login_return.feature` `Guest opening a protected page is sent to login with its path`; unit `team-frontend/src/app/(shop)/account/orders/[id]/page.test.tsx` `redirects to login with returnUrl`
+- **VERIFIED BY**: e2e `platform-e2e/tests/e2e/features/auth/login_return.feature` `Guest opening a protected page is sent to login with its path`; unit `apps/buyer/src/app/(shop)/account/orders/[id]/page.test.tsx` `redirects to login with returnUrl`
 
 #### Scenario: Query string of the guarded page is preserved with repeated keys in order
 - **WHEN** an anonymous visitor requests `/chat?thread=t1&tag=a&tag=b`
 - **THEN** the response is a redirect to `/login?returnUrl=%2Fchat%3Fthread%3Dt1%26tag%3Da%26tag%3Db`
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/chat/page.test.tsx` `[Query string of the guarded page is preserved with repeated keys in order] redirects to login with path and query`; unit `team-frontend/src/app/(shop)/chat/page.test.tsx` `redirects to login with path and query`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/chat/page.test.tsx` `[Query string of the guarded page is preserved with repeated keys in order] redirects to login with path and query`; unit `apps/buyer/src/app/(shop)/chat/page.test.tsx` `redirects to login with path and query`
 
 #### Scenario: Param-less layout uses the x-pathname header
 - **WHEN** an anonymous visitor requests `/seller/orders` and the middleware has set `x-pathname: /seller/orders`
 - **THEN** `seller/layout.tsx` redirects to `/login?returnUrl=%2Fseller%2Forders`
 - **AND** when the header is absent it redirects to `/login` with no returnUrl
-- **VERIFIED BY**: `team-frontend-seller/src/app/seller/layout.test.tsx` `[Param-less layout uses the x-pathname header] uses x-pathname header`; unit `team-frontend-seller/src/app/seller/layout.test.tsx` `uses x-pathname header`
+- **VERIFIED BY**: `apps/seller/src/app/seller/layout.test.tsx` `[Param-less layout uses the x-pathname header] uses x-pathname header`; unit `apps/seller/src/app/seller/layout.test.tsx` `uses x-pathname header`
 
 #### Scenario: Over-length path falls back to plain login
 - **WHEN** an anonymous visitor requests `/chat?thread=` followed by 2100 characters
 - **THEN** the response is a redirect to `/login` with no `returnUrl` parameter
 - **AND** a request whose rebuilt path plus query is exactly 2048 characters keeps its returnUrl
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/chat/page.test.tsx` `[Over-length path falls back to plain login] a path plus query of exactly 2048 chars keeps its returnUrl`; unit `fe-platform/packages/session/src/return-url.test.ts` `redirectToLogin falls back past 2048`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/chat/page.test.tsx` `[Over-length path falls back to plain login] a path plus query of exactly 2048 chars keeps its returnUrl`; unit `packages/web/session/src/return-url.test.ts` `redirectToLogin falls back past 2048`
 
 #### Scenario: Cart page guard covers update and remove
 - **WHEN** an anonymous visitor requests `/cart`
 - **THEN** the response is a redirect to `/login?returnUrl=%2Fcart`
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/cart/page.test.tsx` `[Cart page guard covers update and remove] cart page redirects with returnUrl`; unit `cart` page test `cart page redirects with returnUrl`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/cart/page.test.tsx` `[Cart page guard covers update and remove] cart page redirects with returnUrl`; unit `cart` page test `cart page redirects with returnUrl`
 
 #### Scenario: Every guard uses the helper
-- **WHEN** all occurrences under `team-frontend/src/app` (27 occurrences in 26 files at spec time) of `redirect("/login")` and `redirect("/login?` are searched
+- **WHEN** all occurrences under `apps/buyer/src/app` (27 occurrences in 26 files at spec time) of `redirect("/login")` and `redirect("/login?` are searched
 - **THEN** zero matches remain; all guards call `redirectToLogin`
-- **VERIFIED BY**: `team-frontend/src/app/guards.test.ts` `no bare redirect to login` (static scan, cannot be produced end to end)
+- **VERIFIED BY**: `apps/buyer/src/app/guards.test.ts` `no bare redirect to login` (static scan, cannot be produced end to end)
 
 #### Scenario: Signed-in user without the scope is not redirected to login
 - **WHEN** a signed-in buyer requests `/seller/new`
 - **THEN** the page renders the seller onboarding screen with the button "Đồng ý và trở thành Người Bán" (component rendered by `seller/layout.tsx`) and issues no redirect to `/login`
-- **VERIFIED BY**: `team-frontend-seller/src/app/seller/layout.test.tsx` `[Users UI: Seller layout shows the seller-account notice to a buyer] shows onboarding in place for a buyer`; unit `seller/layout.test.tsx` `buyer sees onboarding not login`
+- **VERIFIED BY**: `apps/seller/src/app/seller/layout.test.tsx` `[Users UI: Seller layout shows the seller-account notice to a buyer] shows onboarding in place for a buyer`; unit `seller/layout.test.tsx` `buyer sees onboarding not login`
 
 #### Scenario: Returned user passes through the guard after login
 - **WHEN** an anonymous visitor requests `/favorites`, logs in on the resulting login page
@@ -136,7 +136,7 @@ When `addToCartAction` receives `Code.Unauthenticated` from the gateway it SHALL
 #### Scenario: Guest add-to-cart goes to login with the variant
 - **WHEN** a guest on `/listing/abc?variant=v2` clicks "Thêm vào giỏ" and the gateway answers Unauthenticated
 - **THEN** the browser navigates to `/login?returnUrl=%2Flisting%2Fabc%3Fvariant%3Dv2`
-- **VERIFIED BY**: e2e `login-return.spec.ts` `no auto replay after login`; unit `team-frontend/src/features/cart/PurchasePanel.test.tsx` `guest add to cart routes to login`
+- **VERIFIED BY**: e2e `login-return.spec.ts` `no auto replay after login`; unit `apps/buyer/src/features/cart/PurchasePanel.test.tsx` `guest add to cart routes to login`
 
 #### Scenario: Guest buy-now goes to login, then lands on the PDP
 - **WHEN** a guest clicks "Mua ngay" and the gateway answers Unauthenticated, then logs in
@@ -151,7 +151,7 @@ When `addToCartAction` receives `Code.Unauthenticated` from the gateway it SHALL
 #### Scenario: Other cart errors keep the toast
 - **WHEN** the gateway answers `FailedPrecondition` (out of stock) to add-to-cart
 - **THEN** the error toast is shown, no navigation happens and the result has no `unauthenticated` flag
-- **VERIFIED BY**: `team-frontend/src/features/cart/actions.test.ts` `non-auth errors stay generic` (out-of-stock state is not reliably producible end to end)
+- **VERIFIED BY**: `apps/buyer/src/features/cart/actions.test.ts` `non-auth errors stay generic` (out-of-stock state is not reliably producible end to end)
 
 #### Scenario: Add-to-cart is not replayed after login
 - **WHEN** a guest returns to `/listing/abc?variant=v2` after logging in
@@ -170,7 +170,7 @@ The analytics destination SHALL remove the `returnUrl` query parameter from `pag
 #### Scenario: page_location has no returnUrl
 - **WHEN** the login page is viewed at `/login?returnUrl=%2Faccount%2Forders%2Fo-9`
 - **THEN** the pushed `page_location` equals the origin plus `/login` and contains no `returnUrl` and no `o-9`
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/destinations/gtm.test.ts` `strips returnUrl from page_location` (dataLayer content is asserted at unit level)
+- **VERIFIED BY**: `apps/buyer/src/lib/analytics/destinations/gtm.test.ts` `strips returnUrl from page_location` (dataLayer content is asserted at unit level)
 
 #### Scenario: Other query parameters are not removed
 - **WHEN** a page is viewed at `/search?q=ao&returnUrl=%2Fx&page=2`
@@ -184,22 +184,22 @@ The buyer `/login` page SHALL read `next` as well as `returnUrl`, prefer `next` 
 #### Scenario: Buyer login: next is passed to the form
 - **WHEN** a visitor opens `/login?next=/account/orders`
 - **THEN** the form submits `/account/orders` as `returnUrl`
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/login/page.test.tsx` `passes a safe next to the form`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/login/page.test.tsx` `passes a safe next to the form`
 
 #### Scenario: Buyer login: next wins over returnUrl
 - **WHEN** a visitor opens `/login?next=/cart&returnUrl=/chat`
 - **THEN** the form submits `/cart`
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/login/page.test.tsx` `prefers next over returnUrl`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/login/page.test.tsx` `prefers next over returnUrl`
 
 #### Scenario: Buyer login: an unsafe next is dropped
 - **WHEN** a visitor opens `/login` with `next` set to an absolute URL, `//evil` or a slash, a tab and `/evil`
 - **THEN** the form submits no `returnUrl`
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/login/page.test.tsx` `does not pass an unsafe next to the form`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/login/page.test.tsx` `does not pass an unsafe next to the form`
 
 #### Scenario: Buyer login: An invalid next does not fall back to returnUrl
 - **WHEN** a visitor opens `/login?next=https://evil.example&returnUrl=/chat`
 - **THEN** the form submits no `returnUrl`
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/login/page.test.tsx` `does not fall back to returnUrl when next is unsafe`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/login/page.test.tsx` `does not fall back to returnUrl when next is unsafe`
 
 ### Requirement: The seller login page sends new users to the buyer registration
 
@@ -208,4 +208,4 @@ The seller app has no registration page. The "Đăng ký ngay" link on its login
 #### Scenario: Seller login: The register link opens the buyer app
 - **WHEN** a visitor without an account opens the seller `/login` page
 - **THEN** "Đăng ký ngay" links to `/register` on the buyer app
-- **VERIFIED BY**: `team-frontend-seller/src/features/auth/LoginForm.test.tsx` `sends a visitor without an account to the buyer app's register page`
+- **VERIFIED BY**: `apps/seller/src/features/auth/LoginForm.test.tsx` `sends a visitor without an account to the buyer app's register page`

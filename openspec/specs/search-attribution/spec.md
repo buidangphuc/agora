@@ -156,32 +156,32 @@ The `/search` page SHALL pass `SearchListingsResponse.request_id` of the respons
 #### Scenario: Re-sorting gets a new impression id
 - **WHEN** a buyer opens `/search?q=laptop` and then picks a different sort
 - **THEN** the second page's beacons carry an `impression_id` different from the first page's
-- **VERIFIED BY**: `team-frontend/src/features/tracking/trackImpressionReSort.test.tsx` `re-sort: a new impressionId on the same mounted cards fires a new beacon carrying the new id`, `team-frontend/src/features/search/SearchBlocks.attribution.test.tsx` `every impression carries impressionId`
+- **VERIFIED BY**: `apps/buyer/src/features/tracking/trackImpressionReSort.test.tsx` `re-sort: a new impressionId on the same mounted cards fires a new beacon carrying the new id`, `apps/buyer/src/features/search/SearchBlocks.attribution.test.tsx` `every impression carries impressionId`
 
 #### Scenario: Paging gets a new impression id
 - **WHEN** a buyer moves from page 1 to page 2 of `/search?q=laptop`
 - **THEN** the page 2 beacons carry an `impression_id` different from page 1 and equal to the `request_id` of the response that returned page 2
-- **VERIFIED BY**: `team-frontend/src/features/search/SearchBlocks.attribution.test.tsx` `[Paging gets a new impression id] page 2 beacons carry that response's id, not page 1's`
+- **VERIFIED BY**: `apps/buyer/src/features/search/SearchBlocks.attribution.test.tsx` `[Paging gets a new impression id] page 2 beacons carry that response's id, not page 1's`
 
 #### Scenario: A fallback is labelled with the mode that ran
 - **WHEN** the semantic leg is unavailable and the lexical results are shown
 - **THEN** the beacons carry a `model_version` that starts with `lexical@`
-- **VERIFIED BY**: `team-frontend/src/features/search/SearchBlocks.attribution.test.tsx` `[Search page beacons carry the response identity] an empty request id omits impressionId but keeps modelVersion and placement`, `contexts/catalog/search/internal/rpc/attribution_test.go` `TestSearchAttributionModelVersionPerPath`
+- **VERIFIED BY**: `apps/buyer/src/features/search/SearchBlocks.attribution.test.tsx` `[Search page beacons carry the response identity] an empty request id omits impressionId but keeps modelVersion and placement`, `contexts/catalog/search/internal/rpc/attribution_test.go` `TestSearchAttributionModelVersionPerPath`
 
 #### Scenario: A failed search sends no beacons
 - **WHEN** the search call fails and the page shows the error state
 - **THEN** no impression beacon is sent
-- **VERIFIED BY**: team-frontend `src/features/search/SearchBlocks.attribution.test.tsx` `[Search page beacons carry the response identity] a failed search sends no beacons`
+- **VERIFIED BY**: apps/buyer `src/features/search/SearchBlocks.attribution.test.tsx` `[Search page beacons carry the response identity] a failed search sends no beacons`
 
 #### Scenario: An empty result sends no impression
 - **WHEN** a buyer searches for a term with no matches
 - **THEN** the page renders the empty state and sends no impression beacon
-- **VERIFIED BY**: `team-frontend/src/features/search/SearchBlocks.attribution.test.tsx` `renders the empty state and sends no impression beacon`
+- **VERIFIED BY**: `apps/buyer/src/features/search/SearchBlocks.attribution.test.tsx` `renders the empty state and sends no impression beacon`
 
 #### Scenario: A gateway response without an id still renders
 - **WHEN** the response carries an empty `request_id`
 - **THEN** the page renders the results and sends beacons without `impression_id`
-- **VERIFIED BY**: team-frontend `src/features/search/SearchBlocks.attribution.test.tsx` `[A gateway response without an id still renders] a response with no attribution fields renders the listings and beacons without impressionId`
+- **VERIFIED BY**: apps/buyer `src/features/search/SearchBlocks.attribution.test.tsx` `[A gateway response without an id still renders] a response with no attribution fields renders the listings and beacons without impressionId`
 
 ### Requirement: Analytics reports search performance per model version
 

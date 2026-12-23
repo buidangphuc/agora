@@ -14,7 +14,7 @@ committed plain copies. Measured on 2026-12-22: 223 copies, 21 of them older tha
 - `platform-core/packages/proto` is the only place for `.proto` files.
 - Each consumer's `buf.gen.yaml` names that directory as its input and lists the packages it uses, and the ones they
   import, under `paths`. Generated code stays in the consumer, gitignored, with the consumer's own import prefix.
-  The three frontend apps are one consumer, `fe-platform/packages/contract` (`fe-platform/docs/ADR/0010-contract-and-gateway-server-packages.md`).
+  The three frontend apps are one consumer, `packages/web/contract` (`docs/frontend/adr/FE-0010-contract-and-gateway-server-packages.md`).
 - `ai` generates with `grpc_tools` from the same directory (`contexts/ai/ai/scripts/gen_proto.py`). Its image generates its own
   stubs, so it gets the contract as the named build context `contract`. All other images copy code generated before the build.
 - platform-core still never writes into another unit.

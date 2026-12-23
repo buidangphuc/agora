@@ -879,7 +879,7 @@ services:
   team-frontend:
     build:
       context: .
-      dockerfile: team-frontend/Dockerfile
+      dockerfile: apps/buyer/Dockerfile
       args:
         NEXT_PUBLIC_LEGAL_TERMS_VERSION: "2026-11"
         NEXT_PUBLIC_PRIVACY_POLICY_VERSION: "2026-11"
@@ -900,7 +900,7 @@ services:
   team-frontend-seller:
     build:
       context: .
-      dockerfile: team-frontend-seller/Dockerfile
+      dockerfile: apps/seller/Dockerfile
     image: team-frontend-seller:local
     container_name: team-frontend-seller-svc
     restart: on-failure:5
@@ -916,7 +916,7 @@ services:
   team-frontend-admin:
     build:
       context: .
-      dockerfile: team-frontend-admin/Dockerfile
+      dockerfile: apps/admin/Dockerfile
     image: team-frontend-admin:local
     container_name: team-frontend-admin-svc
     restart: on-failure:5

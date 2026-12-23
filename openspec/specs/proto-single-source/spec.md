@@ -30,7 +30,7 @@ Every `buf.gen*.yaml` outside `contracts` SHALL name that directory as its only 
 
 The Go units SHALL be one consumer: `contracts/buf.gen.yaml` SHALL be the only Go template and SHALL generate the whole contract, with the
 Connect handlers of the gateway, into the gitignored `packages/go/gen`. Every other consumer SHALL generate into its own gitignored directory with its own import prefix. The three frontend apps SHALL share
-one consumer, `fe-platform/packages/contract`. `ai` SHALL generate the
+one consumer, `packages/web/contract`. `ai` SHALL generate the
 packages it lists in `scripts/gen_proto.py` from the same source, and its image SHALL receive the source as the named build
 context `contract`. A change of the contract SHALL make the feature environment rebuild every image that contains generated code.
 

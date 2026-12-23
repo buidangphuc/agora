@@ -19,28 +19,28 @@ The `/cart` page SHALL show a "Thường được mua cùng" row of at most 8 li
 
 - **WHEN** a buyer with an empty cart opens `/cart`
 - **THEN** no "Thường được mua cùng" row is rendered and no Recommend call is made
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/cart/crossSell.test.tsx` `[Row is hidden for an empty cart] renders nothing and makes no Recommend call for an empty cart`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/cart/crossSell.test.tsx` `[Row is hidden for an empty cart] renders nothing and makes no Recommend call for an empty cart`
 
 #### Scenario: Cart renders when recommendations fail
 
 - **WHEN** a buyer opens `/cart` while the Recommend call returns an error
 - **THEN** the cart lines and totals render and the row is absent
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/cart/crossSell.test.tsx` `cart renders when recommendations fail`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/cart/crossSell.test.tsx` `cart renders when recommendations fail`
 
 #### Scenario: Row is hidden for an empty result
 
 - **WHEN** Recommend returns zero items for a non-empty cart
 - **THEN** the row is absent and the cart renders
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/cart/crossSell.test.tsx` `row is hidden for an empty result`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/cart/crossSell.test.tsx` `row is hidden for an empty result`
 
 #### Scenario: At most 50 lines are sent
 
 - **WHEN** the cart holds 60 lines and `/cart` renders
 - **THEN** the Recommend request carries exactly the last 50 line listing ids in the order the cart returned them
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/cart/crossSell.test.tsx` `at most 50 lines are sent`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/cart/crossSell.test.tsx` `at most 50 lines are sent`
 
 #### Scenario: Beacons carry the recommendation identity
 
 - **WHEN** the row is visible and the buyer clicks an item
 - **THEN** the impression and click beacons carry `impressionId` equal to the response `request_id` and the response `model_version`
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/cart/crossSell.test.tsx` `[Beacons carry the recommendation identity] impression beacons carry impressionId, modelVersion and placementId`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/cart/crossSell.test.tsx` `[Beacons carry the recommendation identity] impression beacons carry impressionId, modelVersion and placementId`

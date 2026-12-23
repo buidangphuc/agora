@@ -28,7 +28,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/features/engagement/FavoriteButton.test.tsx::tracks add_to_wishlist after success"
+        - "apps/buyer/src/features/engagement/FavoriteButton.test.tsx::tracks add_to_wishlist after success"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.reviews
@@ -136,7 +136,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/app/(shop)/listing/[id]/page.test.tsx::shows the seller's average when rated and Chưa có đánh giá when not"
+        - "apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx::shows the seller's average when rated and Chưa có đánh giá when not"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.reviews-helpful
@@ -182,7 +182,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/app/(shop)/listing/[id]/page.test.tsx::shows the seller's average when rated and Chưa có đánh giá when not"
+        - "apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx::shows the seller's average when rated and Chưa có đánh giá when not"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.reviews-verified-purchase
@@ -207,7 +207,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/features/review/ReviewList.test.tsx::badges verified and unverified reviews"
+        - "apps/buyer/src/features/review/ReviewList.test.tsx::badges verified and unverified reviews"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.reviews-breakdown
@@ -231,7 +231,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/features/review/ReviewSection.test.tsx::shows the average with a read-only Rate, the count and the star breakdown as Progress"
+        - "apps/buyer/src/features/review/ReviewSection.test.tsx::shows the average with a read-only Rate, the count and the star breakdown as Progress"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.dispute-buyer-opens-against-seller

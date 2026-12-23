@@ -53,7 +53,7 @@ page SHALL show the error and the return's status as the gateway reports it.
 - **WHEN** the seller opens the returns tab of a cash-on-delivery order, never paid online, whose return is `APPROVED`
 - **THEN** the return reads `Đã duyệt` with the message `Đơn thanh toán khi nhận hàng (COD): việc hoàn tiền được xử lý
   ngoài hệ thống.` and offers `Từ chối` but no `Hoàn tiền`
-- **VERIFIED BY**: `team-frontend-seller/src/app/seller/orders/[id]/page.test.tsx` `shows an approved COD return as handled outside the system, without a refund button`, `team-frontend-seller/src/features/seller/SellerReturns.test.tsx` `shows the COD message and no Hoàn tiền for an unpaid-online order`
+- **VERIFIED BY**: `apps/seller/src/app/seller/orders/[id]/page.test.tsx` `shows an approved COD return as handled outside the system, without a refund button`, `apps/seller/src/features/seller/SellerReturns.test.tsx` `shows the COD message and no Hoàn tiền for an unpaid-online order`
 
 #### Scenario: Refunding a return that is no longer approved shows the error
 

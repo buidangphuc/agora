@@ -135,7 +135,7 @@ def test_main_build_passes_frontend_build_args(monkeypatch):
     monkeypatch.setattr(ae, "gen_stubs", lambda src, name: None)
     monkeypatch.setattr(ae, "compose", lambda st, *args, **kw: calls.append(args))
     services = {
-        "team-frontend": {"image": "team-frontend:local", "build": {"context": "/r/team-frontend"}},
+        "team-frontend": {"image": "team-frontend:local", "build": {"context": "/r/apps/buyer"}},
         "referral": SERVICES["referral"],
     }
     st = {"env": ae.MAIN, "src": "/r"}
@@ -200,7 +200,7 @@ def test_promote_builds_job_only_images_that_exist_locally():
         "referral": SERVICES["referral"],
         "featurestore": {"image": "agora-featurestore:local", "build": {"context": "/r/contexts/ai/featurestore"}},
         "featurestore-dataset": {"image": "agora-featurestore:local"},
-        "team-frontend-admin": {"image": "team-frontend-admin:local", "build": {"context": "/r/team-frontend-admin"}},
+        "team-frontend-admin": {"image": "team-frontend-admin:local", "build": {"context": "/r/apps/admin"}},
     }
     owners = ["referral", "featurestore", "team-frontend-admin"]
     have = {"agora-featurestore"}
@@ -368,9 +368,9 @@ def _frontends(src):
 @pytest.mark.parametrize("path", [
     "package.json",
     "package-lock.json",
-    "fe-platform/package.json",
-    "fe-platform/packages/ui/src/Button.tsx",
-    "fe-platform/scripts/patch-next.mjs",
+    "packages/web/package.json",
+    "packages/web/ui/src/Button.tsx",
+    "packages/web/scripts/patch-next.mjs",
 ])
 def test_changed_builders_rebuilds_every_frontend_on_a_shared_workspace_input(tmp_path, path):
     services = {**_frontends(tmp_path), "referral": {"image": "agora-referral:local", "build": {"context": str(tmp_path / "contexts/growth/referral")}}}
@@ -385,13 +385,13 @@ def test_changed_builders_rebuilds_every_frontend_on_a_contract_change(tmp_path)
 
 def test_changed_builders_keeps_app_and_unrelated_platform_changes_narrow(tmp_path):
     services = _frontends(tmp_path)
-    assert ae.changed_builders(services, tmp_path, ["team-frontend-seller/src/app/page.tsx"]) == {"team-frontend-seller"}
-    assert ae.changed_builders(services, tmp_path, ["fe-platform/docs/gaps.md", "fe-platform/templates/app/package.json"]) == set()
+    assert ae.changed_builders(services, tmp_path, ["apps/seller/src/app/page.tsx"]) == {"team-frontend-seller"}
+    assert ae.changed_builders(services, tmp_path, ["docs/frontend/gaps.md", "packages/web/template/package.json"]) == set()
 
 
 def test_gen_stubs_installs_the_workspace_once_at_the_root(monkeypatch, tmp_path):
     calls = []
-    app = tmp_path / "team-frontend"
+    app = tmp_path / "apps/buyer"
     (app / "node_modules" / ".vite").mkdir(parents=True)
 
     def fake_run(cmd, cwd=None, check=True, capture=False, env=None):
@@ -402,7 +402,7 @@ def test_gen_stubs_installs_the_workspace_once_at_the_root(monkeypatch, tmp_path
     monkeypatch.setattr(ae, "run", fake_run)
     ae.gen_stubs(tmp_path, "team-frontend")
     ae.gen_stubs(tmp_path, "team-frontend")
-    contract = tmp_path / "fe-platform" / "packages" / "contract"
+    contract = tmp_path / "packages" / "web" / "contract"
     assert [(c, d) for c, d, _ in calls] == [
         (["npm", "ci"], tmp_path), (["buf", "generate"], contract), (["buf", "generate"], contract)]
     assert calls[-1][2].split(":")[0] == str(tmp_path / "node_modules" / ".bin")
@@ -416,7 +416,7 @@ def test_preview_frontend_builds_from_the_repository_root(monkeypatch, tmp_path)
     assert ae.preview_frontend(tmp_path, "x1", "fe.local", "api.local") == "team-frontend:x1-preview"
     cmd = calls[0]
     assert cmd[-1] == str(tmp_path)
-    assert cmd[cmd.index("-f") + 1] == str(tmp_path / "team-frontend" / "Dockerfile")
+    assert cmd[cmd.index("-f") + 1] == str(tmp_path / "apps/buyer" / "Dockerfile")
 
 
 def test_one_per_image_prefers_the_service_named_like_its_dir():

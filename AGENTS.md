@@ -48,7 +48,7 @@ browser ─▶ team-frontend{,-seller,-admin} (Next.js SSR) ─▶ gateway (Conn
 | **team-frontend** | TS | Next.js 15 App Router SSR; buyer app: consumer home, shopping, account + auth; `session`/`agora_refresh` cookies; no `/seller` or `/admin` route and no link to admin; "Kênh Người Bán" opens the seller app at `/login?next=/seller` | :3000 |
 | **team-frontend-seller** | TS | Next.js 15 seller app: `/seller` centre, `/sell`, seller login (`?next=`) with its own `seller_session`/`seller_refresh` session, "Không có quyền" at `/forbidden`, logout clears only `seller_*` (ADR-0006) | :3001 |
 | **team-frontend-admin** | TS | Next.js 15 admin app on its own host (ADR-0006): moderation, cases, users, audit, cockpit, platform vouchers, flash-sale campaigns, seller plans (read only); login (`?next=`) without registration, `admin_session`/`admin_refresh` (sameSite strict, short TTL), "Không có quyền" without scope `admin`, logout clears only `admin_*`, noindex; neither the buyer nor the seller app routes or links to it | :3002 |
-| **fe-platform** | TS | AI-ready frontend platform (config, tokens, ui, contract, gateway-server, session, analytics, checks, Next.js app template). Member, with the three apps, of the one npm workspace at the repo root (`fe-platform/docs/ADR/0009-one-npm-workspace.md`) | — |
+| **fe-platform** | TS | AI-ready frontend platform (config, tokens, ui, contract, gateway-server, session, analytics, checks, Next.js app template). Member, with the three apps, of the one npm workspace at the repo root (`docs/frontend/adr/FE-0009-one-npm-workspace.md`) | — |
 | **ai** | Python | FastAPI + gRPC AI service (AIService, ChatService, RecommendationService, SearchListings; :50060 gRPC) | :8000 |
 | **analytics** | Go | Consumes `analytics.events`, `order.events`, `listing.events` and `engagement.events` into the analytics warehouse (DuckDB) and serves the read-only `AnalyticsQueryService` (seller funnel, revenue, forecast, admin reports); `ga4-relay` worker sends purchases to GA4 | :50059 |
 | **promotion** | Go | Shop/platform vouchers + flash-sale campaigns; checkout redemption (reserve→commit/release); emits `promotion.events` | :50061 |
@@ -128,7 +128,7 @@ Shared library (not a service): **`packages/python/modelregistry`** (package
 - **Proto distribution (ADR-0021).** `.proto` files live only in `contracts`.
   All Go units share `packages/go/gen`, which `make proto` writes from `contracts/buf.gen.yaml` for the whole contract.
   Every other consumer's `buf.gen.yaml` reads them there, lists the packages it uses under `paths`, and
-  runs `buf generate` **in its own tree** (`ai`: `scripts/gen_proto.py`; the three apps share `fe-platform/packages/contract`). Generated code is gitignored.
+  runs `buf generate` **in its own tree** (`ai`: `scripts/gen_proto.py`; the three apps share `packages/web/contract`). Generated code is gitignored.
   `scripts/repo_doctor.py` fails on a second copy.
 
 ## 5. Local run
@@ -150,9 +150,9 @@ docker compose -p platform-core up -d      # postgres redis qdrant redpanda open
 #    (from the repo root: docker compose up -d --build <id>, e.g. listing)
 
 # 3. frontend
-cd team-frontend && npm run dev             # http://localhost:3000
-cd team-frontend-seller && npm run dev      # http://localhost:3001
-cd team-frontend-admin && npm run dev       # http://localhost:3002 (admin)
+cd apps/buyer && npm run dev             # http://localhost:3000
+cd apps/seller && npm run dev      # http://localhost:3001
+cd apps/admin && npm run dev       # http://localhost:3002 (admin)
 
 # 4. seed demo data through the gateway
 platform-core/tools/seed-marketplace.sh
@@ -235,13 +235,13 @@ split or a merge in an ADR.
   golang.org/x/time `v0.15.0`.
 - **Frontend**: three Next.js 15 App Router apps (buyer `team-frontend` :3000,
   `team-frontend-seller` :3001, `team-frontend-admin` :3002;
-  `fe-platform/docs/ADR/0006-three-apps-on-the-platform.md`, not the platform-core
+  `docs/frontend/adr/FE-0006-three-apps-on-the-platform.md`, not the platform-core
   ADR-0006 on RS256). Each has Tailwind, Connect-ES v1, a server-only gateway module
   and per-request clients built with the caller's token from its own httpOnly cookie
   (`session`, `seller_session`, `admin_session`). Apps never import each other's
   code; shared UI, tokens, client and session come from the `@fe-platform/*`
   packages of the one npm workspace at the repo root (`npm ci` there, one
-  `package-lock.json`; `fe-platform/docs/ADR/0009-one-npm-workspace.md`). A change to a
+  `package-lock.json`; `docs/frontend/adr/FE-0009-one-npm-workspace.md`). A change to a
   shared package must keep all three apps green.
   Gate per app: `npm run check` (biome + tsc + token lint + vitest) and `npm run build`.
 - **Financially sensitive** (payments / wallet / boost): **mock/placeholder only**

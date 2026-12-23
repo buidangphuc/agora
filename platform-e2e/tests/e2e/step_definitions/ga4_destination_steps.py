@@ -9,7 +9,7 @@ Stack knobs (none are read from implementation code):
                             "no key" scenarios); unset = the frontend has no key
   E2E_APP_ENV               the NEXT_PUBLIC_APP_ENV the frontend was built with (staging|production)
   FRONTEND_CONTAINER        container whose log is scanned (default agora-team-frontend-svc)
-  GTM_CONTAINER_PATH        override of team-frontend/analytics/gtm-container.json
+  GTM_CONTAINER_PATH        override of apps/buyer/analytics/gtm-container.json
 Scenarios whose deployment precondition is not met are skipped with the reason, never green.
 """
 
@@ -36,7 +36,7 @@ from tests.e2e.support.world import World
 _ROOT = Path(__file__).resolve().parents[4]
 _CONTAINER = Path(
     os.getenv(
-        "GTM_CONTAINER_PATH", str(_ROOT / "team-frontend" / "analytics" / "gtm-container.json")
+        "GTM_CONTAINER_PATH", str(_ROOT / "apps/buyer" / "analytics" / "gtm-container.json")
     )
 )
 _FUNNEL = (

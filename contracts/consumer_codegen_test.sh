@@ -34,7 +34,7 @@ fi
 
 web_consumers() {
   local f d
-  for f in "$ROOT"/fe-platform/packages/*/buf.gen.yaml; do
+  for f in "$ROOT"/packages/web/*/buf.gen.yaml; do
     [ -f "$f" ] || continue
     d="$(dirname "$f")"
     if [ -f "$d/package.json" ]; then echo "$d"; fi
@@ -49,7 +49,7 @@ for r in $(web_consumers); do
   fi
   if (cd "$r" && npm run typecheck >"$tmp/b.log" 2>&1); then echo "ok   consumers-build: $u typecheck"
   else echo "FAIL consumers-build: typecheck $u: $(tail -3 "$tmp/b.log" | tr '\n' ' ')"; fail=1; fi
-  for app in "$ROOT"/team-frontend*; do
+  for app in "$ROOT"/apps/*; do
     if (cd "$app" && npm run typecheck >"$tmp/b.log" 2>&1); then echo "ok   consumers-build: $(basename "$app") typecheck"
     else echo "FAIL consumers-build: typecheck $(basename "$app"): $(tail -3 "$tmp/b.log" | tr '\n' ' ')"; fail=1; fi
   done

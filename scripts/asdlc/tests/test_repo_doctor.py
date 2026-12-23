@@ -108,10 +108,10 @@ def test_readme_env_var_that_no_code_reads_fails_the_doctor(tmp_path):
 
 @pytest.mark.parametrize(("dependencies", "clean"), [({"@fe-platform/net": "*"}, True), ({}, False)])
 def test_readme_env_var_read_by_a_shared_package_counts_only_for_its_users(workspace, dependencies, clean):
-    unit = workspace / "team-frontend"
+    unit = workspace / "apps/buyer"
     (unit / "README.md").write_text(f"| `{GHOST}` | - |\n", encoding="utf-8")
     (unit / "package.json").write_text(json.dumps({"dependencies": dependencies}), encoding="utf-8")
-    shared = workspace / "fe-platform" / "packages" / "net"
+    shared = workspace / "packages" / "web" / "net"
     (shared / "src").mkdir(parents=True)
     (shared / "package.json").write_text(json.dumps({"name": "@fe-platform/net"}), encoding="utf-8")
     (shared / "src" / "hops.ts").write_text(f"export const hops = process.env.{GHOST};\n", encoding="utf-8")
@@ -293,7 +293,7 @@ def add_unit_file(root: Path, name: str, text: str) -> None:
 def test_proto_file_outside_the_source_fails_the_doctor(workspace):
     add_unit_file(workspace, "contracts/platform/order/v1/order.proto", 'syntax = "proto3";\n')
     add_unit_file(workspace, "contexts/ai/ai/.venv/lib/google/any.proto", 'syntax = "proto3";\n')
-    add_unit_file(workspace, "team-frontend/node_modules/google/any.proto", 'syntax = "proto3";\n')
+    add_unit_file(workspace, "apps/buyer/node_modules/google/any.proto", 'syntax = "proto3";\n')
     clean = doctor(workspace)
     assert clean.returncode == 0, clean.stdout
     add_unit_file(workspace, "contexts/ordering/order/proto/platform/order/v1/order.proto", 'syntax = "proto3";\n')

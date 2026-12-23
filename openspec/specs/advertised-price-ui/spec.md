@@ -12,27 +12,27 @@ The PDP SHALL render one "Vận chuyển" row stating the free-shipping threshol
 #### Scenario: Advertised price: PDP shows the buyer's city fee
 - **WHEN** a signed-in buyer whose default address city is "Hà Nội" opens a PDP and the server returns `shipping_fee = 20000` for `CalculateShippingFee("Hà Nội", 0)`
 - **THEN** the shipping row contains "500.000" and "Hà Nội" and "20.000" and does not contain "35.000"
-- **VERIFIED BY**: `team-frontend/src/features/listing/ShippingInfo.test.tsx` `shows the city fee for a default address`
+- **VERIFIED BY**: `apps/buyer/src/features/listing/ShippingInfo.test.tsx` `shows the city fee for a default address`
 
 #### Scenario: Advertised price: anonymous visitor sees the threshold and the range
 - **WHEN** an anonymous visitor opens a PDP
 - **THEN** the shipping row contains "500.000", "20.000" and "35.000" and no `CalculateShippingFee` call is made
-- **VERIFIED BY**: `team-frontend/src/features/listing/ShippingInfo.test.tsx` `anonymous gets the range without a server call`
+- **VERIFIED BY**: `apps/buyer/src/features/listing/ShippingInfo.test.tsx` `anonymous gets the range without a server call`
 
 #### Scenario: Advertised price: no default address falls back to the range
 - **WHEN** a signed-in buyer with no saved address opens a PDP
 - **THEN** the shipping row shows the range 20.000đ to 35.000đ and no `CalculateShippingFee` call is made
-- **VERIFIED BY**: `team-frontend/src/features/listing/ShippingInfo.test.tsx` `no default address shows the range`
+- **VERIFIED BY**: `apps/buyer/src/features/listing/ShippingInfo.test.tsx` `no default address shows the range`
 
 #### Scenario: Advertised price: a failed fee call degrades to the range
 - **WHEN** `CalculateShippingFee` fails with an error for a signed-in buyer with a default address
 - **THEN** the PDP still renders with status 200, the shipping row shows the range, and no fabricated fee is shown
-- **VERIFIED BY**: `team-frontend/src/features/listing/ShippingInfo.test.tsx` `server failure shows the range`
+- **VERIFIED BY**: `apps/buyer/src/features/listing/ShippingInfo.test.tsx` `server failure shows the range`
 
 #### Scenario: Advertised price: removed shipping and insurance texts are never rendered
 - **WHEN** any PDP is rendered for a listing with no data behind shipping provider or insurance
 - **THEN** none of "Miễn phí vận chuyển cho đơn hàng từ 0Đ", "SPX Express (1-2 ngày)" and "Bảo hiểm thiết bị và bảo vệ người mua" appears, and all three are in `FABRICATED_PDP_TEXT`
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/listing/[id]/page.test.tsx` `shows no invented numbers for a listing with no reviews and no sale`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx` `shows no invented numbers for a listing with no reviews and no sale`
 
 #### Scenario: Advertised price: PDP never exposes another buyer's city
 - **WHEN** two different signed-in buyers with default cities "Hà Nội" and "Đà Nẵng" open the same PDP
@@ -51,27 +51,27 @@ The checkout page SHALL obtain the shipping fee from `CalculateShippingFee(addre
 #### Scenario: Advertised price: checkout shipping uses the server subtotal
 - **WHEN** a buyer with a default address in "Hà Nội" opens checkout with a cart whose server subtotal is 300000
 - **THEN** `CalculateShippingFee` is called with city "Hà Nội" and items subtotal 300000, and the summary shows the fee the server returned
-- **VERIFIED BY**: `team-frontend/src/app/(checkout)/checkout/(summary)/page.test.tsx` `shipping comes from CalculateShippingFee on the cart subtotal`
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `shipping comes from CalculateShippingFee on the cart subtotal`
 
 #### Scenario: Advertised price: free shipping at the threshold
 - **WHEN** the cart subtotal is 500000 and the server answers `is_free_shipping = true`, `shipping_fee = 0`
 - **THEN** the summary shows free shipping and the total equals the subtotal minus the discount
-- **VERIFIED BY**: `team-frontend/src/app/(checkout)/checkout/(summary)/page.test.tsx` `free shipping at the threshold`
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `free shipping at the threshold`
 
 #### Scenario: Advertised price: voucher preview uses the server cart subtotal
 - **WHEN** the buyer applies voucher code "V1" on a cart whose server subtotal (flash prices included) is 400000
 - **THEN** `previewVoucher` is called with items subtotal 400000 and the discount shown is the server's `discountAmount`
-- **VERIFIED BY**: `team-frontend/src/app/(checkout)/checkout/(summary)/page.test.tsx` `voucher preview receives the server subtotal`
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `voucher preview receives the server subtotal`
 
 #### Scenario: Advertised price: a failed shipping call does not show a made-up total
 - **WHEN** `CalculateShippingFee` returns an error during checkout render
 - **THEN** the page throws to the error boundary and no total or shipping fee is rendered
-- **VERIFIED BY**: `team-frontend/src/app/(checkout)/checkout/(summary)/page.test.tsx` `shipping failure raises instead of inventing a fee`
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `shipping failure raises instead of inventing a fee`
 
 #### Scenario: Advertised price: a failed shipping call returns no fee
 - **WHEN** the gateway `CalculateShippingFee` call rejects or exceeds 2000 ms
 - **THEN** `calculateShippingFee` returns `null` and not a 20000 fee
-- **VERIFIED BY**: `team-frontend/src/lib/gateway/orders.test.ts` `calculateShippingFee returns null on error`
+- **VERIFIED BY**: `apps/buyer/src/lib/gateway/orders.test.ts` `calculateShippingFee returns null on error`
 
 #### Scenario: Advertised price: shown checkout total equals the placed order total
 - **WHEN** a buyer with default address city "Hà Nội" and a single-shop cart with subtotal 350000 (one flash-priced line) opens the confirm step and places the order
@@ -85,17 +85,17 @@ WHEN `checkoutAction` receives a refusal with `ErrorInfo.reason` `PRICE_CHANGED`
 #### Scenario: Advertised price: action maps the price-changed refusal
 - **WHEN** `createOrder` rejects with a `ConnectError` of code `FailedPrecondition` and `ErrorInfo.reason` `PRICE_CHANGED`, whatever its message says
 - **THEN** `checkoutAction` returns `{ ok: false, priceChanged: true }` with the message "Giá một số sản phẩm trong giỏ đã thay đổi. Giỏ hàng đã được cập nhật, vui lòng kiểm tra tổng tiền mới rồi đặt hàng lại." and revalidates `/cart` and `/checkout`
-- **VERIFIED BY**: `team-frontend/src/features/order/actions.test.ts` `maps price changed to a refresh-worthy failure`
+- **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `maps price changed to a refresh-worthy failure`
 
 #### Scenario: Advertised price: another failed precondition keeps the generic error
 - **WHEN** `createOrder` rejects with `FailedPrecondition` and another reason, or with no reason and the text "price changed"
 - **THEN** `checkoutAction` returns `{ ok: false }` without `priceChanged` and without any server text
-- **VERIFIED BY**: `team-frontend/src/features/order/actions.test.ts` `other failed preconditions are not price changes`
+- **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `other failed preconditions are not price changes`
 
 #### Scenario: Advertised price: the form refreshes and unlocks after a price change
 - **WHEN** `checkoutAction` returns `priceChanged: true` in `PlaceOrderForm`
 - **THEN** the alert shows the price-changed message, `router.refresh()` is called once, the place-order button is enabled again, and no `purchase` event is tracked
-- **VERIFIED BY**: `team-frontend/src/features/order/PlaceOrderForm.test.tsx` `price changed refreshes the summary and unlocks`
+- **VERIFIED BY**: `apps/buyer/src/features/order/PlaceOrderForm.test.tsx` `price changed refreshes the summary and unlocks`
 
 #### Scenario: Advertised price: the buyer sees the new total and places again
 - **WHEN** a buyer carts a flash-priced listing, the campaign is switched off, and the buyer places the order from the confirm step
@@ -110,12 +110,12 @@ WHEN `checkoutAction` receives a refusal with `ErrorInfo.reason` `PRICE_CHANGED`
 #### Scenario: Advertised price: an anonymous visitor is redirected from checkout
 - **WHEN** an anonymous visitor opens `/checkout`
 - **THEN** the response redirects to `/login`, and no cart, shipping fee or price-changed message is rendered
-- **VERIFIED BY**: `team-frontend/src/app/(checkout)/checkout/(summary)/page.test.tsx` `Checkout coherence: an anonymous visitor cannot reach checkout or pay pages: guest is redirected to login without any call`
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `Checkout coherence: an anonymous visitor cannot reach checkout or pay pages: guest is redirected to login without any call`
 
 #### Scenario: Advertised price: other errors from CreateOrder do not touch the cart
 - **WHEN** `createOrder` rejects with `Unavailable`
 - **THEN** `checkoutAction` returns `{ ok: false }` without `priceChanged` and `revalidatePath` is not called for `/cart`
-- **VERIFIED BY**: `team-frontend/src/features/order/actions.test.ts` `unavailable keeps the generic error and leaves the cart`
+- **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `unavailable keeps the generic error and leaves the cart`
 
 ### Requirement: The gateway routes the shipping fee quote
 

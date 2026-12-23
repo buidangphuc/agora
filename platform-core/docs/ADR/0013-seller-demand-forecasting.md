@@ -6,7 +6,7 @@
 
 The seller cockpit already asks a commercial question of the warehouse: `AnalyticsQueryService.GetRevenueBreakdown` returns `TopSku{revenue, units_sold}` and `GetSellerFunnel` returns `impression→view→add→order`. Both read `tracking_events` and project seller facts out of the open-ended properties bag (`team-analytics/internal/query/repository.go`): `seller_id`, `order_id`, `revenue`, `units`, each `TRY_CAST` out of JSON per row (`internal/query/duckdb.go`).
 
-Nothing writes those keys. `analytics.events` has exactly one producer — the gateway's `/api/track` edge collector, fed by the browser beacon in `team-frontend/src/lib/track.ts`, whose `TrackEventType` is `view | click | add_to_cart | impression`. There is no purchase event type and no server-side producer anywhere. The seller's revenue panel reads columns that are empty outside e2e seeding, and `team-order` emits no Kafka events at all (the topics in use are `listing`, `payment`, `promotion`, `chat`, `analytics`).
+Nothing writes those keys. `analytics.events` has exactly one producer — the gateway's `/api/track` edge collector, fed by the browser beacon in `apps/buyer/src/lib/track.ts`, whose `TrackEventType` is `view | click | add_to_cart | impression`. There is no purchase event type and no server-side producer anywhere. The seller's revenue panel reads columns that are empty outside e2e seeding, and `team-order` emits no Kafka events at all (the topics in use are `listing`, `payment`, `promotion`, `chat`, `analytics`).
 
 So "predict how many units a seller will move" is blocked on a prior question that is itself the larger architectural decision: how do purchase facts enter the warehouse? Forecasting is the forcing function, not the whole change.
 

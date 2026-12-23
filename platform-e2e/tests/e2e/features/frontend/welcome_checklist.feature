@@ -5,7 +5,7 @@ Feature: Welcome banner, activation checklist and own vouchers (frontend-welcome
   each part. Account age is shifted by updating created_at of the buyer's own identity row; the
   voucher is read back through VoucherService.ListMyVouchers, the same read the pages render.
   Scenarios that need a failing or stalled upstream read, a buyer with no NEW_USER voucher, or an
-  expired voucher are verified by the Vitest tests named in team-frontend/FEATURES.yaml.
+  expired voucher are verified by the Vitest tests named in apps/buyer/FEATURES.yaml.
 
   Scenario: W1 Own vouchers listed above the platform list
     Given a welcome buyer holding a NEW_USER voucher is signed in

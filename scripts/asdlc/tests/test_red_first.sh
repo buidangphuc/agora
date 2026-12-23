@@ -207,8 +207,8 @@ echo "$OUT" | sed 's/^/    /'
 
 new_repo "$T/p"
 cp "$FX/calc_new_test.go" calc_test.go; commit "test first"
-mkdir -p fe-platform/packages/contract/src team-calc/internal/proto/platform
-printf 'export const y = 2;\n' > fe-platform/packages/contract/src/clients.ts
+mkdir -p packages/web/contract/src team-calc/internal/proto/platform
+printf 'export const y = 2;\n' > packages/web/contract/src/clients.ts
 printf 'syntax = "proto3";\n' > team-calc/internal/proto/platform/x.proto
 commit "hand-written client"
 mkdir -p platform-e2e/features; cp "$FX/mul.feature" platform-e2e/features/mul.feature; commit "e2e"
@@ -220,11 +220,11 @@ echo "$OUT" | sed 's/^/    /'
 if command -v node >/dev/null; then
   new_repo "$T/s"
   printf 'node_modules/\ngenerated/\n' > .gitignore
-  mkdir -p app/src packages/ui fe-platform/packages/contract
-  printf '{"name":"root","private":true,"workspaces":["app","packages/*","fe-platform/packages/*"]}\n' > package.json
+  mkdir -p app/src packages/ui packages/web/contract
+  printf '{"name":"root","private":true,"workspaces":["app","packages/*","packages/web/*"]}\n' > package.json
   printf '{"name":"app","type":"module","devDependencies":{"vitest":"1"}}\n' > app/package.json
-  printf 'version: v2\n' > fe-platform/packages/contract/buf.gen.yaml
-  printf '{"name":"@x/contract","type":"module","exports":"./src/generated/gen.mjs"}\n' > fe-platform/packages/contract/package.json
+  printf 'version: v2\n' > packages/web/contract/buf.gen.yaml
+  printf '{"name":"@x/contract","type":"module","exports":"./src/generated/gen.mjs"}\n' > packages/web/contract/package.json
   printf '{"name":"@x/ui","type":"module","exports":"./index.mjs"}\n' > packages/ui/package.json
   printf 'export const one = 1;\n' > packages/ui/index.mjs
   commit "workspace base"
@@ -233,7 +233,7 @@ if command -v node >/dev/null; then
   printf '{"name":"dep","type":"module","exports":"./index.mjs"}\n' > node_modules/dep/package.json
   printf 'export const dep = 1;\n' > node_modules/dep/index.mjs
   ln -s ../../packages/ui node_modules/@x/ui
-  ln -s ../../fe-platform/packages/contract node_modules/@x/contract
+  ln -s ../../packages/web/contract node_modules/@x/contract
   ln -s ../app node_modules/app
   printf '#!/bin/sh\ncp "$2" "$2.mjs" && node "$2.mjs"\n' > node_modules/.bin/vitest
   printf '#!/bin/sh\nmkdir -p src/generated && echo "export const gen = 1;" > src/generated/gen.mjs\n' > node_modules/.bin/protoc-gen-es

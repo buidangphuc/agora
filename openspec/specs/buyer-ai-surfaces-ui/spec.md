@@ -12,32 +12,32 @@ Defines how the buyer app shows only the grounded assistant answer, drops invent
 #### Scenario: One call per question and no stream
 - **WHEN** a buyer asks "tai nghe dưới 500k" on `/assistant` and the mock backend answers with 2 cards
 - **THEN** the browser makes exactly 1 request to the assistant Server Action, 0 requests to `/api/assistant/stream`, and the bubble text equals the `replyText` of that response
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `asks once and never streams`; `platform-e2e/tests/e2e/features/frontend/buyer_ai_surfaces.feature` `One call per question and no stream`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `asks once and never streams`; `platform-e2e/tests/e2e/features/frontend/buyer_ai_surfaces.feature` `One call per question and no stream`
 
 #### Scenario: The stream route is gone
 - **WHEN** a client POSTs `/api/assistant/stream`
 - **THEN** the response status is 404
-- **VERIFIED BY**: `team-frontend/src/app/sellerRoutes.test.ts` `has no route in the buyer app`
+- **VERIFIED BY**: `apps/buyer/src/app/sellerRoutes.test.ts` `has no route in the buyer app`
 
 #### Scenario: A card without a rating shows no rating line
 - **WHEN** a reply card has `ratingText` equal to ""
 - **THEN** the card renders its title and price and no element with the rating text, no star glyph and no "đánh giá"
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `hides the rating line when empty`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `hides the rating line when empty`
 
 #### Scenario: A rated card shows exactly the returned rating text
 - **WHEN** a reply card has `ratingText` equal to "4.5/5 (12 đánh giá)"
 - **THEN** the card shows "4.5/5 (12 đánh giá)" verbatim
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `shows the returned rating text`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `shows the returned rating text`
 
 #### Scenario: A failed call shows the apology and no cards
 - **WHEN** `askAssistantAction` returns `ok = false` with no message
 - **THEN** the bubble shows "Xin lỗi, trợ lý AI đang tạm thời không phản hồi. Vui lòng thử lại." and renders 0 cards
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `shows the apology on failure`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `shows the apology on failure`
 
 #### Scenario: A reply without cards is shown as text only
 - **WHEN** the response has `replyText` "Mình chưa tra cứu được sản phẩm phù hợp" and 0 cards
 - **THEN** the bubble shows that text, renders 0 cards and still renders the follow-up chips returned
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `renders a text-only reply`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `renders a text-only reply`
 
 ### Requirement: Assistant cards report impressions with their placement and provenance
 
@@ -46,17 +46,17 @@ Each product card rendered for a reply SHALL be wrapped in `TrackImpression` wit
 #### Scenario: Card impressions carry the placement and the request id
 - **WHEN** a reply with `request_id` "r1", `model_version` "mock:v1|search-v2" and 2 cards is visible
 - **THEN** the queued `impression` beacons number 2, each has `placementId = "assistant.suggestions"`, `impressionId = "r1"`, `modelVersion = "mock:v1|search-v2"`, and positions 1 and 2
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `cards report impressions with provenance`; `team-frontend/src/features/assistant/AssistantChat.test.tsx` `cards report impressions with provenance`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `cards report impressions with provenance`; `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `cards report impressions with provenance`
 
 #### Scenario: A reply without a request id sends no impression id
 - **WHEN** the reply has `request_id` equal to "" and 1 card
 - **THEN** the queued impression beacon has no `impressionId` key and no `modelVersion` key
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `omits empty provenance`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `omits empty provenance`
 
 #### Scenario: A reply without cards queues no impression
 - **WHEN** the reply has 0 cards
 - **THEN** 0 `impression` beacons are queued
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `reports nothing without cards`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `reports nothing without cards`
 
 ### Requirement: AI interaction beacons carry the response provenance in wire fields
 
@@ -65,27 +65,27 @@ Each product card rendered for a reply SHALL be wrapped in `TrackImpression` wit
 #### Scenario: The helper puts provenance in wire fields only
 - **WHEN** `trackAiInteraction("assistant", "shown", undefined, { requestId: "r1", modelVersion: "mock:v1" })` is called
 - **THEN** one beacon is queued with `impressionId = "r1"`, `modelVersion = "mock:v1"` and `properties` equal to `{ surface: "assistant", action: "shown" }`
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/ai.test.ts` `sends provenance in wire fields only`
+- **VERIFIED BY**: `apps/buyer/src/lib/analytics/ai.test.ts` `sends provenance in wire fields only`
 
 #### Scenario: Empty provenance sends nothing extra
 - **WHEN** `trackAiInteraction("review_summary", "shown", "lst_1", { requestId: "", modelVersion: "" })` is called
 - **THEN** the queued beacon has no `impressionId` key and no `modelVersion` key
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/ai.test.ts` `omits empty provenance`
+- **VERIFIED BY**: `apps/buyer/src/lib/analytics/ai.test.ts` `omits empty provenance`
 
 #### Scenario: The assistant accepted click reuses the reply provenance
 - **WHEN** the buyer clicks "Xem Ngay" on a card of the reply with `request_id` "r1"
 - **THEN** the queued `ai_interaction` has `impressionId = "r1"`, `listingId` = the card listing and `modelVersion` of that reply
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `accepted carries reply provenance`; `team-frontend/src/features/assistant/AssistantChat.test.tsx` `accepted carries reply provenance`, `team-frontend/src/features/assistant/actions.test.ts` `passes the reply provenance through unchanged`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `accepted carries reply provenance`; `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `accepted carries reply provenance`, `apps/buyer/src/features/assistant/actions.test.ts` `passes the reply provenance through unchanged`
 
 #### Scenario: Copilot events carry the copilot response provenance
 - **WHEN** the seller loads suggestions whose response has `request_id` "c1" and then inserts and edits one
 - **THEN** the `shown`, `accepted` and `edited` events each carry `impressionId = "c1"`
-- **VERIFIED BY**: `team-frontend/src/features/chat/Chat.test.tsx` `copilot events carry provenance`
+- **VERIFIED BY**: `apps/buyer/src/features/chat/Chat.test.tsx` `copilot events carry provenance`
 
 #### Scenario: The review summary shown event carries the summary provenance
 - **WHEN** a PDP renders the AI summary whose response has `request_id` "s1" and `model_version` "mock:v1"
 - **THEN** the single `review_summary` `shown` has `impressionId = "s1"` and `modelVersion = "mock:v1"`
-- **VERIFIED BY**: `team-frontend/src/features/review/AiReviewSummary.test.tsx` `shown carries provenance`
+- **VERIFIED BY**: `apps/buyer/src/features/review/AiReviewSummary.test.tsx` `shown carries provenance`
 
 #### Scenario: Provenance never enters properties or free text
 - **WHEN** a buyer asks a question containing "SECRET-PROMPT-7" and the reply cards are shown and clicked
@@ -95,12 +95,12 @@ Each product card rendered for a reply SHALL be wrapped in `TrackImpression` wit
 #### Scenario: A viewer without the seller role emits no copilot provenance
 - **WHEN** a buyer who is not the thread's seller sends a message in a thread (no copilot role)
 - **THEN** 0 `ai_interaction` events with `surface = chat_copilot` are queued
-- **VERIFIED BY**: `team-frontend/src/features/chat/Chat.test.tsx` `buyer quick replies emit nothing`
+- **VERIFIED BY**: `apps/buyer/src/features/chat/Chat.test.tsx` `buyer quick replies emit nothing`
 
 #### Scenario: A tracker failure still leaves the AI action working
 - **WHEN** the tracker throws while the assistant renders a reply with provenance
 - **THEN** the reply and cards still render and no error is shown
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/ai.test.ts` `swallows tracker failure`
+- **VERIFIED BY**: `apps/buyer/src/lib/analytics/ai.test.ts` `swallows tracker failure`
 
 ### Requirement: The home page links to the assistant and invents no match
 
@@ -109,17 +109,17 @@ Each product card rendered for a reply SHALL be wrapped in `TrackImpression` wit
 #### Scenario: The home entry points to the assistant page
 - **WHEN** a visitor opens `/`
 - **THEN** the assistant entry is a link whose `href` is `/assistant` and activating it loads `/assistant`
-- **VERIFIED BY**: `team-frontend/src/features/home/AssistantBlock.test.tsx` `links to the assistant page`; `team-frontend/src/features/home/AssistantBlock.test.tsx` `links to the assistant page`
+- **VERIFIED BY**: `apps/buyer/src/features/home/AssistantBlock.test.tsx` `links to the assistant page`; `apps/buyer/src/features/home/AssistantBlock.test.tsx` `links to the assistant page`
 
 #### Scenario: No invented score is rendered
 - **WHEN** the home page renders the assistant entry
 - **THEN** the markup contains no "%" match badge and no text matching "Phù hợp \d+%"
-- **VERIFIED BY**: `team-frontend/src/features/home/AssistantBlock.test.tsx` `renders no match score`
+- **VERIFIED BY**: `apps/buyer/src/features/home/AssistantBlock.test.tsx` `renders no match score`
 
 #### Scenario: The entry does not load the feed
 - **WHEN** the feed loader is unavailable (it throws)
 - **THEN** `AssistantBlock` still renders the link
-- **VERIFIED BY**: `team-frontend/src/features/home/AssistantBlock.test.tsx` `does not depend on the feed`
+- **VERIFIED BY**: `apps/buyer/src/features/home/AssistantBlock.test.tsx` `does not depend on the feed`
 
 ### Requirement: The copilot request names the thread listing and keeps seller-only access
 
@@ -128,17 +128,17 @@ Each product card rendered for a reply SHALL be wrapped in `TrackImpression` wit
 #### Scenario: The listing id reaches the copilot call
 - **WHEN** the seller clicks "Gợi ý AI" in a thread about listing `lst_7`
 - **THEN** the gateway `chatCopilot` is called once with `listingId = "lst_7"`
-- **VERIFIED BY**: `team-frontend/src/features/chat/actions.test.ts` `passes the thread listing`
+- **VERIFIED BY**: `apps/buyer/src/features/chat/actions.test.ts` `passes the thread listing`
 
 #### Scenario: A failed copilot call shows no suggestions
 - **WHEN** the gateway `chatCopilot` call fails
 - **THEN** the action returns `ok = false`, the previous suggestions stay unchanged and 0 `ai_interaction` events are queued
-- **VERIFIED BY**: `team-frontend/src/features/chat/Chat.test.tsx` `reports nothing for empty or failed copilot`
+- **VERIFIED BY**: `apps/buyer/src/features/chat/Chat.test.tsx` `reports nothing for empty or failed copilot`
 
 #### Scenario: A buyer has no copilot
 - **WHEN** a buyer who is not the thread's seller (not the owner of the thread) opens the thread
 - **THEN** the "Gợi ý AI" button is absent and `chatCopilotAction` is never called
-- **VERIFIED BY**: `team-frontend/src/features/chat/Chat.test.tsx` `buyer quick replies emit nothing`; `team-frontend/src/features/chat/Chat.test.tsx` `buyer quick replies emit nothing`
+- **VERIFIED BY**: `apps/buyer/src/features/chat/Chat.test.tsx` `buyer quick replies emit nothing`; `apps/buyer/src/features/chat/Chat.test.tsx` `buyer quick replies emit nothing`
 
 ### Requirement: Flag variants are evaluated on the server and exposure is reported once
 
@@ -147,32 +147,32 @@ Each product card rendered for a reply SHALL be wrapped in `TrackImpression` wit
 #### Scenario: A resolved variant is returned and the id is hashed
 - **WHEN** `getVariant("home-feed-ranker", "u-1")` runs and Flipt returns variant "b"
 - **THEN** it returns "b" and the targeting key passed to Flipt equals the SHA-256 hex of the salt plus "u-1", with no occurrence of "u-1"
-- **VERIFIED BY**: `team-frontend/src/lib/flags/variant.test.ts` `hashes the entity id`
+- **VERIFIED BY**: `apps/buyer/src/lib/flags/variant.test.ts` `hashes the entity id`
 
 #### Scenario: A slow or failing Flipt yields no variant
 - **WHEN** Flipt takes 80 ms or throws
 - **THEN** `getVariant` returns `null` within 60 ms and logs no entity id
-- **VERIFIED BY**: `team-frontend/src/lib/flags/variant.test.ts` `times out to null`
+- **VERIFIED BY**: `apps/buyer/src/lib/flags/variant.test.ts` `times out to null`
 
 #### Scenario: Disabled flags or an empty entity yield no variant
 - **WHEN** `FEATURE_FLAGS_ENABLED` is "false", or `entityId` is ""
 - **THEN** `getVariant` returns `null` without calling Flipt
-- **VERIFIED BY**: `team-frontend/src/lib/flags/variant.test.ts` `returns null when disabled or without entity`
+- **VERIFIED BY**: `apps/buyer/src/lib/flags/variant.test.ts` `returns null when disabled or without entity`
 
 #### Scenario: Exposure is sent once per mount with only flag and variant
 - **WHEN** `<ExperimentExposure flag="home-feed-ranker" variant="b" />` mounts and the parent re-renders twice
 - **THEN** exactly one beacon is queued, with `type = "experiment_exposure"` and `properties` equal to `{ flag: "home-feed-ranker", variant: "b" }`
-- **VERIFIED BY**: `team-frontend/src/features/tracking/ExperimentExposure.test.tsx` `sends one exposure per mount` (unit-only: no page calls `getVariant` while the flags are off, so no browser journey can produce it, AGENTS.md 9b; its FEATURES entry is `not-testable`; storage of type 22 is covered by `analytics-experiment-reports`)
+- **VERIFIED BY**: `apps/buyer/src/features/tracking/ExperimentExposure.test.tsx` `sends one exposure per mount` (unit-only: no page calls `getVariant` while the flags are off, so no browser journey can produce it, AGENTS.md 9b; its FEATURES entry is `not-testable`; storage of type 22 is covered by `analytics-experiment-reports`)
 
 #### Scenario: No variant sends no exposure
 - **WHEN** `<ExperimentExposure flag="home-feed-ranker" variant={null} />` mounts
 - **THEN** 0 beacons are queued
-- **VERIFIED BY**: `team-frontend/src/features/tracking/ExperimentExposure.test.tsx` `sends nothing without a variant`
+- **VERIFIED BY**: `apps/buyer/src/features/tracking/ExperimentExposure.test.tsx` `sends nothing without a variant`
 
 #### Scenario: A browser bundle never contains the flag client
 - **WHEN** the production client bundle is built
 - **THEN** no client chunk imports `@openfeature/server-sdk` or contains the Flipt address
-- **VERIFIED BY**: `team-frontend/src/lib/flags/variant.test.ts` `is server-only`
+- **VERIFIED BY**: `apps/buyer/src/lib/flags/variant.test.ts` `is server-only`
 
 ### Requirement: Buyers with analytics consent can rate an assistant reply
 
@@ -185,82 +185,82 @@ reply and MAY change it. A response with `stored` false and status OK SHALL be t
 #### Scenario: A consenting signed-in buyer sees the buttons
 - **WHEN** a signed-in buyer with `agora_consent` `a=1` receives an assistant reply whose `requestId` is "req-1"
 - **THEN** that reply shows exactly 1 thumbs up button and 1 thumbs down button, both enabled and none pressed
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `shows thumbs to a consenting buyer`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `shows thumbs to a consenting buyer`
 
 #### Scenario: Thumbs up sends the reply id and helpful true
 - **WHEN** a consenting signed-in buyer clicks thumbs up under the reply with `requestId` "req-1"
 - **THEN** exactly 1 `RecordAssistantFeedback` call is made with `request_id` "req-1" and `helpful` true, and the thumbs up button is shown as pressed
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `sends helpful true for thumbs up`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `sends helpful true for thumbs up`
 
 #### Scenario: The feedback id equals the beacon impression id
 - **WHEN** a consenting buyer clicks thumbs down under a reply whose cards were reported with `impressionId` "req-1"
 - **THEN** the `RecordAssistantFeedback` call carries `request_id` "req-1", equal to that `impressionId`, and `helpful` false
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `sends thumbs down with the impression id of the reply cards`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `sends thumbs down with the impression id of the reply cards`
 
 #### Scenario: Changing the vote sends the opposite value once
 - **WHEN** a consenting buyer clicked thumbs up under "req-1" and then clicks thumbs down under the same reply
 - **THEN** the second call carries `request_id` "req-1" and `helpful` false, the thumbs down button is pressed and the thumbs up button is not, and 2 calls were made in total
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `changes the vote`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `changes the vote`
 
 #### Scenario: Clicking the selected button again sends nothing
 - **WHEN** a consenting buyer clicks the thumbs up button that is already pressed under "req-1"
 - **THEN** no further `RecordAssistantFeedback` call is made and the button stays pressed
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `ignores a repeated click`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `ignores a repeated click`
 
 #### Scenario: Two replies are voted independently
 - **WHEN** a consenting buyer clicks thumbs up under "req-1" and thumbs down under "req-2"
 - **THEN** the 2 calls carry `request_id` "req-1" with `helpful` true and "req-2" with `helpful` false, and each reply shows only its own pressed button
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `votes replies independently`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `votes replies independently`
 
 #### Scenario: Without analytics consent nothing is rendered or sent
 - **WHEN** a signed-in buyer whose `agora_consent` has `a=0` (or has no `agora_consent` cookie) receives an assistant reply with `requestId` "req-1"
 - **THEN** the reply shows 0 thumbs buttons and 0 `RecordAssistantFeedback` calls are made
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `hides thumbs without consent`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `hides thumbs without consent`
 
 #### Scenario: Consent withdrawn after render sends nothing
 - **WHEN** the buttons are shown, then the buyer sets `agora_consent` to `a=0`, then clicks thumbs up
 - **THEN** 0 `RecordAssistantFeedback` calls are made and the buttons are no longer rendered
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `rechecks consent at click`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `rechecks consent at click`
 
 #### Scenario: A guest sees no buttons
 - **WHEN** a visitor without a session opens `/assistant` and receives a reply with `requestId` "req-1" while `agora_consent` has `a=1`
 - **THEN** the reply shows 0 thumbs buttons and 0 `RecordAssistantFeedback` calls are made
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `hides thumbs from a guest`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `hides thumbs from a guest`
 
 #### Scenario: The Server Action rejects a call without a session
 - **WHEN** `recordAssistantFeedbackAction("req-1", true)` runs with no session token
 - **THEN** it returns `ok = false` and makes 0 gateway calls
-- **VERIFIED BY**: `team-frontend/src/features/assistant/actions.test.ts` `feedback action rejects without a session`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/actions.test.ts` `feedback action rejects without a session`
 
 #### Scenario: A reply without a request id has no buttons
 - **WHEN** the welcome message or an apology bubble (empty `requestId`) is rendered for a consenting signed-in buyer
 - **THEN** that bubble shows 0 thumbs buttons
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `no thumbs without a request id`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `no thumbs without a request id`
 
 #### Scenario: A response with stored false is treated as success
 - **WHEN** a consenting buyer clicks thumbs up and the gateway answers OK with `stored` false (server found no consent)
 - **THEN** the Server Action returns `ok = true`, the thumbs up button stays pressed, and the view shows no toast, no alert role and no new text
-- **VERIFIED BY**: `team-frontend/src/features/assistant/actions.test.ts` `stored false counts as success`; `team-frontend/src/features/assistant/AssistantChat.test.tsx` `stored false keeps the vote`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/actions.test.ts` `stored false counts as success`; `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `stored false keeps the vote`
 
 #### Scenario: A failed vote is silent and rolls back
 - **WHEN** a consenting buyer clicks thumbs up and the Server Action returns `ok = false` (or throws); in e2e the real `eval` container is stopped so the gateway call fails
 - **THEN** the view shows no toast, no alert role and no new text, and the thumbs up button returns to its previous state (not pressed)
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `fails silently and rolls back`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `fails silently and rolls back`
 
 #### Scenario: A failed change keeps the earlier vote
 - **WHEN** a buyer voted thumbs up under "req-1", then clicks thumbs down and that call fails
 - **THEN** the thumbs up button is pressed again, the thumbs down button is not, and nothing is shown to the buyer
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `a failed change keeps the earlier vote`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `a failed change keeps the earlier vote`
 
 #### Scenario: A second click while a vote is in flight is ignored
 - **WHEN** a buyer clicks thumbs up and, before that call settles, clicks thumbs down under the same reply
 - **THEN** only 1 `RecordAssistantFeedback` call is made (the one in flight)
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `ignores clicks while in flight`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `ignores clicks while in flight`
 
 #### Scenario: Voting never blocks the chat
 - **WHEN** a vote call is pending and the buyer sends a new question
 - **THEN** the question is sent as 1 `ShoppingAssistant` call and the chat input stays enabled
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `vote does not block chat`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `vote does not block chat`
 
 #### Scenario: The vote reaches eval and is stored as a covert label
 - **WHEN** a consenting signed-in buyer clicks thumbs up under a real assistant reply on the local stack

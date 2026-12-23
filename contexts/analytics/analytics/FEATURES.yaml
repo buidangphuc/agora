@@ -774,7 +774,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/features/tracking/listImpressions.test.tsx::[One request per rendered list] a grid of 12 sends exactly 1 POST /api/track with 12 beacons"
+        - "apps/buyer/src/features/tracking/listImpressions.test.tsx::[One request per rendered list] a grid of 12 sends exactly 1 POST /api/track with 12 beacons"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking.ga4-fanout-group-id
@@ -793,7 +793,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/features/tracking/listImpressions.test.tsx::[Fan-out rows share a group id] the 12 beacons share one non-empty eventGroupId and have distinct eventIds, positions and item_list_id home_feed"
+        - "apps/buyer/src/features/tracking/listImpressions.test.tsx::[Fan-out rows share a group id] the 12 beacons share one non-empty eventGroupId and have distinct eventIds, positions and item_list_id home_feed"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking.ga4-gtm-loads-when-id-set
@@ -844,7 +844,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/features/tracking/listImpressions.test.tsx::keep the buyer's email, phone and name out of the dataLayer and beacons"
+        - "apps/buyer/src/features/tracking/listImpressions.test.tsx::keep the buyer's email, phone and name out of the dataLayer and beacons"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking.unit-duckdb-migrates-a-legacy-database
@@ -2266,7 +2266,7 @@ features:
       - "Purchase with missing transaction id is not mapped to GA4 (verified outside e2e)"
     tags: [tracking, analytics, ga4-purchase-relay, unit]
     status: not-testable
-    notes: "add-ga4-purchase-relay: unit-verified: fe-platform/packages/analytics/src/map.test.ts 'does not map purchase with empty transaction_id to GA4'. Not producible end to end (the UI always creates an order id)."
+    notes: "add-ga4-purchase-relay: unit-verified: packages/web/analytics/src/map.test.ts 'does not map purchase with empty transaction_id to GA4'. Not producible end to end (the UI always creates an order id)."
 
   - id: loop-event-storage.each-new-type-is-stored-under-its-name
     title: "Loop storage: each new type is stored under its name"

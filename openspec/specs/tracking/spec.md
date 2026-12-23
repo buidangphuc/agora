@@ -175,12 +175,12 @@ The frontend SHALL push GA4 ecommerce events to `window.dataLayer`, SHALL push `
 #### Scenario: Dispatch during SSR is a no-op
 - **WHEN** the dispatcher is called while `window` is undefined
 - **THEN** the call returns without throwing and no beacon is queued
-- **VERIFIED BY**: `fe-platform/packages/analytics/src/fanout.test.ts` "[Dispatch during SSR is a no-op] no window: returns without throwing and queues nothing"; `fe-platform/packages/analytics/src/data-layer.test.ts` "[Dispatch during SSR is a no-op] pushDataLayer without window returns without throwing"
+- **VERIFIED BY**: `packages/web/analytics/src/fanout.test.ts` "[Dispatch during SSR is a no-op] no window: returns without throwing and queues nothing"; `packages/web/analytics/src/data-layer.test.ts` "[Dispatch during SSR is a no-op] pushDataLayer without window returns without throwing"
 
 #### Scenario: Failing transport does not surface an error
 - **WHEN** the `/api/track` fetch rejects
 - **THEN** the queue retries once with the same body and no exception reaches the calling component
-- **VERIFIED BY**: `fe-platform/packages/analytics/src/fanout.test.ts` "[Failing transport does not surface an error] rejected fetch: no throw into caller, one retry with same body"
+- **VERIFIED BY**: `packages/web/analytics/src/fanout.test.ts` "[Failing transport does not surface an error] rejected fetch: no throw into caller, one retry with same body"
 
 ### Requirement: Conditional GTM loading
 The frontend SHALL load the GTM script only when `NEXT_PUBLIC_GTM_ID` is non-empty.
@@ -188,7 +188,7 @@ The frontend SHALL load the GTM script only when `NEXT_PUBLIC_GTM_ID` is non-emp
 #### Scenario: No GTM when ID is empty
 - **WHEN** a page loads with `NEXT_PUBLIC_GTM_ID` empty
 - **THEN** the DOM has no `googletagmanager.com` script and the browser issues 0 requests to `googletagmanager.com`
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/destinations/gtm.test.ts` "[No GTM when ID is empty] NEXT_PUBLIC_GTM_ID unset adds no script"
+- **VERIFIED BY**: `apps/buyer/src/lib/analytics/destinations/gtm.test.ts` "[No GTM when ID is empty] NEXT_PUBLIC_GTM_ID unset adds no script"
 
 #### Scenario: GTM loads when ID is set
 - **WHEN** a page loads with `NEXT_PUBLIC_GTM_ID=GTM-TEST`
@@ -204,17 +204,17 @@ The frontend SHALL push to `window.dataLayer` only allowlisted keys, SHALL nest 
 #### Scenario: Caller properties cannot override reserved keys or leak to top level
 - **WHEN** a dispatch passes `properties` of `{ event: "purchase", ecommerce: { value: 1 }, email: "a@b.vn", note: "x" }`
 - **THEN** the pushed entry's top-level `event` and `ecommerce` are the dispatcher's own values, the top level has no `email` or `note` key, and only allowlisted keys appear under the single `properties` key
-- **VERIFIED BY**: `fe-platform/packages/analytics/src/data-layer.privacy.test.ts` "[Caller properties cannot override reserved keys or leak to top level]"
+- **VERIFIED BY**: `packages/web/analytics/src/data-layer.privacy.test.ts` "[Caller properties cannot override reserved keys or leak to top level]"
 
 #### Scenario: Search term and path are scrubbed in the dataLayer
 - **WHEN** a search is dispatched with `search_term` "iphone lan.nguyen@gmail.com 0912345678 1234567890123" and `page_path` "/search?q=0912345678"
 - **THEN** the dataLayer entry holds `search_term` "iphone [email] [phone] [number]" and `page_path` "/search?q=[phone]", and no raw email or digit run is present
-- **VERIFIED BY**: `fe-platform/packages/analytics/src/data-layer.privacy.test.ts` "[Search term and path are scrubbed in the dataLayer]"
+- **VERIFIED BY**: `packages/web/analytics/src/data-layer.privacy.test.ts` "[Search term and path are scrubbed in the dataLayer]"
 
 #### Scenario: Referrer is reduced to scheme host path
 - **WHEN** a page view is dispatched with `page_referrer` "https://shop.example.vn/p/12?email=a@b.vn#x"
 - **THEN** the dataLayer entry holds `page_referrer` "https://shop.example.vn/p/12"; a referrer of "not a url" becomes ""
-- **VERIFIED BY**: `fe-platform/packages/analytics/src/data-layer.privacy.test.ts` "[Referrer is reduced to scheme host path]"
+- **VERIFIED BY**: `packages/web/analytics/src/data-layer.privacy.test.ts` "[Referrer is reduced to scheme host path]"
 
 ### Requirement: Batched beacon queue and item fan-out
 The frontend SHALL fan a multi-item event out into one beacon per item sharing one `event_group_id`, and SHALL send queued beacons as one array in a single POST to `/api/track`, flushing at 20 events, 2 s idle, or `visibilitychange: hidden`.
@@ -222,22 +222,22 @@ The frontend SHALL fan a multi-item event out into one beacon per item sharing o
 #### Scenario: One request per rendered list
 - **WHEN** a grid of 12 items renders and 2 s elapse
 - **THEN** the browser sends exactly 1 `POST /api/track` whose body is an array of 12 beacons
-- **VERIFIED BY**: `team-frontend/src/features/tracking/listImpressions.test.tsx` `[One request per rendered list] a grid of 12 sends exactly 1 POST /api/track with 12 beacons`
+- **VERIFIED BY**: `apps/buyer/src/features/tracking/listImpressions.test.tsx` `[One request per rendered list] a grid of 12 sends exactly 1 POST /api/track with 12 beacons`
 
 #### Scenario: Size flush boundary
 - **WHEN** the 20th beacon is enqueued
 - **THEN** the queue flushes immediately in one request carrying 20 beacons
-- **VERIFIED BY**: `fe-platform/packages/analytics/src/fanout.test.ts` "[Size flush boundary] 19 beacons stay queued; the 20th flushes immediately as one request of 20"
+- **VERIFIED BY**: `packages/web/analytics/src/fanout.test.ts` "[Size flush boundary] 19 beacons stay queued; the 20th flushes immediately as one request of 20"
 
 #### Scenario: Page hidden flushes pending beacons
 - **WHEN** `visibilitychange` fires with state hidden while 3 beacons are queued
 - **THEN** the queue sends those 3 beacons before the page is suspended
-- **VERIFIED BY**: `fe-platform/packages/analytics/src/fanout.test.ts` "[Page hidden flushes pending beacons] visibilitychange hidden with 3 queued sends all 3 before any timer"
+- **VERIFIED BY**: `packages/web/analytics/src/fanout.test.ts` "[Page hidden flushes pending beacons] visibilitychange hidden with 3 queued sends all 3 before any timer"
 
 #### Scenario: Fan-out rows share a group id
 - **WHEN** a `view_item_list` of N=5 items is dispatched
 - **THEN** 5 beacons are produced, each with a distinct `event_id`, the same non-empty `event_group_id`, and its own `position`, `price`, `item_list_id`
-- **VERIFIED BY**: `team-frontend/src/features/tracking/listImpressions.test.tsx` `[Fan-out rows share a group id] the 12 beacons share one non-empty eventGroupId and have distinct eventIds, positions and item_list_id home_feed`
+- **VERIFIED BY**: `apps/buyer/src/features/tracking/listImpressions.test.tsx` `[Fan-out rows share a group id] the 12 beacons share one non-empty eventGroupId and have distinct eventIds, positions and item_list_id home_feed`
 
 ### Requirement: Edge collector aliases and batch cap
 The gateway SHALL accept a single beacon or an array of at most 100 beacons, SHALL map the GA4 aliases `view_item` (view), `select_item` (click) and `view_item_list` (impression) to canonical `EventType`, and SHALL reject an oversized batch atomically.
@@ -368,7 +368,7 @@ Telemetry payloads SHALL NOT contain email, phone, name, or address.
 #### Scenario: Payload keys limited to schema
 - **WHEN** a purchase dispatch is captured from `dataLayer` and the beacon body
 - **THEN** neither contains a key or value matching email, phone, or name of the buyer
-- **VERIFIED BY**: `team-frontend/src/features/tracking/listImpressions.test.tsx` `keep the buyer's email, phone and name out of the dataLayer and beacons`
+- **VERIFIED BY**: `apps/buyer/src/features/tracking/listImpressions.test.tsx` `keep the buyer's email, phone and name out of the dataLayer and beacons`
 
 #### Scenario: Oversized properties rejected
 - **WHEN** a beacon has more than 20 property keys
@@ -386,7 +386,7 @@ Telemetry payloads SHALL NOT contain email, phone, name, or address.
 #### Scenario: Rejected buyer is flagged personalization-denied
 - **WHEN** a beacon arrives with `Cookie: agora_consent=v=1&a=0&m=0&p=0&ts=1760000000`
 - **THEN** the response is 202, the event is published and carries `consent.personalization=false` and `consent.version=1`
-- **VERIFIED BY**: `edge/gateway/internal/edge/consent_cookie_test.go` `TestConsentStamp_RejectedBuyerIsFlaggedPersonalizationDenied`, `team-frontend/src/features/consent/ConsentBanner.test.tsx` `Reject all writes v=1&a=0&m=0&p=0`
+- **VERIFIED BY**: `edge/gateway/internal/edge/consent_cookie_test.go` `TestConsentStamp_RejectedBuyerIsFlaggedPersonalizationDenied`, `apps/buyer/src/features/consent/ConsentBanner.test.tsx` `Reject all writes v=1&a=0&m=0&p=0`
 
 #### Scenario: Body consent is ignored
 - **WHEN** a beacon body contains `"consent":{"personalization":true}` and the cookie has `p=0`

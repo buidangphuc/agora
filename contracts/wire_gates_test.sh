@@ -4,7 +4,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 ROOT="${REPO_ROOT:-$(cd "$here/.." && pwd)}"
 SRC_MOD="$ROOT/contracts"
 BASE_REF="${BASE_REF:-origin/main}"
-FE_CONTRACT="$ROOT/fe-platform/packages/contract"
+FE_CONTRACT="$ROOT/packages/web/contract"
 FE_GEN="$FE_CONTRACT/src/generated/platform"
 
 ORDER="platform/order/v1/order.proto"

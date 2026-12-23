@@ -329,8 +329,7 @@ units:
       - edge-route-policy
       - edge-stream-and-http-policy
   team-frontend:
-    path: team-frontend
-    target_path: apps/buyer
+    path: apps/buyer
     target_id: buyer
     name: team-frontend
     kind: web
@@ -350,8 +349,7 @@ units:
       - ui-orders
       - ui-product-detail
   team-frontend-seller:
-    path: team-frontend-seller
-    target_path: apps/seller
+    path: apps/seller
     target_id: seller
     name: team-frontend-seller
     kind: web
@@ -364,8 +362,7 @@ units:
       - seller-return-refund-ui
       - ui-seller
   team-frontend-admin:
-    path: team-frontend-admin
-    target_path: apps/admin
+    path: apps/admin
     target_id: admin
     name: team-frontend-admin
     kind: web
@@ -410,8 +407,7 @@ units:
       gateway: [GATEWAY_URL]
     specs: []
   fe-platform:
-    path: fe-platform
-    target_path: packages/web
+    path: packages/web
     target_id: web
     kind: web-packages
     cluster: none
@@ -439,8 +435,7 @@ shared:
     target_path: infra/compose
     risk: []
   web-contract:
-    path: fe-platform/packages/contract
-    target_path: packages/web/contract
+    path: packages/web/contract
     risk: []
   cluster:
     path: deploy

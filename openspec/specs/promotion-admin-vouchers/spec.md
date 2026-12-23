@@ -259,7 +259,7 @@ The system SHALL return `ALREADY_EXISTS` when `CreateVoucher` is called with a c
 #### Scenario: V20 admin UI shows the duplicate message
 - **WHEN** an admin submits the create form with a taken code in the admin app
 - **THEN** the form SHALL show "code already exists" on the code field
-- **VERIFIED BY**: `team-frontend-admin/src/features/vouchers/CreateVoucherForm.test.tsx` `V20 shows the duplicate message on the code field and returns to the form`
+- **VERIFIED BY**: `apps/admin/src/features/vouchers/CreateVoucherForm.test.tsx` `V20 shows the duplicate message on the code field and returns to the form`
 
 #### Scenario: V20a no voucher added on duplicate
 - **WHEN** an admin submits the create form with a taken code in the admin app
@@ -317,22 +317,22 @@ The system SHALL fail closed on every admin voucher write and SHALL tell the bro
 #### Scenario: V26a admin UI audit-down message on stop and edit
 - **WHEN** an admin submits stop or edit while `audit` is down
 - **THEN** the admin app SHALL show "audit is down, nothing changed"
-- **VERIFIED BY**: `team-frontend-admin/src/features/vouchers/VoucherActions.test.tsx` `V26a shows the audit-down change message and keeps the form open`
+- **VERIFIED BY**: `apps/admin/src/features/vouchers/VoucherActions.test.tsx` `V26a shows the audit-down change message and keeps the form open`
 
 #### Scenario: V27 admin UI promotion-down message
 - **WHEN** an admin submits create while `promotion` is down
 - **THEN** the admin app SHALL show "promotion is down, nothing created"
-- **VERIFIED BY**: `team-frontend-admin/src/features/vouchers/actions.test.ts` `V27 explains that nothing was created when promotion is down`
+- **VERIFIED BY**: `apps/admin/src/features/vouchers/actions.test.ts` `V27 explains that nothing was created when promotion is down`
 
 #### Scenario: V27b admin UI promotion-down on stop and edit
 - **WHEN** an admin submits stop or edit while `promotion` is down
 - **THEN** the admin app SHALL show "promotion is down, nothing changed"
-- **VERIFIED BY**: `team-frontend-admin/src/features/vouchers/VoucherActions.test.tsx` `V27b shows the promotion-down change message and keeps the form open`
+- **VERIFIED BY**: `apps/admin/src/features/vouchers/VoucherActions.test.tsx` `V27b shows the promotion-down change message and keeps the form open`
 
 #### Scenario: V27c the two messages differ
 - **WHEN** the admin app shows either outage message
 - **THEN** it SHALL NOT show the other message
-- **VERIFIED BY**: `team-frontend-admin/src/features/vouchers/actions.test.ts` `V27c the audit and promotion messages differ and never mention each other`
+- **VERIFIED BY**: `apps/admin/src/features/vouchers/actions.test.ts` `V27c the audit and promotion messages differ and never mention each other`
 
 #### Scenario: V27a non-admin write is denied before audit
 - **WHEN** a token without scope admin calls any admin voucher write
@@ -348,12 +348,12 @@ The admin app SHALL let an admin stop a voucher and edit its end date and quota 
 
 #### Scenario: V28a buyer sees a stopped voucher as not applicable
 - **WHEN** a buyer applies the stopped code in checkout in the buyer app
-- **THEN** both VoucherModal components (`team-frontend/src/features/order` and `src/features/voucher`) SHALL show "Mã giảm giá đã ngừng áp dụng." and no raw reason string
+- **THEN** both VoucherModal components (`apps/buyer/src/features/order` and `src/features/voucher`) SHALL show "Mã giảm giá đã ngừng áp dụng." and no raw reason string
 
 #### Scenario: V28b other reasons keep their text
 - **WHEN** the buyer applies a code refused with a reason other than `inactive`
 - **THEN** the modal SHALL show the same text as before this change
-- **VERIFIED BY**: `team-frontend/src/features/voucher/VoucherModal.test.tsx` `V28b: a reason other than inactive keeps its text`
+- **VERIFIED BY**: `apps/buyer/src/features/voucher/VoucherModal.test.tsx` `V28b: a reason other than inactive keeps its text`
 
 #### Scenario: V29 edit end date and quota
 - **WHEN** an admin saves a new end date and a higher quota on the voucher detail screen
@@ -362,22 +362,22 @@ The admin app SHALL let an admin stop a voucher and edit its end date and quota 
 #### Scenario: V29a money fields read-only
 - **WHEN** an admin opens the edit screen
 - **THEN** discount, min spend, max discount and scope SHALL be read-only
-- **VERIFIED BY**: `team-frontend-admin/src/features/vouchers/VoucherActions.test.tsx` `V29a offers no input for discount, min spend, max discount or scope`
+- **VERIFIED BY**: `apps/admin/src/features/vouchers/VoucherActions.test.tsx` `V29a offers no input for discount, min spend, max discount or scope`
 
 #### Scenario: V30 edit validation shown on the field
 - **WHEN** an admin enters a quota below the used count or below the current quota, or an end date not after the start date
 - **THEN** the form SHALL show an error on that field and send no request
-- **VERIFIED BY**: `team-frontend-admin/src/features/vouchers/VoucherActions.test.tsx` `V30 shows the quota error for a quota below the current one`
+- **VERIFIED BY**: `apps/admin/src/features/vouchers/VoucherActions.test.tsx` `V30 shows the quota error for a quota below the current one`
 
 #### Scenario: V30a quota field hidden for unlimited vouchers
 - **WHEN** an admin opens the edit form of a voucher whose quota is 0 (unlimited)
 - **THEN** the form SHALL not render the quota field
-- **VERIFIED BY**: `team-frontend-admin/src/features/vouchers/VoucherActions.test.tsx` `V30a does not render the quota field for an unlimited voucher`
+- **VERIFIED BY**: `apps/admin/src/features/vouchers/VoucherActions.test.tsx` `V30a does not render the quota field for an unlimited voucher`
 
 #### Scenario: V31 stopped voucher has no edit
 - **WHEN** an admin opens a stopped voucher
 - **THEN** the Stop and Edit controls SHALL be absent
-- **VERIFIED BY**: `team-frontend-admin/src/app/admin/vouchers/[code]/page.test.tsx` `V31 a stopped voucher shows state Đã ngừng and no Stop or Edit control`
+- **VERIFIED BY**: `apps/admin/src/app/admin/vouchers/[code]/page.test.tsx` `V31 a stopped voucher shows state Đã ngừng and no Stop or Edit control`
 
 #### Scenario: V32 non-admin sees no controls
 - **WHEN** a signed-in user without scope admin opens `/admin/vouchers`
@@ -386,22 +386,22 @@ The admin app SHALL let an admin stop a voucher and edit its end date and quota 
 #### Scenario: V32a admin token without promotion.admin is refused
 - **WHEN** a session holding `admin` but not `promotion.admin` opens `/admin/vouchers`, `/admin/vouchers/new` or a voucher detail, or runs the create, stop or edit action
 - **THEN** the app SHALL show the forbidden screen or return the forbidden result, and SHALL send no request to the gateway
-- **VERIFIED BY**: team-frontend-admin `src/app/admin/vouchers/**/page.test.tsx` and `src/features/vouchers/actions.test.ts` "(admin token without promotion.admin)"
+- **VERIFIED BY**: apps/admin `src/app/admin/vouchers/**/page.test.tsx` and `src/features/vouchers/actions.test.ts` "(admin token without promotion.admin)"
 
 #### Scenario: V33 create dialog no longer claims immutability
 - **WHEN** an admin opens the create confirmation dialog
 - **THEN** the dialog text SHALL NOT state that a voucher cannot be changed after creation
-- **VERIFIED BY**: `team-frontend-admin/src/features/vouchers/CreateVoucherForm.test.tsx` `V33 the confirmation dialog does not claim the voucher is immutable`
+- **VERIFIED BY**: `apps/admin/src/features/vouchers/CreateVoucherForm.test.tsx` `V33 the confirmation dialog does not claim the voucher is immutable`
 
 ### Requirement: Gap rows closed
 The documentation SHALL no longer list gaps G9, G10 and G11.
 
 #### Scenario: V34 gaps removed
-- **WHEN** a reader opens `fe-platform/docs/gaps.md` after this change
+- **WHEN** a reader opens `docs/frontend/gaps.md` after this change
 - **THEN** the file SHALL contain no row whose id is G9, G10 or G11
 
 #### Scenario: V35 other gaps untouched
-- **WHEN** a reader compares `fe-platform/docs/gaps.md` on the branch with the base this change is applied to
+- **WHEN** a reader compares `docs/frontend/gaps.md` on the branch with the base this change is applied to
 - **THEN** rows G9, G10 and G11 are removed, no row is added, and every remaining row is byte-identical to the base, without any other change
 
 ### Requirement: CreateVoucher refuses invalid terms

@@ -1,7 +1,7 @@
 """Browser-beacon and streaming steps for the PDP (ui-phase-product-detail).
 
 The browser batches tracking beacons to `${gateway}/api/track` as a JSON array of
-`{type, listingId, placementId, position, ...}` (see fe-platform/packages/analytics/src).
+`{type, listingId, placementId, position, ...}` (see packages/web/analytics/src).
 `_record_beacons` taps those requests so steps can assert what the page really sent.
 """
 

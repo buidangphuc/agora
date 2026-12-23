@@ -88,13 +88,13 @@ def test_route_gateway_admin_policy_and_wiring_is_auth():
 
 
 def test_route_frontend_api_routes_and_session_are_auth():
-    assert "auth" in c.route(["team-frontend/src/app/api/analytics/identity/route.ts"])
-    assert "auth" in c.route(["team-frontend/src/app/api/admin/metrics/route.ts"])
-    assert "auth" in c.route(["team-frontend/src/lib/gateway/session.ts"])
-    assert "auth" not in c.route(["team-frontend/src/app/listings/page.tsx"])
+    assert "auth" in c.route(["apps/buyer/src/app/api/analytics/identity/route.ts"])
+    assert "auth" in c.route(["apps/buyer/src/app/api/admin/metrics/route.ts"])
+    assert "auth" in c.route(["apps/buyer/src/lib/gateway/session.ts"])
+    assert "auth" not in c.route(["apps/buyer/src/app/listings/page.tsx"])
 
 
 def test_route_shared_session_package_is_auth():
     for name in ("return-url.ts", "guest-guard.test.ts", "credentials.ts", "use-credential-form.ts"):
-        assert "auth" in c.route([f"fe-platform/packages/session/src/{name}"])
-    assert "auth" not in c.route(["fe-platform/packages/analytics/src/queue.ts"])
+        assert "auth" in c.route([f"packages/web/session/src/{name}"])
+    assert "auth" not in c.route(["packages/web/analytics/src/queue.ts"])

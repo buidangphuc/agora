@@ -18,8 +18,8 @@ else the script's own tree's `platform-e2e/.venv`, else the main checkout's.
 |---|---|
 | Go unit tests (+vet) | `$G go <wt>/<repo> --vet [-- ./internal/x/...]` |
 | pytest (explicit paths only) | `$G pytest <cwd> -- <paths> [-m "not destructive"]` |
-| vitest / tsc | `$G vitest <wt>/team-frontend [-- <files>]` · `$G tsc <wt>/team-frontend` |
-| biome vs base | `$G biome <wt>/team-frontend --base-count <errors at slice base>` |
+| vitest / tsc | `$G vitest <wt>/apps/buyer [-- <files>]` · `$G tsc <wt>/apps/buyer` |
+| biome vs base | `$G biome <wt>/apps/buyer --base-count <errors at slice base>` |
 | spec↔e2e coverage | `$G spec-sync <wt> <change>` |
 | FEATURES manifests | `$G features-check <wt>` |
 | write-set audit | `$G audit <wt> <initiative> <packet> <T0>` |

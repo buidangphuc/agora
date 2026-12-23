@@ -18,7 +18,7 @@ Defines how the seller app pages, searches and counts orders and listings throug
 
 - **WHEN** the seller opens `/seller/orders?status=shipped`
 - **THEN** every row has status "Đang giao hàng" and the "Đang giao" badge equals the number of SHIPPED orders of the seller
-- **VERIFIED BY**: `team-frontend-seller/src/app/seller/orders/(list)/orders.test.tsx` `Status tab filters on the server: the tab maps to statuses and the badge equals the SHIPPED count`, `contexts/ordering/order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersStatuses_OneStatusTab`
+- **VERIFIED BY**: `apps/seller/src/app/seller/orders/(list)/orders.test.tsx` `Status tab filters on the server: the tab maps to statuses and the badge equals the SHIPPED count`, `contexts/ordering/order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersStatuses_OneStatusTab`
 
 #### Scenario: Badges stay stable while searching
 
@@ -40,31 +40,31 @@ Defines how the seller app pages, searches and counts orders and listings throug
 
 - **WHEN** the seller opens `/seller/orders?q=` followed by 150 characters
 - **THEN** the request carries a `query` of 100 characters and the page renders without an error
-- **VERIFIED BY**: `team-frontend-seller/src/app/seller/orders/(list)/orders.test.tsx` `Query is trimmed to 100 characters: the request carries 100 characters and the page renders`
+- **VERIFIED BY**: `apps/seller/src/app/seller/orders/(list)/orders.test.tsx` `Query is trimmed to 100 characters: the request carries 100 characters and the page renders`
 
 #### Scenario: Orders page unknown cursor shows the retry state
 
 - **WHEN** the seller opens `/seller/orders?cursor=not-a-cursor`
 - **THEN** the page shows the error Alert "Không tải được danh sách đơn hàng" with a "Thử lại" link to `/seller/orders` without `cursor`
-- **VERIFIED BY**: `team-frontend-seller/src/app/seller/orders/(list)/orders.test.tsx` `Orders page unknown cursor shows the retry state: Alert with a cursor-free Thử lại link`
+- **VERIFIED BY**: `apps/seller/src/app/seller/orders/(list)/orders.test.tsx` `Orders page unknown cursor shows the retry state: Alert with a cursor-free Thử lại link`
 
 #### Scenario: Changing tab or search resets the position
 
 - **WHEN** the seller is on page 3 and selects the "Hoàn thành" tab
 - **THEN** the URL contains neither `cursor` nor `page` and the first page of completed orders is shown
-- **VERIFIED BY**: `team-frontend-seller/src/app/seller/orders/(list)/orders.test.tsx` `Changing tab or search resets the position: tab links carry neither cursor nor page`
+- **VERIFIED BY**: `apps/seller/src/app/seller/orders/(list)/orders.test.tsx` `Changing tab or search resets the position: tab links carry neither cursor nor page`
 
 #### Scenario: No match shows the empty result
 
 - **WHEN** the seller searches a text that matches no order
 - **THEN** the page shows "Không có kết quả" with a "Xoá bộ lọc" link to `/seller/orders`
-- **VERIFIED BY**: `team-frontend-seller/src/app/seller/orders/(list)/orders.test.tsx` `No match shows the empty result: Không có kết quả with Xoá bộ lọc to the bare list`
+- **VERIFIED BY**: `apps/seller/src/app/seller/orders/(list)/orders.test.tsx` `No match shows the empty result: Không có kết quả with Xoá bộ lọc to the bare list`
 
 #### Scenario: A non-seller principal is denied
 
 - **WHEN** a buyer principal without the `listing.write` scope opens `/seller/orders`
 - **THEN** the page renders no order row and no `ListSellerOrders` call is made
-- **VERIFIED BY**: `team-frontend-seller/src/app/seller/orders/(list)/orders.test.tsx` `A non-seller principal is denied: no row and no ListSellerOrders call`
+- **VERIFIED BY**: `apps/seller/src/app/seller/orders/(list)/orders.test.tsx` `A non-seller principal is denied: no row and no ListSellerOrders call`
 
 ### Requirement: Seller dashboard reads bounded data
 
@@ -74,49 +74,49 @@ Defines how the seller app pages, searches and counts orders and listings throug
 
 - **WHEN** a seller with 2,000 listings (1,200 published) opens `/seller`
 - **THEN** "Tổng sản phẩm" shows 2000, "Đang bán" shows 1200 and the product table shows 20 rows
-- **VERIFIED BY**: `team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx` `[KPIs of a large catalogue] shows counted totals and the to-ship count from status_counts`
+- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[KPIs of a large catalogue] shows counted totals and the to-ship count from status_counts`
 
 #### Scenario: Status filter runs in listing
 
 - **WHEN** the seller opens `/seller?status=draft`
 - **THEN** every row is a draft listing and the request carried `statuses = [DRAFT]`
-- **VERIFIED BY**: `team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx` `[Status filter runs in listing] status=draft sends statuses DRAFT and shows the returned rows`
+- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Status filter runs in listing] status=draft sends statuses DRAFT and shows the returned rows`
 
 #### Scenario: Title search runs in listing
 
 - **WHEN** the seller opens `/seller?q=áo thun`
 - **THEN** every row title contains "áo thun" ignoring case and the request carried `query = "áo thun"`
-- **VERIFIED BY**: `team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx` `[Title search runs in listing] q is sent as query and rows are not filtered again in the app`
+- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Title search runs in listing] q is sent as query and rows are not filtered again in the app`
 
 #### Scenario: Next product page uses the cursor
 
 - **WHEN** the seller clicks "Trang sau" under the product table
 - **THEN** the URL holds `cursor` and `page=2` and the table shows listings not shown on page 1
-- **VERIFIED BY**: `team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx` `[Next product page uses the cursor] opening cursor+page=2 requests that cursor once and shows other rows`
+- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Next product page uses the cursor] opening cursor+page=2 requests that cursor once and shows other rows`
 
 #### Scenario: Orders source down degrades only its blocks
 
 - **WHEN** `ListSellerOrders` fails while `/seller` renders
 - **THEN** the page answers HTTP 200, the "Cần gửi" KPI is omitted, the recent-orders block shows its error state with a retry link, and the product table still renders
-- **VERIFIED BY**: `team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx` `[Orders source down degrades only its blocks] orders failure keeps the product table and listing KPIs`
+- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Orders source down degrades only its blocks] orders failure keeps the product table and listing KPIs`
 
 #### Scenario: Listings source down shows the retry state
 
 - **WHEN** `ListMyListings` fails while `/seller` renders
 - **THEN** the product block shows the error Alert "Không tải được danh sách sản phẩm" with a "Thử lại" link and the order blocks still render
-- **VERIFIED BY**: `team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx` `[Listings source down shows the retry state] table failure shows the Alert and keeps the order blocks`
+- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[Listings source down shows the retry state] table failure shows the Alert and keeps the order blocks`
 
 #### Scenario: An unknown product cursor shows the retry state
 
 - **WHEN** the seller opens `/seller?cursor=not-a-cursor`
 - **THEN** the product block shows the error Alert with a "Thử lại" link to `/seller` without `cursor`
-- **VERIFIED BY**: `team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx` `[An unknown product cursor shows the retry state] retry link goes to /seller without cursor`
+- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[An unknown product cursor shows the retry state] retry link goes to /seller without cursor`
 
 #### Scenario: A principal without the seller scope is denied
 
 - **WHEN** a buyer principal without the `listing.write` scope opens `/seller`
 - **THEN** the page renders no listing or order row and makes no `ListMyListings` or `ListSellerOrders` call
-- **VERIFIED BY**: `team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx` `[A principal without the seller scope is denied] no rows and no listing or order call`
+- **VERIFIED BY**: `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `[A principal without the seller scope is denied] no rows and no listing or order call`
 
 ### Requirement: Listing pickers search on the server
 
@@ -126,37 +126,37 @@ The ads and bundle pickers SHALL load at most 20 own `PUBLISHED` listings per re
 
 - **WHEN** a seller with 2,000 listings opens `/seller/ads`
 - **THEN** the picker lists at most 20 published listings and the page issued one `ListMyListings` call
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/ListingPicker.test.tsx` `Picker opens with the first options: one empty-query search on mount lists at most 20`, `team-frontend-seller/src/features/seller/actions.test.ts` `searchMyListingsAction`
+- **VERIFIED BY**: `apps/seller/src/features/seller/ListingPicker.test.tsx` `Picker opens with the first options: one empty-query search on mount lists at most 20`, `apps/seller/src/features/seller/actions.test.ts` `searchMyListingsAction`
 
 #### Scenario: Typing narrows the options
 
 - **WHEN** the seller types "quần" in the bundle picker and waits 300 ms
 - **THEN** the picker lists only own published listings whose title contains "quần" ignoring case, at most 20
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/ListingPicker.test.tsx` `Typing narrows the options: search fires after 300 ms of silence and replaces the options`
+- **VERIFIED BY**: `apps/seller/src/features/seller/ListingPicker.test.tsx` `Typing narrows the options: search fires after 300 ms of silence and replaces the options`
 
 #### Scenario: Selection survives a new search
 
 - **WHEN** the seller selects two listings in the bundle picker and then searches another text
 - **THEN** the two selected listings remain selected and are submitted by "Tạo combo"
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/ListingPicker.test.tsx` `Selection survives a new search: two picked listings are still submitted by Tạo combo`
+- **VERIFIED BY**: `apps/seller/src/features/seller/ListingPicker.test.tsx` `Selection survives a new search: two picked listings are still submitted by Tạo combo`
 
 #### Scenario: Search without a result
 
 - **WHEN** the seller types a text that matches no published listing
 - **THEN** the picker shows "Không tìm thấy sản phẩm" and offers no option
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/ListingPicker.test.tsx` `Search without a result: shows the empty text and offers no option`
+- **VERIFIED BY**: `apps/seller/src/features/seller/ListingPicker.test.tsx` `Search without a result: shows the empty text and offers no option`
 
 #### Scenario: Search fails
 
 - **WHEN** `ListMyListings` fails during a picker search
 - **THEN** the picker shows "Không tải được sản phẩm" with a retry control and keeps the current selection
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/ListingPicker.test.tsx` `Search fails: shows the error with a retry control, keeps the selection, retry recovers`
+- **VERIFIED BY**: `apps/seller/src/features/seller/ListingPicker.test.tsx` `Search fails: shows the error with a retry control, keeps the selection, retry recovers`
 
 #### Scenario: A buyer cannot call the search action
 
 - **WHEN** a principal without the `listing.write` scope invokes `searchMyListingsAction`
 - **THEN** the action returns an error and no listing is returned
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/actions.test.ts` `searchMyListingsAction denies a principal without listing.write`
+- **VERIFIED BY**: `apps/seller/src/features/seller/actions.test.ts` `searchMyListingsAction denies a principal without listing.write`
 
 ### Requirement: Query text is never logged or persisted
 

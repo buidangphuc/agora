@@ -28,13 +28,13 @@ visible only for keyboard focus); disabled (native `disabled` where the element 
 - **WHEN** any interactive component is rendered with `disabled`
 - **THEN** it carries `aria-disabled="true"`, is skipped or inert for clicks, and keyboard activation does
   nothing
-- **VERIFIED BY**: `fe-platform/packages/ui/src/adapters/Button.test.tsx` `disabled is announced, inert for clicks and for the keyboard`
+- **VERIFIED BY**: `packages/web/ui/src/adapters/Button.test.tsx` `disabled is announced, inert for clicks and for the keyboard`
 
 #### Scenario: Focus ring shows for keyboard users only
 
 - **WHEN** a user tabs to a `Button` on the `/dev/ui` catalogue
 - **THEN** a visible 2px focus ring is drawn; when the same button is clicked with a mouse, no ring is drawn
-- **VERIFIED BY**: `fe-platform/packages/ui/src/adapters/Button.test.tsx` `uses a keyboard-only focus ring, never a bare focus: ring`
+- **VERIFIED BY**: `packages/web/ui/src/adapters/Button.test.tsx` `uses a keyboard-only focus ring, never a bare focus: ring`
 
 ### Requirement: Data components define empty, error and loading states
 
@@ -47,7 +47,7 @@ retry action when given an error.
 
 - **WHEN** a `Table` is rendered with `dataSource=[]`
 - **THEN** it renders the column headers and an `Empty` block with the configured description
-- **VERIFIED BY**: `fe-platform/packages/ui/src/adapters/Table.test.tsx` `an empty table shows the headers and an Empty block, not a blank area`
+- **VERIFIED BY**: `packages/web/ui/src/adapters/Table.test.tsx` `an empty table shows the headers and an Empty block, not a blank area`
 
 #### Scenario: A loading statistic does not shift layout
 
@@ -70,13 +70,13 @@ tab state held in URL searchParams, rendered as a navigation list with `aria-cur
 - **WHEN** a user opens a `Modal` from a button, presses Tab repeatedly, then presses Escape
 - **THEN** focus cycles inside the dialog only, the dialog closes on Escape, and focus returns to the
   opening button
-- **VERIFIED BY**: `fe-platform/packages/ui/src/adapters/Modal.test.tsx` `traps focus, closes on Escape and returns focus to the opener`
+- **VERIFIED BY**: `packages/web/ui/src/adapters/Modal.test.tsx` `traps focus, closes on Escape and returns focus to the opener`
 
 #### Scenario: Tabs are keyboard navigable
 
 - **WHEN** focus is on the first tab and the user presses ArrowRight
 - **THEN** the second tab becomes selected and its panel is shown
-- **VERIFIED BY**: `fe-platform/packages/ui/src/adapters/Tabs.test.tsx` `ArrowRight selects the next tab and shows its panel`
+- **VERIFIED BY**: `packages/web/ui/src/adapters/Tabs.test.tsx` `ArrowRight selects the next tab and shows its panel`
 
 #### Scenario: Link tabs keep their state in the URL without client JavaScript
 
@@ -89,7 +89,7 @@ tab state held in URL searchParams, rendered as a navigation list with `aria-cur
 
 - **WHEN** an `Input` with label "Email" is rendered with `error="Email không hợp lệ"`
 - **THEN** the input has `aria-invalid="true"` and its accessible description contains the error text
-- **VERIFIED BY**: `fe-platform/packages/ui/src/adapters/Input.test.tsx` `an error is announced: aria-invalid plus an accessible description`
+- **VERIFIED BY**: `packages/web/ui/src/adapters/Input.test.tsx` `an error is announced: aria-invalid plus an accessible description`
 
 ### Requirement: Missing core components are provided
 
@@ -105,20 +105,20 @@ at bounds), `Rate`, `Tag` (colour presets from aliases, optional close), `Table`
 
 - **WHEN** a `QuantityPicker` with `min=1 max=3` shows 3
 - **THEN** the increment button is disabled, typing 5 clamps to 3, and the decrement button stays enabled
-- **VERIFIED BY**: `team-frontend/src/components/ui/QuantityPicker.test.tsx` `respects its bounds: increment disabled at max, typing clamps, decrement stays enabled`
+- **VERIFIED BY**: `apps/buyer/src/components/ui/QuantityPicker.test.tsx` `respects its bounds: increment disabled at max, typing clamps, decrement stays enabled`
 
 #### Scenario: Pagination works without client JavaScript
 
 - **WHEN** `Pagination` is rendered in a server component with `current=2 total=50 pageSize=10` and
   `hrefFor=(p)=>"/search?page="+p`
 - **THEN** it renders links to pages 1–5 with page 2 marked `aria-current="page"`
-- **VERIFIED BY**: `fe-platform/packages/ui/src/adapters/Pagination.test.tsx` `renders links to pages 1-5 with page 2 current`
+- **VERIFIED BY**: `packages/web/ui/src/adapters/Pagination.test.tsx` `renders links to pages 1-5 with page 2 current`
 
 #### Scenario: Image reserves its box and falls back
 
 - **WHEN** an `Image` with `aspect="square"` is rendered with a URL that fails to load
 - **THEN** its box is square before and after the failure and the fallback placeholder is shown
-- **VERIFIED BY**: `fe-platform/packages/ui/src/adapters/Image.test.tsx` `the box is square before and after a failed load and the fallback shows`
+- **VERIFIED BY**: `packages/web/ui/src/adapters/Image.test.tsx` `the box is square before and after a failed load and the fallback shows`
 
 ### Requirement: A dev catalogue renders every component in every state
 
@@ -129,4 +129,4 @@ at bounds), `Rate`, `Tag` (colour presets from aliases, optional close), `Table`
 
 - **WHEN** the production build is requested at `/dev/ui`
 - **THEN** it returns 404
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/dev/ui/page.test.tsx` `is a 404 in production`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/dev/ui/page.test.tsx` `is a 404 in production`

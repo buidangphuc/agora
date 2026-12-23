@@ -6,6 +6,6 @@ shared:
   proto:
     path: contracts
   web-contract:
-    path: fe-platform/packages/contract
+    path: packages/web/contract
   modelregistry:
     path: packages/python/modelregistry

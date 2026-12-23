@@ -22,13 +22,13 @@ exactly when the `session` cookie is secure.
 #### Scenario: S3 Sessions disabled (boundary)
 - **WHEN** login succeeds with an empty `refreshToken`
 - **THEN** the system SHALL set only `session`, set no `agora_refresh`, and still redirect
-- **VERIFIED BY**: `team-frontend/src/features/auth/actions.test.ts` (unit; not producible end to end — Clarifications round 2)
+- **VERIFIED BY**: `apps/buyer/src/features/auth/actions.test.ts` (unit; not producible end to end — Clarifications round 2)
 
 #### Scenario: S4 Failed login sets nothing (error)
 - **WHEN** `AuthService.Login` fails with Unauthenticated
 - **THEN** the system SHALL set no cookie
 - **AND** the system SHALL return `ok: false` with the existing error message
-- **VERIFIED BY**: `team-frontend/src/features/auth/actions.test.ts` `S4: failed login sets no cookie and keeps the error message`
+- **VERIFIED BY**: `apps/buyer/src/features/auth/actions.test.ts` `S4: failed login sets no cookie and keeps the error message`
 
 ### Requirement: Middleware silently refreshes an unusable access token
 
@@ -45,18 +45,18 @@ is present, the middleware (Node runtime, connect-node client) SHALL call `AuthS
 #### Scenario: S6 Missing access, valid refresh
 - **WHEN** a request has no `session` cookie and a valid `agora_refresh`
 - **THEN** the system SHALL behave as S5
-- **VERIFIED BY**: `team-frontend/src/middleware.test.ts` `S6: missing session`
+- **VERIFIED BY**: `apps/buyer/src/middleware.test.ts` `S6: missing session`
 
 #### Scenario: S7 Usable access token (boundary)
 - **WHEN** a request carries a usable `session` cookie, with or without `agora_refresh`
 - **THEN** the system SHALL make zero `RefreshSession` calls
-- **VERIFIED BY**: `team-frontend/src/middleware.test.ts` `S7: usable session (with or without refresh) makes zero refresh calls`
+- **VERIFIED BY**: `apps/buyer/src/middleware.test.ts` `S7: usable session (with or without refresh) makes zero refresh calls`
 
 #### Scenario: S8 No refresh cookie
 - **WHEN** the `session` cookie is expired or missing and no `agora_refresh` exists
 - **THEN** the system SHALL make no `RefreshSession` call
 - **AND** the system SHALL keep today's behaviour (stale `session` cleared, anonymous render)
-- **VERIFIED BY**: `team-frontend/src/middleware.test.ts` `S8: expired session without refresh cookie clears session, no refresh call`
+- **VERIFIED BY**: `apps/buyer/src/middleware.test.ts` `S8: expired session without refresh cookie clears session, no refresh call`
 
 #### Scenario: S9 Refresh rejected (error)
 - **WHEN** `RefreshSession` fails with Unauthenticated (expired, revoked, reused)
@@ -70,23 +70,23 @@ is present, the middleware (Node runtime, connect-node client) SHALL call `AuthS
 - **THEN** the system SHALL render anonymous
 - **AND** the system SHALL leave `agora_refresh` and the stale `session` cookie exactly as received
 - **AND** the system SHALL NOT retry
-- **VERIFIED BY**: `team-frontend/src/middleware.test.ts` `S10: %s renders anonymous, leaves both cookies as received, no retry`
+- **VERIFIED BY**: `apps/buyer/src/middleware.test.ts` `S10: %s renders anonymous, leaves both cookies as received, no retry`
 
 #### Scenario: S11 Empty refresh response (error)
 - **WHEN** `RefreshSession` succeeds but returns an empty access token
 - **THEN** the system SHALL treat it as S9
-- **VERIFIED BY**: `team-frontend/src/middleware.test.ts` (unit; not producible end to end — Clarifications round 2)
+- **VERIFIED BY**: `apps/buyer/src/middleware.test.ts` (unit; not producible end to end — Clarifications round 2)
 
 #### Scenario: S12 Refresh call carries no bearer (permission)
 - **WHEN** the middleware calls `RefreshSession`
 - **THEN** the request SHALL carry no `Authorization` header, so the gateway never sees the stale access token
-- **VERIFIED BY**: `team-frontend/src/middleware.test.ts` (unit; not producible end to end — Clarifications round 2)
+- **VERIFIED BY**: `apps/buyer/src/middleware.test.ts` (unit; not producible end to end — Clarifications round 2)
 
 #### Scenario: S19 Grace replay keeps the refresh cookie
 - **WHEN** `RefreshSession` succeeds with a non-empty access token and an empty `refresh_token` (a grace replay whose successor the server could not rebuild)
 - **THEN** the system SHALL set only the `session` cookie
 - **AND** the system SHALL keep the existing `agora_refresh` cookie unchanged
-- **VERIFIED BY**: `team-frontend/src/middleware.test.ts` `S19: empty refresh_token sets only session and keeps agora_refresh`
+- **VERIFIED BY**: `apps/buyer/src/middleware.test.ts` `S19: empty refresh_token sets only session and keeps agora_refresh`
 
 #### Scenario: S27 Grace replay renews the refresh cookie
 - **WHEN** the browser still holds the previous refresh token because the response of its rotation was lost, and `RefreshSession` answers the replay with an access token and the same successor `refresh_token`
@@ -97,7 +97,7 @@ is present, the middleware (Node runtime, connect-node client) SHALL call `AuthS
 #### Scenario: S20 Access token expiring exactly now (boundary)
 - **WHEN** a request carries a `session` cookie whose `exp` equals the current time (or is within the 5 s skew) and a valid `agora_refresh`
 - **THEN** the system SHALL treat the token as not usable and call `RefreshSession` exactly once
-- **VERIFIED BY**: `team-frontend/src/middleware.test.ts` `S20: exp equal to now triggers exactly one refresh`
+- **VERIFIED BY**: `apps/buyer/src/middleware.test.ts` `S20: exp equal to now triggers exactly one refresh`
 
 ### Requirement: Same-request signed-in render
 
@@ -119,12 +119,12 @@ The middleware SHALL set a request header `x-pathname` on every request, for use
 #### Scenario: S23 x-pathname carries path and query
 - **WHEN** a request for `/cart?coupon=A1` passes through the middleware, signed in, anonymous or refreshed
 - **THEN** the request seen by the render SHALL carry `x-pathname: /cart?coupon=A1`
-- **VERIFIED BY**: `team-frontend/src/middleware.test.ts` (unit; not producible end to end — Clarifications round 2)
+- **VERIFIED BY**: `apps/buyer/src/middleware.test.ts` (unit; not producible end to end — Clarifications round 2)
 
 #### Scenario: S26 Client-supplied x-pathname is not trusted (error)
 - **WHEN** an incoming request already carries an `x-pathname` header with a value that differs from its URL
 - **THEN** the middleware SHALL overwrite it with the real path and query of the request
-- **VERIFIED BY**: `team-frontend/src/middleware.test.ts` (unit; not producible end to end — Clarifications round 2)
+- **VERIFIED BY**: `apps/buyer/src/middleware.test.ts` (unit; not producible end to end — Clarifications round 2)
 
 ### Requirement: Logout revokes the server-side session
 
@@ -138,24 +138,24 @@ The middleware SHALL set a request header `x-pathname` on every request, for use
 #### Scenario: S14 Revoke fails (error)
 - **WHEN** `RevokeSession` fails or times out after 3 s
 - **THEN** the system SHALL still delete both cookies and redirect to `/`
-- **VERIFIED BY**: `team-frontend/src/features/auth/actions.test.ts` `S14: revoke failure is swallowed, cookies cleared, redirect`
+- **VERIFIED BY**: `apps/buyer/src/features/auth/actions.test.ts` `S14: revoke failure is swallowed, cookies cleared, redirect`
 
 #### Scenario: S15 Logout with only a refresh cookie
 - **WHEN** the access token is missing or not usable and `agora_refresh` exists
 - **THEN** the system SHALL call `RefreshSession` (no bearer) to obtain a fresh access token and read its `sid`
 - **AND** the system SHALL call `RevokeSession` with that `sid` and the fresh bearer
 - **AND** the system SHALL delete both cookies and redirect to `/`
-- **VERIFIED BY**: `team-frontend/src/features/auth/actions.test.ts` `S15: missing access cookie`
+- **VERIFIED BY**: `apps/buyer/src/features/auth/actions.test.ts` `S15: missing access cookie`
 
 #### Scenario: S24 Logout refresh-only path fails (error)
 - **WHEN** logout takes the S15 path and `RefreshSession` fails or returns no `sid`, or the following `RevokeSession` fails
 - **THEN** the system SHALL delete both cookies and redirect to `/`
-- **VERIFIED BY**: `team-frontend/src/features/auth/actions.test.ts` `S24: RefreshSession fails -> no revoke, cookies cleared, redirect`
+- **VERIFIED BY**: `apps/buyer/src/features/auth/actions.test.ts` `S24: RefreshSession fails -> no revoke, cookies cleared, redirect`
 
 #### Scenario: S25 Logout with no cookies (boundary)
 - **WHEN** neither a usable access token nor `agora_refresh` exists
 - **THEN** the system SHALL make no gateway call, delete both cookies and redirect to `/`
-- **VERIFIED BY**: `team-frontend/src/features/auth/actions.test.ts` (unit; not producible end to end — Clarifications round 2)
+- **VERIFIED BY**: `apps/buyer/src/features/auth/actions.test.ts` (unit; not producible end to end — Clarifications round 2)
 
 #### Scenario: S16 Revoked session cannot refresh
 - **WHEN** a shopper logs out
@@ -166,4 +166,4 @@ The middleware SHALL set a request header `x-pathname` on every request, for use
 #### Scenario: S17 Logout only affects own session (permission)
 - **WHEN** logout runs
 - **THEN** the system SHALL pass only the `sid` from the caller's own access token (or from the refresh the caller's own cookie produced) and no user-supplied session id
-- **VERIFIED BY**: `team-frontend/src/features/auth/actions.test.ts` (unit; not producible end to end — Clarifications round 2)
+- **VERIFIED BY**: `apps/buyer/src/features/auth/actions.test.ts` (unit; not producible end to end — Clarifications round 2)

@@ -58,7 +58,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/features/search/SearchBar.test.tsx::exposes combobox and listbox roles"
+        - "apps/buyer/src/features/search/SearchBar.test.tsx::exposes combobox and listbox roles"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: search.sort-filtering

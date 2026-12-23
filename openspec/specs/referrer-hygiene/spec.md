@@ -13,7 +13,7 @@ The frontend SHALL send `Referrer-Policy: strict-origin-when-cross-origin` on ev
 - **WHEN** any page (`/`, `/login`, `/admin/audit`) is requested
 - **THEN** the response contains the header `Referrer-Policy` with the value `strict-origin-when-cross-origin`
 - **AND** the `Content-Security-Policy` header is still present
-- **VERIFIED BY**: `team-frontend/next.config.test.ts` `headers() sets Referrer-Policy and keeps CSP`
+- **VERIFIED BY**: `apps/buyer/next.config.test.ts` `headers() sets Referrer-Policy and keeps CSP`
 
 #### Scenario: Referrer hygiene: a weaker Referrer-Policy value is not configured
 - **WHEN** the `headers()` result is inspected for all sources
@@ -27,27 +27,27 @@ The frontend SHALL send `Referrer-Policy: strict-origin-when-cross-origin` on ev
 #### Scenario: Referrer hygiene: admin audit page declares no-referrer
 - **WHEN** `/admin/audit?target_id=u-1` is rendered for an admin
 - **THEN** the document head contains `<meta name="referrer" content="no-referrer">`
-- **VERIFIED BY**: `team-frontend-admin/src/app/admin/audit/page.test.tsx` `metadata referrer is no-referrer`
+- **VERIFIED BY**: `apps/admin/src/app/admin/audit/page.test.tsx` `metadata referrer is no-referrer`
 
 #### Scenario: Referrer hygiene: every admin page and login declare no-referrer
 - **WHEN** the metadata export of `/login` and of `admin/cockpit`, `admin/users`, `admin/audit`, `admin/listings`, `admin/cases` is read
 - **THEN** each has `referrer` equal to `no-referrer`
-- **VERIFIED BY**: `team-frontend-admin/src/app/referrerMetadata.test.ts` `login and all admin pages set no-referrer`
+- **VERIFIED BY**: `apps/admin/src/app/referrerMetadata.test.ts` `login and all admin pages set no-referrer`
 
 #### Scenario: Referrer hygiene: a new admin page without the metadata fails the build
-- **WHEN** a `page.tsx` exists under `team-frontend-admin/src/app/admin/` whose metadata lacks `referrer: "no-referrer"`
+- **WHEN** a `page.tsx` exists under `apps/admin/src/app/admin/` whose metadata lacks `referrer: "no-referrer"`
 - **THEN** the test `every admin page sets no-referrer` fails and names the file
-- **VERIFIED BY**: `team-frontend-admin/src/app/referrerMetadata.test.ts` `every admin page sets no-referrer` (static scan, not producible end to end)
+- **VERIFIED BY**: `apps/admin/src/app/referrerMetadata.test.ts` `every admin page sets no-referrer` (static scan, not producible end to end)
 
 #### Scenario: Referrer hygiene: non-admin 403 view on an admin URL also sends no referrer
 - **WHEN** a signed-in buyer opens `/admin/users?query=x`
 - **THEN** the 403 view is rendered and the document head contains `<meta name="referrer" content="no-referrer">`
-- **VERIFIED BY**: `team-frontend-admin/src/app/admin/users/page.test.tsx` `403 view keeps no-referrer`
+- **VERIFIED BY**: `apps/admin/src/app/admin/users/page.test.tsx` `403 view keeps no-referrer`
 
 #### Scenario: Referrer hygiene: no admin query reaches a cross-origin request header
 - **WHEN** an admin opens `/admin/audit?target_id=u-1` in a browser and the page issues a cross-origin request
 - **THEN** that request carries no `Referer` header
-- **VERIFIED BY**: e2e `referrer hygiene admin page sends no referer` (`team-frontend/e2e/referrer-hygiene.spec.ts`)
+- **VERIFIED BY**: e2e `referrer hygiene admin page sends no referer` (`apps/buyer/e2e/referrer-hygiene.spec.ts`)
 
 ### Requirement: GTM page_location hides admin queries
 
@@ -56,7 +56,7 @@ The GTM destination SHALL push `page_location` with all query parameters and the
 #### Scenario: Referrer hygiene: admin page_location is path only
 - **WHEN** consent is granted and the browser is at `https://shop.example/admin/audit?target_id=u-1&actor_id=u-2#x`
 - **THEN** the pushed `page_location` equals `https://shop.example/admin/audit`
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/destinations/gtm.test.ts` `admin page_location drops all query and fragment`
+- **VERIFIED BY**: `apps/buyer/src/lib/analytics/destinations/gtm.test.ts` `admin page_location drops all query and fragment`
 
 #### Scenario: Referrer hygiene: look-alike path is not treated as admin
 - **WHEN** the browser is at `/administrator?q=1` and at `/adminx?q=1`
@@ -110,7 +110,7 @@ Every `page_location` push by the GTM destination SHALL also include `page_refer
 #### Scenario: Referrer hygiene: dataLayer after an admin visit has no admin query
 - **WHEN** a consenting admin opens `/admin/audit?target_id=u-1` in a browser and navigates to `/admin/users?query=a%40b.vn`
 - **THEN** no `dataLayer` entry contains `target_id`, `query=` or `a@b.vn` in `page_location` or `page_referrer`
-- **VERIFIED BY**: e2e `referrer hygiene admin datalayer is query free` (`team-frontend/e2e/referrer-hygiene.spec.ts`)
+- **VERIFIED BY**: e2e `referrer hygiene admin datalayer is query free` (`apps/buyer/e2e/referrer-hygiene.spec.ts`)
 
 ### Requirement: Guest returnUrl for admin pages keeps only the path
 
@@ -120,29 +120,29 @@ When a guest is redirected to login from a path equal to `/admin` or beneath `/a
 - **WHEN** a guest opens `/admin/users?query=a%40b.vn&state=banned`
 - **THEN** the browser is redirected to `/login?returnUrl=%2Fadmin%2Fusers`
 - **AND** the location contains no `query` and no `a%40b.vn`
-- **VERIFIED BY**: e2e `referrer hygiene guest admin returnUrl is path only` (`team-frontend/e2e/referrer-hygiene.spec.ts`)
+- **VERIFIED BY**: e2e `referrer hygiene guest admin returnUrl is path only` (`apps/buyer/e2e/referrer-hygiene.spec.ts`)
 
 #### Scenario: Referrer hygiene: buildReturnPath drops admin searchParams
 - **WHEN** `buildReturnPath("/admin/audit", { target_id: "u-1", actor_id: ["a", "b"] })` is called
 - **THEN** it returns `/admin/audit`
-- **VERIFIED BY**: `fe-platform/packages/session/src/guest-guard.test.ts` `admin returnUrl is path only`
+- **VERIFIED BY**: `packages/web/session/src/guest-guard.test.ts` `admin returnUrl is path only`
 
 #### Scenario: Referrer hygiene: header-based guard drops the admin query
 - **WHEN** the `x-pathname` header is `/admin/cases?status=open` and a param-less guard runs
 - **THEN** `redirectToLogin` is called with `/admin/cases`
-- **VERIFIED BY**: `fe-platform/packages/session/src/guest-guard.test.ts` `header guard strips admin query`
+- **VERIFIED BY**: `packages/web/session/src/guest-guard.test.ts` `header guard strips admin query`
 
 #### Scenario: Referrer hygiene: non-admin guard still preserves the query
 - **WHEN** `buildReturnPath("/chat", { thread: "t1", tag: ["a", "b"] })` is called
 - **THEN** it returns `/chat?thread=t1&tag=a&tag=b`
-- **VERIFIED BY**: `fe-platform/packages/session/src/guest-guard.test.ts` `non-admin query preserved` (existing behaviour, e2e `guard preserves query` in `frontend-login-return`)
+- **VERIFIED BY**: `packages/web/session/src/guest-guard.test.ts` `non-admin query preserved` (existing behaviour, e2e `guard preserves query` in `frontend-login-return`)
 
 #### Scenario: Referrer hygiene: look-alike admin prefix keeps its query
 - **WHEN** `buildReturnPath("/administrator", { q: "1" })` is called
 - **THEN** it returns `/administrator?q=1`
-- **VERIFIED BY**: `fe-platform/packages/session/src/guest-guard.test.ts` `admin match is segment exact`
+- **VERIFIED BY**: `packages/web/session/src/guest-guard.test.ts` `admin match is segment exact`
 
 #### Scenario: Referrer hygiene: signed-in non-admin still sees the 403 view
 - **WHEN** a signed-in buyer opens `/admin/users?query=x`
 - **THEN** the response renders "Cần tài khoản Quản trị" with no redirect to login
-- **VERIFIED BY**: `team-frontend-admin/src/app/admin/users/page.test.tsx` `non-admin sees 403` (existing, must stay green)
+- **VERIFIED BY**: `apps/admin/src/app/admin/users/page.test.tsx` `non-admin sees 403` (existing, must stay green)

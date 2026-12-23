@@ -23,7 +23,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/app/(shop)/notifications/page.test.tsx::keeps data-testid and data-type on notification and alert rows"
+        - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::keeps data-testid and data-type on notification and alert rows"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.alerts

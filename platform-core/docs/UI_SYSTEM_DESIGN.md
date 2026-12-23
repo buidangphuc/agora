@@ -46,7 +46,7 @@ Tokens are named design decisions stored as platform-neutral values, following t
 └────────────────────────────────────────────────────────┘
 ```
 
-### A. Tier 1 - Core Tokens (`fe-platform/packages/config/src/tailwind.ts`)
+### A. Tier 1 - Core Tokens (`packages/web/config/src/tailwind.ts`)
 
 Each app's `tailwind.config.ts` re-exports this one file.
 
@@ -107,7 +107,7 @@ Redefining a variable restyles every consumer (a later dark mode is one block). 
 `var(...)`, so Tailwind opacity modifiers (`bg-action-primary/50`) do not apply to them; use a Tier 1 scale for that.
 
 ### C. Tier 3 - Component Tokens
-Class maps in `@fe-platform/tokens` and inside the components of `fe-platform/packages/ui` (the app facades are in `src/adapters/`)
+Class maps in `@fe-platform/tokens` and inside the components of `packages/web/ui` (the app facades are in `src/adapters/`)
 and of an app's own `src/components/ui/*`, referencing Tier 2 only.
 
 ### D. Mapping to Ant Design's token model
@@ -116,13 +116,13 @@ Tailwind without depending on `antd`:
 
 | Ant Design | Agora |
 |---|---|
-| Seed token (`colorPrimary`, `borderRadius`, `fontSize`, `sizeUnit`) | Tier 1 in `fe-platform/packages/config/src/tailwind.ts` |
+| Seed token (`colorPrimary`, `borderRadius`, `fontSize`, `sizeUnit`) | Tier 1 in `packages/web/config/src/tailwind.ts` |
 | Map token (`colorPrimaryBg`, `colorPrimaryHover`, ...) | Tier 1 scales 50-950 (pre-derived, not computed) |
 | Alias token (`colorText`, `colorBgContainer`, `colorBorderSecondary`, ...) | Tier 2 CSS variables |
-| Component token (`Button.primaryColor`, ...) | Tier 3 class maps in `fe-platform/packages/ui` and an app's own `src/components/ui/*` |
+| Component token (`Button.primaryColor`, ...) | Tier 3 class maps in `packages/web/ui` and an app's own `src/components/ui/*` |
 | Layout `Grid` (24 columns) / `Space` | Tailwind grid + `gap-*` on the 4px scale |
 | Exception 403/404/500 | `src/app/not-found.tsx`, `src/app/error.tsx` |
-| Skeleton | Per-route `loading.tsx`, e.g. `team-frontend/src/app/(shop)/cart/loading.tsx` |
+| Skeleton | Per-route `loading.tsx`, e.g. `apps/buyer/src/app/(shop)/cart/loading.tsx` |
 
 Enforcement: `npm run check` runs `fe-checks tokens` (from `@fe-platform/checks`), which rejects raw hex, `rgb()`/`hsl()`, arbitrary
 `utility-[...]` values and inline style colours in `src/**/*.tsx`; `// tokens-allow: <reason>` exempts one line.
@@ -235,7 +235,7 @@ To avoid heavy `@ant-design` runtime dependencies while adopting its full enterp
 | `Result` | Post-action state (Order Success, Payment Fail) | `@fe-platform/ui/adapters/Result` |
 | `Statistic` | Executive KPI cards with trends & prefixes | `@fe-platform/ui/adapters/Statistic` |
 | `Timeline / Steps` | Sequential shipment & Saga checkpoints | `OrderTimeline.tsx` (Vertical Stepper) |
-| `Workplace Dashboard` | Merchant center overview & fast actions | `team-frontend/src/app/(shop)/seller/(dashboard)/page.tsx` + `SellerLayout` (`seller/layout.tsx`) |
+| `Workplace Dashboard` | Merchant center overview & fast actions | `apps/buyer/src/app/(shop)/seller/(dashboard)/page.tsx` + `SellerLayout` (`seller/layout.tsx`) |
 
 ---
 
@@ -243,8 +243,8 @@ To avoid heavy `@ant-design` runtime dependencies while adopting its full enterp
 
 1. **New Component Rule**:
    - Before building a new ad-hoc UI element, check `@fe-platform/ui/adapters/*` and the app's `src/components/ui/`.
-   - If a visual pattern is used in 3 or more places ("Three-uses rule"), it must be extracted into `src/components/ui/`, or into `fe-platform/packages/ui/src/adapters/` when a second app needs it, with typed variants and sizes.
+   - If a visual pattern is used in 3 or more places ("Three-uses rule"), it must be extracted into `src/components/ui/`, or into `packages/web/ui/src/adapters/` when a second app needs it, with typed variants and sizes.
 2. **Token Modification Rule**:
-   - Any new color, spacing, or radius must be declared in `fe-platform/packages/config/src/tailwind.ts`. No raw arbitrary brackets like `bg-[#abc]`.
+   - Any new color, spacing, or radius must be declared in `packages/web/config/src/tailwind.ts`. No raw arbitrary brackets like `bg-[#abc]`.
 3. **Verification Gate**:
    - `npm run check` (Biome linting + `tsc --noEmit` + Vitest) must pass on every PR touching `team-frontend`.

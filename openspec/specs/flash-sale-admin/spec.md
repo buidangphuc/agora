@@ -252,7 +252,7 @@ The admin app `/admin/campaigns` SHALL list every campaign with a status filter 
 #### Scenario: Edit enabled only for scheduled
 - **WHEN** an admin views a scheduled row and an ended row
 - **THEN** the edit action is enabled on the scheduled row and absent or disabled on the ended row
-- **VERIFIED BY**: team-frontend-admin `src/features/campaigns/CampaignRow.test.tsx` "edit only when scheduled"
+- **VERIFIED BY**: apps/admin `src/features/campaigns/CampaignRow.test.tsx` "edit only when scheduled"
 
 #### Scenario: Create retry reuses the key
 - **WHEN** the create request times out and the admin presses submit again on the same form
@@ -262,22 +262,22 @@ The admin app `/admin/campaigns` SHALL list every campaign with a status filter 
 #### Scenario: Server errors map to distinct messages
 - **WHEN** create returns ALREADY_EXISTS, INVALID_ARGUMENT for `sale_price`, and UNAVAILABLE with each of `LISTING_UNAVAILABLE`, `AUDIT_UNAVAILABLE` and `PROMOTION_UNAVAILABLE`
 - **THEN** five different messages are shown and none contains a raw backend message
-- **VERIFIED BY**: team-frontend-admin `src/features/campaigns/campaignMessages.test.ts` "maps each error"
+- **VERIFIED BY**: apps/admin `src/features/campaigns/campaignMessages.test.ts` "maps each error"
 
 #### Scenario: Kill-switch banner
 - **WHEN** the list response has flash_sale_disabled true
 - **THEN** the banner "flash sale is switched off" is visible and the empty-list message is not
-- **VERIFIED BY**: team-frontend-admin `src/features/campaigns/CampaignListView.test.tsx` "shows kill-switch banner"
+- **VERIFIED BY**: apps/admin `src/features/campaigns/CampaignListView.test.tsx` "shows kill-switch banner"
 
 #### Scenario: Non-admin reaches no campaign screen
 - **WHEN** a seller or an anonymous visitor opens `/admin/campaigns`
 - **THEN** the visitor is redirected to the admin login or shown forbidden and no campaign data is requested
-- **VERIFIED BY**: team-frontend-admin `src/app/admin/campaigns/page.test.tsx` "forbids non-admin"
+- **VERIFIED BY**: apps/admin `src/app/admin/campaigns/page.test.tsx` "forbids non-admin"
 
 #### Scenario: Admin token without promotion.admin reaches no campaign screen
 - **WHEN** a session holding `admin` but not `promotion.admin` opens `/admin/campaigns` or `/admin/campaigns/new`, or runs the create, cancel or update action
 - **THEN** the app shows forbidden or returns a failed result and no campaign request is sent
-- **VERIFIED BY**: team-frontend-admin `src/app/admin/campaigns/**/page.test.tsx` and `src/features/campaigns/actions.test.ts` "(admin token without promotion.admin)"
+- **VERIFIED BY**: apps/admin `src/app/admin/campaigns/**/page.test.tsx` and `src/features/campaigns/actions.test.ts` "(admin token without promotion.admin)"
 
 ### Requirement: A cancelled campaign reads as not active
 

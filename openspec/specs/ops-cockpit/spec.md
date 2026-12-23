@@ -69,7 +69,7 @@ fallbacks. A value with no sample SHALL be `null`, not `0`.
   figure is `null`
 - **THEN** the HUD shows a dash or "Chưa có dữ liệu" for that figure and no
   placeholder number, row or trace id
-- **VERIFIED BY**: `team-frontend-admin/src/features/admin/Cockpit.test.tsx` `shows no numbers when every source is down (server-fetched payload)`
+- **VERIFIED BY**: `apps/admin/src/features/admin/Cockpit.test.tsx` `shows no numbers when every source is down (server-fetched payload)`
 
 ### Requirement: Only admins can read the cockpit
 
@@ -91,7 +91,7 @@ token).
 - **WHEN** a signed-in buyer (no `admin` scope) opens `/admin/cockpit` or calls
   `/api/admin/metrics`
 - **THEN** the page renders a 403 result and the endpoint returns 403
-- **VERIFIED BY**: `edge/gateway/internal/edge/cockpit_test.go` `TestCockpitAdminGate`, `team-frontend-admin/src/app/admin/cockpit/page.test.tsx` `renders a 403 result for a signed-in non-admin`
+- **VERIFIED BY**: `edge/gateway/internal/edge/cockpit_test.go` `TestCockpitAdminGate`, `apps/admin/src/app/admin/cockpit/page.test.tsx` `renders a 403 result for a signed-in non-admin`
 
 #### Scenario: An admin sees the cockpit
 

@@ -4034,7 +4034,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "fe-platform/packages/session/src/handoff.test.ts::GET shows the confirmation page and consumes nothing"
+        - "packages/web/session/src/handoff.test.ts::GET shows the confirmation page and consumes nothing"
         - "contexts/identity/identity/internal/identity/handoff_test.go::TestPeekReturnsUsername"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.head-and-prefetch-never-consume
@@ -4052,7 +4052,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "fe-platform/packages/session/src/handoff.test.ts::HEAD and prefetch never consume"
+        - "packages/web/session/src/handoff.test.ts::HEAD and prefetch never consume"
         - "contexts/identity/identity/internal/identity/handoff_test.go::TestPeekReturnsUsername"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.post-redeems-and-redirects-without-the-code
@@ -4084,7 +4084,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "fe-platform/packages/session/src/handoff.test.ts::Forged cross-site POST is refused"
+        - "packages/web/session/src/handoff.test.ts::Forged cross-site POST is refused"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.origin-matching-host-but-not-the-configured-origin-is-refused
     title: "Origin matching Host but not the configured origin is refused"
@@ -4101,7 +4101,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "fe-platform/packages/session/src/handoff.test.ts::Origin matching Host but not the configured origin is refused"
+        - "packages/web/session/src/handoff.test.ts::Origin matching Host but not the configured origin is refused"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.evil-origin-with-same-origin-sec-fetch-site-is-refused
     title: "Evil Origin with same-origin Sec-Fetch-Site is refused"
@@ -4118,7 +4118,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "fe-platform/packages/session/src/handoff.test.ts::Evil Origin with same-origin Sec-Fetch-Site is refused"
+        - "packages/web/session/src/handoff.test.ts::Evil Origin with same-origin Sec-Fetch-Site is refused"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.origin-null-is-refused
     title: "Origin null is refused"
@@ -4135,7 +4135,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "fe-platform/packages/session/src/handoff.test.ts::Origin null is refused"
+        - "packages/web/session/src/handoff.test.ts::Origin null is refused"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.refused-post-sends-no-referrer-and-no-next
     title: "Refused POST sends no-referrer and no next"
@@ -4152,7 +4152,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "fe-platform/packages/session/src/handoff.test.ts::Refused POST sends no-referrer and no next"
+        - "packages/web/session/src/handoff.test.ts::Refused POST sends no-referrer and no next"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.already-signed-in-user-gets-the-confirmation-and-the-post-replaces-the
     title: "Already signed-in user gets the confirmation and the POST replaces the session"
@@ -4169,7 +4169,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "fe-platform/packages/session/src/handoff.test.ts::Already signed-in user gets the confirmation and the POST replaces the session"
+        - "packages/web/session/src/handoff.test.ts::Already signed-in user gets the confirmation and the POST replaces the session"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.post-with-neither-origin-nor-sec-fetch-site-is-refused
     title: "POST with neither Origin nor Sec-Fetch-Site is refused"
@@ -4186,7 +4186,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "fe-platform/packages/session/src/handoff.test.ts::POST with neither Origin nor Sec-Fetch-Site is refused"
+        - "packages/web/session/src/handoff.test.ts::POST with neither Origin nor Sec-Fetch-Site is refused"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.same-origin-post-via-sec-fetch-site-is-accepted
     title: "Same-origin POST via Sec-Fetch-Site is accepted"
@@ -4203,7 +4203,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "fe-platform/packages/session/src/handoff.test.ts::Same-origin POST via Sec-Fetch-Site is accepted"
+        - "packages/web/session/src/handoff.test.ts::Same-origin POST via Sec-Fetch-Site is accepted"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.confirmation-page-cannot-be-framed-or-cached
     title: "Confirmation page cannot be framed or cached"
@@ -4220,7 +4220,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "fe-platform/packages/session/src/handoff.test.ts::Confirmation page cannot be framed or cached"
+        - "packages/web/session/src/handoff.test.ts::Confirmation page cannot be framed or cached"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.code-is-in-the-post-body-only
     title: "Code is in the POST body only"
@@ -4237,7 +4237,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "fe-platform/packages/session/src/handoff.test.ts::Code is in the POST body only"
+        - "packages/web/session/src/handoff.test.ts::Code is in the POST body only"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.username-is-escaped-and-truncated
     title: "Username is escaped and truncated"
@@ -4254,7 +4254,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "fe-platform/packages/session/src/handoff.test.ts::Username is escaped and truncated"
+        - "packages/web/session/src/handoff.test.ts::Username is escaped and truncated"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.dwelling-past-the-ttl-falls-back-to-login
     title: "Dwelling past the TTL falls back to login"
@@ -4271,7 +4271,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "fe-platform/packages/session/src/handoff.test.ts::Dwelling past the TTL falls back to login"
+        - "packages/web/session/src/handoff.test.ts::Dwelling past the TTL falls back to login"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.attacker-link-needs-the-victim-s-click
     title: "Attacker link needs the victim's click"
@@ -4288,7 +4288,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "fe-platform/packages/session/src/handoff.test.ts::Attacker link needs the victim's click"
+        - "packages/web/session/src/handoff.test.ts::Attacker link needs the victim's click"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.invalid-code-on-get-falls-back-to-login
     title: "Invalid code on GET falls back to login"
@@ -4305,7 +4305,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "fe-platform/packages/session/src/handoff.test.ts::invalid code on GET falls back to login"
+        - "packages/web/session/src/handoff.test.ts::invalid code on GET falls back to login"
         - "contexts/identity/identity/internal/identity/handoff_test.go::TestPeekFailuresIndistinguishable"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.failed-redemption-on-post-falls-back-to-login
@@ -4323,7 +4323,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "fe-platform/packages/session/src/handoff.test.ts::Failed redemption on POST falls back to login"
+        - "packages/web/session/src/handoff.test.ts::Failed redemption on POST falls back to login"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.missing-or-oversized-code
     title: "Missing or oversized code"
@@ -4340,7 +4340,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "fe-platform/packages/session/src/handoff.test.ts::rejects missing or oversized code"
+        - "packages/web/session/src/handoff.test.ts::rejects missing or oversized code"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.unsafe-next-is-neutralised
     title: "Unsafe next is neutralised"
@@ -4357,7 +4357,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "fe-platform/packages/session/src/handoff.test.ts::neutralises unsafe next"
+        - "packages/web/session/src/handoff.test.ts::neutralises unsafe next"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.gateway-outage-on-peek-or-redeem
     title: "Gateway outage on peek or redeem"
@@ -4372,7 +4372,7 @@ features:
       - "Gateway outage on peek or redeem"
     tags: [auth, handoff, unit]
     status: not-testable
-    notes: "VERIFIED BY fe-platform/packages/session handoff.test.ts (gateway UNAVAILABLE fake). Not producible end to end on the shared local stack (needs fault injection, a clock, process config or unit-level access)."
+    notes: "VERIFIED BY packages/web/session handoff.test.ts (gateway UNAVAILABLE fake). Not producible end to end on the shared local stack (needs fault injection, a clock, process config or unit-level access)."
   - id: handoff.code-minted-on-click-never-at-render
     title: "Code minted on click, never at render"
     persona: buyer
@@ -4388,7 +4388,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/features/handoff/SellerChannelLink.test.tsx::[Code minted on click, never at render] renders the login URL and never calls startHandoff before a click"
+        - "apps/buyer/src/features/handoff/SellerChannelLink.test.tsx::[Code minted on click, never at render] renders the login URL and never calls startHandoff before a click"
         - "contexts/identity/identity/internal/identity/handoff_test.go::TestMintAuditMetadataHasNoSecret"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.handler-never-mints-for-an-anonymous-visitor
@@ -4404,7 +4404,7 @@ features:
       - "Handler never mints for an anonymous visitor"
     tags: [auth, handoff, unit]
     status: not-testable
-    notes: "VERIFIED BY fe-platform/packages/session handoff.test.ts (startHandoff without a session cookie, gateway fake counts mint calls). Not producible end to end on the shared local stack (needs fault injection, a clock, process config or unit-level access)."
+    notes: "VERIFIED BY packages/web/session handoff.test.ts (startHandoff without a session cookie, gateway fake counts mint calls). Not producible end to end on the shared local stack (needs fault injection, a clock, process config or unit-level access)."
   - id: handoff.admin-never-hands-off
     title: "Admin never hands off"
     persona: buyer
@@ -4420,7 +4420,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend-admin/src/app/handoffAbsent.test.ts::[Admin never hands off] admin app has no hand-off route"
+        - "apps/admin/src/app/handoffAbsent.test.ts::[Admin never hands off] admin app has no hand-off route"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.code-never-logged-or-echoed
     title: "Code never logged or echoed"
@@ -4435,7 +4435,7 @@ features:
       - "Code never logged or echoed"
     tags: [auth, handoff, unit]
     status: not-testable
-    notes: "VERIFIED BY fe-platform/packages/session handoff.test.ts (console capture). Not producible end to end on the shared local stack (needs fault injection, a clock, process config or unit-level access)."
+    notes: "VERIFIED BY packages/web/session handoff.test.ts (console capture). Not producible end to end on the shared local stack (needs fault injection, a clock, process config or unit-level access)."
   - id: handoff.code-redacted-in-access-logs
     title: "Code redacted in access logs"
     persona: buyer
@@ -4451,7 +4451,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/access-log.test.ts::[Code redacted in access logs] the request line shows code=REDACTED and never the code"
+        - "apps/buyer/src/access-log.test.ts::[Code redacted in access logs] the request line shows code=REDACTED and never the code"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.rejected-hand-off-request-is-still-redacted
     title: "Rejected hand-off request is still redacted"
@@ -4468,7 +4468,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/access-log.test.ts::[Rejected hand-off request is still redacted] a failing redemption logs nothing with the code"
+        - "apps/buyer/src/access-log.test.ts::[Rejected hand-off request is still redacted] a failing redemption logs nothing with the code"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.anonymous-request-is-redacted-without-a-session
     title: "Anonymous request is redacted without a session"
@@ -4485,7 +4485,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/access-log.test.ts::[Anonymous request is redacted without a session] no session or refresh cookie still logs redacted"
+        - "apps/buyer/src/access-log.test.ts::[Anonymous request is redacted without a session] no session or refresh cookie still logs redacted"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.other-query-parameters-keep-their-value
     title: "Other query parameters keep their value"
@@ -4502,7 +4502,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/access-log.test.ts::[Other query parameters keep their value] next=/x stays readable in the line"
+        - "apps/buyer/src/access-log.test.ts::[Other query parameters keep their value] next=/x stays readable in the line"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.buyer-to-seller-signed-in
     title: "Buyer to seller signed in"
@@ -4562,7 +4562,7 @@ features:
     tests:
       unit:
         - "contexts/identity/identity/internal/identity/handoff_test.go::TestPeekFailuresIndistinguishable"
-        - "fe-platform/packages/session/src/handoff.test.ts::invalid code on GET falls back to login"
+        - "packages/web/session/src/handoff.test.ts::invalid code on GET falls back to login"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.code-for-the-other-app-shows-the-login-form
     title: "Code for the other app shows the login form"
@@ -4598,7 +4598,7 @@ features:
     tests:
       unit:
         - "contexts/identity/identity/internal/identity/handoff_test.go::TestPeekFailuresIndistinguishable"
-        - "fe-platform/packages/session/src/handoff.test.ts::invalid code on GET falls back to login"
+        - "packages/web/session/src/handoff.test.ts::invalid code on GET falls back to login"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.mint-failure-still-navigates
     title: "Mint failure still navigates"
@@ -4629,7 +4629,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/features/handoff/SellerChannelLink.test.tsx::[Cap reached still navigates] cap reached falls back to login link"
+        - "apps/buyer/src/features/handoff/SellerChannelLink.test.tsx::[Cap reached still navigates] cap reached falls back to login link"
         - "contexts/identity/identity/internal/identity/handoff_test.go::TestMintCapExceeded"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.logout-stays-per-app
@@ -4647,7 +4647,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "fe-platform/packages/session/src/cross-app.test.ts::clears only the seller cookies"
+        - "packages/web/session/src/cross-app.test.ts::clears only the seller cookies"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-onboarding.a-signed-in-buyer-becomes-a-seller-through-the-gateway

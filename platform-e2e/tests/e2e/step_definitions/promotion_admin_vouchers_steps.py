@@ -20,7 +20,7 @@ from tests.e2e.support import audit_support as aud
 from tests.e2e.support.world import World
 
 _ROOT = Path(__file__).resolve().parents[4]
-_GAPS = "fe-platform/docs/gaps.md"
+_GAPS = "docs/frontend/gaps.md"
 _REMOVED_GAPS = {"G9", "G10", "G11"}
 _GAPS_BASE = "05978392"
 

@@ -21,17 +21,17 @@ and copies `<origin>/s/<shortCode>` to the clipboard.
 - **WHEN** a signed-in buyer without a referral code opens the page
 - **THEN** the system SHALL render "Chia sẻ link mời" disabled and keep the "generate code" button
 - **AND** the system SHALL call no `CreateShareLink`
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/account/referral/page.test.tsx` `S2 renders the invite button disabled and keeps generate-code when there is no code`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/referral/page.test.tsx` `S2 renders the invite button disabled and keeps generate-code when there is no code`
 
 #### Scenario: S3 Share link creation fails (error)
 - **WHEN** `CreateShareLink` fails with an error
 - **THEN** the system SHALL show the error toast "Không tạo được link mời. Vui lòng thử lại." and leave the clipboard unchanged
-- **VERIFIED BY**: `team-frontend/src/features/account/referral/actions.test.ts` `S3 resolves with the Vietnamese failure message when CreateShareLink fails`
+- **VERIFIED BY**: `apps/buyer/src/features/account/referral/actions.test.ts` `S3 resolves with the Vietnamese failure message when CreateShareLink fails`
 
 #### Scenario: S4 Guest is sent to login (permission)
 - **WHEN** a guest opens `/account/referral`
 - **THEN** the system SHALL redirect to the login page with `returnUrl=/account/referral` and render no code, link or totals
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/account/referral/page.test.tsx` `S4 redirects a guest to login and renders no code, link or totals`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/referral/page.test.tsx` `S4 redirects a guest to login and renders no code, link or totals`
 
 ### Requirement: The short-link resolver keeps utm and sets the referral cookie
 
@@ -42,33 +42,33 @@ stored `utm_*` key. A `referral` link SHALL redirect to `/register?ref=<code>` a
 - **WHEN** a visitor opens `/s/<shortCode>` for a `referral` link with code `ABC123` and utm `{utm_source: "referral", utm_medium: "invite"}`
 - **THEN** the system SHALL answer 307 with Location `/register?ref=ABC123&utm_medium=invite&utm_source=referral` (utm keys sorted)
 - **AND** the response SHALL set `agora_ref=ABC123` with `HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age=604800` and `Secure` per `isSecureRequest`
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/s/[code]/route.test.ts` `S5 referral link redirects to register with sorted utm and sets agora_ref`, `team-frontend/src/app/(shop)/s/[code]/route.test.ts` `S5 marks the cookie Secure behind an https proxy`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/s/[code]/route.test.ts` `S5 referral link redirects to register with sorted utm and sets agora_ref`, `apps/buyer/src/app/(shop)/s/[code]/route.test.ts` `S5 marks the cookie Secure behind an https proxy`
 
 #### Scenario: S6 Listing and shop links keep utm and set no cookie
 - **WHEN** a visitor opens `/s/<shortCode>` for a `listing` link with utm `{utm_source: "share"}`
 - **THEN** the system SHALL answer 307 with Location `/listing/<id>?utm_source=share` and no `agora_ref` Set-Cookie
 - **AND** a `shop` or `seller` link SHALL redirect to `/shop/<id>` with its utm kept and no `agora_ref`
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/s/[code]/route.test.ts` `S6 listing link keeps utm and sets no cookie`, `team-frontend/src/app/(shop)/s/[code]/route.test.ts` `S6 shop and seller links redirect to /shop/<id> with utm and no cookie`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/s/[code]/route.test.ts` `S6 listing link keeps utm and sets no cookie`, `apps/buyer/src/app/(shop)/s/[code]/route.test.ts` `S6 shop and seller links redirect to /shop/<id> with utm and no cookie`
 
 #### Scenario: S7 Unknown short code (error)
 - **WHEN** a visitor opens `/s/<code>` and `ResolveShareLink` fails or returns no link
 - **THEN** the system SHALL answer 307 with Location `/` and set no cookie
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/s/[code]/route.test.ts` `S7 redirects to / when the short code does not resolve`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/s/[code]/route.test.ts` `S7 redirects to / when the short code does not resolve`
 
 #### Scenario: S8 Unknown target type (error)
 - **WHEN** the resolved link has a target type other than `listing`, `shop`, `seller` or `referral`
 - **THEN** the system SHALL answer 307 with Location `/`, no utm and no cookie
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/s/[code]/route.test.ts` `S8 unknown target type redirects to / with no utm and no cookie`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/s/[code]/route.test.ts` `S8 unknown target type redirects to / with no utm and no cookie`
 
 #### Scenario: S9a Non-utm key dropped (boundary)
 - **WHEN** the stored utm contains a key not starting with `utm_`
 - **THEN** the system SHALL answer 307 with a Location that omits that key and keeps the `utm_*` keys
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/s/[code]/route.test.ts` `S9a drops non-utm keys and keeps utm_* keys`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/s/[code]/route.test.ts` `S9a drops non-utm keys and keeps utm_* keys`
 
 #### Scenario: S9b Unsafe referral id (error, permission)
 - **WHEN** a `referral` link's target id does not match `^[A-Za-z0-9_-]{1,32}$`
 - **THEN** the system SHALL answer 307 with Location `/` and set no cookie
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/s/[code]/route.test.ts` `S9b referral id that %s redirects to / with no cookie`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/s/[code]/route.test.ts` `S9b referral id that %s redirects to / with no cookie`
 
 ### Requirement: Register sends the referral code from the link or the cookie
 
@@ -84,32 +84,32 @@ Registration SHALL never fail because of the referral code, and `returnUrl` SHAL
 - **WHEN** a visitor with cookie `agora_ref=ABC123` and no `ref` field registers successfully
 - **THEN** the system SHALL send `referral_code="ABC123"`
 - **AND** the response SHALL delete `agora_ref` (Set-Cookie with `Max-Age=0`)
-- **VERIFIED BY**: `team-frontend/src/features/auth/actions.test.ts` `S11 falls back to the cookie and deletes it after success`
+- **VERIFIED BY**: `apps/buyer/src/features/auth/actions.test.ts` `S11 falls back to the cookie and deletes it after success`
 
 #### Scenario: S12 Field wins over cookie (boundary)
 - **WHEN** the form field `ref=NEW1` and the cookie `agora_ref=OLD1` are both present
 - **THEN** the system SHALL send `referral_code="NEW1"`
-- **VERIFIED BY**: `team-frontend/src/features/auth/actions.test.ts` `S12 the field wins over the cookie`
+- **VERIFIED BY**: `apps/buyer/src/features/auth/actions.test.ts` `S12 the field wins over the cookie`
 
 #### Scenario: S13 Malformed code is ignored (error)
 - **WHEN** the `ref` field is `bad code!` or longer than 32 characters and no valid cookie exists
 - **THEN** the system SHALL send an empty `referral_code` and still register the user
-- **VERIFIED BY**: `team-frontend/src/features/auth/actions.test.ts` `S13 a ref field that %s is ignored and register still succeeds`
+- **VERIFIED BY**: `apps/buyer/src/features/auth/actions.test.ts` `S13 a ref field that %s is ignored and register still succeeds`
 
 #### Scenario: S14 Failed register keeps the cookie (error)
 - **WHEN** `Register` fails with AlreadyExists
 - **THEN** the system SHALL return "Tên đăng nhập đã tồn tại." and SHALL NOT delete `agora_ref`
-- **VERIFIED BY**: `team-frontend/src/features/auth/actions.test.ts` `S14 a failed register returns the taken-username error and keeps the cookie`
+- **VERIFIED BY**: `apps/buyer/src/features/auth/actions.test.ts` `S14 a failed register returns the taken-username error and keeps the cookie`
 
 #### Scenario: S15 No code, no field
 - **WHEN** a visitor with neither `ref` nor cookie registers
 - **THEN** the system SHALL send an empty `referral_code` and issue no Set-Cookie for `agora_ref`
-- **VERIFIED BY**: `team-frontend/src/features/auth/actions.test.ts` `S15 no field and no cookie sends an empty code and touches no agora_ref cookie`
+- **VERIFIED BY**: `apps/buyer/src/features/auth/actions.test.ts` `S15 no field and no cookie sends an empty code and touches no agora_ref cookie`
 
 #### Scenario: S16 returnUrl still honoured
 - **WHEN** `/register?returnUrl=/cart&ref=ABC123` is submitted successfully
 - **THEN** the system SHALL redirect to `/cart` and send `referral_code="ABC123"`
-- **VERIFIED BY**: `team-frontend/src/features/auth/actions.test.ts` `S16 returnUrl is honoured together with ref`
+- **VERIFIED BY**: `apps/buyer/src/features/auth/actions.test.ts` `S16 returnUrl is honoured together with ref`
 
 ### Requirement: Rewards are shown in xu with their status
 
@@ -119,23 +119,23 @@ It SHALL show `pending_xu` as "Xu đang chờ", `released_xu` as "Xu đã nhận
 #### Scenario: S17 Totals in xu
 - **WHEN** `GetMyReferral` returns `pending_xu=10000` and `released_xu=20000`
 - **THEN** the system SHALL render "Xu đang chờ" as `10.000 xu` and "Xu đã nhận" as `20.000 xu`, and the page SHALL contain no "đ" currency amount
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/account/referral/page.test.tsx` `S17 renders pending and released totals in xu with no currency amount`, `contexts/growth/referral/internal/store/store_test.go` `TestMigrationsApplyAndPostgresRoundtrip`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/referral/page.test.tsx` `S17 renders pending and released totals in xu with no currency amount`, `contexts/growth/referral/internal/store/store_test.go` `TestMigrationsApplyAndPostgresRoundtrip`
 
 #### Scenario: S18 Reward timeline statuses
 - **WHEN** `ListReferralRewards` returns PENDING rewards (release_at set) and RELEASED rewards, and the inviter also has a VOID reward that the service omits from the list
 - **THEN** the system SHALL show one row per listed reward: "Đang chờ" with "Dự kiến nhận: <release_at>" formatted dd/MM/yyyy in vi-VN and Asia/Ho_Chi_Minh for each PENDING reward, and "Đã nhận" for each RELEASED reward
 - **AND** the VOID reward SHALL appear neither in the timeline nor in any total
-- **VERIFIED BY**: `contexts/growth/referral/internal/store/attribution_pg_test.go` `TestPostgresDailyCapDefersARewardAndVoidedRewardsAreNotListed`, `team-frontend/src/app/(shop)/account/referral/page.test.tsx` `S18 shows one status badge per listed reward with release date and no VOID row`
+- **VERIFIED BY**: `contexts/growth/referral/internal/store/attribution_pg_test.go` `TestPostgresDailyCapDefersARewardAndVoidedRewardsAreNotListed`, `apps/buyer/src/app/(shop)/account/referral/page.test.tsx` `S18 shows one status badge per listed reward with release date and no VOID row`
 
 #### Scenario: S19 No rewards (boundary)
 - **WHEN** `GetMyReferral` returns zero for both totals and the list is empty
 - **THEN** the system SHALL render `0 xu` twice and the text "Chưa có phần thưởng nào."
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/account/referral/page.test.tsx` `S19 renders 0 xu twice and the empty text when nothing is earned`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/referral/page.test.tsx` `S19 renders 0 xu twice and the empty text when nothing is earned`
 
 #### Scenario: S20 Rewards read fails (error)
 - **WHEN** `ListReferralRewards` fails
 - **THEN** the system SHALL render the code and totals and an empty timeline with "Chưa có phần thưởng nào.", not an error page
-- **VERIFIED BY**: `team-frontend/src/lib/gateway/referral.test.ts` `S20 returns an empty list when the read fails`
+- **VERIFIED BY**: `apps/buyer/src/lib/gateway/referral.test.ts` `S20 returns an empty list when the read fails`
 
 #### Scenario: S21 Totals are the caller's own (permission)
 - **WHEN** buyer A is signed in
@@ -149,13 +149,13 @@ The redeem form on `/account/referral` SHALL state the rule and SHALL surface a 
 #### Scenario: S22 Rule text shown
 - **WHEN** a signed-in buyer opens the page
 - **THEN** the system SHALL render under the redeem field "Chỉ nhập được trong 7 ngày đầu và khi bạn chưa có đơn hoàn thành."
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/account/referral/page.test.tsx` `S22 shows the 7-day rule under the redeem field`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/referral/page.test.tsx` `S22 shows the 7-day rule under the redeem field`
 
 #### Scenario: S23 Redeem refused (error)
 - **WHEN** `RedeemReferral` fails with `FAILED_PRECONDITION` (account older than 7 days, completed order, second redeem or own code)
 - **THEN** the system SHALL show the server's Vietnamese message in the error toast and under the field
 - **AND** when that message is empty the system SHALL show "Không thể nhập mã: tài khoản đã quá 7 ngày, đã có đơn hoàn thành, đã nhập mã hoặc mã là của chính bạn."
-- **VERIFIED BY**: `team-frontend/src/features/account/referral/RedeemReferralForm.test.tsx` `S23 shows the refusal in the error toast and under the field`, `contexts/growth/referral/internal/rpc/summary_test.go` `TestRedeemRefusalsAreFailedPreconditionWithVietnameseMessages`
+- **VERIFIED BY**: `apps/buyer/src/features/account/referral/RedeemReferralForm.test.tsx` `S23 shows the refusal in the error toast and under the field`, `contexts/growth/referral/internal/rpc/summary_test.go` `TestRedeemRefusalsAreFailedPreconditionWithVietnameseMessages`
 
 #### Scenario: S24 Redeem accepted
 - **WHEN** `RedeemReferral` succeeds
@@ -164,4 +164,4 @@ The redeem form on `/account/referral` SHALL state the rule and SHALL surface a 
 #### Scenario: S25 Guest cannot redeem (permission)
 - **WHEN** a guest session submits `redeemReferralAction`
 - **THEN** the system SHALL show the error text of the action, the generic Vietnamese message, as an error toast and keep the field value
-- **VERIFIED BY**: `team-frontend/src/features/account/referral/RedeemReferralForm.test.tsx` `S25 a guest refusal toasts the gateway message and keeps the field value`
+- **VERIFIED BY**: `apps/buyer/src/features/account/referral/RedeemReferralForm.test.tsx` `S25 a guest refusal toasts the gateway message and keeps the field value`

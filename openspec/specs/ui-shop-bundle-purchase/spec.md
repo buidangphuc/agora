@@ -24,42 +24,42 @@ button, when any of its listings is absent from the shop's published listings or
 - **WHEN** a visitor opens `/shop/{id}` and one listing of a combo has been unpublished
 - **THEN** that combo card shows "Combo tạm không khả dụng" and has no "Thêm combo vào giỏ" button
 
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/shop/[id]/page.test.tsx` `[C2] renders the combo as unavailable without a button when a listing is unpublished`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx` `[C2] renders the combo as unavailable without a button when a listing is unpublished`
 
 #### Scenario: C3 A refused add flips the card to unavailable
 
 - **WHEN** the server answers `FAILED_PRECONDITION` to the add of a combo that the page showed as available
 - **THEN** that card changes to "Combo tạm không khả dụng" without a reload and the cart is unchanged
 
-- **VERIFIED BY**: `team-frontend/src/features/shop/AddBundleButton.test.tsx` `flips to unavailable on failed precondition`
+- **VERIFIED BY**: `apps/buyer/src/features/shop/AddBundleButton.test.tsx` `flips to unavailable on failed precondition`
 
 #### Scenario: C4 A guest is sent to login
 
 - **WHEN** a visitor without a session clicks "Thêm combo vào giỏ"
 - **THEN** THE SYSTEM SHALL redirect to `/login` with a return path to `/shop/{id}` and add nothing to the cart
 
-- **VERIFIED BY**: `team-frontend/src/features/cart/actions.test.ts` `addBundleToCartAction reports unauthenticated`
+- **VERIFIED BY**: `apps/buyer/src/features/cart/actions.test.ts` `addBundleToCartAction reports unauthenticated`
 
 #### Scenario: C5 A double click adds the combo once
 
 - **WHEN** a buyer double-clicks "Thêm combo vào giỏ" within one request round trip
 - **THEN** the button is disabled after the first click and exactly one `AddBundleToCart` request is sent
 
-- **VERIFIED BY**: `team-frontend/src/features/shop/AddBundleButton.test.tsx` `sends one request on double click`
+- **VERIFIED BY**: `apps/buyer/src/features/shop/AddBundleButton.test.tsx` `sends one request on double click`
 
 #### Scenario: C6 An unknown bundle or an outage shows an error
 
 - **WHEN** `AddBundleToCart` answers `NOT_FOUND` or fails with an unavailable-service error
 - **THEN** the card shows an inline `role="alert"` message, no "Đã thêm combo" text, and the page stays interactive
 
-- **VERIFIED BY**: `team-frontend/src/features/cart/actions.test.ts` `addBundleToCartAction maps not found and outage`
+- **VERIFIED BY**: `apps/buyer/src/features/cart/actions.test.ts` `addBundleToCartAction maps not found and outage`
 
 #### Scenario: C7 The combo card shows the saving when all prices are known
 
 - **WHEN** a combo of listings priced 100000 and 50000 VND has a bundle price of 120000 VND and all its listings are in the shop's published listings
 - **THEN** the card shows "Tiết kiệm 30.000 VND" and lists both listing titles
 
-- **VERIFIED BY**: `team-frontend/src/features/shop/BundleCard.test.tsx` `shows the saving`
+- **VERIFIED BY**: `apps/buyer/src/features/shop/BundleCard.test.tsx` `shows the saving`
 
 ### Requirement: Cart shows combo lines and the combo discount
 
@@ -80,21 +80,21 @@ cart SHALL show "Combo đã bị huỷ, các sản phẩm tính giá thường".
 - **WHEN** a buyer opens `/cart` holding only regular lines (bundle discount total 0)
 - **THEN** the page has no "Combo" label and no "Giảm giá combo" row
 
-- **VERIFIED BY**: `team-frontend/src/features/cart/CartGroups.test.tsx` `renders no combo UI without bundle lines`
+- **VERIFIED BY**: `apps/buyer/src/features/cart/CartGroups.test.tsx` `renders no combo UI without bundle lines`
 
 #### Scenario: C10 Removing one combo line shows the cancellation notice
 
 - **WHEN** a buyer removes one line of a bundle or changes its quantity
 - **THEN** the cart shows "Combo đã bị huỷ, các sản phẩm tính giá thường" and no "Combo" label remains for the remaining lines
 
-- **VERIFIED BY**: `team-frontend/src/features/cart/CartQuantityControl.test.tsx` `C10 removing a bundled line passes its bundle id and shows the cancellation notice`, `contexts/ordering/order/internal/order/bundle_test.go` `TestBundleRemoveLineDropsTagFromOthers`
+- **VERIFIED BY**: `apps/buyer/src/features/cart/CartQuantityControl.test.tsx` `C10 removing a bundled line passes its bundle id and shows the cancellation notice`, `contexts/ordering/order/internal/order/bundle_test.go` `TestBundleRemoveLineDropsTagFromOthers`
 
 #### Scenario: C11 A combo line with a missing discount does not break the cart
 
 - **WHEN** the gateway returns a bundle line with an empty `bundle_id` or a `bundle_discount` of 0
 - **THEN** THE SYSTEM SHALL render that line as a regular line, without a "Combo" label
 
-- **VERIFIED BY**: `team-frontend/src/features/cart/domain/groupByShop.test.ts` `treats lines without bundle id as regular`
+- **VERIFIED BY**: `apps/buyer/src/features/cart/domain/groupByShop.test.ts` `treats lines without bundle id as regular`
 
 ### Requirement: Checkout shows the combo discount
 
@@ -113,4 +113,4 @@ is greater than zero, and SHALL show the order total returned by the server.
 - **WHEN** the server dropped the bundle tag because the bundle became invalid (a listing was unpublished) and the buyer opens `/checkout`
 - **THEN** the summary has no "Giảm giá combo" row and the merchandise total is the sum of regular line prices returned by the server
 
-- **VERIFIED BY**: `team-frontend/src/features/cart/CartGroups.test.tsx` `renders no combo UI without bundle lines`
+- **VERIFIED BY**: `apps/buyer/src/features/cart/CartGroups.test.tsx` `renders no combo UI without bundle lines`

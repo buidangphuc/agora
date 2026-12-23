@@ -25,13 +25,13 @@ line of development.
 - **WHEN** a developer runs `npm test` (`vitest run`) in `team-frontend`
 - **THEN** the Vitest suite executes against jsdom and reports pass/fail, with no dependency on a running
   gateway or backend
-- **VERIFIED BY**: `fe-platform/packages/contract/src/action-result.test.ts` `fail() narrows to an error and exposes no data`
+- **VERIFIED BY**: `packages/web/contract/src/action-result.test.ts` `fail() narrows to an error and exposes no data`
 
 #### Scenario: The quality gate is green
 
 - **WHEN** a developer runs `npm run check` on the branch after this change
 - **THEN** Biome, `tsc --noEmit`, the token lint and Vitest all pass and the command exits 0
-- **VERIFIED BY**: `fe-platform/packages/checks/src/tokens.test.mjs` `flags arbitrary values and reports the line and token`
+- **VERIFIED BY**: `packages/web/checks/src/tokens.test.mjs` `flags arbitrary values and reports the line and token`
 
 ### Requirement: Server Actions and gateway wrappers are unit-tested
 
@@ -61,29 +61,29 @@ The server actions of the buyer and seller apps SHALL choose the text of an `ord
 #### Scenario: Action errors: a buyer sees the text of the refusal reason
 - **WHEN** `checkoutAction` is refused with `OUT_OF_STOCK`, `OWN_LISTING`, `VOUCHER_REJECTED`, `RESERVATION_LOST` or `CHECKOUT_DISABLED` and any message text
 - **THEN** it returns the fixed Vietnamese text of that reason
-- **VERIFIED BY**: `team-frontend/src/features/order/actions.test.ts` `shows its own text`
+- **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `shows its own text`
 
 #### Scenario: Action errors: an order service without reasons gets the generic message
 - **WHEN** an order service that does not send reasons yet refuses a checkout with only the text "price changed", "address changed" or "address not found"
 - **THEN** `checkoutAction` returns the generic message and no recovery flag
-- **VERIFIED BY**: `team-frontend/src/features/order/actions.test.ts` `gets the generic message`
+- **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `gets the generic message`
 
 #### Scenario: Action errors: a reason of another service is ignored
 - **WHEN** a refusal carries reason `PRICE_CHANGED` with domain `payment`
 - **THEN** `checkoutAction` returns the generic message without `priceChanged`
-- **VERIFIED BY**: `team-frontend/src/features/order/actions.test.ts` `a reason of another service is not read as an order reason`
+- **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `a reason of another service is not read as an order reason`
 
 #### Scenario: Action errors: a seller sees the text of the refusal reason
 - **WHEN** a return change is refused with `RETURN_STATUS_NOT_ALLOWED` or `ORDER_NOT_PAID_ONLINE`
 - **THEN** the seller action returns the fixed Vietnamese text of that reason
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/returnActions.test.ts` `shows its own text`
+- **VERIFIED BY**: `apps/seller/src/features/seller/returnActions.test.ts` `shows its own text`
 
 #### Scenario: Action errors: an unexpected save error hides the backend text
 - **WHEN** `saveListingAction` fails with an unknown error "db exploded"
 - **THEN** it returns the generic message and the text "db exploded" is not shown
-- **VERIFIED BY**: `team-frontend-seller/src/features/listing/actions.test.ts` `an unknown save error returns the generic message, never err.message`
+- **VERIFIED BY**: `apps/seller/src/features/listing/actions.test.ts` `an unknown save error returns the generic message, never err.message`
 
 #### Scenario: Action errors: a voucher preview reason is still shown as written
 - **WHEN** `previewVoucherAction` answers `valid = false` with a reason other than `inactive`
 - **THEN** the voucher dialog shows that reason in the field error and the toast
-- **VERIFIED BY**: `team-frontend/src/features/voucher/VoucherModal.test.tsx` `V28b: a reason other than inactive keeps its text`
+- **VERIFIED BY**: `apps/buyer/src/features/voucher/VoucherModal.test.tsx` `V28b: a reason other than inactive keeps its text`

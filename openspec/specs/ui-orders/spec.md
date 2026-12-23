@@ -27,7 +27,7 @@ Unauthenticated users SHALL be redirected to `/login`.
 
 - **WHEN** a buyer opens `/account/orders?status=paid&page=2`, then reloads, or navigates away and back
 - **THEN** the same tab is active and the same page of orders is shown
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/account/orders/(list)/page.test.tsx` `filters by status and keeps the status in pagination links`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/orders/(list)/page.test.tsx` `filters by status and keeps the status in pagination links`
 
 #### Scenario: Pagination links page through the filtered list
 
@@ -39,13 +39,13 @@ Unauthenticated users SHALL be redirected to `/login`.
 
 - **WHEN** a buyer opens `/account/orders?status=bogus&page=99`
 - **THEN** the "all" tab is active and the last page of orders is shown, with no error
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/account/orders/(list)/page.test.tsx` `falls back to all for an invalid query without an error`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/orders/(list)/page.test.tsx` `falls back to all for an invalid query without an error`
 
 #### Scenario: A guest is redirected
 
 - **WHEN** an unauthenticated visitor opens `/account/orders`
 - **THEN** they are redirected to `/login`
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/account/orders/(list)/page.test.tsx` `redirects a guest to /login`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/orders/(list)/page.test.tsx` `redirects a guest to /login`
 
 ### Requirement: Order rows show status, items and actions with pending feedback
 
@@ -67,20 +67,20 @@ local copy of the orders array.
 
 - **WHEN** the reorder action returns `{ ok: false, error }`
 - **THEN** an error toast shows the error, the button becomes enabled again, and the buyer stays on the list
-- **VERIFIED BY**: `contexts/ordering/order/internal/order/cart_test.go` `TestCartService_Reorder_DeletedListingFails`, `team-frontend/src/features/order/OrderActionButtons.test.tsx` `toasts the error and stays put on failure`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/cart_test.go` `TestCartService_Reorder_DeletedListingFails`, `apps/buyer/src/features/order/OrderActionButtons.test.tsx` `toasts the error and stays put on failure`
 
 #### Scenario: Cancelling an order uses a confirmation Modal
 
 - **WHEN** a buyer clicks "Hủy đơn" on a cancellable order and confirms in the `Modal`
 - **THEN** the confirm button shows a pending state and the Modal cannot be dismissed, then a success toast
   shows, the Modal closes and the order's badge reads "Đã hủy" from the revalidated server data
-- **VERIFIED BY**: `team-frontend/src/features/order/OrderActionButtons.test.tsx` `calls cancelOrderAction once, with a pending state, then closes and toasts`, `team-frontend/src/features/order/actions.test.ts` `cancel sends the reason code`
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderActionButtons.test.tsx` `calls cancelOrderAction once, with a pending state, then closes and toasts`, `apps/buyer/src/features/order/actions.test.ts` `cancel sends the reason code`
 
 #### Scenario: Cancel failure keeps the Modal open
 
 - **WHEN** the cancel action returns `{ ok: false, error }`
 - **THEN** an error toast shows and the Modal stays open with the confirm button enabled
-- **VERIFIED BY**: `team-frontend/src/features/order/OrderActionButtons.test.tsx` `keeps the Modal open and enabled when the action fails`, `contexts/ordering/order/internal/order/transitions_test.go` `TestAllowedFrom_MatchesTheTableForEveryPair`
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderActionButtons.test.tsx` `keeps the Modal open and enabled when the action fails`, `contexts/ordering/order/internal/order/transitions_test.go` `TestAllowedFrom_MatchesTheTableForEveryPair`
 
 ### Requirement: Order screens show only real data
 
@@ -112,19 +112,19 @@ CANCELLED) and `ReturnStatus` (PENDING, APPROVED, REJECTED, REFUNDED) to semanti
 
 - **WHEN** `OrderStatusBadge` is rendered for PENDING, SHIPPED, COMPLETED and CANCELLED orders
 - **THEN** it renders warning, info, success and neutral tones respectively with the given label text
-- **VERIFIED BY**: `team-frontend/src/features/order/OrderStatusBadge.test.tsx` `maps order statuses to tones`
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderStatusBadge.test.tsx` `maps order statuses to tones`
 
 #### Scenario: Return statuses use the same component
 
 - **WHEN** the return section shows a REFUNDED return and a REJECTED return
 - **THEN** both use `OrderStatusBadge` with success and danger tones, and `data-testid="return-status"` is kept
-- **VERIFIED BY**: `team-frontend/src/features/order/OrderStatusBadge.test.tsx` `maps return statuses to tones`, `team-frontend/src/features/order/ReturnRequestSection.test.tsx` `lists every return of the order`
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderStatusBadge.test.tsx` `maps return statuses to tones`, `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `lists every return of the order`
 
 #### Scenario: An unknown status does not break the row
 
 - **WHEN** an order arrives with an unrecognised status
 - **THEN** a neutral badge with its `statusText` is rendered and the page does not throw
-- **VERIFIED BY**: Vitest `team-frontend/src/features/order/OrderStatusBadge.test.tsx` › OrderStatusBadge › renders an unknown status as a neutral tag with its text. Not verifiable end to end: the gateway never returns an unrecognised order status, so the state cannot be seeded through the edge.
+- **VERIFIED BY**: Vitest `apps/buyer/src/features/order/OrderStatusBadge.test.tsx` › OrderStatusBadge › renders an unknown status as a neutral tag with its text. Not verifiable end to end: the gateway never returns an unrecognised order status, so the state cannot be seeded through the edge.
 
 ### Requirement: Empty, error and loading states of the list
 
@@ -139,7 +139,7 @@ state when the load failed.
 - **WHEN** a buyer with no orders opens `/account/orders`
 - **THEN** an `Empty` block with "Bạn chưa có đơn hàng nào" and a "Mua sắm ngay" link to `/` is shown, and the
   tab counts read 0
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/account/orders/(list)/page.test.tsx` `shows Empty with zero counts for a buyer with no orders`, `team-frontend/src/features/order/OrderList.test.tsx` `shows Empty with a shopping action for the all tab`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/orders/(list)/page.test.tsx` `shows Empty with zero counts for a buyer with no orders`, `apps/buyer/src/features/order/OrderList.test.tsx` `shows Empty with a shopping action for the all tab`
 
 #### Scenario: An empty tab offers a way back
 
@@ -150,7 +150,7 @@ state when the load failed.
 
 - **WHEN** the order list request fails
 - **THEN** an `Alert` with an error message and a "Thử lại" action is shown instead of the empty state
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/account/orders/(list)/page.test.tsx` `shows an Alert with retry, not the empty state, when the load fails`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/orders/(list)/page.test.tsx` `shows an Alert with retry, not the empty state, when the load fails`
 
 #### Scenario: Loading does not shift layout
 
@@ -179,13 +179,13 @@ state and reload). When the order is CANCELLED the `Stepper` SHALL be replaced b
 
 - **WHEN** a buyer selects the "Trả hàng / Hoàn tiền" tab
 - **THEN** the URL gains `?tab=returns`, and reloading that URL shows the same tab
-- **VERIFIED BY**: `team-frontend/src/features/order/OrderDetailTabs.test.tsx` `writes the selected tab to ?tab= and drops it for the default`, `team-frontend/src/app/(shop)/account/orders/[id]/page.test.tsx` `opens the returns tab from ?tab=returns`
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderDetailTabs.test.tsx` `writes the selected tab to ?tab= and drops it for the default`, `apps/buyer/src/app/(shop)/account/orders/[id]/page.test.tsx` `opens the returns tab from ?tab=returns`
 
 #### Scenario: A cancelled order shows an Alert instead of the Stepper
 
 - **WHEN** a buyer opens a CANCELLED order
 - **THEN** an `Alert` "Đơn hàng đã hủy" is shown, no `Stepper` is rendered, and "Hủy đơn" is not offered
-- **VERIFIED BY**: `team-frontend/src/features/order/OrderDetailView.test.tsx` `replaces the Stepper by an Alert on a cancelled order`
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderDetailView.test.tsx` `replaces the Stepper by an Alert on a cancelled order`
 
 #### Scenario: Cancelling from the detail really cancels
 
@@ -210,7 +210,7 @@ kept. The component SHALL be server-compatible (no `"use client"`) and be wrappe
 - **WHEN** an order has a shipment with several checkpoints
 - **THEN** one `timeline-checkpoint` item per checkpoint is shown, newest first, the newest marked current, with
   carrier and tracking code in the header
-- **VERIFIED BY**: Vitest `team-frontend/src/features/order/OrderTimeline.test.tsx` › OrderTimeline › lists checkpoints newest first and marks the newest as current. Not verifiable end to end: CreateShipment yields exactly one checkpoint and no RPC adds more, so a shipment with several checkpoints cannot be seeded through the edge (the test uses two checkpoints).
+- **VERIFIED BY**: Vitest `apps/buyer/src/features/order/OrderTimeline.test.tsx` › OrderTimeline › lists checkpoints newest first and marks the newest as current. Not verifiable end to end: CreateShipment yields exactly one checkpoint and no RPC adds more, so a shipment with several checkpoints cannot be seeded through the edge (the test uses two checkpoints).
 
 #### Scenario: A failed saga step is surfaced as the failure checkpoint
 
@@ -223,13 +223,13 @@ kept. The component SHALL be server-compatible (no `"use client"`) and be wrappe
 
 - **WHEN** the saga steps are order SUCCESS and payment PENDING
 - **THEN** the payment step renders as pending, no `timeline-failure` item exists, and no error `Alert` is shown
-- **VERIFIED BY**: `team-frontend/src/features/order/OrderTimeline.test.tsx` `shows a pending saga step without a failure item or alert`, `contexts/ordering/order/internal/rpc/saga_view_test.go` `TestSagaView_PendingOrder`
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderTimeline.test.tsx` `shows a pending saga step without a failure item or alert`, `contexts/ordering/order/internal/rpc/saga_view_test.go` `TestSagaView_PendingOrder`
 
 #### Scenario: No tracking information shows Empty
 
 - **WHEN** an order has neither shipment checkpoints nor saga steps
 - **THEN** `timeline-empty` renders an `Empty` with the configured text
-- **VERIFIED BY**: Vitest `team-frontend/src/features/order/OrderTimeline.test.tsx` › OrderTimeline › shows an empty state when there is neither shipment nor saga. Not verifiable end to end: every order created through the edge has saga steps, so an order with neither a shipment nor saga steps cannot be seeded.
+- **VERIFIED BY**: Vitest `apps/buyer/src/features/order/OrderTimeline.test.tsx` › OrderTimeline › shows an empty state when there is neither shipment nor saga. Not verifiable end to end: every order created through the edge has saga steps, so an order with neither a shipment nor saga steps cannot be seeded.
 
 ### Requirement: Returns are requested in a Modal with validation and feedback
 
@@ -255,13 +255,13 @@ testids `return-section`, `return-reason`, `return-amount`, `return-submit`, `re
 
 - **WHEN** a buyer submits with no reason, or with an amount greater than the order total
 - **THEN** the corresponding `FormItem` shows an inline error, no action is called, and the Modal stays open
-- **VERIFIED BY**: `team-frontend/src/features/order/ReturnRequestSection.test.tsx` `blocks an invalid form with inline errors and calls no action`
+- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `blocks an invalid form with inline errors and calls no action`
 
 #### Scenario: A failed submission keeps the Modal open
 
 - **WHEN** `createReturnRequestAction` returns `{ ok: false, error }`
 - **THEN** an error toast shows the error, the Modal stays open and the submit button is enabled again
-- **VERIFIED BY**: `team-frontend/src/features/order/ReturnRequestSection.test.tsx` `keeps the Modal open and toasts the error when the action fails`, `contexts/ordering/order/internal/order/return_refund_test.go` `TestCreateReturnRequest_Cap`
+- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `keeps the Modal open and toasts the error when the action fails`, `contexts/ordering/order/internal/order/return_refund_test.go` `TestCreateReturnRequest_Cap`
 
 #### Scenario: The buyer sees the return status without a refund button
 
@@ -273,7 +273,7 @@ testids `return-section`, `return-reason`, `return-amount`, `return-submit`, `re
 
 - **WHEN** a buyer opens a PENDING order
 - **THEN** the "Yêu cầu trả hàng" button is not shown
-- **VERIFIED BY**: `team-frontend/src/features/order/OrderDetailView.test.tsx` `offers Mua lại and Hủy đơn but not a return on a pending order`
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderDetailView.test.tsx` `offers Mua lại and Hủy đơn but not a return on a pending order`
 
 ### Requirement: Other users' and missing orders render Result pages, not data
 
@@ -293,13 +293,13 @@ any order field. For `not_found` it SHALL render `Result status="404"` with the 
 
 - **WHEN** a buyer opens `/account/orders/does-not-exist`
 - **THEN** a 404 `Result` is shown with a link to `/account/orders`
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/account/orders/[id]/page.test.tsx` `renders a 404 Result for a missing order`, `team-frontend/src/lib/gateway/orders.test.ts` `getOrderResult maps NotFound and an empty response to not_found`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/orders/[id]/page.test.tsx` `renders a 404 Result for a missing order`, `apps/buyer/src/lib/gateway/orders.test.ts` `getOrderResult maps NotFound and an empty response to not_found`
 
 #### Scenario: A transport failure offers retry
 
 - **WHEN** the order request fails with a non-permission, non-not-found error
 - **THEN** an `Alert` with a "Thử lại" action is shown, and not a 404
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/account/orders/[id]/page.test.tsx` `renders an Alert with retry, not a 404, on a transport error`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/orders/[id]/page.test.tsx` `renders an Alert with retry, not a 404, on a transport error`
 
 ### Requirement: Order screens never shift layout
 
@@ -312,7 +312,7 @@ screen are eager, the rest below the fold SHALL be `loading="lazy"`. Pending but
 
 - **WHEN** order thumbnails load slowly or fail
 - **THEN** each keeps a fixed 1:1 box (fallback placeholder on failure) and surrounding text does not move
-- **VERIFIED BY**: `team-frontend/src/features/order/OrderList.test.tsx` `keeps the thumbnail box when an item has no image`, `fe-platform/packages/ui/src/adapters/Image.test.tsx` `the box is square before and after a failed load and the fallback shows`
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderList.test.tsx` `keeps the thumbnail box when an item has no image`, `packages/web/ui/src/adapters/Image.test.tsx` `the box is square before and after a failed load and the fallback shows`
 
 #### Scenario: Below-the-fold images are lazy
 
@@ -352,7 +352,7 @@ inline at the right of the header.
 
 - **WHEN** the token lint runs over `src/features/order/` and `src/app/account/orders/`
 - **THEN** it reports no `text-[..px]`, hex colours or other arbitrary values
-- **VERIFIED BY**: `team-frontend/src/lib/check-tokens.test.ts` `finds no violation in the current source tree`
+- **VERIFIED BY**: `apps/buyer/src/lib/check-tokens.test.ts` `finds no violation in the current source tree`
 
 ### Requirement: Server and client boundaries and Server Action contract
 
@@ -368,13 +368,13 @@ the buyer has no refund control.
 - **WHEN** each of the four actions runs against a mocked gateway for success and for failure
 - **THEN** success returns `{ ok: true }` (with `data` where applicable) and calls `revalidatePath`; failure
   returns `{ ok: false, error }` and does not throw
-- **VERIFIED BY**: Vitest `team-frontend/src/features/order/actions.test.ts` › cancelOrderAction › cancels with a reason and revalidates the list and the detail; cancelOrderAction › returns the error shape without throwing or revalidating; reorderAction › returns the item count as data and revalidates; reorderAction › returns the error shape when the gateway throws (and team-frontend/src/features/order/returns.actions.test.ts › createReturnRequestAction › creates the return request and returns its view; createReturnRequestAction › returns an error shape when the gateway throws). Not verifiable end to end: the scenario itself runs the actions against a mocked gateway, so it is a unit scenario by construction;
+- **VERIFIED BY**: Vitest `apps/buyer/src/features/order/actions.test.ts` › cancelOrderAction › cancels with a reason and revalidates the list and the detail; cancelOrderAction › returns the error shape without throwing or revalidating; reorderAction › returns the item count as data and revalidates; reorderAction › returns the error shape when the gateway throws (and apps/buyer/src/features/order/returns.actions.test.ts › createReturnRequestAction › creates the return request and returns its view; createReturnRequestAction › returns an error shape when the gateway throws). Not verifiable end to end: the scenario itself runs the actions against a mocked gateway, so it is a unit scenario by construction;
 
 #### Scenario: Pages are not client components
 
 - **WHEN** the source of `app/account/orders/page.tsx` and `app/account/orders/[id]/page.tsx` is inspected
 - **THEN** neither contains `"use client"`, and the order data is rendered in the server HTML response
-- **VERIFIED BY**: `team-frontend/src/directives.test.ts` `has no use client directive`
+- **VERIFIED BY**: `apps/buyer/src/directives.test.ts` `has no use client directive`
 
 ### Requirement: Tracking hooks and test hooks are unchanged
 
@@ -390,11 +390,11 @@ events that fire on other routes SHALL still fire after the buyer reorders and l
 - **THEN** they pass without changes to their selectors (`order-timeline`, `timeline-checkpoint`,
   `timeline-saga`, `timeline-saga-step`, `timeline-empty`, `return-section`, `return-reason`,
   `return-amount`, `return-submit`, `return-status`)
-- **VERIFIED BY**: `team-frontend/src/features/order/orderGuards.test.ts` `keeps every existing e2e test id`
+- **VERIFIED BY**: `apps/buyer/src/features/order/orderGuards.test.ts` `keeps every existing e2e test id`
 
 #### Scenario: Tracking events still fire after reorder
 
 - **WHEN** a buyer clicks "Mua lại" and lands on `/cart`
 - **THEN** the page view event from `AnalyticsProvider` fires and the cart page's existing tracking events are
   emitted exactly as before this change
-- **VERIFIED BY**: `team-frontend/src/features/tracking/AnalyticsProvider.test.tsx` `[Returning consented buyer loads GTM once] a=1 cookie: default then update, 1 script`
+- **VERIFIED BY**: `apps/buyer/src/features/tracking/AnalyticsProvider.test.tsx` `[Returning consented buyer loads GTM once] a=1 cookie: default then update, 1 script`

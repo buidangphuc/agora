@@ -28,13 +28,13 @@ and brand colour used only for `Mua ngay`, `PriceTag`, real discount badges and 
 
 - **WHEN** the buyer views the "Chi tiết" section of a listing with stock 12 and a category
 - **THEN** a `Descriptions` block lists "Kho hàng: 12 sản phẩm" and the category, followed by the description
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/listing/[id]/page.test.tsx` `renders stock and category in a Descriptions block followed by the description`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx` `renders stock and category in a Descriptions block followed by the description`
 
 #### Scenario: No raw values or off-scale type
 
 - **WHEN** the token lint (`fe-checks tokens`) runs over the files of this change
 - **THEN** it reports no raw hex value, no arbitrary pixel value and no `text-[9px]`/`text-[10px]`/`text-[11px]`
-- **VERIFIED BY**: `team-frontend/src/lib/check-tokens.test.ts` `finds no violation in the current source tree`
+- **VERIFIED BY**: `apps/buyer/src/lib/check-tokens.test.ts` `finds no violation in the current source tree`
 
 ### Requirement: The page shows only real data
 
@@ -50,14 +50,14 @@ rendered. A block with no real data SHALL be hidden.
 - **WHEN** the buyer opens a listing with zero reviews that is not on flash sale
 - **THEN** the rating row reads "Chưa có đánh giá", no strike-through price and no "% GIẢM" badge exist, and
   the text "Đã Bán", "Mall" and "Official Store Partner" do not appear
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/listing/[id]/page.test.tsx` `shows no invented numbers for a listing with no reviews and no sale`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx` `shows no invented numbers for a listing with no reviews and no sale`
 
 #### Scenario: A listing with no reviews shows no rating stars and no sold count
 
 - **WHEN** the buyer opens a listing with zero reviews
 - **THEN** no star `Rate` is rendered for the listing, the text "Chưa có đánh giá" is shown, and no sold count
   ("Đã bán") appears in the header or the shop card
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/listing/[id]/page.test.tsx` `shows no invented numbers for a listing with no reviews and no sale`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx` `shows no invented numbers for a listing with no reviews and no sale`
 
 #### Scenario: Mall is never guessed
 
@@ -89,13 +89,13 @@ image, the gallery SHALL show it.
 - **WHEN** a listing has no `imageKeys` and no `imageUrl`
 - **THEN** the stage renders the `Image` fallback placeholder in a 1:1 box and no external stock-photo URL is
   requested
-- **VERIFIED BY**: `team-frontend/src/features/listing/ImageGallery.test.tsx` `renders the Image fallback in the same 1:1 box when there are no images`
+- **VERIFIED BY**: `apps/buyer/src/features/listing/ImageGallery.test.tsx` `renders the Image fallback in the same 1:1 box when there are no images`
 
 #### Scenario: Thumbnails are lazy and the stage is eager
 
 - **WHEN** the page markup is rendered for a listing with 4 images
 - **THEN** the stage `img` has no `loading="lazy"` and each thumbnail `img` has `loading="lazy"`
-- **VERIFIED BY**: `team-frontend/src/features/listing/ImageGallery.test.tsx` `loads the stage eagerly and the thumbnails lazily`
+- **VERIFIED BY**: `apps/buyer/src/features/listing/ImageGallery.test.tsx` `loads the stage eagerly and the thumbnails lazily`
 
 ### Requirement: Variant selection lives in the URL and drives price and stock
 
@@ -111,27 +111,27 @@ quantity to 1.
 - **WHEN** the buyer selects variant "256GB" whose price differs from the base listing
 - **THEN** the URL gains `?variant=<id of 256GB>` without a scroll jump or an extra history entry, the
   `PriceTag` shows the 256GB price, and the stock line shows that variant's stock
-- **VERIFIED BY**: `team-frontend/src/features/listing/VariantSelector.test.tsx` `writes ?variant= with replace and no scroll when price or stock differs`
+- **VERIFIED BY**: `apps/buyer/src/features/listing/VariantSelector.test.tsx` `writes ?variant= with replace and no scroll when price or stock differs`
 
 #### Scenario: A shared variant URL restores the selection
 
 - **WHEN** a buyer opens `/listing/<id>?variant=<id of 256GB>` directly
 - **THEN** the 256GB radio is checked and the price, stock and SKU already show the 256GB values in the first
   server-rendered markup
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/listing/[id]/page.test.tsx` `shows the variant's price, stock and SKU in the first server render for ?variant=`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx` `shows the variant's price, stock and SKU in the first server render for ?variant=`
 
 #### Scenario: An unknown variant id falls back safely
 
 - **WHEN** a buyer opens `/listing/<id>?variant=does-not-exist`
 - **THEN** the first in-stock variant is selected and the page renders without an error
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/listing/[id]/page.test.tsx` `falls back to the first in-stock variant for an unknown id`, `team-frontend/src/app/(shop)/listing/[id]/page.test.tsx` `disables an out-of-stock variant with an Hết hàng tag`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx` `falls back to the first in-stock variant for an unknown id`, `apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx` `disables an out-of-stock variant with an Hết hàng tag`
 
 #### Scenario: An out-of-stock variant cannot be chosen
 
 - **WHEN** a variant has stock 0
 - **THEN** its radio is disabled with `aria-disabled="true"`, shows an "Hết hàng" tag, and cannot be selected by
   click or keyboard
-- **VERIFIED BY**: `team-frontend/src/features/listing/VariantSelector.test.tsx` `disables an out-of-stock variant with an Hết hàng tag`
+- **VERIFIED BY**: `apps/buyer/src/features/listing/VariantSelector.test.tsx` `disables an out-of-stock variant with an Hết hàng tag`
 
 ### Requirement: Purchase actions give pending, disabled and toast feedback
 
@@ -154,26 +154,26 @@ use the selected variant id, not the first variant.
 - **WHEN** the add action returns `{ ok: false, error: "..." }`
 - **THEN** an error toast with that message appears, no `add_to_cart` event is fired, and both buttons are
   enabled again
-- **VERIFIED BY**: `team-frontend/src/features/cart/PurchasePanel.test.tsx` `reports a failure with an error toast, fires no event and re-enables the buttons`, `team-frontend/src/features/cart/actions.test.ts` `returns the error message when the gateway throws`
+- **VERIFIED BY**: `apps/buyer/src/features/cart/PurchasePanel.test.tsx` `reports a failure with an error toast, fires no event and re-enables the buttons`, `apps/buyer/src/features/cart/actions.test.ts` `returns the error message when the gateway throws`
 
 #### Scenario: Quantity cannot exceed stock
 
 - **WHEN** the selected variant has stock 3 and the buyer presses "+" four times
 - **THEN** the `QuantityPicker` value is 3 and the "+" control is disabled
-- **VERIFIED BY**: `team-frontend/src/features/cart/PurchasePanel.test.tsx` `cannot exceed the stock of the selected variant`
+- **VERIFIED BY**: `apps/buyer/src/features/cart/PurchasePanel.test.tsx` `cannot exceed the stock of the selected variant`
 
 #### Scenario: Buy now adds the selected variant then goes to checkout
 
 - **WHEN** the buyer selects variant "256GB", sets quantity 1 and clicks `Mua ngay`
 - **THEN** the cart contains that listing with the 256GB variant id and the browser navigates to `/checkout`
-- **VERIFIED BY**: `team-frontend/src/features/cart/PurchasePanel.test.tsx` `Cart selection: Mua ngay opens checkout with the new line only - buy now navigates with the added line id`
+- **VERIFIED BY**: `apps/buyer/src/features/cart/PurchasePanel.test.tsx` `Cart selection: Mua ngay opens checkout with the new line only - buy now navigates with the added line id`
 
 #### Scenario: Out of stock disables both actions
 
 - **WHEN** the selected variant has stock 0
 - **THEN** `Thêm vào giỏ` and `Mua ngay` are disabled, a warning `Alert` "Phân loại này đã hết hàng" is shown,
   and the `QuantityPicker` is disabled
-- **VERIFIED BY**: `team-frontend/src/features/cart/PurchasePanel.test.tsx` `an out-of-stock variant disables both actions, the picker, and warns`, `team-frontend/src/features/listing/domain/pdp.test.ts` `keeps an explicitly requested out-of-stock variant`
+- **VERIFIED BY**: `apps/buyer/src/features/cart/PurchasePanel.test.tsx` `an out-of-stock variant disables both actions, the picker, and warns`, `apps/buyer/src/features/listing/domain/pdp.test.ts` `keeps an explicitly requested out-of-stock variant`
 
 ### Requirement: Mobile uses a sticky bottom buy bar
 
@@ -214,14 +214,14 @@ All three sections SHALL be present in the server markup; the reviews and Q&A li
 - **WHEN** a buyer opens `/listing/<id>`
 - **THEN** the anchor nav has links `#specs`, `#reviews` and `#qa`, each matching a section id present in the
   first server-rendered markup, and activating "Đánh giá" scrolls to `#reviews`
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/listing/[id]/page.test.tsx` `has the anchor nav with links matching the always-rendered section ids and no tabs`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx` `has the anchor nav with links matching the always-rendered section ids and no tabs`
 
 #### Scenario: The anchor nav is sticky on desktop only
 
 - **WHEN** the page is rendered at 1280px and at 375px
 - **THEN** the anchor nav is sticky at 1280px, and at 375px it is not sticky and scrolls horizontally without
   page overflow
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/listing/[id]/page.test.tsx` `has the anchor nav with links matching the always-rendered section ids and no tabs`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx` `has the anchor nav with links matching the always-rendered section ids and no tabs`
 
 ### Requirement: Reviews use Rate, a URL filter and pagination
 
@@ -237,27 +237,27 @@ toast and the new review after `revalidatePath`, or an inline `Alert` on error.
 
 - **WHEN** the buyer clicks "4 Sao" in the reviews section
 - **THEN** the URL contains `rating=4`, only 4-star reviews are listed, and reloading the URL shows the same list
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/listing/[id]/page.test.tsx` `asks the server for the ?rpage page and ?rating filter instead of all reviews`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx` `asks the server for the ?rpage page and ?rating filter instead of all reviews`
 
 #### Scenario: A filter with no matches shows Empty with a way out
 
 - **WHEN** no 2-star review exists and the buyer opens `?rating=2`
 - **THEN** an `Empty` "Không có đánh giá 2 sao" with a `Xem tất cả` action is shown, and that action removes
   `rating` from the URL
-- **VERIFIED BY**: `team-frontend/src/features/review/ReviewList.test.tsx` `shows an Empty with a way out when no review matches the filter`
+- **VERIFIED BY**: `apps/buyer/src/features/review/ReviewList.test.tsx` `shows an Empty with a way out when no review matches the filter`
 
 #### Scenario: Marking helpful is single-use and reports failure
 
 - **WHEN** the buyer clicks `review-helpful` on a review and the action succeeds
 - **THEN** the count increases by one and the button is disabled; if the action fails the count reverts and an
   error toast is shown
-- **VERIFIED BY**: `team-frontend/src/features/review/ReviewHelpfulButton.test.tsx` `bumps the count at once, takes the authoritative count and cannot be voted again`, `contexts/community/engagement/internal/engagement/review_test.go` `TestMarkHelpfulIdempotentPerUser`
+- **VERIFIED BY**: `apps/buyer/src/features/review/ReviewHelpfulButton.test.tsx` `bumps the count at once, takes the authoritative count and cannot be voted again`, `contexts/community/engagement/internal/engagement/review_test.go` `TestMarkHelpfulIdempotentPerUser`
 
 #### Scenario: Reviews paginate at 10
 
 - **WHEN** a listing has 23 reviews and the buyer opens `?rpage=3`
 - **THEN** 3 reviews are listed and the `Pagination` marks page 3 as current
-- **VERIFIED BY**: `team-frontend/src/features/review/ReviewList.test.tsx` `renders the served page of 23 reviews: page 3 lists 3 and marks page 3 current`, `contexts/community/engagement/internal/store/pgtest_review_test.go` `TestPostgresListReviewsStableOrderOnTimestampTies`
+- **VERIFIED BY**: `apps/buyer/src/features/review/ReviewList.test.tsx` `renders the served page of 23 reviews: page 3 lists 3 and marks page 3 current`, `contexts/community/engagement/internal/store/pgtest_review_test.go` `TestPostgresListReviewsStableOrderOnTimestampTies`
 
 #### Scenario: Submitting a review shows pending then success
 
@@ -284,13 +284,13 @@ error toast plus an inline `Alert`. A logged-out visitor SHALL see a login promp
 
 - **WHEN** the question textarea is empty
 - **THEN** the submit button is disabled and no request is made
-- **VERIFIED BY**: `team-frontend/src/features/listing/qa/QA.test.tsx` `disables submit while the text is empty and makes no request`
+- **VERIFIED BY**: `apps/buyer/src/features/listing/qa/QA.test.tsx` `disables submit while the text is empty and makes no request`
 
 #### Scenario: A guest is prompted to log in
 
 - **WHEN** a logged-out visitor views the Q&A section
 - **THEN** `qa-login-prompt` is shown with a link to `/login?returnUrl=/listing/<id>` and no ask form renders
-- **VERIFIED BY**: `team-frontend/src/features/listing/qa/QA.test.tsx` `prompts a guest to log in with a returnUrl and renders no ask form`
+- **VERIFIED BY**: `apps/buyer/src/features/listing/qa/QA.test.tsx` `prompts a guest to log in with a returnUrl and renders no ask form`
 
 ### Requirement: AI review summary streams and hides gracefully
 
@@ -308,7 +308,7 @@ or the listing has no reviews, the block SHALL render nothing (no error, no empt
 
 - **WHEN** SummarizeReviews fails with UNAVAILABLE
 - **THEN** the reviews section renders normally with no AI block, no error text and no leftover skeleton
-- **VERIFIED BY**: `team-frontend/src/features/review/AiReviewSummary.test.tsx` `renders nothing when the summary call rejects (ai UNAVAILABLE)`
+- **VERIFIED BY**: `apps/buyer/src/features/review/AiReviewSummary.test.tsx` `renders nothing when the summary call rejects (ai UNAVAILABLE)`
 
 ### Requirement: The similar-items row streams, hides gracefully and keeps attribution
 
@@ -327,7 +327,7 @@ placement attribution as before.
 
 - **WHEN** the recommendation service returns UNAVAILABLE
 - **THEN** the page renders without the "Gợi ý cho bạn" row and without an error state
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/listing/[id]/tracking.test.tsx` `renders nothing when the recommendation service fails or returns no items`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/listing/[id]/tracking.test.tsx` `renders nothing when the recommendation service fails or returns no items`
 
 ### Requirement: ShopHeaderCard is shared by the PDP and the storefront
 
@@ -347,7 +347,7 @@ tenure value SHALL be rendered in either place.
 
 - **WHEN** the shop display name is empty
 - **THEN** the shop card shows "Shop #" followed by the first 6 characters of the seller id
-- **VERIFIED BY**: `team-frontend/src/features/shop/ShopHeaderCard.test.tsx` `falls back to Shop # plus 6 characters for an empty or missing name`
+- **VERIFIED BY**: `apps/buyer/src/features/shop/ShopHeaderCard.test.tsx` `falls back to Shop # plus 6 characters for an empty or missing name`
 
 #### Scenario: The PDP shop card links to the storefront
 
@@ -358,13 +358,13 @@ tenure value SHALL be rendered in either place.
 
 - **WHEN** a buyer selects "Giá: Thấp đến Cao" on `/shop/<id>`
 - **THEN** the URL contains `sort=price_asc` and the grid is ordered by ascending price; reloading keeps it
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/shop/[id]/page.test.tsx` `hands the ?sort= of the URL to the storefront view`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx` `hands the ?sort= of the URL to the storefront view`
 
 #### Scenario: A shop with no ratings shows an empty rating
 
 - **WHEN** the seller has zero reviews
 - **THEN** the shop card shows "Chưa có đánh giá" instead of "0.0 / 5.0"
-- **VERIFIED BY**: `team-frontend/src/features/shop/ShopHeaderCard.test.tsx` `shows Chưa có đánh giá, not 0.0 / 5.0, for a shop with no reviews`
+- **VERIFIED BY**: `apps/buyer/src/features/shop/ShopHeaderCard.test.tsx` `shows Chưa có đánh giá, not 0.0 / 5.0, for a shop with no reviews`
 
 ### Requirement: Loading, not-found and error states
 
@@ -401,13 +401,13 @@ route. The existing `message` field MAY remain as a deprecated alias in this pha
 
 - **WHEN** `askQuestionAction` is called and the gateway rejects it
 - **THEN** it resolves to `{ ok: false, error: <non-empty string> }` and does not throw
-- **VERIFIED BY**: `team-frontend/src/features/listing/qa/actions.test.ts` `returns the error message when the gateway throws`, `team-frontend/src/features/listing/qa/QA.test.tsx` `reports a failure with an error toast and an inline Alert, keeping the text`
+- **VERIFIED BY**: `apps/buyer/src/features/listing/qa/actions.test.ts` `returns the error message when the gateway throws`, `apps/buyer/src/features/listing/qa/QA.test.tsx` `reports a failure with an error toast and an inline Alert, keeping the text`
 
 #### Scenario: A successful mutation revalidates the page
 
 - **WHEN** `markReviewHelpfulAction` succeeds for listing `L`
 - **THEN** it resolves to `{ ok: true }` and `revalidatePath` was called with `/listing/L`
-- **VERIFIED BY**: `team-frontend/src/features/review/actions.test.ts` `returns the new count and revalidates the listing page`
+- **VERIFIED BY**: `apps/buyer/src/features/review/actions.test.ts` `returns the new count and revalidates the listing page`
 
 ### Requirement: Existing tracking hooks keep firing
 
@@ -422,21 +422,21 @@ one `add_to_cart` with the same payload shape.
 
 - **WHEN** a buyer opens a listing and then switches variants and uses the anchor nav
 - **THEN** exactly one `view_item` event for that listing was sent, and variant changes and anchor navigation sent none
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/listing/[id]/tracking.test.tsx` `fires exactly one view_item on load, none on a variant change or anchor navigation`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/listing/[id]/tracking.test.tsx` `fires exactly one view_item on load, none on a variant change or anchor navigation`
 
 #### Scenario: Similar-item impression and click keep attribution
 
 - **WHEN** the similar-items row scrolls into view and the buyer clicks the second card
 - **THEN** impressions with `placementId="similar_items"` and positions 1..n were sent, and a `select_item`
   with `placementId="similar_items"` and `position=2` was sent before navigation
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/listing/[id]/tracking.test.tsx` `fires select_item with the placement and position when a card is clicked`, `team-frontend/src/app/(shop)/listing/[id]/tracking.test.tsx` `fires impressions at positions 1..n`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/listing/[id]/tracking.test.tsx` `fires select_item with the placement and position when a card is clicked`, `apps/buyer/src/app/(shop)/listing/[id]/tracking.test.tsx` `fires impressions at positions 1..n`
 
 #### Scenario: Add to cart event is unchanged
 
 - **WHEN** the buyer adds quantity 2 of a listing priced 100000
 - **THEN** one `add_to_cart` event is sent with `value=200000`, `currency="VND"` and the item's id, name, price,
   quantity and category
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/listing/[id]/tracking.test.tsx` `sends one add_to_cart with the same payload shape: value, VND, item id, name, price, quantity, category`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/listing/[id]/tracking.test.tsx` `sends one add_to_cart with the same payload shape: value, VND, item id, name, price, quantity, category`
 
 ### Requirement: The page streams to the end
 

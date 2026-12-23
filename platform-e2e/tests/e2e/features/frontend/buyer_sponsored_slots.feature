@@ -5,7 +5,7 @@ Feature: Buyers see labelled sponsored slots and a click is charged once
   Campaigns are created through the real CreateAdCampaign API and spent is read back through
   ListMyAdCampaigns; nothing is faked in the browser.
   (openspec change buyer-sponsored-slots, initiative monetization; the unit-level scenarios are
-  not-testable entries in team-frontend/FEATURES.yaml)
+  not-testable entries in apps/buyer/FEATURES.yaml)
 
   Scenario: Sponsored slot is shown labelled in its category
     Given a sponsored-slot seller with a sponsored listing and an organic listing in a fresh category

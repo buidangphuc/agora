@@ -3,9 +3,9 @@ name: team-frontend-ci
 on:
   push:
     branches: [main]
-    paths: ["team-frontend/**", "package.json", "package-lock.json", "fe-platform/package.json", "fe-platform/packages/**", "fe-platform/scripts/patch-*.mjs", "contracts/**", ".github/workflows/team-frontend-ci.yml"]
+    paths: ["apps/buyer/**", "package.json", "package-lock.json", "packages/web/package.json", "packages/web/**", "packages/web/scripts/patch-*.mjs", "contracts/**", ".github/workflows/team-frontend-ci.yml"]
   pull_request:
-    paths: ["team-frontend/**", "package.json", "package-lock.json", "fe-platform/package.json", "fe-platform/packages/**", "fe-platform/scripts/patch-*.mjs", "contracts/**", ".github/workflows/team-frontend-ci.yml"]
+    paths: ["apps/buyer/**", "package.json", "package-lock.json", "packages/web/package.json", "packages/web/**", "packages/web/scripts/patch-*.mjs", "contracts/**", ".github/workflows/team-frontend-ci.yml"]
   workflow_dispatch:
 
 permissions:
@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: team-frontend
+        working-directory: apps/buyer
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,4 +49,4 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm run proto -w team-frontend
-      - run: docker build -t team-frontend:ci -f team-frontend/Dockerfile .
+      - run: docker build -t team-frontend:ci -f apps/buyer/Dockerfile .

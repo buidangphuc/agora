@@ -10,7 +10,7 @@ from playwright.sync_api import Page
 from tests.e2e.support.world import World
 
 REPO = Path(__file__).resolve().parents[4]
-FRONTEND = REPO / "team-frontend"
+FRONTEND = REPO / "apps/buyer"
 CLS_SCRIPT = """
 window.__cls = 0;
 new PerformanceObserver((list) => {

@@ -20,7 +20,7 @@ CHART = [u.id for u in REAL.of_kind("go") if u.cluster == "chart"]
 BESIDE = {"search": {"search-indexer"}, "analytics": {"ga4-relay"}}
 OLD = {uid: {"listing": "domain"}.get(uid, uid) for uid in GO}
 HISTORY = ("plans", "metrics", "openspec/changes/archive", "platform-core/docs/ADR", "packages/go/CHANGELOG.md",
-           "fe-platform/docs/experiments", "docs/asdlc/baseline.md", "platform-e2e/env", ".gitleaksignore")
+           "docs/frontend/experiments", "docs/asdlc/baseline.md", "platform-e2e/env", ".gitleaksignore")
 PINNED = {"chat": ("contexts/messaging/chat/internal/inventory/inventory_test.go",)}
 CALLERS = {"identity": {"eval", "notification", "ai"}, "eval": {"ai"}}
 
