@@ -4650,6 +4650,22 @@ features:
         - "edge/gateway/internal/edge/sse_edge_test.go::TestSSERefusedChatRoomIsNeverCreated"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: edge.cra-failed-check-logs-code
+    title: "A failed check logs the upstream code"
+    persona: admin
+    priority: P2
+    entry_route: /
+    services: [gateway, chat]
+    acceptance:
+      - "When chat answers the check with `Internal`, `Unauthenticated` or `DeadlineExceeded`, with a message that names the thread and the user"
+      - "Then the gateway log has an `edge.upstream_error` line with the request id and that code, no line holds the thread id or the user id, and a refusal writes no such line"
+    tags: [chat-room-access]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/sse_edge_test.go::TestSSEChatRoomFailureLogsTheUpstreamCode"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: edge.cra-no-call-per-event
     title: "No call is made per event"
     persona: buyer

@@ -1480,6 +1480,22 @@ features:
         - "contexts/messaging/chat/internal/upstream/domain_test.go::TestReadListingReturnsSellerTitleFirstImageAndForwardsPrincipal"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: chat.ctc-erased-seller-product-cleared
+    title: "The product of an erased seller's threads is cleared"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [chat]
+    acceptance:
+      - "When a `UserErased` event is applied for a user who is the seller of two threads and the buyer of another, is applied again, and a buyer of the first two opens them again"
+      - "Then those two threads have an empty title and an empty image key and are otherwise unchanged, the thread where the user is the buyer and the threads of other sellers keep theirs, and the second delivery changes nothing"
+    tags: [chat-thread-content, user-erasure]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/store/erase_pg_test.go::TestEraseClearsTheListingOfTheSellersThreads"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: chat.ctc-malformed-rich-message-refused
     title: "A malformed rich message is refused"
     persona: buyer

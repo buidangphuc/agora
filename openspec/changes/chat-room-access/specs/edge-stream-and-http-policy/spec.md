@@ -5,7 +5,8 @@
 `gateway` SHALL open an `/api/events/live` room `chat:<thread id>` only for the buyer or the seller of that thread. After the
 credential checks and before it subscribes, it SHALL ask the chat service once, with `GetThreadMessages` as the caller, and
 SHALL discard the returned content. A refusal and an unknown thread SHALL give the same HTTP 403 answer. Any other failure
-SHALL give HTTP 503. A scope, `admin` included, SHALL NOT open a room. The check runs at open only, because the
+SHALL give HTTP 503 and one `edge.upstream_error` log line with the request id and the
+upstream code, and without the thread id or the user id. A scope, `admin` included, SHALL NOT open a room. The check runs at open only, because the
 participants of a thread never change; an open connection still ends when its token expires or its session is revoked.
 
 #### Scenario: A stranger cannot open the live room of a thread
@@ -26,6 +27,11 @@ participants of a thread never change; an open connection still ends when its to
 - **WHEN** a participant requests the room while the chat service is unavailable, does not answer in time or fails
 - **THEN** the gateway answers HTTP 503 without upstream detail and the broker holds no entry for that room
 - **VERIFIED BY**: `edge/gateway/internal/edge/sse_chat_room_test.go` `TestSSEChatRoomFailsClosedWhenChatIsDown`, `edge/gateway/internal/edge/sse_edge_test.go` `TestSSERefusedChatRoomIsNeverCreated`
+
+#### Scenario: A failed check logs the upstream code
+- **WHEN** chat answers the check with `Internal`, `Unauthenticated` or `DeadlineExceeded`, with a message that names the thread and the user
+- **THEN** the gateway log has an `edge.upstream_error` line with the request id and that code, no line holds the thread id or the user id, and a refusal writes no such line
+- **VERIFIED BY**: `edge/gateway/internal/edge/sse_edge_test.go` `TestSSEChatRoomFailureLogsTheUpstreamCode`
 
 #### Scenario: No call is made per event
 - **WHEN** a participant holds an open room while 100 events are broadcast to it

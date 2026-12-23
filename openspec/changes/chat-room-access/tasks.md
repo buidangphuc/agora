@@ -10,7 +10,8 @@
 - [x] 2.4 Idle limit in `StreamChat`
 - [x] 2.5 Red test: every served service has a cockpit row
 - [x] 2.6 Cockpit rows
-- [x] 2.7 README and FEATURES.yaml
+- [x] 2.7 Red test, then a failed room check logs the upstream code
+- [x] 2.8 README and FEATURES.yaml
 
 ## 3. Verification
 

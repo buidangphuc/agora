@@ -4,7 +4,7 @@
 
 When `GetOrCreateThread` creates a thread it SHALL store the title and the first image key that `listing` returned in the same
 `GetListing` response that names the seller, and SHALL make no other call for them. They are a snapshot: a later change of
-the listing SHALL NOT change an existing thread. The buyer app SHALL show the picture in the thread list and in the thread
+the listing SHALL NOT change an existing thread, and only the erasure of the seller clears them (`chat-user-erasure`). The buyer app SHALL show the picture in the thread list and in the thread
 header, and the shop or buyer icon when there is no picture. Only the two participants read a thread, as before.
 
 #### Scenario: A new thread shows the product's title and picture

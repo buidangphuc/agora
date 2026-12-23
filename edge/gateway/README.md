@@ -112,7 +112,7 @@ SSE room rules (`SSEHandler.authorizeRoom`, `realtime.go`):
 |---|---|
 | `global`, `listing:<id>` | anyone |
 | `user:<id>` | the verified user whose id equals `<id>` |
-| `chat:<id>` | the buyer or the seller of thread `<id>`, as `chat` answers one `GetThreadMessages` call made as the caller at open. A stranger and an unknown thread get the same `403`; `503` when `chat` cannot answer |
+| `chat:<id>` | the buyer or the seller of thread `<id>`, as `chat` answers one `GetThreadMessages` call made as the caller at open. A stranger and an unknown thread get the same `403`; `503` when `chat` cannot answer, with one `edge.upstream_error` line that carries the request id and the upstream code |
 | `ops:<id>` | principal with the `admin` scope |
 | anything else, or an empty id | `403` |
 

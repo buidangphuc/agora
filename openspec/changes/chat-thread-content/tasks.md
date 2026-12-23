@@ -9,6 +9,7 @@
 - [x] 2.3 Rich message checks and their error rules
 - [x] 2.4 Built-in quick replies and migration 0002
 - [x] 2.5 README and FEATURES.yaml
+- [x] 2.6 Red test, then `UserErased` clears the product of the seller's threads
 
 ## 3. Code track (buyer)
 
