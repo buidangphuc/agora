@@ -1,22 +1,19 @@
 .PHONY: install test lint run clean
 
-PYTHON ?= python3
-
 install:
-	$(PYTHON) -m pip install -r requirements-dev.txt
-	$(PYTHON) -m pip install -e .
+	uv sync --frozen --all-extras
 
 test:
-	pytest -v tests/
+	uv run --no-sync pytest -v tests/
 
 lint:
-	ruff check .
+	uv run --no-sync ruff check .
 
 format:
-	ruff format .
+	uv run --no-sync ruff format .
 
 run:
-	$(PYTHON) -m modelserve
+	uv run --no-sync python -m modelserve
 
 clean:
 	rm -rf build dist *.egg-info .pytest_cache .ruff_cache
