@@ -1,13 +1,13 @@
 ## 1. Code track (finetune)
 
-- [ ] 1.1 Red tests for the absent modules, commands and files (scenarios: The serving half is gone; The serving commands are gone)
-- [ ] 1.2 Delete the serving code, its config, commands, paths, image and environment templates
-- [ ] 1.3 Drop the dependencies that only it used, then `uv lock`
-- [ ] 1.4 README, docs and FEATURES.yaml
+- [x] 1.1 Red tests for the absent modules, commands and files (scenarios: The serving half is gone; The serving commands are gone)
+- [x] 1.2 Delete the serving code, its config, commands, paths, image and environment templates
+- [x] 1.3 Drop the dependencies that only it used, then `uv lock`
+- [x] 1.4 README, docs and FEATURES.yaml
 
 ## 2. GitOps track
 
-- [ ] 2.1 Red manifest test, then `suspend: true` on the CronJob (scenario: The schedule is suspended)
+- [x] 2.1 Red manifest test, then `suspend: true` on the CronJob (scenario: The schedule is suspended)
 
 ## 3. Verification
 
