@@ -24,7 +24,7 @@ from modelregistry import RegistryUnavailable
 
 from recsys import registry_client as rc
 
-LINEAGE = {"data_version": "als_interactions@v3", "eval_protocol": "p1"}
+LINEAGE = {"data_version": "als_interactions@v1", "eval_protocol": "p1"}
 HYPER = {"als_rank": 8, "als_reg_param": 0.05, "als_alpha": 40.0, "als_max_iter": 5, "top_n": 50}
 
 
