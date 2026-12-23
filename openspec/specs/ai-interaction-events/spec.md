@@ -56,7 +56,7 @@ Every `ai_interaction` beacon SHALL be sent through `trackEcommerce("ai_interact
 - **VERIFIED BY**: `apps/buyer/src/features/chat/Chat.test.tsx` `reports nothing for empty or failed copilot` (unit-only: cannot be produced with mock ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
 
 #### Scenario: Not the owner of the thread, no copilot and no copilot events
-- **WHEN** a buyer opens a thread (and, in the unit test, clicks a seller-configured quick-reply chip)
+- **WHEN** a buyer opens a thread (and, in the unit test, clicks a quick-reply chip)
 - **THEN** the "Gợi ý AI" button is absent and zero `ai_interaction` events are queued
 - **VERIFIED BY**: `apps/buyer/src/features/chat/Chat.test.tsx` `buyer quick replies emit nothing`; `apps/buyer/src/features/chat/Chat.test.tsx` `buyer quick replies emit nothing`
 
