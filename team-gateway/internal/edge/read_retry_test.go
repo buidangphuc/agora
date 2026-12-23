@@ -25,6 +25,8 @@ import (
 	"github.com/buidangphuc/team-gateway/internal/upstream"
 )
 
+const edgeCallTimeout = 2 * time.Second
+
 type scriptedSearch struct {
 	searchv1.SearchServiceClient
 	calls   atomic.Int32
@@ -77,7 +79,7 @@ type retryFixture struct {
 func newRetryFixture(t *testing.T, retryMax int, clients *upstream.Clients) *retryFixture {
 	t.Helper()
 	logs := &syncBuf{}
-	e := edge.NewEdge(nil, []string{"search:read"}, 2*time.Second, retryMax, 1000, 1000)
+	e := edge.NewEdge(nil, []string{"search:read"}, edgeCallTimeout, retryMax, 1000, 1000)
 	srv := httptest.NewServer(edge.NewMux(clients, e, nil, edge.CockpitConfig{}, slog.New(slog.NewJSONHandler(logs, nil))))
 	t.Cleanup(srv.Close)
 	return &retryFixture{srv: srv, logs: logs}
@@ -180,22 +182,32 @@ func TestCallerDeadlineAndCancelAreNotRetried(t *testing.T) {
 		}
 	})
 	t.Run("deadline", func(t *testing.T) {
-		up := &scriptedSearch{block: true, started: make(chan struct{}, 1)}
-		f := newRetryFixture(t, 2, &upstream.Clients{Search: up})
-		ctx, cancel := context.WithTimeout(context.Background(), time.Millisecond)
-		defer cancel()
-		at := time.Now()
-		if err := searchCall(ctx, f, "rt-5"); err == nil {
-			t.Fatal("call past its deadline succeeded")
+		for d := 50 * time.Millisecond; d < edgeCallTimeout; d *= 2 {
+			if calls := callPastDeadline(t, d); calls == 1 {
+				return
+			} else if calls > 1 {
+				t.Fatalf("upstream calls = %d, want 1", calls)
+			}
 		}
-		if d := time.Since(at); d > time.Second {
-			t.Fatalf("returned %v after deadline, want < 1s", d)
-		}
-		f.srv.Close()
-		if n := up.calls.Load(); n != 1 {
-			t.Fatalf("upstream calls = %d, want 1", n)
-		}
+		t.Fatalf("no call reached the upstream before a deadline under %v", edgeCallTimeout)
 	})
+}
+
+func callPastDeadline(t *testing.T, d time.Duration) int32 {
+	t.Helper()
+	up := &scriptedSearch{block: true, started: make(chan struct{}, 1)}
+	f := newRetryFixture(t, 2, &upstream.Clients{Search: up})
+	deadline := time.Now().Add(d)
+	ctx, cancel := context.WithDeadline(context.Background(), deadline)
+	defer cancel()
+	if err := searchCall(ctx, f, "rt-5"); err == nil {
+		t.Fatal("call past its deadline succeeded")
+	}
+	if late := time.Since(deadline); late > time.Second {
+		t.Fatalf("returned %v after deadline, want < 1s", late)
+	}
+	f.srv.Close()
+	return up.calls.Load()
 }
 
 // Scenario: A failing upstream is called on every read (no circuit breaker).

@@ -14,6 +14,9 @@ ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "team-promotion" / "FEATURES.yaml"
 SCHEMA = ROOT / "platform-e2e" / "schemas" / "features.schema.json"
 OLD_PACKAGE = re.compile(r"internal/(service|handler|repository)\b")
+CITATION = re.compile(
+    r"(?:(?P<unit>team-[a-z]+)[ /]`?)?(?P<path>internal/[\w/]+(?:\.go)?)|\b(?P<test>Test[A-Z]\w*)"
+)
 
 
 @pytest.fixture(scope="module")
@@ -67,26 +70,66 @@ def test_no_note_says_skipped_without_a_database_scenario_concurrent_reserves_ar
 
 
 def test_concurrent_cap_entry_cites_new_packages_scenario_concurrent_reserves_are_capped(by_id):
-    f = by_id["promotion.flash-stock-hold-concurrent-reserves-are-capped"] if (
-        "promotion.flash-stock-hold-concurrent-reserves-are-capped" in by_id
-    ) else next(x for x in by_id.values() if x.get("covered_by", "").endswith("::Concurrent reserves are capped"))
-    assert f["covered_by"] == "promo/flash_sale_stock_hold.feature::Concurrent reserves are capped"
-    assert "`internal/flashsale` `TestReserveFlashSaleStockConcurrentCap`" in f["notes"]
-    assert "`internal/store` `TestPostgresFlashHoldConcurrentCap`" in f["notes"]
+    f = by_id["promotion.flash-stock-hold-concurrent-reserves-are-capped"]
+    assert f["status"] == "not-testable"
+    assert f["tests"]["unit"] == [
+        "team-promotion/internal/flashsale/flashsale_hold_test.go"
+        "::TestReserveFlashSaleStockConcurrentCap"
+    ]
+    assert f["tests"]["integration"] == [
+        "team-promotion/internal/store/flashsale_hold_test.go::TestPostgresFlashHoldConcurrentCap"
+    ]
 
 
-def test_every_cited_test_uses_the_mapped_package_scenario_concurrent_reserves_are_capped(doc):
-    mapping = {}
-    for line in (ROOT / "openspec/changes/promotion-go-sdk-v1/test-package-map.txt").read_text().split("\n"):
-        parts = line.split()
-        if len(parts) == 3:
-            mapping[parts[1]] = parts[2]
-    wrong = []
+def _tests_in(path: Path) -> set[str]:
+    files = path.glob("*_test.go") if path.is_dir() else [path] if path.is_file() else []
+    return {name for f in files for name in re.findall(r"^func (Test\w+)\(", f.read_text(), re.M)}
+
+
+def _cited_in(note: str) -> list[tuple[str, str]]:
+    cited, where = [], ""
+    for m in CITATION.finditer(note):
+        if m["path"]:
+            where = f"{m['unit'] or 'team-promotion'}/{m['path']}"
+        else:
+            cited.append((where, m["test"]))
+    return cited
+
+
+@pytest.mark.parametrize(
+    ("note", "expected"),
+    [
+        ("`internal/store` `TestA`", [("team-promotion/internal/store", "TestA")]),
+        ("team-gateway `internal/edge` TestA.", [("team-gateway/internal/edge", "TestA")]),
+        ("team-gateway/internal/edge TestA.", [("team-gateway/internal/edge", "TestA")]),
+        (
+            "`team-gateway/internal/edge/a_test.go` `TestA`, `TestB` and `TestC`; "
+            "Postgres `internal/store` TestD",
+            [
+                ("team-gateway/internal/edge/a_test.go", "TestA"),
+                ("team-gateway/internal/edge/a_test.go", "TestB"),
+                ("team-gateway/internal/edge/a_test.go", "TestC"),
+                ("team-promotion/internal/store", "TestD"),
+            ],
+        ),
+        ("TestA without a location", [("", "TestA")]),
+    ],
+)
+def test_citation_forms_scenario_concurrent_reserves_are_capped(note, expected):
+    assert _cited_in(note) == expected
+
+
+def test_every_cited_test_is_in_the_cited_package_scenario_concurrent_reserves_are_capped(doc):
+    cited = []
     for f in doc["features"]:
-        for pkg, name in re.findall(r"`(internal/[a-z]+)` `(Test\w+)`", f.get("notes", "")):
-            if name in mapping and mapping[name] != pkg:
-                wrong.append((f["id"], name, pkg))
-    assert wrong == []
+        cited += [(f["id"], where, name) for where, name in _cited_in(f.get("notes", ""))]
+        for refs in f.get("tests", {}).values():
+            for ref in refs:
+                path, _, name = ref.partition("::")
+                if path.endswith("_test.go") and name:
+                    cited.append((f["id"], path, name))
+    assert cited
+    assert [c for c in cited if not c[1] or c[2] not in _tests_in(ROOT / c[1])] == []
 
 
 def test_existing_entries_kept_scenario_concurrent_reserves_are_capped(doc):

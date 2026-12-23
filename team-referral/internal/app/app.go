@@ -152,14 +152,30 @@ func consumerOptions(dlqTopic string, fp *kafkax.Fingerprinter, logger *slog.Log
 }
 
 func newConsumer(s config.Settings, stack *lifecycle.Stack, dlq consume.DLQProducer, fp *kafkax.Fingerprinter, logger *slog.Logger, group, topic, dlqTopic string, handler consume.Handler) (*consume.Consumer, error) {
-	client, err := kafkax.NewConsumerClient(s.Kafka, group, []string{topic}, kgo.AllowAutoTopicCreation())
+	client, err := newConsumerClient(s, stack, group, topic)
 	if err != nil {
-		return nil, fmt.Errorf("kafka: %w", err)
+		return nil, err
 	}
-	stack.Push(func(context.Context) error { client.Close(); return nil })
 	c, err := consume.NewConsumer(client, handler, dlq, consumerOptions(dlqTopic, fp, logger))
 	if err != nil {
 		return nil, fmt.Errorf("kafka consumer %s: %w", group, err)
 	}
 	return c, nil
+}
+
+func newConsumerClient(s config.Settings, stack *lifecycle.Stack, group, topic string) (*kgo.Client, error) {
+	clientCtx, cancel := context.WithCancel(context.Background())
+	client, err := kafkax.NewConsumerClient(s.Kafka, group, []string{topic}, kgo.AllowAutoTopicCreation(), kgo.WithContext(clientCtx))
+	if err != nil {
+		cancel()
+		return nil, fmt.Errorf("kafka: %w", err)
+	}
+	stack.Push(func(ctx context.Context) error {
+		defer cancel()
+		stop := context.AfterFunc(ctx, cancel)
+		defer stop()
+		client.Close()
+		return nil
+	})
+	return client, nil
 }
