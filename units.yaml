@@ -459,6 +459,12 @@ inputs:
     - package-lock.json
   ai:
     - "{proto}/"
+  identity:
+    - "{compose}/services.yaml"
+  promotion:
+    - "{compose}/services.yaml"
+  referral:
+    - "{compose}/services.yaml"
   recsys:
     - "{modelregistry}/"
   finetune:
