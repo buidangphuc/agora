@@ -14,7 +14,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "contexts/growth/promotion" / "FEATURES.yaml"
 SCHEMA = ROOT / "e2e" / "schemas" / "features.schema.json"
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "tools" / "asdlc"))
 import units  # noqa: E402
 
 PLACES = {u.id: u.path for u in units.load(ROOT).of_kind("go")}

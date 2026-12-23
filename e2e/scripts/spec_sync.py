@@ -39,7 +39,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 POLYREPO = ROOT.parent
-sys.path.insert(0, str(POLYREPO / "scripts"))
+sys.path.insert(0, str(POLYREPO / "tools" / "asdlc"))
 import units  # noqa: E402
 
 OPENSPEC = POLYREPO / "openspec"

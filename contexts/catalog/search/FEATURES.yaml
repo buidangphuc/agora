@@ -2243,7 +2243,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_root_go_module.py::test_every_service_of_a_go_image_starts_a_command_of_its_unit"
+        - "tools/asdlc/tests/test_root_go_module.py::test_every_service_of_a_go_image_starts_a_command_of_its_unit"
     notes: "Not producible end to end through the gateway (unit level); verified by the named test."
 
   - id: runtime.sdk-an-invalid-tombstone-duration-refuses-boot

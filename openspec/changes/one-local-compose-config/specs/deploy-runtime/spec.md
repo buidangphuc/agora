@@ -8,17 +8,17 @@
 
 - **WHEN** the services without a profile are read from the compose files
 - **THEN** each `:local` image has a builder among them, none depends on a service with a profile, and no observability or Langfuse service is among them
-- **VERIFIED BY**: `scripts/asdlc/tests/test_compose_lint.py` `test_a_plain_up_is_complete_on_its_own`; `scripts/asdlc/tests/test_compose_lint.py` `test_a_plain_up_starts_no_observability_or_langfuse_service`
+- **VERIFIED BY**: `tools/asdlc/tests/test_compose_lint.py` `test_a_plain_up_is_complete_on_its_own`; `tools/asdlc/tests/test_compose_lint.py` `test_a_plain_up_starts_no_observability_or_langfuse_service`
 
 ### Requirement: Compose services publish distinct host ports
 
-`scripts/repo_doctor.py`, which the local gate runs, SHALL fail when two services of the compose files, their profiles and the e2e overlays publish the same host port and protocol. An overlay MAY repeat a port of the service it changes.
+`tools/asdlc/repo_doctor.py`, which the local gate runs, SHALL fail when two services of the compose files, their profiles and the e2e overlays publish the same host port and protocol. An overlay MAY repeat a port of the service it changes.
 
 #### Scenario: A host port published twice fails the gate
 
 - **WHEN** Grafana publishes the host port of the seller app, in the base files or in an overlay
 - **THEN** `repo_doctor.py` exits non-zero and names the port and both services
-- **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_a_host_port_published_twice_fails_the_doctor`
+- **VERIFIED BY**: `tools/asdlc/tests/test_repo_doctor.py` `test_a_host_port_published_twice_fails_the_doctor`
 
 ### Requirement: The local topics have one list
 
@@ -28,7 +28,7 @@
 
 - **WHEN** the `redpanda-init` service and `topics.txt` are read
 - **THEN** the service mounts the file and creates the topics in it, and the test fails when the list is not sorted, has a duplicate or holds an invalid name
-- **VERIFIED BY**: `scripts/asdlc/tests/test_compose_lint.py` `test_the_topic_job_creates_the_topics_of_the_mounted_file`
+- **VERIFIED BY**: `tools/asdlc/tests/test_compose_lint.py` `test_the_topic_job_creates_the_topics_of_the_mounted_file`
 
 ### Requirement: Compose repeats no code default of a Go service
 
@@ -48,10 +48,10 @@ A Go service in `infra/compose/services.yaml` SHALL NOT set a key to its code de
 
 - **WHEN** `agora_env.py` picks the overlays of a new environment
 - **THEN** it picks `standing.yaml`, and the test fails when another overlay repeats a value of that file
-- **VERIFIED BY**: `scripts/asdlc/tests/test_agora_env.py` `test_every_env_runs_the_standing_overlay`; `scripts/asdlc/tests/test_compose_lint.py` `test_no_scenario_overlay_repeats_the_standing_settings`
+- **VERIFIED BY**: `tools/asdlc/tests/test_agora_env.py` `test_every_env_runs_the_standing_overlay`; `tools/asdlc/tests/test_compose_lint.py` `test_no_scenario_overlay_repeats_the_standing_settings`
 
 #### Scenario: A preview does not depend on the fakes
 
 - **WHEN** `agora_env.py preview up` writes the chart values
 - **THEN** ai keeps the mock chat backend, the short timers are set, and the test fails when an overlay value names a service that is not deployed
-- **VERIFIED BY**: `scripts/asdlc/tests/test_agora_env.py` `test_a_preview_gets_no_setting_that_needs_a_service_it_does_not_deploy`
+- **VERIFIED BY**: `tools/asdlc/tests/test_agora_env.py` `test_a_preview_gets_no_setting_that_needs_a_service_it_does_not_deploy`

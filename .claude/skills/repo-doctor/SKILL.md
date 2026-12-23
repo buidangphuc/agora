@@ -23,8 +23,8 @@ it reports; you (or the right skill) fix.
 
 1. **Static structural drift (always; no toolchain needed).**
    ```bash
-   e2e/.venv/bin/python scripts/units.py --check          # map against the tree, counts against scripts/asdlc/floor.yaml
-   e2e/.venv/bin/python scripts/repo_doctor.py --root .   # or any python3 with PyYAML
+   e2e/.venv/bin/python tools/asdlc/units.py --check          # map against the tree, counts against tools/asdlc/floor.yaml
+   e2e/.venv/bin/python tools/asdlc/repo_doctor.py --root .   # or any python3 with PyYAML
    ```
    Catches: a unit absent from compose (won't run) or from the AGENTS.md §2
    port table (doc drift), a port, database, image or cluster kind that differs from `units.yaml` (❌), port collisions, no
@@ -39,7 +39,7 @@ it reports; you (or the right skill) fix.
    every consumer. Find who consumes the changed package and confirm each regenerated:
    ```bash
    pkg=platform/<domain>/v1
-   git grep -l "gen/$pkg" -- '*.go'; git grep -l "$pkg" -- '*buf.gen.yaml'; grep -n -A10 "^PACKAGES" "$(scripts/unit_path.sh ai)/scripts/gen_proto.py"
+   git grep -l "gen/$pkg" -- '*.go'; git grep -l "$pkg" -- '*buf.gen.yaml'; grep -n -A10 "^PACKAGES" "$(tools/asdlc/unit_path.sh ai)/scripts/gen_proto.py"
    ```
    For each consumer, its generated code (`packages/go/gen` for all Go units) must be newer than the contract change and
    must NOT be hand-edited. The `guard-generated` hook blocks hand-edits live; here
@@ -65,7 +65,7 @@ it reports; you (or the right skill) fix.
 
 5. **Plan drift (when a `plans/<id>/` exists).**
    ```bash
-   python scripts/validate_plan.py plans/<id>
+   python tools/asdlc/validate_plan.py plans/<id>
    ```
    → write-set overlap, unlocked spec, or `[UNRESOLVED]` left behind.
 

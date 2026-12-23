@@ -16,10 +16,10 @@ case "$f" in
 esac
 
 root="${CLAUDE_PROJECT_DIR:-.}"
-py="$root/$(bash "$root/scripts/unit_path.sh" e2e "$root" 2>/dev/null)/.venv/bin/python"
+py="$root/$(bash "$root/tools/asdlc/unit_path.sh" e2e "$root" 2>/dev/null)/.venv/bin/python"
 [ -x "$py" ] || py=python3
 "$py" -c 'import yaml' 2>/dev/null || exit 0
-out="$(cd "$root" && "$py" scripts/repo_doctor.py --root . 2>/dev/null)" || true
+out="$(cd "$root" && "$py" tools/asdlc/repo_doctor.py --root . 2>/dev/null)" || true
 
 if printf '%s\n' "$out" | grep -q '❌'; then
   printf 'repo-doctor found drift after editing %s:\n%s\n' "$f" "$out" >&2

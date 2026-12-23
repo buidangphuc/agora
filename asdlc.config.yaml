@@ -1,9 +1,9 @@
 # ASDLC v2 configuration. One process, two profiles: they differ only in strictness.
-# Validate: e2e/.venv/bin/python scripts/asdlc_config.py --check
+# Validate: e2e/.venv/bin/python tools/asdlc/asdlc_config.py --check
 profile: solo            # active profile: solo | team (override with --profile)
 
 # --- shared settings (identical for every profile) ---
-thresholds:              # default noul/choice thresholds used by gates/*.yaml when a question omits one
+thresholds:              # default noul/choice thresholds used by tools/gates/*.yaml when a question omits one
   noul: 0.85             # P(pass answer) >= this -> pass; <= 1 - this -> fail; else uncertain. Range (0.5, 1)
   choice: 0.6            # min top-choice confidence before the answer counts. Range (0.5, 1)
 escalation:
@@ -60,7 +60,7 @@ routing:                 # globs (fnmatch) on changed paths that tag a change NE
     - "{gitops}/envs/staging/**"
     - "{cluster}/images/**"
 paths:
-  gates_dir: gates                      # versioned question sets: gates/<gate>.v<N>.yaml
+  gates_dir: tools/gates                      # versioned question sets: tools/gates/<gate>.v<N>.yaml
   kev_client: "~/tools/kev/kev.py"      # decision-engine client (local DGX model)
   kev_log: ~/tools/kev/log.jsonl       # full-state run log (kev.py $KEV_LOG default), outside the repo, replayable
 

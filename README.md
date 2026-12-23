@@ -64,14 +64,14 @@ flowchart LR
 | 2 | Specify | `openspec/changes/<slice>/` with NFR, Data classification, Threat model, EARS delta spec | strict validate, `spec_lint`, `cross_change_check`, Spec gate, **human signs `LOCK.md`** | `team-spec-author` ×N, `spec-quality-reviewer`, `spec-clarify` |
 | 3 | Plan | code track per repo + e2e track | write-sets disjoint; a proto change lands first, alone | `validate_plan.py` |
 | 4 | Build | e2e red → per task: unit red → code → green → e2e green | Task gate per task | skill `feature-run` (`e2e-author` → `test-author` → `implementer` → `task-reviewer`) |
-| 5 | Verify | CI green | all jobs in `asdlc-gates.yml` | `scripts/asdlc/ci_local.sh` locally, GitHub Actions on PR |
+| 5 | Verify | CI green | all jobs in `asdlc-gates.yml` | `tools/asdlc/ci_local.sh` locally, GitHub Actions on PR |
 | 6 | Review | decision table per `FEATURES.yaml` entry | Feature gate: no veto | `feature-reviewer` (+ `privacy-reviewer` when routing flags PII) |
 | 7 | Integrate | branch merged, one fix = one commit, change archived | features-check + full e2e | human: merge, `openspec archive` |
 | 8 | Release | commit-sha image tag, staging overlay, canary | Release gate (SRE PRR); rollback tried once | skill `release`, `make -C infra/cluster release-tag gitops-push smoke-staging` |
 | 9 | Operate | health, logs, alerts, runbooks | alert reaches the local receiver | `incident-triager` (read-only), [`docs/runbooks/`](docs/runbooks) |
-| 10 | Learn | proposed `AGENTS.md` / ADR diffs from incidents and metrics | human approves | `scripts/asdlc/metrics.py` vs `metrics/baseline.json` |
+| 10 | Learn | proposed `AGENTS.md` / ADR diffs from incidents and metrics | human approves | `tools/asdlc/metrics.py` vs `metrics/baseline.json` |
 
-**Red-first proof** (`scripts/asdlc/red_first.sh`, CI job `tdd`): new unit/integration tests are
+**Red-first proof** (`tools/asdlc/red_first.sh`, CI job `tdd`): new unit/integration tests are
 copied onto the merge-base and must **fail** there, then **pass** at HEAD. For e2e the proof is
 commit order: the `.feature`/steps commit must precede the first implementation commit.
 
@@ -99,19 +99,19 @@ into the PR.
 
 - **Scripts first.** Anything a machine can check is a script: path-glob routing, write-sets,
   secrets, `buf breaking`, spec format (`spec_lint.py`), self-mocks (`no_self_mock.py`), red-first.
-- **Checklist questions, not a free-form review.** `gates/<gate>.v<N>.yaml` holds closed
+- **Checklist questions, not a free-form review.** `tools/gates/<gate>.v<N>.yaml` holds closed
   questions (yes/no, choice, score), each with a `source:` in a published standard: ISO/IEC/IEEE
   29148 and EARS (spec), 29119-4 and test-smell catalogs (task/feature), OWASP ASVS 4.0.3,
   Decree 13/2023 (privacy), Google SRE PRR (release).
 - **Kev** is a small local model that answers those questions per scenario; only uncertain
   questions escalate to an LLM. It runs in **advisory** mode until the A/B/C experiment in
-  `scripts/asdlc/kev_eval/` gives precision/recall numbers.
+  `tools/asdlc/kev_eval/` gives precision/recall numbers.
 - **`decide.py` applies fixed rules, never an average.** Precedence:
   `ENGINE_DOWN` > `BLOCK` (veto failed; `WOULD_BLOCK` in advisory) > `ESCALATE_LLM` > `FAIL` > `PASS`.
   Script routing adds `NEEDS_HUMAN` for auth, payment, PII and prod release; a pass never clears it.
   Infrastructure failure never blocks.
 
-**CI** (`.github/workflows/asdlc-gates.yml`, mirrored locally by `scripts/asdlc/ci_local.sh`):
+**CI** (`.github/workflows/asdlc-gates.yml`, mirrored locally by `tools/asdlc/ci_local.sh`):
 
 | Job | Checks | Required on `main` |
 |---|---|---|
@@ -141,7 +141,7 @@ Parallel agents are only useful if they do not collide:
 4. **Track isolation.** Inside a change the e2e track and the code track are written by
    different agents from the same spec; the gate is the sync point.
 5. **Runtime isolation.** One initiative at a time gets its own compose project
-   (`scripts/devenv/agora_env.py up <id>`): own infra, containers named `<id>-*`, host ports
+   (`tools/devenv/agora_env.py up <id>`): own infra, containers named `<id>-*`, host ports
    +30000, images `agora-x:<id>` only for the services it changes. Main runs as project `mainx`
    with `:local` images, rebuilt only after a merge (`promote`). Slice workers run unit tests and
    red-first only, no containers.
@@ -222,20 +222,20 @@ PY=e2e/.venv/bin/python
 # 1-2  Initiative and specs (Claude Code skills); stops for the human lock
 /initiative-plan <id>
 openspec validate <slice> --strict
-$PY scripts/asdlc/spec_lint.py <slice>
-$PY scripts/asdlc/cross_change_check.py --slices plans/<id>/slices.yaml
+$PY tools/asdlc/spec_lint.py <slice>
+$PY tools/asdlc/cross_change_check.py --slices plans/<id>/slices.yaml
 
 # 4-6  Build after plans/<id>/LOCK.md is approved; one feature at a time: /feature-run <change>
 /initiative-build <id>
-scripts/asdlc/red_first.sh --base origin/main
-scripts/asdlc/ci_local.sh                           # same jobs as CI (--docker-tools for gitleaks/trivy)
+tools/asdlc/red_first.sh --base origin/main
+tools/asdlc/ci_local.sh                           # same jobs as CI (--docker-tools for gitleaks/trivy)
 make -C e2e spec-check CHANGE=<change>
 
 # Run the system the tests run against: the initiative's env, then the pre-merge preview
-$PY scripts/devenv/agora_env.py up <id> --slices plans/<id>/slices.yaml --src <worktree>
-$PY scripts/devenv/agora_env.py e2e <id> <feature files>
-$PY scripts/devenv/agora_env.py preview up <id> --slices plans/<id>/slices.yaml --src <worktree>
-$PY scripts/devenv/agora_env.py preview e2e <id>
+$PY tools/devenv/agora_env.py up <id> --slices plans/<id>/slices.yaml --src <worktree>
+$PY tools/devenv/agora_env.py e2e <id> <feature files>
+$PY tools/devenv/agora_env.py preview up <id> --slices plans/<id>/slices.yaml --src <worktree>
+$PY tools/devenv/agora_env.py preview e2e <id>
 
 # 8-9  Release to local staging, roll back
 make -C infra/cluster cluster-up
@@ -244,9 +244,9 @@ make -C infra/cluster gitops-push smoke-staging
 infra/cluster/rollback.sh <service> --env staging --to <sha>
 
 # 7    After the human merges: main env, full suite, teardown, archive
-$PY scripts/devenv/agora_env.py promote
-$PY scripts/devenv/agora_env.py e2e main --all
-$PY scripts/devenv/agora_env.py down <id>; $PY scripts/devenv/agora_env.py preview down <id>
+$PY tools/devenv/agora_env.py promote
+$PY tools/devenv/agora_env.py e2e main --all
+$PY tools/devenv/agora_env.py down <id>; $PY tools/devenv/agora_env.py preview down <id>
 openspec archive <change>
 ```
 

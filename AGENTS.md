@@ -87,7 +87,7 @@ Shared library (not a service): **`packages/python/modelregistry`** (package
 3. **Each service owns its DB.** No service holds another's DB connection string.
    Need another service's data? Call its gRPC — never join across DBs. A new
    synchronous call between units is declared in `units.yaml`
-   (ADR-0020); `scripts/repo_doctor.py` fails on an undeclared one.
+   (ADR-0020); `tools/asdlc/repo_doctor.py` fails on an undeclared one.
 4. **Contract is source of truth.** A message/RPC is defined only in
    `contracts`. Never hand-edit generated code. A proto change
    is a versioned PR to `contracts` that affects everyone — don't fork the
@@ -129,7 +129,7 @@ Shared library (not a service): **`packages/python/modelregistry`** (package
   All Go units share `packages/go/gen`, which `make proto` writes from `contracts/buf.gen.yaml` for the whole contract.
   Every other consumer's `buf.gen.yaml` reads them there, lists the packages it uses under `paths`, and
   runs `buf generate` **in its own tree** (`ai`: `scripts/gen_proto.py`; the three apps share `packages/web/contract`). Generated code is gitignored.
-  `scripts/repo_doctor.py` fails on a second copy.
+  `tools/asdlc/repo_doctor.py` fails on a second copy.
 
 ## 5. Local run
 
@@ -155,7 +155,7 @@ cd apps/seller && npm run dev      # http://localhost:3001
 cd apps/admin && npm run dev       # http://localhost:3002 (admin)
 
 # 4. seed demo data through the gateway
-platform-core/tools/seed-marketplace.sh
+tools/seed/seed-marketplace.sh
 ```
 
 Ports: gateway `:8080`, buyer app `:3000`, seller app `:3001`, admin app `:3002`, domain `:50051`, search `:50052`,
@@ -282,7 +282,7 @@ so many changes/agents run in parallel (each change is an isolated
 ## 9c. ASDLC v2 (agentic SDLC)
 
 - Process source of truth: [`docs/asdlc/ASDLC-v2.md`](docs/asdlc/ASDLC-v2.md) (10 phases, roles, decision engine, initiative workflow, test guard, human approval points). One-page start: [`docs/ONBOARDING.md`](docs/ONBOARDING.md).
-- Config and profile (`solo` / `team`): `asdlc.config.yaml`; gates: `gates/`; scripts: `scripts/asdlc/`; agents/skills: `.claude/`.
+- Config and profile (`solo` / `team`): `asdlc.config.yaml`; gates: `tools/gates/`; scripts: `tools/asdlc/`; agents/skills: `.claude/`.
 - Skills: `initiative-plan` -> human lock -> `initiative-build` -> `feature-run`; `spec-clarify` before the lock; `release` for phase 8.
 - The `implementer` subagent cannot edit test files (`.claude/hooks/guard-tests.sh`); only `test-author` / `e2e-author` do.
 - **Superpowers scope:** the Superpowers plugin is enabled at project scope (`.claude/settings.json` `enabledPlugins`). Workers may use only `superpowers:test-driven-development`, `superpowers:systematic-debugging`, `superpowers:using-git-worktrees` and `superpowers:verification-before-completion`. Its `brainstorming`, `writing-plans`, `executing-plans`, `subagent-driven-development` and `finishing-a-development-branch` skills must not be used (even if its SessionStart hook suggests them): OpenSpec + `parallel-scrum` / `initiative-plan` own planning, so there is exactly one planning process.

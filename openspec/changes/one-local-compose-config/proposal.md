@@ -29,7 +29,7 @@ none
 
 ## Impact
 
-- `infra/compose/services.yaml`, `infra/compose`, `e2e/compose`, `scripts/repo_doctor.py`, `scripts/devenv/agora_env.py`.
+- `infra/compose/services.yaml`, `infra/compose`, `e2e/compose`, `tools/asdlc/repo_doctor.py`, `tools/devenv/agora_env.py`.
 - An e2e environment with ai needs the `llm-fake` image.
 
 ## Non-goals

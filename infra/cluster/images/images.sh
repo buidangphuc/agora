@@ -26,7 +26,7 @@ case "${1:-}" in
     ENV_NAME="${RELEASE_ENV:-staging}"
     TAG="${TAG:-$(git -C "${ROOT}" rev-parse --short=12 HEAD)}"
     [[ "${TAG}" =~ ^[0-9a-f]{7,40}$ ]] || { echo "TAG must be a hex commit sha (got '${TAG}')" >&2; exit 2; }
-    if [ "${ALLOW_DIRTY:-0}" != 1 ] && [ -n "$(git -C "${ROOT}" status --porcelain --untracked-files=all -- . ':!infra/gitops' ':!docs' ':!infra/cluster' ':!scripts' ':!.claude' 2>/dev/null)" ]; then
+    if [ "${ALLOW_DIRTY:-0}" != 1 ] && [ -n "$(git -C "${ROOT}" status --porcelain --untracked-files=all -- . ':!infra/gitops' ':!docs' ':!infra/cluster' ':!tools' ':!.claude' 2>/dev/null)" ]; then
       echo "working tree has uncommitted service changes: tag ${TAG} would not match the built code. Commit first or ALLOW_DIRTY=1." >&2
       exit 3
     fi

@@ -4057,7 +4057,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "platform-core/tools/tests/test_services_compose.py::test_gateway_is_pointed_at_the_eval_service"
+        - "tools/seed/tests/test_services_compose.py::test_gateway_is_pointed_at_the_eval_service"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gateway.heh-anonymous-callers-behind-one-trusted-proxy-get-separate-buckets

@@ -84,7 +84,7 @@ func TestVendoringToolingIsRemoved(t *testing.T) {
 		}
 	}
 	root := filepath.Join("..", "..")
-	for _, f := range []string{filepath.Join(".github", "workflows", "asdlc-gates.yml"), filepath.Join("scripts", "asdlc", "ci_local.sh")} {
+	for _, f := range []string{filepath.Join(".github", "workflows", "asdlc-gates.yml"), filepath.Join("tools", "asdlc", "ci_local.sh")} {
 		p := filepath.Join(root, f)
 		if !exists(p) {
 			continue

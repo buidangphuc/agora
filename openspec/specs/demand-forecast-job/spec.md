@@ -148,7 +148,7 @@ carry a `FEATURES.yaml`, a services-ci job and a `.env.example` that matches the
 
 - **WHEN** `docker compose --profile forecast run --rm forecast` starts
 - **THEN** the container user id is 1001 and the export mount is read-only
-- **VERIFIED BY**: `scripts/asdlc/tests/test_compose_lint.py` `test_forecast_job_reads_the_export_read_only_as_a_non_root_user`
+- **VERIFIED BY**: `tools/asdlc/tests/test_compose_lint.py` `test_forecast_job_reads_the_export_read_only_as_a_non_root_user`
 
 #### Scenario: FNJ-19 The CronJob is scheduled after the export and isolated
 

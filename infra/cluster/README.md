@@ -17,7 +17,7 @@ the cluster. CI only builds images + bumps tags in `infra/gitops`.
 ## Bring it up
 ```bash
 make -C infra/cluster cluster-up     # kind + registry + ingress + argocd + gitea + app-of-apps
-make -C infra/cluster preview-cluster-up   # same plane, but only the e2e preview ApplicationSets (scripts/devenv/agora_env.py preview up)
+make -C infra/cluster preview-cluster-up   # same plane, but only the e2e preview ApplicationSets (tools/devenv/agora_env.py preview up)
 make -C infra/cluster images         # retag local images (agora-<name>:local or <name>:local) -> registry with a sha-<12> tag, bump gitops tags
 make -C infra/cluster gitops-push    # publish infra/gitops to LOCAL Gitea via scratch clone (never commits/pushes the agora repo); ArgoCD auto-syncs
 make -C infra/cluster status         # argocd apps + pods

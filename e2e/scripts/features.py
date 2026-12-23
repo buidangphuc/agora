@@ -3,7 +3,7 @@
 Discovers the FEATURES.yaml of every unit of `units.yaml`, validates each against
 `schemas/features.schema.json`, cross-checks `covered_by` pointers against the
 scenarios platform-e2e actually contains, and prints a coverage report. A manifest outside the map, a unit
-without its directory, or a count under `scripts/asdlc/floor.yaml` is an error.
+without its directory, or a count under `tools/asdlc/floor.yaml` is an error.
 
 Usage:
     python scripts/features.py            # report + validation
@@ -34,7 +34,7 @@ from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parent.parent
 POLYREPO = ROOT.parent
-sys.path.insert(0, str(POLYREPO / "scripts"))
+sys.path.insert(0, str(POLYREPO / "tools" / "asdlc"))
 import units  # noqa: E402
 
 SCHEMA_PATH = ROOT / "schemas" / "features.schema.json"

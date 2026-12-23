@@ -149,7 +149,7 @@ Proto change recipe: edit `contracts` additively, `make contract-check`, then
 - `packages/go/gen` and `contracts/gen` are gitignored and absent until `make proto` or `make contract-proto`.
 - **The git root is the monorepo, not this directory.** Run `make contract-check` at the root;
   it needs a git history to compare with.
-- `contracts` is the only place for `.proto` files (ADR-0021); `scripts/repo_doctor.py` fails on another one.
+- `contracts` is the only place for `.proto` files (ADR-0021); `tools/asdlc/repo_doctor.py` fails on another one.
   The Go template covers every package; the web contract package lists what it uses under `paths` in its `buf.gen.yaml`.
 - `contracts/wire_gates_test.sh` checks lint, breaking changes and renumbering;
   `contracts/consumer_codegen_test.sh` generates and builds every consumer (run `npm ci` once at the repository root first).
@@ -160,7 +160,7 @@ Proto change recipe: edit `contracts` additively, `make contract-check`, then
 ## Known gaps
 
 - `docs/architecture/ARCHITECTURE.md` still carries a "NOT here (Phase 0)" section.
-- The seed tools (`tools/seed-marketplace.sh`, `tools/seed_full_marketplace.py`) need the full
+- The seed tools (`tools/seed/seed-marketplace.sh`, `tools/seed/seed_full_marketplace.py`) need the full
   stack and the gateway on `:8080`.
 
 ## Docs and ADRs

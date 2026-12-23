@@ -33,7 +33,7 @@ features:
     services: [platform-gitops]
     preconditions:
       login: admin
-      data: "None: runs scripts/repo_doctor.py on a temp copy of the workspace (repo-coherence)."
+      data: "None: runs tools/asdlc/repo_doctor.py on a temp copy of the workspace (repo-coherence)."
     acceptance:
       - "When `repo_doctor` runs on a copy of the workspace whose `contexts/growth/referral/README.md` env table gains the row `E2E_GHOST_SETTING`"
       - "Then it exits non-zero and names `referral` and `E2E_GHOST_SETTING`"
@@ -41,7 +41,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_repo_doctor.py::test_readme_env_var_that_no_code_reads_fails_the_doctor"
+        - "tools/asdlc/tests/test_repo_doctor.py::test_readme_env_var_that_no_code_reads_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.pear-real-workspace-passes-the-env-check
     title: "The real workspace passes the env check"
@@ -52,7 +52,7 @@ features:
     services: [platform-gitops]
     preconditions:
       login: admin
-      data: "None: runs scripts/repo_doctor.py on the workspace (repo-coherence)."
+      data: "None: runs tools/asdlc/repo_doctor.py on the workspace (repo-coherence)."
     acceptance:
       - "When `repo_doctor` runs on the workspace"
       - "Then it reports no undocumented-in-code env var"
@@ -60,7 +60,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_repo_doctor.py::test_real_workspace_documents_only_env_vars_the_code_reads"
+        - "tools/asdlc/tests/test_repo_doctor.py::test_real_workspace_documents_only_env_vars_the_code_reads"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.ctx-unit
     title: "A unit without a context fails the doctor"
@@ -71,7 +71,7 @@ features:
     services: [platform-gitops]
     preconditions:
       login: admin
-      data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
+      data: "None: runs tools/asdlc/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
       - "When `repo_doctor` runs on a workspace with a directory `platform-ghost` that `units.yaml` does not list"
       - "Then it exits non-zero and names `platform-ghost` and `units.yaml`"
@@ -79,7 +79,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_repo_doctor.py::test_unit_without_a_context_fails_the_doctor"
+        - "tools/asdlc/tests/test_repo_doctor.py::test_unit_without_a_context_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.ctx-no-map
     title: "A missing context map fails the doctor"
@@ -90,7 +90,7 @@ features:
     services: [platform-gitops]
     preconditions:
       login: admin
-      data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
+      data: "None: runs tools/asdlc/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
       - "When `repo_doctor` runs on a workspace without `units.yaml`"
       - "Then it exits non-zero and names the missing file"
@@ -98,7 +98,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_repo_doctor.py::test_missing_context_map_fails_the_doctor"
+        - "tools/asdlc/tests/test_repo_doctor.py::test_missing_context_map_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.ctx-bad-entry
     title: "A map entry that names something unknown fails the doctor"
@@ -109,7 +109,7 @@ features:
     services: [platform-gitops]
     preconditions:
       login: admin
-      data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
+      data: "None: runs tools/asdlc/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
       - "When `units.yaml` declares a call with `team-ghost`, maps a spec to `team-ghost`, maps a spec that does not exist, or lists `order` twice"
       - "Then `repo_doctor` exits non-zero and names the wrong entry"
@@ -117,9 +117,9 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_repo_doctor.py::test_map_entry_naming_an_unknown_unit_fails_the_doctor"
-        - "scripts/asdlc/tests/test_repo_doctor.py::test_unit_listed_in_two_contexts_fails_the_doctor"
-        - "scripts/asdlc/tests/test_repo_doctor.py::test_spec_mapping_without_a_spec_fails_the_doctor"
+        - "tools/asdlc/tests/test_repo_doctor.py::test_map_entry_naming_an_unknown_unit_fails_the_doctor"
+        - "tools/asdlc/tests/test_repo_doctor.py::test_unit_listed_in_two_contexts_fails_the_doctor"
+        - "tools/asdlc/tests/test_repo_doctor.py::test_spec_mapping_without_a_spec_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.ctx-real
     title: "The real workspace matches the context map"
@@ -130,7 +130,7 @@ features:
     services: [platform-gitops]
     preconditions:
       login: admin
-      data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
+      data: "None: runs tools/asdlc/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
       - "When `repo_doctor` runs on the workspace"
       - "Then it exits zero and prints no line about `units.yaml`"
@@ -138,7 +138,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_repo_doctor.py::test_real_workspace_matches_the_context_map"
+        - "tools/asdlc/tests/test_repo_doctor.py::test_real_workspace_matches_the_context_map"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.ctx-no-directory
     title: "A listed unit without a directory fails the doctor"
@@ -149,7 +149,7 @@ features:
     services: [platform-gitops]
     preconditions:
       login: admin
-      data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
+      data: "None: runs tools/asdlc/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
       - "When `units.yaml` lists `order` and the directory `order` does not exist"
       - "Then `repo_doctor` exits non-zero and names `order` and `units.yaml`"
@@ -157,7 +157,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_repo_doctor.py::test_unit_without_a_directory_fails_the_doctor"
+        - "tools/asdlc/tests/test_repo_doctor.py::test_unit_without_a_directory_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.ctx-stray-manifest
     title: "A manifest outside the listed units fails the doctor"
@@ -168,7 +168,7 @@ features:
     services: [platform-gitops]
     preconditions:
       login: admin
-      data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
+      data: "None: runs tools/asdlc/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
       - "When `contexts/ordering/order/nested/FEATURES.yaml` exists and `units.yaml` lists no unit at `contexts/ordering/order/nested`"
       - "Then `repo_doctor` exits non-zero and names `contexts/ordering/order/nested` and `FEATURES.yaml`"
@@ -176,7 +176,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_repo_doctor.py::test_features_file_outside_the_map_fails_the_doctor"
+        - "tools/asdlc/tests/test_repo_doctor.py::test_features_file_outside_the_map_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.ctx-deployment
     title: "A map that disagrees with the deployment fails the doctor"
@@ -187,7 +187,7 @@ features:
     services: [platform-gitops]
     preconditions:
       login: admin
-      data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
+      data: "None: runs tools/asdlc/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
       - "When `units.yaml` gives `order` a port, database, runtime name, image or cluster kind that compose or `platform-gitops` does not use"
       - "Then `repo_doctor` exits non-zero and names `order` and the wrong value"
@@ -195,7 +195,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_repo_doctor.py::test_map_that_disagrees_with_the_deployment_fails_the_doctor"
+        - "tools/asdlc/tests/test_repo_doctor.py::test_map_that_disagrees_with_the_deployment_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.floor-count
     title: "A count under the floor fails the check"
@@ -206,16 +206,16 @@ features:
     services: [platform-gitops]
     preconditions:
       login: admin
-      data: "None: runs scripts/units.py --check on a temp workspace or the real one (repo-coherence)."
+      data: "None: runs tools/asdlc/units.py --check on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `scripts/asdlc/floor.yaml` holds a higher number of units, manifests, compose services, codegen files or automated features than the workspace has"
+      - "When `tools/asdlc/floor.yaml` holds a higher number of units, manifests, compose services, codegen files or automated features than the workspace has"
       - "Then the check reports the count, its floor and the floor file"
     tags: [ops]
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_units.py::test_a_count_under_the_floor_fails"
-        - "scripts/asdlc/tests/test_units.py::test_a_feature_count_under_the_floor_fails"
+        - "tools/asdlc/tests/test_units.py::test_a_count_under_the_floor_fails"
+        - "tools/asdlc/tests/test_units.py::test_a_feature_count_under_the_floor_fails"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.floor-missing
     title: "A missing floor fails the check"
@@ -226,15 +226,15 @@ features:
     services: [platform-gitops]
     preconditions:
       login: admin
-      data: "None: runs scripts/units.py --check on a temp workspace or the real one (repo-coherence)."
+      data: "None: runs tools/asdlc/units.py --check on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `scripts/asdlc/floor.yaml` does not exist, or has no number for the manifests"
+      - "When `tools/asdlc/floor.yaml` does not exist, or has no number for the manifests"
       - "Then the check fails and names what is missing"
     tags: [ops]
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_units.py::test_a_missing_floor_file_or_floor_fails"
+        - "tools/asdlc/tests/test_units.py::test_a_missing_floor_file_or_floor_fails"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.ctx-call
     title: "An undeclared upstream in compose fails the doctor"
@@ -245,7 +245,7 @@ features:
     services: [platform-gitops]
     preconditions:
       login: admin
-      data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
+      data: "None: runs tools/asdlc/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
       - "When `chat` gains `UPSTREAM_PAYMENT_ADDR=payment:50056`, or the `search` indexer gains an address of `order`"
       - "Then `repo_doctor` exits non-zero and names the caller, the callee and the setting"
@@ -253,7 +253,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_repo_doctor.py::test_undeclared_compose_upstream_fails_the_doctor"
+        - "tools/asdlc/tests/test_repo_doctor.py::test_undeclared_compose_upstream_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.ctx-no-unit
     title: "An upstream that names no unit fails the doctor"
@@ -264,7 +264,7 @@ features:
     services: [platform-gitops]
     preconditions:
       login: admin
-      data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
+      data: "None: runs tools/asdlc/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
       - "When `chat` gains `UPSTREAM_GHOST_ADDR=team-ghost-svc:50099`"
       - "Then `repo_doctor` exits non-zero and names `chat` and `UPSTREAM_GHOST_ADDR`"
@@ -272,7 +272,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_repo_doctor.py::test_upstream_that_names_no_unit_fails_the_doctor"
+        - "tools/asdlc/tests/test_repo_doctor.py::test_upstream_that_names_no_unit_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.ctx-ai-call
     title: "An undeclared ai upstream fails the doctor"
@@ -283,7 +283,7 @@ features:
     services: [platform-gitops]
     preconditions:
       login: admin
-      data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
+      data: "None: runs tools/asdlc/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
       - "When `ai` gains `ASSISTANT_ORDER_ADDR`, once in compose with an address of `order` and once as a Python setting, or a Python setting `ASSISTANT_ORDER_URL` with the default `http://order:50055`"
       - "Then `repo_doctor` exits non-zero in each case and names `ai` and the setting"
@@ -291,8 +291,8 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_repo_doctor.py::test_undeclared_ai_compose_upstream_fails_the_doctor"
-        - "scripts/asdlc/tests/test_repo_doctor.py::test_undeclared_ai_code_upstream_fails_the_doctor"
+        - "tools/asdlc/tests/test_repo_doctor.py::test_undeclared_ai_compose_upstream_fails_the_doctor"
+        - "tools/asdlc/tests/test_repo_doctor.py::test_undeclared_ai_code_upstream_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.ctx-ai-bind
     title: "A ai bind address passes the doctor"
@@ -303,7 +303,7 @@ features:
     services: [platform-gitops]
     preconditions:
       login: admin
-      data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
+      data: "None: runs tools/asdlc/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
       - "When `ai` code gains the setting `METRICS_ADDR` with the default `:9464`"
       - "Then `repo_doctor` exits zero"
@@ -311,7 +311,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_repo_doctor.py::test_ai_setting_that_calls_no_undeclared_unit_passes_the_doctor"
+        - "tools/asdlc/tests/test_repo_doctor.py::test_ai_setting_that_calls_no_undeclared_unit_passes_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.ctx-unused
     title: "A declared call nobody uses is reported"
@@ -322,7 +322,7 @@ features:
     services: [platform-gitops]
     preconditions:
       login: admin
-      data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
+      data: "None: runs tools/asdlc/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
       - "When `units.yaml` declares a call from `referral` to `audit` that neither compose nor `referral` code uses"
       - "Then `repo_doctor` prints a warning naming both units and the setting, and exits zero"
@@ -330,7 +330,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_repo_doctor.py::test_declared_call_nobody_uses_is_reported"
+        - "tools/asdlc/tests/test_repo_doctor.py::test_declared_call_nobody_uses_is_reported"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.fcj-three-steps-in-order
     title: "The three steps run in order"
@@ -843,7 +843,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_compose_lint.py::test_no_healthcheck_probes_dev_tcp_through_sh"
+        - "tools/asdlc/tests/test_compose_lint.py::test_no_healthcheck_probes_dev_tcp_through_sh"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.lci-qdrant-dependency-healthy
     title: "The qdrant dependency waits for health"
@@ -862,7 +862,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_compose_lint.py::test_every_map_form_qdrant_dependency_waits_for_health"
+        - "tools/asdlc/tests/test_compose_lint.py::test_every_map_form_qdrant_dependency_waits_for_health"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.lci-compose-images-pinned
     title: "No compose infra image floats on latest"
@@ -881,7 +881,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_compose_lint.py::test_no_infra_image_floats_on_latest"
+        - "tools/asdlc/tests/test_compose_lint.py::test_no_infra_image_floats_on_latest"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.go-sdk-a-grpc-service-with-the-value-set-probes-liveness-by-name
     title: "A gRPC service with the value set probes liveness by name"
@@ -1362,7 +1362,7 @@ features:
       - "A migrate service runs the service image (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_migrate_services_run_service_image`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_migrate_services_run_service_image`. Not producible end to end."
 
   - id: gitops.dgsv1-a-go-service-waits-for-its-migration-and-no-removed-key-remains
     title: "A Go service waits for its migration and no removed key remains"
@@ -1377,7 +1377,7 @@ features:
       - "A Go service waits for its migration and no removed key remains (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_go_services_depend_on_migrate_and_carry_no_removed_key`, `test_go_services_enable_reflection_locally`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_go_services_depend_on_migrate_and_carry_no_removed_key`, `test_go_services_enable_reflection_locally`. Not producible end to end."
 
   - id: gitops.dgsv1-the-relay-block-sets-its-grpc-port-and-environment
     title: "The relay block sets its gRPC port and environment"
@@ -1392,7 +1392,7 @@ features:
       - "The relay block sets its gRPC port and environment (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_relay_sets_grpc_port_and_env`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_relay_sets_grpc_port_and_env`. Not producible end to end."
 
   - id: gitops.dgsv1-the-gateway-listens-on-grpc-port
     title: "The gateway listens on GRPC_PORT"
@@ -1407,7 +1407,7 @@ features:
       - "The gateway listens on GRPC_PORT (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_gateway_uses_grpc_port`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_gateway_uses_grpc_port`. Not producible end to end."
 
   - id: gitops.dgsv1-the-new-dead-letter-topics-are-created-locally
     title: "The new dead-letter topics are created locally"
@@ -1422,7 +1422,7 @@ features:
       - "The new dead-letter topics are created locally (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_redpanda_init_creates_new_dlq_topics`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_redpanda_init_creates_new_dlq_topics`. Not producible end to end."
 
   - id: gitops.dgsv1-the-compose-file-parses
     title: "The compose file parses"
@@ -1437,7 +1437,7 @@ features:
       - "The compose file parses (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_compose_config_parses`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_compose_config_parses`. Not producible end to end."
 
   - id: gitops.dgsv1-the-promotion-kill-switch-is-live-in-every-cluster
     title: "The promotion kill-switch is live in every cluster"
@@ -1700,7 +1700,7 @@ features:
       - "The migrate Job and compose job run the service image (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_only_for_database_services`; `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_migrate_services_run_service_image`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_only_for_database_services`; `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_migrate_services_run_service_image`. Not producible end to end."
 
   - id: gitops.cdc-the-applicationset-serves-every-service-file
     title: "The ApplicationSet serves every service file"
@@ -2202,8 +2202,8 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_compose_lint.py::test_a_plain_up_is_complete_on_its_own"
-        - "scripts/asdlc/tests/test_compose_lint.py::test_a_plain_up_starts_no_observability_or_langfuse_service"
+        - "tools/asdlc/tests/test_compose_lint.py::test_a_plain_up_is_complete_on_its_own"
+        - "tools/asdlc/tests/test_compose_lint.py::test_a_plain_up_starts_no_observability_or_langfuse_service"
     notes: "VERIFIED BY the tests above (deploy-runtime, one-local-compose-config); no e2e scenario."
 
   - id: gitops.olc-a-host-port-published-twice-fails-the-gate
@@ -2223,7 +2223,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_repo_doctor.py::test_a_host_port_published_twice_fails_the_doctor"
+        - "tools/asdlc/tests/test_repo_doctor.py::test_a_host_port_published_twice_fails_the_doctor"
     notes: "VERIFIED BY the tests above (deploy-runtime, one-local-compose-config); no e2e scenario."
 
   - id: gitops.olc-the-topic-job-reads-the-topic-list
@@ -2243,7 +2243,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_compose_lint.py::test_the_topic_job_creates_the_topics_of_the_mounted_file"
+        - "tools/asdlc/tests/test_compose_lint.py::test_the_topic_job_creates_the_topics_of_the_mounted_file"
     notes: "VERIFIED BY the tests above (deploy-runtime, one-local-compose-config); no e2e scenario."
 
   - id: gitops.olc-a-repeated-default-fails-the-test
@@ -2283,8 +2283,8 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_agora_env.py::test_every_env_runs_the_standing_overlay"
-        - "scripts/asdlc/tests/test_compose_lint.py::test_no_scenario_overlay_repeats_the_standing_settings"
+        - "tools/asdlc/tests/test_agora_env.py::test_every_env_runs_the_standing_overlay"
+        - "tools/asdlc/tests/test_compose_lint.py::test_no_scenario_overlay_repeats_the_standing_settings"
     notes: "VERIFIED BY the tests above (deploy-runtime, one-local-compose-config); no e2e scenario."
 
   - id: gitops.olc-a-preview-does-not-depend-on-the-fakes
@@ -2304,7 +2304,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_agora_env.py::test_a_preview_gets_no_setting_that_needs_a_service_it_does_not_deploy"
+        - "tools/asdlc/tests/test_agora_env.py::test_a_preview_gets_no_setting_that_needs_a_service_it_does_not_deploy"
     notes: "VERIFIED BY the tests above (deploy-runtime, one-local-compose-config); no e2e scenario."
 
   - id: gitops.the-indexer-is-probed-over-grpc

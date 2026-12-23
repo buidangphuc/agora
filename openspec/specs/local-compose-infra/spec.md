@@ -15,13 +15,13 @@ root compose SHALL use `condition: service_healthy`.
 
 - **WHEN** the healthchecks of the compose files are read
 - **THEN** none uses `CMD-SHELL` with `/dev/tcp`, and the qdrant healthcheck is `CMD` with `bash`
-- **VERIFIED BY**: `scripts/asdlc/tests/test_compose_lint.py` `test_no_healthcheck_probes_dev_tcp_through_sh`
+- **VERIFIED BY**: `tools/asdlc/tests/test_compose_lint.py` `test_no_healthcheck_probes_dev_tcp_through_sh`
 
 #### Scenario: The qdrant dependency waits for health
 
 - **WHEN** the depends_on of the root compose services is read
 - **THEN** every map-form dependency on qdrant has `condition: service_healthy`
-- **VERIFIED BY**: `scripts/asdlc/tests/test_compose_lint.py` `test_every_map_form_qdrant_dependency_waits_for_health`
+- **VERIFIED BY**: `tools/asdlc/tests/test_compose_lint.py` `test_every_map_form_qdrant_dependency_waits_for_health`
 
 ### Requirement: Compose third-party images are pinned
 
@@ -32,4 +32,4 @@ be `minio/mc`, which is no longer published. Exceptions SHALL be listed by name 
 
 - **WHEN** the images of infra/compose/infra.yaml are read
 - **THEN** each has a tag that is not `latest` (known exceptions: none), and `minio-init` runs `bitnamilegacy/minio-client`
-- **VERIFIED BY**: `scripts/asdlc/tests/test_compose_lint.py` `test_no_infra_image_floats_on_latest`
+- **VERIFIED BY**: `tools/asdlc/tests/test_compose_lint.py` `test_no_infra_image_floats_on_latest`

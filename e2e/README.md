@@ -81,7 +81,7 @@ The timeout fields on `Settings` (`action_timeout_ms`, `navigation_timeout_ms`,
 ## Run locally
 
 Bring up the app under test from the repo root; `compose.yaml` includes the infra and every
-service. An isolated stack per change comes from `scripts/devenv/agora_env.py` (see
+service. An isolated stack per change comes from `tools/devenv/agora_env.py` (see
 `docs/agents/project.md`). Every `agora_env.py` environment runs `compose/standing.yaml`, the always-on
 e2e settings; add it as a second `-f` to run the suite against plain compose. Shopping-assistant RAG is
 off in the e2e stack and on in plain compose. No scenario needs it on: the assistant builds its cards
@@ -89,7 +89,7 @@ from `search`.
 
 ```bash
 docker compose up -d --build                                         # infra + services
-platform-core/tools/seed-marketplace.sh                              # seed accounts + catalog; sellers KYC-verified via ReviewKyc (ADMIN_USERNAME/ADMIN_PASSWORD)
+tools/seed/seed-marketplace.sh                              # seed accounts + catalog; sellers KYC-verified via ReviewKyc (ADMIN_USERNAME/ADMIN_PASSWORD)
 ```
 
 Then:

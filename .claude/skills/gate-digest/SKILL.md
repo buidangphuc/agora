@@ -1,6 +1,6 @@
 ---
 name: gate-digest
-description: Run unit tests, coverage (spec_sync), features-check, red_first, the write-set audit, tsc and biome through scripts/asdlc/gate_digest.py, which prints a compact JSON verdict and writes the full log to a file. Use for every test/coverage/gate run in feature-run, initiative-build, converge and Workflow gate agents, so agents read the verdict instead of raw logs. Not for writing tests or code.
+description: Run unit tests, coverage (spec_sync), features-check, red_first, the write-set audit, tsc and biome through tools/asdlc/gate_digest.py, which prints a compact JSON verdict and writes the full log to a file. Use for every test/coverage/gate run in feature-run, initiative-build, converge and Workflow gate agents, so agents read the verdict instead of raw logs. Not for writing tests or code.
 allowed-tools: Bash, Read
 license: MIT
 metadata:
@@ -11,7 +11,7 @@ metadata:
 # gate-digest — mechanical checks, minimal reading
 
 The check runs as code; the agent reads ~15 lines of JSON. `PY=<main tree>/e2e/.venv/bin/python`,
-`G="$PY <main tree>/scripts/asdlc/gate_digest.py"`. Exit 0 pass, 1 fail, 2 tooling error. Checks run with `GATE_PYTHON`,
+`G="$PY <main tree>/tools/asdlc/gate_digest.py"`. Exit 0 pass, 1 fail, 2 tooling error. Checks run with `GATE_PYTHON`,
 else the script's own tree's `e2e/.venv`, else the main checkout's.
 
 | need | command |

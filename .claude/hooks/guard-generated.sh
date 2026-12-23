@@ -12,7 +12,7 @@ case "$f" in
   */generated/*|*.pb.go|*_connect.go|*.pb.gw.go|*_grpc.pb.go|*.connect.go)
     echo "BLOCKED: '$f' is generated from the proto contract." >&2
     root="$(cd "$(dirname "$0")/../.." && pwd)"
-    proto="$(bash "$root/scripts/unit_path.sh" proto "$root" || echo "the proto source of units.yaml")"
+    proto="$(bash "$root/tools/asdlc/unit_path.sh" proto "$root" || echo "the proto source of units.yaml")"
     echo "Edit $proto and regenerate (buf generate). Never hand-edit generated code (AGENTS.md rule #4)." >&2
     exit 2
     ;;

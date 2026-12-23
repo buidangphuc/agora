@@ -1,6 +1,6 @@
 name: asdlc-gates
 
-# ASDLC v2 gates (W1-6, W5-4). Mirrors scripts/asdlc/ci_local.sh job by job.
+# ASDLC v2 gates (W1-6, W5-4). Mirrors tools/asdlc/ci_local.sh job by job.
 # Pushing this file and marking the jobs as *required checks* is a human approval point.
 on:
   pull_request:
@@ -34,7 +34,7 @@ jobs:
         # spec_sync is --strict only for finished changes (all tasks checked, or moved to archive).
         run: |
           git fetch origin "$BASE_REF" --depth=1000 || true
-          bash scripts/asdlc/spec_job.sh "$(git merge-base "origin/$BASE_REF" HEAD)"
+          bash tools/asdlc/spec_job.sh "$(git merge-base "origin/$BASE_REF" HEAD)"
 
   features:
     runs-on: ubuntu-latest
@@ -52,15 +52,15 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install pyyaml jsonschema
-      - run: python3 scripts/repo_doctor.py
+      - run: python3 tools/asdlc/repo_doctor.py
       - run: |
           for d in plans/*/; do
             [ "$(basename "$d")" = "_template" ] && continue
             [ -f "$d/slices.yaml" ] || continue
-            python3 scripts/validate_plan.py "$d"
+            python3 tools/asdlc/validate_plan.py "$d"
           done
-      - run: python3 scripts/asdlc_config.py --check
-      - run: python3 scripts/asdlc/check_gates.py
+      - run: python3 tools/asdlc/asdlc_config.py --check
+      - run: python3 tools/asdlc/check_gates.py
       - run: python3 -m unittest discover -s infra/gitops/tests
 
   proto:
@@ -98,13 +98,13 @@ jobs:
           promtool --version
       - name: pytest
         run: |
-          dirs="scripts/asdlc/tests e2e/scripts/tests platform-core/tools/tests infra/observability/tests"
-          [ -d scripts/asdlc/kev_eval/tests ] && dirs="$dirs scripts/asdlc/kev_eval/tests"
+          dirs="tools/asdlc/tests e2e/scripts/tests tools/seed/tests infra/observability/tests"
+          [ -d tools/asdlc/kev_eval/tests ] && dirs="$dirs tools/asdlc/kev_eval/tests"
           python3 -m pytest -q --ignore-glob="*/fixtures/*" $dirs
       - name: guard hook test
         run: bash .claude/hooks/tests/test_guard_tests.sh
       - name: red_first test
-        run: bash scripts/asdlc/tests/test_red_first.sh
+        run: bash tools/asdlc/tests/test_red_first.sh
 
   tdd:
     # red_first runs the real tests at base and head, so it needs their dependencies. CI therefore
@@ -174,10 +174,10 @@ jobs:
       - name: red-first (go, python)
         env: { REDFIRST_PYTHON: python3 }
         run: |
-          echo "::notice::red_first runs --only go,python in CI; TypeScript tests are skipped here (run scripts/asdlc/red_first.sh locally)"
-          bash scripts/asdlc/red_first.sh --only go,python --base "$(git merge-base "origin/$BASE_REF" HEAD)"
+          echo "::notice::red_first runs --only go,python in CI; TypeScript tests are skipped here (run tools/asdlc/red_first.sh locally)"
+          bash tools/asdlc/red_first.sh --only go,python --base "$(git merge-base "origin/$BASE_REF" HEAD)"
       - name: no self-mock
-        run: python3 scripts/asdlc/no_self_mock.py --base "origin/$BASE_REF"
+        run: python3 tools/asdlc/no_self_mock.py --base "origin/$BASE_REF"
 
   security:
     runs-on: ubuntu-latest

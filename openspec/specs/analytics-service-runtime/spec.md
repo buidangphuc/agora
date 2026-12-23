@@ -465,4 +465,4 @@ The root `Makefile` SHALL run the gate of the service with `UNIT=contexts/analyt
 #### Scenario: The image builds from the root with its own recipe
 - **WHEN** the compose file, `make -n docker UNIT=contexts/analytics/analytics` and the Dockerfile with its ignore file are read
 - **THEN** both services of the image and `make` use `contexts/analytics/analytics/Dockerfile` with the repository root as context, the last stage is non-root and the context is an allow-list
-- **VERIFIED BY**: `scripts/asdlc/tests/test_root_go_module.py` `test_a_unit_with_cgo_is_built_by_its_own_dockerfile_from_the_root`, `test_a_go_image_runs_as_non_root_on_an_allow_list_context`
+- **VERIFIED BY**: `tools/asdlc/tests/test_root_go_module.py` `test_a_unit_with_cgo_is_built_by_its_own_dockerfile_from_the_root`, `test_a_go_image_runs_as_non_root_on_an_allow_list_context`

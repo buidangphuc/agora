@@ -6,7 +6,7 @@ deployable unit. Decision and the rule for creating or merging a service: [ADR-0
 [`units.yaml`](../../units.yaml) at the repository root is the machine-readable form: the directory, runtime name, port,
 database, cluster kind, risk tags, subdomain kind and (from its target path) context of every unit, the allowed
 synchronous calls with the setting that carries each address, and the unit that owns a spec. It wins where this page
-differs. Tools read it through `scripts/units.py`. `scripts/repo_doctor.py` checks it:
+differs. Tools read it through `tools/asdlc/units.py`. `tools/asdlc/repo_doctor.py` checks it:
 
 - fails when a directory is not in the map, when a unit of the map has no directory, or when a `FEATURES.yaml` lies
   outside the units;

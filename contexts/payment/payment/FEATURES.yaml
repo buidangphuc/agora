@@ -3900,7 +3900,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "platform-core/tools/tests/test_seed_marketplace.py::test_marketplace_seed_leaves_the_demo_shops_verified"
+        - "tools/seed/tests/test_seed_marketplace.py::test_marketplace_seed_leaves_the_demo_shops_verified"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout-kyc.fresh-seller-blocked

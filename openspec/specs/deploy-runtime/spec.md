@@ -202,37 +202,37 @@ In `infra/compose/services.yaml`, every `<svc>-migrate` service of a Go service 
 
 - **WHEN** `infra/compose/services.yaml` is parsed and the `order-migrate` block is read
 - **THEN** its image is `agora-order:local`, its command is `migrate` and `up`, its environment is `ENV=local` and the `order` `DATABASE_URL`, and it has no volume; the same holds for `referral-migrate` (image `agora-referral:local`), and no `<svc>-migrate` block uses the `migrate/migrate` image
-- **VERIFIED BY**: `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_migrate_services_run_service_image_order_referral_named_examples`, `test_migrate_services_run_service_image_environment_matches_service`, `test_migrate_services_run_service_image_no_golang_migrate_image_anywhere`
+- **VERIFIED BY**: `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_migrate_services_run_service_image_order_referral_named_examples`, `test_migrate_services_run_service_image_environment_matches_service`, `test_migrate_services_run_service_image_no_golang_migrate_image_anywhere`
 
 #### Scenario: A Go service waits for its migration and no removed key remains
 
 - **WHEN** every Go service block of the parsed compose file is inspected
 - **THEN** each database service has `depends_on` its migrate service with `service_completed_successfully`, each block has `ENV=local`, each block except `gateway` has `GRPC_REFLECTION_ENABLED=true` and `gateway` has no `GRPC_REFLECTION_ENABLED`, and none has a removed key
-- **VERIFIED BY**: `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_go_services_depend_on_migrate_and_carry_no_removed_key`, `test_go_services_enable_reflection_locally`
+- **VERIFIED BY**: `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_go_services_depend_on_migrate_and_carry_no_removed_key`, `test_go_services_enable_reflection_locally`
 
 #### Scenario: The relay block sets its gRPC port and environment
 
 - **WHEN** the `ga4-relay` block of the parsed compose file is read
 - **THEN** it sets `GRPC_PORT=50059`, `ENV=local` and `GRPC_REFLECTION_ENABLED=true`, and sets no `GA4_RELAY_PROBE_PORT`
-- **VERIFIED BY**: `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_relay_sets_grpc_port_and_env`
+- **VERIFIED BY**: `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_relay_sets_grpc_port_and_env`
 
 #### Scenario: The gateway listens on GRPC_PORT
 
 - **WHEN** the `gateway` block is parsed
 - **THEN** it sets `GRPC_PORT=8080` and `ENV=local`, publishes `8080:8080` and sets neither `HTTP_PORT` nor `EDGE_REFLECTION_ENABLED`
-- **VERIFIED BY**: `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_gateway_uses_grpc_port`
+- **VERIFIED BY**: `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_gateway_uses_grpc_port`
 
 #### Scenario: The new dead-letter topics are created locally
 
 - **WHEN** the `redpanda-init` command of the compose file is read
 - **THEN** it creates `analytics.events.dlq`, `listing.events.analytics.dlq` and `identity.events.dlq`
-- **VERIFIED BY**: `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_redpanda_init_creates_new_dlq_topics`
+- **VERIFIED BY**: `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_redpanda_init_creates_new_dlq_topics`
 
 #### Scenario: The compose file parses
 
 - **WHEN** `docker compose -f compose.yaml -f infra/compose/services.yaml config -q` runs
 - **THEN** it exits 0, and the command fails the test rather than skipping when the `docker` binary is absent
-- **VERIFIED BY**: `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_compose_config_parses`
+- **VERIFIED BY**: `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_compose_config_parses`
 
 ### Requirement: New secrets come from Vault, never from git
 
@@ -444,7 +444,7 @@ The `referral` binary SHALL accept the subcommand `migrate up`, which applies th
 
 - **WHEN** `infra/gitops/chart` is rendered for `referral` against its baseline, and `infra/compose/services.yaml` is parsed
 - **THEN** it renders one PreSync Job with `args` `migrate` and `up`, `migrate.enabled` is `true` in its settings file, and `referral-migrate` uses the service image with `command: ["migrate","up"]` and no volume
-- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_only_for_database_services`; `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_migrate_services_run_service_image_order_referral_named_examples`
+- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_only_for_database_services`; `tools/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_migrate_services_run_service_image_order_referral_named_examples`
 
 ### Requirement: One settings file per service
 

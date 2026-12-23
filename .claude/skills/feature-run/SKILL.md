@@ -41,11 +41,11 @@ Append one JSON line per event to `metrics/runs/<change>.jsonl` (for W5-1):
 carries `rounds_total`, `gate_red` (count per gate) and total `wall_s`.
 
 ## Steps
-Run every test/coverage/gate command below through the `gate-digest` skill (`scripts/asdlc/gate_digest.py`): decide from its JSON verdict; open logs only at a named failure.
+Run every test/coverage/gate command below through the `gate-digest` skill (`tools/asdlc/gate_digest.py`): decide from its JSON verdict; open logs only at a named failure.
 1. **Preflight** (main tree). All must pass, else stop and report:
    ```bash
    openspec validate <change> --strict
-   $PY scripts/asdlc/spec_lint.py <change>
+   $PY tools/asdlc/spec_lint.py <change>
    $PY e2e/scripts/spec_sync.py <change>          # report only; uncovered expected now
    ```
    Then the worktree, one per change: `git worktree add $WT -b asdlc/<change> <base>`
@@ -62,10 +62,10 @@ Run every test/coverage/gate command below through the `gate-digest` skill (`scr
       `test-defect` → send its OPEN_ISSUES to test-author (same round). Checkpoint commit `feat(<task>): green`.
    d. Script gates (in the worktree):
       ```bash
-      (cd $WT && scripts/asdlc/red_first.sh --base $T0 --head HEAD)
+      (cd $WT && tools/asdlc/red_first.sh --base $T0 --head HEAD)
       git -C $WT diff --name-only $T0..HEAD > <run>/<task>.paths
       $PY -c 'import sys;sys.path.insert(0,"scripts");from asdlc_config import route;print(" ".join(sorted(route(open(sys.argv[1]).read().split()))))' <run>/<task>.paths
-      $PY scripts/validate_plan.py plans/<initiative> --audit <packet> --base $T0   # only if a packet exists
+      $PY tools/asdlc/validate_plan.py plans/<initiative> --audit <packet> --base $T0   # only if a packet exists
       ```
       No packet → compare the paths file against the task write-set yourself; any path outside = finding.
    e. Review, ONE message with parallel Agent calls: `task-reviewer` (task id, scenario ids,
@@ -80,8 +80,8 @@ Run every test/coverage/gate command below through the `gate-digest` skill (`scr
       to the next task if it depends on this one.
 4. **Converge** (worktree), all must pass:
    ```bash
-   $PY scripts/devenv/agora_env.py up <change> --services <owner repos> --src $WT
-   $PY scripts/devenv/agora_env.py e2e <change> --wt $WT <change's .feature paths>
+   $PY tools/devenv/agora_env.py up <change> --services <owner repos> --src $WT
+   $PY tools/devenv/agora_env.py e2e <change> --wt $WT <change's .feature paths>
    make -C $WT/e2e features-check VENV=$ROOT/e2e/.venv/bin/
    (cd $WT && $PY e2e/scripts/spec_sync.py <change> --strict)
    ```
@@ -91,7 +91,7 @@ Run every test/coverage/gate command below through the `gate-digest` skill (`scr
    standalone change: `agora_env.py down <change>`.
    Then run the `docs-sync` skill on `<base>..HEAD` (READMEs match the landed code).
 5. **Feature gate.** Agent `feature-reviewer` (change id, worktree path, optional units file
-   `<run>/<change>.feature-units.json` for `decide.py --gate gates/feature.v1.yaml --mode advisory`;
+   `<run>/<change>.feature-units.json` for `decide.py --gate tools/gates/feature.v1.yaml --mode advisory`;
    unit = one scenario `{id, parts:{scenario, test, assertion}, paths}`). Advisory: `WOULD_BLOCK`
    is recorded, not enforced. If any task routed `pii` (or the proposal declares personal data),
    run Agent `privacy-reviewer` on the whole change diff `<base>..HEAD` in the same message.

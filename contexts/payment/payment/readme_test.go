@@ -194,8 +194,8 @@ func TestReadmeDocumentsVerificationGate_BootFailsWithoutTheVerificationAddress(
 
 func TestSeedScriptsVerifyPayoutSellers_SeededDemoSellerCanPayOut(t *testing.T) {
 	for _, p := range []string{
-		"../../../platform-core/tools/seed-marketplace.sh",
-		"../../../platform-core/tools/seed_full_marketplace.py",
+		"../../../tools/seed/seed-marketplace.sh",
+		"../../../tools/seed/seed_full_marketplace.py",
 	} {
 		src := read(t, p)
 		for _, want := range []string{"CreateKycUploadUrl", "SubmitKyc", "ReviewKyc"} {

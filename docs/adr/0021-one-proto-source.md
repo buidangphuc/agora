@@ -18,7 +18,7 @@ committed plain copies. Measured on 2026-12-22: 223 copies, 21 of them older tha
 - `ai` generates with `grpc_tools` from the same directory (`contexts/ai/ai/scripts/gen_proto.py`). Its image generates its own
   stubs, so it gets the contract as the named build context `contract`. All other images copy code generated before the build.
 - platform-core still never writes into another unit.
-- `scripts/repo_doctor.py` (CI job `repo`) fails on a `.proto` file elsewhere in a unit and on a codegen input that is not
+- `tools/asdlc/repo_doctor.py` (CI job `repo`) fails on a `.proto` file elsewhere in a unit and on a codegen input that is not
   the source. Lint and breaking checks on the source are unchanged.
 
 Rejected: one shared generated Go package. It rewrites the imports of 635 files and widens every Docker context, and drift is

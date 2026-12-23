@@ -1,6 +1,6 @@
 # Compose overlays for e2e
 
-`standing.yaml` holds the settings the whole suite runs with. `scripts/devenv/agora_env.py` applies it to
+`standing.yaml` holds the settings the whole suite runs with. `tools/devenv/agora_env.py` applies it to
 every environment and writes the environment's compose wrapper to `~/.cache/agora-env/<env>/dc.sh`
 (`DC_WRAPPER` for the scenarios). `preview.yaml` is for the Kubernetes preview only. Every other file here belongs to one scenario group, or conflicts with a
 standing value; add it with an extra `-f` (or `agora_env.py up --overlay <file>`). All of them name services
@@ -126,7 +126,7 @@ app on :3000 and the seller/admin apps on :3001/:3002) with `standing.yaml`. `DC
 so scenarios that recreate a service keep it. After recreating a service, `docker restart
 <gateway container>` and wait ~10 s. Restore each recreated service without the overlay afterwards
 (`DC up -d --no-build --no-deps --force-recreate <svc>`). Run each file one at a time:
-`python scripts/asdlc/gate_digest.py run --cwd . -- "<e2e env> python -m pytest -q e2e/tests/e2e/step_definitions/<file>"`,
+`python tools/asdlc/gate_digest.py run --cwd . -- "<e2e env> python -m pytest -q e2e/tests/e2e/step_definitions/<file>"`,
 where `<e2e env>` names the project's containers (`POSTGRES_CONTAINER`, `REDIS_CONTAINER`,
 `TEAM_*`/`UIF_*`/`PLP_*` names, `STACK_NETWORK`, `ANALYTICS_VOLUME`, `FEATURESTORE_VOLUME`,
 `KAFKA_BROKERS=localhost:19092`, `DC_WRAPPER`) and, on a project not named `agora`,

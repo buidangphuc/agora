@@ -21,7 +21,7 @@ the boundary between groups of services. Measured on the current code:
    context with a subdomain kind (core, supporting or generic), or a group outside the contexts.
 2. **Synchronous calls are declared.** `units.yaml` lists each allowed caller, callee and address setting. A new call
    is a reviewed change to that file. Prefer an event when the caller does not need the answer in the same request.
-3. **`scripts/repo_doctor.py` enforces both** in the `repo` CI job.
+3. **`tools/asdlc/repo_doctor.py` enforces both** in the `repo` CI job.
 4. **Rule for a new service.** Add a package to a service of the same context by default. Split only for a named reason
    that outweighs the reasons to keep the code together.
 

@@ -15,7 +15,7 @@ tool="$(printf '%s' "$payload" | jq -r '.tool_name // empty')"
 
 # Test paths (ERE): *_test.go *.spec.ts *.test.ts test_*.py *_test.py */tests/* *.feature and the e2e unit
 root="$(cd "$(dirname "$0")/../.." && pwd)"
-e2e="$(bash "$root/scripts/unit_path.sh" e2e "$root")" || { echo "BLOCKED: units.yaml names no e2e unit, so test paths are unknown." >&2; exit 2; }
+e2e="$(bash "$root/tools/asdlc/unit_path.sh" e2e "$root")" || { echo "BLOCKED: units.yaml names no e2e unit, so test paths are unknown." >&2; exit 2; }
 T='(_test\.go|\.spec\.ts|\.test\.ts|(^|/)test_[^/[:space:]]*\.py|_test\.py|(^|/)tests/|\.feature|(^|/)'"$e2e"'/)'
 
 block() {

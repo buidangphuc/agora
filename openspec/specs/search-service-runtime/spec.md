@@ -462,4 +462,4 @@ The indexer SHALL consume `KAFKA_LISTING_TOPIC` (default `listing.events`) in gr
 #### Scenario: The image builds both binaries
 - **WHEN** the compose services that use the search image are read
 - **THEN** each one starts a command that exists under `cmd/` of the unit: `/server` by default and `/indexer` for `search-indexer`
-- **VERIFIED BY**: `scripts/asdlc/tests/test_root_go_module.py` `test_every_service_of_a_go_image_starts_a_command_of_its_unit`
+- **VERIFIED BY**: `tools/asdlc/tests/test_root_go_module.py` `test_every_service_of_a_go_image_starts_a_command_of_its_unit`

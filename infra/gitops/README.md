@@ -85,7 +85,7 @@ service with `chart`, layered `services/<svc>.yaml`, `envs/e2e.yaml` (no Vault, 
 `envs/e2e/initiatives/<id>/<svc>.yaml`
 (image tag, env from the compose files with `e2e/compose/preview.yaml`, ingress `e2e-<id>.localtest.me` /
 `api.e2e-<id>.localtest.me`). Initiative files are
-written only to the local Gitea by `scripts/devenv/agora_env.py preview up|down`, never committed here;
+written only to the local Gitea by `tools/devenv/agora_env.py preview up|down`, never committed here;
 `infra/cluster/gitea/publish-gitops.sh` leaves them in place. They are watched by the `e2e-root` app
 (`infra/cluster/argocd/preview-root-app.yaml`), not by `marketplace-root`.
 

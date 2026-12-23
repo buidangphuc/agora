@@ -43,7 +43,7 @@ The buyer, seller and admin apps each generated the same Connect client and held
 - `packages/web/gateway-server/src/transport.test.ts`: the anonymous fallback, its place in the interceptor chain and the timeout, against a local HTTP server.
 - `packages/web/scripts/proto-check.mjs`: the local generated code is current.
 - `contracts/consumer_codegen_test.sh`: generates once and type-checks the package and the three apps.
-- `scripts/asdlc/tests/test_agora_env.py` and `test_red_first.sh` case (s): the tools generate in this package.
+- `tools/asdlc/tests/test_agora_env.py` and `test_red_first.sh` case (s): the tools generate in this package.
 
 ## Consequences
 

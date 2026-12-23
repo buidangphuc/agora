@@ -24,7 +24,7 @@ answers them. This skill never edits `specs/**` or `proposal.md` without an answ
 1. **Machine findings first.**
    ```bash
    openspec validate <change> --strict
-   $PY scripts/asdlc/spec_lint.py <change> --json --warn-only     # read findings[].rule/line
+   $PY tools/asdlc/spec_lint.py <change> --json --warn-only     # read findings[].rule/line
    ```
    Lint rules that map straight to e2e ambiguity: `SCN-when` (no trigger), `SCN-then` /
    `THEN-vague` (unmeasurable outcome), `ERR-scenario` (no error case), `PERM-scenario`

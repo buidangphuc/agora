@@ -13296,7 +13296,7 @@ features:
       - "A second proto file is rejected (unit-verified)"
     tags: [proto-single-source, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY scripts/asdlc/tests/test_repo_doctor.py test_proto_file_outside_the_source_fails_the_doctor. Repository rule, not producible end to end."
+    notes: "one-proto-source: VERIFIED BY tools/asdlc/tests/test_repo_doctor.py test_proto_file_outside_the_source_fails_the_doctor. Repository rule, not producible end to end."
 
   - id: protosource.codegen-input
     title: "A codegen input outside the source is rejected"
@@ -13311,7 +13311,7 @@ features:
       - "A codegen input outside the source is rejected (unit-verified)"
     tags: [proto-single-source, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY scripts/asdlc/tests/test_repo_doctor.py test_codegen_input_that_is_not_the_source_fails_the_doctor. Repository rule, not producible end to end."
+    notes: "one-proto-source: VERIFIED BY tools/asdlc/tests/test_repo_doctor.py test_codegen_input_that_is_not_the_source_fails_the_doctor. Repository rule, not producible end to end."
 
   - id: protosource.real-workspace
     title: "The real workspace has one proto source"
@@ -13326,7 +13326,7 @@ features:
       - "The real workspace has one proto source (unit-verified)"
     tags: [proto-single-source, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY scripts/asdlc/tests/test_repo_doctor.py test_real_workspace_has_one_proto_source. Repository rule, not producible end to end."
+    notes: "one-proto-source: VERIFIED BY tools/asdlc/tests/test_repo_doctor.py test_real_workspace_has_one_proto_source. Repository rule, not producible end to end."
 
   - id: protosource.consumers-build
     title: "Consumer code is generated from the source and builds"
@@ -13371,7 +13371,7 @@ features:
       - "A contract change rebuilds its consumers (unit-verified)"
     tags: [proto-single-source, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY scripts/asdlc/tests/test_agora_env.py test_changed_builders_rebuilds_proto_consumers_on_contract_change, test_changed_builders_rebuilds_every_frontend_on_a_contract_change. Repository rule, not producible end to end."
+    notes: "one-proto-source: VERIFIED BY tools/asdlc/tests/test_agora_env.py test_changed_builders_rebuilds_proto_consumers_on_contract_change, test_changed_builders_rebuilds_every_frontend_on_a_contract_change. Repository rule, not producible end to end."
 
   - id: protosource.promotion-missing
     title: "A promotion consumer without the generated RPCs is rejected"
@@ -13446,7 +13446,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_ci_local.py::test_an_unknown_base_fails_before_any_job"
+        - "tools/asdlc/tests/test_ci_local.py::test_an_unknown_base_fails_before_any_job"
     notes: "delete-unused-platform-parts: repository gate with no user journey; verified by the named test."
 
   - id: repo-coherence.local-gate-default-base
@@ -13462,7 +13462,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_ci_local.py::test_the_default_base_is_origin_main"
+        - "tools/asdlc/tests/test_ci_local.py::test_the_default_base_is_origin_main"
     notes: "delete-unused-platform-parts: repository gate with no user journey; verified by the named test."
 
   - id: repo-coherence.local-gate-proto-base
@@ -13478,7 +13478,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_ci_local.py::test_the_proto_job_compares_with_a_remote_tracking_base"
+        - "tools/asdlc/tests/test_ci_local.py::test_the_proto_job_compares_with_a_remote_tracking_base"
     notes: "delete-unused-platform-parts: repository gate with no user journey; verified by the named test."
 
   - id: go-sdk.unit-target-needs-a-go-unit
@@ -13494,7 +13494,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_root_makefile.py::test_a_unit_target_refuses_a_missing_or_unknown_unit"
+        - "tools/asdlc/tests/test_root_makefile.py::test_a_unit_target_refuses_a_missing_or_unknown_unit"
     notes: "delete-unused-platform-parts: repository gate with no user journey; verified by the named tests."
 
   - id: go-sdk.every-go-unit-has-the-full-gate
@@ -13510,8 +13510,8 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_root_makefile.py::test_every_go_unit_runs_the_full_gate_from_the_root"
-        - "scripts/asdlc/tests/test_root_makefile.py::test_no_go_unit_holds_its_own_make_or_lint_file"
+        - "tools/asdlc/tests/test_root_makefile.py::test_every_go_unit_runs_the_full_gate_from_the_root"
+        - "tools/asdlc/tests/test_root_makefile.py::test_no_go_unit_holds_its_own_make_or_lint_file"
     notes: "delete-unused-platform-parts: repository gate with no user journey; verified by the named tests."
 
   - id: go-sdk.contract-gate-runs-from-the-root
@@ -13527,7 +13527,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_root_makefile.py::test_the_contract_gate_lints_compares_and_checks_dashboards"
+        - "tools/asdlc/tests/test_root_makefile.py::test_the_contract_gate_lints_compares_and_checks_dashboards"
     notes: "delete-unused-platform-parts: repository gate with no user journey; verified by the named tests."
 
   - id: go-sdk.the-broker-stops-between-handling-and-commit
@@ -13716,7 +13716,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_root_go_module.py::test_code_of_the_root_module_uses_the_shared_packages_from_source"
+        - "tools/asdlc/tests/test_root_go_module.py::test_code_of_the_root_module_uses_the_shared_packages_from_source"
     notes: "one-go-module: repository structure with no user journey; verified by the named tests."
 
   - id: go-module.a-unit-that-has-not-moved-keeps-the-released-sdk
@@ -13758,7 +13758,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_root_go_module.py::test_a_unit_of_the_root_module_is_built_by_the_shared_dockerfile"
+        - "tools/asdlc/tests/test_root_go_module.py::test_a_unit_of_the_root_module_is_built_by_the_shared_dockerfile"
     notes: "one-go-module: repository structure with no user journey; verified by the named tests."
 
   - id: go-module.the-image-is-non-root-and-its-context-is-an-allow-list
@@ -13787,8 +13787,8 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_unit_names.py::test_the_map_compose_and_the_cluster_use_the_id"
-        - "scripts/asdlc/tests/test_unit_names.py::test_the_chart_the_image_list_and_the_secret_lists_use_the_id"
+        - "tools/asdlc/tests/test_unit_names.py::test_the_map_compose_and_the_cluster_use_the_id"
+        - "tools/asdlc/tests/test_unit_names.py::test_the_chart_the_image_list_and_the_secret_lists_use_the_id"
     notes: "one-go-module: repository structure with no user journey; verified by the named tests."
 
   - id: go-module.callers-reach-a-moved-unit-by-its-id
@@ -13817,7 +13817,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_unit_names.py::test_principals_consumer_groups_and_the_erasure_topic_derive_from_the_id"
+        - "tools/asdlc/tests/test_unit_names.py::test_principals_consumer_groups_and_the_erasure_topic_derive_from_the_id"
     notes: "one-go-module: repository structure with no user journey; verified by the named tests."
 
   - id: go-module.the-old-name-is-gone
@@ -13833,7 +13833,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_unit_names.py::test_the_old_name_is_left_only_in_history"
+        - "tools/asdlc/tests/test_unit_names.py::test_the_old_name_is_left_only_in_history"
     notes: "one-go-module: repository structure with no user journey; verified by the named tests."
 
   - id: go-sdk.the-packages-belong-to-the-root-module
@@ -13894,7 +13894,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_root_go_module.py::test_one_template_generates_the_shared_stubs_from_the_contract_source"
+        - "tools/asdlc/tests/test_root_go_module.py::test_one_template_generates_the_shared_stubs_from_the_contract_source"
     notes: "one-go-module: repository structure with no user journey; verified by the named tests."
 
   - id: go-sdk.module-path-and-imports-use-the-fetchable-path
@@ -13942,7 +13942,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_root_go_module.py::test_a_build_without_a_unit_fails"
+        - "tools/asdlc/tests/test_root_go_module.py::test_a_build_without_a_unit_fails"
     notes: "one-go-module: repository structure with no user journey; verified by the named tests."
 
   - id: go-module.a-name-that-differs-from-the-map-is-rejected
@@ -13958,7 +13958,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_repo_doctor.py::test_map_that_disagrees_with_the_deployment_fails_the_doctor"
+        - "tools/asdlc/tests/test_repo_doctor.py::test_map_that_disagrees_with_the_deployment_fails_the_doctor"
     notes: "one-go-module: repository structure with no user journey; verified by the named tests."
 
   - id: go-module.there-is-one-module
@@ -13974,7 +13974,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_root_go_module.py::test_the_root_module_holds_the_shared_packages_without_a_module_of_their_own"
+        - "tools/asdlc/tests/test_root_go_module.py::test_the_root_module_holds_the_shared_packages_without_a_module_of_their_own"
         - "packages/go/release_test.go::TestPackagesBelongToTheRootModule"
     notes: "one-go-module: repository structure with no user journey; verified by the named tests."
 
@@ -13991,7 +13991,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_root_go_module.py::test_the_root_module_lists_only_the_shared_packages_the_units_and_the_contract"
+        - "tools/asdlc/tests/test_root_go_module.py::test_the_root_module_lists_only_the_shared_packages_the_units_and_the_contract"
     notes: "one-go-module: repository structure with no user journey; verified by the named tests."
 
   - id: go-module.every-service-starts-a-binary-of-its-image
@@ -14007,7 +14007,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_root_go_module.py::test_every_service_of_a_go_image_starts_a_command_of_its_unit"
+        - "tools/asdlc/tests/test_root_go_module.py::test_every_service_of_a_go_image_starts_a_command_of_its_unit"
     notes: "one-go-module: repository structure with no user journey; verified by the named tests."
 
   - id: go-module.the-images-are-non-root-and-their-context-is-an-allow-list
@@ -14023,7 +14023,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_root_go_module.py::test_a_go_image_runs_as_non_root_on_an_allow_list_context"
+        - "tools/asdlc/tests/test_root_go_module.py::test_a_go_image_runs_as_non_root_on_an_allow_list_context"
     notes: "one-go-module: repository structure with no user journey; verified by the named tests."
 
   - id: go-module.every-migrate-job-runs-the-subcommand-of-its-service-image
@@ -14039,7 +14039,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_compose_go_services.py::test_a_migrate_service_runs_the_service_image_with_the_migrate_subcommand"
+        - "tools/asdlc/tests/test_compose_go_services.py::test_a_migrate_service_runs_the_service_image_with_the_migrate_subcommand"
     notes: "one-go-module: repository structure with no user journey; verified by the named tests."
 
   - id: go-module.the-eval-migrate-job-sets-only-its-environment-and-database
@@ -14071,7 +14071,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_unit_names.py::test_every_go_unit_has_its_final_place_and_name"
+        - "tools/asdlc/tests/test_unit_names.py::test_every_go_unit_has_its_final_place_and_name"
     notes: "one-go-module: repository structure with no user journey; verified by the named tests."
 
   - id: go-module.callers-reach-a-unit-by-its-id
@@ -14087,8 +14087,8 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_unit_names.py::test_the_database_derives_from_the_id"
-        - "scripts/asdlc/tests/test_unit_names.py::test_every_address_derives_from_the_id"
+        - "tools/asdlc/tests/test_unit_names.py::test_the_database_derives_from_the_id"
+        - "tools/asdlc/tests/test_unit_names.py::test_every_address_derives_from_the_id"
     notes: "one-go-module: repository structure with no user journey; verified by the named tests."
 
   - id: go-sdk.the-go-code-of-every-unit-comes-from-one-template
@@ -14104,7 +14104,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_root_makefile.py::test_the_go_code_of_every_unit_comes_from_the_one_template"
+        - "tools/asdlc/tests/test_root_makefile.py::test_the_go_code_of_every_unit_comes_from_the_one_template"
     notes: "one-go-module: repository structure with no user journey; verified by the named tests."
 
   - id: protosource.the-base-holds-the-contract-in-another-directory
@@ -14120,7 +14120,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_ci_local.py::test_the_proto_job_finds_the_contract_of_a_base_that_holds_it_elsewhere"
+        - "tools/asdlc/tests/test_ci_local.py::test_the_proto_job_finds_the_contract_of_a_base_that_holds_it_elsewhere"
     notes: "one-go-module: repository structure with no user journey; verified by the named tests."
 
   - id: go-sdk.readiness-waits-for-the-first-probe

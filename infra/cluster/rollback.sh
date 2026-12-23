@@ -28,7 +28,7 @@ while [ $# -gt 0 ]; do
     *) echo "unknown arg: $1" >&2; usage;;
   esac
 done
-GITOPS="${ROOT}/$("${ROOT}/scripts/unit_path.sh" gitops "${ROOT}")"
+GITOPS="${ROOT}/$("${ROOT}/tools/asdlc/unit_path.sh" gitops "${ROOT}")"
 case "${ENV_NAME}" in
   staging) NS=marketplace-staging; VALUES="${GITOPS}/envs/staging/values.yaml";;
   local) NS=marketplace; VALUES="${GITOPS}/envs/local.yaml";;

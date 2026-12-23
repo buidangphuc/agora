@@ -1232,22 +1232,22 @@ The root `Makefile` and `packages/go/.golangci.yml` SHALL be the only copies of 
 #### Scenario: A unit target without a Go unit is refused
 - **WHEN** a unit target such as `check` runs without `UNIT`, and then with `UNIT=no-such-unit`
 - **THEN** each run exits non-zero, the first names `UNIT=` and the second names the unknown directory
-- **VERIFIED BY**: `scripts/asdlc/tests/test_root_makefile.py` `test_a_unit_target_refuses_a_missing_or_unknown_unit`
+- **VERIFIED BY**: `tools/asdlc/tests/test_root_makefile.py` `test_a_unit_target_refuses_a_missing_or_unknown_unit`
 
 #### Scenario: Every Go unit has the full gate and no build file of its own
 - **WHEN** `make -n check UNIT=<unit>` runs for every Go unit of `units.yaml`, and the files of these units are listed
 - **THEN** each plan has vet, lint with the shared configuration, race tests with Docker required and the environment example check, and no unit holds a `Makefile`, `make/`, `go-service.mk` or `.golangci.yml`
-- **VERIFIED BY**: `scripts/asdlc/tests/test_root_makefile.py` `test_every_go_unit_runs_the_full_gate_from_the_root`, `test_no_go_unit_holds_its_own_make_or_lint_file`
+- **VERIFIED BY**: `tools/asdlc/tests/test_root_makefile.py` `test_every_go_unit_runs_the_full_gate_from_the_root`, `test_no_go_unit_holds_its_own_make_or_lint_file`
 
 #### Scenario: The contract gate runs from the root
 - **WHEN** `make -n contract-check` runs at the repository root
 - **THEN** the plan has `buf lint`, `buf breaking` and the dashboard checker
-- **VERIFIED BY**: `scripts/asdlc/tests/test_root_makefile.py` `test_the_contract_gate_lints_compares_and_checks_dashboards`
+- **VERIFIED BY**: `tools/asdlc/tests/test_root_makefile.py` `test_the_contract_gate_lints_compares_and_checks_dashboards`
 
 #### Scenario: The Go code of every unit comes from one template
 - **WHEN** `make -n proto` runs at the repository root
 - **THEN** the plan is one `buf generate` in `contracts`
-- **VERIFIED BY**: `scripts/asdlc/tests/test_root_makefile.py` `test_the_go_code_of_every_unit_comes_from_the_one_template`
+- **VERIFIED BY**: `tools/asdlc/tests/test_root_makefile.py` `test_the_go_code_of_every_unit_comes_from_the_one_template`
 
 ### Requirement: The shared Go packages are source of the root module
 

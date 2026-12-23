@@ -3,7 +3,7 @@ module github.com/buidangphuc/agora
 go 1.26.0
 
 ignore (
-	./scripts/asdlc/tests
+	./tools/asdlc/tests
 	.venv
 	node_modules
 )

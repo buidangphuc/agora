@@ -21,7 +21,7 @@ from tests.e2e.support import plp_stack as stack
 from tests.e2e.support import plp_support as p
 
 REFUSAL = "seller verification required"
-SEED_SCRIPT = Path(__file__).resolve().parents[4] / "platform-core/tools/seed-marketplace.sh"
+SEED_SCRIPT = Path(__file__).resolve().parents[4] / "tools/seed/seed-marketplace.sh"
 
 
 def _manual(plp) -> None:
