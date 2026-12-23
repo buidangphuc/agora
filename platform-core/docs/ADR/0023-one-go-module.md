@@ -56,7 +56,8 @@ an edit in `packages/go` after. Seconds, every run listed.
 | SDK change | 77, 83 | 2.3, 2.3, 2.3 | 165, 133 | 27.9, 3.1, 3.1 |
 | Image size | 34.0 MB | 34.0 MB | 47.1 MB | 70.6 MB |
 
-The build context is 2.9 MB. The `order` image is larger because it now also holds `/resync-commits`. The 27.9 s run found its cache
+The build context is 2.9 MB. The `order` image was larger because it also held `/resync-commits`,
+a one-off backfill that was deleted after this measurement. The 27.9 s run found its cache
 mounts gone: BuildKit deletes them when the whole build cache passes its limit (11.6 GiB there), and the next build then costs as much as a cold one.
 
 ## Alternatives considered
