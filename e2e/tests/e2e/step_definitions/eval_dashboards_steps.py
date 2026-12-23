@@ -206,6 +206,8 @@ def _guard_none(ctx: Ctx):
 )
 def _guard_p95(ctx: Ctx, p95: float, kind: str, feature: str):
     ctx.window = timedelta(hours=1)
+    if ctx.fixture is None:
+        ed.purge_fixture_series()
     fx = _start_fixture(ctx)
     mode = "hold" if kind == "hold" else "flag"
     observations = [p95] * 100
