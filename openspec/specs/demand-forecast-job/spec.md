@@ -142,7 +142,7 @@ The repo SHALL ship a non-root image whose entrypoint is `python -m forecast`, a
 `forecast` that mounts `analytics_data` read-only and writes Redis DB 3, and a gitops CronJob `forecast` scheduled
 `45 2 * * *` that forbids concurrent runs, runs non-root with a read-only root filesystem, mounts the export read-only and is
 admitted by a NetworkPolicy allowing only DNS and valkey. The root `AGENTS.md` SHALL list forecast and the repo SHALL
-carry a `FEATURES.yaml`, a services-ci job and a `.env.example` that matches the settings.
+carry a `FEATURES.yaml`, a check of the unit `forecast` in the job `python` of `tools/asdlc/ci_local.sh` and a `.env.example` that matches the settings.
 
 #### Scenario: FNJ-18 The compose job runs as a non-root user
 
