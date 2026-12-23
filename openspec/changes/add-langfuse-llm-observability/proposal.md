@@ -2,8 +2,7 @@
 
 team-ai already exports chat traces to Langfuse and can push eval scores, but there is no Langfuse server to receive them: the
 local Langfuse was removed on 2026-11-06 and nothing is deployed. Without one there is no way to watch the chatbot in
-production or to judge its answers. This change gives the chatbot a self-hosted Langfuse (local compose now, k8s manifests
-ready for later) and a server-side LLM-as-a-judge. Locally the judge runs against the `llm-fake` mock provider, so the whole
+production or to judge its answers. This change gives the chatbot a self-hosted Langfuse (compose only) and a server-side LLM-as-a-judge. Locally the judge runs against the `llm-fake` mock provider, so the whole
 loop (chat → trace → judge score) can be tried on one machine with no real model key and no cost.
 
 ## What Changes
@@ -24,8 +23,9 @@ loop (chat → trace → judge score) can be tried on one machine with no real m
 - **team-ai:** pseudonymize the user id before it reaches Langfuse (keyed HMAC). Add a local overlay that points team-ai
   at the local Langfuse and `llm-fake`. **BREAKING** for any Langfuse view that filtered on raw user ids; there are none
   today.
-- **GitOps (platform-gitops):** `platform/langfuse` manifests and an ArgoCD application `langfuse`. Cluster-internal, no
-  Ingress, credentials from Vault. Written and tested, **not deployed** in this change.
+- **No cluster part.** 2026-12-23, owner decision "Langfuse in compose only": the gitops manifests and the ArgoCD application
+  first written in this change are deleted, together with their requirement. Statements about prod or Vault in this change
+  describe what a later cluster decision must settle.
 - **ADR-0019:** split of roles: MLflow tracks training and the model registry; Langfuse handles LLM runtime observability
   and judging. Records the one exception to "every LLM call goes through team-ai": Langfuse's own judge calls its LLM
   connection directly.
@@ -34,7 +34,7 @@ loop (chat → trace → judge score) can be tried on one machine with no real m
 
 ### New Capabilities
 - `llm-judge-evaluation`: self-hosted Langfuse for the chatbot. Covers the infra stack, idempotent bootstrap, server-side
-  LLM-as-a-judge on live chat traces, an offline dataset experiment, `llm-fake` judge replies, gitops manifests, and the
+  LLM-as-a-judge on live chat traces, an offline dataset experiment, `llm-fake` judge replies, and the
   ADR.
 
 ### Modified Capabilities
@@ -48,7 +48,6 @@ loop (chat → trace → judge score) can be tried on one machine with no real m
 - `platform-e2e/fakes/llm_fake/server.py`, a new compose overlay `platform-e2e/compose/langfuse-local.override.yaml`, and new
   `.feature` files with their steps.
 - `team-ai`: trace context user id, a new setting `LANGFUSE_USER_ID_HMAC_KEY`, unit tests, `FEATURES.yaml`.
-- `platform-gitops/platform/langfuse/`, `platform-gitops/argocd/apps/langfuse.yaml`, manifest tests.
 - `AGENTS.md` repo table and README port tables (new host port 3030).
 - No proto change. No new Kafka topic. No change to the gateway or frontend.
 

@@ -33,7 +33,6 @@ See proposal.md (Why). Current state that shapes the approach:
 - One command brings up Langfuse locally. One command bootstraps it. Chatting with the bot then produces traces with four
   judge scores, all against `llm-fake`.
 - An offline experiment over a mock dataset reuses the same evaluators.
-- Prod k8s manifests exist and are tested, ready for a later deploy change.
 
 **Non-Goals:**
 - Deploying to staging or prod, and Vault paths and values (deploy follow-up).
@@ -49,7 +48,6 @@ See proposal.md (Why). Current state that shapes the approach:
 ### D1. Infra lives with the other infra; `platform-langfuse` holds content only
 The user chose this to follow the MLflow precedent.
 - Compose services go in `platform-core/infra/docker-compose.yaml`.
-- k8s manifests go in `platform-gitops/platform/langfuse`.
 - `platform-langfuse/` holds the bootstrap CLI, evaluator prompts, datasets, the experiment command, tests and
   `FEATURES.yaml`.
 - *Alternative rejected:* a self-contained `platform-langfuse` with its own compose and manifests. It splits where infra
@@ -131,7 +129,6 @@ in the fake for providers that use it.
   `langfuse-web` healthy. It runs `python -m langfuse_setup bootstrap`.
 - Reconcile model: list → match by name → create if missing → update only if the definition hash differs → never delete.
   The dataset is upserted by item id from the JSONL.
-- In prod the same command runs as a k8s Job (manifest included, not deployed) with keys from Vault.
 - *Alternative rejected:* clicking through the UI. It cannot be reproduced or tested.
 
 ### D8. Experiment through the gateway
@@ -148,7 +145,10 @@ in the fake for providers that use it.
 - Going through the gateway respects architecture rule 1 and exercises the real chat path.
 - *Alternative rejected:* calling team-ai directly. It bypasses the edge, and team-ai's trace context would differ.
 
-### D9. Gitops: the official Helm chart through kustomize
+### D9. Gitops: the official Helm chart through kustomize (reversed)
+**Reversed on 2026-12-23, owner decision: Langfuse runs in compose only.** The manifests, the ArgoCD application and their
+tests are deleted. The text below is the record of what was built.
+
 - `platform/langfuse/kustomization.yaml` uses `helmCharts` with the official `langfuse` chart at a pinned version.
 - Values: bundled Postgres, ClickHouse, Redis and S3 off where the cluster already provides them (Postgres/MinIO per
   `infra-shared`), on otherwise. `ingress.enabled=false`. All secrets via `existingSecret` refs fed by `externalsecret.yaml`.
@@ -186,7 +186,6 @@ in the fake for providers that use it.
 See proposal.md. Design refinements:
 - The HMAC key is never sent to Langfuse.
 - Langfuse init credentials exist only in local compose.
-- The prod bootstrap Job uses a project key, not admin init.
 
 ## Migration Plan
 
@@ -255,6 +254,8 @@ These are calls made after the independent review. Each one is the author's call
   `/api/public/v2/evaluation-rules`, datasets and dataset items, `/api/public/v2/observations`, `/api/public/v3/scores`.
 
 ## Deploy follow-ups (not in this change)
+
+Void since 2026-12-23 (Langfuse in compose only). They apply again only if a later decision puts Langfuse in a cluster.
 
 - The cluster needs the ClickHouse operator CRDs and cert-manager. The chart 2.x renders with `clickhouse.crdCheck=false`.
 - ArgoCD needs `kustomize.buildOptions: --enable-helm` in `argocd-cm`.

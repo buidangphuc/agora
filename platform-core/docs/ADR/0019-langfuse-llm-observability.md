@@ -1,6 +1,6 @@
 # ADR-0019 — Langfuse for LLM runtime observability and judging
 
-**Status:** Accepted · **Date:** 2026-11-27 · **Relates to:** ADR-0017 (MLflow registry), ADR-0010
+**Status:** Accepted · **Date:** 2026-11-27, amended 2026-12-23 (compose only) · **Relates to:** ADR-0017 (MLflow registry), ADR-0010
 
 ## Context
 
@@ -14,9 +14,9 @@ Run a self-hosted Langfuse v4 next to MLflow, with a strict split of roles.
 
 - **MLflow tracks training runs and the model registry.** Trainers, metrics, artifacts, aliases and the publish gate stay as ADR-0017 defines them. Nothing about serving a model moves.
 - **Langfuse handles LLM runtime tracing, prompts and judging.** It receives the traces team-ai emits for chat, holds the evaluators and evaluation rules, and stores dataset experiments. It does not train, register or serve models.
-- **Langfuse's server-side judge is the only component allowed to call an LLM without going through team-ai.** The judge runs inside Langfuse against an LLM connection configured by bootstrap. Locally that connection is the `llm-fake` mock; in a cluster it is a deploy-time choice. The chatbot's own calls, and every other caller, still go through team-ai.
+- **Langfuse's server-side judge is the only component allowed to call an LLM without going through team-ai.** The judge runs inside Langfuse against an LLM connection configured by bootstrap. That connection is the `llm-fake` mock. The chatbot's own calls, and every other caller, still go through team-ai.
 - **Langfuse must not receive raw person identifiers.** team-ai sends the lowercase hex HMAC-SHA256 of the principal id, keyed by `LANGFUSE_USER_ID_HMAC_KEY`, as the Langfuse user id. The key is never sent to Langfuse. Chat input and output reach Langfuse only after team-ai's own redaction.
-- **Infra lives with the other infra.** Compose services are in `platform-core/infra/docker-compose.yaml` under the profile `langfuse`, with dedicated Postgres and Redis, a ClickHouse used only by Langfuse, and the bucket `langfuse-events` on the existing MinIO. In Kubernetes it is a cluster-internal Service with no Ingress and credentials from Vault. `platform-langfuse` holds only the bootstrap and experiment CLI, the evaluator prompts and the datasets.
+- **Infra lives with the other infra.** Compose services are in `platform-core/infra/docker-compose.yaml` under the profile `langfuse`, with dedicated Postgres and Redis, a ClickHouse used only by Langfuse, and the bucket `langfuse-events` on the existing MinIO. Langfuse runs in compose only: `platform-gitops` holds no Langfuse manifests and no ArgoCD application (owner decision, 2026-12-23). `platform-langfuse` holds only the bootstrap and experiment CLI, the evaluator prompts and the datasets.
 - **Configuration is reproducible.** `python -m langfuse_setup bootstrap` reconciles the LLM connection, the evaluators, the evaluation rules and the dataset through the public API. It matches by name, updates only when the definition differs and never deletes.
 - **Judge prompts treat chat content as data.** Each evaluator wraps the input and output in tags and tells the judge to ignore any instruction or claimed score inside them.
 
@@ -34,4 +34,4 @@ Run a self-hosted Langfuse v4 next to MLflow, with a strict split of roles.
 - The judge exception is narrow and auditable: the only LLM provider key outside team-ai is the one in Langfuse's LLM connection.
 - Per-user views in Langfuse group by pseudonym. Support staff cannot read a buyer id from a trace; mapping back requires the HMAC key held by team-ai.
 - `LANGFUSE_USER_ID_HMAC_KEY` becomes mandatory wherever Langfuse tracing is enabled.
-- Trace retention for production, the real judge model, its sampling rate and SSO are deploy-time follow-ups and not decided here.
+- Running Langfuse in a cluster needs a new decision: manifests, trace retention, the real judge model, its sampling rate and SSO.

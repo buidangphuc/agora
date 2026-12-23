@@ -279,7 +279,7 @@ units:
     images: [platform-langfuse]
     kind: python
     subdomain: core
-    cluster: manifest
+    cluster: none
     risk: []
     calls:
       team-ai: [TEAM_AI_GRPC_ADDR]

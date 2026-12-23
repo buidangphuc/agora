@@ -67,12 +67,16 @@ Heavy builds and stack runs go through `buildlock.sh`, one at a time.
   them. Point `team-ai/.env.example` at `http://localhost:3030` and add `LANGFUSE_USER_ID_HMAC_KEY=`. Verify: the team-ai
   unit suite is green and `grep -r ops/compose/langfuse team-ai` finds nothing.
 
-## 6. GitOps (platform-gitops), written and not deployed
+## 6. GitOps (platform-gitops), written, then removed
 
 - [x] 6.1 Add `platform/langfuse/kustomization.yaml` (pinned chart via `helmCharts`, `ingress.enabled=false`, all secrets
   as `existingSecret` refs), `externalsecret.yaml`, a bootstrap `Job` using a project key from Vault, and
   `argocd/apps/langfuse.yaml`. Verify: `tests/test_langfuse_manifests.py` (no ingress / ClusterIP only, no literal
   secrets, ArgoCD source path) passes with `kustomize build --enable-helm`.
+
+- [x] 6.2 2026-12-23, owner decision "Langfuse in compose only": the requirement "Langfuse is deployable cluster-internal
+  through gitops" with its three scenarios is dropped, and `platform-gitops/platform/langfuse`, `argocd/apps/langfuse.yaml` and
+  `tests/test_langfuse_manifests.py` are deleted. The compose stack is unchanged.
 
 ## 7. e2e track (platform-e2e)
 
@@ -81,11 +85,12 @@ Heavy builds and stack runs go through `buildlock.sh`, one at a time.
   `docker compose ... config` renders.
 - [x] 7.2 Update `ai/llm_tracing.feature` and its steps. The trace contains the HMAC of the buyer id and not the raw id.
   Update team-ai `FEATURES.yaml` for the modified acceptance line. Verify: the scenario is green on the llm-fake overlay.
-- [ ] 7.3 Add `ai/llm_judge.feature` (`@langfuse @destructive`) with scenarios `langfuse_up`, `bootstrap_creates_judges`,
+- [x] 7.3 Add `ai/llm_judge.feature` (`@langfuse @destructive`) with scenarios `langfuse_up`, `bootstrap_creates_judges`,
   `bootstrap_idempotent`, `chat_trace_judged`, `judge_score_steered`, `judge_failure_isolated`, `traces_need_project_key` and
   `experiment_run_scored`. Add the steps, which poll the Langfuse public API with a 120 s/300 s budget and apply and
   restore the overlay in setup and teardown. Add the matching `platform-langfuse/FEATURES.yaml` acceptance lines. Verify:
-  red before groups 2–5 land.
+  red before groups 2–5 land. 2026-12-23: `eval-binary-judges` renamed four of these scenarios; their old names have a proof
+  line in the spec and an entry in `platform-langfuse/FEATURES.yaml`.
 
 ## 8. Converge
 

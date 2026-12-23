@@ -1,7 +1,7 @@
 ## Purpose
 
 A self-hosted Langfuse observes the chatbot's LLM calls and judges its answers with LLM-as-a-judge evaluators. It runs
-locally on the compose stack against the `llm-fake` mock provider, and is ready for k8s through gitops.
+in compose only, against the `llm-fake` mock provider.
 
 ## ADDED Requirements
 
@@ -54,7 +54,8 @@ print no secret value.
 - **WHEN** `langfuse-bootstrap` runs once on a fresh `langfuse` profile
 - **THEN** the Langfuse API SHALL list exactly the four evaluators by name, four active evaluation rules, the LLM
   connection `llm-fake` and the dataset `chat-mock` with as many items as the JSONL file has lines
-- **VERIFIED BY**: e2e `platform-e2e` feature `llm_judge` scenario `bootstrap_creates_judges`
+- **VERIFIED BY**: `platform-langfuse/tests/test_bootstrap.py::test_first_run_creates_everything`; `eval-binary-judges` renames it to
+  "Bootstrap creates the binary judges"
 
 #### Scenario: A second bootstrap changes nothing
 - **WHEN** `langfuse-bootstrap` runs a second time on the same stack
@@ -91,12 +92,15 @@ unaffected.
 - **WHEN** a buyer streams a chat message with a random `X-Request-Id` starting "e2e-judge-" on the local Langfuse overlay
 - **THEN** within 120 s the trace carrying that request id SHALL have scores named `relevance`, `groundedness`,
   `safety_scope` and `language_tone`, each a number in [0, 1] with a non-empty comment
-- **VERIFIED BY**: e2e `platform-e2e` feature `llm_judge` scenario `chat_trace_judged`
+- **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "A failing judge leaves chat untouched" (four judge scores on a chat trace, as
+  `pass`/`fail` since `eval-binary-judges`, which renames it to "A chat trace gets four verdicts")
 
 #### Scenario: The judge score follows the mock directive
 - **WHEN** a buyer streams a chat message containing `[[fake judge_score=0.2]]`
 - **THEN** every judge score on that chat's trace SHALL equal 0.2
-- **VERIFIED BY**: e2e `platform-e2e` feature `llm_judge` scenario `judge_score_steered`
+- **VERIFIED BY**: `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_structured_output_directive_score` (the fake's score) and
+  e2e `ai/llm_judge.feature` scenario "A failing judge leaves chat untouched" (the directive on a chat trace, as a verdict since
+  `eval-binary-judges`, which renames it to "The judge verdict follows the mock directive")
 
 #### Scenario: A failing judge leaves chat untouched
 - **WHEN** a control chat is judged normally, then the `llm-fake` mode for model `judge` is set to `500` and a buyer
@@ -155,33 +159,13 @@ non-zero without sending any message.
 - **WHEN** the experiment command runs with a fresh run name on a bootstrapped local stack
 - **THEN** Langfuse SHALL hold a dataset run of that name with one item trace per dataset item, and the printed summary
   SHALL report that item count and four numeric means
-- **VERIFIED BY**: e2e `platform-e2e` feature `llm_judge` scenario `experiment_run_scored`
+- **VERIFIED BY**: `platform-langfuse/tests/test_experiment.py::test_full_run_summarises_scores` (pass rates instead of means since
+  `eval-binary-judges`, which renames it to "An experiment run is recorded and judged")
 
 #### Scenario: A duplicate run name is refused
 - **WHEN** the experiment command runs again with the same run name
 - **THEN** it SHALL exit non-zero and Langfuse SHALL record no new trace for that run
 - **VERIFIED BY**: `platform-langfuse/tests/test_experiment.py::test_duplicate_run_name_refused`
-
-### Requirement: Langfuse is deployable cluster-internal through gitops
-
-THE SYSTEM SHALL contain `platform-gitops/platform/langfuse` manifests and an ArgoCD application `langfuse` whose source
-path is `platform/langfuse`. The rendered manifests SHALL define no Ingress and SHALL expose `langfuse-web` only through a
-ClusterIP Service. Every credential SHALL come from a Secret fed by an ExternalSecret (Vault), never as a literal.
-
-#### Scenario: No ingress is rendered
-- **WHEN** `kustomize build --enable-helm platform-gitops/platform/langfuse` is rendered
-- **THEN** the output SHALL contain zero resources of kind `Ingress`, and every Service SHALL be of type ClusterIP
-- **VERIFIED BY**: `platform-gitops/tests/test_langfuse_manifests.py::test_no_ingress_clusterip_only`
-
-#### Scenario: Manifests carry no literal secret
-- **WHEN** the rendered manifests are scanned for password, secret, key and salt values
-- **THEN** every such value SHALL be a reference to a Secret, and a literal credential string SHALL fail the test
-- **VERIFIED BY**: `platform-gitops/tests/test_langfuse_manifests.py::test_credentials_from_vault_refs`
-
-#### Scenario: ArgoCD application points at the manifests
-- **WHEN** `platform-gitops/argocd/apps/langfuse.yaml` is parsed
-- **THEN** its source path SHALL be `platform/langfuse` and it SHALL define a destination namespace
-- **VERIFIED BY**: `platform-gitops/tests/test_langfuse_manifests.py::test_argocd_app_source_path`
 
 ### Requirement: ADR-0019 records the MLflow and Langfuse split
 
