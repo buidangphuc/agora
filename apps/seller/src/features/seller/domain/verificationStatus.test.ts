@@ -90,6 +90,17 @@ describe("status and reason texts", () => {
     expect(text).not.toContain("document_unreadable");
   });
 
+  it("names a wrong document type and keeps suspected fraud generic", () => {
+    expect(rejectReasonText("document_type_invalid")).toBe(
+      "Loại giấy tờ không hợp lệ, vui lòng gửi đúng loại giấy tờ được yêu cầu",
+    );
+    for (const code of ["suspected_fraud", "other"]) {
+      expect(rejectReasonText(code)).toBe(
+        "Hồ sơ chưa đạt yêu cầu, vui lòng gửi lại",
+      );
+    }
+  });
+
   it("falls back to the generic text for an unknown reject reason code", () => {
     expect(rejectReasonText("zzz_unknown_code")).toBe(
       "Hồ sơ chưa đạt yêu cầu, vui lòng gửi lại",

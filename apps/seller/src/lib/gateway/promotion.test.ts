@@ -25,6 +25,7 @@ import {
   listPlans,
   pauseAdCampaign,
   resumeAdCampaign,
+  subscribe,
 } from "./promotion.js";
 
 vi.mock("@connectrpc/connect", async (importOriginal) => ({
@@ -109,6 +110,7 @@ describe("getMySubscription", () => {
     const sub = await getMySubscription();
     expect(subscriptionRpc.getMySubscription).toHaveBeenCalledTimes(1);
     expect(sub.tier).toBe(PlanTier.PRO);
+    expect(sub.planId).toBe("p-pro");
     expect(formatPeriodEnd(sub.currentPeriodEnd)).toBe("13/12/2026");
     expect(sub.autoRenew).toBe(true);
   });
@@ -135,6 +137,42 @@ describe("getMySubscription", () => {
       new ConnectError("down", Code.Unavailable),
     );
     await expect(getMySubscription()).rejects.toBeInstanceOf(ConnectError);
+  });
+});
+
+describe("subscribe", () => {
+  it("returns the plan the server activated, not the requested one", async () => {
+    subscriptionRpc.subscribe.mockResolvedValue({ subscription: protoSub() });
+    expect(await subscribe("p-prem")).toEqual({
+      ok: true,
+      subscription: {
+        planId: "p-pro",
+        tier: PlanTier.PRO,
+        tierText: "Pro",
+        active: true,
+        currentPeriodEnd: "2026-12-13T06:00:00.000Z",
+        autoRenew: true,
+      },
+    });
+    expect(subscriptionRpc.subscribe).toHaveBeenCalledWith({
+      planId: "p-prem",
+    });
+  });
+});
+
+describe("subscription state", () => {
+  it.each([
+    [SubscriptionStatus.ACTIVE, true],
+    [SubscriptionStatus.EXPIRED, false],
+    [SubscriptionStatus.CANCELLED, false],
+  ])("status %s maps to active %s", async (status, active) => {
+    subscriptionRpc.subscribe.mockResolvedValue({
+      subscription: protoSub({ status }),
+    });
+    expect(await subscribe("p-free")).toMatchObject({
+      ok: true,
+      subscription: { planId: "p-pro", active },
+    });
   });
 });
 

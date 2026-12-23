@@ -1,5 +1,6 @@
 "use client";
 
+import { parseVnDateTimeLocal } from "@/domain/dateTime";
 import { DiscountType } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import { useAsyncAction } from "@fe-platform/ui";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
@@ -32,12 +33,13 @@ export function ShopVoucherForm() {
   const set = (k: keyof typeof EMPTY) => (e: { target: { value: string } }) =>
     setF((p) => ({ ...p, [k]: e.target.value }));
 
+  const start = parseVnDateTimeLocal(f.start);
+  const end = parseVnDateTimeLocal(f.end);
+
   function validate() {
     const errs: Partial<Record<Field, string>> = {};
     const value = Number(f.value);
     const quota = Number(f.quota);
-    const start = new Date(f.start);
-    const end = new Date(f.end);
     if (!f.code.trim()) errs.code = "Vui lòng nhập mã voucher";
     if (!(value > 0)) errs.value = "Giá trị giảm phải lớn hơn 0";
     else if (f.type === String(DiscountType.PERCENT) && value > 100) {
@@ -46,9 +48,9 @@ export function ShopVoucherForm() {
     if (!Number.isInteger(quota) || quota < 1) {
       errs.quota = "Số lượt dùng phải từ 1 trở lên";
     }
-    if (Number.isNaN(start.getTime())) errs.start = "Chọn thời gian bắt đầu";
-    if (Number.isNaN(end.getTime())) errs.end = "Chọn thời gian kết thúc";
-    else if (!errs.start && end <= start) {
+    if (!start) errs.start = "Chọn thời gian bắt đầu";
+    if (!end) errs.end = "Chọn thời gian kết thúc";
+    else if (start && end <= start) {
       errs.end = "Thời gian kết thúc phải sau thời gian bắt đầu";
     }
     return errs;
@@ -60,7 +62,7 @@ export function ShopVoucherForm() {
     const errs = validate();
     setErrors(errs);
     setServerError("");
-    if (Object.keys(errs).length > 0) return;
+    if (Object.keys(errs).length > 0 || !start || !end) return;
     const ran = await run(() =>
       createShopVoucherAction({
         code: f.code.trim(),
@@ -69,8 +71,8 @@ export function ShopVoucherForm() {
         minSpend: Number(f.minSpend) || 0,
         maxDiscount: Number(f.maxDiscount) || 0,
         quota: Number(f.quota),
-        startsAt: new Date(f.start),
-        endsAt: new Date(f.end),
+        startsAt: start,
+        endsAt: end,
       }),
     );
     if (!ran.ok) return;
@@ -136,7 +138,7 @@ export function ShopVoucherForm() {
             onChange={set("maxDiscount")}
           />
           <Input
-            label="Bắt đầu"
+            label="Bắt đầu (giờ Việt Nam)"
             required
             type="datetime-local"
             value={f.start}
@@ -144,7 +146,7 @@ export function ShopVoucherForm() {
             onChange={set("start")}
           />
           <Input
-            label="Kết thúc"
+            label="Kết thúc (giờ Việt Nam)"
             required
             type="datetime-local"
             value={f.end}

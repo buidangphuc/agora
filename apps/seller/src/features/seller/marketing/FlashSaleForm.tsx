@@ -1,5 +1,6 @@
 "use client";
 
+import { parseVnDateTimeLocal } from "@/domain/dateTime";
 import { useAsyncAction } from "@fe-platform/ui";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -26,20 +27,21 @@ export function FlashSaleForm() {
   const set = (k: keyof typeof EMPTY) => (e: { target: { value: string } }) =>
     setF((p) => ({ ...p, [k]: e.target.value }));
 
+  const start = parseVnDateTimeLocal(f.start);
+  const end = parseVnDateTimeLocal(f.end);
+
   function validate() {
     const errs: Partial<Record<Field, string>> = {};
     const price = Number(f.price);
     const cap = Number(f.cap);
-    const start = new Date(f.start);
-    const end = new Date(f.end);
     if (!listing) errs.listing = "Chọn sản phẩm cho flash sale";
     if (!(price > 0)) errs.price = "Giá flash sale phải lớn hơn 0";
     if (!Number.isInteger(cap) || cap < 1) {
       errs.cap = "Số lượng tối đa phải từ 1 trở lên";
     }
-    if (Number.isNaN(start.getTime())) errs.start = "Chọn thời gian bắt đầu";
-    if (Number.isNaN(end.getTime())) errs.end = "Chọn thời gian kết thúc";
-    else if (!errs.start && end <= start) {
+    if (!start) errs.start = "Chọn thời gian bắt đầu";
+    if (!end) errs.end = "Chọn thời gian kết thúc";
+    else if (start && end <= start) {
       errs.end = "Thời gian kết thúc phải sau thời gian bắt đầu";
     }
     return errs;
@@ -51,7 +53,7 @@ export function FlashSaleForm() {
     const errs = validate();
     setErrors(errs);
     setServerError("");
-    if (Object.keys(errs).length > 0 || !listing) return;
+    if (Object.keys(errs).length > 0 || !listing || !start || !end) return;
     if (!key.current) key.current = crypto.randomUUID();
     inFlight.current = true;
     try {
@@ -60,8 +62,8 @@ export function FlashSaleForm() {
           listingId: listing.id,
           salePrice: Number(f.price),
           stockCap: Number(f.cap),
-          startsAt: new Date(f.start),
-          endsAt: new Date(f.end),
+          startsAt: start,
+          endsAt: end,
           idempotencyKey: key.current,
         }),
       );
@@ -110,7 +112,7 @@ export function FlashSaleForm() {
             onChange={set("cap")}
           />
           <Input
-            label="Bắt đầu"
+            label="Bắt đầu (giờ Việt Nam)"
             required
             type="datetime-local"
             value={f.start}
@@ -118,7 +120,7 @@ export function FlashSaleForm() {
             onChange={set("start")}
           />
           <Input
-            label="Kết thúc"
+            label="Kết thúc (giờ Việt Nam)"
             required
             type="datetime-local"
             value={f.end}

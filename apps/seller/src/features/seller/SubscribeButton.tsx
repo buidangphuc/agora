@@ -21,12 +21,14 @@ export function SubscribeButton({
   price,
   termDays,
   direction,
+  currentPlanId,
   periodEnd,
 }: {
   planId: string;
   price: number;
   termDays: number;
   direction: PlanDirection;
+  currentPlanId: string;
   periodEnd?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -58,7 +60,20 @@ export function SubscribeButton({
     const res = ran.value;
     if (res.ok) {
       setOpen(false);
-      toast.success("Đã đăng ký gói");
+      const activated = res.data;
+      if (activated.planId === planId) {
+        toast.success(`Đã đăng ký gói ${activated.tierText}`);
+      } else if (!activated.active) {
+        toast.warning("Gói trả phí đã hết hạn. Bạn đang dùng gói Miễn phí.");
+      } else if (!upgrade && activated.planId === currentPlanId) {
+        toast.success(
+          `Sẽ chuyển sang gói đã chọn từ ${formatPeriodEnd(activated.currentPeriodEnd)}`,
+        );
+      } else {
+        toast.warning(
+          `Gói đang hoạt động là ${activated.tierText}, không phải gói bạn vừa chọn.`,
+        );
+      }
     } else {
       setError(res.error);
       toast.error(res.error);

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DiscountType } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import { createShopVoucherAction } from "../actions";
@@ -16,6 +16,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(createShopVoucherAction).mockResolvedValue({ ok: true });
 });
+afterEach(() => vi.unstubAllEnvs());
 
 function fill(over: Record<string, string> = {}) {
   const v = {
@@ -66,6 +67,35 @@ describe("ShopVoucherForm", () => {
     expect(arg.endsAt.getTime()).toBeGreaterThan(arg.startsAt.getTime());
     expect("sellerId" in arg).toBe(false);
   });
+
+  it("sends the typed times as Vietnam time from a browser in another zone", async () => {
+    vi.stubEnv("TZ", "America/Los_Angeles");
+    render(<ShopVoucherForm />);
+    fill({ start: "2030-11-01T08:00", end: "2030-11-02T00:30" });
+    submit();
+    await vi.waitFor(() =>
+      expect(createShopVoucherAction).toHaveBeenCalledTimes(1),
+    );
+    const arg = vi.mocked(createShopVoucherAction).mock.calls[0][0];
+    expect(arg.startsAt.toISOString()).toBe("2030-11-01T01:00:00.000Z");
+    expect(arg.endsAt.toISOString()).toBe("2030-11-01T17:30:00.000Z");
+    expect(screen.getByLabelText(/Bắt đầu \(giờ Việt Nam\)/)).toBeVisible();
+    expect(screen.getByLabelText(/Kết thúc \(giờ Việt Nam\)/)).toBeVisible();
+  });
+
+  it.each(["", "2030-11-01"])(
+    "shows the field errors for the time value %j",
+    async (raw) => {
+      render(<ShopVoucherForm />);
+      fill({ start: raw, end: raw });
+      submit();
+      expect(
+        await screen.findByText("Chọn thời gian bắt đầu"),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Chọn thời gian kết thúc")).toBeInTheDocument();
+      expect(createShopVoucherAction).not.toHaveBeenCalled();
+    },
+  );
 
   it("rejects an empty code before any call", async () => {
     render(<ShopVoucherForm />);

@@ -6,6 +6,7 @@ import {
   type Plan,
   PlanTier,
   type SellerSubscription,
+  SubscriptionStatus,
 } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 
 import { promotion, tsToIso } from "./promotion-shared.js";
@@ -22,8 +23,10 @@ export interface ViewPlan {
 }
 
 export interface ViewSubscription {
+  planId: string;
   tier: PlanTier;
   tierText: string;
+  active: boolean;
   currentPeriodEnd: string;
   autoRenew: boolean;
 }
@@ -61,15 +64,19 @@ function mapPlan(p: Plan): ViewPlan {
 function mapSubscription(sub?: SellerSubscription): ViewSubscription {
   if (!sub) {
     return {
+      planId: "",
       tier: PlanTier.FREE,
       tierText: planTierText(PlanTier.FREE),
+      active: false,
       currentPeriodEnd: "",
       autoRenew: false,
     };
   }
   return {
+    planId: sub.planId,
     tier: sub.tier,
     tierText: planTierText(sub.tier),
+    active: sub.status === SubscriptionStatus.ACTIVE,
     currentPeriodEnd: tsToIso(sub.currentPeriodEnd),
     autoRenew: sub.autoRenew,
   };
@@ -96,10 +103,12 @@ export async function listPlans(): Promise<ViewPlan[]> {
 
 export async function subscribe(
   planId: string,
-): Promise<{ ok: boolean; tier?: PlanTier; message?: string }> {
+): Promise<
+  { ok: true; subscription: ViewSubscription } | { ok: false; message: string }
+> {
   try {
     const res = await promotion().subscription.subscribe({ planId });
-    return { ok: true, tier: res.subscription?.tier };
+    return { ok: true, subscription: mapSubscription(res.subscription) };
   } catch (err) {
     if (err instanceof ConnectError) throw err;
     return {

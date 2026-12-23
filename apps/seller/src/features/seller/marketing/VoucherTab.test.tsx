@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { deactivateShopVoucherAction } from "../actions";
 import { VoucherTab } from "./VoucherTab";
@@ -19,6 +19,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(deactivateShopVoucherAction).mockResolvedValue({ ok: true });
 });
+afterEach(() => vi.unstubAllEnvs());
 
 const rowFor = (code: string) =>
   screen.getByText(code).closest('[data-testid="voucher-row"]') as HTMLElement;
@@ -122,6 +123,23 @@ describe("VoucherTab", () => {
     expect(screen.queryAllByTestId("voucher-row")).toHaveLength(0);
     expect(screen.getAllByText("Tạo voucher").length).toBeGreaterThan(0);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("shows the start and end with the hour in Vietnam time", () => {
+    vi.stubEnv("TZ", "America/Los_Angeles");
+    render(
+      <VoucherTab
+        rows={[
+          voucherRow({
+            startsAt: "2026-11-01T01:00:00Z",
+            endsAt: "2026-11-01T17:30:00Z",
+          }),
+        ]}
+      />,
+    );
+    const row = screen.getByTestId("voucher-row");
+    expect(row).toHaveTextContent("08:00:00 1/11/2026");
+    expect(row).toHaveTextContent("00:30:00 2/11/2026");
   });
 
   it("375 px layout: the row list scrolls or stacks instead of overflowing the viewport", () => {

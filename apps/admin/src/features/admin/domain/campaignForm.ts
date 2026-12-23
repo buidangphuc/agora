@@ -1,4 +1,4 @@
-import { formatVnCampaignTime } from "@/domain/dateTime";
+import { formatVnCampaignTime, parseVnDateTimeLocal } from "@/domain/dateTime";
 import type { CreateCampaignInput } from "@/lib/gateway/campaigns";
 
 export interface CampaignDraft {
@@ -28,12 +28,6 @@ export const EMPTY_DRAFT: CampaignDraft = {
 };
 
 const MAX_ID_BYTES = 200;
-
-export function parseLocalDateTime(raw: string): Date | null {
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(raw)) return null;
-  const d = new Date(`${raw}:00+07:00`);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
 
 function positiveInt(raw: string): number | null {
   const t = raw.trim();
@@ -66,8 +60,8 @@ export function parseCampaignDraft(
     errors.stockCap = "Số lượng tối đa phải là số nguyên lớn hơn 0.";
   }
 
-  const startsAt = parseLocalDateTime(draft.startsAt);
-  const endsAt = parseLocalDateTime(draft.endsAt);
+  const startsAt = parseVnDateTimeLocal(draft.startsAt);
+  const endsAt = parseVnDateTimeLocal(draft.endsAt);
   if (!startsAt) errors.startsAt = "Chọn thời điểm bắt đầu.";
   if (!endsAt) errors.endsAt = "Chọn thời điểm kết thúc.";
   else if (startsAt && endsAt.getTime() <= startsAt.getTime()) {
