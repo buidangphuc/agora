@@ -13,6 +13,7 @@
 
 - [x] 3.1 Red tests: four outcomes of a subscription, returned plan id, warning toast, three reason codes
 - [x] 3.2 `planId` in the subscription view, `subscribeAction` data, toast texts, `document_type_invalid` text
+- [x] 3.3 Period end as the Vietnam day on the plans page and in both dialogs; a lapsed plan is not announced as a scheduled downgrade
 
 ## 4. Verification
 

@@ -8,7 +8,8 @@
 
 - `@fe-platform/contract/date-time` gets `parseVnDateTimeLocal` and `toVnDateTimeLocal`, the only code that reads or writes a `datetime-local` value. The seller forms use the parser; the three parsers and the formatter of the admin app are replaced by the pair.
 - Both seller forms label the fields `(giờ Việt Nam)`; the voucher and flash-sale rows show the hour.
-- `subscribeAction` returns the subscription that the server answered, with its plan id. The toast compares plan ids: the requested plan, a downgrade that starts later, or a warning that names another active plan. The shared toast gets the `warning` tone.
+- `subscribeAction` returns the subscription that the server answered, with its plan id. The toast compares plan ids: the requested plan, a downgrade that starts later, a paid plan that has already lapsed, or a warning that names another active plan. The shared toast gets the `warning` tone.
+- The period end on the plans page, in the downgrade dialog and in the cancel dialog is the Vietnam day. It was the UTC day, which is one day early for a period that ends before 07:00.
 - `document_type_invalid` has its own text. `suspected_fraud` and `other` keep the generic one.
 
 ## Capabilities

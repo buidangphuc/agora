@@ -4,7 +4,6 @@ import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
 import { formatPrice } from "@/components/ui/format";
-import { formatNumericDate } from "@/domain/dateTime";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Link } from "@fe-platform/ui/adapters/Link";
@@ -64,9 +63,11 @@ export function SubscribeButton({
       const activated = res.data;
       if (activated.planId === planId) {
         toast.success(`Đã đăng ký gói ${activated.tierText}`);
+      } else if (!activated.active) {
+        toast.warning("Gói trả phí đã hết hạn. Bạn đang dùng gói Miễn phí.");
       } else if (!upgrade && activated.planId === currentPlanId) {
         toast.success(
-          `Sẽ chuyển sang gói đã chọn từ ${formatNumericDate(activated.currentPeriodEnd)}`,
+          `Sẽ chuyển sang gói đã chọn từ ${formatPeriodEnd(activated.currentPeriodEnd)}`,
         );
       } else {
         toast.warning(

@@ -2608,7 +2608,7 @@ features:
     preconditions:
       login: seller
     acceptance:
-      - "When a PRO seller with current_period_end 2026-12-13 activates the FREE or lower-tier `Hạ gói` button"
+      - "When a PRO seller with current_period_end 2026-12-12T18:30:00Z activates the FREE or lower-tier `Hạ gói` button"
       - "Then the dialog shows `Hạ gói có hiệu lực từ ngày 13/12/2026 (hết chu kỳ hiện tại).` and no upgrade wording"
     tags: [unit]
     status: not-testable
@@ -6390,6 +6390,22 @@ features:
     tags: [seller-plan-ui, unit]
     status: not-testable
     notes: "seller-vietnam-time (seller-plan-ui): VERIFIED BY apps/seller `src/features/seller/SubscribeButton.test.tsx` `downgrade that keeps the current plan names the switch date`. Unit level; no e2e scenario."
+
+  - id: seller-plan-ui.a-downgrade-of-a-lapsed-plan-is-not-announced-as-scheduled
+    title: "A downgrade of a lapsed plan is not announced as scheduled"
+    persona: seller
+    priority: P1
+    summary: "A downgrade of a lapsed plan is not announced as scheduled (change seller-vietnam-time)"
+    entry_route: /seller/plans
+    services: [seller, gateway, promotion, payment]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the plans page still shows PRO, the PRO term has expired and the seller confirms FREE, so that `Subscribe` returns the expired PRO subscription"
+      - "Then a warning toast `Gói trả phí đã hết hạn. Bạn đang dùng gói Miễn phí.` appears and no text names a day for a switch"
+    tags: [seller-plan-ui, unit]
+    status: not-testable
+    notes: "seller-vietnam-time (seller-plan-ui): VERIFIED BY apps/seller `src/features/seller/SubscribeButton.test.tsx` `downgrade of a lapsed plan says the seller is on the free plan`. Unit level; no e2e scenario."
 
   - id: seller-plan-ui.another-activated-plan-is-a-warning-with-its-name
     title: "Another activated plan is a warning with its name"

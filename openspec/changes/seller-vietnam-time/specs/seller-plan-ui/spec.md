@@ -2,7 +2,7 @@
 
 ### Requirement: Subscribing states the charge and handles the server refusal
 
-Choosing a non-current plan SHALL open a confirm dialog before any write. The dialog SHALL state the plan price per term and that it is debited from the withdrawable wallet balance. For a plan above the current tier it SHALL read `Nâng cấp có hiệu lực ngay, tính đủ giá gói mới, không hoàn tiền phần còn lại, chu kỳ 30 ngày mới.`; for a plan below the current tier it SHALL read `Hạ gói có hiệu lực từ ngày dd/MM/yyyy (hết chu kỳ hiện tại).`. Confirming SHALL call the `subscribeAction` Server Action once; its button SHALL be disabled while pending. On success the page SHALL revalidate and compare the plan id of the returned subscription with the requested one. When they are equal it SHALL show the success toast `Đã đăng ký gói <tên gói>`. When the seller asked for a lower plan and the returned plan is still the current one, it SHALL show `Sẽ chuyển sang gói đã chọn từ dd/MM/yyyy` with the returned period end in Vietnam time. For any other returned plan it SHALL show the warning toast `Gói đang hoạt động là <tên gói>, không phải gói bạn vừa chọn.` and no success toast. On FAILED_PRECONDITION the page SHALL show the message `Số dư có thể rút không đủ để trả gói này.` with a link `Xem ví` to `/seller/wallet`, and the displayed current plan SHALL not change.
+Choosing a non-current plan SHALL open a confirm dialog before any write. The dialog SHALL state the plan price per term and that it is debited from the withdrawable wallet balance. For a plan above the current tier it SHALL read `Nâng cấp có hiệu lực ngay, tính đủ giá gói mới, không hoàn tiền phần còn lại, chu kỳ 30 ngày mới.`; for a plan below the current tier it SHALL read `Hạ gói có hiệu lực từ ngày dd/MM/yyyy (hết chu kỳ hiện tại).`, with the day in Vietnam time. Confirming SHALL call the `subscribeAction` Server Action once; its button SHALL be disabled while pending. On success the page SHALL revalidate and compare the plan id of the returned subscription with the requested one. When they are equal it SHALL show the success toast `Đã đăng ký gói <tên gói>`. When the returned subscription is not active, it SHALL show the warning toast `Gói trả phí đã hết hạn. Bạn đang dùng gói Miễn phí.` and no success toast. When the seller asked for a lower plan and the returned active plan is still the current one, it SHALL show `Sẽ chuyển sang gói đã chọn từ dd/MM/yyyy` with the returned period end in Vietnam time. For any other returned active plan it SHALL show the warning toast `Gói đang hoạt động là <tên gói>, không phải gói bạn vừa chọn.` and no success toast. On FAILED_PRECONDITION the page SHALL show the message `Số dư có thể rút không đủ để trả gói này.` with a link `Xem ví` to `/seller/wallet`, and the displayed current plan SHALL not change.
 
 #### Scenario: Upgrade confirm dialog states price and no proration
 - **WHEN** a FREE seller activates the PRO `Nâng cấp` button
@@ -15,7 +15,7 @@ Choosing a non-current plan SHALL open a confirm dialog before any write. The di
 - **VERIFIED BY**: apps/seller `src/features/seller/SubscribeButton.test.tsx` `confirm calls subscribe once`
 
 #### Scenario: Downgrade dialog names the period end
-- **WHEN** a PRO seller with current_period_end 2026-12-13 activates the FREE or lower-tier `Hạ gói` button
+- **WHEN** a PRO seller with current_period_end 2026-12-12T18:30:00Z activates the FREE or lower-tier `Hạ gói` button
 - **THEN** the dialog shows `Hạ gói có hiệu lực từ ngày 13/12/2026 (hết chu kỳ hiện tại).` and no upgrade wording
 - **VERIFIED BY**: apps/seller `src/features/seller/SubscribeButton.test.tsx` `downgrade dialog names the period end`
 
@@ -38,6 +38,11 @@ Choosing a non-current plan SHALL open a confirm dialog before any write. The di
 - **WHEN** a PRO seller confirms FREE and `Subscribe` returns the PRO plan with a period end of 2026-12-12T18:30:00Z
 - **THEN** a success toast `Sẽ chuyển sang gói đã chọn từ 13/12/2026` appears and no text says that the FREE plan is active
 - **VERIFIED BY**: apps/seller `src/features/seller/SubscribeButton.test.tsx` `downgrade that keeps the current plan names the switch date`
+
+#### Scenario: A downgrade of a lapsed plan is not announced as scheduled
+- **WHEN** the plans page still shows PRO, the PRO term has expired and the seller confirms FREE, so that `Subscribe` returns the expired PRO subscription
+- **THEN** a warning toast `Gói trả phí đã hết hạn. Bạn đang dùng gói Miễn phí.` appears and no text names a day for a switch
+- **VERIFIED BY**: apps/seller `src/features/seller/SubscribeButton.test.tsx` `downgrade of a lapsed plan says the seller is on the free plan`
 
 #### Scenario: Another activated plan is a warning with its name
 - **WHEN** a FREE seller confirms PRO and `Subscribe` returns the PREMIUM plan of an earlier paid attempt
