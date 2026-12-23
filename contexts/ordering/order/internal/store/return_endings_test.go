@@ -211,3 +211,38 @@ func TestListAutoRefundableSelectsDueOnlineApprovedReturns(t *testing.T) {
 		t.Fatalf("due before the deadline = %q, want none", got)
 	}
 }
+
+func TestLostEndingsNeedNoSecondConnection(t *testing.T) {
+	r := newEndingRig(t)
+	cfg := r.pool.Config()
+	cfg.MaxConns = 3
+	small, err := pgxpool.NewWithConfig(t.Context(), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer small.Close()
+	returns := store.NewPostgresReturnRepository(small, newOutbox(t, small), store.WithReturnOutbox(fakeReturnOutbox))
+	ret := r.pending(r.order(true), 200000)
+	r.move(ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved)
+
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	errs := make(chan error, 12)
+	for range cap(errs) {
+		go func() {
+			_, err := returns.TransitionReturn(ctx, ret.ID, store.ReturnStatusApproved, store.ReturnStatusRefunded)
+			errs <- err
+		}()
+	}
+	wins := 0
+	for range cap(errs) {
+		if err := <-errs; err == nil {
+			wins++
+		} else if !errors.Is(err, store.ErrReturnStatusConflict) {
+			t.Errorf("loser error = %v, want ErrReturnStatusConflict", err)
+		}
+	}
+	if n := r.refundRows(ret.ID); wins != 1 || n != 1 {
+		t.Fatalf("wins = %d, refund rows = %d, want 1 and 1", wins, n)
+	}
+}
