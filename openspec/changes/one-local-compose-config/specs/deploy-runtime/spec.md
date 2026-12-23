@@ -32,7 +32,7 @@
 
 ### Requirement: Compose repeats no code default of a Go service
 
-A Go service in `docker-compose.services.yaml` SHALL NOT set a key to its code default. `UPSTREAM_*`, the observability URLs of team-gateway and values that a host variable can override are exempt, and so is `order` until its block moves.
+A Go service in `docker-compose.services.yaml` SHALL NOT set a key to its code default. `UPSTREAM_*`, the observability URLs of team-gateway and values that a host variable can override are exempt.
 
 #### Scenario: A repeated default fails the test
 

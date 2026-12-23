@@ -158,7 +158,7 @@ class Settings(unittest.TestCase):
                 self.assertEqual(repeated, [])
 
     def test_no_compose_value_of_a_go_service_repeats_a_code_default(self):
-        for svc in sorted(set(GO_SERVICES) - {"order"}):
+        for svc in GO_SERVICES:
             with self.subTest(svc=svc):
                 defaults = code_defaults(svc)
                 repeated = [k for k, v in raw_compose_env(svc).items()

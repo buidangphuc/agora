@@ -311,23 +311,6 @@ services:
       UPSTREAM_DOMAIN_ADDR: team-domain-svc:50051
       UPSTREAM_IDENTITY_ADDR: team-identity-svc:50053
       FLIPT_ADDR: flipt:9000
-      FEATURE_FLAGS_EVAL_TIMEOUT: 500ms
-      # PaymentSettled consumer (AD4/AD1): consume payment.events, drive order→PAID
-      # idempotently, park poison records on the DLQ. Keys read by
-      # internal/bootstrap/kafka.go::KafkaConfigFromEnv.
-      PAYMENT_EVENTS_TOPIC: payment.events
-      ORDER_PAYMENT_CONSUMER_GROUP: order.payment
-      PAYMENT_EVENTS_DLQ_TOPIC: payment.events.dlq
-      ENGAGEMENT_EVENTS_DLQ_TOPIC: engagement.events.order.dlq
-      ORDER_ERASURE_CONSUMER_GROUP: order.erasure
-      ORDER_ERASURE_DLQ_TOPIC: identity.events.order.dlq
-      # order.events outbox relayer (ADR-0013): publishes OrderPaidEvent (line
-      # items) written in the same tx as the PAID transition. Same OUTBOX_* names
-      # as team-domain.
-      ORDER_EVENTS_TOPIC: order.events
-      OUTBOX_POLL_INTERVAL: 1s
-      OUTBOX_BATCH_SIZE: "100"
-      OUTBOX_CLAIM_LOCK: 60s
       UPSTREAM_PROMOTION_ADDR: team-promotion-svc:50061
       GRPC_PORT: "50055"
       LOG_KEY_FP_SECRET: local-dev-key-fp-secret
