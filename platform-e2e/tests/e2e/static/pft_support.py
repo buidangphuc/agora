@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
-FINETUNE = ROOT / "platform-finetune"
+FINETUNE = ROOT / "contexts/ai/finetune"
 GITOPS = ROOT / "platform-gitops"
 
 

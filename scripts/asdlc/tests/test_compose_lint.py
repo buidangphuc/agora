@@ -78,7 +78,7 @@ def test_frontend_images_build_from_the_root_with_their_own_ignore_list():
 
 def test_root_ignore_list_still_serves_only_recsys():
     allowed = [line for line in (ROOT / ".dockerignore").read_text().splitlines() if line.startswith("!")]
-    assert allowed == ["!platform-recsys", "!platform-core", "!platform-core/packages", "!platform-core/packages/py-modelregistry"]
+    assert allowed == ["!platform-recsys", "!platform-core", "!platform-core/packages", "!packages/python/modelregistry"]
 
 
 def test_a_plain_up_starts_no_observability_or_langfuse_service():

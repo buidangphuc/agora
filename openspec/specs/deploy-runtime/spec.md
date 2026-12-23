@@ -140,7 +140,7 @@ replaced through `TEAM_AI_AUTH_API_KEYS`, documented in the root `.env.example`.
 
 - **WHEN** the running `team-ai-svc` container's environment is inspected
 - **THEN** none of its variables starts with `POSTGRES_`, `DATABASE_` or `DB_`, and none holds `listing_svc` or `listing_pass`
-- **VERIFIED BY**: `platform-recsys/tests/test_compose_wiring.py` `test_team_ai_container_holds_no_database_credentials`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_compose_wiring.py` `test_team_ai_container_holds_no_database_credentials`
 
 ### Requirement: Every database service migrates through a PreSync Job running the service image
 

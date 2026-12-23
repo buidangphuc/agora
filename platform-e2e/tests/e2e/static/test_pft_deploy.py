@@ -86,7 +86,7 @@ def test_compose_service_in_jobs_profile():
 
 
 def test_image_builds_cpu_host():
-    assert (FINETUNE / "Dockerfile").is_file(), "platform-finetune/Dockerfile does not exist"
+    assert (FINETUNE / "Dockerfile").is_file(), "contexts/ai/finetune/Dockerfile does not exist"
     _need("docker")
     tag = "platform-finetune:e2e-cpu"
     build = run(["docker", "build", "-t", tag, "platform-finetune"], timeout=1800)

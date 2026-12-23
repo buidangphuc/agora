@@ -8,4 +8,4 @@ shared:
   web-contract:
     path: fe-platform/packages/contract
   modelregistry:
-    path: platform-core/packages/py-modelregistry
+    path: packages/python/modelregistry

@@ -956,7 +956,7 @@ features:
     - registry
     - unit
     status: not-testable
-    notes: 'add-model-registry: verified by platform-core/packages/py-modelregistry/tests/test_infra_config.py::test_backend_store_is_dedicated.
+    notes: 'add-model-registry: verified by packages/python/modelregistry/tests/test_infra_config.py::test_backend_store_is_dedicated.
       Platform library / infra / docs behaviour with no user journey; not producible end to end.'
 
   - id: model-registry.unit-no-ingress-is-rendered
@@ -1031,7 +1031,7 @@ features:
     - registry
     - unit
     status: not-testable
-    notes: 'add-model-registry: verified by platform-core/packages/py-modelregistry/tests/test_adr.py::test_supersession_lines.
+    notes: 'add-model-registry: verified by packages/python/modelregistry/tests/test_adr.py::test_supersession_lines.
       Platform library / infra / docs behaviour with no user journey; not producible end to end.'
 
   - id: model-registry.unit-consumer-privacy-rule-is-recorded
@@ -1061,7 +1061,7 @@ features:
     services:
     - contracts
     acceptance:
-    - When a pull request changes a file under `platform-core/packages/py-modelregistry/**`
+    - When a pull request changes a file under `packages/python/modelregistry/**`
     - Then the `py-modelregistry` job is scheduled by the workflow path filter
     tags:
     - model-registry
@@ -13356,7 +13356,7 @@ features:
       - "team-ai generates from the source (unit-verified)"
     tags: [proto-single-source, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY team-ai/tests/unit/test_gen_proto.py test_protos_come_from_the_platform_core_contract and test_collected_protos_include_every_package_they_import. Repository rule, not producible end to end."
+    notes: "one-proto-source: VERIFIED BY contexts/ai/ai/tests/unit/test_gen_proto.py test_protos_come_from_the_platform_core_contract and test_collected_protos_include_every_package_they_import. Repository rule, not producible end to end."
 
   - id: protosource.rebuild
     title: "A contract change rebuilds its consumers"
@@ -13431,7 +13431,7 @@ features:
       - "team-ai codegen without the contract fails (unit-verified)"
     tags: [proto-single-source, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY team-ai/tests/unit/test_gen_proto.py test_codegen_without_the_contract_fails. Repository rule, not producible end to end."
+    notes: "one-proto-source: VERIFIED BY contexts/ai/ai/tests/unit/test_gen_proto.py test_codegen_without_the_contract_fails. Repository rule, not producible end to end."
 
   - id: repo-coherence.local-gate-unknown-base
     title: "An unknown base stops the local gate"

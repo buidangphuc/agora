@@ -221,7 +221,7 @@ jobs:
         id: ch
         run: |
           d=$(git diff --name-only --diff-filter=AM "origin/$BASE_REF"...HEAD || true)
-          echo "$d" | grep -E '^team-ai/.*\.py$' | grep -v test | tr '\n' ' ' > py.txt || true
+          echo "$d" | grep -E '^contexts/ai/ai/.*\.py$' | grep -v test | tr '\n' ' ' > py.txt || true
           echo "$d" | grep -E '^[^/]+/.*\.go$' | grep -v _test.go | cut -d/ -f1 | sort -u | grep -E '^[A-Za-z0-9._-]+$' | tr '\n' ' ' > go.txt || true
           echo "$d" | grep -E '^team-frontend/.*\.(ts|tsx)$' | grep -v test | tr '\n' ',' | sed 's/,$//' > ts.txt || true
           echo "## Mutation (advisory, threshold ${THRESHOLD}%)" >> "$GITHUB_STEP_SUMMARY"
@@ -231,10 +231,10 @@ jobs:
       - name: Python (mutmut)
         run: |
           [ -s py.txt ] || { echo "- python: no changed team-ai modules" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
-          cd team-ai
+          cd contexts/ai/ai
           uv sync --frozen --dev --all-extras
           uv run --all-extras python -m scripts.gen_proto
-          uv run --all-extras --with mutmut mutmut run --paths-to-mutate "$(sed 's#team-ai/##g; s/ /,/g; s/,$//' ../py.txt)" || true
+          uv run --all-extras --with mutmut mutmut run --paths-to-mutate "$(sed 's#contexts/ai/ai/##g; s/ /,/g; s/,$//' ../py.txt)" || true
           uv run --all-extras --with mutmut mutmut results | tee ../mut-py.txt || true
           k=$(grep -c "Killed" ../mut-py.txt || true); s=$(grep -c "Survived" ../mut-py.txt || true)
           t=$((k+s)); sc=$([ "$t" -gt 0 ] && echo $((100*k/t)) || echo 0)

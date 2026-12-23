@@ -25,7 +25,7 @@ outage). Recommendations have no on/off flag: they are always served.
 - **GIVEN** team-ai has served generation g1 and then every Redis read fails
 - **WHEN** a signed-in buyer requests homepage recommendations after the pointer memo expired
 - **THEN** the call succeeds with no items and its generation and tier segments are `serving-fallback`, not g1
-- **VERIFIED BY**: `team-ai/tests/unit/modules/recommendation/test_service.py` `test_an_outage_after_a_known_generation_reports_the_serving_fallback`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/recommendation/test_service.py` `test_an_outage_after_a_known_generation_reports_the_serving_fallback`
 
 ### Requirement: Cold start serves the producer's popular list
 
@@ -38,7 +38,7 @@ sample of the vector collection.
 - **WHEN** the serving generation's popular list is L and a buyer with no recommendations of their own requests homepage
   recommendations
 - **THEN** the returned listing ids are the first items of L, in L's order
-- **VERIFIED BY**: `team-ai/tests/unit/modules/recommendation/test_service.py` `test_retrieval_that_finds_nothing_falls_to_the_popular_list`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/recommendation/test_service.py` `test_retrieval_that_finds_nothing_falls_to_the_popular_list`
 
 ### Requirement: A recommendation response identifies itself for attribution
 
@@ -53,7 +53,7 @@ row.
 - **WHEN** a buyer requests homepage recommendations twice through the gateway
 - **THEN** both responses have `placement_id` "home_feed" and two different non-empty `request_id`s, and team-ai logged a
   `recs.served` line for each
-- **VERIFIED BY**: `team-ai/tests/unit/transport/test_recommendation_servicer.py` `test_each_response_gets_its_own_request_id`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/transport/test_recommendation_servicer.py` `test_each_response_gets_its_own_request_id`
 
 #### Scenario: Storefront beacons carry the server request id
 
@@ -71,7 +71,7 @@ named by `fs:item_popularity:current`. Among candidates with equal model scores,
 
 - **WHEN** two candidates have equal model scores and only the second has `item_popularity` features with `ctr_7d` 0.5
 - **THEN** the second ranks above the first in the response
-- **VERIFIED BY**: `team-ai/tests/unit/modules/recommendation/test_service.py` `test_online_features_reorder_the_fixed_weight_ranking`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/recommendation/test_service.py` `test_online_features_reorder_the_fixed_weight_ranking`
 
 ### Requirement: Serving cache logs carry no key and no user id
 
@@ -82,4 +82,4 @@ When a serving cache read fails or a cached value is malformed, team-ai SHALL lo
 
 - **WHEN** reading the precomputed list of user `u-123` fails, or its stored value is malformed
 - **THEN** one warning names the kind `user` and no log line contains `u-123`
-- **VERIFIED BY**: `team-ai/tests/unit/modules/recommendation/test_redis_adapters.py` `test_a_failed_user_list_read_logs_no_user_id`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/recommendation/test_redis_adapters.py` `test_a_failed_user_list_read_logs_no_user_id`

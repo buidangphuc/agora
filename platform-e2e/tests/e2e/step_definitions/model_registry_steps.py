@@ -27,7 +27,7 @@ import pytest
 from pytest_bdd import given, parsers, then, when
 
 REPO = Path(__file__).resolve().parents[4]
-LIB_SRC = REPO / "platform-core" / "packages" / "py-modelregistry" / "src"
+LIB_SRC = REPO / "packages" / "python" / "modelregistry" / "src"
 BUCKET = "mlflow-artifacts"
 
 

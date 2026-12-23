@@ -16,31 +16,31 @@ The job SHALL exit 0 on success or empty input, 2 on a configuration or input er
 
 - **WHEN** the job runs with `AS_OF` 2026-11-10T02:45:00Z over an export holding PAID lines on 2026-11-08 and 2026-11-09 for a listing, an unpaid line on 2026-11-09 and a PAID line on 2026-11-10
 - **THEN** the listing's series ends on 2026-11-09 and its units equal the sum of the two PAID days only
-- **VERIFIED BY**: `platform-forecast/tests/test_extract_paid_lines.py` `test_only_paid_complete_days`
+- **VERIFIED BY**: `contexts/analytics/forecast/tests/test_extract_paid_lines.py` `test_only_paid_complete_days`
 
 #### Scenario: FNJ-2 A listing's series starts at its own first sale
 
 - **WHEN** listing A has its first paid line 20 days before `AS_OF` and listing B has its first paid line 5 days before `AS_OF`
 - **THEN** A's history is 20 days, B's history is 5 days and B has no leading zero days
-- **VERIFIED BY**: `platform-forecast/tests/test_extract_paid_lines.py` `test_series_starts_at_first_sale`
+- **VERIFIED BY**: `contexts/analytics/forecast/tests/test_extract_paid_lines.py` `test_series_starts_at_first_sale`
 
 #### Scenario: FNJ-3 A missing export file is a configuration error
 
 - **WHEN** the job runs and `order_facts.parquet` is missing from `INPUT_DIR`
 - **THEN** the process exits with code 2, names the missing file on stderr and writes no Redis key
-- **VERIFIED BY**: `platform-forecast/tests/test_cli_exit_codes.py` `test_missing_export_file_exits_2_and_writes_no_key`
+- **VERIFIED BY**: `contexts/analytics/forecast/tests/test_cli_exit_codes.py` `test_missing_export_file_exits_2_and_writes_no_key`
 
 #### Scenario: FNJ-4 An export without a required column is rejected
 
 - **WHEN** the job runs over an `order_facts.parquet` that has no `status` column
 - **THEN** the process exits with code 2 and writes no Redis key
-- **VERIFIED BY**: `platform-forecast/tests/test_extract_paid_lines.py` `test_missing_column_exits_2`
+- **VERIFIED BY**: `contexts/analytics/forecast/tests/test_extract_paid_lines.py` `test_missing_column_exits_2`
 
 #### Scenario: FNJ-5 An unreachable Redis fails the run
 
 - **WHEN** the job runs and Redis refuses the connection
 - **THEN** the process exits with code 3 and `fc:v1:meta` is not written
-- **VERIFIED BY**: `platform-forecast/tests/test_cli_exit_codes.py` `test_redis_down_exits_3`
+- **VERIFIED BY**: `contexts/analytics/forecast/tests/test_cli_exit_codes.py` `test_redis_down_exits_3`
 
 ### Requirement: The job writes one forecast key per listing
 
@@ -59,25 +59,25 @@ For every listing with at least one paid line in the window, the job SHALL write
 
 - **WHEN** the job has written a listing key
 - **THEN** the key's TTL is between 172700 and 172800 seconds
-- **VERIFIED BY**: `platform-forecast/tests/test_cli_exit_codes.py` `test_listing_key_payload_and_ttl`
+- **VERIFIED BY**: `contexts/analytics/forecast/tests/test_cli_exit_codes.py` `test_listing_key_payload_and_ttl`
 
 #### Scenario: FNJ-8 A listing without paid lines gets no key
 
 - **WHEN** the job runs and listing X has no PAID line in the window
 - **THEN** Redis holds no `fc:v1:seller:*:X` key after the run
-- **VERIFIED BY**: `platform-forecast/tests/test_cli_exit_codes.py` `test_listing_key_payload_and_ttl`
+- **VERIFIED BY**: `contexts/analytics/forecast/tests/test_cli_exit_codes.py` `test_listing_key_payload_and_ttl`
 
 #### Scenario: FNJ-9 A rerun with the same inputs gives the same numbers
 
 - **WHEN** the job runs twice over the same export with the same `AS_OF`
 - **THEN** the `daily_forecasts` of every key are identical between the two runs
-- **VERIFIED BY**: `platform-forecast/tests/test_determinism.py` `test_same_input_same_output`
+- **VERIFIED BY**: `contexts/analytics/forecast/tests/test_determinism.py` `test_same_input_same_output`
 
 #### Scenario: FNJ-10 A failed run deletes no earlier key
 
 - **WHEN** a run exits with code 2 or 3 after an earlier successful run
 - **THEN** every key of the earlier run is still present with its earlier payload
-- **VERIFIED BY**: `platform-forecast/tests/test_cli_exit_codes.py` `test_failed_run_keeps_old_keys`
+- **VERIFIED BY**: `contexts/analytics/forecast/tests/test_cli_exit_codes.py` `test_failed_run_keeps_old_keys`
 
 ### Requirement: The model label names the model that ran
 
@@ -91,19 +91,19 @@ otherwise. A listing with fewer than `MIN_HISTORY_DAYS_FOR_ML` days of history S
 
 - **WHEN** the backtest WAPE of LightGBM is lower than that of the baseline on a synthetic series with a strong weekly trend
 - **THEN** non-cold payloads carry `model_version` `lgbm_quantile_v1` and meta carries the same value
-- **VERIFIED BY**: `platform-forecast/tests/test_model_selection.py` `test_lgbm_wins_on_trend`
+- **VERIFIED BY**: `contexts/analytics/forecast/tests/test_model_selection.py` `test_lgbm_wins_on_trend`
 
 #### Scenario: FNJ-12 The baseline is labelled when LightGBM does not win
 
 - **WHEN** the backtest WAPE of LightGBM is equal to or higher than the baseline's, or no listing is eligible for the backtest
 - **THEN** every payload and meta carry `model_version` `seasonal_naive_v1` and no payload carries `lgbm_quantile_v1`
-- **VERIFIED BY**: `platform-forecast/tests/test_model_selection.py` `test_baseline_labelled_when_not_beaten`
+- **VERIFIED BY**: `contexts/analytics/forecast/tests/test_model_selection.py` `test_baseline_labelled_when_not_beaten`
 
 #### Scenario: FNJ-13 A short history is a cold start
 
 - **WHEN** listing C has 5 days of history and `MIN_HISTORY_DAYS_FOR_ML` is 14
 - **THEN** C's payload has `is_cold_start` true, `model_version` `seasonal_naive_v1` and 14 daily points
-- **VERIFIED BY**: `platform-forecast/tests/test_model_selection.py` `test_short_history_is_cold_start`
+- **VERIFIED BY**: `contexts/analytics/forecast/tests/test_model_selection.py` `test_short_history_is_cold_start`
 
 #### Scenario: FNJ-14 A label never overstates the model
 
@@ -122,19 +122,19 @@ and `status`, and SHALL print the same JSON as one stdout line. An export with n
 
 - **WHEN** the job runs over an export with 3 listings of which 1 is a cold start
 - **THEN** `fc:v1:meta` has `listings` 3, `cold_starts` 1, `status` `ok`, and the stdout JSON line equals it
-- **VERIFIED BY**: `platform-forecast/tests/test_cli_exit_codes.py` `test_summary_counts_the_run`
+- **VERIFIED BY**: `contexts/analytics/forecast/tests/test_cli_exit_codes.py` `test_summary_counts_the_run`
 
 #### Scenario: FNJ-16 An empty export writes nothing and succeeds
 
 - **WHEN** the job runs over an export with zero rows
 - **THEN** the process exits 0 with stdout status `empty`, and Redis DB 3 holds no new `fc:v1` key
-- **VERIFIED BY**: `platform-forecast/tests/test_cli_exit_codes.py` `test_empty_export_writes_nothing`
+- **VERIFIED BY**: `contexts/analytics/forecast/tests/test_cli_exit_codes.py` `test_empty_export_writes_nothing`
 
 #### Scenario: FNJ-17 The summary carries no row data
 
 - **WHEN** the job has finished a run
 - **THEN** neither `fc:v1:meta` nor the stdout line contains a buyer id, order id or event id
-- **VERIFIED BY**: `platform-forecast/tests/test_run_summary.py` `test_summary_has_only_aggregates`
+- **VERIFIED BY**: `contexts/analytics/forecast/tests/test_run_summary.py` `test_summary_has_only_aggregates`
 
 ### Requirement: The job runs as a hardened nightly batch
 
@@ -160,4 +160,4 @@ carry a `FEATURES.yaml`, a services-ci job and a `.env.example` that matches the
 
 - **WHEN** a setting is added to `forecast/config.py` without a line in `.env.example`
 - **THEN** the repo's drift test fails and names the missing variable
-- **VERIFIED BY**: `platform-forecast/tests/test_env_example.py` `test_env_example_matches_settings`
+- **VERIFIED BY**: `contexts/analytics/forecast/tests/test_env_example.py` `test_env_example_matches_settings`

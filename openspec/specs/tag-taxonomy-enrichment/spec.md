@@ -20,7 +20,7 @@ The system SHALL provide high-performance online inference endpoints (`POST /api
 - **GIVEN** a parent listing with multiple child SKU variants (e.g. "Titan Tự Nhiên / 256GB" and "Xanh Navy / 512GB")
 - **WHEN** hierarchical classification is invoked via `/api/v1/ai/tags/classify-sku-hierarchy`
 - **THEN** each SKU inherits common parent SPU tags while resolving its specific variant dimensions (`color`, `capacity`, `size`, `material`), and outputs an OpenSearch 2.11 nested document structure.
-- **VERIFIED BY**: `team-ai/tests/unit/modules/tag_classifier/test_golden.py` `test_replay_matches_team_ai`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/tag_classifier/test_golden.py` `test_replay_matches_team_ai`
 
 ### Requirement: Offline Candidate Exploration and Mining
 
@@ -121,19 +121,19 @@ Every tag route of team-ai (`POST /api/v1/ai/tags/classify`, `/classify-sku-hier
 
 - **WHEN** a caller without an `Authorization` header calls each of the five tag routes, the mutating ones with a valid body
 - **THEN** every call answers 401 and the taxonomy is unchanged
-- **VERIFIED BY**: `team-ai/tests/integration/test_tag_routes.py` `test_missing_token_is_401`
+- **VERIFIED BY**: `contexts/ai/ai/tests/integration/test_tag_routes.py` `test_missing_token_is_401`
 
 #### Scenario: A buyer's token is refused
 
 - **WHEN** a signed-in buyer presents the session JWT the gateway accepts (or any other wrong bearer token) to a read route and to `promote`
 - **THEN** both answer 401 and the taxonomy is unchanged
-- **VERIFIED BY**: `team-ai/tests/integration/test_tag_routes.py` `test_session_jwt_is_refused_and_leaves_the_taxonomy_unchanged`
+- **VERIFIED BY**: `contexts/ai/ai/tests/integration/test_tag_routes.py` `test_session_jwt_is_refused_and_leaves_the_taxonomy_unchanged`
 
 #### Scenario: A read-only service principal cannot mutate the taxonomy
 
 - **WHEN** a service principal holding only `ai.classify` classifies and lists tags, then calls `explore` and `promote`
 - **THEN** classify and list answer 200, `explore` and `promote` answer 403, and no candidate is registered or promoted
-- **VERIFIED BY**: `team-ai/tests/integration/test_tag_routes.py` `test_service_key_gets_only_the_read_routes`
+- **VERIFIED BY**: `contexts/ai/ai/tests/integration/test_tag_routes.py` `test_service_key_gets_only_the_read_routes`
 
 #### Scenario: An admin principal explores and promotes
 
@@ -144,7 +144,7 @@ Every tag route of team-ai (`POST /api/v1/ai/tags/classify`, `/classify-sku-hier
 
 - **WHEN** no `AUTH_API_KEYS` entry carries the `admin` scope, or outside dev/local/test `AUTH_API_KEYS` is empty or has an entry hashing a known placeholder token
 - **THEN** no principal holds `admin` on the REST routes, and startup refuses the empty or placeholder configuration
-- **VERIFIED BY**: team-ai/tests/integration/test_tag_routes.py (`test_service_key_gets_only_the_read_routes`, `test_admin_key_gets_all_routes`) and team-ai/tests/unit/core/test_config.py (`test_production_rejects_api_keys_hashing_a_known_weak_token`). Not verifiable end to end: the stack runs with the local environment and configured keys (design.md).
+- **VERIFIED BY**: contexts/ai/ai/tests/integration/test_tag_routes.py (`test_service_key_gets_only_the_read_routes`, `test_admin_key_gets_all_routes`) and contexts/ai/ai/tests/unit/core/test_config.py (`test_production_rejects_api_keys_hashing_a_known_weak_token`). Not verifiable end to end: the stack runs with the local environment and configured keys (design.md).
 
 ### Requirement: Tag taxonomy survives a restart
 
@@ -154,28 +154,28 @@ team-ai SHALL always store its canonical tags and exploring candidates in Redis 
 
 - **WHEN** an admin promotes a tag, a second candidate is explored but left exploring, and team-ai is restarted
 - **THEN** after the restart the promoted tag is canonical (listed as promoted and carried by a classification, with its bound synonym) and the other is still an exploring candidate
-- **VERIFIED BY**: `team-ai/tests/integration/test_taxonomy_restart.py` `test_promoted_tag_and_candidates_survive_restart`, `team-ai/tests/unit/modules/tag_classifier/test_store.py` `test_restore_overlays_the_seed_and_survives_a_new_service`
+- **VERIFIED BY**: `contexts/ai/ai/tests/integration/test_taxonomy_restart.py` `test_promoted_tag_and_candidates_survive_restart`, `contexts/ai/ai/tests/unit/modules/tag_classifier/test_store.py` `test_restore_overlays_the_seed_and_survives_a_new_service`
 
 #### Scenario: A failed store write fails the promotion
 
 - **WHEN** the taxonomy store cannot be written during `promote`
 - **THEN** the call answers 503 and the tag is still only a candidate
-- **VERIFIED BY**: team-ai/tests/unit/modules/tag_classifier/test_curation.py › test_promote_persists_before_applying_and_drops_the_candidate. Not verifiable end to end: failing Redis would break every service sharing the stack (design.md).
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/tag_classifier/test_curation.py › test_promote_persists_before_applying_and_drops_the_candidate. Not verifiable end to end: failing Redis would break every service sharing the stack (design.md).
 
 #### Scenario: A store outage at startup serves the seed taxonomy
 
 - **WHEN** the store cannot be read at startup and later recovers
 - **THEN** the service starts with the seed taxonomy, and the next `promote` or `explore` loads the stored state before applying its change
-- **VERIFIED BY**: team-ai/tests/unit/modules/tag_classifier/test_curation.py (`test_explore_persistence_is_best_effort`) and team-ai/tests/unit/modules/tag_classifier/test_store.py. Not verifiable end to end: same reason (design.md).
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/tag_classifier/test_curation.py (`test_explore_persistence_is_best_effort`) and contexts/ai/ai/tests/unit/modules/tag_classifier/test_store.py. Not verifiable end to end: same reason (design.md).
 
 #### Scenario: REST and gRPC share one registry
 
 - **WHEN** a tag is promoted through the REST route
 - **THEN** gRPC `ClassifyTags` returns it for a matching title, and a restart restores it for both
-- **VERIFIED BY**: team-ai/tests/integration/test_taxonomy_restart.py › test_promoted_tag_and_candidates_survive_restart. Not verifiable end to end: the gateway does not route `ClassifyTags` (internal, service principal only).
+- **VERIFIED BY**: contexts/ai/ai/tests/integration/test_taxonomy_restart.py › test_promoted_tag_and_candidates_survive_restart. Not verifiable end to end: the gateway does not route `ClassifyTags` (internal, service principal only).
 
 #### Scenario: Persistence is always on, in its own database
 
 - **WHEN** team-ai starts with the default settings
 - **THEN** the taxonomy is stored in Redis database `TAXONOMY_REDIS_DATABASE` (default 5), and setting it to the same database as `REDIS_DATABASE` fails startup
-- **VERIFIED BY**: team-ai/tests/unit/core/test_taxonomy_settings.py. Not verifiable end to end: the stack always runs with persistence on.
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/core/test_taxonomy_settings.py. Not verifiable end to end: the stack always runs with persistence on.

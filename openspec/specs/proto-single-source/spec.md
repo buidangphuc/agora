@@ -42,7 +42,7 @@ context `contract`. A change of the contract SHALL make the feature environment 
 #### Scenario: team-ai generates from the source
 - **WHEN** `scripts/gen_proto.py` collects its input
 - **THEN** every file comes from `contracts`, and each package that a collected file imports is collected too
-- **VERIFIED BY**: `team-ai/tests/unit/test_gen_proto.py` `test_protos_come_from_the_platform_core_contract`, `test_collected_protos_include_every_package_they_import`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_gen_proto.py` `test_protos_come_from_the_platform_core_contract`, `test_collected_protos_include_every_package_they_import`
 
 #### Scenario: A contract change rebuilds its consumers
 - **WHEN** a file under `contracts` changes
@@ -52,7 +52,7 @@ context `contract`. A change of the contract SHALL make the feature environment 
 #### Scenario: team-ai codegen without the contract fails
 - **WHEN** `scripts/gen_proto.py` runs where the contract directory holds no `.proto` file
 - **THEN** it exits non-zero and names the directory, so an image build without the `contract` context does not succeed
-- **VERIFIED BY**: `team-ai/tests/unit/test_gen_proto.py` `test_codegen_without_the_contract_fails`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_gen_proto.py` `test_codegen_without_the_contract_fails`
 
 #### Scenario: The units of the root module share one generated package
 - **WHEN** the codegen templates and the tracked files of `packages/go/gen` and `contracts/gen` are read

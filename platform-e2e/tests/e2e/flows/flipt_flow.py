@@ -64,7 +64,7 @@ def set_checkout_flag(enabled: bool) -> bool:
 
 EXPERIMENT_FLAG = "recs-home-feed-ranker"
 EXPERIMENT_SEGMENT = "recs-everyone"
-SEED_SCRIPT = Path(__file__).resolve().parents[4] / "team-ai" / "scripts" / "seed_flipt_flags.py"
+SEED_SCRIPT = Path(__file__).resolve().parents[4] / "contexts/ai/ai" / "scripts" / "seed_flipt_flags.py"
 FLIPT_CONTAINER_ENV = "FLIPT_CONTAINER"
 FLIPT_CONTAINER_DEFAULT = "agora-flipt-1"
 

@@ -55,7 +55,7 @@ told per request how to fail (`[[fake primary=429 fb1=ok fb2=ok]]`, modes `ok|42
 records every request body (`GET /_requests?contains=`), and records Langfuse / OTLP ingestion
 (`GET /_ingested?contains=`). A prompt with `[[varied-list:N:seed]]` (and no judge tool or structured output)
 gets a JSON list of N distinct, deterministic Vietnamese questions (`fakes/llm_fake/server.py:252`), which
-`team-ai/scripts/generate_cases.py` uses. `standing.yaml` builds and runs it as service `llm-fake`, publishes it
+`contexts/ai/ai/scripts/generate_cases.py` uses. `standing.yaml` builds and runs it as service `llm-fake`, publishes it
 on `127.0.0.1:${LLM_FAKE_HOST_PORT:-18099}` and switches team-ai to:
 
 | Setting | Value |

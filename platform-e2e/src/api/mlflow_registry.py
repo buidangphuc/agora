@@ -24,7 +24,7 @@ from pathlib import Path
 import httpx
 
 _REPO = Path(__file__).resolve().parents[3]
-LIB_SRC = _REPO / "platform-core" / "packages" / "py-modelregistry" / "src"
+LIB_SRC = _REPO / "packages" / "python" / "modelregistry" / "src"
 
 RECSYS_MODELS = ("recsys-als", "recsys-gbdt", "recsys-two-tower")
 EVAL_PROTOCOL = "leave-last-new-item-v1"  # the constant the recsys job stamps (see tpr_steps.py)

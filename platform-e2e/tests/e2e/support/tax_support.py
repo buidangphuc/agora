@@ -10,7 +10,7 @@ call the running team-ai container directly on the host port compose publishes (
 Since change tag-routes-authz every tag route needs one of them. team-ai stores only sha256 digests
 (`AUTH_API_KEYS`); the defaults are the local tokens whose digests docker-compose.services.yaml gives
 team-ai as the default of `TEAM_AI_AUTH_API_KEYS`. With other tokens, hash them
-(`team-ai/scripts/hash_api_key.py`) and set the same pair on both sides.
+(`contexts/ai/ai/scripts/hash_api_key.py`) and set the same pair on both sides.
 
 team-ai keeps the taxonomy in process memory and promotion cannot be undone, so every run mints
 its own wattage (hence its own `cong-suat-<W>w` slug) that no other test or run uses.

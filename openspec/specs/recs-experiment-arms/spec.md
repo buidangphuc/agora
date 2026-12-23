@@ -28,19 +28,19 @@ every call. When the caller has neither id, or the flag is disabled or does not 
 
 - **WHEN** the flag `recs-home-feed-ranker` is disabled and a buyer requests homepage recommendations through the gateway
 - **THEN** the arm segment of `model_version` is `none` and the response is otherwise served as before
-- **VERIFIED BY**: `team-ai/tests/unit/test_experiment_arms.py` `test_disabled_flag_means_no_arm`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_experiment_arms.py` `test_disabled_flag_means_no_arm`
 
 #### Scenario: A placement without a flag makes no Flipt call
 
 - **WHEN** a buyer requests the `similar_items` placement, which declares no experiment
 - **THEN** the arm segment is `none` and team-ai performs zero Flipt requests
-- **VERIFIED BY**: team-ai/tests/unit/test_experiment_arms.py `test_placement_without_flag_makes_no_call`
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/test_experiment_arms.py `test_placement_without_flag_makes_no_call`
 
 #### Scenario: A caller with no identity gets no arm
 
 - **WHEN** `Recommend` runs for a placement with a flag, with neither a user id nor an anonymous id
 - **THEN** the arm segment is `none` and no Flipt request is made
-- **VERIFIED BY**: team-ai/tests/unit/test_experiment_arms.py `test_no_identity_no_arm`
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/test_experiment_arms.py `test_no_identity_no_arm`
 
 ### Requirement: Flipt never sees a raw id and failure never fails the request
 
@@ -52,25 +52,25 @@ SHALL serve the placement's default ranker and stamp the arm `<flag>:unassigned`
 
 - **WHEN** Flipt is stopped and a buyer requests homepage recommendations through the gateway
 - **THEN** the call succeeds, the ranker segment is the placement default (`fixed_weights` or `gbdt`), and the arm segment is `recs-home-feed-ranker:unassigned`
-- **VERIFIED BY**: `team-ai/tests/unit/test_experiment_arms.py` `test_unreachable_flipt_is_unassigned_flipt_unreachable_serves_default`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_experiment_arms.py` `test_unreachable_flipt_is_unassigned_flipt_unreachable_serves_default`
 
 #### Scenario: A slow Flipt is cut off at the timeout
 
 - **WHEN** Flipt answers after 200 ms and `RECS_FLIPT_TIMEOUT_MS` is 50
 - **THEN** `Recommend` returns within 150 ms of the call start with arm `<flag>:unassigned`
-- **VERIFIED BY**: team-ai/tests/unit/test_experiment_arms.py `test_slow_flipt_times_out`
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/test_experiment_arms.py `test_slow_flipt_times_out`
 
 #### Scenario: Flipt receives only the hashed entity id
 
 - **WHEN** a signed-in buyer with user id `u1` requests recommendations for a flagged placement
 - **THEN** the evaluate request body `entityId` equals `sha256(salt + ":u1")` and neither `u1` nor the salt appears in the request or in any team-ai log line of the call
-- **VERIFIED BY**: team-ai/tests/unit/test_experiment_arms.py `test_entity_id_is_salted_hash_and_not_logged`
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/test_experiment_arms.py `test_entity_id_is_salted_hash_and_not_logged`
 
 #### Scenario: A server error from Flipt is treated as unassigned
 
 - **WHEN** Flipt answers HTTP 500 to the evaluate call
 - **THEN** the response status is OK and the arm segment is `<flag>:unassigned`
-- **VERIFIED BY**: team-ai/tests/unit/test_experiment_arms.py `test_flipt_500_is_unassigned`
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/test_experiment_arms.py `test_flipt_500_is_unassigned`
 
 ### Requirement: An arm may change the ranker only
 
@@ -88,13 +88,13 @@ the generation, filters or feature-store use. An unimplemented model name SHALL 
 
 - **WHEN** a variant attachment is `{"ranking":{"model":"cosine_rank"},"candidate_ladder":[{"strategy":"global_popular"}],"in_stock_only":false}`
 - **THEN** the candidate ladder and filters used are the placement's, and only the ranker changes
-- **VERIFIED BY**: team-ai/tests/unit/test_experiment_arms.py `test_attachment_cannot_change_ladder`
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/test_experiment_arms.py `test_attachment_cannot_change_ladder`
 
 #### Scenario: An unknown ranking model in an attachment is ignored
 
 - **WHEN** a variant attachment is `{"ranking":{"model":"lambdamart"}}`
 - **THEN** the default ranker serves and the arm segment still names the variant
-- **VERIFIED BY**: team-ai/tests/unit/test_experiment_arms.py `test_unknown_ranking_model_ignored`
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/test_experiment_arms.py `test_unknown_ranking_model_ignored`
 
 ### Requirement: The experiment flags exist, switched off
 
@@ -106,13 +106,13 @@ exists and SHALL NOT enable any flag.
 
 - **WHEN** the seed script runs twice against a Flipt without the flag
 - **THEN** the flag exists with `enabled=false` and both variants, and the second run exits 0 without changing it
-- **VERIFIED BY**: `team-ai/tests/unit/test_seed_flipt_flags.py` `test_seeding_creates_a_disabled_flag_with_both_variants`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_seed_flipt_flags.py` `test_seeding_creates_a_disabled_flag_with_both_variants`
 
 #### Scenario: Seeding does not overwrite an enabled flag
 
 - **WHEN** the flag already exists and is enabled, and the seed script runs
 - **THEN** the flag is still enabled with its rollout unchanged
-- **VERIFIED BY**: team-ai/tests/unit/test_seed_flipt_flags.py `test_existing_flag_untouched`
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/test_seed_flipt_flags.py `test_existing_flag_untouched`
 
 ### Requirement: The wire model version names generation, tier, ranker and arm
 
@@ -124,34 +124,34 @@ ranker SHALL be the one that ranked the items. The `recs.served` log line SHALL 
 
 - **WHEN** a signed-in buyer who has a precomputed list requests homepage recommendations through the gateway
 - **THEN** `model_version` matches `<serving generation>/user_precomputed/<ranker>/<arm>`
-- **VERIFIED BY**: `team-ai/tests/unit/test_experiment_arms.py` `test_a_buyer_with_precomputed_recommendations_reports_the_user_tier`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_experiment_arms.py` `test_a_buyer_with_precomputed_recommendations_reports_the_user_tier`
 
 #### Scenario: A similar-items request reports the seed tier and similarity ranker
 
 - **WHEN** a visitor requests similar items for a listing that has vector neighbours
 - **THEN** `model_version` matches `<serving generation>/seed_vector_similarity/similarity/none`
-- **VERIFIED BY**: `team-ai/tests/unit/test_experiment_arms.py` `test_a_similar_items_request_reports_the_seed_tier_and_similarity_ranker`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_experiment_arms.py` `test_a_similar_items_request_reports_the_seed_tier_and_similarity_ranker`
 
 #### Scenario: The ladder floor reports the popular tier
 
 - **WHEN** every ladder step before the floor yields no candidates and the popular list serves
 - **THEN** the tier segment is `popular` and the generation segment is still the serving generation
-- **VERIFIED BY**: team-ai/tests/unit/test_experiment_arms.py `test_floor_reports_popular_tier`
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/test_experiment_arms.py `test_floor_reports_popular_tier`
 
 #### Scenario: A trained ranker is named only when it ran
 
 - **WHEN** a `gbdt` placement is served for a generation that has no trained ranker artifact
 - **THEN** the ranker segment is `fixed_weights`, not `gbdt`
-- **VERIFIED BY**: team-ai/tests/unit/test_experiment_arms.py `test_untrained_gbdt_reports_fixed_weights`
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/test_experiment_arms.py `test_untrained_gbdt_reports_fixed_weights`
 
 #### Scenario: The served log line carries tier, ranker and arm
 
 - **WHEN** a buyer requests homepage recommendations twice through the gateway
 - **THEN** each `recs.served` log line carries `tier`, `ranker` and `arm` equal to the segments of that response's `model_version`, and no raw user id
-- **VERIFIED BY**: `team-ai/tests/unit/transport/test_recommendation_servicer.py` `test_logs_one_served_line_per_response`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/transport/test_recommendation_servicer.py` `test_logs_one_served_line_per_response`
 
 #### Scenario: An unexpected failure reports the serving-fallback tier
 
 - **WHEN** ranking raises an unexpected error for a request and the popular list serves
 - **THEN** the response status is OK and the tier segment is `serving-fallback`
-- **VERIFIED BY**: team-ai/tests/unit/test_experiment_arms.py `test_unexpected_failure_reports_fallback_tier`
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/test_experiment_arms.py `test_unexpected_failure_reports_fallback_tier`

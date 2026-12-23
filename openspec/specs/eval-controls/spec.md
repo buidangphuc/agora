@@ -12,7 +12,7 @@ When a labeller's queue is built, the service SHALL add three kinds of control t
 round(ratio x ordinary tasks) (half rounds up; ordinary tasks = the batch's ordinary items allowed for that labeller), at uniformly
 random positions:
 - gold: an item from the gold pool (synthetic traces only) not already among the labeller's ordinary tasks. The gold pool is the union of (a) hand-written
-  items (`platform-langfuse/datasets/gold/*.jsonl`) whose trace carries metadata `gold_verdict` (written by the runner for hand-written gold items
+  items (`contexts/ai/langfuse-setup/datasets/gold/*.jsonl`) whose trace carries metadata `gold_verdict` (written by the runner for hand-written gold items
   only; ignored on a trace without tag `synthetic`; one verdict per gold line, taken per the criterion field of the gold file, and applied as the expected verdict of the batch's criterion), (b) consensus items: items on which at least 2 labellers with weight 1 gave a label for the criterion and
   every weight-1 label agrees (labels of mode `blind` on batch tasks), the agreed verdict being the expected one. There is no admin promotion: gold is the hand-written set plus consensus only.
   Generator items carry no expected verdict and are gold only through (b). `CreateBatch` copies the text and the expected verdict (`gold_verdict`) of every

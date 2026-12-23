@@ -50,7 +50,7 @@ facts: `occurred_at` at or before `AS_OF`).
 
 - **WHEN** the job runs with `AS_OF` set to a time just before a new buyer's first event
 - **THEN** that buyer has no `user_activity@v2` row in the offline snapshot of that run
-- **VERIFIED BY**: `platform-featurestore/tests/test_materialize.py` `test_as_of_excludes_later_rows`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_materialize.py` `test_as_of_excludes_later_rows`
 
 #### Scenario: A paid order becomes a user feature
 
@@ -62,19 +62,19 @@ facts: `occurred_at` at or before `AS_OF`).
 
 - **WHEN** a user has paid orders 31 days, 29 days and 1 day before `AS_OF` and one after `AS_OF`, and the job runs
 - **THEN** the user's `paid_orders_30d` is 2
-- **VERIFIED BY**: `platform-featurestore/tests/test_materialize.py` `test_paid_orders_30d_window_edges_and_future`, `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestOrderFactsParquetExportHasBuyerColumn`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_materialize.py` `test_paid_orders_30d_window_edges_and_future`, `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestOrderFactsParquetExportHasBuyerColumn`
 
 #### Scenario: A multi-line order counts once
 
 - **WHEN** a user has one paid order with three lines and one paid order with one line within the window, and the job runs
 - **THEN** the user's `paid_orders_30d` is 2
-- **VERIFIED BY**: `platform-featurestore/tests/test_materialize.py` `test_paid_orders_30d_counts_distinct_orders_not_lines`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_materialize.py` `test_paid_orders_30d_counts_distinct_orders_not_lines`
 
 #### Scenario: An order without a buyer counts for nobody
 
 - **WHEN** the order facts hold a paid order line with no `buyer_id`, and the job runs
 - **THEN** no `user_activity@v2` row has a `paid_orders_30d` that includes that order
-- **VERIFIED BY**: `platform-featurestore/tests/test_materialize.py` `test_order_without_buyer_counts_for_nobody`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_materialize.py` `test_order_without_buyer_counts_for_nobody`
 
 ### Requirement: Each run writes an offline snapshot and a manifest
 
@@ -92,7 +92,7 @@ Snapshots of earlier runs SHALL be kept.
 - **WHEN** the materialisation job runs twice with different `AS_OF` values
 - **THEN** two snapshots exist for each view, and each manifest names its `as_of`, a positive row count and a 64-hex
   definition hash
-- **VERIFIED BY**: `platform-featurestore/tests/test_materialize.py` `test_snapshot_manifest_and_online`, `platform-featurestore/tests/test_materialize.py` `test_two_runs_keep_both_snapshots`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_materialize.py` `test_snapshot_manifest_and_online`, `contexts/ai/featurestore/tests/test_materialize.py` `test_two_runs_keep_both_snapshots`
 
 ### Requirement: Online features are versioned and carry their freshness
 
@@ -105,7 +105,7 @@ The job SHALL write each entity's features to Redis under `fs:<view>:v<version>:
 - **WHEN** the materialisation job finishes
 - **THEN** `fs:user_activity:current` is "2" and `fs:user_activity:meta` carries the run's `as_of` and an input
   watermark no later than it
-- **VERIFIED BY**: `platform-featurestore/tests/test_materialize.py` `test_snapshot_manifest_and_online`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_materialize.py` `test_snapshot_manifest_and_online`
 
 ### Requirement: Online and offline features agree, or the run fails
 
@@ -118,14 +118,14 @@ against that run's offline snapshot, and SHALL exit non-zero, naming the mismatc
 - **WHEN** after a run, one buyer's `user_activity@v2` online view count is overwritten with a different value, and
   `python -m featurestore parity` runs
 - **THEN** the command exits non-zero and its output names that buyer
-- **VERIFIED BY**: `platform-featurestore/tests/test_materialize.py` `test_parity_ok_then_tampered_exits_3`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_materialize.py` `test_parity_ok_then_tampered_exits_3`
 
 #### Scenario: A tampered order count fails the parity check
 
 - **WHEN** after a run, one buyer's `user_activity@v2` online `paid_orders_30d` is overwritten with a different value,
   and `python -m featurestore parity` runs
 - **THEN** the command exits non-zero and its output names that buyer and `paid_orders_30d`
-- **VERIFIED BY**: `platform-featurestore/tests/test_materialize.py` `test_tampered_paid_orders_fails_parity`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_materialize.py` `test_tampered_paid_orders_fails_parity`
 
 ### Requirement: A refused run is invisible to readers
 
@@ -135,19 +135,19 @@ against that run's offline snapshot, and SHALL exit non-zero, naming the mismatc
 
 - **WHEN** one run is accepted, the next run is refused for a sharp drop or for empty required views, and platform-recsys resolves its feature and attribute snapshots
 - **THEN** it resolves the snapshots of the accepted run
-- **VERIFIED BY**: `platform-featurestore/tests/test_refused_run_visibility.py` `test_recsys_resolves_the_accepted_snapshot_after_a_refused_run`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_refused_run_visibility.py` `test_recsys_resolves_the_accepted_snapshot_after_a_refused_run`
 
 #### Scenario: A refused run publishes nothing
 
 - **WHEN** a run is refused, with or without an earlier accepted run
 - **THEN** the view directories and every `fs:*` key are exactly as before, and the manifest is marked `row_counts_refused` with null snapshots
-- **VERIFIED BY**: `platform-featurestore/tests/test_refused_run_visibility.py` `test_a_refused_run_publishes_no_file_and_no_online_key`, `platform-featurestore/tests/test_refused_run_visibility.py` `test_a_first_run_that_is_refused_leaves_nothing_to_read`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_refused_run_visibility.py` `test_a_refused_run_publishes_no_file_and_no_online_key`, `contexts/ai/featurestore/tests/test_refused_run_visibility.py` `test_a_first_run_that_is_refused_leaves_nothing_to_read`
 
 #### Scenario: Accepting a refused drop publishes it
 
 - **WHEN** a refused run is repeated with the same `AS_OF` and `FEATURESTORE_MAX_ROW_DROP_PCT=100`
 - **THEN** its snapshots are the latest ones and the online keys of users absent from it are gone
-- **VERIFIED BY**: `platform-featurestore/tests/test_refused_run_visibility.py` `test_an_accepted_run_after_a_refused_one_is_published`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_refused_run_visibility.py` `test_an_accepted_run_after_a_refused_one_is_published`
 
 ### Requirement: An empty or sharply smaller view fails parity
 
@@ -161,46 +161,46 @@ The previous manifest is the one with the greatest `as_of` before the checked ru
 
 - **WHEN** the inputs exist but hold no rows, and the job runs
 - **THEN** it exits 3 naming `user_activity` and `item_popularity` with 0 rows, and does not print `parity ok`
-- **VERIFIED BY**: `platform-featurestore/tests/test_row_counts.py` `test_an_empty_export_fails_parity`, `platform-featurestore/tests/test_row_counts.py` `test_one_empty_required_view_fails_parity`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_row_counts.py` `test_an_empty_export_fails_parity`, `contexts/ai/featurestore/tests/test_row_counts.py` `test_one_empty_required_view_fails_parity`
 
 #### Scenario: The parity command refuses an empty required view
 
 - **WHEN** the latest manifest records 0 rows for `item_popularity` and `python -m featurestore parity` runs
 - **THEN** it exits 3
-- **VERIFIED BY**: `platform-featurestore/tests/test_row_counts.py` `test_the_parity_command_refuses_a_manifest_with_an_empty_required_view`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_row_counts.py` `test_the_parity_command_refuses_a_manifest_with_an_empty_required_view`
 
 #### Scenario: A sharp drop against the previous run fails parity
 
 - **WHEN** one run has 10 `user_activity` rows and the next has 4
 - **THEN** the second run exits 3 naming the view, 4 rows and 10 previous rows, while a run with 5 rows passes
-- **VERIFIED BY**: `platform-featurestore/tests/test_row_counts.py` `test_a_sharp_drop_against_the_previous_manifest_fails_parity`, `platform-featurestore/tests/test_row_counts.py` `test_a_drop_at_the_threshold_passes`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_row_counts.py` `test_a_sharp_drop_against_the_previous_manifest_fails_parity`, `contexts/ai/featurestore/tests/test_row_counts.py` `test_a_drop_at_the_threshold_passes`
 
 #### Scenario: A retry does not accept a refused drop
 
 - **WHEN** a run was refused for a sharp drop and the job runs again on the same inputs with a later `AS_OF`
 - **THEN** it exits 3 again
-- **VERIFIED BY**: `platform-featurestore/tests/test_row_counts.py` `test_a_retry_is_not_compared_with_the_refused_run`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_row_counts.py` `test_a_retry_is_not_compared_with_the_refused_run`
 
 #### Scenario: A refused repeat keeps the accepted baseline
 
 - **WHEN** a run with 10 `user_activity` rows is accepted, the same `AS_OF` is run again on an empty export, and a later `AS_OF` has 2 rows
 - **THEN** the repeat exits 3 and leaves the accepted manifest unchanged, `parity` exits 3 until the `AS_OF` is accepted again, and the later run exits 3 naming 10 previous rows
-- **VERIFIED BY**: `platform-featurestore/tests/test_refused_run_visibility.py` `test_a_refused_repeat_keeps_the_accepted_manifest_as_the_baseline`, `platform-featurestore/tests/test_refused_run_visibility.py` `test_an_accepted_repeat_clears_the_refusal_beside_its_manifest`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_refused_run_visibility.py` `test_a_refused_repeat_keeps_the_accepted_manifest_as_the_baseline`, `contexts/ai/featurestore/tests/test_refused_run_visibility.py` `test_an_accepted_repeat_clears_the_refusal_beside_its_manifest`
 
 #### Scenario: A shrunken run that dies is not a baseline
 
 - **WHEN** a run with a sharp drop dies while writing its manifest, or runs while Redis is down, and the job runs again on the same inputs with a later `AS_OF`
 - **THEN** no snapshot of the first of these runs exists and the second exits 3
-- **VERIFIED BY**: `platform-featurestore/tests/test_row_counts.py` `test_a_shrunken_run_that_dies_writing_its_manifest_is_not_a_baseline`, `platform-featurestore/tests/test_refused_run_visibility.py` `test_a_refused_run_does_not_need_redis_and_is_not_a_baseline`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_row_counts.py` `test_a_shrunken_run_that_dies_writing_its_manifest_is_not_a_baseline`, `contexts/ai/featurestore/tests/test_refused_run_visibility.py` `test_a_refused_run_does_not_need_redis_and_is_not_a_baseline`
 
 #### Scenario: Parity agrees with the run it checks
 
 - **WHEN** a run accepted a drop with `FEATURESTORE_MAX_ROW_DROP_PCT=100` and `python -m featurestore parity` runs with the default threshold
 - **THEN** it exits 0, while on a run refused for the same drop it exits 3 with the refusal lines of that run
-- **VERIFIED BY**: `platform-featurestore/tests/test_row_counts.py` `test_parity_on_an_accepted_drop_passes_with_the_default_threshold`, `platform-featurestore/tests/test_row_counts.py` `test_parity_on_a_refused_drop_still_fails`, `platform-featurestore/tests/test_refused_run_visibility.py` `test_parity_repeats_the_refusal_of_the_run`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_row_counts.py` `test_parity_on_an_accepted_drop_passes_with_the_default_threshold`, `contexts/ai/featurestore/tests/test_row_counts.py` `test_parity_on_a_refused_drop_still_fails`, `contexts/ai/featurestore/tests/test_refused_run_visibility.py` `test_parity_repeats_the_refusal_of_the_run`
 
 #### Scenario: An operator accepts a real drop
 
 - **WHEN** the refused run is repeated with `FEATURESTORE_MAX_ROW_DROP_PCT=100`
 - **THEN** it exits 0 and later runs with the default threshold are compared with it
-- **VERIFIED BY**: `platform-featurestore/tests/test_row_counts.py` `test_a_raised_threshold_accepts_the_drop_and_becomes_the_baseline`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_row_counts.py` `test_a_raised_threshold_accepts_the_drop_and_becomes_the_baseline`

@@ -25,10 +25,10 @@ SHALL rank with the built-in fixed weights, never fail or degrade the request, a
 
 - **WHEN** the artifact's `features` differ from `RANKING_FEATURES`
 - **THEN** the fixed weights rank the request, `explain.ranker_source` is `fixed` with `ranker_fallback` `feature_mismatch`, and the request is served
-- **VERIFIED BY**: `team-ai/tests/unit/modules/recommendation/test_artifact.py` `test_a_rejected_artifact_means_no_model`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/recommendation/test_artifact.py` `test_a_rejected_artifact_means_no_model`
 
 #### Scenario: A generation switch reloads the model
 
 - **WHEN** the serving pointer moves to a generation whose ranker artifact differs or is absent
 - **THEN** the next request scores with that generation's artifact, or with the fixed weights when it has none
-- **VERIFIED BY**: team-ai/tests/unit/modules/recommendation/test_artifact.py. Not verifiable end to end: moving the serving pointer is the publish flow (covered end to end by recsys-generation-publish), and the per-process cache reload has no edge-visible signal beyond that.
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_artifact.py. Not verifiable end to end: moving the serving pointer is the publish flow (covered end to end by recsys-generation-publish), and the per-process cache reload has no edge-visible signal beyond that.

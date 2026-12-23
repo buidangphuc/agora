@@ -62,7 +62,7 @@ def add_env(root: Path, service: str, entry: str) -> None:
 
 
 def add_ai_setting(root: Path, line: str) -> None:
-    source = root / "team-ai/app/core/config/orders.py"
+    source = root / "contexts/ai/ai/app/core/config/orders.py"
     source.parent.mkdir(parents=True)
     source.write_text(f"class OrderSettings:\n    {line}\n", encoding="utf-8")
 
@@ -292,7 +292,7 @@ def add_unit_file(root: Path, name: str, text: str) -> None:
 
 def test_proto_file_outside_the_source_fails_the_doctor(workspace):
     add_unit_file(workspace, "contracts/platform/order/v1/order.proto", 'syntax = "proto3";\n')
-    add_unit_file(workspace, "team-ai/.venv/lib/google/any.proto", 'syntax = "proto3";\n')
+    add_unit_file(workspace, "contexts/ai/ai/.venv/lib/google/any.proto", 'syntax = "proto3";\n')
     add_unit_file(workspace, "team-frontend/node_modules/google/any.proto", 'syntax = "proto3";\n')
     clean = doctor(workspace)
     assert clean.returncode == 0, clean.stdout

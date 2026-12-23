@@ -198,7 +198,7 @@ def test_main_env_keeps_default_redis_port_for_fsm(monkeypatch, tmp_path):
 def test_promote_builds_job_only_images_that_exist_locally():
     services = {
         "referral": SERVICES["referral"],
-        "featurestore-job": {"image": "platform-featurestore:local", "build": {"context": "/r/platform-featurestore"}},
+        "featurestore-job": {"image": "platform-featurestore:local", "build": {"context": "/r/contexts/ai/featurestore"}},
         "featurestore-dataset": {"image": "platform-featurestore:local"},
         "team-frontend-admin": {"image": "team-frontend-admin:local", "build": {"context": "/r/team-frontend-admin"}},
     }
@@ -349,11 +349,11 @@ def test_changed_builders_rebuilds_proto_consumers_on_contract_change(tmp_path):
         "referral": {"image": "agora-referral:local", "build": {"context": str(tmp_path / "contexts/growth/referral")}},
         "team-ai": {
             "image": "team-ai:local",
-            "build": {"context": str(tmp_path / "team-ai"), "additional_contexts": {"contract": contract}},
+            "build": {"context": str(tmp_path / "contexts/ai/ai"), "additional_contexts": {"contract": contract}},
         },
         "platform-finetune": {
             "image": "platform-finetune:local",
-            "build": {"context": str(tmp_path / "platform-finetune"), "additional_contexts": {"modelregistry": str(tmp_path / "registry")}},
+            "build": {"context": str(tmp_path / "contexts/ai/finetune"), "additional_contexts": {"modelregistry": str(tmp_path / "registry")}},
         },
     }
     got = ae.changed_builders(services, tmp_path, ["contracts/platform/order/v1/order.proto"])
@@ -527,7 +527,7 @@ def test_up_keeps_recorded_overlays_and_adds_new_ones(monkeypatch, tmp_path):
 
 
 def test_up_seeds_recsys_once_when_recsys_is_in_the_env(monkeypatch, tmp_path):
-    services = {**SERVICES, "platform-recsys": {"image": "agora-platform-recsys:local", "build": {"context": "/r/platform-recsys"},
+    services = {**SERVICES, "platform-recsys": {"image": "agora-platform-recsys:local", "build": {"context": "/r/contexts/ai/recsys"},
                                                  "depends_on": {"redis": {}}},
                 "redis": {"image": "redis:7"}}
     seen = _up_env(monkeypatch, tmp_path, None, services)
@@ -609,7 +609,7 @@ def test_seed_recsys_pauses_between_rounds_so_server_timestamps_order_items(monk
 
 
 def test_up_waits_for_the_export_after_seeding(monkeypatch, tmp_path):
-    services = {**SERVICES, "platform-recsys": {"image": "agora-platform-recsys:local", "build": {"context": "/r/platform-recsys"}}}
+    services = {**SERVICES, "platform-recsys": {"image": "agora-platform-recsys:local", "build": {"context": "/r/contexts/ai/recsys"}}}
     _up_env(monkeypatch, tmp_path, None, services)
     waited = []
     monkeypatch.setattr(ae, "wait_recsys_export", lambda st, svcs, run_id, timeout: waited.append((run_id, timeout)) or True)
@@ -712,14 +712,14 @@ def test_with_is_repeatable_and_accepts_commas():
 
 
 def test_resolve_builders_reads_build_dirs_from_the_src_tree():
-    services = {"forecast-job": {"image": "platform-forecast:local", "build": {"context": "/w/platform-forecast"}}}
+    services = {"forecast-job": {"image": "platform-forecast:local", "build": {"context": "/w/contexts/analytics/forecast"}}}
     assert ae.resolve_builders(services, ["platform-forecast"], "/w") == ["forecast-job"]
     with pytest.raises(SystemExit):
         ae.resolve_builders(services, ["platform-forecast"], "/elsewhere")
 
 
 def test_plan_resolves_slice_owners_against_src(monkeypatch, tmp_path):
-    services = {**SERVICES, "forecast-job": {"image": "platform-forecast:local", "build": {"context": "/w/platform-forecast"}}}
+    services = {**SERVICES, "forecast-job": {"image": "platform-forecast:local", "build": {"context": "/w/contexts/analytics/forecast"}}}
     monkeypatch.setattr(ae, "config", lambda src, overlays: services)
     monkeypatch.setattr(ae, "branch_changed_files", lambda src: [])
     _, _, owners, _ = ae.cmd_plan(_plan_args(src="/w", services=["platform-forecast"]))
@@ -769,7 +769,7 @@ def test_plan_runs_recsys_services_for_recsys_e2e_slices_and_keeps_with(monkeypa
         "minio": {"image": "minio/minio"},
         "minio-init": {"image": "minio/mc", "depends_on": {"minio": {}}},
         "mlflow": {"image": "mlflow", "depends_on": {"minio": {}}},
-        "platform-recsys": {"image": "platform-recsys:local", "build": {"context": f"{tmp_path}/platform-recsys"},
+        "platform-recsys": {"image": "platform-recsys:local", "build": {"context": f"{tmp_path}/contexts/ai/recsys"},
                             "environment": {"MLFLOW_TRACKING_URI": "http://mlflow:5050"}},
     }
     monkeypatch.setattr(ae, "config", lambda src, overlays: services)
@@ -817,7 +817,7 @@ def test_changed_builders_rebuilds_every_go_image_on_a_shared_go_input(tmp_path,
         "order": {"image": "agora-order:local", "build": {"context": root, "dockerfile": "infra/docker/go.Dockerfile", "args": {"UNIT": "contexts/ordering/order"}}},
         "gateway": {"image": "agora-gateway:local", "build": {"context": root, "dockerfile": "infra/docker/go.Dockerfile", "args": {"UNIT": "edge/gateway"}}},
         "analytics": {"image": "agora-analytics:local", "build": {"context": root, "dockerfile": "contexts/analytics/analytics/Dockerfile"}},
-        "platform-forecast": {"image": "platform-forecast:local", "build": {"context": str(tmp_path / "platform-forecast")}},
+        "platform-forecast": {"image": "platform-forecast:local", "build": {"context": str(tmp_path / "contexts/analytics/forecast")}},
     }
     assert ae.changed_builders(services, tmp_path, [path]) == {"order", "gateway", "analytics"}
 
@@ -825,7 +825,7 @@ def test_changed_builders_rebuilds_every_go_image_on_a_shared_go_input(tmp_path,
 def test_changed_builders_rebuilds_the_images_that_copy_the_shared_python_package(tmp_path):
     names = ("platform-recsys", "platform-forecast")
     services = {n: {"image": f"{n}:local", "build": {"context": str(tmp_path), "dockerfile": f"{n}/Dockerfile"}} for n in names}
-    assert ae.changed_builders(services, tmp_path, ["platform-core/packages/py-modelregistry/src/x.py"]) == {"platform-recsys"}
+    assert ae.changed_builders(services, tmp_path, ["packages/python/modelregistry/src/x.py"]) == {"platform-recsys"}
 
 
 def test_a_shared_dockerfile_builds_the_unit_named_by_its_argument():

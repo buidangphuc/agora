@@ -17,7 +17,7 @@ Workflows live at the repo root (`.github/workflows/`); the old nested per-repo 
 | go, python, web | only in `ci_local.sh`, and run by default there: the suites of the units of `units.yaml` that changed vs `BASE`, one after another. go: stubs, `gofmt -l`, `go vet`, `go test` (Docker needed), plus the Go SDK. python: the `services-ci.yml` commands in throwaway `uv` venvs. web: `npm ci` once, then proto, check and build per app and `fe-platform` | local only |
 | security-review | `anthropics/claude-code-action` `/security-review`, only when secret `ANTHROPIC_API_KEY` exists | never |
 
-`services-ci.yml`: team-ai (`team-ai-uv`: ruff, pyright, `check_env_example`, pytest with coverage, real-Redis rate-limit test against a redis service container, eval gate; `team-ai-core-only`: `uv sync --frozen --no-dev` + `import main`; the list mirrors `team-ai/docs/agents/project.md`), platform-recsys, platform-finetune, platform-forecast, platform-modelserve, py-modelregistry, with `paths:` filters.
+`services-ci.yml`: team-ai (`team-ai-uv`: ruff, pyright, `check_env_example`, pytest with coverage, real-Redis rate-limit test against a redis service container, eval gate; `team-ai-core-only`: `uv sync --frozen --no-dev` + `import main`; the list mirrors `contexts/ai/ai/docs/agents/project.md`), platform-recsys, platform-finetune, platform-forecast, platform-modelserve, py-modelregistry, with `paths:` filters.
 
 ## Run locally
 

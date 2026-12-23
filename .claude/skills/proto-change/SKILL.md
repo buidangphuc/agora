@@ -17,7 +17,7 @@ code and never fork/duplicate a message into a service to "fix it locally".
 - Which services **consume** this message/RPC? Grep the workspace:
   `git grep -l "gen/platform/<domain>/v1" -- '*.go'` for the Go units,
   `git grep -l "platform/<domain>/v1" -- '*buf.gen.yaml'` for the web apps, plus `team-ai` when
-  `PACKAGES` in `team-ai/scripts/gen_proto.py` lists the domain.
+  `PACKAGES` in `contexts/ai/ai/scripts/gen_proto.py` lists the domain.
 
 ## Steps → verify
 
@@ -40,7 +40,7 @@ code and never fork/duplicate a message into a service to "fix it locally".
    ```bash
    make proto                          # at the root: the one shared Go package, packages/go/gen, for every Go unit
    (cd team-frontend && npm run proto) # any one app, for all three (shared package fe-platform/packages/contract)
-   make -C team-ai proto
+   make -C contexts/ai/ai proto
    ```
    The Go template covers every package. An app that starts to use a package needs it, and the packages it imports,
    under `paths` in `fe-platform/packages/contract/buf.gen.yaml`; `team-ai` needs it in `PACKAGES` of `scripts/gen_proto.py`.

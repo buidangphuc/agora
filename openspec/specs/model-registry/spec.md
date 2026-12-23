@@ -27,7 +27,7 @@ The infra compose stack SHALL run an MLflow server of version 3.18.2 reachable a
 #### Scenario: Backend store is not the shared postgres
 - **WHEN** the rendered infra compose config is inspected
 - **THEN** the `mlflow` backend store URI points at host `postgres-mlflow` and no `mlflow` database exists in the shared `postgres` init script
-- **VERIFIED BY**: `platform-core/packages/py-modelregistry/tests/test_infra_config.py::test_backend_store_is_dedicated`
+- **VERIFIED BY**: `packages/python/modelregistry/tests/test_infra_config.py::test_backend_store_is_dedicated`
 
 ### Requirement: Registry is deployed cluster-internal through gitops
 
@@ -55,7 +55,7 @@ The gitops repo SHALL contain `platform/mlflow` manifests and an ArgoCD applicat
 #### Scenario: Supersession is visible from the old ADRs
 - **WHEN** ADR-0014 and ADR-0013 are read
 - **THEN** each carries a status line naming ADR-0017 as superseding it (ADR-0013 for its MLflow alternative only)
-- **VERIFIED BY**: `platform-core/packages/py-modelregistry/tests/test_adr.py::test_supersession_lines`
+- **VERIFIED BY**: `packages/python/modelregistry/tests/test_adr.py::test_supersession_lines`
 
 #### Scenario: Consumer privacy rule is recorded
 - **WHEN** ADR-0017 is read
@@ -64,10 +64,10 @@ The gitops repo SHALL contain `platform/mlflow` manifests and an ArgoCD applicat
 
 ### Requirement: CI runs the library checks
 
-`.github/workflows/services-ci.yml` SHALL contain a job `py-modelregistry` that runs lint, type check and the offline pytest suite of `platform-core/packages/py-modelregistry`, and SHALL trigger on changes under that path.
+`.github/workflows/services-ci.yml` SHALL contain a job `py-modelregistry` that runs lint, type check and the offline pytest suite of `packages/python/modelregistry`, and SHALL trigger on changes under that path.
 
 #### Scenario: Job triggers on library changes
-- **WHEN** a pull request changes a file under `platform-core/packages/py-modelregistry/**`
+- **WHEN** a pull request changes a file under `packages/python/modelregistry/**`
 - **THEN** the `py-modelregistry` job is scheduled by the workflow path filter
 - **VERIFIED BY**: `tests/test_ci_workflow.py::test_job_and_path_filter_present`
 

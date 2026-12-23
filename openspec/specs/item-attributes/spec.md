@@ -29,38 +29,38 @@ unaffected); the run then fails parity when the previous manifest has rows for t
 - **WHEN** a buyer views a listing of category A three times and a listing of category B once, the export cycle completes,
   and the materialisation job runs
 - **THEN** the online preferred_categories of that buyer under user_preferences@v1 is "A,B"
-- **VERIFIED BY**: `platform-featurestore/tests/test_item_attributes.py` `test_preferred_categories_are_the_top_three_by_weighted_interactions`, `platform-featurestore/tests/test_item_attributes.py` `test_online_values_and_parity`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_item_attributes.py` `test_preferred_categories_are_the_top_three_by_weighted_interactions`, `contexts/ai/featurestore/tests/test_item_attributes.py` `test_online_values_and_parity`
 
 #### Scenario: A listing changed after AS_OF is not in the snapshot
 
 - **WHEN** the listing export holds one listing last changed before AS_OF and one changed after it, and the job runs
 - **THEN** the item_attributes@v1 snapshot has a row for the first and none for the second
-- **VERIFIED BY**: `platform-featurestore/tests/test_item_attributes.py` `test_listing_changed_after_as_of_is_not_in_the_snapshot`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_item_attributes.py` `test_listing_changed_after_as_of_is_not_in_the_snapshot`
 
 #### Scenario: A tampered attribute fails the parity check
 
 - **WHEN** after a run, one listing's item_attributes@v1 online category is overwritten with a different value, and
   python -m featurestore parity runs
 - **THEN** the command exits non-zero and its output names that listing and category_id
-- **VERIFIED BY**: `platform-featurestore/tests/test_item_attributes.py` `test_online_values_and_parity`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_item_attributes.py` `test_online_values_and_parity`
 
 #### Scenario: Without a listing export the attribute views are empty
 
 - **WHEN** the job runs over inputs without listing_sellers.parquet and no earlier run has rows for the attribute views
 - **THEN** it exits 0 with a warning naming the file, and the item_attributes@v1 and user_preferences@v1 snapshots have no rows
-- **VERIFIED BY**: `platform-featurestore/tests/test_item_attributes.py` `test_missing_listing_export_gives_empty_views_and_a_warning`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_item_attributes.py` `test_missing_listing_export_gives_empty_views_and_a_warning`
 
 #### Scenario: A listing export that disappears fails the run
 
 - **WHEN** a run had item_attributes@v2 rows and the next run finds no listing_sellers.parquet
 - **THEN** it exits 3 naming item_attributes@v2 with 0 rows and the previous row count
-- **VERIFIED BY**: `platform-featurestore/tests/test_row_counts.py` `test_a_listing_export_that_disappears_fails_parity`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_row_counts.py` `test_a_listing_export_that_disappears_fails_parity`
 
 #### Scenario: A listing export without the new columns stops the run
 
 - **WHEN** the job runs over a listing_sellers.parquet that has no category_id column
 - **THEN** it exits 2 and its output names category_id
-- **VERIFIED BY**: `platform-featurestore/tests/test_item_attributes.py` `test_listing_export_without_the_new_columns_exits_2`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_item_attributes.py` `test_listing_export_without_the_new_columns_exits_2`
 
 ### Requirement: A one-off replay command backfills listing status
 
@@ -132,55 +132,55 @@ the column. `LISTING_STATUS_DELETED` is a known status and SHALL pass through un
 
 - **WHEN** the materialisation job runs on a `listing_sellers.parquet` whose listing `L1` has `status=LISTING_STATUS_PUBLISHED`
 - **THEN** the `item_attributes@v2` row for `L1` has that `status` and the online key `fs:item_attributes:v2:L1` carries it
-- **VERIFIED BY**: `platform-featurestore/tests/test_item_attributes.py` `test_v2_carries_status`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_item_attributes.py` `test_v2_carries_status`
 
 #### Scenario: Export without a status column leaves status null
 
 - **WHEN** the job runs on a `listing_sellers.parquet` without a `status` column
 - **THEN** the job exits 0, every `item_attributes@v2` row has `status` null and the log has a warning naming `status`
-- **VERIFIED BY**: `platform-featurestore/tests/test_item_attributes.py` `test_v2_without_status_column_is_null_not_an_error`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_item_attributes.py` `test_v2_without_status_column_is_null_not_an_error`
 
 #### Scenario: v1 is unchanged
 
 - **WHEN** the job runs and the registry drift check compares `item_attributes@v1` to `registry/features.lock`
 - **THEN** the hash of `item_attributes@v1` equals the locked value and the drift check exits 0
-- **VERIFIED BY**: `platform-featurestore/tests/test_item_attributes.py` `test_v1_definition_is_unchanged`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_item_attributes.py` `test_v1_definition_is_unchanged`
 
 #### Scenario: A changed definition without a version bump is rejected
 
 - **WHEN** the SQL of `item_attributes@v2` is edited and `registry/features.lock` is not regenerated
 - **THEN** the job exits 4 (registry drift) naming `item_attributes@v2`
-- **VERIFIED BY**: `platform-featurestore/tests/test_materialize.py` `test_v2_drift_is_refused`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_materialize.py` `test_v2_drift_is_refused`
 
 #### Scenario: A listing changed after AS_OF is excluded
 
 - **WHEN** a listing's latest change is after `AS_OF`
 - **THEN** it has no `item_attributes@v2` row
-- **VERIFIED BY**: `platform-featurestore/tests/test_item_attributes.py` `test_v2_listing_after_as_of_excluded`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_item_attributes.py` `test_v2_listing_after_as_of_excluded`
 
 #### Scenario: Unspecified or unrecognised status is unknown
 
 - **WHEN** the export has a listing with `status=LISTING_STATUS_UNSPECIFIED` and another with `status=LISTING_STATUS_FOO`
 - **THEN** both `item_attributes@v2` rows have `status` null
-- **VERIFIED BY**: `platform-featurestore/tests/test_item_attributes.py` `test_v2_unspecified_or_unknown_status_is_null`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_item_attributes.py` `test_v2_unspecified_or_unknown_status_is_null`
 
 #### Scenario: Registry flips to v2 and v1 stays readable
 
 - **WHEN** the job runs after this change
 - **THEN** `fs:item_attributes:current` is `2` and both `fs:item_attributes:v1:<id>` and `fs:item_attributes:v2:<id>` exist for a listing
-- **VERIFIED BY**: `platform-featurestore/tests/test_item_attributes.py` `test_current_is_2_and_both_versions_exist`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_item_attributes.py` `test_current_is_2_and_both_versions_exist`
 
 #### Scenario: DELETED is a known status
 
 - **WHEN** the export has a listing `L9` with `status=LISTING_STATUS_DELETED`
 - **THEN** the `item_attributes@v2` row for `L9` has `status = LISTING_STATUS_DELETED` (not null) and the online key `fs:item_attributes:v2:L9` carries it
-- **VERIFIED BY**: `platform-featurestore/tests/test_item_attributes.py` `test_v2_deleted_status_is_known`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_item_attributes.py` `test_v2_deleted_status_is_known`
 
 #### Scenario: The v2 definition and lock are unchanged
 
 - **WHEN** the registry drift check runs after this change
 - **THEN** it exits 0 and the hash of `item_attributes@v2` equals the locked value
-- **VERIFIED BY**: `platform-featurestore/tests/test_materialize.py` `test_committed_lock_matches_registry`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_materialize.py` `test_committed_lock_matches_registry`
 
 ### Requirement: The warehouse exports listing attributes and marks deleted listings
 

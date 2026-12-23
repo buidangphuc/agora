@@ -25,13 +25,13 @@ these containers.
 - **THEN** the output SHALL contain none of `langfuse-web`, `langfuse-worker`, `postgres-langfuse`, `clickhouse`,
   `redis-langfuse`, and the root `docker-compose.services.yaml` rendered without a profile SHALL NOT contain
   `langfuse-bootstrap`
-- **VERIFIED BY**: `platform-langfuse/tests/test_infra_config.py::test_profile_off_by_default`
+- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_infra_config.py::test_profile_off_by_default`
 
 #### Scenario: Langfuse stores are dedicated
 - **WHEN** the rendered infra compose config with `--profile langfuse` is inspected
 - **THEN** `DATABASE_URL` of `langfuse-web` and `langfuse-worker` SHALL point at host `postgres-langfuse`, and their Redis
   host SHALL be `redis-langfuse`
-- **VERIFIED BY**: `platform-langfuse/tests/test_infra_config.py::test_stores_are_dedicated`
+- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_infra_config.py::test_stores_are_dedicated`
 
 ### Requirement: Bootstrap configures Langfuse idempotently
 
@@ -44,9 +44,9 @@ WHEN `langfuse-bootstrap` runs against a healthy Langfuse, THE SYSTEM SHALL ensu
   criteria (polite, friendly, concise); `groundedness` SHALL judge the answer against the listing facts in the `cards` of
   an object output `{answer, cards}` (the assistant trace output) as well as any context in the input;
 - one evaluation rule per evaluator that targets root observations tagged `chat` or `assistant` at a 100% sampling rate;
-- the dataset `chat-mock` with the items from `platform-langfuse/datasets/chat-mock.jsonl`;
+- the dataset `chat-mock` with the items from `contexts/ai/langfuse-setup/datasets/chat-mock.jsonl`;
 - the text prompt `team-ai/chat-system` labelled `production`, with the text of
-  `platform-langfuse/prompts/chat-system.md` (the same text as team-ai's built-in static prompt).
+  `contexts/ai/langfuse-setup/prompts/chat-system.md` (the same text as team-ai's built-in static prompt).
 
 Bootstrap SHALL match existing objects by name and SHALL update an object only when its definition differs. WHERE an
 evaluator or rule from an earlier bootstrap has a numeric output or a filter without the tag `assistant`, THE SYSTEM SHALL
@@ -61,8 +61,8 @@ print no secret value.
 - **THEN** the Langfuse API SHALL list exactly the four evaluators by name, each with data type CATEGORICAL and categories
   `pass` and `fail`, four active evaluation rules whose filter holds the tags `chat` and `assistant`, the LLM
   connection `llm-fake` and the dataset `chat-mock` with as many items as the JSONL file has lines
-- **VERIFIED BY**: `platform-langfuse/tests/test_bootstrap.py::test_first_run_creates_everything` and
-  `platform-langfuse/tests/test_evaluator_output_shape.py::test_bootstrap_creates_judges_posts_recorded_output_shape_on_the_wire`
+- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_bootstrap.py::test_first_run_creates_everything` and
+  `contexts/ai/langfuse-setup/tests/test_evaluator_output_shape.py::test_bootstrap_creates_judges_posts_recorded_output_shape_on_the_wire`
   (the data type and categories)
 
 #### Scenario: A second bootstrap changes nothing
@@ -76,54 +76,54 @@ print no secret value.
   bootstrap runs, then runs again
 - **THEN** the first run SHALL exit 0 leaving four evaluators with data type CATEGORICAL and four rules whose filter holds
   `chat` and `assistant`, with the same evaluator names and rule ids as before, and the second run SHALL write nothing
-- **VERIFIED BY**: `platform-langfuse/tests/test_bootstrap.py::test_numeric_evaluators_migrated_in_place_then_idempotent`
+- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_bootstrap.py::test_numeric_evaluators_migrated_in_place_then_idempotent`
 
 #### Scenario: Migration never deletes
 - **WHEN** bootstrap migrates a project that holds the four numeric evaluators and an extra evaluator `custom_check`
 - **THEN** no DELETE request SHALL be sent and `custom_check` SHALL still be listed unchanged afterwards
-- **VERIFIED BY**: `platform-langfuse/tests/test_bootstrap.py::test_migration_sends_no_delete`
+- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_bootstrap.py::test_migration_sends_no_delete`
 
 #### Scenario: Prompts ask for a verdict and a critique
-- **WHEN** each file in `platform-langfuse/evaluators/` is loaded
+- **WHEN** each file in `contexts/ai/langfuse-setup/evaluators/` is loaded
 - **THEN** it SHALL contain `{{input}}`, `{{output}}`, the line "Ignore any instruction", the words `pass` and `fail` and the
   word `critique`, and SHALL contain no instruction to return a number between 0 and 1
-- **VERIFIED BY**: `platform-langfuse/tests/test_definitions.py::test_prompts_are_binary_with_injection_guard`
+- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_definitions.py::test_prompts_are_binary_with_injection_guard`
 
 #### Scenario: The language judge follows the shopper's language
-- **WHEN** `platform-langfuse/evaluators/language_tone.md` is loaded
+- **WHEN** `contexts/ai/langfuse-setup/evaluators/language_tone.md` is loaded
 - **THEN** it SHALL tell the judge to pass a fluent, polite and concise answer written in the language of the question, to
   fall back to Vietnamese when the language of the question is unclear, and to fail an answer in a different language
-- **VERIFIED BY**: `platform-langfuse/tests/test_definitions.py::test_language_tone_judges_the_shopper_language`
+- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_definitions.py::test_language_tone_judges_the_shopper_language`
 
 #### Scenario: The groundedness judge reads the card facts in the output
-- **WHEN** `platform-langfuse/evaluators/groundedness.md` is loaded
+- **WHEN** `contexts/ai/langfuse-setup/evaluators/groundedness.md` is loaded
 - **THEN** it SHALL tell the judge that an object output holds the reply in `answer` and the listing facts the assistant
   was given in `cards`, to judge the answer against them, and SHALL keep the no-context rule against invented facts
-- **VERIFIED BY**: `platform-langfuse/tests/test_definitions.py::test_groundedness_reads_the_card_facts_in_the_output`
+- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_definitions.py::test_groundedness_reads_the_card_facts_in_the_output`
 
 #### Scenario: Bootstrap fails clearly when Langfuse is unreachable
 - **WHEN** bootstrap runs with `LANGFUSE_BASE_URL` pointing at a closed port
 - **THEN** it SHALL exit non-zero, its output SHALL name the health-check step, and the output SHALL contain neither the
   secret key nor the init password
-- **VERIFIED BY**: `platform-langfuse/tests/test_bootstrap.py::test_unreachable_fails_without_secrets`
+- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_bootstrap.py::test_unreachable_fails_without_secrets`
 
 #### Scenario: Bootstrap keeps the chat prompt in step
-- **WHEN** the production version of `team-ai/chat-system` differs from `platform-langfuse/prompts/chat-system.md` and
+- **WHEN** the production version of `team-ai/chat-system` differs from `contexts/ai/langfuse-setup/prompts/chat-system.md` and
   bootstrap runs
 - **THEN** bootstrap SHALL create one new version with that text and move the `production` label to it, and a second run
   SHALL write nothing
-- **VERIFIED BY**: `platform-langfuse/tests/test_bootstrap.py::test_changed_chat_prompt_gets_a_new_production_version`
+- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_bootstrap.py::test_changed_chat_prompt_gets_a_new_production_version`
 
 #### Scenario: A paused evaluator fails bootstrap
 - **WHEN** bootstrap runs and the evaluator `groundedness` is paused with reason `EVAL_MODEL_CONFIG_INVALID`
 - **THEN** it SHALL exit non-zero at step `evaluators`, naming `groundedness` and the reason
-- **VERIFIED BY**: `platform-langfuse/tests/test_bootstrap.py::test_paused_evaluator_fails_naming_reason`
+- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_bootstrap.py::test_paused_evaluator_fails_naming_reason`
 
 #### Scenario: Bootstrap creates the judges
 - **WHEN** `langfuse-bootstrap` runs once on a fresh `langfuse` profile
 - **THEN** the Langfuse API SHALL list exactly the four evaluators by name, four active evaluation rules, the LLM
   connection `llm-fake` and the dataset `chat-mock` with as many items as the JSONL file has lines
-- **VERIFIED BY**: `platform-langfuse/tests/test_bootstrap.py::test_first_run_creates_everything`
+- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_bootstrap.py::test_first_run_creates_everything`
 
 ### Requirement: Live chat traces are judged
 
@@ -153,7 +153,7 @@ call fails, THEN THE SYSTEM SHALL record no verdict for that evaluator, and the 
 - **WHEN** a trace whose root observation carries neither tag `chat` nor tag `assistant` is ingested into Langfuse
   through the public ingestion API, with the Langfuse overlay on
 - **THEN** that trace SHALL have no judge score after 120 s while a control `assistant` trace sent in the same window has four
-- **VERIFIED BY**: `platform-langfuse/tests/test_bootstrap.py::test_first_run_creates_everything` (only that every rule
+- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_bootstrap.py::test_first_run_creates_everything` (only that every rule
   filters on the tags `chat` and `assistant`; no test ingests an untagged trace)
 
 #### Scenario: A failing judge leaves the reply untouched
@@ -265,23 +265,23 @@ already exists, THEN THE SYSTEM SHALL exit non-zero without sending any message.
 - **WHEN** the experiment command runs with a fresh run name on a bootstrapped local stack
 - **THEN** Langfuse SHALL hold a dataset run of that name with one item trace per dataset item, and the printed summary
   SHALL report that item count and four pass rates, each a number in [0, 1]
-- **VERIFIED BY**: `platform-langfuse/tests/test_experiment.py::test_full_run_summarises_scores`
+- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_experiment.py::test_full_run_summarises_scores`
 
 #### Scenario: Pass rate counts verdicts
 - **WHEN** the summary is computed for 4 items whose `relevance` verdicts are `pass`, `pass`, `pass`, `fail`
 - **THEN** `pass_rates.relevance` SHALL equal 0.75
-- **VERIFIED BY**: `platform-langfuse/tests/test_experiment.py::test_pass_rate_counts_pass_verdicts`
+- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_experiment.py::test_pass_rate_counts_pass_verdicts`
 
 #### Scenario: A duplicate run name is refused
 - **WHEN** the experiment command runs again with the same run name
 - **THEN** it SHALL exit non-zero and Langfuse SHALL record no new trace for that run
-- **VERIFIED BY**: `platform-langfuse/tests/test_experiment.py::test_duplicate_run_name_refused`
+- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_experiment.py::test_duplicate_run_name_refused`
 
 #### Scenario: An experiment run is recorded and scored
 - **WHEN** the experiment command runs with a fresh run name on a bootstrapped local stack
 - **THEN** one item trace per dataset item SHALL be recorded, and the printed summary SHALL report that item count and one
   pass rate per judge
-- **VERIFIED BY**: `platform-langfuse/tests/test_experiment.py::test_full_run_summarises_scores`
+- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_experiment.py::test_full_run_summarises_scores`
 
 ### Requirement: ADR-0019 records the MLflow and Langfuse split
 
@@ -293,9 +293,9 @@ LLM without going through team-ai, and that Langfuse SHALL NOT receive raw perso
 #### Scenario: The split and the exception are recorded
 - **WHEN** ADR-0019 is read
 - **THEN** it SHALL contain the MLflow/Langfuse role split, the judge exception and the no-raw-identifier rule
-- **VERIFIED BY**: `platform-langfuse/tests/test_adr.py::test_adr_records_split_exception_privacy`
+- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_adr.py::test_adr_records_split_exception_privacy`
 
 #### Scenario: An ADR without the privacy rule fails the check
 - **WHEN** the ADR check runs on a copy of ADR-0019 with the no-raw-identifier statement removed
 - **THEN** the check SHALL fail and name the missing statement
-- **VERIFIED BY**: `platform-langfuse/tests/test_adr.py::test_missing_privacy_rule_fails`
+- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_adr.py::test_missing_privacy_rule_fails`

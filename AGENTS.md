@@ -68,7 +68,7 @@ ADR-0023), like every unit under `contexts/`, `edge/gateway` and the tests of `c
 
 Not a unit: **`platform-core`** — infra (compose, Postgres init, observability), ADRs and architecture docs, seed tools.
 
-Shared library (not a service): **`platform-core/packages/py-modelregistry`** (package
+Shared library (not a service): **`packages/python/modelregistry`** (package
 `modelregistry`) — the MLflow registry client + publish gate that every trainer runs in-process
 (ADR-0017). See §5b.
 
@@ -181,7 +181,7 @@ a verify-only party that holds no signing material; it fetches identity's JWKS.)
   be served) and `previous` (prior holder); audit in `gate.*` / `lineage.*` tags. Per-trainer
   registries are gone (ADR-0017 supersedes ADR-0014).
 - **One gate**: `py-modelregistry`, run inside each trainer. Policies per model in
-  `platform-core/packages/py-modelregistry/src/modelregistry/policies.yaml` (`primary`,
+  `packages/python/modelregistry/src/modelregistry/policies.yaml` (`primary`,
   `min_relative_improvement`, `guards`, `floors`; override path via `MODELREGISTRY_POLICIES`).
 - **Two-phase**: `evaluate` (registers the version, tags `promotable`/`rejected`, moves no alias) →
   trainer publishes → `apply` (moves `champion`, old one becomes `previous`). Recsys publishes its

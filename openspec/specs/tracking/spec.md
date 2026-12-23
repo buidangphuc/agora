@@ -332,22 +332,22 @@ Featurestore and recsys SHALL read the ecommerce columns only when present, SHAL
 #### Scenario: Legacy Parquet without new columns
 - **WHEN** featurestore or recsys loads a Parquet file lacking the ecommerce columns
 - **THEN** loading succeeds and features equal those computed before this change
-- **VERIFIED BY**: `platform-featurestore/tests/test_dataset.py` test_legacy_parquet_without_new_columns_loads_and_features_unchanged; `platform-recsys/tests/test_dataset.py` test_legacy_dataset_without_new_columns_resolves; `platform-recsys/tests/test_interactions_spark.py` test_dataset_triples_legacy_columns_only_is_unchanged
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_dataset.py` test_legacy_parquet_without_new_columns_loads_and_features_unchanged; `contexts/ai/recsys/tests/test_dataset.py` test_legacy_dataset_without_new_columns_resolves; `contexts/ai/recsys/tests/test_interactions_spark.py` test_dataset_triples_legacy_columns_only_is_unchanged
 
 #### Scenario: New columns consumed when present
 - **WHEN** the Parquet file contains `item_list_id` and `position`
 - **THEN** the loaded frame exposes both columns to feature code
-- **VERIFIED BY**: `platform-featurestore/tests/test_dataset.py` test_new_columns_consumed_when_present; `platform-recsys/tests/test_interactions_spark.py` test_dataset_triples_tolerates_new_columns_present
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_dataset.py` test_new_columns_consumed_when_present; `contexts/ai/recsys/tests/test_interactions_spark.py` test_dataset_triples_tolerates_new_columns_present
 
 #### Scenario: Duplicate purchase counted once
 - **WHEN** 3 `purchase` rows share `transaction_id=o-1` for one buyer and one listing
 - **THEN** the buyer has 1 purchase interaction for that listing
-- **VERIFIED BY**: `platform-featurestore/tests/test_dataset.py` test_duplicate_purchase_counted_once
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_dataset.py` test_duplicate_purchase_counted_once
 
 #### Scenario: Purchase without transaction id is not merged
 - **WHEN** 2 `purchase` rows have an empty `transaction_id`
 - **THEN** both rows are kept and no row is dropped by dedupe
-- **VERIFIED BY**: `platform-featurestore/tests/test_dataset.py` test_purchase_without_transaction_id_is_not_merged
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_dataset.py` test_purchase_without_transaction_id_is_not_merged
 
 ### Requirement: Revenue source of truth
 The system SHALL NOT derive revenue from `tracking_events`; `order_facts` SHALL remain the sole revenue source.

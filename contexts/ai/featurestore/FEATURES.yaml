@@ -1,0 +1,1253 @@
+repo: platform-featurestore
+owner: platform-ml-team
+
+features:
+  - id: featurestore.online-features
+    title: Online feature store serves low-latency user and item features from Redis
+    persona: guest
+    priority: P1
+    summary: >
+      Provides sub-5ms feature lookup for user historical behaviors and item signals
+      used by ranking models.
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+      data: >
+        Redis running with feature store keys populated.
+    acceptance:
+      - Given an entity ID (user or listing)
+      - When querying online features
+      - Then the feature store returns typed numerical and categorical features within 10ms
+    tags: [featurestore, ml]
+    status: not-testable
+
+  - id: featurestore.buyer-activity-features
+    title: "A buyer's activity becomes features"
+    persona: buyer
+    priority: P1
+    summary: "A buyer's activity becomes features."
+    entry_route: "/"
+    services: [platform-featurestore, analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - When a new buyer views a listing three times and favourites it, the export cycle completes, and the materialisation job runs
+      - Then the online features of that buyer under user_activity@v2 have 3 views in the last 7 days and 1 current favourite, and the listing's item_popularity@v1 features have at least 3 views and at least 1 current favourite
+    tags: [analytics, batch, integration]
+    status: automated
+    covered_by: "featurestore/feature_materialization.feature::A buyer's activity becomes features"
+    notes: "green after rebuild: featurestore/feature_materialization.feature::A buyer's activity becomes features"
+
+  - id: featurestore.as-of-exclusion
+    title: "Events after AS_OF are not used"
+    persona: buyer
+    priority: P1
+    summary: "Events after AS_OF are not used."
+    entry_route: "/"
+    services: [platform-featurestore, analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - When the job runs with AS_OF set to a time just before a new buyer's first event
+      - Then that buyer has no user_activity@v2 row in the offline snapshot of that run
+    tags: [analytics, batch, integration]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_materialize.py::test_as_of_excludes_later_rows"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.snapshot-and-manifest
+    title: "A run leaves a snapshot and a manifest"
+    persona: guest
+    priority: P1
+    summary: "A run leaves a snapshot and a manifest."
+    entry_route: "/"
+    services: [platform-featurestore, analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - When the materialisation job runs twice with different AS_OF values
+      - Then two snapshots exist for each view, and each manifest names its as_of, a positive row count and a 64-hex definition hash
+    tags: [analytics, batch, integration]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_materialize.py::test_snapshot_manifest_and_online"
+        - "contexts/ai/featurestore/tests/test_materialize.py::test_two_runs_keep_both_snapshots"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.online-freshness
+    title: "The online store says how fresh it is"
+    persona: guest
+    priority: P1
+    summary: "The online store says how fresh it is."
+    entry_route: "/"
+    services: [platform-featurestore, analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - When the materialisation job finishes
+      - Then fs:user_activity:current is \"2\" and fs:user_activity:meta carries the run's as_of and an input watermark no later than it
+    tags: [analytics, batch, integration]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_materialize.py::test_snapshot_manifest_and_online"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.parity-tamper
+    title: "A tampered online value fails the parity check"
+    persona: buyer
+    priority: P1
+    summary: "A tampered online value fails the parity check."
+    entry_route: "/"
+    services: [platform-featurestore, analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - When after a run, one buyer's user_activity@v2 online view count is overwritten with a different value, and python -m featurestore parity runs
+      - Then the command exits non-zero and its output names that buyer
+    tags: [analytics, batch, integration]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_materialize.py::test_parity_ok_then_tampered_exits_3"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.dataset-weighted-row
+    title: "A buyer's views and favourite become one weighted row"
+    persona: buyer
+    priority: P1
+    summary: "A buyer's views and favourite become one weighted row."
+    entry_route: "/"
+    services: [platform-featurestore, analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - When a new buyer views a listing twice and favourites it, the export cycle completes, and the dataset is built
+      - Then the dataset has one row for that buyer and listing, with weight 5 and 3 interactions
+    tags: [analytics, batch, integration]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_dataset.py::test_views_plus_favourite_is_weight_5_interactions_3"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.dataset-stitched-row
+    title: "Pre-login views count toward the buyer"
+    persona: buyer
+    priority: P1
+    summary: "Pre-login views count toward the buyer."
+    entry_route: "/"
+    services: [platform-featurestore, analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - When a visitor views a listing anonymously, logs in as a new buyer and views it again with the same anonymous id, the export cycle completes, and the dataset is built
+      - Then the dataset has one row for that buyer and listing, with weight 2
+    tags: [analytics, batch, integration]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go::TestStitchingViews"
+        - "contexts/ai/featurestore/tests/test_dataset.py::test_stitched_user_key_merges_pre_login"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.dataset-as-of-exclusion
+    title: "Events after AS_OF are not in the dataset"
+    persona: buyer
+    priority: P1
+    summary: "Events after AS_OF are not in the dataset."
+    entry_route: "/"
+    services: [platform-featurestore, analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - When the dataset is built with AS_OF just before a new buyer's first event
+      - Then the dataset has no row for that buyer
+    tags: [analytics, batch, integration]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_dataset.py::test_window_and_as_of_exclusion"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.dataset-manifest
+    title: "A dataset manifest describes its file"
+    persona: guest
+    priority: P1
+    summary: "A dataset manifest describes its file."
+    entry_route: "/"
+    services: [platform-featurestore, analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - When the dataset is built
+      - Then its manifest names the as_of, a positive row count, and a file SHA-256 equal to the SHA-256 of the dataset file
+    tags: [analytics, batch, integration]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_dataset.py::test_manifest_sha_matches_file"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.paid-order-feature
+    title: "A paid order becomes a user feature"
+    persona: buyer
+    priority: P1
+    summary: "A paid order becomes a user feature."
+    entry_route: "/"
+    services: [platform-featurestore, analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - When a new buyer pays one order, the export cycle completes, and the materialisation job runs
+      - Then the online paid_orders_30d of that buyer under user_activity@v2 is 1, and that buyer has a row although they posted no tracking event
+    tags: [analytics, batch, integration]
+    status: automated
+    covered_by: "featurestore/order_features.feature::A paid order becomes a user feature"
+    notes: "green after rebuild: featurestore/order_features.feature::A paid order becomes a user feature"
+
+  - id: featurestore.paid-orders-window
+    title: "Only orders in the 30 days before AS_OF count"
+    persona: buyer
+    priority: P1
+    summary: "Only orders in the 30 days before AS_OF count."
+    entry_route: "/"
+    services: [platform-featurestore, analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - When a user has paid orders 31 days, 29 days and 1 day before AS_OF and one after AS_OF, and the job runs
+      - Then the user's paid_orders_30d is 2
+    tags: [analytics, batch, integration]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_materialize.py::test_paid_orders_30d_window_edges_and_future"
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go::TestOrderFactsParquetExportHasBuyerColumn"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.paid-orders-multiline
+    title: "A multi-line order counts once"
+    persona: buyer
+    priority: P1
+    summary: "A multi-line order counts once."
+    entry_route: "/"
+    services: [platform-featurestore, analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - When a user has one paid order with three lines and one paid order with one line within the window, and the job runs
+      - Then the user's paid_orders_30d is 2
+    tags: [analytics, batch, integration]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_materialize.py::test_paid_orders_30d_counts_distinct_orders_not_lines"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.paid-orders-no-buyer
+    title: "An order without a buyer counts for nobody"
+    persona: buyer
+    priority: P1
+    summary: "An order without a buyer counts for nobody."
+    entry_route: "/"
+    services: [platform-featurestore, analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - When the order facts hold a paid order line with no buyer_id, and the job runs
+      - Then no user_activity@v2 row has a paid_orders_30d that includes that order
+    tags: [analytics, batch, integration]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_materialize.py::test_order_without_buyer_counts_for_nobody"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.paid-orders-parity
+    title: "A tampered order count fails the parity check"
+    persona: buyer
+    priority: P1
+    summary: "A tampered order count fails the parity check."
+    entry_route: "/"
+    services: [platform-featurestore, analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - When after a run, one buyer's user_activity@v2 online paid_orders_30d is overwritten with a different value, and python -m featurestore parity runs
+      - Then the command exits non-zero and its output names that buyer and paid_orders_30d
+    tags: [analytics, batch, integration]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_materialize.py::test_tampered_paid_orders_fails_parity"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.fia-item-features
+    title: "A listing's attributes become item features"
+    persona: seller
+    priority: P1
+    summary: "A listing's attributes become item features"
+    entry_route: "/"
+    services: [platform-featurestore, analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a seller creates a listing with a category and a price, the export cycle completes, and the materialisation job runs"
+      - "Then the online features of that listing under item_attributes@v1 carry that category and price and the seller"
+    tags: [analytics, batch, integration]
+    status: automated
+    covered_by: "featurestore/item_attributes.feature::A listing's attributes become item features"
+    notes: "needs rebuild"
+
+  - id: featurestore.fia-preferred-categories
+    title: "A buyer's preferred categories follow their interactions"
+    persona: buyer
+    priority: P1
+    summary: "A buyer's preferred categories follow their interactions"
+    entry_route: "/"
+    services: [platform-featurestore, analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer views a listing of category A three times and a listing of category B once, the export cycle completes, and the materialisation job runs"
+      - "Then the online preferred_categories of that buyer under user_preferences@v1 is \"A,B\""
+    tags: [analytics, batch, integration]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_item_attributes.py::test_preferred_categories_are_the_top_three_by_weighted_interactions"
+        - "contexts/ai/featurestore/tests/test_item_attributes.py::test_online_values_and_parity"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.fia-as-of
+    title: "A listing changed after AS_OF is not in the snapshot"
+    persona: guest
+    priority: P1
+    summary: "A listing changed after AS_OF is not in the snapshot"
+    entry_route: "/"
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the listing export holds one listing last changed before AS_OF and one changed after it, and the job runs"
+      - "Then the item_attributes@v1 snapshot has a row for the first and none for the second"
+    tags: [analytics, batch, integration]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_item_attributes.py::test_listing_changed_after_as_of_is_not_in_the_snapshot"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.fia-parity
+    title: "A tampered attribute fails the parity check"
+    persona: guest
+    priority: P1
+    summary: "A tampered attribute fails the parity check"
+    entry_route: "/"
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When after a run, one listing's item_attributes@v1 online category is overwritten with a different value, and python -m featurestore parity runs"
+      - "Then the command exits non-zero and its output names that listing and category_id"
+    tags: [analytics, batch, integration]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_item_attributes.py::test_online_values_and_parity"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.fia-no-listing-export
+    title: "Without a listing export the attribute views are empty"
+    persona: guest
+    priority: P1
+    summary: "Without a listing export the attribute views are empty"
+    entry_route: "/"
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the job runs over inputs without listing_sellers.parquet and no earlier run has rows for the attribute views"
+      - "Then it exits 0 with a warning naming the file, and the item_attributes@v1 and user_preferences@v1 snapshots have no rows"
+    tags: [analytics, batch, integration]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_item_attributes.py::test_missing_listing_export_gives_empty_views_and_a_warning"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.fia-old-exporter
+    title: "A listing export without the new columns stops the run"
+    persona: guest
+    priority: P1
+    summary: "A listing export without the new columns stops the run"
+    entry_route: "/"
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the job runs over a listing_sellers.parquet that has no category_id column"
+      - "Then it exits 2 and its output names category_id"
+    tags: [analytics, batch, integration]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_item_attributes.py::test_listing_export_without_the_new_columns_exits_2"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.rgt-positive-row
+    title: "A clicked impression becomes a positive training row"
+    persona: buyer
+    priority: P1
+    summary: "A clicked impression becomes a positive training row"
+    entry_route: "/"
+    services: [platform-featurestore, analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer is shown listings in one recommendation row and clicks one of them with the same impressionId, the export cycle completes, and the dataset job runs"
+      - "Then rank_training@v1 has a row for that buyer, impression and listing with label 1"
+    tags: [recsys, batch, integration]
+    status: automated
+    covered_by: "featurestore/ranking_dataset.feature::A clicked impression becomes a positive training row"
+    notes: "needs rebuild"
+
+  - id: featurestore.rgt-add-to-cart-row
+    title: "An add-to-cart is a stronger positive than a click"
+    persona: buyer
+    priority: P1
+    summary: "An add-to-cart is a stronger positive than a click"
+    entry_route: "/"
+    services: [platform-featurestore, analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the buyer adds another listing of that row to the cart with the same impressionId, the export cycle completes, and the dataset job runs"
+      - "Then rank_training@v1 has a row for that listing with label 2"
+    tags: [recsys, batch, integration]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_rank_dataset.py::test_add_to_cart_beats_a_click_on_the_same_impression"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.rgt-negative-row
+    title: "An impression without a click is a negative row"
+    persona: buyer
+    priority: P1
+    summary: "An impression without a click is a negative row"
+    entry_route: "/"
+    services: [platform-featurestore, analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a third listing of that row is never clicked"
+      - "Then rank_training@v1 has a row for it with label 0 and the row's position"
+    tags: [recsys, batch, integration]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_rank_dataset.py::test_columns_types_and_the_three_labels"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.rgt-as-of
+    title: "Impressions after AS_OF are not in the ranking dataset"
+    persona: guest
+    priority: P1
+    summary: "Impressions after AS_OF are not in the ranking dataset"
+    entry_route: "/"
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the events hold one impression before AS_OF and one after it, and the dataset job runs with that AS_OF"
+      - "Then rank_training@v1 has a row for the first and none for the second"
+    tags: [recsys, batch, integration]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_rank_dataset.py::test_impressions_after_as_of_or_outside_the_window_are_not_rows"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: tracking.unit-legacy-parquet-without-new-columns
+    title: "Legacy Parquet without new columns"
+    persona: guest
+    priority: P2
+    summary: "Legacy Parquet without new columns"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Legacy Parquet without new columns (unit-verified)"
+    tags: [tracking, unit]
+    status: not-testable
+    notes: "add-ga4-gtm-datalayer: unit-verified: contexts/ai/featurestore/tests/test_dataset.py; contexts/ai/recsys/tests/test_dataset.py; contexts/ai/recsys/tests/test_interactions_spark.py. Not producible end to end."
+
+  - id: tracking.unit-new-columns-consumed-when-present
+    title: "New columns consumed when present"
+    persona: guest
+    priority: P2
+    summary: "New columns consumed when present"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "New columns consumed when present (unit-verified)"
+    tags: [tracking, unit]
+    status: not-testable
+    notes: "add-ga4-gtm-datalayer: unit-verified: contexts/ai/featurestore/tests/test_dataset.py; contexts/ai/recsys/tests/test_interactions_spark.py. Not producible end to end."
+
+  - id: tracking.unit-duplicate-purchase-counted-once
+    title: "Duplicate purchase counted once"
+    persona: guest
+    priority: P2
+    summary: "Duplicate purchase counted once"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Duplicate purchase counted once (unit-verified)"
+    tags: [tracking, unit]
+    status: not-testable
+    notes: "add-ga4-gtm-datalayer: unit-verified: contexts/ai/featurestore/tests/test_dataset.py. Not producible end to end."
+
+  - id: tracking.unit-purchase-without-transaction-id-is-not-merged
+    title: "Purchase without transaction id is not merged"
+    persona: guest
+    priority: P2
+    summary: "Purchase without transaction id is not merged"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Purchase without transaction id is not merged (unit-verified)"
+    tags: [tracking, unit]
+    status: not-testable
+    notes: "add-ga4-gtm-datalayer: unit-verified: contexts/ai/featurestore/tests/test_dataset.py. Not producible end to end."
+
+  - id: featurestore.consent-denied-no-rows
+    title: "Denied buyer has no interaction rows"
+    persona: guest
+    priority: P0
+    summary: "Denied buyer has no interaction rows"
+    entry_route: "/"
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When buyer u-deny has 10 view events all with consent_personalization=false and buyer u-ok has 3 with true, and the datasets are built"
+      - "Then als_interactions has 0 rows for u-deny and at least 1 row for u-ok"
+    tags: [recsys, featurestore, batch, consent]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_consent_filter.py::test_denied_buyer_has_no_interaction_rows"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.consent-post-grant-only
+    title: "Only post-grant events are used after a later grant"
+    persona: guest
+    priority: P0
+    summary: "Only post-grant events are used after a later grant"
+    entry_route: "/"
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When buyer u-late has 4 denied events at T1 and 2 granted events at T2 later than T1"
+      - "Then the dataset row for u-late counts interactions = 2 and its last_occurred_at is at T2"
+    tags: [recsys, featurestore, batch, consent]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_consent_filter.py::test_only_post_grant_events_are_used_after_a_later_grant"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.consent-missing-consent-is-treated-as-denied
+    title: "Missing consent is treated as denied"
+    persona: guest
+    priority: P2
+    summary: "Missing consent is treated as denied"
+    entry_route: "/"
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Missing consent is treated as denied (unit-verified)"
+    tags: [recsys, unit, consent]
+    status: not-testable
+    notes: "recsys-consent-and-context: unit-verified: contexts/ai/featurestore/tests/test_consent_filter.py test_missing_consent_is_denied. Not producible end to end."
+
+  - id: featurestore.hidden-review-exclusion-01
+    title: "Hidden review exclusion: a hidden review leaves review_count and avg_rating"
+    persona: guest
+    priority: P2
+    summary: "Hidden review exclusion: a hidden review leaves review_count and avg_rating"
+    entry_route: "/"
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Hidden review exclusion: a hidden review leaves review_count and avg_rating"
+    tags: [featurestore, unit, privacy]
+    status: not-testable
+    notes: "featurestore-hidden-review-exclusion: unit-verified by contexts/ai/featurestore/tests/test_hidden_review_exclusion.py (not written by this slice). A full admin-hide, export and materialize cycle needs engagement-review-hidden-event and the export loop and adds no coverage beyond the SQL."
+
+  - id: featurestore.hidden-review-exclusion-02
+    title: "Hidden review exclusion: a listing whose only review is hidden has no rating"
+    persona: guest
+    priority: P2
+    summary: "Hidden review exclusion: a listing whose only review is hidden has no rating"
+    entry_route: "/"
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Hidden review exclusion: a listing whose only review is hidden has no rating"
+    tags: [featurestore, unit, privacy]
+    status: not-testable
+    notes: "featurestore-hidden-review-exclusion: unit-verified by contexts/ai/featurestore/tests/test_hidden_review_exclusion.py (not written by this slice). A full admin-hide, export and materialize cycle needs engagement-review-hidden-event and the export loop and adds no coverage beyond the SQL."
+
+  - id: featurestore.hidden-review-exclusion-03
+    title: "Hidden review exclusion: a hide recorded after AS_OF is not applied"
+    persona: guest
+    priority: P2
+    summary: "Hidden review exclusion: a hide recorded after AS_OF is not applied"
+    entry_route: "/"
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Hidden review exclusion: a hide recorded after AS_OF is not applied"
+    tags: [featurestore, unit, privacy]
+    status: not-testable
+    notes: "featurestore-hidden-review-exclusion: unit-verified by contexts/ai/featurestore/tests/test_hidden_review_exclusion.py (not written by this slice). A full admin-hide, export and materialize cycle needs engagement-review-hidden-event and the export loop and adds no coverage beyond the SQL."
+
+  - id: featurestore.hidden-review-exclusion-04
+    title: "Hidden review exclusion: a review_hidden for an unknown review id changes nothing"
+    persona: guest
+    priority: P2
+    summary: "Hidden review exclusion: a review_hidden for an unknown review id changes nothing"
+    entry_route: "/"
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Hidden review exclusion: a review_hidden for an unknown review id changes nothing"
+    tags: [featurestore, unit, privacy]
+    status: not-testable
+    notes: "featurestore-hidden-review-exclusion: unit-verified by contexts/ai/featurestore/tests/test_hidden_review_exclusion.py (not written by this slice). A full admin-hide, export and materialize cycle needs engagement-review-hidden-event and the export loop and adds no coverage beyond the SQL."
+
+  - id: featurestore.hidden-review-exclusion-05
+    title: "Hidden review exclusion: a review without a review id is still counted"
+    persona: guest
+    priority: P2
+    summary: "Hidden review exclusion: a review without a review id is still counted"
+    entry_route: "/"
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Hidden review exclusion: a review without a review id is still counted"
+    tags: [featurestore, unit, privacy]
+    status: not-testable
+    notes: "featurestore-hidden-review-exclusion: unit-verified by contexts/ai/featurestore/tests/test_hidden_review_exclusion.py (not written by this slice). A full admin-hide, export and materialize cycle needs engagement-review-hidden-event and the export loop and adds no coverage beyond the SQL."
+
+  - id: featurestore.hidden-review-exclusion-06
+    title: "Hidden review exclusion: non-review columns match v1"
+    persona: guest
+    priority: P2
+    summary: "Hidden review exclusion: non-review columns match v1"
+    entry_route: "/"
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Hidden review exclusion: non-review columns match v1"
+    tags: [featurestore, unit, privacy]
+    status: not-testable
+    notes: "featurestore-hidden-review-exclusion: unit-verified by contexts/ai/featurestore/tests/test_hidden_review_exclusion.py (not written by this slice). A full admin-hide, export and materialize cycle needs engagement-review-hidden-event and the export loop and adds no coverage beyond the SQL."
+
+  - id: featurestore.hidden-review-exclusion-07
+    title: "Hidden review exclusion: a hidden positive review adds no ALS weight"
+    persona: guest
+    priority: P2
+    summary: "Hidden review exclusion: a hidden positive review adds no ALS weight"
+    entry_route: "/"
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Hidden review exclusion: a hidden positive review adds no ALS weight"
+    tags: [featurestore, unit, privacy]
+    status: not-testable
+    notes: "featurestore-hidden-review-exclusion: unit-verified by contexts/ai/featurestore/tests/test_hidden_review_exclusion.py (not written by this slice). A full admin-hide, export and materialize cycle needs engagement-review-hidden-event and the export loop and adds no coverage beyond the SQL."
+
+  - id: featurestore.hidden-review-exclusion-08
+    title: "Hidden review exclusion: a hidden negative review no longer lowers a weight"
+    persona: guest
+    priority: P2
+    summary: "Hidden review exclusion: a hidden negative review no longer lowers a weight"
+    entry_route: "/"
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Hidden review exclusion: a hidden negative review no longer lowers a weight"
+    tags: [featurestore, unit, privacy]
+    status: not-testable
+    notes: "featurestore-hidden-review-exclusion: unit-verified by contexts/ai/featurestore/tests/test_hidden_review_exclusion.py (not written by this slice). A full admin-hide, export and materialize cycle needs engagement-review-hidden-event and the export loop and adds no coverage beyond the SQL."
+
+  - id: featurestore.hidden-review-exclusion-09
+    title: "Hidden review exclusion: a visible earlier review of the same listing still counts"
+    persona: guest
+    priority: P2
+    summary: "Hidden review exclusion: a visible earlier review of the same listing still counts"
+    entry_route: "/"
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Hidden review exclusion: a visible earlier review of the same listing still counts"
+    tags: [featurestore, unit, privacy]
+    status: not-testable
+    notes: "featurestore-hidden-review-exclusion: unit-verified by contexts/ai/featurestore/tests/test_hidden_review_exclusion.py (not written by this slice). A full admin-hide, export and materialize cycle needs engagement-review-hidden-event and the export loop and adds no coverage beyond the SQL."
+
+  - id: featurestore.hidden-review-exclusion-10
+    title: "Hidden review exclusion: a hide recorded after AS_OF is not applied to a dataset"
+    persona: guest
+    priority: P2
+    summary: "Hidden review exclusion: a hide recorded after AS_OF is not applied to a dataset"
+    entry_route: "/"
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Hidden review exclusion: a hide recorded after AS_OF is not applied to a dataset"
+    tags: [featurestore, unit, privacy]
+    status: not-testable
+    notes: "featurestore-hidden-review-exclusion: unit-verified by contexts/ai/featurestore/tests/test_hidden_review_exclusion.py (not written by this slice). A full admin-hide, export and materialize cycle needs engagement-review-hidden-event and the export loop and adds no coverage beyond the SQL."
+
+  - id: featurestore.hidden-review-exclusion-11
+    title: "Hidden review exclusion: v3 keeps the consent filter"
+    persona: guest
+    priority: P2
+    summary: "Hidden review exclusion: v3 keeps the consent filter"
+    entry_route: "/"
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Hidden review exclusion: v3 keeps the consent filter"
+    tags: [featurestore, unit, privacy]
+    status: not-testable
+    notes: "featurestore-hidden-review-exclusion: unit-verified by contexts/ai/featurestore/tests/test_hidden_review_exclusion.py (not written by this slice). A full admin-hide, export and materialize cycle needs engagement-review-hidden-event and the export loop and adds no coverage beyond the SQL."
+
+  - id: featurestore.hidden-review-exclusion-12
+    title: "Hidden review exclusion: new versions are registered and locked"
+    persona: guest
+    priority: P2
+    summary: "Hidden review exclusion: new versions are registered and locked"
+    entry_route: "/"
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Hidden review exclusion: new versions are registered and locked"
+    tags: [featurestore, unit, privacy]
+    status: not-testable
+    notes: "featurestore-hidden-review-exclusion: unit-verified by contexts/ai/featurestore/tests/test_hidden_review_exclusion.py (not written by this slice). A full admin-hide, export and materialize cycle needs engagement-review-hidden-event and the export loop and adds no coverage beyond the SQL."
+
+  - id: featurestore.hidden-review-exclusion-13
+    title: "Hidden review exclusion: editing a locked file fails with drift"
+    persona: guest
+    priority: P2
+    summary: "Hidden review exclusion: editing a locked file fails with drift"
+    entry_route: "/"
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Hidden review exclusion: editing a locked file fails with drift"
+    tags: [featurestore, unit, privacy]
+    status: not-testable
+    notes: "featurestore-hidden-review-exclusion: unit-verified by contexts/ai/featurestore/tests/test_hidden_review_exclusion.py (not written by this slice). A full admin-hide, export and materialize cycle needs engagement-review-hidden-event and the export loop and adds no coverage beyond the SQL."
+
+  - id: featurestore.hidden-review-exclusion-14
+    title: "Hidden review exclusion: old versions still count hidden reviews"
+    persona: guest
+    priority: P2
+    summary: "Hidden review exclusion: old versions still count hidden reviews"
+    entry_route: "/"
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "Hidden review exclusion: old versions still count hidden reviews"
+    tags: [featurestore, unit, privacy]
+    status: not-testable
+    notes: "featurestore-hidden-review-exclusion: unit-verified by contexts/ai/featurestore/tests/test_hidden_review_exclusion.py (not written by this slice). A full admin-hide, export and materialize cycle needs engagement-review-hidden-event and the export loop and adds no coverage beyond the SQL."
+
+  - id: featurestore.ia2-status-reaches-the-v2-snapshot-and-online-key
+    title: "Status reaches the v2 snapshot and online key"
+    persona: guest
+    priority: P2
+    summary: "Scenario of change recsys-candidate-attributes: Status reaches the v2 snapshot and online key"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the materialisation job runs on a `listing_sellers.parquet` whose listing `L1` has `status=LISTING_STATUS_PUBLISHED`"
+      - "Then the `item_attributes@v2` row for `L1` has that `status` and the online key `fs:item_attributes:v2:L1` carries it"
+    tags: [featurestore, unit]
+    status: not-testable
+    notes: "recsys-candidate-attributes: VERIFIED BY contexts/ai/featurestore/tests/test_item_attributes.py test_v2_carries_status. Not verifiable end to end: it exercises job internals (files, logs, exit codes, store writes) that no public-edge call can reach."
+
+  - id: featurestore.ia2-export-without-a-status-column-leaves-status-null
+    title: "Export without a status column leaves status null"
+    persona: guest
+    priority: P2
+    summary: "Scenario of change recsys-candidate-attributes: Export without a status column leaves status null"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the job runs on a `listing_sellers.parquet` without a `status` column"
+      - "Then the job exits 0, every `item_attributes@v2` row has `status` null and the log has a warning naming `status`"
+    tags: [featurestore, unit]
+    status: not-testable
+    notes: "recsys-candidate-attributes: VERIFIED BY contexts/ai/featurestore/tests/test_item_attributes.py test_v2_without_status_column_is_null_not_an_error. Not verifiable end to end: it exercises job internals (files, logs, exit codes, store writes) that no public-edge call can reach."
+
+  - id: featurestore.ia2-v1-is-unchanged
+    title: "v1 is unchanged"
+    persona: guest
+    priority: P2
+    summary: "Scenario of change recsys-candidate-attributes: v1 is unchanged"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the job runs and the registry drift check compares `item_attributes@v1` to `registry/features.lock`"
+      - "Then the hash of `item_attributes@v1` equals the locked value and the drift check exits 0"
+    tags: [featurestore, unit]
+    status: not-testable
+    notes: "recsys-candidate-attributes: VERIFIED BY contexts/ai/featurestore/tests/test_item_attributes.py test_v1_definition_is_unchanged. Not verifiable end to end: it exercises job internals (files, logs, exit codes, store writes) that no public-edge call can reach."
+
+  - id: featurestore.ia2-a-changed-definition-without-a-version-bump-is-rejected
+    title: "A changed definition without a version bump is rejected"
+    persona: guest
+    priority: P2
+    summary: "Scenario of change recsys-candidate-attributes: A changed definition without a version bump is rejected"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the SQL of `item_attributes@v2` is edited and `registry/features.lock` is not regenerated"
+      - "Then the job exits 4 (registry drift) naming `item_attributes@v2`"
+    tags: [featurestore, unit]
+    status: not-testable
+    notes: "recsys-candidate-attributes: VERIFIED BY contexts/ai/featurestore/tests/test_materialize.py test_v2_drift_is_refused. Not verifiable end to end: it exercises job internals (files, logs, exit codes, store writes) that no public-edge call can reach."
+
+  - id: featurestore.ia2-a-listing-changed-after-as-of-is-excluded
+    title: "A listing changed after AS_OF is excluded"
+    persona: guest
+    priority: P2
+    summary: "Scenario of change recsys-candidate-attributes: A listing changed after AS_OF is excluded"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a listing's latest change is after `AS_OF`"
+      - "Then it has no `item_attributes@v2` row"
+    tags: [featurestore, unit]
+    status: not-testable
+    notes: "recsys-candidate-attributes: VERIFIED BY contexts/ai/featurestore/tests/test_item_attributes.py test_v2_listing_after_as_of_excluded. Not verifiable end to end: it exercises job internals (files, logs, exit codes, store writes) that no public-edge call can reach."
+
+  - id: featurestore.ia2-unspecified-or-unrecognised-status-is-unknown
+    title: "Unspecified or unrecognised status is unknown"
+    persona: guest
+    priority: P2
+    summary: "Scenario of change recsys-candidate-attributes: Unspecified or unrecognised status is unknown"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the export has a listing with `status=LISTING_STATUS_UNSPECIFIED` and another with `status=LISTING_STATUS_FOO`"
+      - "Then both `item_attributes@v2` rows have `status` null"
+    tags: [featurestore, unit]
+    status: not-testable
+    notes: "recsys-candidate-attributes: VERIFIED BY contexts/ai/featurestore/tests/test_item_attributes.py test_v2_unspecified_or_unknown_status_is_null. Not verifiable end to end: it exercises job internals (files, logs, exit codes, store writes) that no public-edge call can reach."
+
+  - id: featurestore.ia2-registry-flips-to-v2-and-v1-stays-readable
+    title: "Registry flips to v2 and v1 stays readable"
+    persona: guest
+    priority: P2
+    summary: "Scenario of change recsys-candidate-attributes: Registry flips to v2 and v1 stays readable"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the job runs after this change"
+      - "Then `fs:item_attributes:current` is `2` and both `fs:item_attributes:v1:<id>` and `fs:item_attributes:v2:<id>` exist for a listing"
+    tags: [featurestore, unit]
+    status: not-testable
+    notes: "recsys-candidate-attributes: VERIFIED BY contexts/ai/featurestore/tests/test_item_attributes.py test_current_is_2_and_both_versions_exist. Not verifiable end to end: it exercises job internals (files, logs, exit codes, store writes) that no public-edge call can reach."
+
+  - id: featurestore.ia2-deleted-is-a-known-status
+    title: "DELETED is a known status"
+    persona: guest
+    priority: P2
+    summary: "DELETED is a known status"
+    entry_route: "/"
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the export has a listing `L9` with `status=LISTING_STATUS_DELETED`"
+      - "Then the `item_attributes@v2` row for `L9` has `status = LISTING_STATUS_DELETED` (not null) and the online key `fs:item_attributes:v2:L9` carries it"
+    tags: [featurestore, unit]
+    status: not-testable
+    notes: "analytics-listing-deleted-status: VERIFIED BY contexts/ai/featurestore/tests/test_item_attributes.py test_v2_deleted_status_is_known. Not producible end to end: it exercises decoder or store internals that no public-edge call can reach."
+
+  - id: featurestore.ia2-v2-definition-and-lock-are-unchanged
+    title: "The v2 definition and lock are unchanged"
+    persona: guest
+    priority: P2
+    summary: "The v2 definition and lock are unchanged"
+    entry_route: "/"
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the registry drift check runs after this change"
+      - "Then it exits 0 and the hash of `item_attributes@v2` equals the locked value"
+    tags: [featurestore, unit]
+    status: not-testable
+    notes: "analytics-listing-deleted-status: VERIFIED BY contexts/ai/featurestore/tests/test_materialize.py test_committed_lock_matches_registry. Not producible end to end: it exercises decoder or store internals that no public-edge call can reach."
+
+  - id: featurestore.aue-24-a-user-erased-upstream-disappears-from-the-online-store
+    title: "AUE-24 A user erased upstream disappears from the online store"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change analytics-user-erasure (ml-stores-erasure): AUE-24 A user erased upstream disappears from the online store"
+    entry_route: /
+    services: [platform-featurestore]
+    acceptance:
+      - "When `materialize` runs on inputs where U's rows were re-keyed to `erased:<hex>` and Redis DB 2 still holds `fs:user_activity:v2:<U>` and `fs:user_preferences:v1:<U>` from the previous run"
+      - "Then both keys are gone, no key with entity `erased:<hex>` exists, other users' keys are present, and the parity gate passes"
+    tags: [user-erasure, analytics]
+    status: automated
+    covered_by: "analytics/user_erasure_stores.feature::AUE-33 End to end across the stores"
+    notes: "analytics-user-erasure: e2e in analytics/user_erasure_stores.feature (green: test_analytics_user_erasure_stores.py::test_aue24_a_user_erased_upstream_disappears_from_the_online_store)."
+
+  - id: featurestore.aue-25-pseudonymised-rows-do-not-become-features-or-training-rows
+    title: "AUE-25 Pseudonymised rows do not become features or training rows"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change analytics-user-erasure (ml-stores-erasure): AUE-25 Pseudonymised rows do not become features or training rows"
+    entry_route: /
+    services: [platform-featurestore]
+    acceptance:
+      - "When `materialize` and `dataset` run on inputs containing rows with `user_key` = `erased:<hex>`"
+      - "Then the offline `user_activity`, `user_preferences` and `als_interactions` outputs contain zero rows for that key and `paid_orders_30d` counts nobody for `buyer_id` = `erased:<hex>`"
+    tags: [user-erasure, unit]
+    status: not-testable
+    notes: "analytics-user-erasure: VERIFIED BY contexts/ai/featurestore/tests/test_erasure_inputs.py test_pseudonymised_rows_excluded_from_views_and_dataset_AUE_25. Not producible end to end: needs fault injection, debug logs or internals that no public-edge call can reach."
+
+  - id: featurestore.aue-26-item-views-and-registry-hashes-are-unchanged
+    title: "AUE-26 Item views and registry hashes are unchanged"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change analytics-user-erasure (ml-stores-erasure): AUE-26 Item views and registry hashes are unchanged"
+    entry_route: /
+    services: [platform-featurestore]
+    acceptance:
+      - "When `materialize` runs and `registry/features.lock` is verified"
+      - "Then the item views' online keys are not deleted by the reconcile and the lock check passes without a hash change"
+    tags: [user-erasure, unit]
+    status: not-testable
+    notes: "analytics-user-erasure: VERIFIED BY contexts/ai/featurestore/tests/test_erasure_inputs.py test_item_views_and_registry_hashes_unchanged_AUE_26. Not producible end to end: needs fault injection, debug logs or internals that no public-edge call can reach."
+
+  - id: featurestore.aue-27-a-redis-failure-during-the-reconcile-fails-the-run
+    title: "AUE-27 A Redis failure during the reconcile fails the run"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change analytics-user-erasure (ml-stores-erasure): AUE-27 A Redis failure during the reconcile fails the run"
+    entry_route: /
+    services: [platform-featurestore]
+    acceptance:
+      - "When Redis errors while deleting stale user keys"
+      - "Then `materialize` exits non-zero and does not write the `current` and `meta` pointers"
+    tags: [user-erasure, unit]
+    status: not-testable
+    notes: "analytics-user-erasure: VERIFIED BY contexts/ai/featurestore/tests/test_erasure_reconcile.py test_redis_failure_during_reconcile_fails_run_AUE_27. Not producible end to end: needs fault injection, debug logs or internals that no public-edge call can reach."
+
+  - id: featurestore.an-empty-export-fails-the-run
+    title: "An empty export fails the run"
+    persona: guest
+    priority: P1
+    summary: "An empty export fails the run"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the inputs exist but hold no rows, and the job runs"
+      - "Then it exits 3 naming `user_activity` and `item_popularity` with 0 rows, and does not print `parity ok`"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_row_counts.py::test_an_empty_export_fails_parity"
+        - "contexts/ai/featurestore/tests/test_row_counts.py::test_one_empty_required_view_fails_parity"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: featurestore.the-parity-command-refuses-an-empty-required-view
+    title: "The parity command refuses an empty required view"
+    persona: guest
+    priority: P1
+    summary: "The parity command refuses an empty required view"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the latest manifest records 0 rows for `item_popularity` and `python -m featurestore parity` runs"
+      - "Then it exits 3"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_row_counts.py::test_the_parity_command_refuses_a_manifest_with_an_empty_required_view"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: featurestore.a-sharp-drop-against-the-previous-run-fails-parity
+    title: "A sharp drop against the previous run fails parity"
+    persona: guest
+    priority: P1
+    summary: "A sharp drop against the previous run fails parity"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When one run has 10 `user_activity` rows and the next has 4"
+      - "Then the second run exits 3 naming the view, 4 rows and 10 previous rows, while a run with 5 rows passes"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_row_counts.py::test_a_sharp_drop_against_the_previous_manifest_fails_parity"
+        - "contexts/ai/featurestore/tests/test_row_counts.py::test_a_drop_at_the_threshold_passes"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: featurestore.a-retry-does-not-accept-a-refused-drop
+    title: "A retry does not accept a refused drop"
+    persona: guest
+    priority: P1
+    summary: "A retry does not accept a refused drop"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a run was refused for a sharp drop and the job runs again on the same inputs with a later `AS_OF`"
+      - "Then it exits 3 again"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_row_counts.py::test_a_retry_is_not_compared_with_the_refused_run"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: featurestore.a-refused-repeat-keeps-the-accepted-baseline
+    title: "A refused repeat keeps the accepted baseline"
+    persona: guest
+    priority: P1
+    summary: "A refused repeat keeps the accepted baseline"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a run with 10 `user_activity` rows is accepted, the same `AS_OF` is run again on an empty export, and a later `AS_OF` has 2 rows"
+      - "Then the repeat exits 3 and leaves the accepted manifest unchanged, `parity` exits 3 until the `AS_OF` is accepted again, and the later run exits 3 naming 10 previous rows"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_refused_run_visibility.py::test_a_refused_repeat_keeps_the_accepted_manifest_as_the_baseline"
+        - "contexts/ai/featurestore/tests/test_refused_run_visibility.py::test_an_accepted_repeat_clears_the_refusal_beside_its_manifest"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: featurestore.a-shrunken-run-that-dies-is-not-a-baseline
+    title: "A shrunken run that dies is not a baseline"
+    persona: guest
+    priority: P1
+    summary: "A shrunken run that dies is not a baseline"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a run with a sharp drop dies while writing its manifest, or runs while Redis is down, and the job runs again on the same inputs with a later `AS_OF`"
+      - "Then no snapshot of the first of these runs exists and the second exits 3"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_row_counts.py::test_a_shrunken_run_that_dies_writing_its_manifest_is_not_a_baseline"
+        - "contexts/ai/featurestore/tests/test_refused_run_visibility.py::test_a_refused_run_does_not_need_redis_and_is_not_a_baseline"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: featurestore.parity-agrees-with-the-run-it-checks
+    title: "Parity agrees with the run it checks"
+    persona: guest
+    priority: P1
+    summary: "Parity agrees with the run it checks"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a run accepted a drop with `FEATURESTORE_MAX_ROW_DROP_PCT=100` and `python -m featurestore parity` runs with the default threshold"
+      - "Then it exits 0, while on a run refused for the same drop it exits 3 with the refusal lines of that run"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_row_counts.py::test_parity_on_an_accepted_drop_passes_with_the_default_threshold"
+        - "contexts/ai/featurestore/tests/test_row_counts.py::test_parity_on_a_refused_drop_still_fails"
+        - "contexts/ai/featurestore/tests/test_refused_run_visibility.py::test_parity_repeats_the_refusal_of_the_run"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: featurestore.an-operator-accepts-a-real-drop
+    title: "An operator accepts a real drop"
+    persona: guest
+    priority: P1
+    summary: "An operator accepts a real drop"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the refused run is repeated with `FEATURESTORE_MAX_ROW_DROP_PCT=100`"
+      - "Then it exits 0 and later runs with the default threshold are compared with it"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_row_counts.py::test_a_raised_threshold_accepts_the_drop_and_becomes_the_baseline"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: featurestore.a-listing-export-that-disappears-fails-the-run
+    title: "A listing export that disappears fails the run"
+    persona: guest
+    priority: P1
+    summary: "A listing export that disappears fails the run"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a run had item_attributes@v2 rows and the next run finds no listing_sellers.parquet"
+      - "Then it exits 3 naming item_attributes@v2 with 0 rows and the previous row count"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_row_counts.py::test_a_listing_export_that_disappears_fails_parity"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: featurestore.recsys-resolves-the-last-accepted-snapshot-after-a-refused-run
+    title: "Recsys resolves the last accepted snapshot after a refused run"
+    persona: guest
+    priority: P1
+    summary: "Recsys resolves the last accepted snapshot after a refused run"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When one run is accepted, the next run is refused for a sharp drop or for empty required views, and platform-recsys resolves its feature and attribute snapshots"
+      - "Then it resolves the snapshots of the accepted run"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_refused_run_visibility.py::test_recsys_resolves_the_accepted_snapshot_after_a_refused_run"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: featurestore.a-refused-run-publishes-nothing
+    title: "A refused run publishes nothing"
+    persona: guest
+    priority: P1
+    summary: "A refused run publishes nothing"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a run is refused, with or without an earlier accepted run"
+      - "Then the view directories and every `fs:*` key are exactly as before, and the manifest is marked `row_counts_refused` with null snapshots"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_refused_run_visibility.py::test_a_refused_run_publishes_no_file_and_no_online_key"
+        - "contexts/ai/featurestore/tests/test_refused_run_visibility.py::test_a_first_run_that_is_refused_leaves_nothing_to_read"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: featurestore.accepting-a-refused-drop-publishes-it
+    title: "Accepting a refused drop publishes it"
+    persona: guest
+    priority: P1
+    summary: "Accepting a refused drop publishes it"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a refused run is repeated with the same `AS_OF` and `FEATURESTORE_MAX_ROW_DROP_PCT=100`"
+      - "Then its snapshots are the latest ones and the online keys of users absent from it are gone"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_refused_run_visibility.py::test_an_accepted_run_after_a_refused_one_is_published"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."
+
+  - id: featurestore.a-refused-run-neither-deletes-nor-renews-online-keys
+    title: "A refused run neither deletes nor renews online keys"
+    persona: guest
+    priority: P1
+    summary: "A refused run neither deletes nor renews online keys"
+    entry_route: /
+    services: [platform-featurestore]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a run is refused for a sharp row drop"
+      - "Then no online key is written or deleted, so the keys of the last accepted run expire on their own TTL"
+    tags: [batch, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_refused_run_visibility.py::test_a_refused_run_publishes_no_file_and_no_online_key"
+    notes: "batch-failure-reporting: VERIFIED BY the tests above; no e2e scenario, the failure has to be injected into the job."

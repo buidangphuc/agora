@@ -16,13 +16,13 @@ only the offending fields or carry a fixed message, never internal detail.
 
 - **WHEN** a logged-in buyer calls `MagicListing` through the gateway
 - **THEN** the gateway answers HTTP 403
-- **VERIFIED BY**: `team-ai/tests/unit/transport/test_ai_servicer.py` `test_magic_listing_missing_scope_is_permission_denied`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/transport/test_ai_servicer.py` `test_magic_listing_missing_scope_is_permission_denied`
 
 #### Scenario: A seller cannot run the copilot as another seller
 
 - **WHEN** a logged-in seller calls `ChatCopilot` through the gateway with another seller's `seller_id`
 - **THEN** the gateway answers HTTP 403
-- **VERIFIED BY**: `team-ai/tests/unit/transport/test_ai_servicer.py` `test_chat_copilot_rejects_foreign_seller_id`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/transport/test_ai_servicer.py` `test_chat_copilot_rejects_foreign_seller_id`
 
 ### Requirement: Recommendations are served for the caller
 

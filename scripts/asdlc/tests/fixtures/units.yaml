@@ -139,7 +139,7 @@ units:
     calls: {}
     specs: []
   team-ai:
-    path: team-ai
+    path: contexts/ai/ai
     target_path: contexts/ai/ai
     target_id: ai
     name: team-ai
@@ -162,7 +162,7 @@ units:
     calls: {}
     specs: []
   platform-featurestore:
-    path: platform-featurestore
+    path: contexts/ai/featurestore
     target_path: contexts/ai/featurestore
     target_id: featurestore
     name: featurestore-job
@@ -174,7 +174,7 @@ units:
     calls: {}
     specs: []
   platform-finetune:
-    path: platform-finetune
+    path: contexts/ai/finetune
     target_path: contexts/ai/finetune
     target_id: finetune
     name: platform-finetune
@@ -185,7 +185,7 @@ units:
     calls: {}
     specs: []
   platform-langfuse:
-    path: platform-langfuse
+    path: contexts/ai/langfuse-setup
     target_path: contexts/ai/langfuse-setup
     target_id: langfuse-setup
     name: langfuse-bootstrap
@@ -197,7 +197,7 @@ units:
     calls: {}
     specs: []
   platform-modelserve:
-    path: platform-modelserve
+    path: contexts/ai/modelserve
     target_path: contexts/ai/modelserve
     target_id: modelserve
     name: modelserve-router
@@ -210,7 +210,7 @@ units:
     calls: {}
     specs: []
   platform-recsys:
-    path: platform-recsys
+    path: contexts/ai/recsys
     target_path: contexts/ai/recsys
     target_id: recsys
     name: platform-recsys
@@ -231,7 +231,7 @@ units:
     calls: {}
     specs: []
   platform-forecast:
-    path: platform-forecast
+    path: contexts/analytics/forecast
     target_path: contexts/analytics/forecast
     target_id: forecast
     name: forecast-job
@@ -340,7 +340,7 @@ shared:
     kind: go
     risk: []
   modelregistry:
-    path: platform-core/packages/py-modelregistry
+    path: packages/python/modelregistry
     target_path: packages/python/modelregistry
     kind: python
     risk: []

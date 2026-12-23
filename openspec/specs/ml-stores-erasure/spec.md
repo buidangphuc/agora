@@ -17,22 +17,22 @@ A long-running `python -m recsys.erasure` process SHALL consume `identity.events
 #### Scenario: AUE-20 Redis or Qdrant failure exits without commit
 - **WHEN** Redis or Qdrant is unreachable while handling the event
 - **THEN** the process exits non-zero with the offset uncommitted and the restart replays the event to completion
-- **VERIFIED BY**: `platform-recsys/tests/test_erasure.py` `test_aue20_redis_failure_exits_without_commit_and_restart_replays`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_erasure.py` `test_aue20_redis_failure_exits_without_commit_and_restart_replays`
 
 #### Scenario: AUE-21 Redelivery and missing keys are no-ops
 - **WHEN** the same event is delivered twice, or arrives for a user with no keys
 - **THEN** both deliveries succeed, delete nothing further and commit the offset, with no DLQ record
-- **VERIFIED BY**: `platform-recsys/tests/test_erasure.py` `test_aue21_redelivery_and_unknown_user_are_noops_committed_without_dlq`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_erasure.py` `test_aue21_redelivery_and_unknown_user_are_noops_committed_without_dlq`
 
 #### Scenario: AUE-22 Poison record goes to the DLQ
 - **WHEN** an undecodable record and a `UserErased` with an empty `user_id` are consumed
 - **THEN** both are published to `identity.events.recsys.dlq` and committed past, and no key is deleted
-- **VERIFIED BY**: `platform-recsys/tests/test_erasure.py` `test_aue22_poison_records_go_to_dlq_then_commit_and_delete_nothing`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_erasure.py` `test_aue22_poison_records_go_to_dlq_then_commit_and_delete_nothing`
 
 #### Scenario: AUE-23 Logs carry no raw id
 - **WHEN** the event for U is handled with debug logging
 - **THEN** the log output contains zero occurrences of U's id and reports deleted-key counts
-- **VERIFIED BY**: `platform-recsys/tests/test_erasure.py` `test_aue23_logs_carry_no_raw_id_and_report_counts`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_erasure.py` `test_aue23_logs_carry_no_raw_id_and_report_counts`
 
 ### Requirement: platform-featurestore drops pseudonymised entities and stale user rows
 
@@ -46,22 +46,22 @@ The featurestore input views `events`, `facts` and `orders` SHALL exclude rows w
 #### Scenario: AUE-25 Pseudonymised rows do not become features or training rows
 - **WHEN** `materialize` and `dataset` run on inputs containing rows with `user_key` = `erased:<hex>`
 - **THEN** the offline `user_activity`, `user_preferences` and `als_interactions` outputs contain zero rows for that key and `paid_orders_30d` counts nobody for `buyer_id` = `erased:<hex>`
-- **VERIFIED BY**: `platform-featurestore/tests/test_erasure_inputs.py` `test_pseudonymised_rows_excluded_from_views_and_dataset_AUE_25`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_erasure_inputs.py` `test_pseudonymised_rows_excluded_from_views_and_dataset_AUE_25`
 
 #### Scenario: AUE-26 Item views and registry hashes are unchanged
 - **WHEN** `materialize` runs and `registry/features.lock` is verified
 - **THEN** the item views' online keys are not deleted by the reconcile and the lock check passes without a hash change
-- **VERIFIED BY**: `platform-featurestore/tests/test_erasure_inputs.py` `test_item_views_and_registry_hashes_unchanged_AUE_26`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_erasure_inputs.py` `test_item_views_and_registry_hashes_unchanged_AUE_26`
 
 #### Scenario: AUE-27 A Redis failure during the reconcile fails the run
 - **WHEN** Redis errors while deleting stale user keys
 - **THEN** `materialize` exits non-zero and does not write the `current` and `meta` pointers
-- **VERIFIED BY**: `platform-featurestore/tests/test_erasure_reconcile.py` `test_redis_failure_during_reconcile_fails_run_AUE_27`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_erasure_reconcile.py` `test_redis_failure_during_reconcile_fails_run_AUE_27`
 
 #### Scenario: A refused run neither deletes nor renews online keys
 - **WHEN** a run is refused for a sharp row drop
 - **THEN** no online key is written or deleted, so the keys of the last accepted run expire on their own TTL
-- **VERIFIED BY**: `platform-featurestore/tests/test_refused_run_visibility.py` `test_a_refused_run_publishes_no_file_and_no_online_key`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_refused_run_visibility.py` `test_a_refused_run_publishes_no_file_and_no_online_key`
 
 ### Requirement: team-ai erases the user's chat and counter state
 
@@ -70,27 +70,27 @@ team-ai SHALL run an erasure addon on its aiokafka stack consuming `identity.eve
 #### Scenario: AUE-28 Chat sessions, quota and rate-limit keys are removed
 - **WHEN** a `UserErased` for U arrives while Redis holds three chat sessions, a quota counter and a rate-limit counter of U
 - **THEN** within 60 s none of those keys exists and the same keys of user V are present
-- **VERIFIED BY**: `team-ai/tests/unit/modules/erasure/test_erasure_addon.py` `test_aue_28_configured_quota_and_rate_limit_prefixes_are_erased`, `team-ai/tests/unit/modules/erasure/test_erasure_consumer.py` `test_aue_28_chat_quota_rate_limit_keys_removed`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/erasure/test_erasure_addon.py` `test_aue_28_configured_quota_and_rate_limit_prefixes_are_erased`, `contexts/ai/ai/tests/unit/modules/erasure/test_erasure_consumer.py` `test_aue_28_chat_quota_rate_limit_keys_removed`
 
 #### Scenario: AUE-29 A prefix-sharing id is not matched
 - **WHEN** U's id is `abc` and another user has id `abcd` with a chat session
 - **THEN** the session of `abcd` is present after U's erasure
-- **VERIFIED BY**: `team-ai/tests/unit/modules/erasure/test_erasure_consumer.py` `test_aue_29_prefix_sharing_id_is_not_matched`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/erasure/test_erasure_consumer.py` `test_aue_29_prefix_sharing_id_is_not_matched`
 
 #### Scenario: AUE-30 Redis failure retries without commit
 - **WHEN** Redis is unreachable during the deletion
 - **THEN** the offset is not committed and the event is retried by the supervised consumer until it succeeds
-- **VERIFIED BY**: `team-ai/tests/unit/modules/erasure/test_erasure_consumer.py` `test_aue_30_redis_failure_retries_without_commit`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/erasure/test_erasure_consumer.py` `test_aue_30_redis_failure_retries_without_commit`
 
 #### Scenario: AUE-31 Poison record goes to the DLQ
 - **WHEN** an undecodable record and a `UserErased` with an empty `user_id` are consumed
 - **THEN** both are published to `identity.events.team-ai.dlq`, no key is deleted and the offsets advance
-- **VERIFIED BY**: `team-ai/tests/unit/modules/erasure/test_erasure_consumer.py` `test_aue_31_poison_records_go_to_dlq_and_offsets_advance`, `team-ai/tests/unit/modules/erasure/test_erasure_addon.py` `test_aue_31_open_consumes_identity_events_and_parks_on_team_ai_dlq`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/erasure/test_erasure_consumer.py` `test_aue_31_poison_records_go_to_dlq_and_offsets_advance`, `contexts/ai/ai/tests/unit/modules/erasure/test_erasure_addon.py` `test_aue_31_open_consumes_identity_events_and_parks_on_team_ai_dlq`
 
 #### Scenario: AUE-32 No raw id in logs
 - **WHEN** U's erasure is processed with debug logging
 - **THEN** the log output contains zero occurrences of U's id
-- **VERIFIED BY**: `team-ai/tests/unit/modules/erasure/test_erasure_consumer.py` `test_aue_32_erasure_logs_carry_no_raw_id`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/erasure/test_erasure_consumer.py` `test_aue_32_erasure_logs_carry_no_raw_id`
 
 #### Scenario: AUE-33 Keys written by the real chat quota writer are removed
 - **WHEN** an authenticated user U completes a chat reply through the quota service and a `UserErased` for U is consumed

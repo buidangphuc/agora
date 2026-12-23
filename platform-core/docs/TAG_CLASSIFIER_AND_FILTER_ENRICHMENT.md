@@ -225,5 +225,5 @@ To guarantee that filtering for `capacity=512gb` and `price <= 35000000` matches
 ## 6. Running the Test Suites
 
 ```bash
-python3 -m pytest team-ai/tests/unit/modules/test_tag_classifier*.py -v
+python3 -m pytest contexts/ai/ai/tests/unit/modules/test_tag_classifier*.py -v
 ```

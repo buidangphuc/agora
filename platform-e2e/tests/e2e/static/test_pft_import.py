@@ -59,8 +59,8 @@ def test_history_kept_and_local_stack_dropped():
     assert imported > 1, f"expected more than one MLOps commit, found {imported}"
     assert not (
         FINETUNE / "ops" / "docker-compose.yml"
-    ).exists(), "platform-finetune/ops/docker-compose.yml must be deleted (local stack dropped)"
-    assert git("ls-files", "platform-finetune/ops/docker-compose.yml").strip() == ""
+    ).exists(), "contexts/ai/finetune/ops/docker-compose.yml must be deleted (local stack dropped)"
+    assert git("ls-files", "contexts/ai/finetune/ops/docker-compose.yml").strip() == ""
 
 
 # --- scenario: Broken serving files are marked and not deployed --------------------------------
@@ -93,9 +93,9 @@ def test_serving_files_marked_not_ported():
 
 
 def test_artifacts_untracked():
-    assert git("ls-files", "platform-finetune/artifacts").strip() == ""
-    ignored = run(["git", "check-ignore", "-q", "platform-finetune/artifacts/registry/x"])
-    assert ignored.returncode == 0, "platform-finetune/artifacts/ is not gitignored"
+    assert git("ls-files", "contexts/ai/finetune/artifacts").strip() == ""
+    ignored = run(["git", "check-ignore", "-q", "contexts/ai/finetune/artifacts/registry/x"])
+    assert ignored.returncode == 0, "contexts/ai/finetune/artifacts/ is not gitignored"
 
 
 # --- scenario: The imported history has no secrets ---------------------------------------------

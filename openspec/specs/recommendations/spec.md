@@ -123,13 +123,13 @@ The system SHALL answer `Recommend` within a serve-path budget of under 15ms (p9
 
 - **WHEN** the Qdrant retrieval exceeds `RECS_RETRIEVE_TIMEOUT_MS` on a placement without `in_stock_only`
 - **THEN** `Recommend` returns the popularity fallback list instead of failing or blocking past the budget
-- **VERIFIED BY**: `team-ai/tests/unit/test_recommend_servicer.py` `retrieval timeout yields popular fallback`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_recommend_servicer.py` `retrieval timeout yields popular fallback`
 
 #### Scenario: Stock lookup timeout yields an empty placement, not an error
 
 - **WHEN** the stock lookup of an `in_stock_only` placement exceeds `RECS_RETRIEVE_TIMEOUT_MS`
 - **THEN** `Recommend` returns an OK response with zero items within `RECS_RETRIEVE_TIMEOUT_MS` + 50 ms and does not return the popularity fallback
-- **VERIFIED BY**: `team-ai/tests/unit/test_in_stock_lookup.py` `timeout fails closed within budget`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_in_stock_lookup.py` `timeout fails closed within budget`
 
 ### Requirement: A recommendation serving contract exists in platform-core
 
@@ -162,7 +162,7 @@ enum identifying where the recommendation is shown, and SHALL accept a `limit` (
   `limit = 12`
 - **THEN** the message is valid under the contract, so the serving layer has every field it needs to
   choose an item-item strategy for an anonymous visitor without a schema change
-- **VERIFIED BY**: `team-ai/tests/unit/transport/test_recommendation_servicer.py` `test_anonymous_keeps_only_anonymous_id`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/transport/test_recommendation_servicer.py` `test_anonymous_keeps_only_anonymous_id`
 
 ### Requirement: Recommend response returns ranked listing ids with scores and a model version
 
@@ -178,7 +178,7 @@ content and the serving layer hydrates cards from the owning services (Rule 3).
   `model_version` of the batch artifact it read
 - **THEN** the consumer can render the ranking in order using each `listing_id`/`rank`, sort/threshold
   on `score`, and trace which offline model produced the result via `model_version`
-- **VERIFIED BY**: `team-ai/tests/unit/transport/test_recommendation_servicer.py` `test_response_maps_items_rank_model_version_and_request_id`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/transport/test_recommendation_servicer.py` `test_response_maps_items_rank_model_version_and_request_id`
 
 ### Requirement: An offline batch job trains ALS from the behavioral warehouse
 
@@ -260,14 +260,14 @@ _Migration note (recsys-auto-train): the protocol rule is kept (decision D2) but
 - **THEN** the run reports `ndcg@10` and `coverage@10` for that generation
 - **AND** the reported metrics are attributed to the run's own `model_version`, not to a
   previous run's
-- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_eval_registry.py` `test_pipeline_evaluates_and_promotes_initial_model`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_pipeline_eval_registry.py` `test_pipeline_evaluates_and_promotes_initial_model`
 
 #### Scenario: A run with no usable holdout is not a candidate
 
 - **WHEN** the interaction window yields no test events after the temporal split
 - **THEN** the run records that no evaluation was possible
 - **AND** no candidate is registered, so the promotion gate is not consulted
-- **VERIFIED BY**: `platform-recsys/tests/test_gate_als.py` `test_no_holdout_not_a_candidate`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_gate_als.py` `test_no_holdout_not_a_candidate`
 
 #### Scenario: The evaluation model never trains on its targets
 
@@ -275,13 +275,13 @@ _Migration note (recsys-auto-train): the protocol rule is kept (decision D2) but
 - **THEN** no held-out (user, listing) pair, and none of that user's later events, is in the
   evaluation model's training data
 - **AND** the metrics carry the evaluation protocol identifier
-- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_eval_registry.py` `test_published_model_trains_on_the_held_out_pairs_and_the_evaluation_model_does_not`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_pipeline_eval_registry.py` `test_published_model_trains_on_the_held_out_pairs_and_the_evaluation_model_does_not`
 
 #### Scenario: Metrics from another evaluation protocol are not compared
 
 - **WHEN** the incumbent champion's metrics were produced under a different evaluation protocol
 - **THEN** the gate does not compare the two values and judges the candidate on the policy floors only, with the reason `eval_protocol changed: <old> -> <new>` naming both protocols (a model with no floors is `promotable`)
-- **VERIFIED BY**: `platform-recsys/tests/test_gate_als.py` `test_protocol_change_floors_only`, `platform-recsys/tests/test_migrate_registry.py` `test_seed_without_protocol_floors_first_run`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_gate_als.py` `test_protocol_change_floors_only`, `contexts/ai/recsys/tests/test_migrate_registry.py` `test_seed_without_protocol_floors_first_run`
 
 ### Requirement: A candidate SHALL reach serving only after passing the promotion gate
 
@@ -296,7 +296,7 @@ _Migration note (recsys-auto-train): `ModelMetadata` and `recs:model:champion` a
 - **WHEN** a run evaluates below the ALS policy's required improvement over the champion's `ndcg@10`
 - **THEN** the candidate is registered as a version tagged `gate.outcome=rejected`
 - **AND** the `champion` alias of `recsys-als` still names the previous version
-- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_eval_registry.py` `test_pipeline_rejects_degraded_candidate_without_loading`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_pipeline_eval_registry.py` `test_pipeline_rejects_degraded_candidate_without_loading`
 
 #### Scenario: A rejected candidate leaves the previous generation serving
 
@@ -304,14 +304,14 @@ _Migration note (recsys-auto-train): `ModelMetadata` and `recs:model:champion` a
 - **THEN** the Qdrant points and Redis keys of the previous generation are unchanged
 - **AND** `recs:v1:model_version` still names the previous generation
 - **AND** no stale-generation prune has been performed
-- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_eval_registry.py` `test_pipeline_rejects_degraded_candidate_without_loading`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_pipeline_eval_registry.py` `test_pipeline_rejects_degraded_candidate_without_loading`
 
 #### Scenario: The first run bootstraps the registry
 
 - **WHEN** a run completes and the registry has no `champion` for `recsys-als`
 - **THEN** that run is promoted and becomes the champion
 - **AND** its artifacts are published to Qdrant and Redis
-- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_eval_registry.py` `test_pipeline_evaluates_and_promotes_initial_model`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_pipeline_eval_registry.py` `test_pipeline_evaluates_and_promotes_initial_model`
 
 ### Requirement: The promotion decision SHALL be observable from the run itself
 
@@ -325,7 +325,7 @@ inspecting the registry.
 - **THEN** the summary names the candidate `model_version`, the metric compared, the incumbent
   value, the candidate value, and the decision
 - **AND** a rejected run exits without signalling failure, because rejection is a normal outcome
-- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_eval_registry.py` `test_pipeline_evaluates_and_promotes_initial_model`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_pipeline_eval_registry.py` `test_pipeline_evaluates_and_promotes_initial_model`
 
 ### Requirement: Offline evaluation owns its train/test split
 
@@ -340,21 +340,21 @@ strategy used.
 - **THEN** the report contains `cutoff_timestamp`, `train_events`, `test_events` and
   `split_strategy`
 - **AND** the metrics are computed against the holdout produced by that split
-- **VERIFIED BY**: platform-recsys/tests/test_evals_temporal_cli.py › test_evaluator_owns_temporal_split_and_reports_metadata. Not verifiable end to end: offline evaluation logic over a fixture with no edge-visible effect; the pipeline's use of it is covered by the archived wire-pipeline-eval-registry e2e.
+- **VERIFIED BY**: contexts/ai/recsys/tests/test_evals_temporal_cli.py › test_evaluator_owns_temporal_split_and_reports_metadata. Not verifiable end to end: offline evaluation logic over a fixture with no edge-visible effect; the pipeline's use of it is covered by the archived wire-pipeline-eval-registry e2e.
 
 #### Scenario: Split admits no temporal leakage
 
 - **WHEN** the temporal split is applied to an interaction fixture
 - **THEN** every training event occurs at or before the cutoff
 - **AND** every holdout event occurs after the cutoff
-- **VERIFIED BY**: platform-recsys/tests/test_evals_temporal_cli.py › test_temporal_split_zero_leakage. Not verifiable end to end: offline evaluation logic over a fixture with no edge-visible effect; the pipeline's use of it is covered by the archived wire-pipeline-eval-registry e2e.
+- **VERIFIED BY**: contexts/ai/recsys/tests/test_evals_temporal_cli.py › test_temporal_split_zero_leakage. Not verifiable end to end: offline evaluation logic over a fixture with no edge-visible effect; the pipeline's use of it is covered by the archived wire-pipeline-eval-registry e2e.
 
 #### Scenario: Post-cutoff-only signal is not learnable from the training half
 
 - **WHEN** a fixture places a user's entire affinity for one item after the cutoff, and a model is
   trained on the training half only
 - **THEN** that item's recall on the holdout is near zero
-- **VERIFIED BY**: platform-recsys/tests/test_evals_temporal_cli.py › test_post_cutoff_only_signal_yields_zero_recall_on_training_model. Not verifiable end to end: offline evaluation logic over a fixture with no edge-visible effect; the pipeline's use of it is covered by the archived wire-pipeline-eval-registry e2e.
+- **VERIFIED BY**: contexts/ai/recsys/tests/test_evals_temporal_cli.py › test_post_cutoff_only_signal_yields_zero_recall_on_training_model. Not verifiable end to end: offline evaluation logic over a fixture with no edge-visible effect; the pipeline's use of it is covered by the archived wire-pipeline-eval-registry e2e.
 
 ### Requirement: Externally supplied ground truth is labelled
 
@@ -365,7 +365,7 @@ external so reports produced under different splits are not silently compared.
 
 - **WHEN** evaluation runs against caller-supplied ground-truth sets
 - **THEN** `split_strategy` in the report is `"external"`
-- **VERIFIED BY**: platform-recsys/tests/test_evals_temporal_cli.py › test_external_ground_truth_is_marked_external. Not verifiable end to end: offline evaluation logic over a fixture with no edge-visible effect; the pipeline's use of it is covered by the archived wire-pipeline-eval-registry e2e.
+- **VERIFIED BY**: contexts/ai/recsys/tests/test_evals_temporal_cli.py › test_external_ground_truth_is_marked_external. Not verifiable end to end: offline evaluation logic over a fixture with no edge-visible effect; the pipeline's use of it is covered by the archived wire-pipeline-eval-registry e2e.
 
 ### Requirement: Nearline real-time session signals
 
@@ -380,7 +380,7 @@ The system SHALL maintain real-time user session signals and recent interactions
 
 - **WHEN** multiple users view `item-A` and `item-B` within the same session
 - **THEN** the co-view count between `item-A` and `item-B` is incremented in Redis
-- **VERIFIED BY**: `platform-recsys/tests/test_nearline.py` `test_redis_coview_counts_accumulate_across_users_in_their_sessions`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_nearline.py` `test_redis_coview_counts_accumulate_across_users_in_their_sessions`
 
 ### Requirement: Serving ranks with the nearline signals
 
@@ -398,7 +398,7 @@ no usable data for a candidate, serving SHALL continue on the prior CTR without 
 
 - **WHEN** the nearline Redis cannot be read, or has only rows below the impression floor
 - **THEN** the request is answered with the prior ordering and a non-degraded status
-- **VERIFIED BY**: team-ai/tests/unit/modules/recommendation/test_factory.py; team-ai/tests/unit/modules/recommendation/test_redis_adapters.py. Not verifiable end to end: it needs the stack's Redis (also the serving cache) to fail and `status` is not on the gateway wire.
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_factory.py; contexts/ai/ai/tests/unit/modules/recommendation/test_redis_adapters.py. Not verifiable end to end: it needs the stack's Redis (also the serving cache) to fail and `status` is not on the gateway wire.
 
 ### Requirement: Nearline signals are consumed from analytics.events
 
@@ -415,13 +415,13 @@ a tracking event or cannot be decoded SHALL be skipped and counted, not stop the
 - **WHEN** the same event id is delivered twice, and an event older than the window is delivered
 - **THEN** the recents, category affinities, co-view counts and click-through counters are as after one delivery of the
   first and none of the second
-- **VERIFIED BY**: platform-recsys/tests/test_nearline.py › test_a_redelivered_event_is_applied_once and test_events_older_than_the_window_are_ignored. Not verifiable end to end: the gateway stamps every event's id and time, so no public-edge call can redeliver an envelope or produce an old one.
+- **VERIFIED BY**: contexts/ai/recsys/tests/test_nearline.py › test_a_redelivered_event_is_applied_once and test_events_older_than_the_window_are_ignored. Not verifiable end to end: the gateway stamps every event's id and time, so no public-edge call can redeliver an envelope or produce an old one.
 
 #### Scenario: An undecodable message is skipped
 
 - **WHEN** a message on `analytics.events` is not a protobuf message, and a valid tracking event follows it
 - **THEN** the consumer counts the first as undecodable and applies the second
-- **VERIFIED BY**: platform-recsys/tests/test_nearline_consumer.py › test_other_envelopes_and_garbage_are_skipped_not_fatal. Not verifiable end to end: the gateway only produces well-formed envelopes, and e2e has no way to write raw bytes to the topic through the public edge.
+- **VERIFIED BY**: contexts/ai/recsys/tests/test_nearline_consumer.py › test_other_envelopes_and_garbage_are_skipped_not_fatal. Not verifiable end to end: the gateway only produces well-formed envelopes, and e2e has no way to write raw bytes to the topic through the public edge.
 
 ### Requirement: Nearline keys live outside the generation namespace
 
@@ -433,7 +433,7 @@ contract team-ai reads (see `design.md`).
 
 - **WHEN** nearline keys exist and the recsys job promotes three generations in a row
 - **THEN** the nearline keys are unchanged and keep their TTL
-- **VERIFIED BY**: `platform-recsys/tests/test_generations.py` `test_promoting_generations_leaves_nearline_keys_and_their_ttl_alone`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_generations.py` `test_promoting_generations_leaves_nearline_keys_and_their_ttl_alone`
 
 ### Requirement: Ranker features use position-debiased CTR
 
@@ -446,13 +446,13 @@ rates inflated by favourable display positions.
 - **WHEN** two candidates have accumulated identical raw click-through rates, but one item's
   impressions occurred at consistently worse positions
 - **THEN** the item shown at worse positions receives the higher `historical_ctr` feature value
-- **VERIFIED BY**: team-ai/tests/unit/modules/recommendation/test_ranking.py. Not verifiable end to end: the feature vector and `explain` are not on the gateway wire (the ordering effect is the e2e scenario `Debiased value changes the ranking score`). The accumulation of positions happens in the platform-recsys consumer, outside team-ai.
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_ranking.py. Not verifiable end to end: the feature vector and `explain` are not on the gateway wire (the ordering effect is the e2e scenario `Debiased value changes the ranking score`). The accumulation of positions happens in the platform-recsys consumer, outside team-ai.
 
 #### Scenario: Debiased value changes the ranking score
 
 - **WHEN** the candidates above are scored by the GBDT ranker
 - **THEN** the item with the higher debiased CTR receives the higher ranking score
-- **VERIFIED BY**: `team-ai/tests/unit/modules/recommendation/test_service.py` `test_nearline_ctr_reorders_equal_candidates`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/recommendation/test_service.py` `test_nearline_ctr_reorders_equal_candidates`
 
 ### Requirement: CTR source is recorded
 
@@ -463,14 +463,14 @@ serving-time feature provenance can be compared.
 
 - **WHEN** the nearline store holds a debiased CTR for the candidate
 - **THEN** the feature vector reports `ctr_source` as `"nearline"`
-- **VERIFIED BY**: team-ai/tests/unit/modules/recommendation/test_ranking.py; team-ai/tests/unit/modules/recommendation/test_factory.py. Not verifiable end to end: the feature vector and `explain` are not on the gateway wire (the ordering effect is the e2e scenario `Debiased value changes the ranking score`).
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_ranking.py; contexts/ai/ai/tests/unit/modules/recommendation/test_factory.py. Not verifiable end to end: the feature vector and `explain` are not on the gateway wire (the ordering effect is the e2e scenario `Debiased value changes the ranking score`).
 
 #### Scenario: Nearline data absent
 
 - **WHEN** the nearline store holds no usable data for the candidate
 - **THEN** `historical_ctr` retains its prior value
 - **AND** the feature vector reports `ctr_source` as `"fallback"`
-- **VERIFIED BY**: team-ai/tests/unit/modules/recommendation/test_ranking.py; team-ai/tests/unit/modules/recommendation/test_factory.py. Not verifiable end to end: the feature vector and `explain` are not on the gateway wire (the ordering effect is the e2e scenario `Debiased value changes the ranking score`).
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_ranking.py; contexts/ai/ai/tests/unit/modules/recommendation/test_factory.py. Not verifiable end to end: the feature vector and `explain` are not on the gateway wire (the ordering effect is the e2e scenario `Debiased value changes the ranking score`).
 
 ### Requirement: Serving path supplies the nearline source
 
@@ -483,7 +483,7 @@ training.
 - **WHEN** a recommendation request runs for a placement whose ranking model is `gbdt`
 - **THEN** candidate features were built with the nearline source
 - **AND** the response `explain` payload reports the nearline enrichment (`nearline_enabled`, `nearline_hit_count`, and `ctr_sources`, the count of returned items per CTR source)
-- **VERIFIED BY**: team-ai/tests/unit/modules/recommendation/test_factory.py (service built by `build_recommendation_service`). Not verifiable end to end: the feature vector and `explain` are not on the gateway wire (the ordering effect is the e2e scenario `Debiased value changes the ranking score`).
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_factory.py (service built by `build_recommendation_service`). Not verifiable end to end: the feature vector and `explain` are not on the gateway wire (the ordering effect is the e2e scenario `Debiased value changes the ranking score`).
 
 ### Requirement: Declared ranking model governs the serving path
 
@@ -498,14 +498,14 @@ actually ran.
   a candidate fixture where the GBDT weights rank two candidates opposite to their cosine order
 - **THEN** the returned item order matches the GBDT ordering and differs from the cosine ordering
 - **AND** `explain["ranking_model"]` equals `"gbdt"`
-- **VERIFIED BY**: team-ai/tests/unit/modules/recommendation/test_placements.py; team-ai/tests/unit/modules/recommendation/test_factory.py. Not verifiable end to end: the response `explain` payload and `status` are not on the gateway wire (`RecommendResponse` carries items, model_version, placement_id, request_id).
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_placements.py; contexts/ai/ai/tests/unit/modules/recommendation/test_factory.py. Not verifiable end to end: the response `explain` payload and `status` are not on the gateway wire (`RecommendResponse` carries items, model_version, placement_id, request_id).
 
 #### Scenario: Placement without a GBDT model keeps retrieval ordering
 
 - **WHEN** `service.recommend` is called for a placement whose `ranking.model` is not `gbdt`
 - **THEN** the returned order is the retrieval-score order
 - **AND** `explain["ranking_model"]` reports that model
-- **VERIFIED BY**: team-ai/tests/unit/modules/recommendation/test_placements.py; team-ai/tests/unit/modules/recommendation/test_factory.py. Not verifiable end to end: the response `explain` payload and `status` are not on the gateway wire (`RecommendResponse` carries items, model_version, placement_id, request_id).
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_placements.py; contexts/ai/ai/tests/unit/modules/recommendation/test_factory.py. Not verifiable end to end: the response `explain` payload and `status` are not on the gateway wire (`RecommendResponse` carries items, model_version, placement_id, request_id).
 
 ### Requirement: Feature-store enrichment is observable per request
 
@@ -517,7 +517,7 @@ with item features before ranking and SHALL report how many candidates were enri
 - **WHEN** `service.recommend` runs for a placement with `use_featurestore: true` and the feature
   store holds features for at least one returned candidate
 - **THEN** `explain["featurestore_hit_count"]` is greater than zero
-- **VERIFIED BY**: team-ai/tests/unit/modules/recommendation/test_factory.py (RedisFeatureStore built from RECS_FEATURESTORE_REDIS_URL). Not verifiable end to end: the response `explain` payload and `status` are not on the gateway wire (`RecommendResponse` carries items, model_version, placement_id, request_id). The feature store's effect on order is covered end to end by `recommendations/serving_safeguards.feature` (Online features break a tie).
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_factory.py (RedisFeatureStore built from RECS_FEATURESTORE_REDIS_URL). Not verifiable end to end: the response `explain` payload and `status` are not on the gateway wire (`RecommendResponse` carries items, model_version, placement_id, request_id). The feature store's effect on order is covered end to end by `recommendations/serving_safeguards.feature` (Online features break a tie).
 
 ### Requirement: Placements cannot declare unbound capabilities
 
@@ -530,7 +530,7 @@ that has no bound implementation. A declared capability that no code reads SHALL
   registered implementation
 - **THEN** application startup fails with an error naming the placement and the missing binding
 - **AND** no request is served with the unbound configuration
-- **VERIFIED BY**: team-ai/tests/unit/modules/recommendation/test_placements.py. Not verifiable end to end: it needs a placement file with an unbound model and a service restart, and a refused start serves nothing to probe.
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_placements.py. Not verifiable end to end: it needs a placement file with an unbound model and a service restart, and a refused start serves nothing to probe.
 
 ### Requirement: Ranking failure degrades rather than errors
 
@@ -542,7 +542,7 @@ retrieval-score ordering and mark the response degraded.
 - **WHEN** the ranker raises during `service.recommend`
 - **THEN** items are returned in retrieval-score order
 - **AND** the response `status` is `"degraded"`
-- **VERIFIED BY**: team-ai/tests/unit/modules/recommendation/test_placements.py. Not verifiable end to end: it needs the ranker to raise inside the running service, and `status` is not on the gateway wire.
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_placements.py. Not verifiable end to end: it needs the ranker to raise inside the running service, and `status` is not on the gateway wire.
 
 ### Requirement: The factory binds what the placements declare
 
@@ -555,7 +555,7 @@ and not only in a service assembled by hand.
 - **WHEN** a service is built with `build_recommendation_service` from settings that set `RECS_FEATURESTORE_REDIS_URL`, and a `home_feed` request runs against features that invert the cosine order
 - **THEN** `explain["featurestore_hit_count"]` is greater than zero and the order differs from the cosine order
 - **AND** with the setting empty, `featurestore_hit_count` is `0` and the order is the cosine order
-- **VERIFIED BY**: team-ai/tests/unit/modules/recommendation/test_factory.py. Not verifiable end to end: the response `explain` payload and `status` are not on the gateway wire (`RecommendResponse` carries items, model_version, placement_id, request_id).
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_factory.py. Not verifiable end to end: the response `explain` payload and `status` are not on the gateway wire (`RecommendResponse` carries items, model_version, placement_id, request_id).
 
 ### Requirement: Serving reads the feature store's registry features
 
@@ -568,7 +568,7 @@ counted in `explain["feature_defaults"]`, and SHALL NOT fail the request.
 - **WHEN** a request ranks candidates whose online rows carry the registry names, and another whose row carries only names the registry does not declare
 - **THEN** the first rows' `ctr_7d` and engagement counts reach the ranker's inputs, the other row ranks as an empty row, and `explain["feature_defaults"]` counts its missing registry features
 - **AND** the request is not degraded
-- **VERIFIED BY**: team-ai/tests/unit/modules/recommendation/test_contract.py. Not verifiable end to end: `explain` is not on the gateway wire (the feature store's effect on order is covered by `recommendations/serving_safeguards.feature`).
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_contract.py. Not verifiable end to end: `explain` is not on the gateway wire (the feature store's effect on order is covered by `recommendations/serving_safeguards.feature`).
 
 ### Requirement: Batch pipeline produces two-tower vectors
 
@@ -594,14 +594,14 @@ _Migration note (recsys-auto-train): the two-tower stage is now evaluated on a h
 - **WHEN** `pipeline.run()` executes with the two-tower stage enabled over a sample catalog
 - **THEN** the returned summary contains `two_tower_items` greater than zero
 - **AND** the vector-store loader received that many points in the two-tower collection
-- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_two_tower.py` `test_enabled_stage_indexes_a_cold_item_with_the_run_generation`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_pipeline_two_tower.py` `test_enabled_stage_indexes_a_cold_item_with_the_run_generation`
 
 #### Scenario: Two-tower vectors carry the run generation
 
 - **WHEN** the two-tower stage loads vectors during a run
 - **THEN** every loaded point carries the run's `model_version`
 - **AND** points from earlier generations are pruned
-- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_two_tower.py` `test_earlier_generations_are_pruned`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_pipeline_two_tower.py` `test_earlier_generations_are_pruned`
 
 #### Scenario: Cold-start item receives a vector that ALS cannot produce
 
@@ -609,26 +609,26 @@ _Migration note (recsys-auto-train): the two-tower stage is now evaluated on a h
 - **THEN** that item has a two-tower vector after the run
 - **AND** that item has no ALS factor
 - **AND** that vector is non-zero and differs from the vector of an item with different recorded features
-- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_two_tower.py` `test_enabled_stage_indexes_a_cold_item_with_the_run_generation`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_pipeline_two_tower.py` `test_enabled_stage_indexes_a_cold_item_with_the_run_generation`
 
 #### Scenario: A run trains the towers on the dataset's pairs
 
 - **WHEN** the two-tower stage runs over a dataset with interactions
 - **THEN** the summary reports a first-epoch and a last-epoch loss, and the model's metadata records the number of pairs,
   the epochs and the feature snapshots (view, version, file, SHA-256) it trained on
-- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_two_tower.py` `test_enabled_stage_indexes_a_cold_item_with_the_run_generation`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_pipeline_two_tower.py` `test_enabled_stage_indexes_a_cold_item_with_the_run_generation`
 
 #### Scenario: Missing feature snapshots stop the run
 
 - **WHEN** the two-tower stage is enabled and no `item_popularity` snapshot exists
 - **THEN** the job exits 2, its log names `ITEM_FEATURES_DIR`, and no model is registered
-- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_two_tower.py` `test_missing_feature_snapshots_stop_the_run_before_anything_is_registered`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_pipeline_two_tower.py` `test_missing_feature_snapshots_stop_the_run_before_anything_is_registered`
 
 #### Scenario: A degenerate vector never reaches the vector store
 
 - **WHEN** the catalog contains an item whose features are all zero and the towers are untrained
 - **THEN** the summary counts one refused vector and the two-tower collection has no point for that item
-- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_two_tower.py` `test_a_zero_vector_is_refused_and_never_reaches_qdrant`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_pipeline_two_tower.py` `test_a_zero_vector_is_refused_and_never_reaches_qdrant`
 
 ### Requirement: Two-tower stage is additive to the ALS baseline
 
@@ -640,7 +640,7 @@ collection. With the stage disabled the pipeline SHALL behave exactly as before.
 - **WHEN** `pipeline.run()` executes with the two-tower stage disabled
 - **THEN** the summary matches the ALS-only summary produced before this change
 - **AND** no two-tower collection is written
-- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_two_tower.py` `test_disabled_stage_leaves_the_als_run_unchanged`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_pipeline_two_tower.py` `test_disabled_stage_leaves_the_als_run_unchanged`
 
 ### Requirement: The towers project users and items into one space
 
@@ -653,7 +653,7 @@ into one D-dimensional space. Their vectors SHALL be normalised for cosine simil
 - **GIVEN** user features and item features
 - **WHEN** the user tower and the item tower compute embeddings
 - **THEN** both vectors have dimension D and unit norm
-- **VERIFIED BY**: platform-recsys/tests/test_two_tower.py › test_towers_projection_and_normalization. Not verifiable end to end: the projection is an in-process function; no deployed surface takes a feature dict and returns an embedding.
+- **VERIFIED BY**: contexts/ai/recsys/tests/test_two_tower.py › test_towers_projection_and_normalization. Not verifiable end to end: the projection is an in-process function; no deployed surface takes a feature dict and returns an embedding.
 
 ### Requirement: Two-tower candidates are retrieved by similarity
 
@@ -665,18 +665,18 @@ similarity against the item index.
 - **GIVEN** an item catalog indexed into candidate vectors
 - **WHEN** top-K retrieval is requested for a user vector
 - **THEN** the top-K item ids are returned ranked by similarity score
-- **VERIFIED BY**: platform-recsys/tests/test_two_tower.py › test_top_k_is_ranked_by_similarity_and_bounded. Not verifiable end to end: `TwoTowerModel.retrieve` is in-process and this change has no serving surface (serving-side blending is the placement engine's, a non-goal).
+- **VERIFIED BY**: contexts/ai/recsys/tests/test_two_tower.py › test_top_k_is_ranked_by_similarity_and_bounded. Not verifiable end to end: `TwoTowerModel.retrieve` is in-process and this change has no serving surface (serving-side blending is the placement engine's, a non-goal).
 
 ### Requirement: GBDT candidate re-ranking stage
 
-The system SHALL provide a GBDT re-ranking model in `platform-recsys/recsys/ranker/` that scores candidate items using multi-signal feature vectors (similarity score, popularity weight, category affinity match, price affinity) and achieves higher NDCG@10 than raw cosine sorting.
+The system SHALL provide a GBDT re-ranking model in `contexts/ai/recsys/recsys/ranker/` that scores candidate items using multi-signal feature vectors (similarity score, popularity weight, category affinity match, price affinity) and achieves higher NDCG@10 than raw cosine sorting.
 
 #### Scenario: GBDT ranker outperforms raw cosine baseline on offline eval
 
 - **WHEN** candidates are ranked by the GBDT model versus raw similarity cosine score on the evaluation holdout dataset
 - **THEN** the GBDT ranker achieves a higher `ndcg@10` than the baseline cosine sorting
 
-- **VERIFIED BY**: platform-recsys/tests/test_ranker.py › test_gbdt_ranker_outperforms_raw_cosine_ndcg. Not verifiable end to end: the NDCG comparison is offline arithmetic over a labelled holdout; no deployed surface takes a holdout and returns both rankings, and the serving path (team-ai) exposes only the re-ranked list, never the raw-cosine baseline.
+- **VERIFIED BY**: contexts/ai/recsys/tests/test_ranker.py › test_gbdt_ranker_outperforms_raw_cosine_ndcg. Not verifiable end to end: the NDCG comparison is offline arithmetic over a labelled holdout; no deployed surface takes a holdout and returns both rankings, and the serving path (team-ai) exposes only the re-ranked list, never the raw-cosine baseline.
 
 ### Requirement: Placement-specific recommendation execution
 
@@ -686,13 +686,13 @@ The recommendation service in `team-ai` SHALL route requests by `placement_id` (
 
 - **WHEN** a user queries the `home_feed` placement
 - **THEN** the service attempts personalized retrieval (Tier 1) and falls back to global popular items (Tier 4) if personalized candidates are unavailable, stamping `placement_id: "home_feed"` and `fallback_tier` in the result
-- **VERIFIED BY**: `team-ai/tests/unit/modules/recommendation/test_service.py` `test_retrieval_that_finds_nothing_falls_to_the_popular_list`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/recommendation/test_service.py` `test_retrieval_that_finds_nothing_falls_to_the_popular_list`
 
 #### Scenario: Similar items placement retrieves item similarities
 
 - **WHEN** a client queries `similar_items` with `seed_listing_id`
 - **THEN** the service retrieves similar items via vector similarity and falls back to category/global popular items if sparse
-- **VERIFIED BY**: `team-ai/tests/unit/modules/recommendation/test_service.py` `test_a_cache_miss_falls_to_vector_similarity`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/recommendation/test_service.py` `test_a_cache_miss_falls_to_vector_similarity`
 
 ### Requirement: Tracking events are exported for offline training
 
@@ -725,7 +725,7 @@ team-ai's Qdrant backend SHALL look up a seed listing by the producer's point id
 - **WHEN** similar items are requested for a listing present in the trained collection
 - **THEN** the query uses that listing's uuid5 point id, and every returned candidate id
   is a listing id from the payload
-- **VERIFIED BY**: `team-ai/tests/unit/modules/recommendation/test_qdrant_adapter.py` `test_hits_map_payload_to_candidates_and_skip_those_without_a_listing_id`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/recommendation/test_qdrant_adapter.py` `test_hits_map_payload_to_candidates_and_skip_those_without_a_listing_id`
 
 ### Requirement: The local stack serves trained recommendations
 
@@ -759,25 +759,25 @@ the metadata records no attribute snapshot.
 - **WHEN** the job runs with the two-tower stage enabled over attribute snapshots that hold two listings with no
   engagement and no ALS factor, with different categories and the same price
 - **THEN** both have a non-zero two-tower vector and the vectors differ
-- **VERIFIED BY**: `platform-recsys/tests/test_two_tower_attributes.py` `test_cold_items_with_different_categories_embed_differently_and_non_zero`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_two_tower_attributes.py` `test_cold_items_with_different_categories_embed_differently_and_non_zero`
 
 #### Scenario: The model records the attribute snapshots it trained on
 
 - **WHEN** the job runs with the two-tower stage enabled over attribute and preference snapshots
 - **THEN** the model's metadata records item_attributes@v1 and user_preferences@v1 with their file and SHA-256 and the category vocabulary size
-- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_two_tower.py` `test_the_run_records_the_attribute_snapshots_it_trained_on`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_pipeline_two_tower.py` `test_the_run_records_the_attribute_snapshots_it_trained_on`
 
 #### Scenario: Required attribute snapshots missing stop the run
 
 - **WHEN** the job runs with the two-tower stage enabled, TWO_TOWER_REQUIRE_ATTRIBUTES true and no attribute snapshots
 - **THEN** it exits 2, its log names ITEM_ATTRIBUTES_DIR, and no model is registered
-- **VERIFIED BY**: `platform-recsys/tests/test_two_tower_attributes.py` `test_required_attributes_missing_name_the_setting`, `platform-recsys/tests/test_pipeline_two_tower.py` `test_missing_feature_snapshots_stop_the_run_before_anything_is_registered`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_two_tower_attributes.py` `test_required_attributes_missing_name_the_setting`, `contexts/ai/recsys/tests/test_pipeline_two_tower.py` `test_missing_feature_snapshots_stop_the_run_before_anything_is_registered`
 
 #### Scenario: Without attribute snapshots the stage runs as before
 
 - **WHEN** the job runs with the two-tower stage enabled over popularity and activity snapshots only
 - **THEN** it exits 0 and the model's metadata records no attribute snapshot
-- **VERIFIED BY**: `platform-recsys/tests/test_two_tower_attributes.py` `test_without_attributes_those_cold_items_do_not_exist_and_the_stage_is_as_before`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_two_tower_attributes.py` `test_without_attributes_those_cold_items_do_not_exist_and_the_stage_is_as_before`
 
 ### Requirement: Training interactions exclude events without personalisation consent
 
@@ -789,19 +789,19 @@ history contains a denied event followed by a granted one, only events after the
 
 - **WHEN** buyer `u-deny` has 10 view events all with `consent_personalization=false` and buyer `u-ok` has 3 with true, and the datasets are built
 - **THEN** `als_interactions` has 0 rows for `u-deny` and at least 1 row for `u-ok`
-- **VERIFIED BY**: `platform-featurestore/tests/test_consent_filter.py` `test_denied_buyer_has_no_interaction_rows`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_consent_filter.py` `test_denied_buyer_has_no_interaction_rows`
 
 #### Scenario: Only post-grant events are used after a later grant
 
 - **WHEN** buyer `u-late` has 4 denied events at T1 and 2 granted events at T2 > T1
 - **THEN** the dataset row for `u-late` counts `interactions = 2` and its `last_occurred_at` is at T2
-- **VERIFIED BY**: `platform-featurestore/tests/test_consent_filter.py` `test_only_post_grant_events_are_used_after_a_later_grant`
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_consent_filter.py` `test_only_post_grant_events_are_used_after_a_later_grant`
 
 #### Scenario: Missing consent is treated as denied
 
 - **WHEN** an event row has `consent_version = 0` or a null `consent_personalization`
 - **THEN** that event contributes 0 to any dataset row
-- **VERIFIED BY**: `platform-featurestore/tests/test_consent_filter.py` "test_missing_consent_is_denied" (Clarifications R1 Q1)
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_consent_filter.py` "test_missing_consent_is_denied" (Clarifications R1 Q1)
 
 #### Scenario: Denied buyer is served popular recommendations
 
@@ -821,43 +821,43 @@ event of the same actor, so per-user keys hold only events after the latest deni
 - **WHEN** a view event with `consent.personalization=false` is consumed for actor `u-deny`
 - **THEN** `recs:nearline:user:u-deny:items`, `recs:nearline:user:u-deny:cats` and the session and co-view keys are unchanged
 - **AND** `consent_denied` increases by 1
-- **VERIFIED BY**: `platform-recsys/tests/test_nearline_consent.py` `test_denied_event_changes_no_per_user_key`, `platform-recsys/tests/test_nearline_consent.py` `test_granted_event_is_applied`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_nearline_consent.py` `test_denied_event_changes_no_per_user_key`, `contexts/ai/recsys/tests/test_nearline_consent.py` `test_granted_event_is_applied`
 
 #### Scenario: Granted event is applied
 
 - **WHEN** a view event with `consent.personalization=true` is consumed for actor `u-ok`
 - **THEN** `recs:nearline:user:u-ok:items` lists the viewed listing at rank 1
-- **VERIFIED BY**: `platform-recsys/tests/test_nearline_consent.py` "test_granted_event_is_applied" (Clarifications R1 Q1)
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_nearline_consent.py` "test_granted_event_is_applied" (Clarifications R1 Q1)
 
 #### Scenario: Event without a consent field is denied
 
 - **WHEN** a tracking event encoded without field 26 is consumed
 - **THEN** it is counted as `consent_denied` and no per-user key changes
-- **VERIFIED BY**: `platform-recsys/tests/test_nearline_consent.py` "test_event_without_consent_field_is_denied" (Clarifications R1 Q1)
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_nearline_consent.py` "test_event_without_consent_field_is_denied" (Clarifications R1 Q1)
 
 #### Scenario: Denied event updates no item CTR counter
 
 - **WHEN** an impression and a click with `consent.personalization=false` are consumed for listing `L1`
 - **THEN** every item-level CTR counter key for `L1` is unchanged
-- **VERIFIED BY**: `platform-recsys/tests/test_nearline_consent.py` "test_denied_event_updates_no_ctr_counter" (Clarifications R1 Q1)
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_nearline_consent.py` "test_denied_event_updates_no_ctr_counter" (Clarifications R1 Q1)
 
 #### Scenario: Denied event arriving after a grant is dropped
 
 - **WHEN** actor `u-late` sends a granted view at T2, then a denied view with occurred time T3 > T2 is consumed
 - **THEN** the denied event's listing is absent from every `recs:nearline:user:u-late:*` key and `consent_denied` increases by 1
-- **VERIFIED BY**: `platform-recsys/tests/test_nearline_consent.py` "test_denied_after_grant_is_dropped" (Clarifications R1 Q1)
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_nearline_consent.py` "test_denied_after_grant_is_dropped" (Clarifications R1 Q1)
 
 #### Scenario: Corrupt message is skipped and committed
 
 - **WHEN** a message that is not a decodable TrackingEvent is consumed
 - **THEN** no Redis key changes, `decode_errors` increases by 1, its offset is committed and the next message is processed
-- **VERIFIED BY**: `platform-recsys/tests/test_nearline_consent.py` "test_corrupt_message_skipped_and_committed" (Clarifications R1 Q1)
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_nearline_consent.py` "test_corrupt_message_skipped_and_committed" (Clarifications R1 Q1)
 
 #### Scenario: Grant after deny uses only later events
 
 - **WHEN** actor `u-late` sends a denied view at T1 and a granted view at T2 > T1
 - **THEN** `recs:nearline:user:u-late:items` holds only the listing of the T2 event
-- **VERIFIED BY**: `platform-recsys/tests/test_nearline_consent.py` "test_grant_after_deny_uses_only_later_events" (Clarifications R1 Q1)
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_nearline_consent.py` "test_grant_after_deny_uses_only_later_events" (Clarifications R1 Q1)
 
 ### Requirement: Nearline session signals include cart and checkout events
 
@@ -869,19 +869,19 @@ events: they SHALL update the actor's recents and category affinity with weights
 
 - **WHEN** a consented actor sends `view_cart` then `begin_checkout` for a listing of category `books`
 - **THEN** `recs:nearline:user:<actor>:cats` field `books` increases by 9.0 (3.0 + 6.0)
-- **VERIFIED BY**: `platform-recsys/tests/test_nearline_checkout.py` `test_checkout_events_raise_category_affinity`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_nearline_checkout.py` `test_checkout_events_raise_category_affinity`
 
 #### Scenario: Cart event without a listing is skipped
 
 - **WHEN** a `view_cart` event has an empty `listing_id`
 - **THEN** it changes no key and the consumer keeps running
-- **VERIFIED BY**: `platform-recsys/tests/test_nearline_checkout.py` "test_cart_event_without_listing_is_skipped" (Clarifications R1 Q1)
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_nearline_checkout.py` "test_cart_event_without_listing_is_skipped" (Clarifications R1 Q1)
 
 #### Scenario: Redelivery of a checkout event is applied once
 
 - **WHEN** the same `begin_checkout` event id is delivered twice, at any interval
 - **THEN** the category affinity increases by 6.0 once
-- **VERIFIED BY**: `platform-recsys/tests/test_nearline_checkout.py` "test_checkout_redelivery_applied_once" (Clarifications R1 Q1)
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_nearline_checkout.py` "test_checkout_redelivery_applied_once" (Clarifications R1 Q1)
 
 ### Requirement: Ranker training debiases position using list id and position
 
@@ -896,31 +896,31 @@ row SHALL use the position-only weight instead (Clarifications R2 Q5).
 
 - **WHEN** two items have equal clicks and impressions in the same `item_list_id`, one always at position 8 and one at position 1
 - **THEN** the position-8 item's debiased weight is higher than the position-1 item's
-- **VERIFIED BY**: `platform-recsys/tests/test_ranker_debias.py` "test_same_ctr_worse_position_higher_weight" (Clarifications R1 Q1)
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_ranker_debias.py` "test_same_ctr_worse_position_higher_weight" (Clarifications R1 Q1)
 
 #### Scenario: List-specific propensity replaces the position-only weight
 
 - **WHEN** list `L` has at least 100 impressions at positions 1 and 4 with smoothed CTR 0.20 at position 1 and 0.05 at position 4
 - **THEN** a position-4 row of `L` is weighted 1 / (0.05 / 0.20) = 4.0, not the position-only weight
-- **VERIFIED BY**: `platform-recsys/tests/test_ranker_debias.py` "test_list_propensity_replaces_position_only_weight" (Clarifications R2 Q5)
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_ranker_debias.py` "test_list_propensity_replaces_position_only_weight" (Clarifications R2 Q5)
 
 #### Scenario: Sparse list cell falls back to position-only
 
 - **WHEN** a (`item_list_id`, `position`) cell or its position-1 cell has fewer than 100 impressions
 - **THEN** rows of that cell get the position-only weight
-- **VERIFIED BY**: `platform-recsys/tests/test_ranker_debias.py` "test_sparse_list_cell_falls_back_to_position_only" (Clarifications R2 Q5)
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_ranker_debias.py` "test_sparse_list_cell_falls_back_to_position_only" (Clarifications R2 Q5)
 
 #### Scenario: Missing item_list_id keeps position-only behaviour
 
 - **WHEN** the input Parquet has no `item_list_id` column
 - **THEN** training completes and the weights equal those of the previous position-only method
-- **VERIFIED BY**: `platform-recsys/tests/test_ranker_debias.py` "test_missing_item_list_id_keeps_position_only" (Clarifications R1 Q1)
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_ranker_debias.py` "test_missing_item_list_id_keeps_position_only" (Clarifications R1 Q1)
 
 #### Scenario: Non-positive position is clamped
 
 - **WHEN** a row has `position = 0` or -3
 - **THEN** it is weighted as position 1 and training does not fail
-- **VERIFIED BY**: `platform-recsys/tests/test_ranker_debias.py` "test_non_positive_position_is_clamped" (Clarifications R1 Q1)
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_ranker_debias.py` "test_non_positive_position_is_clamped" (Clarifications R1 Q1)
 
 ### Requirement: Session acquisition context is an evaluated ranker training feature
 
@@ -936,19 +936,19 @@ the context variant qualified, not that it was published (Clarifications R3 Q6).
 
 - **WHEN** the with-context metrics are equal to or above the baseline on both `ndcg@k` and `recall@k`
 - **THEN** the run report states `context_features=enabled` with both metric sets and the published artifact's features equal `RANKING_FEATURES`
-- **VERIFIED BY**: `platform-recsys/tests/test_ranker_context.py` "test_context_kept_without_regression" (Clarifications R1 Q1)
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_ranker_context.py` "test_context_kept_without_regression" (Clarifications R1 Q1)
 
 #### Scenario: Context dropped on regression
 
 - **WHEN** the with-context `ndcg@k` or `recall@k` is lower than the baseline
 - **THEN** the run report states `context_features=disabled` and the published model uses no context features
-- **VERIFIED BY**: `platform-recsys/tests/test_ranker_context.py` "test_context_dropped_on_regression" (Clarifications R1 Q1)
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_ranker_context.py` "test_context_dropped_on_regression" (Clarifications R1 Q1)
 
 #### Scenario: Legacy input without context columns
 
 - **WHEN** the input Parquet has no `session_source`, `session_medium` or `session_campaign` column
 - **THEN** the run completes with `context_features=disabled` and reason `columns_absent`
-- **VERIFIED BY**: `platform-recsys/tests/test_ranker_context.py` "test_legacy_input_without_context_columns" (Clarifications R1 Q1)
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_ranker_context.py` "test_legacy_input_without_context_columns" (Clarifications R1 Q1)
 
 ### Requirement: Exported tracking Parquet carries consent and context columns
 

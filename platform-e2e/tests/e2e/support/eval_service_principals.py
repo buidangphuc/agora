@@ -61,7 +61,7 @@ def eval_addr_from_team_ai() -> str:
 
 def run_l1_suite(commit_sha: str, suite: str, eval_addr: str | None = None):
     container = pe.ai_container()
-    evals_dir = pe.REPO_ROOT / "team-ai" / "evals"
+    evals_dir = pe.REPO_ROOT / "contexts/ai/ai" / "evals"
     pe.docker("cp", str(evals_dir), f"{container}:/app/", timeout=120)
     cmd = ["exec", "-e", f"COMMIT_SHA={commit_sha}"]
     cmd += ["-e", f"UPSTREAM_EVAL_ADDR={eval_addr or eval_addr_from_team_ai()}"]

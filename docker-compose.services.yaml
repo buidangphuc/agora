@@ -551,7 +551,7 @@ services:
 
   team-ai:
     build:
-      context: ./team-ai
+      context: ./contexts/ai/ai
       dockerfile: Dockerfile
       additional_contexts:
         contract: ./contracts
@@ -638,7 +638,7 @@ services:
 
   modelserve-router:
     build:
-      context: ./platform-modelserve
+      context: ./contexts/ai/modelserve
     image: modelserve-router:local
     depends_on:
       tei-fake:
@@ -666,7 +666,7 @@ services:
   platform-recsys-nearline:
     build:
       context: .
-      dockerfile: platform-recsys/Dockerfile
+      dockerfile: contexts/ai/recsys/Dockerfile
     image: platform-recsys:local
     container_name: platform-recsys-nearline
     entrypoint: ["python", "-m", "recsys.nearline"]
@@ -686,7 +686,7 @@ services:
   platform-recsys-erasure:
     build:
       context: .
-      dockerfile: platform-recsys/Dockerfile
+      dockerfile: contexts/ai/recsys/Dockerfile
     image: platform-recsys:local
     container_name: platform-recsys-erasure
     entrypoint: ["python", "-m", "recsys.erasure"]
@@ -712,7 +712,7 @@ services:
   platform-recsys:
     build:
       context: .
-      dockerfile: platform-recsys/Dockerfile
+      dockerfile: contexts/ai/recsys/Dockerfile
     image: platform-recsys:local
     profiles: ["jobs"]
     environment:
@@ -742,9 +742,9 @@ services:
   # is outside the build context, hence the named additional context.
   platform-finetune:
     build:
-      context: ./platform-finetune
+      context: ./contexts/ai/finetune
       additional_contexts:
-        modelregistry: ./platform-core/packages/py-modelregistry
+        modelregistry: ./packages/python/modelregistry
     image: platform-finetune:local
     profiles: ["jobs"]
     environment:
@@ -762,7 +762,7 @@ services:
   # AS_OF (RFC 3339) pins the point in time; unset means now.
   featurestore-job:
     build:
-      context: ./platform-featurestore
+      context: ./contexts/ai/featurestore
       dockerfile: Dockerfile
     image: platform-featurestore:local
     profiles: ["featurestore"]
@@ -786,7 +786,7 @@ services:
   #   docker compose --profile featurestore run --rm featurestore-dataset
   featurestore-dataset:
     build:
-      context: ./platform-featurestore
+      context: ./contexts/ai/featurestore
       dockerfile: Dockerfile
     image: platform-featurestore:local
     profiles: ["featurestore"]
@@ -807,7 +807,7 @@ services:
 
   langfuse-bootstrap:
     build:
-      context: ./platform-langfuse
+      context: ./contexts/ai/langfuse-setup
       dockerfile: Dockerfile
       target: job
     image: platform-langfuse:local
@@ -829,7 +829,7 @@ services:
   # fc:v1:* keys to Redis DB 3. AS_OF (RFC 3339) pins the point in time; unset means now.
   forecast-job:
     build:
-      context: ./platform-forecast
+      context: ./contexts/analytics/forecast
       dockerfile: Dockerfile
       target: job
     image: platform-forecast:local

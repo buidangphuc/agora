@@ -2100,7 +2100,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-ai/tests/unit/core/test_team_ai_runtime.py::test_removed_flags_are_rejected_in_env_files"
+        - "contexts/ai/ai/tests/unit/core/test_team_ai_runtime.py::test_removed_flags_are_rejected_in_env_files"
     notes: "VERIFIED BY the tests above (flag-trim, consolidate-deploy-config); no e2e scenario."
 
   - id: gitops.cdc-gitops-environment-still-validates
@@ -2120,7 +2120,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-ai/tests/unit/core/test_team_ai_runtime.py::test_gitops_environment_validates"
+        - "contexts/ai/ai/tests/unit/core/test_team_ai_runtime.py::test_gitops_environment_validates"
     notes: "VERIFIED BY the tests above (flag-trim, consolidate-deploy-config); no e2e scenario."
 
   - id: gitops.cdc-docs-default
@@ -2141,8 +2141,8 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-ai/tests/unit/core/test_flag_trim.py::test_docs_are_off_in_production_by_default"
-        - "team-ai/tests/unit/core/test_flag_trim.py::test_docs_are_on_locally_by_default"
+        - "contexts/ai/ai/tests/unit/core/test_flag_trim.py::test_docs_are_off_in_production_by_default"
+        - "contexts/ai/ai/tests/unit/core/test_flag_trim.py::test_docs_are_on_locally_by_default"
     notes: "VERIFIED BY the tests above (flag-trim, consolidate-deploy-config); no e2e scenario."
 
   - id: gitops.cdc-cookie-secure-staging-sets-it

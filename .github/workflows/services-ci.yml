@@ -1,27 +1,27 @@
 name: services-ci
 
-# Per-service CI ported from the (dead) nested workflows in team-ai/, platform-recsys/,
-# platform-modelserve/ (GitHub only reads the repo-root .github/). Steps preserved.
+# Per-service CI ported from the (dead) nested workflows in contexts/ai/ai/, contexts/ai/recsys/,
+# contexts/ai/modelserve/ (GitHub only reads the repo-root .github/). Steps preserved.
 on:
   push:
     branches: [main]
-    paths: ["team-ai/**", "contracts/**", "platform-recsys/**", "platform-modelserve/**", "platform-finetune/**", "platform-forecast/**", "platform-core/packages/py-modelregistry/**", ".github/workflows/services-ci.yml"]
+    paths: ["contexts/ai/ai/**", "contracts/**", "contexts/ai/recsys/**", "contexts/ai/modelserve/**", "contexts/ai/finetune/**", "contexts/analytics/forecast/**", "packages/python/modelregistry/**", ".github/workflows/services-ci.yml"]
   pull_request:
-    paths: ["team-ai/**", "contracts/**", "platform-recsys/**", "platform-modelserve/**", "platform-finetune/**", "platform-forecast/**", "platform-core/packages/py-modelregistry/**", ".github/workflows/services-ci.yml"]
+    paths: ["contexts/ai/ai/**", "contracts/**", "contexts/ai/recsys/**", "contexts/ai/modelserve/**", "contexts/ai/finetune/**", "contexts/analytics/forecast/**", "packages/python/modelregistry/**", ".github/workflows/services-ci.yml"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  # Mirrors team-ai/docs/agents/project.md "Checks". `.env.example` is team-ai's; the eval gate and the
+  # Mirrors contexts/ai/ai/docs/agents/project.md "Checks". `.env.example` is team-ai's; the eval gate and the
   # core-only import read it through `--env-file`.
   team-ai-uv:
     name: team-ai lint, types, tests, eval gate
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: team-ai
+        working-directory: contexts/ai/ai
     services:
       redis:
         image: redis:7.4.11-alpine
@@ -33,7 +33,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-          cache-dependency-glob: team-ai/uv.lock
+          cache-dependency-glob: contexts/ai/ai/uv.lock
       - name: Install (dev group + all extras)
         run: uv sync --frozen --dev --all-extras
       - name: Generate gRPC stubs (gitignored, ADR-0021)
@@ -60,13 +60,13 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: team-ai
+        working-directory: contexts/ai/ai
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-          cache-dependency-glob: team-ai/uv.lock
+          cache-dependency-glob: contexts/ai/ai/uv.lock
       - name: Install (no dev, no extras)
         run: uv sync --frozen --no-dev
       - name: Generate gRPC stubs (the `proto` group, kept out of the core venv)
@@ -81,13 +81,13 @@ jobs:
       UV_PYTHON: "3.10"
     defaults:
       run:
-        working-directory: platform-recsys
+        working-directory: contexts/ai/recsys
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-          cache-dependency-glob: platform-recsys/uv.lock
+          cache-dependency-glob: contexts/ai/recsys/uv.lock
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -115,13 +115,13 @@ jobs:
       UV_PYTHON: "3.11"
     defaults:
       run:
-        working-directory: platform-finetune
+        working-directory: contexts/ai/finetune
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-          cache-dependency-glob: platform-finetune/uv.lock
+          cache-dependency-glob: contexts/ai/finetune/uv.lock
       - name: Install (dev + cpu extras)
         run: uv sync --frozen --extra dev --extra cpu
       - name: Run offline tests
@@ -135,13 +135,13 @@ jobs:
       UV_PYTHON: "3.12"
     defaults:
       run:
-        working-directory: platform-forecast
+        working-directory: contexts/analytics/forecast
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-          cache-dependency-glob: platform-forecast/uv.lock
+          cache-dependency-glob: contexts/analytics/forecast/uv.lock
       - name: Install (dev extra)
         run: uv sync --frozen --extra dev
       - name: Run tests
@@ -154,13 +154,13 @@ jobs:
       UV_PYTHON: "3.12"
     defaults:
       run:
-        working-directory: platform-modelserve
+        working-directory: contexts/ai/modelserve
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-          cache-dependency-glob: platform-modelserve/uv.lock
+          cache-dependency-glob: contexts/ai/modelserve/uv.lock
       - name: Install dependencies
         run: make install
       - name: Lint (ruff)
@@ -175,13 +175,13 @@ jobs:
       UV_PYTHON: "3.10"
     defaults:
       run:
-        working-directory: platform-core/packages/py-modelregistry
+        working-directory: packages/python/modelregistry
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-          cache-dependency-glob: platform-core/packages/py-modelregistry/uv.lock
+          cache-dependency-glob: packages/python/modelregistry/uv.lock
       - name: Install dependencies
         run: uv sync --frozen --all-extras
       - name: Lint (ruff)

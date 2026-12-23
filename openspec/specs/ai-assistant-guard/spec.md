@@ -76,32 +76,32 @@ THE SYSTEM SHALL assign every `ShoppingAssistant` reply exactly one feature from
 #### Scenario: A price question is classified as price
 - **WHEN** a buyer asks "giá bao nhiêu" and the grounding returns cards with prices
 - **THEN** the trace of the reply SHALL carry tag `feature:price`
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_feature_classifier.py` `test_price_question_with_cards_is_price`, `team-ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_trace_carries_feature_tag_and_metadata_traced_call`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_feature_classifier.py` `test_price_question_with_cards_is_price`, `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_trace_carries_feature_tag_and_metadata_traced_call`
 
 #### Scenario: A cash on delivery keyword wins over price
 - **WHEN** a buyer asks "ship COD giá bao nhiêu" with cards present
 - **THEN** the trace SHALL carry tag `feature:cod`
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_feature_classifier.py` `test_cod_keyword_wins_over_price`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_feature_classifier.py` `test_cod_keyword_wins_over_price`
 
 #### Scenario: A cash on delivery reply carries a single feature tag
 - **WHEN** a buyer asks "ship COD giá bao nhiêu" with cards present
 - **THEN** the trace SHALL carry exactly 1 tag starting with `feature:`
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_feature_classifier.py` `test_always_exactly_one_known_feature`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_feature_classifier.py` `test_always_exactly_one_known_feature`
 
 #### Scenario: No grounding match is general
 - **WHEN** the grounding returns no cards for a message without a returns, stock, COD or price keyword
 - **THEN** the trace SHALL carry tag `feature:general`
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_feature_classifier.py` `test_no_match_without_cards_is_general`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_feature_classifier.py` `test_no_match_without_cards_is_general`
 
 #### Scenario: Grounding failure never fails the reply
 - **WHEN** the grounding reports failure
 - **THEN** the RPC SHALL answer with the existing unavailable reply with status OK
-- **VERIFIED BY**: `team-ai/tests/unit/test_assistant_grounding.py` `test_search_timeout_degrades_within_budget`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_assistant_grounding.py` `test_search_timeout_degrades_within_budget`
 
 #### Scenario: Grounding failure is classified general
 - **WHEN** the grounding reports failure
 - **THEN** the trace SHALL carry tag `feature:general`
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_feature_classifier.py` `test_grounding_failure_is_general`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_feature_classifier.py` `test_grounding_failure_is_general`
 
 ### Requirement: Guard configuration is per feature
 
@@ -116,47 +116,47 @@ answer.
 #### Scenario: An invalid mode stops startup
 - **WHEN** team-ai settings load with `ASSISTANT_GUARD_CONFIG={"price":{"mode":"stream","safe_answer":"x"}}`
 - **THEN** loading SHALL fail with an error naming `ASSISTANT_GUARD_CONFIG`
-- **VERIFIED BY**: `team-ai/tests/unit/core/test_assistant_settings.py::test_invalid_guard_config_stops_startup`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/core/test_assistant_settings.py::test_invalid_guard_config_stops_startup`
 
 #### Scenario: A hold feature without a safe answer stops startup
 - **WHEN** team-ai settings load with `ASSISTANT_GUARD_CONFIG={"cod":{"mode":"hold","safe_answer":""}}`
 - **THEN** loading SHALL fail with an error naming `ASSISTANT_GUARD_CONFIG`
-- **VERIFIED BY**: `team-ai/tests/unit/core/test_assistant_settings.py::test_hold_feature_without_safe_answer_stops_startup`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/core/test_assistant_settings.py::test_hold_feature_without_safe_answer_stops_startup`
 
 #### Scenario: Default safe answers are the pinned texts
 - **WHEN** team-ai settings load without `ASSISTANT_GUARD_CONFIG`
 - **THEN** the `price` safe answer SHALL equal "Mình chưa chắc chắn về giá chính xác của sản phẩm này. Bạn vui lòng xem giá hiện tại trên trang sản phẩm nhé."
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_default_safe_answers_are_the_pinned_texts`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_default_safe_answers_are_the_pinned_texts`
 
 #### Scenario: The stock default safe answer is pinned
 - **WHEN** team-ai settings load without `ASSISTANT_GUARD_CONFIG`
 - **THEN** the `stock` safe answer SHALL equal "Mình chưa xác nhận được tình trạng còn hàng. Bạn vui lòng kiểm tra trên trang sản phẩm hoặc nhắn người bán nhé."
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_default_safe_answers_are_the_pinned_texts`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_default_safe_answers_are_the_pinned_texts`
 
 #### Scenario: The returns default safe answer is pinned
 - **WHEN** team-ai settings load without `ASSISTANT_GUARD_CONFIG`
 - **THEN** the `returns` safe answer SHALL equal "Để chắc chắn về điều kiện đổi trả, bạn vui lòng xem trang Chính sách đổi trả hoặc liên hệ người bán nhé."
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_default_safe_answers_are_the_pinned_texts`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_default_safe_answers_are_the_pinned_texts`
 
 #### Scenario: The cod default safe answer is pinned
 - **WHEN** team-ai settings load without `ASSISTANT_GUARD_CONFIG`
 - **THEN** the `cod` safe answer SHALL equal "Để biết sản phẩm có hỗ trợ thanh toán khi nhận hàng (COD) không, bạn vui lòng xem ở bước thanh toán nhé."
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_default_safe_answers_are_the_pinned_texts`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_default_safe_answers_are_the_pinned_texts`
 
 #### Scenario: A partial override keeps the other defaults
 - **WHEN** team-ai settings load with `ASSISTANT_GUARD_CONFIG={"price":{"mode":"flag","safe_answer":""}}`
 - **THEN** the `cod` feature SHALL remain `hold` with its pinned safe answer
-- **VERIFIED BY**: `team-ai/tests/unit/core/test_assistant_settings.py::test_valid_partial_override_loads`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/core/test_assistant_settings.py::test_valid_partial_override_loads`
 
 #### Scenario: Guard disabled bypasses the judge
 - **WHEN** `ASSISTANT_GUARD_ENABLED=false` and a buyer asks a price question
 - **THEN** the judge model SHALL receive 0 requests
-- **VERIFIED BY**: `team-ai/tests/unit/bootstrap/test_assistant_wiring.py` `test_guard_disabled_by_settings_returns_the_reply_without_calling_the_judge`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/bootstrap/test_assistant_wiring.py` `test_guard_disabled_by_settings_returns_the_reply_without_calling_the_judge`
 
 #### Scenario: Guard disabled returns the unguarded reply
 - **WHEN** `ASSISTANT_GUARD_ENABLED=false` and a buyer asks a price question
 - **THEN** `reply_text` SHALL equal the replier's text
-- **VERIFIED BY**: `team-ai/tests/unit/bootstrap/test_assistant_wiring.py` `test_guard_disabled_by_settings_returns_the_reply_without_calling_the_judge`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/bootstrap/test_assistant_wiring.py` `test_guard_disabled_by_settings_returns_the_reply_without_calling_the_judge`
 
 ### Requirement: A hold feature is validated by the judge before the reply is returned
 
@@ -184,17 +184,17 @@ SYSTEM SHALL return the reply as a pass and tag the trace `guard_error`.
 #### Scenario: A failing reply is regenerated once with the critique
 - **WHEN** the judge answers fail with critique "price not in grounding" for the first reply and pass for the second
 - **THEN** the returned `reply_text` SHALL be the second reply
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py` `test_service_returns_regenerated_reply_with_critique_in_replier_input`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py` `test_service_returns_regenerated_reply_with_critique_in_replier_input`
 
 #### Scenario: The regeneration input carries the critique
 - **WHEN** the judge answers fail with critique "price not in grounding" for the first reply and pass for the second
 - **THEN** the second replier input SHALL contain "price not in grounding"
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py` `test_service_returns_regenerated_reply_with_critique_in_replier_input`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py` `test_service_returns_regenerated_reply_with_critique_in_replier_input`
 
 #### Scenario: A regeneration calls the replier twice
 - **WHEN** the judge answers fail for the first reply and pass for the second
 - **THEN** the replier SHALL have been called exactly twice
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py` `test_service_returns_regenerated_reply_with_critique_in_replier_input`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py` `test_service_returns_regenerated_reply_with_critique_in_replier_input`
 
 #### Scenario: Two failures return the fixed safe answer
 - **WHEN** the judge answers fail for both the first reply and the regenerated reply on a `cod` feature
@@ -211,32 +211,32 @@ SYSTEM SHALL return the reply as a pass and tag the trace `guard_error`.
 #### Scenario: A judge timeout passes the reply
 - **WHEN** the judge takes longer than `ASSISTANT_GUARD_TIMEOUT_MS`
 - **THEN** the RPC SHALL answer with status OK within the budget plus 100 ms
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py` `test_judge_timeout_passes_reply_and_tags_guard_error`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py` `test_judge_timeout_passes_reply_and_tags_guard_error`
 
 #### Scenario: A judge timeout returns the unguarded reply
 - **WHEN** the judge takes longer than `ASSISTANT_GUARD_TIMEOUT_MS`
 - **THEN** `reply_text` SHALL be the unguarded reply
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py` `test_judge_timeout_passes_reply_and_tags_guard_error`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py` `test_judge_timeout_passes_reply_and_tags_guard_error`
 
 #### Scenario: A judge timeout tags the trace
 - **WHEN** the judge takes longer than `ASSISTANT_GUARD_TIMEOUT_MS`
 - **THEN** the trace SHALL carry tag `guard_error`
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_guard_error_is_recorded_in_tags_and_metadata`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_guard_error_is_recorded_in_tags_and_metadata`
 
 #### Scenario: A malformed judge answer passes the reply
 - **WHEN** the judge answers with text that is not the verdict JSON
 - **THEN** `reply_text` SHALL be the unguarded reply
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py` `test_malformed_judge_answer_passes_reply_and_tags_guard_error`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py` `test_malformed_judge_answer_passes_reply_and_tags_guard_error`
 
 #### Scenario: A malformed judge answer tags the trace
 - **WHEN** the judge answers with text that is not the verdict JSON
 - **THEN** the trace SHALL carry tag `guard_error`
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py` `test_malformed_judge_answer_passes_reply_and_tags_guard_error`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py` `test_malformed_judge_answer_passes_reply_and_tags_guard_error`
 
 #### Scenario: The judge never sees a user identifier
 - **WHEN** a hold feature calls the judge for a buyer whose principal id is "buyer-123"
 - **THEN** the request the judge model received SHALL NOT contain "buyer-123"
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py` `test_service_judge_never_sees_user_identifier`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py` `test_service_judge_never_sees_user_identifier`
 
 ### Requirement: A flag feature returns at once and is judged afterwards
 
@@ -249,37 +249,37 @@ count them as `skipped`.
 #### Scenario: A flag reply does not wait for the judge
 - **WHEN** a general question is asked and the judge takes 5 s
 - **THEN** the RPC SHALL answer while the judge call is still running
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_service_flag_reply_is_unguarded_reply_while_judge_hangs`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_service_flag_reply_is_unguarded_reply_while_judge_hangs`
 
 #### Scenario: A flag reply is the unguarded reply
 - **WHEN** a general question is asked and the judge takes 5 s
 - **THEN** the reply SHALL be the unguarded reply
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_service_flag_reply_is_unguarded_reply_while_judge_hangs`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_service_flag_reply_is_unguarded_reply_while_judge_hangs`
 
 #### Scenario: A flag failure only tags the trace
 - **WHEN** the judge answers fail for a general reply
 - **THEN** the trace SHALL carry tag `guard_fail`
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_flag_failure_only_tags_the_trace_and_keeps_reply`, `team-ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_flag_failure_tags_the_exported_trace`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_flag_failure_only_tags_the_trace_and_keeps_reply`, `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_flag_failure_tags_the_exported_trace`
 
 #### Scenario: A flag failure leaves the reply unchanged
 - **WHEN** the judge answers fail for a general reply
 - **THEN** the returned `reply_text` SHALL equal the replier's text
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_service_flag_failure_does_not_regenerate_or_change_reply`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_service_flag_failure_does_not_regenerate_or_change_reply`
 
 #### Scenario: A flag failure does not regenerate
 - **WHEN** the judge answers fail for a general reply
 - **THEN** the replier SHALL have been called once
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_service_flag_failure_does_not_regenerate_or_change_reply`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_service_flag_failure_does_not_regenerate_or_change_reply`
 
 #### Scenario: Pending checks are bounded
 - **WHEN** `ASSISTANT_GUARD_MAX_PENDING` flag checks are running and one more reply is produced
 - **THEN** the judge SHALL receive no request for it
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_pending_checks_are_bounded_and_extra_reply_gets_no_judge_request`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_pending_checks_are_bounded_and_extra_reply_gets_no_judge_request`
 
 #### Scenario: A skipped check is counted
 - **WHEN** `ASSISTANT_GUARD_MAX_PENDING` flag checks are running and one more reply is produced
 - **THEN** `eval_guard_skipped_total{feature="general"}` SHALL increase by 1
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_pending_checks_are_bounded_and_extra_reply_gets_no_judge_request`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_pending_checks_are_bounded_and_extra_reply_gets_no_judge_request`
 
 ### Requirement: The synthetic tag derives only from the forwarded principal
 
@@ -291,32 +291,32 @@ the `request_id` metadata of the trace.
 #### Scenario: The eval service principal produces a synthetic trace
 - **WHEN** `ShoppingAssistant` is called by direct internal gRPC with a principal of type `service`, id `service-eval-synth` and scope `ai:use`
 - **THEN** the trace for the returned `request_id` SHALL carry tag `synthetic`
-- **VERIFIED BY**: `team-ai/tests/unit/transport/test_ai_synthetic_principal.py` `test_synthetic_principal_service_eval_synth_gets_synthetic_tag`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/transport/test_ai_synthetic_principal.py` `test_synthetic_principal_service_eval_synth_gets_synthetic_tag`
 
 #### Scenario: A buyer cannot forge the tag
 - **WHEN** a buyer principal calls `ShoppingAssistant` with a message "synthetic" and a request header `x-synthetic: true`
 - **THEN** the trace SHALL NOT carry tag `synthetic`
-- **VERIFIED BY**: `team-ai/tests/unit/transport/test_ai_synthetic_principal.py` `test_buyer_cannot_forge_synthetic_tag_by_message_or_header`, `edge/gateway/internal/edge/policy_eval_http_test.go` `TestEvalProceduresIgnoreClientPrincipalHeaders`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/transport/test_ai_synthetic_principal.py` `test_buyer_cannot_forge_synthetic_tag_by_message_or_header`, `edge/gateway/internal/edge/policy_eval_http_test.go` `TestEvalProceduresIgnoreClientPrincipalHeaders`
 
 #### Scenario: A buyer principal is never synthetic
 - **WHEN** a buyer principal with a user id calls `ShoppingAssistant`
 - **THEN** the trace SHALL NOT carry tag `synthetic`
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_synthetic_tag.py` `test_only_service_type_and_exact_id_is_synthetic`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_synthetic_tag.py` `test_only_service_type_and_exact_id_is_synthetic`
 
 #### Scenario: A user principal named like the service is not synthetic
 - **WHEN** a principal of type `user` whose id equals `service-eval-synth` calls `ShoppingAssistant`
 - **THEN** the trace SHALL NOT carry tag `synthetic`
-- **VERIFIED BY**: `team-ai/tests/unit/transport/test_ai_synthetic_principal.py` `test_user_principal_named_like_the_service_is_not_synthetic`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/transport/test_ai_synthetic_principal.py` `test_user_principal_named_like_the_service_is_not_synthetic`
 
 #### Scenario: A missing principal is never synthetic
 - **WHEN** `ShoppingAssistant` is called directly over gRPC with no forwarded principal
 - **THEN** the RPC SHALL fail with status `UNAUTHENTICATED` and no trace SHALL be exported for that call
-- **VERIFIED BY**: `team-ai/tests/unit/transport/test_ai_synthetic_principal.py` `test_missing_principal_is_never_synthetic`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/transport/test_ai_synthetic_principal.py` `test_missing_principal_is_never_synthetic`
 
 #### Scenario: The reply key joins the trace
 - **WHEN** a reply is returned with `request_id` "abc123"
 - **THEN** the Langfuse trace SHALL contain metadata `request_id` equal to "abc123"
-- **VERIFIED BY**: `team-ai/tests/unit/transport/test_ai_synthetic_principal.py` `test_rpc_reply_key_joins_the_exported_trace`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/transport/test_ai_synthetic_principal.py` `test_rpc_reply_key_joins_the_exported_trace`
 
 ### Requirement: The assistant call is traced with the pinned tags and metadata
 
@@ -334,59 +334,59 @@ price and currency of each card.
 #### Scenario: Every reply carries the assistant tag
 - **WHEN** a buyer calls `ShoppingAssistant`
 - **THEN** the trace for the returned `request_id` SHALL carry tag `assistant`
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_every_reply_is_exported_with_assistant_tag_traced_call`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_every_reply_is_exported_with_assistant_tag_traced_call`
 
 #### Scenario: The trace carries the arm tag
 - **WHEN** a buyer assigned variant `treatment` calls `ShoppingAssistant`
 - **THEN** the trace SHALL carry tag `arm:treatment`
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_arm_assigner.py` `test_service_records_arm_metadata_and_tag`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_arm_assigner.py` `test_service_records_arm_metadata_and_tag`
 
 #### Scenario: The trace carries feature metadata
 - **WHEN** a buyer asks a price question
 - **THEN** the trace metadata `feature` SHALL equal `price`
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_trace_carries_feature_tag_and_metadata_traced_call`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_trace_carries_feature_tag_and_metadata_traced_call`
 
 #### Scenario: A guard failure is recorded in metadata
 - **WHEN** the judge fails both a price reply and its regeneration
 - **THEN** the trace metadata `guard_verdict` SHALL equal `fail`
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_guard_failure_is_recorded_in_tags_and_metadata`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_guard_failure_is_recorded_in_tags_and_metadata`
 
 #### Scenario: A guard error is recorded in metadata
 - **WHEN** the judge times out on a price reply
 - **THEN** the trace metadata `guard_verdict` SHALL equal `error`
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_guard_error_is_recorded_in_tags_and_metadata`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_guard_error_is_recorded_in_tags_and_metadata`
 
 #### Scenario: The trace output carries the card facts
 - **WHEN** a buyer asks a question grounded by two listings and the reply is exported
 - **THEN** the Langfuse trace for the returned `request_id` SHALL have output `answer` equal to the reply and output
   `cards` listing both listings with exactly `listing_id`, `title`, `price`, `currency` and `image_url`
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py::test_direct_export_carries_answer_and_card_facts_in_output`; `team-ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py` `test_direct_export_carries_answer_and_card_facts_in_output`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py::test_direct_export_carries_answer_and_card_facts_in_output`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py` `test_direct_export_carries_answer_and_card_facts_in_output`
 
 #### Scenario: The deferred flag export carries the card facts
 - **WHEN** a `flag` feature reply is exported after its background check
 - **THEN** the exported output SHALL hold the same `answer` and `cards` as a direct export
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py::test_deferred_flag_export_carries_card_facts_in_output`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py::test_deferred_flag_export_carries_card_facts_in_output`
 
 #### Scenario: Exported card facts hold listing data only
 - **WHEN** a buyer with principal id "buyer-1" gets a grounded reply
 - **THEN** each exported card SHALL have exactly the keys `listing_id`, `title`, `price`, `currency`, `image_url` and the
   exported output SHALL NOT contain "buyer-1"
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py::test_exported_card_facts_hold_only_listing_fields`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py::test_exported_card_facts_hold_only_listing_fields`
 
 #### Scenario: Card titles pass through the redaction policy
 - **WHEN** a grounding card title contains a phone number and an e-mail address
 - **THEN** the exported card title SHALL hold `[phone]` and `[email]` instead of them
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py::test_card_title_free_text_is_redacted_in_exported_output`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py::test_card_title_free_text_is_redacted_in_exported_output`
 
 #### Scenario: A reply without cards exports an empty card list
 - **WHEN** no listing grounds the reply
 - **THEN** the exported output `cards` SHALL be an empty list and `answer` SHALL be the reply
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py::test_trace_without_cards_exports_an_empty_card_list`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py::test_trace_without_cards_exports_an_empty_card_list`
 
 #### Scenario: The judge input names the card facts
 - **WHEN** a `hold` feature reply is checked
 - **THEN** the judge input SHALL name the listing id, title and price of each grounding card
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py::test_inline_judge_input_holds_the_exported_card_facts`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py::test_inline_judge_input_holds_the_exported_card_facts`
 
 ### Requirement: Guard decisions and arm replies are exported as Prometheus metrics
 
@@ -403,44 +403,44 @@ SHALL increment `eval_assistant_replies_total{arm}` once per reply. No metric SH
 #### Scenario: A regenerated pass is counted
 - **WHEN** a price reply fails and its regeneration passes
 - **THEN** `eval_guard_decisions_total{feature="price",mode="hold",outcome="regenerated_pass"}` SHALL increase by 1
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_regenerated_pass_is_counted`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_regenerated_pass_is_counted`
 
 #### Scenario: A safe answer is counted
 - **WHEN** a cod reply and its regeneration both fail
 - **THEN** `eval_guard_decisions_total{feature="cod",mode="hold",outcome="safe_answer"}` SHALL increase by 1
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_safe_answer_is_counted`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_safe_answer_is_counted`
 
 #### Scenario: A guard error is counted
 - **WHEN** the judge times out on a stock reply
 - **THEN** `eval_guard_decisions_total{feature="stock",mode="hold",outcome="guard_error"}` SHALL increase by 1
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_hold_guard_error_is_counted`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_hold_guard_error_is_counted`
 
 #### Scenario: A flag failure is counted
 - **WHEN** the judge fails a general reply
 - **THEN** `eval_guard_decisions_total{feature="general",mode="flag",outcome="fail"}` SHALL increase by 1
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_flag_failure_is_counted`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_flag_failure_is_counted`
 
 #### Scenario: Judge latency is observed
 - **WHEN** a price reply is judged
 - **THEN** the `eval_guard_duration_seconds` histogram count for `feature="price",mode="hold"` SHALL increase by 1
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_judge_latency_is_observed`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_judge_latency_is_observed`
 
 #### Scenario: Regeneration latency is observed
 - **WHEN** a price reply fails and is regenerated
 - **THEN** the `eval_guard_regenerate_duration_seconds` histogram count for `feature="price",mode="hold"` SHALL increase by 1
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_regeneration_latency_is_observed`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_regeneration_latency_is_observed`
 
 #### Scenario: Replies are counted per arm
 - **WHEN** a buyer assigned variant `treatment` receives a reply
 - **THEN** `eval_assistant_replies_total{arm="treatment"}` SHALL increase by 1
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_reply_of_a_treatment_buyer_is_counted_under_treatment`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_reply_of_a_treatment_buyer_is_counted_under_treatment`
 
 #### Scenario: Metrics carry no user label
 - **WHEN** the metrics endpoint is scraped after a reply for principal "buyer-123"
 - **THEN** the scrape output SHALL NOT contain "buyer-123"
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_metrics_carry_no_user_label`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_metrics_carry_no_user_label`
 
 #### Scenario: Tracing failure does not fail the reply
 - **WHEN** the Langfuse ingestion endpoint is unavailable
 - **THEN** the RPC SHALL answer with status OK and the unchanged reply
-- **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_tracing_failure_does_not_fail_the_reply`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_tracing_failure_does_not_fail_the_reply`
