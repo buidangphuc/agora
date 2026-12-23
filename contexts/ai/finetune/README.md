@@ -38,7 +38,25 @@ make test                               # offline, no GPU
 
 Built: fine-tune methods, shared MLflow registry gate (champion/previous, rollback via `python -m modelregistry`), GPU perf platform with PTQ
 schemes. GPU smoke passed on a V100 on 2026-10-12; int4-wo, fp8 and bf16 are unverified (need sm_80+).
-**Not built:** serving (the unported serving code was deleted; Git history keeps it), production monitoring, CI/CD.
+**Not built yet:** GPU serving (next section), production monitoring, CI/CD.
+
+## GPU serving: not built yet
+
+Deploying a trained model to a GPU endpoint, on AWS SageMaker with Triton, is **work we have not reached, not work we
+rejected**. Today the pipeline ends at the model registry: no service serves the model.
+
+- **2026-12-23: the old serving code was deleted.** It was copied from another project, written for its GLiNER model and
+  never ported: no pipeline step called it, no AWS bucket, role or image was configured, and it needed `sagemaker` 2.75.1,
+  which has 4 known HIGH vulnerabilities.
+- **What it covered:** packaging, int8 optimization, a Triton backend, a SageMaker multi-model endpoint with autoscaling,
+  and a serving benchmark.
+- **To read it again:** `git show 9e436e446:contexts/ai/finetune/src/datascience/serve/deploy_sagemaker.py`. The other files
+  at that commit are `serve/triton.py`, `serve/local.py`, `package.py`, `optimize.py`, `serve_analyzer.py` and
+  `config/serving.yaml`.
+- **To build it:** write it for the current causal LM, take the model from the registry, use a current `sagemaker` version,
+  and have an AWS account with a GPU quota to test on.
+
+The weekly GPU training job on the cluster is suspended, not removed: set `suspend: false` in its CronJob to use it.
 
 ## Registry
 
