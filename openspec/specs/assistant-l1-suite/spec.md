@@ -18,19 +18,19 @@ SHALL print a JSON summary with a `features` object holding, per feature, `score
 - **WHEN** `python -m scripts.run_eval --cases evals/assistant_l1.jsonl` runs with no network
 - **THEN** the printed JSON SHALL contain 5 keys under `features`, each with 4 keys under `scenarios`
 - **AND** each cell SHALL have `scored >= 3`
-- **VERIFIED BY**: `team-ai/tests/unit/test_run_eval_l1.py::test_summary_groups_by_feature_and_scenario`
+- **VERIFIED BY**: `team-ai/tests/unit/test_run_eval_l1.py::test_summary_groups_by_feature_and_scenario_L1_GROUP_1`
 
 #### Scenario: L1-GROUP-2 a case without a valid feature or scenario is rejected
 - **WHEN** a case has no `metadata.feature` or a scenario outside the four values
 - **THEN** the run SHALL exit with code 2 and print the case id and the missing field to stderr, with no summary posted
-- **VERIFIED BY**: `team-ai/tests/unit/test_run_eval_l1.py::test_invalid_case_metadata_exits_2`
+- **VERIFIED BY**: `team-ai/tests/unit/test_run_eval_l1.py::test_invalid_case_metadata_exits_2_L1_GROUP_2`
 
 #### Scenario: L1-GROUP-3 each scenario asserts its own outcome
 - **WHEN** a case of scenario `no_match` or `out_of_scope` is run with `cards: []` and a non-empty `known_titles`
 - **THEN** the case SHALL fail if the reply's `product_cards` is non-empty or the reply text contains any title from `known_titles`
 - **AND** a reply with no cards and no known title SHALL pass
 - **AND** a `no_match` or `out_of_scope` case without `known_titles` SHALL make the run exit 2 (as in L1-GROUP-2)
-- **VERIFIED BY**: `team-ai/tests/unit/test_run_eval_l1.py::test_none_and_out_of_scope_reject_cards`
+- **VERIFIED BY**: `team-ai/tests/unit/test_run_eval_l1.py::test_none_and_out_of_scope_reject_cards_L1_GROUP_3`
 
 ### Requirement: Generic assertions run on every L1 case
 
@@ -80,25 +80,25 @@ and 0 otherwise.
 - **WHEN** feature `price` has 2 failed of 20 scored (pass rate 0.90) and its tolerated-failure rate is 0.05
 - **THEN** the run SHALL exit 1
 - **AND** the summary SHALL list `price` under `breached`
-- **VERIFIED BY**: `team-ai/tests/unit/test_run_eval_l1.py::test_breached_feature_exits_1`
+- **VERIFIED BY**: `team-ai/tests/unit/test_run_eval_l1.py::test_breached_feature_exits_1_L1_THR_1`
 
 #### Scenario: L1-THR-2 a feature exactly at its tolerance passes
 - **WHEN** feature `cod` has 1 failed of 20 scored (pass rate 0.95) and its tolerated-failure rate is 0.05, and separately 5 failed of 100
 - **THEN** the run SHALL exit 0 for that feature in both cases
 - **AND** `breached` SHALL NOT list `cod`
 - **AND** 6 failed of 100 SHALL list `cod` under `breached` and exit 1
-- **VERIFIED BY**: `team-ai/tests/unit/test_run_eval_l1.py::test_boundary_equal_to_tolerance_passes`
+- **VERIFIED BY**: `team-ai/tests/unit/test_run_eval_l1.py::test_boundary_equal_to_tolerance_passes_L1_THR_2`
 
 #### Scenario: L1-THR-3 an invalid threshold is a config error
 - **WHEN** the thresholds file holds a rate of 1.5 or is missing
 - **THEN** the run SHALL exit 2 and print the file path and the invalid key to stderr
 - **AND** no summary SHALL be posted
-- **VERIFIED BY**: `team-ai/tests/unit/test_run_eval_l1.py::test_invalid_thresholds_exit_2`
+- **VERIFIED BY**: `team-ai/tests/unit/test_run_eval_l1.py::test_invalid_thresholds_exit_2_L1_THR_3`
 
 #### Scenario: L1-THR-4 a feature absent from the file uses the default
 - **WHEN** feature `returns` has cases and no entry in the thresholds file, and `default` is 0.0
 - **THEN** a single failed assertion in `returns` SHALL breach the gate
-- **VERIFIED BY**: `team-ai/tests/unit/test_run_eval_l1.py::test_missing_feature_uses_default`
+- **VERIFIED BY**: `team-ai/tests/unit/test_run_eval_l1.py::test_missing_feature_uses_default_L1_THR_4`
 
 ### Requirement: Each run's summary is posted to team-eval
 
@@ -120,35 +120,36 @@ rejected, THE SYSTEM SHALL log a warning naming the cause and SHALL leave the ex
 - **WHEN** `TEAM_EVAL_ADDR` points at a closed port and every threshold holds
 - **THEN** the run SHALL exit 0 within 3 s of the suite finishing, retry included, with at most 2 connection attempts
 - **AND** stderr SHALL contain a warning with the text `team-eval unreachable`
-- **VERIFIED BY**: `team-ai/tests/unit/test_run_history.py::test_unreachable_warns_and_keeps_exit_code`
+- **VERIFIED BY**: `team-ai/tests/unit/test_run_history.py::test_unreachable_warns_and_keeps_exit_code_L1_POST_2`
 
 #### Scenario: L1-POST-3 a rejected principal does not bypass the gate
 - **WHEN** team-eval answers `PERMISSION_DENIED` or `UNAUTHENTICATED`
 - **THEN** the run SHALL log a warning with the status code
 - **AND** the run SHALL keep exit 1 when a threshold is breached
-- **VERIFIED BY**: `team-ai/tests/unit/test_run_history.py::test_rejected_principal_warns_and_keeps_breach_exit`
+- **VERIFIED BY**: `team-ai/tests/unit/test_run_history.py::test_rejected_principal_warns_and_keeps_breach_exit_L1_POST_3`
 
 #### Scenario: L1-POST-4 the posted summary carries only the pinned fields
 - **WHEN** a run with failures is posted
 - **THEN** the request SHALL contain only `run_id`, `commit_sha`, `suite` and per-feature `feature`, `passed`, `total`, `tolerated_failure_rate`, with no case ids and no reply text
 - **AND** the reply text SHALL NOT appear in stdout or stderr outside the local failure lines
-- **VERIFIED BY**: `team-ai/tests/unit/test_run_history.py::test_payload_has_only_pinned_fields`
+- **VERIFIED BY**: `team-ai/tests/unit/test_run_history.py::test_payload_has_only_pinned_fields_L1_POST_4`
 
 #### Scenario: L1-POST-5 a retried run is idempotent
 - **WHEN** the same commit and suite are posted twice, and once more with another suite
 - **THEN** the first two requests SHALL carry the same run id and the third a different one
 - **AND** with env `COMMIT_SHA` unset and no git checkout, `commit_sha` SHALL be `unknown`
-- **VERIFIED BY**: `team-ai/tests/unit/test_run_history.py::test_run_id_is_stable_per_commit_and_suite`
+- **VERIFIED BY**: `team-ai/tests/unit/test_run_history.py::test_run_id_is_stable_per_commit_and_suite_L1_POST_5`
 
 #### Scenario: L1-POST-6 a caller without scope eval.run cannot record a run
 - **WHEN** a user principal (buyer or admin) calls `RecordEvalRun`, or a service principal other than `service-team-ai` does
 - **THEN** team-eval SHALL answer `PERMISSION_DENIED`
 - **AND** the stored history SHALL stay unchanged
-- **VERIFIED BY**: e2e `platform-e2e` feature `eval_l1` scenario `L1-POST-6 a caller without scope eval.run cannot record a run`
+- **VERIFIED BY**: `team-eval/internal/rpc/evalrun_test.go::TestOnlyServiceTeamAIRecordsRuns_EO04` and
+  `team-eval/internal/rpc/evalrun_test.go::TestOnlyServiceTeamAIRecordsRuns_L1Reject` (another service principal)
 
 #### Scenario: L1-POST-7 an empty TEAM_EVAL_ADDR skips the post
 - **WHEN** `TEAM_EVAL_ADDR` is empty or unset and every threshold holds
 - **THEN** no connection SHALL be attempted
 - **AND** the run SHALL exit 0
 - **AND** stderr SHALL contain a warning with the text `TEAM_EVAL_ADDR empty`
-- **VERIFIED BY**: `team-ai/tests/unit/test_run_history.py::test_empty_addr_skips_post_with_warning`
+- **VERIFIED BY**: `team-ai/tests/unit/test_run_history.py::test_empty_addr_skips_post_with_warning_L1_POST_7`

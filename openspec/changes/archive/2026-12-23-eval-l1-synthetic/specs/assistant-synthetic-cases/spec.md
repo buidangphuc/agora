@@ -68,7 +68,8 @@ step `gold` before any item is upserted or sent. Missing Langfuse keys SHALL exi
 - **WHEN** a run over `assistant-price-one_match` completes
 - **THEN** every resulting Langfuse trace SHALL have the tags `assistant`, `synthetic`, `feature:price` and `scenario:one_match`
 - **AND** the experiment summary SHALL report `items` equal to the dataset size
-- **VERIFIED BY**: e2e `platform-e2e` feature `eval_synthetic` scenario `EXP-1 experiment traces carry the synthetic tag`
+- **VERIFIED BY**: `platform-langfuse/tests/test_experiment_assistant.py::test_runner_calls_team_ai_as_the_synthetic_service_principal` and
+  `team-ai/tests/unit/transport/test_ai_synthetic_principal.py::test_synthetic_principal_service_eval_synth_gets_synthetic_tag`
 
 #### Scenario: EXP-2 an unreachable team-ai stops the run
 - **WHEN** `TEAM_AI_GRPC_ADDR` is unset or the address does not answer, and an `assistant-*` dataset is requested
@@ -85,7 +86,7 @@ step `gold` before any item is upserted or sent. Missing Langfuse keys SHALL exi
 #### Scenario: EXP-4 a buyer request is not tagged synthetic
 - **WHEN** a buyer principal calls `ShoppingAssistant` with the same question
 - **THEN** the resulting trace SHALL NOT have the tag `synthetic`
-- **VERIFIED BY**: e2e `platform-e2e` feature `eval_synthetic` scenario `EXP-4 a buyer request is not tagged synthetic`
+- **VERIFIED BY**: `team-ai/tests/unit/transport/test_ai_synthetic_principal.py::test_buyer_principal_with_user_id_is_never_synthetic`
 
 #### Scenario: EXP-5 an unknown or empty assistant dataset is rejected
 - **WHEN** the dataset name does not match `assistant-<feature>-<scenario>` for a known cell, or the dataset has zero items

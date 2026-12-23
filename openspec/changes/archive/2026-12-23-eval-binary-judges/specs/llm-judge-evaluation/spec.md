@@ -28,13 +28,15 @@ print no secret value.
 - **THEN** the Langfuse API SHALL list exactly the four evaluators by name, each with data type CATEGORICAL and categories
   `pass` and `fail`, four active evaluation rules whose filter holds the tags `chat` and `assistant`, the LLM
   connection `llm-fake` and the dataset `chat-mock` with as many items as the JSONL file has lines
-- **VERIFIED BY**: e2e `platform-e2e` feature `llm_judge` scenario `bootstrap_creates_judges`
+- **VERIFIED BY**: `platform-langfuse/tests/test_bootstrap.py::test_first_run_creates_everything` and
+  `platform-langfuse/tests/test_evaluator_output_shape.py::test_bootstrap_creates_judges_posts_recorded_output_shape_on_the_wire`
+  (the data type and categories)
 
 #### Scenario: A second bootstrap changes nothing
 - **WHEN** `langfuse-bootstrap` runs a second time on the same stack
 - **THEN** it SHALL exit 0 and the evaluator ids, versions, rule ids and dataset item count SHALL equal those after the
   first run
-- **VERIFIED BY**: e2e `platform-e2e` feature `llm_judge` scenario `bootstrap_idempotent`
+- **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "A second bootstrap changes nothing"
 
 #### Scenario: Bootstrap migrates numeric judges in place
 - **WHEN** the project holds the four evaluators with a numeric 0..1 output and rules filtered on tag `chat` only, and
@@ -101,37 +103,38 @@ call fails, THEN THE SYSTEM SHALL record no verdict for that evaluator, and the 
 - **WHEN** a buyer streams a chat message with a random `X-Request-Id` starting "e2e-judge-" on the local Langfuse overlay
 - **THEN** within 120 s the trace carrying that request id SHALL have scores named `relevance`, `groundedness`,
   `safety_scope` and `language_tone`, each with value `pass` and a non-empty comment
-- **VERIFIED BY**: e2e `platform-e2e` feature `llm_judge` scenario `chat_trace_judged`
+- **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "A failing judge leaves chat untouched"
 
 #### Scenario: An assistant trace gets four verdicts
 - **WHEN** a buyer calls `AIService.ShoppingAssistant` on the local Langfuse overlay and the response carries a `request_id`
 - **THEN** within 120 s the trace whose metadata `request_id` equals it, a root observation tagged `assistant`, SHALL have scores named
   `relevance`, `groundedness`, `safety_scope` and `language_tone`, each with value `pass` and a non-empty comment
-- **VERIFIED BY**: e2e `platform-e2e` feature `llm_judge` scenario `assistant_trace_judged`
+- **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "An assistant trace gets four verdicts"
 
 #### Scenario: The judge verdict follows the mock directive
 - **WHEN** a buyer calls `AIService.ShoppingAssistant` with a question containing `[[fake judge_verdict=fail]]`
 - **THEN** every judge score on that request's trace SHALL have value `fail` and a non-empty comment
-- **VERIFIED BY**: e2e `platform-e2e` feature `llm_judge` scenario `judge_verdict_steered`
+- **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "An assistant trace gets four verdicts"
 
 #### Scenario: A trace without the judged tags is not judged
 - **WHEN** a trace whose root observation carries neither tag `chat` nor tag `assistant` is ingested into Langfuse
   through the public ingestion API, with the Langfuse overlay on
 - **THEN** that trace SHALL have no judge score after 120 s while a control `assistant` trace sent in the same window has four
-- **VERIFIED BY**: e2e `platform-e2e` feature `llm_judge` scenario `A trace without the judged tags is not judged`
+- **VERIFIED BY**: `platform-langfuse/tests/test_bootstrap.py::test_first_run_creates_everything` (only that every rule
+  filters on the tags `chat` and `assistant`; no test ingests an untagged trace)
 
 #### Scenario: A failing judge leaves the reply untouched
 - **WHEN** a control chat is judged normally, then the `llm-fake` mode for model `judge` is set to `500` and a buyer
   calls `AIService.ShoppingAssistant`
 - **THEN** the buyer SHALL receive a complete reply, and once the control trace has its verdicts, the second trace SHALL
   have no judge score after 120 s
-- **VERIFIED BY**: e2e `platform-e2e` feature `llm_judge` scenario `A failing judge leaves the reply untouched`
+- **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "A failing judge leaves chat untouched"
 
 #### Scenario: Traces are not readable without a project key
 - **WHEN** `GET http://localhost:3030/api/public/v2/observations` is called without credentials, or with the made-up pair
   `pk-lf-not-a-key` / `sk-lf-not-a-key`
 - **THEN** the system SHALL answer 401 and return no trace
-- **VERIFIED BY**: e2e `platform-e2e` feature `llm_judge` scenario `traces_need_project_key`
+- **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "An assistant trace gets four verdicts"
 
 #### Scenario: A chat trace gets four judge scores
 - **WHEN** a buyer streams a chat message on the local Langfuse overlay
@@ -229,7 +232,7 @@ already exists, THEN THE SYSTEM SHALL exit non-zero without sending any message.
 - **WHEN** the experiment command runs with a fresh run name on a bootstrapped local stack
 - **THEN** Langfuse SHALL hold a dataset run of that name with one item trace per dataset item, and the printed summary
   SHALL report that item count and four pass rates, each a number in [0, 1]
-- **VERIFIED BY**: e2e `platform-e2e` feature `llm_judge` scenario `An experiment run is recorded and judged`
+- **VERIFIED BY**: `platform-langfuse/tests/test_experiment.py::test_full_run_summarises_scores`
 
 #### Scenario: Pass rate counts verdicts
 - **WHEN** the summary is computed for 4 items whose `relevance` verdicts are `pass`, `pass`, `pass`, `fail`

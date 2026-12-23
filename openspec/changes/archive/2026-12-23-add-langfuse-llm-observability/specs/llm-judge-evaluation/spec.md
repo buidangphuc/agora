@@ -17,7 +17,7 @@ these containers.
 #### Scenario: Langfuse is healthy on the pinned version
 - **WHEN** the infra stack is started with `--profile langfuse` and `GET http://localhost:3030/api/public/health` is called
 - **THEN** the system SHALL answer 200 with a body whose `version` equals the pinned Langfuse version
-- **VERIFIED BY**: e2e `platform-e2e` feature `llm_judge` scenario `langfuse_up`
+- **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "An assistant trace gets four verdicts"
 
 #### Scenario: The profile is off by default
 - **WHEN** `docker compose config --services` is rendered for the infra stack without any profile
@@ -61,7 +61,7 @@ print no secret value.
 - **WHEN** `langfuse-bootstrap` runs a second time on the same stack
 - **THEN** it SHALL exit 0 and the evaluator ids, versions, rule ids and dataset item count SHALL equal those after the
   first run
-- **VERIFIED BY**: e2e `platform-e2e` feature `llm_judge` scenario `bootstrap_idempotent`
+- **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "A second bootstrap changes nothing"
 
 #### Scenario: Bootstrap fails clearly when Langfuse is unreachable
 - **WHEN** bootstrap runs with `LANGFUSE_BASE_URL` pointing at a closed port
@@ -107,13 +107,13 @@ unaffected.
   streams a second chat message
 - **THEN** the buyer SHALL receive a complete reply, and once the control trace has its scores, the second trace SHALL
   have no judge score after 120 s
-- **VERIFIED BY**: e2e `platform-e2e` feature `llm_judge` scenario `judge_failure_isolated`
+- **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "A failing judge leaves chat untouched"
 
 #### Scenario: Traces are not readable without a project key
 - **WHEN** `GET http://localhost:3030/api/public/v2/observations` is called without credentials, or with the made-up pair
   `pk-lf-not-a-key` / `sk-lf-not-a-key`
 - **THEN** the system SHALL answer 401 and return no trace
-- **VERIFIED BY**: e2e `platform-e2e` feature `llm_judge` scenario `traces_need_project_key`
+- **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "An assistant trace gets four verdicts"
 
 ### Requirement: The mock provider answers judge requests with a structured score
 
