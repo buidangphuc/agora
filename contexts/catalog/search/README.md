@@ -285,4 +285,4 @@ Go 1.26. Dependency versions are those of the root `go.mod` (ADR-0023), shared b
 ## References
 
 - Repo rules and ports: [`../../../AGENTS.md`](../../../AGENTS.md); lifecycle: [`../../../README.md`](../../../README.md)
-- ADRs in `../../../platform-core/docs/ADR/`: 0001 proto distribution, 0002 async broker, 0003 auth model, 0004 observability, 0005 search read-model, 0011 model serving
+- ADRs in `../../../docs/adr/`: 0001 proto distribution, 0002 async broker, 0003 auth model, 0004 observability, 0005 search read-model, 0011 model serving

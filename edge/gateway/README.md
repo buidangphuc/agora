@@ -298,6 +298,6 @@ Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). Thi
 ## Links
 
 - [`AGENTS.md`](../../AGENTS.md) for the rules (esp. 1, 2, 4 and 5) and the add-a-feature recipe.
-- ADRs in `platform-core/docs/ADR/`: 0001 proto distribution, 0002 async broker, 0003 auth model
+- ADRs in `docs/adr/`: 0001 proto distribution, 0002 async broker, 0003 auth model
   (and its addendum on revocation and client context), 0004 observability, 0006 RS256/JWKS auth,
   0010 service zero-trust.

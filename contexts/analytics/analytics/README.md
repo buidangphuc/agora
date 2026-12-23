@@ -211,4 +211,4 @@ There is no CI workflow in this directory; `make check UNIT=contexts/analytics/a
 ## 10. Links
 
 - Root rules: `../../../AGENTS.md`, `../../../README.md` (ASDLC).
-- ADRs in `platform-core/docs/ADR/`: `0001-proto-distribution.md`, `0002-async-broker.md`, `0003-auth-model.md`, `0010-service-zero-trust.md`, `0013-seller-demand-forecasting.md`.
+- ADRs in `docs/adr/`: `0001-proto-distribution.md`, `0002-async-broker.md`, `0003-auth-model.md`, `0010-service-zero-trust.md`, `0013-seller-demand-forecasting.md`.

@@ -268,5 +268,5 @@ then implement, per the root README's ASDLC. `PublicProfileService` has no `FEAT
 ## Links
 
 - Root rules: [`../../../AGENTS.md`](../../../AGENTS.md)
-- ADRs in `../../../platform-core/docs/ADR/`: `0002-async-broker.md`, `0003-auth-model.md`,
+- ADRs in `../../../docs/adr/`: `0002-async-broker.md`, `0003-auth-model.md`,
   `0006-rs256-jwks-auth.md`, `0010-service-zero-trust.md`

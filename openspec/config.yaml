@@ -38,7 +38,7 @@ context: |
     finetune        — LLM fine-tune batch job
     langfuse-setup  — Langfuse bootstrap and experiment CLI
 
-  Non-negotiable architecture rules (see platform-core/docs + ADRs):
+  Non-negotiable architecture rules (see docs/architecture + ADRs):
     1. Frontend/BFF talks ONLY to the gateway; never call a service directly.
     2. Gateway routes+orchestrates, holds no business logic; verifies auth once,
        forwards x-principal-{id,type,scopes} downstream.

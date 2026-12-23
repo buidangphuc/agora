@@ -166,4 +166,4 @@ Standalone, point `KAFKA_BROKERS` at a reachable broker (platform-core's Redpand
 ## Links
 
 - Root rules: `../../../AGENTS.md`
-- ADRs (`../../../platform-core/docs/ADR/`): 0001 proto distribution, 0002 async broker / outbox, 0003 auth model, 0004 observability, 0005 search read model (CQRS), 0007 durable saga, 0008 inventory reservation, 0010 service zero-trust
+- ADRs (`../../../docs/adr/`): 0001 proto distribution, 0002 async broker / outbox, 0003 auth model, 0004 observability, 0005 search read model (CQRS), 0007 durable saga, 0008 inventory reservation, 0010 service zero-trust

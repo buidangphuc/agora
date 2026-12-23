@@ -159,5 +159,5 @@ shapes), `test_env_drift`, `test_router` (mock upstreams).
 ## 10. Links
 
 - Root `AGENTS.md` (rules, port table), root `README.md` (ASDLC).
-- `platform-core/docs/ADR/0011-model-serving.md`.
+- `docs/adr/0011-model-serving.md`.
 - `openspec/changes/archive/2026-10-10-add-platform-modelserve`.

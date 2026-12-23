@@ -285,7 +285,7 @@ already exists, THEN THE SYSTEM SHALL exit non-zero without sending any message.
 
 ### Requirement: ADR-0019 records the MLflow and Langfuse split
 
-`platform-core/docs/ADR/0019-langfuse-llm-observability.md` SHALL exist with Status, Context, Decision, Alternatives and
+`docs/adr/0019-langfuse-llm-observability.md` SHALL exist with Status, Context, Decision, Alternatives and
 Consequences. It SHALL state that MLflow tracks training runs and the model registry, and that Langfuse handles LLM runtime
 tracing, prompts and judging. It SHALL record that Langfuse's server-side judge is the only component allowed to call an
 LLM without going through ai, and that Langfuse SHALL NOT receive raw person identifiers.

@@ -26,7 +26,7 @@ make contract-check   # the merge gate: proto lint, breaking check, dashboards. 
 1. A Go unit imports `packages/go/gen`; `make proto` writes it for the whole contract.
 2. The web apps share `packages/web/contract` (`npm run proto`), and `ai` runs `scripts/gen_proto.py`; each lists
    the packages it uses. Generated code is gitignored.
-3. Never copy a `.proto` file into your unit. See `ADR/0021` and `ADR/0023`.
+3. Never copy a `.proto` file into your unit. See `docs/adr/0021` and `docs/adr/0023`.
 
 ## Rules you must not break
 
@@ -34,7 +34,7 @@ make contract-check   # the merge gate: proto lint, breaking check, dashboards. 
 - **Do not read another service's DB.** Cross-service data = gRPC call (Rule 3).
 - **Do not change proto to suit one service.** Propose it in a PR to `contracts`;
   a contract change is versioned and affects everyone.
-- **Kafka is the only broker** (`ADR/0002`): state-change **events** →
+- **Kafka is the only broker** (`docs/adr/0002`): state-change **events** →
   Kafka topic `<domain>.events` (key = aggregate id), wrapped in a
   `platform.events.v1.EventEnvelope`. Scheduled work is a
   batch job or a ticker in the owning service, not a queue message.

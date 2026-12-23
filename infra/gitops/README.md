@@ -150,4 +150,4 @@ See `infra/cluster/README.md`. Flow: `make -C infra/cluster images` bumps `envs/
 
 ## Links
 
-Root `AGENTS.md` (rules); `infra/cluster/README.md`; ADR-0006 (JWT issuer key) and ADR-0010 (zero-trust interim, NetworkPolicy) in `platform-core/docs/ADR/`.
+Root `AGENTS.md` (rules); `infra/cluster/README.md`; ADR-0006 (JWT issuer key) and ADR-0010 (zero-trust interim, NetworkPolicy) in `docs/adr/`.

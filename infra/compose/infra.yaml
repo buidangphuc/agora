@@ -244,7 +244,7 @@ services:
       timeout: 5s
       retries: 12
 
-  # ── ASYNC BROKER — Kafka only (see docs/ADR/0002) ─────────────────────
+  # ── ASYNC BROKER — Kafka only (see docs/adr/0002) ─────────────────────
 
   # Redpanda: Kafka-API compatible, no JVM/ZooKeeper. Code uses a normal Kafka
   # client; swappable for Apache Kafka in prod (same API).

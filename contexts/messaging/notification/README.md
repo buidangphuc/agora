@@ -189,4 +189,4 @@ to exist.
 ## Links
 
 - Repo rules and port map: [`../../../AGENTS.md`](../../../AGENTS.md)
-- ADRs in `../../../platform-core/docs/ADR/`: `0001-proto-distribution`, `0002-async-broker`, `0003-auth-model`
+- ADRs in `../../../docs/adr/`: `0001-proto-distribution`, `0002-async-broker`, `0003-auth-model`

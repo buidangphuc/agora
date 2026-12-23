@@ -122,7 +122,7 @@ npm run dev          # http://localhost:3000
 
 ### UI system
 
-Three tiers, documented in `platform-core/docs/UI_SYSTEM_DESIGN.md`: primitives in `@fe-platform/config/tailwind`, which `tailwind.config.ts` re-exports (primary `#ee4d2d`), semantic aliases (`bg-action-primary`, `text-text-primary`, ...) in the same config, backed by CSS variables in `src/app/globals.css`, and components in `@fe-platform/ui/adapters/*` (shared with the other apps) and `src/components/ui/`. `fe-checks tokens` (`@fe-platform/checks/tokens`) fails on raw hex, `rgb()/hsl()` literals, arbitrary Tailwind values (`text-[9px]`) and literal inline-style colours in `src/**/*.tsx` (excluding `src/generated`); exempt a line with a `tokens-allow: <reason>` comment. Browse components at `/dev/ui` (dev only). Shell chrome (header, disclaimer banner, floating chat) is `src/components/shell/ConsumerShell.tsx`; `FloatingChatBubble` is in `src/components/ui/`, `ToastProvider` in `@fe-platform/ui/adapters`.
+Three tiers, documented in `docs/architecture/UI_SYSTEM_DESIGN.md`: primitives in `@fe-platform/config/tailwind`, which `tailwind.config.ts` re-exports (primary `#ee4d2d`), semantic aliases (`bg-action-primary`, `text-text-primary`, ...) in the same config, backed by CSS variables in `src/app/globals.css`, and components in `@fe-platform/ui/adapters/*` (shared with the other apps) and `src/components/ui/`. `fe-checks tokens` (`@fe-platform/checks/tokens`) fails on raw hex, `rgb()/hsl()` literals, arbitrary Tailwind values (`text-[9px]`) and literal inline-style colours in `src/**/*.tsx` (excluding `src/generated`); exempt a line with a `tokens-allow: <reason>` comment. Browse components at `/dev/ui` (dev only). Shell chrome (header, disclaimer banner, floating chat) is `src/components/shell/ConsumerShell.tsx`; `FloatingChatBubble` is in `src/components/ui/`, `ToastProvider` in `@fe-platform/ui/adapters`.
 
 ## 7. Spec and verification
 
@@ -154,8 +154,8 @@ Three tiers, documented in `platform-core/docs/UI_SYSTEM_DESIGN.md`: primitives 
 ## 10. Links
 
 - Rules: root `AGENTS.md` (Rule 1: frontend talks only to the gateway; port table: buyer `:3000`, seller `:3001`, admin `:3002`).
-- `platform-core/docs/UI_SYSTEM_DESIGN.md`, `platform-core/docs/ARCHITECTURE.md`.
-- ADRs: `platform-core/docs/ADR/0001-proto-distribution.md`, `0003-auth-model.md`, `0006-rs256-jwks-auth.md`; the three-app split is `docs/frontend/adr/FE-0006-three-apps-on-the-platform.md`.
+- `docs/architecture/UI_SYSTEM_DESIGN.md`, `docs/architecture/ARCHITECTURE.md`.
+- ADRs: `docs/adr/0001-proto-distribution.md`, `0003-auth-model.md`, `0006-rs256-jwks-auth.md`; the three-app split is `docs/frontend/adr/FE-0006-three-apps-on-the-platform.md`.
 
 ## 11. Shared platform packages
 

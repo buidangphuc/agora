@@ -1,7 +1,7 @@
 # Context map
 
 The marketplace has ten bounded contexts. A context is one language and one data boundary; it can hold more than one
-deployable unit. Decision and the rule for creating or merging a service: [ADR-0020](ADR/0020-bounded-contexts-and-service-boundaries.md).
+deployable unit. Decision and the rule for creating or merging a service: [ADR-0020](../adr/0020-bounded-contexts-and-service-boundaries.md).
 
 [`units.yaml`](../../units.yaml) at the repository root is the machine-readable form: the directory, runtime name, port,
 database, cluster kind, risk tags, subdomain kind and (from its target path) context of every unit, the allowed
@@ -117,5 +117,5 @@ One side is missing for these event types:
 - `engagement` is the least cohesive unit: disputes lean to Ordering, loyalty and check-ins to Promotion & Growth.
 - `promotion` also holds seller monetisation (`internal/subscription`, `internal/sponsored`).
 - `verification` has no direct call to or from `identity`; the grouping is by language.
-- Share links live in `referral` ([ADR-0022](ADR/0022-merge-sharing-into-referral.md)) but have no code link to referral codes; a listing or shop link uses them too.
+- Share links live in `referral` ([ADR-0022](../adr/0022-merge-sharing-into-referral.md)) but have no code link to referral codes; a listing or shop link uses them too.
 - `chat.proto` carries both buyer-seller chat and AI token streaming, which the gateway routes to `ai`.

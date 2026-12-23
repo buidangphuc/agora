@@ -81,4 +81,4 @@ OpenSpec change `forecast-nightly-job`; behaviours are listed in `FEATURES.yaml`
 ## 9. Links
 
 - Rules: root `AGENTS.md`; root `README.md` (ASDLC).
-- ADR: `platform-core/docs/ADR/0013-seller-demand-forecasting.md`.
+- ADR: `docs/adr/0013-seller-demand-forecasting.md`.

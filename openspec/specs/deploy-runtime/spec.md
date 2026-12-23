@@ -538,7 +538,7 @@ Every setting that the code of a chart service requires, and every key its compo
 
 ### Requirement: Network policies admit every declared caller
 
-The `networkPolicy.allowFrom` of each service SHALL contain every caller that `calls` in `platform-core/docs/contexts.yaml` declares for it, by pod label; a caller in another namespace cannot be admitted by a pod label and is left out. A called service without a policy SHALL be one with a public ingress. `networkPolicy.enabled` in the environment file SHALL switch the policies on or off; it is off locally (ADR-0010) and in previews, and ai turns its own policy on locally.
+The `networkPolicy.allowFrom` of each service SHALL contain every caller that `calls` in `units.yaml` declares for it, by pod label; a caller in another namespace cannot be admitted by a pod label and is left out. A called service without a policy SHALL be one with a public ingress. `networkPolicy.enabled` in the environment file SHALL switch the policies on or off; it is off locally (ADR-0010) and in previews, and ai turns its own policy on locally.
 
 #### Scenario: A declared caller that a policy misses is flagged
 

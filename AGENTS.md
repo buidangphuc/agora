@@ -4,8 +4,8 @@ Portable working guide for any coding agent (Antigravity, Claude Code, Cursor,
 Codex, …) opening this workspace. It is the **map**: where code lives, the rules
 you must not break, and the recipe for adding features. Read this first.
 
-> Single source of truth for architecture is `platform-core/docs/` +
-> `platform-core/docs/ADR/`. This file summarizes and points there — when a rule
+> Single source of truth for architecture is `docs/architecture/` +
+> `docs/adr/`. This file summarizes and points there — when a rule
 > changes, edit the doc/ADR, not just this file.
 
 ---
@@ -18,7 +18,7 @@ each `contexts/<context>/<unit>` and `edge/gateway` hold one Go service of the r
 (ADR-0023); the other `contexts/<context>/<unit>` directories hold the Python units, each `apps/*`
 directory one web app and `packages/web` what the web apps share; `platform-core` holds the infra,
 the ADRs and the seed tools. `units.yaml` gives the directory of every unit. "Repo" below means such a directory. The units form **ten bounded contexts**: read
-[`platform-core/docs/CONTEXT_MAP.md`](platform-core/docs/CONTEXT_MAP.md) before adding
+[`docs/architecture/CONTEXT_MAP.md`](docs/architecture/CONTEXT_MAP.md) before adding
 a unit or a call between units. Services talk **gRPC**, defined once in
 `contracts`. Browsers reach services only through one edge
 (`gateway`). Write-side emits **Kafka** events; a separate read-side service
@@ -289,10 +289,10 @@ so many changes/agents run in parallel (each change is an isolated
 
 ## 10. Deeper docs
 
-- `platform-core/docs/ARCHITECTURE.md` — the 3 rules + protocol-per-hop.
-- `platform-core/docs/CONTEXT_MAP.md` — bounded contexts, calls, events and relationships; data in the root `units.yaml`.
-- `platform-core/docs/UI_SYSTEM_DESIGN.md` — 3-tier design tokens, component taxonomy & Next.js SSR frontend architecture.
-- `platform-core/docs/AGENT_GUIDE.md` — contract workflow + merge gate.
-- `platform-core/docs/ADR/` — ADRs 0001 to 0021: async broker,
+- `docs/architecture/ARCHITECTURE.md` — the 3 rules + protocol-per-hop.
+- `docs/architecture/CONTEXT_MAP.md` — bounded contexts, calls, events and relationships; data in the root `units.yaml`.
+- `docs/architecture/UI_SYSTEM_DESIGN.md` — 3-tier design tokens, component taxonomy & Next.js SSR frontend architecture.
+- `AGENTS.md` — contract workflow + merge gate.
+- `docs/adr/` — ADRs 0001 to 0021: async broker,
   auth, observability, search read-model, saga, zero-trust, model serving, Go services, bounded contexts, one proto source and more.
 - Each repo's `README.md` + `.agents/*/SKILL.md` (where present).

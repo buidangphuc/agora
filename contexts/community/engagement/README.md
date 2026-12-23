@@ -171,4 +171,4 @@ This repo has no CI workflow of its own; `make check UNIT=contexts/community/eng
 ## 10. Links
 
 - Root rules: [`../../../AGENTS.md`](../../../AGENTS.md) (Rule 3 DB-per-service, Rule 4 contract is source of truth).
-- ADRs (`../../../platform-core/docs/ADR/`): `0001-proto-distribution.md`, `0003-auth-model.md`, `0004-observability-otel.md`.
+- ADRs (`../../../docs/adr/`): `0001-proto-distribution.md`, `0003-auth-model.md`, `0004-observability-otel.md`.

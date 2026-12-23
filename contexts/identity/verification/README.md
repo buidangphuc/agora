@@ -159,6 +159,6 @@ Lint config comes from `packages/go/.golangci.yml`.
 ## Links
 
 - Root rules: [`../../../AGENTS.md`](../../../AGENTS.md)
-- ADRs: [`0003-auth-model`](../../../platform-core/docs/ADR/0003-auth-model.md),
-  [`0010-service-zero-trust`](../../../platform-core/docs/ADR/0010-service-zero-trust.md),
-  [`0001-proto-distribution`](../../../platform-core/docs/ADR/0001-proto-distribution.md)
+- ADRs: [`0003-auth-model`](../../../docs/adr/0003-auth-model.md),
+  [`0010-service-zero-trust`](../../../docs/adr/0010-service-zero-trust.md),
+  [`0001-proto-distribution`](../../../docs/adr/0001-proto-distribution.md)

@@ -1,11 +1,11 @@
 # packages/go
 
-Last release: v1.2.0. Every Go service now uses these packages from source, so no later tag is made ([ADR-0023](../../platform-core/docs/ADR/0023-one-go-module.md)).
+Last release: v1.2.0. Every Go service now uses these packages from source, so no later tag is made ([ADR-0023](../../docs/adr/0023-one-go-module.md)).
 
 Shared platform layer for Go services: config, logging, tracing, auth, health,
 lifecycle, Postgres, migrations, retries and the gRPC server chain.
 
-Design and rules: [ADR-0016](../../platform-core/docs/ADR/0016-go-service-convention-and-sdk.md).
+Design and rules: [ADR-0016](../../docs/adr/0016-go-service-convention-and-sdk.md).
 Import path: `github.com/buidangphuc/agora/packages/go/pkg/<package>`, in the root module `github.com/buidangphuc/agora`.
 
 ## Packages

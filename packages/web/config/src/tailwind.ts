@@ -8,7 +8,7 @@ import type { Config } from "tailwindcss";
 import plugin from "tailwindcss/plugin";
 
 /**
- * Design tokens (see platform-core/docs/UI_SYSTEM_DESIGN.md section 2).
+ * Design tokens (see docs/architecture/UI_SYSTEM_DESIGN.md section 2).
  *
  *  Tier 1  Primitives  - declared HERE and nowhere else (raw values live in this file only).
  *  Tier 2  Aliases     - CSS variables in src/app/globals.css, exposed below as Tailwind colours.

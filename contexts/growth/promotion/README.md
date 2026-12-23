@@ -275,6 +275,6 @@ Database tests run against Docker Postgres and never skip; a skip is a gate fail
 ## Links
 
 - Rules: [`../../../AGENTS.md`](../../../AGENTS.md); root ASDLC: [`../../../README.md`](../../../README.md)
-- ADRs in `platform-core/docs/ADR/`: 0001 proto distribution, 0002 async broker, 0003 auth model,
+- ADRs in `docs/adr/`: 0001 proto distribution, 0002 async broker, 0003 auth model,
   0004 observability, 0008 inventory reservation model (mirrored by the reservation pattern),
   0010 service zero-trust

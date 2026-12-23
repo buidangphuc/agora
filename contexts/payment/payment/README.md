@@ -379,5 +379,5 @@ Docker build: `infra/docker/go.Dockerfile` with `UNIT=contexts/payment/payment` 
 ## Links
 
 - Root rules: `AGENTS.md` (§3 boundaries, §7 mock financial policy).
-- ADRs (`platform-core/docs/ADR/`): 0001 proto distribution, 0002 async broker, 0006 RS256 JWKS auth,
+- ADRs (`docs/adr/`): 0001 proto distribution, 0002 async broker, 0006 RS256 JWKS auth,
   0009 payment-order event integration, 0010 service zero-trust.

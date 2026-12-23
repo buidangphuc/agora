@@ -17,8 +17,8 @@ the existing ones (`contexts/audit/audit`, `contexts/ordering/order`). **Read `A
 - **Is a new service justified?** Apply the decision rule in `AGENTS.md` §6 (ADR-0020)
   first. No named reason to split that outweighs the reasons to keep together → stop and
   add a package to a service of the same context. A justified split is recorded in a new ADR
-  in `platform-core/docs/ADR/`.
-- **context** — which context of `platform-core/docs/CONTEXT_MAP.md` it belongs to, and
+  in `docs/adr/`.
+- **context** — which context of `docs/architecture/CONTEXT_MAP.md` it belongs to, and
   which services it calls or is called by.
 - **name** (e.g. `wishlist`) → the one id of the unit: directory, compose service, DNS name and chart name. Derived from it:
   database `wishlist_db`, address `UPSTREAM_WISHLIST_ADDR`, consumer groups `wishlist.<purpose>`, principal

@@ -49,7 +49,7 @@
 
 ## Docs
 <!-- read by: domain-modeling, research -->
-- Glossary: N/A (none yet) | ADRs: `platform-core/docs/ADR/` | Architecture: `platform-core/docs/` | Process: `docs/asdlc/ASDLC-v2.md`, `docs/asdlc/ci.md` | Runbooks: `docs/runbooks/` | Specs: `openspec/specs/`
+- Glossary: N/A (none yet) | ADRs: `docs/adr/` | Architecture: `docs/architecture/` | Process: `docs/asdlc/ASDLC-v2.md`, `docs/asdlc/ci.md` | Runbooks: `docs/runbooks/` | Specs: `openspec/specs/`
 
 ## Hot paths
 <!-- read by: everyone. Things that look alike but must not be confused. -->
@@ -57,7 +57,7 @@
 - Two compose stacks: main (`mainx`, built only from `origin/main` by `agora_env.py promote`) and one feature env per change/initiative (project = its id). Build worktree code into a feature env, never into `:local` — a stale image gives a wrong-reason red.
 - A change worktree (`../agora-<change>/`) lacks gitignored artifacts (stubs, node_modules, `e2e/.venv` symlink — never commit it); red_first temp worktrees report false "red at head" for stub-dependent tests.
 - `plans/`: initiatives (ASDLC) plus `plans/mlops/` (older free-form plan). ASDLC process docs: `docs/asdlc/`.
-- Two ADR series: `platform-core/docs/ADR/` (ADR-NNNN) and `docs/frontend/adr/` (FE-NNNN, the web apps and packages).
+- Two ADR series: `docs/adr/` (ADR-NNNN) and `docs/frontend/adr/` (FE-NNNN, the web apps and packages).
 - Frontend FEATURES ownership: entries routed under `/seller` or `/sell` live in `apps/seller/FEATURES.yaml`, under `/admin` in `apps/admin/FEATURES.yaml`, the rest in `apps/buyer/FEATURES.yaml`; `features.py` reads the `FEATURES.yaml` of every unit of `units.yaml` and fails on one outside it.
 - `order_facts` is the only revenue source; never sum money from `tracking_events` or GA4.
 - The recsys image builds from the monorepo root (`docker build -f contexts/ai/recsys/Dockerfile .`; compose `context: .`) so it can copy modelregistry; building from `contexts/ai/recsys/` fails.

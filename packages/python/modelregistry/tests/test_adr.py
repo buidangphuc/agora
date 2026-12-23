@@ -2,7 +2,7 @@
 import re
 from pathlib import Path
 
-ADR_DIR = Path(__file__).resolve().parents[4] / "platform-core" / "docs" / "ADR"
+ADR_DIR = Path(__file__).resolve().parents[4] / "docs" / "adr"
 ADR_17 = ADR_DIR / "0017-unified-model-registry-and-publish-gate.md"
 ADR_14 = ADR_DIR / "0014-model-registry-promotion.md"
 ADR_13 = ADR_DIR / "0013-seller-demand-forecasting.md"

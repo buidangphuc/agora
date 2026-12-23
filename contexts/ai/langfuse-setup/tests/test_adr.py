@@ -5,9 +5,8 @@ from langfuse_setup.adr_check import check_adr, missing_statements
 
 ADR = (
     Path(__file__).resolve().parents[4]
-    / "platform-core"
     / "docs"
-    / "ADR"
+    / "adr"
     / "0019-langfuse-llm-observability.md"
 )
 

@@ -50,7 +50,7 @@ The gitops repo SHALL contain `platform/mlflow` manifests and an ArgoCD applicat
 
 ### Requirement: ADR-0017 records the decision
 
-`platform-core/docs/ADR/0017-unified-model-registry-and-publish-gate.md` SHALL exist with Status, Context, Decision, Alternatives and Consequences, SHALL state that it supersedes ADR-0014 and the MLflow rejection in ADR-0013, and SHALL record the consumer rule that MLflow must not store person identifiers.
+`docs/adr/0017-unified-model-registry-and-publish-gate.md` SHALL exist with Status, Context, Decision, Alternatives and Consequences, SHALL state that it supersedes ADR-0014 and the MLflow rejection in ADR-0013, and SHALL record the consumer rule that MLflow must not store person identifiers.
 
 #### Scenario: Supersession is visible from the old ADRs
 - **WHEN** ADR-0014 and ADR-0013 are read

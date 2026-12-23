@@ -205,13 +205,13 @@ p90 477 h. `metrics.py` reports against it.
 
 An AI-first marketplace (Shopee-like). `contracts` holds the gRPC contract, `platform-core` the infrastructure
 and ADRs; each service (`contexts/<context>/<unit>`) owns its own database and belongs to one of ten bounded contexts
-([context map](platform-core/docs/CONTEXT_MAP.md)).
+([context map](docs/architecture/CONTEXT_MAP.md)).
 Browsers reach services only through `gateway`. Write-side services publish Kafka events
 through a transactional outbox, and read-side services build projections (CQRS). The AI side is
 a RAG assistant plus an ALS recommender trained offline from tracked events. Deployment is
 local GitOps: kind + ArgoCD + Argo Rollouts, fed from a local Gitea (`infra/cluster/`, `infra/gitops/`).
 
-- Architecture: [`platform-core/docs/ARCHITECTURE.md`](platform-core/docs/ARCHITECTURE.md) · Decisions: [`platform-core/docs/ADR/`](platform-core/docs/ADR)
+- Architecture: [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) · Decisions: [`docs/adr/`](docs/adr)
 - Repository map, ports and rules: [`AGENTS.md`](AGENTS.md) · Ownership: [`CODEOWNERS`](CODEOWNERS)
 
 ## 10. Using the lifecycle

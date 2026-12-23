@@ -176,5 +176,5 @@ lint command is defined here.
 ## 10. Links
 
 - Root `AGENTS.md`: the rules (database per service, contract as source of truth, Kafka for events).
-- `platform-core/docs/ADR/0001-proto-distribution.md`, `0002-async-broker.md`,
+- `docs/adr/0001-proto-distribution.md`, `0002-async-broker.md`,
   `0003-auth-model.md`, `0009-payment-order-event-integration.md` (outbox pattern).

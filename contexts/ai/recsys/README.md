@@ -311,8 +311,8 @@ Java is required; the former bitnami/spark base is gone). `pyproject.toml` requi
 ## 11. Links
 
 - Root rules: [`../../../AGENTS.md`](../../../AGENTS.md)
-- [ADR-0014 Model registry and promotion gate](../../../platform-core/docs/ADR/0014-model-registry-promotion.md),
-  [ADR-0011 Model serving](../../../platform-core/docs/ADR/0011-model-serving.md)
+- [ADR-0014 Model registry and promotion gate](../../../docs/adr/0014-model-registry-promotion.md),
+  [ADR-0011 Model serving](../../../docs/adr/0011-model-serving.md)
 - OpenSpec (archived): `../../../openspec/changes/archive/2026-10-10-serve-trained-recs-locally` and
   `../../../openspec/changes/archive/2026-09-20-wire-pipeline-eval-registry`. `add-recsys-offline-eval` is in neither
   `openspec/changes/` nor `openspec/changes/archive/`.

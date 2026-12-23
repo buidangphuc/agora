@@ -2,7 +2,7 @@
 
 ## Purpose
 Defines the design-token contract of `buyer`: three tiers (primitive, semantic alias, component),
-modelled on Ant Design's Seed/Map/Alias token derivation and on `platform-core/docs/UI_SYSTEM_DESIGN.md` §2,
+modelled on Ant Design's Seed/Map/Alias token derivation and on `docs/architecture/UI_SYSTEM_DESIGN.md` §2,
 and the lint that keeps component code on tokens.
 
 ## Requirements

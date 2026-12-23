@@ -292,4 +292,4 @@ The targets come from the root `Makefile`, run from the repository root; lint us
 ## Links
 
 - Rules and recipe: root `AGENTS.md`.
-- ADRs in `platform-core/docs/ADR/`: 0001 proto distribution, 0002 async broker, 0003 / 0006 / 0010 auth and zero trust, 0007 durable saga and compensation, 0008 inventory reservation model, 0009 payment-order event integration, 0013 seller demand forecasting and order warehouse integration (order events).
+- ADRs in `docs/adr/`: 0001 proto distribution, 0002 async broker, 0003 / 0006 / 0010 auth and zero trust, 0007 durable saga and compensation, 0008 inventory reservation model, 0009 payment-order event integration, 0013 seller demand forecasting and order warehouse integration (order events).

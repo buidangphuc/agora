@@ -94,4 +94,4 @@ There is no lint target, no `.github/workflows` and no other CI config here; run
 ## Links
 
 - Rules and recipe: root `AGENTS.md`.
-- ADRs in `platform-core/docs/ADR/`: 0021 proto source, 0023 Go module and image, 0003 / 0006 / 0010 auth and zero trust.
+- ADRs in `docs/adr/`: 0021 proto source, 0023 Go module and image, 0003 / 0006 / 0010 auth and zero trust.

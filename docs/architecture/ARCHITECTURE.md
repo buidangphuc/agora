@@ -62,19 +62,19 @@ is rebuilt by replaying its topic, so it holds nothing the events don't carry.
 The purchase path is made durable so state cannot silently diverge across the
 order/domain/payment seam (SA review criticals):
 
-- **Durable saga + compensation** (`ADR/0007`): `order` persists reservation/saga
+- **Durable saga + compensation** (`docs/adr/0007`): `order` persists reservation/saga
   state before external effects; compensations run on a fresh context and are
   retried/parked, never discarded.
-- **Inventory reservation model** (`ADR/0008`): `ReserveStock` is idempotent on a
+- **Inventory reservation model** (`docs/adr/0008`): `ReserveStock` is idempotent on a
   caller-supplied `reservation_id` (retries never double-decrement), and reservations
   carry a TTL swept back to available stock if a checkout crashes.
-- **Payment↔order event integration** (`ADR/0009`): settle is event-carried —
+- **Payment↔order event integration** (`docs/adr/0009`): settle is event-carried —
   `payment` emits `platform.payment.v1.PaymentSettled` on `payment.events` via its
   transactional outbox; `order` consumes it idempotently to reach PAID (no
   fire-and-forget RPC dual-write). Consumers commit offsets only after the handler
   succeeds, retrying then routing poison records to `<topic>.dlq`; read-model docs
   carry a monotonic `version` guard.
-- **Service zero-trust** (`ADR/0010`): an interim gitops NetworkPolicy restricts each
+- **Service zero-trust** (`docs/adr/0010`): an interim gitops NetworkPolicy restricts each
   service's gRPC port to `gateway` (+ required intra-namespace peers), closing the
   forge-a-principal path at the network layer while mTLS is scheduled.
 
@@ -82,14 +82,14 @@ order/domain/payment seam (SA review criticals):
 
 `contracts` is the only place a message or RPC is defined. Generated code is
 never hand-edited. Contract changes are **versioned** and consumed deliberately —
-see `ADR/0021-one-proto-source.md`.
+see `docs/adr/0021-one-proto-source.md`.
 
 ## Cross-cutting standards
 
-- **Auth** (`ADR/0003`): a resolved `platform.common.v1.Principal` (`id`, `type`,
+- **Auth** (`docs/adr/0003`): a resolved `platform.common.v1.Principal` (`id`, `type`,
   `scopes`) flows on every call; interceptors resolve it from gRPC metadata.
   Scope checks gate RPCs. JWT/cookie is an open extension.
-- **Observability** (`ADR/0004`): OpenTelemetry. Interceptors propagate W3C
+- **Observability** (`docs/adr/0004`): OpenTelemetry. Interceptors propagate W3C
   `traceparent` + a bridged `x-request-id` on every hop. Exporter is swappable.
 - **UI System Design & Frontend Architecture** (`UI_SYSTEM_DESIGN.md`): W3C DTCG
   3-tier token hierarchy (Core → Semantic → Component), Next.js 14 App Router

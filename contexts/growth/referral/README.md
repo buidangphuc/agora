@@ -187,5 +187,5 @@ Go 1.26 (root `go.mod`). The image is built by `infra/docker/go.Dockerfile` with
 ## Links
 
 - Root rules: [`../../../AGENTS.md`](../../../AGENTS.md) (service table row for `referral`).
-- ADRs (`../../../platform-core/docs/ADR/`): `0021-one-proto-source.md`, `0003-auth-model.md`,
+- ADRs (`../../../docs/adr/`): `0021-one-proto-source.md`, `0003-auth-model.md`,
   `0006-rs256-jwks-auth.md`, `0010-service-zero-trust.md`, `0022-merge-sharing-into-referral.md`.

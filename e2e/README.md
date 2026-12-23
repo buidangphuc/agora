@@ -251,5 +251,5 @@ env/        .env.local / .env.staging
 ## Links
 
 Rules: root `AGENTS.md` and `e2e/AGENTS.md` (locator priority, reuse-first, no
-assertions in page objects). ADRs: `platform-core/docs/ADR/`, notably 0009
+assertions in page objects). ADRs: `docs/adr/`, notably 0009
 (payment-order event integration).

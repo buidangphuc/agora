@@ -6,7 +6,7 @@ deployed. The gRPC contract is not here: it is `contracts/` at the repository ro
 | Owns | Where |
 |---|---|
 | The shared local **infra** (Postgres, Redis, Kafka-compatible broker, ...) | `infra/` |
-| **Architecture docs and ADRs** (the rules) | `docs/`, `docs/ADR/` |
+| **Architecture docs and ADRs** (the rules) | `docs/`, `docs/adr/` |
 | The model registry library and the demo **seed tools** | `packages/python/modelregistry/`, `tools/` |
 
 Bounded context: the local runtime and the rules. It holds no business logic
@@ -45,7 +45,7 @@ Authorization is **not** declared in the proto. Each serving repo enforces scope
 
 Lint and breaking rules (`contracts/buf.yaml`): `STANDARD` lint with
 `ENUM_ZERO_VALUE_SUFFIX` excepted; `FILE` breaking. Evolution is additive only: never
-remove or renumber a field (`docs/CONTRACT_VERSIONING_GUIDE.md`, written in Vietnamese).
+remove or renumber a field (`docs/architecture/CONTRACT_VERSIONING_GUIDE.md`, written in Vietnamese).
 
 ## Events
 
@@ -159,13 +159,13 @@ Proto change recipe: edit `contracts` additively, `make contract-check`, then
 
 ## Known gaps
 
-- `docs/ARCHITECTURE.md` still carries a "NOT here (Phase 0)" section.
+- `docs/architecture/ARCHITECTURE.md` still carries a "NOT here (Phase 0)" section.
 - The seed tools (`tools/seed-marketplace.sh`, `tools/seed_full_marketplace.py`) need the full
   stack and the gateway on `:8080`.
 
 ## Docs and ADRs
 
-Rules live in the monorepo root `AGENTS.md`. Start with `docs/ARCHITECTURE.md` (3 rules)
+Rules live in the monorepo root `AGENTS.md`. Start with `docs/architecture/ARCHITECTURE.md` (3 rules)
 and `docs/AGENT_GUIDE.md`. Other docs: `CONTEXT_MAP` (data in the root `units.yaml`), `DATA_ARCHITECTURE`,
 `SECURITY_AND_RELIABILITY`,
 `CONTRACT_VERSIONING_GUIDE`, `TAG_CLASSIFIER_AND_FILTER_ENRICHMENT`, `UI_SYSTEM_DESIGN`.
