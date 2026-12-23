@@ -74,7 +74,7 @@ npm run dev          # http://localhost:3001
 | `npm run proto` | Generates the client of all frontends from `platform-core/packages/proto` into `fe-platform/packages/contract/src/generated/` |
 | `npm run dev` / `build` / `start` | Next dev server on 3001 / production build / serve on 3001 |
 | `npm test` | `vitest run` |
-| `npm run check` | PR gate: `biome check .` + `tsc --noEmit` + `node scripts/check-tokens.mjs` + `vitest run` |
+| `npm run check` | PR gate: `biome check .` + `tsc --noEmit` + `fe-checks tokens` + `vitest run` |
 
 The tests need Node >= 22.12 (vitest 5, jsdom 26, the versions `fe-platform` uses).
 

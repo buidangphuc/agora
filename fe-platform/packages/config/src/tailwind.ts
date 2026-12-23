@@ -15,7 +15,7 @@ import plugin from "tailwindcss/plugin";
  *  Tier 3  Components  - class maps inside the UI components, referencing Tier 2 only.
  *
  * Component code must not contain raw hex / rgb() / arbitrary `-[...]` values
- * (enforced by scripts/check-tokens.mjs).
+ * (enforced by `fe-checks tokens`).
  */
 
 // ---------------------------------------------------------------- Tier 1

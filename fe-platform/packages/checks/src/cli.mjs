@@ -2,24 +2,37 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { scanTree, walk } from "./index.mjs";
+import { runTokenLint } from "./tokens.mjs";
 
-const [command, ...dirs] = process.argv.slice(2);
-if (command !== "boundaries") {
-  console.error("usage: fe-checks boundaries [dir...]   (default: src)");
-  process.exit(2);
-}
 const cwd = process.cwd();
-const roots = (dirs.length > 0 ? dirs : ["src"]).map((d) => resolve(cwd, d));
-const missing = roots.filter((d) => !existsSync(d));
-if (missing.length > 0) {
-  console.error(`fe-checks: no such directory: ${missing.join(", ")}`);
+
+function boundaries(dirs) {
+  const roots = (dirs.length > 0 ? dirs : ["src"]).map((d) => resolve(cwd, d));
+  const missing = roots.filter((d) => !existsSync(d));
+  if (missing.length > 0) {
+    console.error(`fe-checks: no such directory: ${missing.join(", ")}`);
+    return 2;
+  }
+  const violations = scanTree(
+    roots.flatMap((d) => [...walk(d)]),
+    cwd,
+  );
+  for (const v of violations)
+    console.log(`${v.file}:${v.line}  ${v.rule}  ${v.spec}`);
+  console.log(`\nboundary check: ${violations.length} violation(s)`);
+  return violations.length > 0 ? 1 : 0;
+}
+
+const COMMANDS = {
+  boundaries,
+  tokens: (paths) => runTokenLint(cwd, paths),
+};
+
+const [command, ...args] = process.argv.slice(2);
+if (!Object.hasOwn(COMMANDS, command ?? "")) {
+  console.error(
+    "usage: fe-checks boundaries [dir...]   (default: src)\n       fe-checks tokens [path-prefix...] (scans src)",
+  );
   process.exit(2);
 }
-const violations = scanTree(
-  roots.flatMap((d) => [...walk(d)]),
-  cwd,
-);
-for (const v of violations)
-  console.log(`${v.file}:${v.line}  ${v.rule}  ${v.spec}`);
-console.log(`\nboundary check: ${violations.length} violation(s)`);
-process.exit(violations.length > 0 ? 1 : 0);
+process.exit(COMMANDS[command](args));
