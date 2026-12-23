@@ -60,7 +60,7 @@ When the order verifier returns an error or times out, `CreateReview` SHALL retu
 
 ### Requirement: One verified review per order and listing
 
-The system SHALL enforce at most one verified review per (`order_id`, `listing_id`) with a partial unique index `WHERE verified_purchase`. A second CreateReview for the same pair SHALL return `AlreadyExists`. Migration `0011_review_integrity` SHALL, before creating the index, set `verified_purchase=false` on every duplicate verified row except the earliest per pair.
+The system SHALL enforce at most one verified review per (`order_id`, `listing_id`) with a partial unique index `WHERE verified_purchase`. A second CreateReview for the same pair SHALL return `AlreadyExists`. Unverified rows SHALL NOT be limited by it.
 
 #### Scenario: Duplicate review is refused
 - **WHEN** a buyer calls CreateReview twice for the same order and listing
@@ -77,20 +77,10 @@ The system SHALL enforce at most one verified review per (`order_id`, `listing_i
 - **THEN** both calls succeed
 - **VERIFIED BY**: team-engagement `internal/service` `TestCreateReviewSameOrderTwoListings`
 
-#### Scenario: Migration demotes later duplicates
-- **WHEN** migration 0011 runs on data with 3 verified rows for one (order, listing) pair created at t1 < t2 < t3, and 1 verified row for another pair
-- **THEN** the t1 row and the other pair's row keep `verified_purchase=true`, the t2 and t3 rows become false, no row is deleted, and the migration completes without error
-- **VERIFIED BY**: team-engagement `internal/repository` `TestMigration0011DemotesDuplicateVerified`
-
-#### Scenario: Migration leaves unverified rows alone
-- **WHEN** migration 0011 runs on unverified rows sharing an (order, listing) pair, including empty `order_id`
-- **THEN** all those rows are unchanged and no unique violation occurs
-- **VERIFIED BY**: team-engagement `internal/repository` `TestMigration0011IgnoresUnverified`
-
-#### Scenario: Down migration removes the new schema
-- **WHEN** migration 0011 is applied and then rolled back
-- **THEN** the index and the columns `hidden_at`, `hidden_by`, `hide_reason` no longer exist and no row is lost
-- **VERIFIED BY**: team-engagement `internal/repository` `TestMigration0011Down`
+#### Scenario: Unverified rows may share an order and listing
+- **WHEN** unverified rows sharing an (order, listing) pair, including empty `order_id`, are stored next to a verified one
+- **THEN** all those rows are stored and no unique violation occurs
+- **VERIFIED BY**: team-engagement `internal/store` `TestUnverifiedReviewsMayShareOrderAndListing`
 
 ### Requirement: Ratings count verified, non-hidden reviews only
 

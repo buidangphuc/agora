@@ -36,16 +36,16 @@ The module SHALL require `github.com/buidangphuc/agora/platform-core/packages/go
 
 ### Requirement: Migrations are applied by a subcommand and never at boot
 
-The binary SHALL implement `migrate up`: it SHALL apply every pending migration of the embedded `migrations` files with the SDK `migrate.Up` against `DATABASE_URL` and exit 0, also when nothing is pending, and exit non-zero with the error when the database is unreachable or a migration fails. The subcommand SHALL load only the `Runtime` and `Postgres` settings groups, so a migrate job needs neither Kafka nor upstream variables. `app.Run` SHALL NOT apply any migration. The migrations SHALL be embedded in the image (`migrations/embed.go`), so the same image serves the service and its migrate job.
+The binary SHALL implement `migrate up`: it SHALL apply every pending migration of the embedded `internal/store/migrations` files with the SDK `migrate.Up` against `DATABASE_URL` and exit 0, also when nothing is pending, and exit non-zero with the error when the database is unreachable or a migration fails. The subcommand SHALL load only the `Runtime` and `Postgres` settings groups, so a migrate job needs neither Kafka nor upstream variables. `app.Run` SHALL NOT apply any migration. The migrations SHALL be embedded in the image (`internal/store/migrations.go`), so the same image serves the service and its migrate job.
 
 #### Scenario: Engagement SDK: migrate up applies the embedded migrations
-- **WHEN** `app.Migrate` runs against an empty Postgres with the embedded files `0001` to `0014`
-- **THEN** it returns nil, every table of `0001` to `0014` exists including `engagement_outbox_events`, and the version recorded by golang-migrate is 14
+- **WHEN** `app.Migrate` runs against an empty Postgres with the embedded file `0001_init`
+- **THEN** it returns nil, every table of the service exists including `engagement_outbox_events`, and the version recorded by golang-migrate is 1
 - **VERIFIED BY**: team-engagement `internal/app` `TestMigrateUpAppliesEmbeddedMigrations`
 
 #### Scenario: Engagement SDK: migrate up with nothing pending succeeds
 - **WHEN** `app.Migrate` runs a second time against the same database
-- **THEN** it returns nil and the recorded version is still 14
+- **THEN** it returns nil and the recorded version is still 1
 - **VERIFIED BY**: team-engagement `internal/app` `TestMigrateUpTwiceIsNoOp`
 
 #### Scenario: Engagement SDK: migrate up fails loudly
@@ -382,39 +382,19 @@ Each fact (`FavoriteAdded`, `FavoriteRemoved`, `SellerFollowed`, `SellerUnfollow
 - **THEN** each of the 50 event ids appears exactly once on the topic
 - **VERIFIED BY**: team-engagement `internal/events` `TestTwoRelayersPublishOnce`
 
-### Requirement: Migration 0014 moves unpublished facts to the SDK outbox
+### Requirement: The initial migration creates the SDK outbox
 
-Migration `0014` SHALL create `engagement_outbox_events` with the SDK schema and SHALL copy every row of the legacy `outbox` table whose `published_at` is NULL: event id kept, aggregate type `Seller` for `SellerFollowed` and `SellerUnfollowed` and `Listing` otherwise except `DisputeResolved` which is `Dispute`, aggregate id the legacy key, payload `BuildEnvelope` of the legacy row (event id, payload type and bytes, principal id and type, request id, `occurred_at`; the legacy `principal_type` holds the enum name and maps `PRINCIPAL_TYPE_ANONYMOUS`, `PRINCIPAL_TYPE_USER` and `PRINCIPAL_TYPE_SERVICE` to the same enum values; a row with empty `principal_id` and empty `principal_type` gets no principal), and a claim order equal to the legacy `seq` order. Published legacy rows SHALL NOT be copied, and every copied row SHALL be `pending` with 0 attempts (the legacy relayer had no parked state, so nothing is left behind). After the copy, `0014` SHALL requeue every row of `engagement_outbox_events` that is parked as `failed` (status `pending`, attempts 0, no lease, error cleared), so an upgrade never leaves a parked row that would block its aggregate under the SDK relayer; on a table created by `0014` this changes no row. Running the copy again SHALL change nothing. The legacy table SHALL stay untouched. The down migration SHALL drop only `engagement_outbox_events`; because facts written after cut-over live only there, a rollback of the image after `0014` is not supported (roll forward; see the rollback rule in the design).
+The initial migration `0001_init` SHALL create `engagement_outbox_events` with the SDK schema (`outbox.SchemaSQL`) next to the unused legacy `outbox` table. Its down migration SHALL remove the whole schema of the service.
 
-#### Scenario: Engagement SDK: Unpublished legacy facts are copied in order
-- **WHEN** the legacy outbox holds 3 unpublished rows with seq 5, 6, 7 and 2 published rows, and `0014` is applied
-- **THEN** `engagement_outbox_events` holds 3 pending rows with the same event ids, claimed in seq order 5, 6, 7, each status `pending` with 0 attempts and each payload equal to `BuildEnvelope` of its legacy row (principal id and type, request id, `occurred_at`) and carrying the legacy principal type mapped to the enum (a row with no principal gets none), and the legacy table still holds all 5 rows
-- **VERIFIED BY**: team-engagement `migrations` `TestMigration0014CopiesUnpublishedFacts`
+#### Scenario: Engagement SDK: Down migration removes the schema
+- **WHEN** `0001_init` is applied and then reverted
+- **THEN** no table, index or sequence of the service remains
+- **VERIFIED BY**: team-engagement `internal/store` `TestInitialMigrationFilesAndDown`
 
-#### Scenario: Engagement SDK: Parked rows are requeued by the migration
-- **WHEN** `engagement_outbox_events` already exists with one row parked as `failed` (attempts 5, an error text) and one `published` row, and `0014` is applied
-- **THEN** the parked row is `pending` with attempts 0, no error and no lease, and the published row is unchanged
-- **VERIFIED BY**: team-engagement `migrations` `TestMigration0014RequeuesParkedRows`
-
-#### Scenario: Engagement SDK: Copy is idempotent
-- **WHEN** the copy statement of `0014` runs a second time
-- **THEN** the row count and the event ids of `engagement_outbox_events` are unchanged
-- **VERIFIED BY**: team-engagement `migrations` `TestMigration0014CopyIsIdempotent`
-
-#### Scenario: Engagement SDK: Empty legacy outbox
-- **WHEN** `0014` is applied on a database whose legacy outbox is empty
-- **THEN** it succeeds and `engagement_outbox_events` is empty
-- **VERIFIED BY**: team-engagement `migrations` `TestMigration0014EmptyLegacyOutbox`
-
-#### Scenario: Engagement SDK: Down migration keeps the legacy table
-- **WHEN** `0014` is applied and then reverted
-- **THEN** `engagement_outbox_events` no longer exists and the legacy `outbox` table and its rows remain
-- **VERIFIED BY**: team-engagement `migrations` `TestMigration0014DownKeepsLegacyOutbox`
-
-#### Scenario: Engagement SDK: Service role keeps its grants after 0014
-- **WHEN** `0014` is applied by the migration owner role
-- **THEN** the service role can insert into and select from `engagement_outbox_events` and the legacy table keeps the grants it had
-- **VERIFIED BY**: team-engagement `migrations` `TestMigration0014ServiceRoleKeepsGrants`
+#### Scenario: Engagement SDK: Service role keeps its grants
+- **WHEN** `0001_init` is applied by the migration owner role on a schema with default privileges for the service role
+- **THEN** the service role can insert into and select from `engagement_outbox_events` and the legacy `outbox` table
+- **VERIFIED BY**: team-engagement `internal/store` `TestMigrationServiceRoleKeepsGrants`
 
 ### Requirement: The follow feed lists published listings of followed sellers
 

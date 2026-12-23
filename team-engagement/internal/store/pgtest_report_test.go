@@ -2,24 +2,11 @@ package store_test
 
 import (
 	"context"
-	"io/fs"
 	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-
-	"github.com/buidangphuc/team-engagement/migrations"
 )
-
-// Scenario: Listing reports: Migration creates the schema (files present; needs no database)
-func TestMigrationReportsFilesExist(t *testing.T) {
-	for _, f := range []string{"0012_reports.up.sql", "0012_reports.down.sql"} {
-		b, err := fs.ReadFile(migrations.FS, f)
-		if err != nil || strings.TrimSpace(string(b)) == "" {
-			t.Fatalf("migration %s missing or empty: %v", f, err)
-		}
-	}
-}
 
 func reportsIndexDefs(t *testing.T, pool *pgxpool.Pool) []string {
 	t.Helper()
@@ -99,37 +86,5 @@ func TestMigrationReportsUp(t *testing.T) {
 	}
 	if _, err := pool.Exec(ctx, ins, "r4", "RESOLVED"); err != nil {
 		t.Fatalf("second non-OPEN row must be allowed: %v", err)
-	}
-}
-
-// Scenario: Listing reports: Down migration removes the schema
-func TestMigrationReportsDown(t *testing.T) {
-	pool := testPool(t)
-	ctx := context.Background()
-	if _, err := pool.Exec(ctx, `INSERT INTO reviews (id, listing_id, user_id, user_name, order_id, rating, comment)
-		VALUES ('keep-1','L1','u','U','',5,'')`); err != nil {
-		t.Fatal(err)
-	}
-	var tablesBefore int
-	_ = pool.QueryRow(ctx, `SELECT count(*) FROM information_schema.tables WHERE table_schema=current_schema()`).Scan(&tablesBefore)
-
-	b, err := fs.ReadFile(migrations.FS, "0012_reports.down.sql")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := pool.Exec(ctx, string(b)); err != nil {
-		t.Fatalf("down: %v", err)
-	}
-
-	var tbl, idx, tablesAfter, reviews int
-	_ = pool.QueryRow(ctx, `SELECT count(*) FROM information_schema.tables WHERE table_name='reports'`).Scan(&tbl)
-	_ = pool.QueryRow(ctx, `SELECT count(*) FROM pg_indexes WHERE tablename='reports'`).Scan(&idx)
-	_ = pool.QueryRow(ctx, `SELECT count(*) FROM information_schema.tables WHERE table_schema=current_schema()`).Scan(&tablesAfter)
-	_ = pool.QueryRow(ctx, `SELECT count(*) FROM reviews`).Scan(&reviews)
-	if tbl != 0 || idx != 0 {
-		t.Fatalf("after down: reports table=%d indexes=%d, want 0/0", tbl, idx)
-	}
-	if tablesAfter != tablesBefore-1 || reviews != 1 {
-		t.Fatalf("other tables changed: tables %d->%d reviews=%d", tablesBefore, tablesAfter, reviews)
 	}
 }

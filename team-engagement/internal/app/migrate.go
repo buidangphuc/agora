@@ -8,11 +8,11 @@ import (
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/migrate"
 
 	"github.com/buidangphuc/team-engagement/internal/config"
-	"github.com/buidangphuc/team-engagement/migrations"
+	"github.com/buidangphuc/team-engagement/internal/store"
 )
 
 func Migrate(ctx context.Context, s config.MigrateSettings) error {
-	if err := migrate.Up(ctx, s.Postgres.URL, migrations.FS); err != nil {
+	if err := migrate.Up(ctx, s.Postgres.URL, store.Migrations()); err != nil {
 		host := "unknown"
 		if u, perr := url.Parse(s.Postgres.URL); perr == nil && u.Host != "" {
 			host = u.Host

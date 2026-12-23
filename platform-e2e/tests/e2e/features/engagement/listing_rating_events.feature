@@ -2,8 +2,8 @@
 Feature: Listing rating changes are published as absolute values
   CreateReview and an effective HideReview write a ListingRatingChanged fact with the absolute
   average and count in the same transaction; it reaches engagement.events and equals
-  GetListingRatingSummary. Rejected calls write nothing. Migration 0015 backfills reviewed
-  listings. Everything runs through the gateway.
+  GetListingRatingSummary. Rejected calls write nothing. Everything runs through the
+  gateway.
   Scenario names echo the spec scenario titles (engagement-listing-rating-events) so spec_sync
   can match them.
 

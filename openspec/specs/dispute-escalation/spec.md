@@ -71,12 +71,12 @@ Escalating a return to a dispute, its persistence and its state machine in team-
 
 ### Requirement: Disputes persist their return link and ruling
 
-The `disputes` table SHALL carry `return_id` and `ruling`, existing rows SHALL read back with an empty `return_id` and an unspecified ruling, and `GetDispute`, `ListOrderDisputes`, `ListDisputes` and `ResolveDispute` SHALL return both fields. The migration SHALL be reversible.
+The `disputes` table SHALL carry `return_id` and `ruling`, a dispute opened without a return SHALL read back with an empty `return_id` and an unspecified ruling, and `GetDispute`, `ListOrderDisputes`, `ListDisputes` and `ResolveDispute` SHALL return both fields.
 
-#### Scenario: Dispute escalation: Existing disputes survive the migration
-- **WHEN** the migration runs on a database that holds a dispute created before it, then GetDispute reads that dispute
-- **THEN** the dispute keeps its id, status and reason, with return_id "" and ruling unspecified, and the down migration removes both columns without touching other columns
-- **VERIFIED BY**: team-engagement `internal/repository` `TestDisputeMigrationKeepsExistingRows`
+#### Scenario: Dispute escalation: A dispute without a return reads back empty
+- **WHEN** a dispute is stored without a return link or ruling, then GetDispute reads that dispute
+- **THEN** the dispute has its id, status and reason, with return_id "" and ruling unspecified
+- **VERIFIED BY**: team-engagement `internal/store` `TestDisputeWithoutReturnReadsBackEmpty`
 
 #### Scenario: Dispute escalation: GetDispute shows the link and the ruling
 - **WHEN** a party of a return-linked dispute that was RESOLVED with BUYER_FAVOUR calls GetDispute

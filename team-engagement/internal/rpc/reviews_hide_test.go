@@ -6,9 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"os"
-	"path/filepath"
-	"sort"
 	"strings"
 	"testing"
 
@@ -18,6 +15,7 @@ import (
 
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/auditx"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/auth"
+	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/migrate"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/outbox"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/testkit"
 	commonv1 "github.com/buidangphuc/team-engagement/generated/platform/common/v1"
@@ -426,22 +424,15 @@ func TestMarkHelpfulHiddenReviewNotFound(t *testing.T) {
 func pgSchemaPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, testkit.Schema(t, testkit.SharedPostgres(t)))
+	url := testkit.Schema(t, testkit.SharedPostgres(t))
+	if err := migrate.Up(ctx, url, store.Migrations()); err != nil {
+		t.Fatalf("migrate up: %v", err)
+	}
+	pool, err := pgxpool.New(ctx, url)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	files, _ := filepath.Glob("../../migrations/*.up.sql")
-	sort.Strings(files)
-	for _, f := range files {
-		b, err := os.ReadFile(f)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err := pool.Exec(ctx, string(b)); err != nil {
-			t.Fatalf("migrate %s: %v", filepath.Base(f), err)
-		}
-	}
 	return pool
 }
 

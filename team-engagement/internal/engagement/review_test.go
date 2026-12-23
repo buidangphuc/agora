@@ -20,7 +20,6 @@ import (
 	"github.com/buidangphuc/team-engagement/internal/engagement"
 	"github.com/buidangphuc/team-engagement/internal/store"
 	"github.com/buidangphuc/team-engagement/internal/store/storetest"
-	"github.com/buidangphuc/team-engagement/migrations"
 )
 
 // fakeVerifier is a stand-in for internal/upstream.OrderClient (true external
@@ -567,7 +566,7 @@ func mustFactStore(t *testing.T, pool *pgxpool.Pool) *outbox.Store {
 func migratedPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, migrations.FS); err != nil {
+	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
 		t.Fatalf("migrate up: %v", err)
 	}
 	pool, err := pgxpool.New(context.Background(), url)

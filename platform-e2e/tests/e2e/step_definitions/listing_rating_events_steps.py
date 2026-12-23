@@ -2,8 +2,7 @@
 
 Black box through the gateway: reviews, orders and HideReview are Connect JSON calls; the rating
 fact is observed on engagement.events (binary EventEnvelope, payload decoded without stubs) and
-compared with GetListingRatingSummary. The backfill scenario seeds review rows in engagement_db
-and applies the 0015 up migration file to it.
+compared with GetListingRatingSummary.
 """
 
 from __future__ import annotations

@@ -41,17 +41,17 @@ A background sweep in team-engagement SHALL, for each report with status `ACTION
 
 ### Requirement: Reports schema migration
 
-Migration `0012_reports` SHALL create the `reports` table and its indexes, and its down migration SHALL drop them. The partial unique index SHALL cover only `OPEN` rows.
+The initial migration `0001_init` SHALL create the `reports` table and its indexes, and its down migration SHALL drop them with the rest of the schema. The partial unique index SHALL cover only `OPEN` rows.
 
 #### Scenario: Listing reports: Migration creates the schema
-- **WHEN** the up migration runs on a database at the previous version
+- **WHEN** the up migration runs on an empty database
 - **THEN** table `reports` exists with the unique partial index on `(reporter_id, target_type, target_id) WHERE status = 'OPEN'`
-- **VERIFIED BY**: team-engagement `internal/repository` `TestMigrationReportsUp`
+- **VERIFIED BY**: team-engagement `internal/store` `TestMigrationReportsUp`
 
 #### Scenario: Listing reports: Down migration removes the schema
 - **WHEN** the down migration runs
-- **THEN** table `reports` and its indexes no longer exist and other tables are unchanged
-- **VERIFIED BY**: team-engagement `internal/repository` `TestMigrationReportsDown`
+- **THEN** table `reports` and its indexes no longer exist
+- **VERIFIED BY**: team-engagement `internal/store` `TestInitialMigrationFilesAndDown`
 
 #### Scenario: Listing reports: In-memory repository matches Postgres
 - **WHEN** the same create, duplicate, close and list sequence runs against the in-memory and Postgres repositories

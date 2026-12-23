@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
 	"strings"
 	"sync"
 	"testing"
@@ -15,7 +14,6 @@ import (
 
 	engagementv1 "github.com/buidangphuc/team-engagement/generated/platform/engagement/v1"
 	"github.com/buidangphuc/team-engagement/internal/store"
-	"github.com/buidangphuc/team-engagement/migrations"
 )
 
 const disputeResolvedType = "platform.engagement.v1.DisputeResolved"
@@ -191,40 +189,12 @@ func TestDisputeReturnIDAndRulingRoundTrip(t *testing.T) {
 	}
 }
 
-func disputeColumns0013(t *testing.T, pool *pgxpool.Pool) map[string]bool {
-	t.Helper()
-	rows, err := pool.Query(context.Background(), `SELECT column_name FROM information_schema.columns WHERE table_name='disputes'`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer rows.Close()
-	cols := map[string]bool{}
-	for rows.Next() {
-		var c string
-		if err := rows.Scan(&c); err != nil {
-			t.Fatal(err)
-		}
-		cols[c] = true
-	}
-	return cols
-}
-
-// Scenario: Dispute escalation: Existing disputes survive the migration
-func TestDisputeMigrationKeepsExistingRows(t *testing.T) {
-	pool := emptyPool(t)
-	ctx := context.Background()
-	applyUp(t, pool, func(b string) bool { return !strings.HasPrefix(b, "0013_") })
-	if _, err := pool.Exec(ctx, `INSERT INTO disputes (id, order_id, claimant_id, defendant_id, reason, status)
+// Scenario: Dispute escalation: A dispute without a return reads back empty
+func TestDisputeWithoutReturnReadsBackEmpty(t *testing.T) {
+	pool := testPool(t)
+	if _, err := pool.Exec(context.Background(), `INSERT INTO disputes (id, order_id, claimant_id, defendant_id, reason, status)
 		VALUES ('old-1','o-old','buyer-1','seller-1','broken on arrival','INVESTIGATING')`); err != nil {
 		t.Fatal(err)
-	}
-
-	up, err := fs.ReadFile(migrations.FS, "0013_dispute_escalation.up.sql")
-	if err != nil {
-		t.Fatalf("0013 up migration missing: %v", err)
-	}
-	if _, err := pool.Exec(ctx, string(up)); err != nil {
-		t.Fatalf("0013 up: %v", err)
 	}
 
 	got, err := store.NewPostgresDisputeRepository(pool, testOutbox(t, pool)).GetDispute(callerCtx(), "old-1")
@@ -233,7 +203,7 @@ func TestDisputeMigrationKeepsExistingRows(t *testing.T) {
 	}
 	if got.ID != "old-1" || got.Status != store.DisputeStatusInvestigating || got.Reason != "broken on arrival" ||
 		got.ReturnID != "" || got.Ruling != engagementv1.DisputeRuling_DISPUTE_RULING_UNSPECIFIED {
-		t.Fatalf("migrated row = %+v", got)
+		t.Fatalf("stored row = %+v", got)
 	}
 
 	defs := strings.ToLower(strings.Join(indexDefs(t, pool, "disputes"), "\n"))
@@ -242,34 +212,6 @@ func TestDisputeMigrationKeepsExistingRows(t *testing.T) {
 	}
 	if !strings.Contains(defs, "(status, created_at") {
 		t.Errorf("missing (status, created_at) index; have:\n%s", defs)
-	}
-
-	before := disputeColumns0013(t, pool)
-	if !before["return_id"] || !before["ruling"] {
-		t.Fatalf("columns after up = %v", before)
-	}
-
-	down, err := fs.ReadFile(migrations.FS, "0013_dispute_escalation.down.sql")
-	if err != nil {
-		t.Fatalf("0013 down migration missing: %v", err)
-	}
-	if _, err := pool.Exec(ctx, string(down)); err != nil {
-		t.Fatalf("0013 down: %v", err)
-	}
-	after := disputeColumns0013(t, pool)
-	if after["return_id"] || after["ruling"] {
-		t.Fatalf("columns after down = %v, want return_id and ruling gone", after)
-	}
-	for c := range before {
-		if c != "return_id" && c != "ruling" && !after[c] {
-			t.Errorf("down migration dropped unrelated column %q", c)
-		}
-	}
-	if n := disputeCount(t, pool, `id='old-1' AND status='INVESTIGATING'`); n != 1 {
-		t.Fatalf("old row after down: count=%d, want 1", n)
-	}
-	if _, err := pool.Exec(ctx, string(up)); err != nil {
-		t.Fatalf("0013 up is not re-runnable after down: %v", err)
 	}
 }
 

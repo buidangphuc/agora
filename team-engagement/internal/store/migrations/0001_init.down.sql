@@ -1,0 +1,17 @@
+DROP TABLE IF EXISTS engagement_outbox_events;
+DROP TABLE IF EXISTS reports;
+DROP TABLE IF EXISTS outbox;
+DROP TABLE IF EXISTS checkins;
+DROP TABLE IF EXISTS loyalty_accounts;
+DROP TABLE IF EXISTS seller_listings;
+DROP TABLE IF EXISTS follows;
+DROP TABLE IF EXISTS view_history;
+DROP TABLE IF EXISTS review_helpful_votes;
+DROP TABLE IF EXISTS collection_items;
+DROP TABLE IF EXISTS collections;
+DROP TABLE IF EXISTS disputes;
+DROP TABLE IF EXISTS product_answers;
+DROP TABLE IF EXISTS product_questions;
+DROP TABLE IF EXISTS reviews;
+DROP TABLE IF EXISTS listing_stats;
+DROP TABLE IF EXISTS favorites;
