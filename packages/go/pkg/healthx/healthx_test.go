@@ -1,9 +1,12 @@
 package healthx_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"log/slog"
+	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -72,10 +75,59 @@ func start(t *testing.T, h *healthx.Health) {
 	})
 }
 
-func TestStartsServing(t *testing.T) {
+func TestReadinessIsNotServingUntilTheFirstProbePasses(t *testing.T) {
 	h := newHealth(t)
-	if got := status(t, h); got != grpc_health_v1.HealthCheckResponse_SERVING {
-		t.Fatalf("initial status = %v, want SERVING", got)
+	probing, release := make(chan struct{}), make(chan struct{})
+	var once sync.Once
+	h.Register("db", func(context.Context) error {
+		once.Do(func() { close(probing) })
+		<-release
+		return nil
+	})
+	want := func(when string) {
+		t.Helper()
+		if got := status(t, h); got != grpc_health_v1.HealthCheckResponse_NOT_SERVING {
+			t.Errorf("overall status %s = %v, want NOT_SERVING", when, got)
+		}
+		if got := statusOf(t, h, livenessName); got != grpc_health_v1.HealthCheckResponse_SERVING {
+			t.Errorf("liveness %s = %v, want SERVING", when, got)
+		}
+	}
+
+	want("before Run")
+	start(t, h)
+	<-probing
+	want("during the first probe")
+	close(release)
+	waitFor(t, "SERVING after the first passing probe", func() bool {
+		return status(t, h) == grpc_health_v1.HealthCheckResponse_SERVING
+	})
+}
+
+func TestReadinessWithoutChecksIsServingAfterRunStarts(t *testing.T) {
+	h := newHealth(t)
+	start(t, h)
+	waitFor(t, "SERVING", func() bool { return status(t, h) == grpc_health_v1.HealthCheckResponse_SERVING })
+}
+
+func TestFirstFailingProbeIsLoggedOnce(t *testing.T) {
+	var logs bytes.Buffer
+	h, err := healthx.New(interval, slog.New(slog.NewTextHandler(&logs, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var probes atomic.Int64
+	h.Register("db", func(context.Context) error { probes.Add(1); return errors.New("down") })
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- h.Run(ctx) }()
+	waitFor(t, "three probes", func() bool { return probes.Load() >= 3 })
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(logs.String(), "dependency check failed"); n != 1 {
+		t.Errorf("failure logged %d times over several failing probes, want 1:\n%s", n, logs.String())
 	}
 }
 
