@@ -84,6 +84,12 @@ print no secret value.
 - **THEN** it SHALL exit non-zero at step `evaluators`, naming `groundedness` and the reason
 - **VERIFIED BY**: `platform-langfuse/tests/test_bootstrap.py::test_paused_evaluator_fails_naming_reason`
 
+#### Scenario: Bootstrap creates the judges
+- **WHEN** `langfuse-bootstrap` runs once on a fresh `langfuse` profile
+- **THEN** the Langfuse API SHALL list exactly the four evaluators by name, four active evaluation rules, the LLM
+  connection `llm-fake` and the dataset `chat-mock` with as many items as the JSONL file has lines
+- **VERIFIED BY**: `platform-langfuse/tests/test_bootstrap.py::test_first_run_creates_everything`
+
 ### Requirement: Live chat traces are judged
 
 WHILE team-ai runs with the local Langfuse overlay, WHEN a buyer streams a chat message or calls
@@ -126,6 +132,23 @@ call fails, THEN THE SYSTEM SHALL record no verdict for that evaluator, and the 
   `pk-lf-not-a-key` / `sk-lf-not-a-key`
 - **THEN** the system SHALL answer 401 and return no trace
 - **VERIFIED BY**: e2e `platform-e2e` feature `llm_judge` scenario `traces_need_project_key`
+
+#### Scenario: A chat trace gets four judge scores
+- **WHEN** a buyer streams a chat message on the local Langfuse overlay
+- **THEN** within 120 s that chat's trace SHALL have a score from each of the four evaluators, each `pass` or `fail`
+- **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "A failing judge leaves chat untouched"
+
+#### Scenario: The judge score follows the mock directive
+- **WHEN** a buyer streams a chat message containing `[[fake judge_verdict=fail]]`
+- **THEN** every judge score on that chat's trace SHALL have value `fail`
+- **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "A failing judge leaves chat untouched"
+
+#### Scenario: A failing judge leaves chat untouched
+- **WHEN** a control chat is judged normally, then the `llm-fake` mode for model `judge` is set to `500` and a buyer
+  streams a second chat message
+- **THEN** the buyer SHALL receive a complete reply, and once the control trace has its verdicts, the second trace SHALL
+  have no judge score after 120 s
+- **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "A failing judge leaves chat untouched"
 
 ### Requirement: The mock provider answers judge requests with a structured score
 
@@ -177,6 +200,22 @@ request, or 0.8 when there is none. IF a directive value is outside its domain (
 - **THEN** the reply SHALL start with "[primary] " as before
 - **VERIFIED BY**: `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_no_tools_unchanged`
 
+#### Scenario: Default judge reply
+- **WHEN** `llm-fake` receives a non-streaming structured-output request with a numeric `score` and no directive
+- **THEN** the reply content SHALL be a JSON object with `score` 0.8 and a non-empty `reasoning`
+- **VERIFIED BY**: `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_structured_output_default_score`
+
+#### Scenario: The reply follows the requested schema fields
+- **WHEN** `llm-fake` receives a structured-output request whose schema properties are `scoreExplanation` (string) and
+  `score` (number)
+- **THEN** the reply content SHALL hold exactly those two fields
+- **VERIFIED BY**: `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_structured_output_follows_schema_fields`
+
+#### Scenario: Invalid directive is rejected
+- **WHEN** `llm-fake` receives a judge request whose text contains `[[fake judge_score=1.5]]`
+- **THEN** it SHALL answer 400
+- **VERIFIED BY**: `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_out_of_range_rejected`
+
 ### Requirement: A dataset experiment scores the chatbot offline
 
 WHEN `python -m langfuse_setup experiment --dataset chat-mock --run-name <name>` runs against the local stack, THE SYSTEM
@@ -201,3 +240,9 @@ already exists, THEN THE SYSTEM SHALL exit non-zero without sending any message.
 - **WHEN** the experiment command runs again with the same run name
 - **THEN** it SHALL exit non-zero and Langfuse SHALL record no new trace for that run
 - **VERIFIED BY**: `platform-langfuse/tests/test_experiment.py::test_duplicate_run_name_refused`
+
+#### Scenario: An experiment run is recorded and scored
+- **WHEN** the experiment command runs with a fresh run name on a bootstrapped local stack
+- **THEN** one item trace per dataset item SHALL be recorded, and the printed summary SHALL report that item count and one
+  pass rate per judge
+- **VERIFIED BY**: `platform-langfuse/tests/test_experiment.py::test_full_run_summarises_scores`
