@@ -22,6 +22,7 @@ TOOLS = ("scripts/", f"{E2E}/scripts/", ".claude/")
 TEXT = {".yaml", ".yml", ".md", ".json", ".toml", ".sh", ".example", ".txt"}
 DEPLOYMENT = ("AGENTS.md", units.COMPOSE, f"{E2E}/compose/", f"{REAL.path('gitops')}/envs/")
 OPEN_CHANGE = "order-hold-recovery"
+SLICES = "plans/q10-order-lifecycle/slices.yaml"
 
 
 def git(root: Path, *args: str) -> str:
@@ -81,6 +82,59 @@ def run(root: Path, *cmd: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run([sys.executable, *cmd], cwd=root, capture_output=True, text=True, timeout=300)
 
 
+BUILDERS = """
+import json, sys
+sys.path.insert(0, "scripts/devenv")
+from pathlib import Path
+import yaml
+import agora_env
+src, changed = Path(".").resolve(), sys.argv[1]
+services = yaml.safe_load((src / agora_env.units.COMPOSE).read_text())["services"]
+for service in services.values():
+    build = service.get("build")
+    if build:
+        build = {"context": build} if isinstance(build, str) else build
+        args = build.get("args") or {}
+        args = dict(a.split("=", 1) for a in args) if isinstance(args, list) else args
+        service["build"] = {**build, "args": args, "context": str(src / build["context"])}
+agora_env.unit_map(src)
+print(json.dumps(sorted(agora_env.changed_builders(services, src, [changed]))))
+"""
+
+
+def probes(root: Path, path: str, name: str) -> dict:
+    """What the tools that need a commit or a changed file pick for the unit at `path`."""
+    test = root / path / "internal/probe_test.go"
+    test.write_text("package internal\n\nfunc TestProbe(t *testing.T) {}\n")
+    git(root, "add", "-A", "-f")
+    git(root, "commit", "-q", "--no-verify", "-m", "probe")
+    red = subprocess.run(["bash", "scripts/asdlc/red_first.sh", "--base", "HEAD~1", "--dry-run"], cwd=root, capture_output=True, text=True)
+    jobs = subprocess.run(
+        ["bash", "scripts/asdlc/ci_local.sh", "go"], cwd=root, capture_output=True, text=True,
+        env={**os.environ, "PATH": f"{fake_go(root)}:{os.environ['PATH']}", "HOME": str(root), "BASE": "HEAD~1", "DOCKER_HOST": "none"},
+    )
+    slices = run(root, "scripts/asdlc/cross_change_check.py", "--slices", SLICES)
+    builders = run(root, "-c", BUILDERS, f"{path}/main.go")
+    assert builders.returncode == 0, builders.stderr
+    return {
+        "red_first": [line.replace(path, "UNIT") for line in red.stdout.splitlines() if line.startswith("WOULD RUN")],
+        "ci_local": [line.replace(path, "UNIT") for line in jobs.stdout.splitlines() if line.startswith("--- ")],
+        "cross_change": (slices.returncode, slices.stdout.replace(OLD.id, "UNIT").replace("`order`", "`UNIT`")),
+        "changed_builders": [re.sub(rf"^{re.escape(name)}(?=$|-)", "UNIT", b) for b in json.loads(builders.stdout)],
+    }
+
+
+def fake_go(root: Path) -> Path:
+    tools = root.parent / "bin"
+    tools.mkdir(exist_ok=True)
+    for tool in ("go", "gofmt", "buf"):
+        (tools / tool).write_text("#!/bin/sh\n")
+        (tools / tool).chmod(0o755)
+    (tools / "python3").write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
+    (tools / "python3").chmod(0o755)
+    return tools
+
+
 CHECKS = {
     "units": ("scripts/units.py", "--check"),
     "features": (f"{E2E}/scripts/features.py", "--strict"),
@@ -134,6 +188,24 @@ def test_every_tool_finds_a_moved_and_renamed_unit_with_equal_counts(scratch, be
         capture_output=True, text=True,
     )
     assert affected.stdout == f"order {NEW_PATH}\n"
+
+
+def test_tools_that_read_changed_files_pick_a_moved_and_renamed_unit(tmp_path):
+    root = tmp_path / "tree"
+    copy_tree(root)
+    git(root, "commit", "-q", "--no-verify", "-m", "base")
+    old = probes(root, OLD.path, OLD.name)
+    assert old["red_first"] and old["changed_builders"]
+    assert old["ci_local"] == [f"--- {OLD.final_id} (UNIT)", f"--- {OLD.final_id}: PASS"]
+    git(root, "rm", "-q", "-f", f"{OLD.path}/internal/probe_test.go")
+    move_directory(root)
+    rewrite_references(root)
+    update_map(root)
+    slices = root / SLICES
+    slices.write_text(re.sub(rf"(?m)(owner:\s*){re.escape(OLD.id)}\b", r"\1order", slices.read_text()))
+    git(root, "add", "-A", "-f")
+    git(root, "commit", "-q", "--no-verify", "-m", "move")
+    assert probes(root, NEW_PATH, "order") == old
 
 
 def test_every_tool_fails_when_the_map_does_not_follow_the_move(scratch):
