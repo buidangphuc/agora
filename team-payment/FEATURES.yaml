@@ -2802,6 +2802,23 @@ features:
     status: not-testable
     notes: "VERIFIED BY team-payment `internal/store` `TestRelayerParksPermanentErrors`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
+  - id: payment-service-runtime.the-outbox-table-has-the-sdk-shape
+    title: "The outbox table has the SDK shape"
+    persona: buyer
+    priority: P2
+    summary: Unit-verified scenario of change payment-go-sdk-v1.
+    entry_route: /
+    services:
+    - team-payment
+    acceptance:
+    - "The outbox table has the SDK shape"
+    tags:
+    - payment
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "VERIFIED BY team-payment `internal/store` `TestOutboxTableMatchesSDKSchema`. Not producible end to end through the gateway (unit, database, log or boot level)."
+
   - id: payment-service-runtime.a-paid-order-event-credits-once-and-a-redelivery-changes-nothing
     title: "A paid-order event credits once and a redelivery changes nothing"
     persona: buyer

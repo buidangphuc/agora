@@ -55,7 +55,7 @@ func forceStatus(t *testing.T, repo store.PaymentRepository, pool *pgxpool.Pool,
 		}
 	case *store.PostgresPaymentRepository:
 		_ = r
-		// keep the 0007 status/refunded_amount checks satisfied
+		// keep the status/refunded_amount checks satisfied
 		const q = `UPDATE payment_transactions SET status = $1::int,
 			refunded_amount = CASE $1::int WHEN 4 THEN amount WHEN 5 THEN amount / 2 ELSE refunded_amount END
 			WHERE id = $2`

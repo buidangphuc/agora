@@ -232,6 +232,11 @@ The `PaymentSettled` event SHALL be enqueued with `outbox.Store.EnqueueTx` into 
 - **THEN** the row has status `failed`, is not retried, and a later row of another order is still published
 - **VERIFIED BY**: team-payment `internal/store` `TestRelayerParksPermanentErrors`
 
+#### Scenario: The outbox table has the SDK shape
+- **WHEN** the initial migration has run and a second table is created with `outbox.SchemaSQL`
+- **THEN** `payment_outbox_events` has the same columns, types, nullability and defaults as that table, and the same status, aggregate and pending indexes
+- **VERIFIED BY**: team-payment `internal/store` `TestOutboxTableMatchesSDKSchema`
+
 ### Requirement: The settlement consumer runs on the SDK consume loop
 
 The consumer of `order.events` SHALL use `consume.Consumer` with group `team-payment.settlement`, dead-letter topic `order.events.payment-settlement.dlq` and `kgo.ConsumeResetOffset(AtEnd)` for a new group. It SHALL credit the seller on `OrderPaidEvent`, refund the remainder of the payment on `OrderCancelled` from PAID, void the unpaid transaction on `OrderCancelled` from PENDING, refund an RMA return on `ReturnRefunded`, and ignore every other type. A malformed or unappliable record SHALL be wrapped with `consume.Permanent` and parked on the dead-letter topic without retries and without blocking later records. A transient error SHALL be retried with backoff for a budget of 25 seconds counted from the record's first failure (`RetryBudget` 25 s, no `MaxAttempts`) and then parked; the loop SHALL poll one record at a time (`MaxPollRecords` 1), so one poll takes at most the budget plus one handler call, under the 60 second group rebalance timeout. Logs SHALL carry the key fingerprint (`key_fp`) and never the raw record key.

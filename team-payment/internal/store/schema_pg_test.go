@@ -11,6 +11,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/outbox"
+
 	"github.com/buidangphuc/team-payment/internal/store"
 )
 
@@ -62,6 +64,42 @@ func TestInitialMigrationIsTheOnlyOneAndAppliesUpDownUp(t *testing.T) {
 	mustExec(t, pool, migrationSQL(t, "0001_init.up.sql"))
 	if got := tables(); got != want {
 		t.Fatalf("tables after the second up = %d, want %d", got, want)
+	}
+}
+
+func columnsOf(t *testing.T, pool *pgxpool.Pool, table string) string {
+	t.Helper()
+	var cols string
+	if err := pool.QueryRow(context.Background(), `SELECT string_agg(concat_ws(' ', column_name, data_type, is_nullable, replace(column_default, $1, 'outbox')), E'\n' ORDER BY column_name)
+		FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1`, table).Scan(&cols); err != nil {
+		t.Fatalf("columns of %s: %v", table, err)
+	}
+	return cols
+}
+
+func TestOutboxTableMatchesSDKSchema(t *testing.T) {
+	const reference = "sdk_reference_events"
+	pool := migratedPool(t)
+	ddl, err := outbox.SchemaSQL(reference)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, pool, ddl)
+	if got, want := columnsOf(t, pool, outboxTable), columnsOf(t, pool, reference); got != want {
+		t.Errorf("outbox columns differ from the SDK schema:\n got %s\nwant %s", got, want)
+	}
+	for _, suffix := range []string{"_status_idx", "_agg_idx", "_pending_idx"} {
+		const q = `SELECT coalesce(max(replace(indexdef, $1, 'outbox')), '') FROM pg_indexes WHERE schemaname = current_schema() AND indexname = $1 || $2`
+		var got, want string
+		if err := pool.QueryRow(context.Background(), q, outboxTable, suffix).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		if err := pool.QueryRow(context.Background(), q, reference, suffix).Scan(&want); err != nil {
+			t.Fatal(err)
+		}
+		if got != want || got == "" {
+			t.Errorf("index %s = %q, want %q", suffix, got, want)
+		}
 	}
 }
 
