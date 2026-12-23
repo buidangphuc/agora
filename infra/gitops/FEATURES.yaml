@@ -2523,3 +2523,103 @@ features:
       unit:
         - "infra/gitops/tests/test_cluster_run_manifests.py::test_a_claim_only_a_scheduled_job_binds_does_not_hold_the_application_health"
     notes: "Found by the first cluster run of 2026-12-23; no e2e scenario."
+
+  - id: gitops.cluster-smoke-forwards-its-stores
+    title: "The smoke run forwards its stores and closes them"
+    persona: admin
+    priority: P1
+    summary: "The smoke run forwards its stores and closes them"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static or scripted check, no cluster."
+    acceptance:
+      - "When the smoke script runs for local, then for staging"
+      - "Then the suite gets the forwarded qdrant and valkey, the gateway of that environment is on port 8080, and no forward is left"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_cluster_smoke.py::test_the_stores_and_the_gateway_are_forwarded_for_the_run_only"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cluster-smoke-refuses-another-cluster
+    title: "The smoke run refuses another cluster"
+    persona: admin
+    priority: P1
+    summary: "The smoke run refuses another cluster"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static or scripted check, no cluster."
+    acceptance:
+      - "When the context kind-marketplace is missing, or its API server is not on this machine"
+      - "Then the script exits non-zero, opens no forward and starts no scenario"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_cluster_smoke.py::test_another_cluster_is_refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cluster-smoke-refuses-a-busy-tracking-port
+    title: "The smoke run refuses a busy tracking port"
+    persona: admin
+    priority: P1
+    summary: "The smoke run refuses a busy tracking port"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static or scripted check, no cluster."
+    acceptance:
+      - "When something already listens on localhost:8080"
+      - "Then the script exits non-zero, names the port and starts no scenario"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_cluster_smoke.py::test_a_busy_browser_port_is_refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cluster-smoke-fails-on-a-red-scenario
+    title: "A red smoke scenario fails the smoke run"
+    persona: admin
+    priority: P1
+    summary: "A red smoke scenario fails the smoke run"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static or scripted check, no cluster."
+    acceptance:
+      - "When a scenario of the suite fails"
+      - "Then the script exits non-zero and no forward is left"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_cluster_smoke.py::test_a_red_suite_fails_the_target_and_closes_the_forwards"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gitops.cluster-forecast-store-is-the-one-of-the-job
+    title: "The cluster forecast store of the reader is the one of the job"
+    persona: admin
+    priority: P1
+    summary: "The cluster forecast store of the reader is the one of the job"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static or scripted check, no cluster."
+    acceptance:
+      - "When the manifests of analytics and of the forecast job are read"
+      - "Then both name the same Redis address and database, and the check fails for an analytics manifest without it"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_cluster_smoke.py::test_analytics_reads_the_store_the_forecast_job_writes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

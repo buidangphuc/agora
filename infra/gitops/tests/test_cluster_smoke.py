@@ -25,7 +25,7 @@ case "$*" in
     exec sleep 60 ;;
 esac
 """
-NC = "#!/usr/bin/env bash\nexit \"$FAKE_NC\"\n"
+NC = '#!/usr/bin/env bash\nexit "$FAKE_NC"\n'
 PYTHON = """#!/usr/bin/env bash
 echo "args=$*"
 env | grep -E '^(BASE_URL|GATEWAY_URL|QDRANT_URL|FSM_REDIS_HOST|FSM_REDIS_PORT|HEADLESS)='
