@@ -18,7 +18,14 @@ func git(args ...string) (string, error) {
 
 // MainRef returns the main branch: the local one, or the one of origin where no local branch exists.
 func MainRef() (string, error) {
-	return "", nil
+	const local, remote = "refs/heads/main", "refs/remotes/origin/main"
+	if _, err := git("rev-parse", "--verify", "--quiet", local); err == nil {
+		return local, nil
+	}
+	if _, err := git("rev-parse", "--verify", "--quiet", remote); err != nil {
+		return "", fmt.Errorf("neither %s nor %s exists: %w", local, remote, err)
+	}
+	return remote, nil
 }
 
 // Dir returns the directory of buf.yaml at ref, from the repository root.
