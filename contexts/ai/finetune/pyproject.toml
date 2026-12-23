@@ -12,20 +12,16 @@ version = "0.1.0"
 description = "MLOps fine-tuning pipeline + GPU performance platform (train/infer tuning, profiling, kernel autotune)"
 readme = "README.md"
 requires-python = ">=3.11"
-# PROD / serving runtime BASE (torch-free). onnxruntime is NOT here because
-# the CPU and GPU wheels are mutually exclusive — pick exactly one extra.
-# package.py bundles this list into the Triton deps.
+# Torch-free base. onnxruntime is NOT here because the CPU and GPU wheels are
+# mutually exclusive — pick exactly one extra.
 dependencies = [
-  "transformers",       # AutoTokenizer at serve time (no torch needed)
-  "fastapi",
-  "uvicorn",
-  "prometheus-client",
+  "transformers",       # AutoTokenizer (no torch needed)
   "numpy",
   "loguru",
 ]
 
 [project.optional-dependencies]
-# Serving runtime wheels — mutually exclusive:
+# ONNX runtime wheels for `perf tune infer` — mutually exclusive:
 cpu = ["onnxruntime"]
 gpu = ["onnxruntime-gpu"]
 # Opt-in TensorRT for `perf tune infer` (ORT TensorRT EP). GPU box only, with the gpu extra.
@@ -42,8 +38,6 @@ train = [
   "mlflow>=3.18.2,<3.19",
   "modelregistry",         # shared model registry + publish gate (path dependency, see uv.sources)
   "boto3",
-  # optimize / package (ONNX export)
-  "optimum[onnxruntime]",
   # pipeline utils
   "pandas",
   "pyYAML",
@@ -53,7 +47,7 @@ train = [
   "joblib",
   "matplotlib",
 ]
-# DEV / training / experimentation / ops — everything beyond prod serving:
+# DEV / training / experimentation / perf:
 dev = [
   "datascience-pipeline[train]",
   "tensorboard",           # opt-in TB scalar logs + histograms
@@ -62,10 +56,8 @@ dev = [
   "pytest",
   "pre-commit",            # runs the detect-secrets hook
   "detect-secrets",
-  # GPU / cloud ops (run on the GPU box / AWS)
-  "tritonclient[http]; sys_platform == 'linux'",    # perf_analyzer client
-  "triton-model-analyzer; sys_platform == 'linux'", # `analyze` config sweep
-  "sagemaker",
+  # perf platform (run on the GPU box)
+  "onnx",
   "pynvml",
 ]
 

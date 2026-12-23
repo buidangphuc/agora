@@ -1,6 +1,9 @@
 # MLOps: Fine-Tuning Pipeline + GPU Performance Platform
 
-Two products in one repo: a fine-tuning **pipeline** (ingest → validate → train → evaluate → gate → version → serve)
+**This is a learning project.** No service reads its model, nothing here is served, and its weekly CronJob is suspended
+(`suspend: true` in `infra/gitops/platform/finetune/cronjob.yaml`). Run it by hand.
+
+Two products in one repo: a fine-tuning **pipeline** (ingest → validate → train → evaluate → gate → version)
 and a **GPU perf platform** (`datascience perf …`) that tunes training throughput, inference and kernels, and
 profiles any workload. **Every tuned result is bound to the GPU it was measured on**: training and inference GPUs
 are declared separately in `config/hardware.yaml`, and a config tuned on GPU A is refused on GPU B.
@@ -12,16 +15,14 @@ The pipeline fine-tunes a causal LM (Qwen2.5-0.5B-Instruct, AG News posed as gen
 Fine-tune methods: `full`, `lora`, `qlora`, `qat`. It is generic via config, not tied to one model or dataset.
 Philosophy (fastai-style): a minimal core that runs with sane defaults; every advanced capability is opt-in.
 
-This repo is all core AI. A business app only calls the deployed endpoint (text in, `{label, score}`).
-
 ## Layout
 
 ```text
-src/datascience/   pipeline components, tuning, registry, serving, perf platform
-config/            params, experiments, serving, hardware, perf (one file per concern)
+src/datascience/   pipeline components, tuning, registry, perf platform
+config/            params, experiments, hardware, perf (one file per concern)
 tests/             offline tests (no GPU, no downloads)
 docs/              usage.md, agents/ (rules and code map)
-ops/               serving images
+ops/               job settings for a run on the host
 ```
 
 ## Quickstart
@@ -37,14 +38,25 @@ make test                               # offline, no GPU
 
 Built: fine-tune methods, shared MLflow registry gate (champion/previous, rollback via `python -m modelregistry`), GPU perf platform with PTQ
 schemes. GPU smoke passed on a V100 on 2026-10-12; int4-wo, fp8 and bf16 are unverified (need sm_80+).
-**Broken:** serving/packaging (`serve/local.py`, `package.py`, `optimize.py`, `serve_analyzer` are still GLiNER-shaped).
-**Deferred:** wiring tuned perf configs into package/serve, production monitoring, CI/CD.
+**Not built yet:** GPU serving (next section), production monitoring, CI/CD.
 
-## Not ported
+## GPU serving: not built yet
 
-These serving files are GLiNER-shaped, carry a `NOT PORTED` header, and are neither deployed nor
-imported by the pipeline, the CLI entry points or the tests: `serve/local.py`, `package.py`, `optimize.py`,
-`serve_analyzer.py`, `serve/triton.py`, `serve/deploy_sagemaker.py`.
+Deploying a trained model to a GPU endpoint, on AWS SageMaker with Triton, is **work we have not reached, not work we
+rejected**. Today the pipeline ends at the model registry: no service serves the model.
+
+- **2026-12-23: the old serving code was deleted.** It was copied from another project, written for its GLiNER model and
+  never ported: no pipeline step called it, no AWS bucket, role or image was configured, and it needed `sagemaker` 2.75.1,
+  which has 4 known HIGH vulnerabilities.
+- **What it covered:** packaging, int8 optimization, a Triton backend, a SageMaker multi-model endpoint with autoscaling,
+  and a serving benchmark.
+- **To read it again:** `git show 9e436e446:contexts/ai/finetune/src/datascience/serve/deploy_sagemaker.py`. The other files
+  at that commit are `serve/triton.py`, `serve/local.py`, `package.py`, `optimize.py`, `serve_analyzer.py` and
+  `config/serving.yaml`.
+- **To build it:** write it for the current causal LM, take the model from the registry, use a current `sagemaker` version,
+  and have an AWS account with a GPU quota to test on.
+
+The weekly GPU training job on the cluster is suspended, not removed: set `suspend: false` in its CronJob to use it.
 
 ## Registry
 

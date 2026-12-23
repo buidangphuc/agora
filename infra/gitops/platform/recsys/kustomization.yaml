@@ -7,4 +7,4 @@ resources:
   - nearline.yaml
 images:
   - name: localhost:5001/agora-recsys
-    newTag: sha-bb214f3fd631
+    newTag: sha-9422cd1167a0

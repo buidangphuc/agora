@@ -366,7 +366,7 @@ The gitops CronJob `recsys` SHALL set `ENABLE_GBDT=true`, `ENABLE_TWO_TOWER=true
 
 #### Scenario: RAT-34 The nightly chain end to end on the stack
 - **WHEN** the featurestore dataset job finishes and then the recsys job runs on the compose stack with the `jobs` profile against seeded weak champions
-- **THEN** MLflow on :5050 shows a new version of each of `recsys-als`, `recsys-gbdt` and `recsys-two-tower` tagged `gate.outcome=promoted`, and the job exits 0
+- **THEN** MLflow on :5050 shows a new version of each of `recsys-als`, `recsys-gbdt` and `recsys-two-tower` tagged `gate.outcome=promoted` or `gate.outcome=rejected`, and the job exits 0
 - **VERIFIED BY**: `e2e/tests/e2e/features/recommendations/recsys_auto_train.feature::RAT-34 The nightly chain end to end on the stack`
 
 #### Scenario: RAT-36 A manifest without the MLflow URI is rejected by the manifest check

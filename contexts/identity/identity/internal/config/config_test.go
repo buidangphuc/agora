@@ -71,7 +71,7 @@ func freshPEM(t *testing.T) string {
 	return string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}))
 }
 
-var composeKey = regexp.MustCompile(`JWT_PRIVATE_KEY='(-----BEGIN [^']+)'`)
+var composeKey = regexp.MustCompile(`JWT_PRIVATE_KEY: '+(-----BEGIN [^']+)'`)
 
 func committedDevPEM(t *testing.T) string {
 	t.Helper()

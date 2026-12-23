@@ -43,6 +43,9 @@ class GrafanaPage:
             t.strip() for t in panel.locator('[class*="legend"] button, [class*="legend"] label').all_inner_texts()
         ]
 
+    def has_legend(self, panel: Locator, series: str) -> bool:
+        return panel.locator('[data-testid^="data-testid VizLegend series"]').filter(has_text=series).count() > 0
+
     def legend_color(self, panel: Locator, series: str) -> str:
         item = panel.locator('[data-testid^="data-testid VizLegend series"]').filter(has_text=series).first
         return item.locator('[data-testid="series-icon"]').first.evaluate(

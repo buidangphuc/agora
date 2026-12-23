@@ -2,6 +2,7 @@ package events
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -134,6 +135,10 @@ func NewListingHandler(w warehouse.ListingSellerWriter, fp *kafkax.Fingerprinter
 func NewEngagementHandler(w warehouse.EngagementFactWriter, fp *kafkax.Fingerprinter, logger *slog.Logger) consume.Handler {
 	return func(ctx context.Context, rec consume.Record) error {
 		row, err := EngagementFactFromEnvelope(rec.Value)
+		if errors.Is(err, ErrUnknownEngagementType) {
+			logger.DebugContext(ctx, "engagement event skipped", "key_fp", fp.Of(rec.Key), "err", err)
+			return nil
+		}
 		if err != nil {
 			logger.WarnContext(ctx, "engagement record dead-lettered", "key_fp", fp.Of(rec.Key), "err", err)
 			return consume.Permanent(fmt.Errorf("%w: %w", ErrDeadLetter, err))

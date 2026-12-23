@@ -6,6 +6,6 @@ resources:
   - modelserve.yaml
 images:
   - name: localhost:5001/agora-modelserve
-    newTag: sha-26f0039817dc
+    newTag: sha-3d5514e246d8
   - name: localhost:5001/tei-fake
-    newTag: sha-ead800669078
+    newTag: sha-806e0ca2c66e

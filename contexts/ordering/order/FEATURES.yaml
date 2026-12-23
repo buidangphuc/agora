@@ -5135,7 +5135,7 @@ features:
       - "Multishop checkout: A legacy platform code becomes the platform voucher"
     tags: [order, checkout, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/order` `TestLegacyVoucherCodePlatformScopeRouted`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY order `internal/order` `TestLegacyVoucherCodePlatformScopeRouted_MultishopCheckout`. Not producible end to end through the gateway (unit level)."
   - id: order.omc-a-legacy-shop-code-is-refused-as-a-platform-vouc
     title: "Multishop checkout: A legacy shop code is refused as a platform voucher"
     persona: buyer
@@ -5147,7 +5147,7 @@ features:
       - "Multishop checkout: A legacy shop code is refused as a platform voucher"
     tags: [order, checkout, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/order` `TestLegacyVoucherCodeShopScopeRefused`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY order `internal/order` `TestLegacyVoucherCodeShopScopeRefused_MultishopCheckout`. Not producible end to end through the gateway (unit level)."
   - id: order.omc-an-unknown-legacy-code-is-refused
     title: "Multishop checkout: An unknown legacy code is refused"
     persona: buyer
@@ -5159,7 +5159,7 @@ features:
       - "Multishop checkout: An unknown legacy code is refused"
     tags: [order, checkout, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/order` `TestLegacyVoucherCodeUnknownRefused`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY order `internal/order` `TestLegacyVoucherCodeUnknownRefused_MultishopCheckout`. Not producible end to end through the gateway (unit level)."
   - id: order.omc-a-voucher-named-twice-is-rejected
     title: "Multishop checkout: A voucher named twice is rejected"
     persona: buyer

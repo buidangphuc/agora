@@ -3262,21 +3262,21 @@ features:
     status: not-testable
     notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestMalformedEngagementRecordIsPermanent. Not producible end to end; the migration runs the e2e suite once at the end."
 
-  - id: analytics.runtime-an-unknown-engagement-type-is-permanent
-    title: "An unknown engagement type is permanent"
+  - id: analytics.runtime-an-engagement-type-without-a-fact-is-skipped
+    title: "An engagement type without a fact is skipped"
     persona: guest
     priority: P2
-    summary: "An unknown engagement type is permanent (capability analytics-service-runtime)"
+    summary: "An engagement type without a fact is skipped (capability analytics-service-runtime)"
     entry_route: "/"
     services: [analytics]
     preconditions:
       login: guest
     acceptance:
-      - "WHEN the engagement handler receives a well-formed envelope of an unknown type"
-      - "THEN it returns an error that wraps both `ErrUnknownEngagementType` and `events.ErrDeadLetter`"
+      - "WHEN the engagement handler receives a well-formed envelope of type `ListingRatingChanged`, `DisputeResolved` or one it does not know"
+      - "THEN it returns nil, writes no row and logs no dead-letter warning"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestUnknownEngagementTypeIsPermanent. Not producible end to end; the migration runs the e2e suite once at the end."
+    notes: "skip-unneeded-engagement-types: unit-verified, analytics internal/events TestUnneededEngagementTypeIsSkipped."
 
   - id: analytics.runtime-a-valid-engagement-record-reaches-engagement-facts
     title: "A valid engagement record reaches engagement_facts"

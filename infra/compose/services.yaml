@@ -523,7 +523,7 @@ services:
       # re-resolved) may supply X-Forwarded-For. Everything else (e.g. the e2e
       # runner on the same network) is untrusted: its XFF is ignored.
       - TRUSTED_PROXIES=buyer,seller,admin
-      - OTEL_ENABLED=true
+      - OTEL_ENABLED=${OTEL_ENABLED:-false}
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
       - OTEL_SERVICE_NAME=gateway
       # Local only: export metrics every 10 s (SDK default 60 s) so the admin cockpit
@@ -724,9 +724,9 @@ services:
       - redis
       - mlflow
 
-  # Weekly fine-tuning job (add-platform-finetune) — a batch, not a server:
+  # Fine-tuning job (add-platform-finetune) — a batch run by hand, not a server:
   #   docker compose --profile jobs run --rm finetune
-  # Trains on a GPU in the cluster (CronJob platform/finetune); here it runs on CPU. Tracks to the agora
+  # The GPU CronJob platform/finetune in the cluster is suspended; here it runs on CPU. Tracks to the agora
   # MLflow, artifacts to MinIO, and publishes through the shared modelregistry gate. modelregistry
   # is outside the build context, hence the named additional context.
   finetune:

@@ -1,7 +1,10 @@
 import os
 import re
+import shutil
 import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 
 from test_deploy_go_sdk_v1_manifests import ROOT, kustomize, local_services, of_kind, staging_services, yq_docs
 
@@ -120,6 +123,32 @@ class PushList(unittest.TestCase):
         refused = subprocess.run(["bash", script, "release"], env={**env, "RELEASE_ENV": "prod"}, capture_output=True)
         self.assertEqual(refused.returncode, 2)
 
+    def test_image_push_changes_only_tags(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "infra/cluster/images").mkdir(parents=True)
+            shutil.copy(WORKSPACE / "infra/cluster/images/images.sh", root / "infra/cluster/images/images.sh")
+            shutil.copytree(ROOT / "envs", root / "infra/gitops/envs")
+            shutil.copytree(ROOT / "platform", root / "infra/gitops/platform")
+            docker = root / "bin/docker"
+            docker.parent.mkdir()
+            docker.write_text('#!/bin/sh\n[ "$1" = image ] && echo sha256:0123456789abcdef\nexit 0\n')
+            docker.chmod(0o755)
+            env = {**os.environ, "PATH": f"{docker.parent}:{os.environ['PATH']}"}
+            for name in ("TAG", "DRY_RUN", "RELEASE_ENV"):
+                env.pop(name, None)
+            subprocess.run(["bash", str(root / "infra/cluster/images/images.sh"), "push"], env=env, check=True, capture_output=True)
+            changed = 0
+            for before in sorted((ROOT / "platform").glob("*/kustomization.yaml")):
+                after = root / "infra/gitops" / before.relative_to(ROOT)
+                old, new = docs_of(before)[0], docs_of(after)[0]
+                for entry in old.get("images", []):
+                    entry["newTag"] = "sha-0123456789ab"
+                    changed += 1
+                with self.subTest(app=before.parent.name):
+                    self.assertEqual(new, old)
+            self.assertGreater(changed, 0)
+
     def test_modelserve_runs_only_pushed_local_images(self):
         repos = {key for key, _ in push_list()}
         deployments = {d["metadata"]["name"]: d for d in of_kind(kustomize(ROOT / "platform/modelserve"), "Deployment")}
@@ -211,6 +240,33 @@ class Rollouts(unittest.TestCase):
 
 
 class Applications(unittest.TestCase):
+    def test_an_application_that_needs_an_operator_retries_until_the_operator_is_up(self):
+        operator_groups = ("external-secrets.io", "keda.sh", "argoproj.io")
+        waiting = {}
+        for path in sorted((ROOT / "apps").glob("*.yaml")):
+            for doc in docs_of(path):
+                if doc["kind"] == "ApplicationSet":
+                    waiting[doc["metadata"]["name"]] = doc["spec"]["template"]["spec"]
+                    continue
+                source = doc["spec"].get("source", {}).get("path", "")
+                if not source.startswith("platform/"):
+                    continue
+                groups = {
+                    d["apiVersion"].split("/")[0]
+                    for f in (ROOT / source).glob("*.yaml")
+                    if f.name not in ("kustomization.yaml", "values.yaml")
+                    for d in docs_of(f)
+                }
+                if groups & set(operator_groups):
+                    waiting[doc["metadata"]["name"]] = doc["spec"]
+        self.assertLessEqual({"marketplace-services", "marketplace-staging-kind", "analytics", "mlflow", "finetune"}, set(waiting))
+        for name, spec in waiting.items():
+            with self.subTest(application=name):
+                retry = spec["syncPolicy"].get("retry") or {}
+                self.assertGreaterEqual(retry.get("limit", 0), 30)
+                self.assertEqual(retry.get("backoff"), {"duration": "10s", "factor": 2, "maxDuration": "1m"})
+                self.assertIs(retry.get("refresh"), True)
+
     def test_no_two_applications_sync_the_same_path(self):
         apps = [
             (
