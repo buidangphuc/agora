@@ -18,19 +18,18 @@ import (
 )
 
 const (
-	handoffMigration = 20
-	handoffCap       = 10
-	handoffTTL       = 60 * time.Second
-	handoffUser      = "u-ho1"
-	handoffSeller    = "HANDOFF_APP_SELLER"
-	handoffBuyer     = "HANDOFF_APP_BUYER"
+	handoffCap    = 10
+	handoffTTL    = 60 * time.Second
+	handoffUser   = "u-ho1"
+	handoffSeller = "HANDOFF_APP_SELLER"
+	handoffBuyer  = "HANDOFF_APP_BUYER"
 )
 
 var handoffNow = time.Date(2026, 11, 2, 12, 0, 0, 0, time.UTC)
 
 func handoffPG(t *testing.T) (*pgxpool.Pool, *store.PostgresHandoffRepository) {
 	t.Helper()
-	pool := poolAt(t, handoffMigration)
+	pool := latestPool(t)
 	ctx := context.Background()
 	for _, q := range []string{
 		`INSERT INTO users (id, username, password_hash) VALUES ('u-ho1','u-ho1','x'), ('u-ho2','u-ho2','x')`,

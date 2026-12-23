@@ -105,7 +105,7 @@ When `Runtime.IsStrict()` (ENV `staging`, `stage`, `prod`, `production`, any cas
 
 ### Requirement: The database is always on and migrations run only through the migrate subcommand
 
-`app.Run` SHALL open Postgres with `postgres.Open` and SHALL return an error, in every ENV, when the database is unreachable. The service SHALL NOT apply migrations at boot. The binary SHALL provide the subcommand `server migrate up`, which applies the embedded migrations (`0001` to `0019`) with the SDK `migrate.Up` and exits 0 on success, and SHALL return a non-zero exit when a migration fails or the migration state is dirty. Compose SHALL run `team-identity-migrate` from the service image with `migrate up`, and gitops SHALL run it as an Argo PreSync Job (both in change `deploy-go-sdk-v1`). A database already migrated to version 8 by the old compose job SHALL be upgraded in place without changing existing rows of the identity tables; outbox rows the old relayer parked as `failed` SHALL be requeued as pending, and every unpublished outbox row SHALL join the per-subject aggregate, by migration `0019`, before the new relayer starts (the first rollout stops the old pods before the new ones start, see design D4). The server binary SHALL NOT link the in-memory fakes of `internal/store/storetest`.
+`app.Run` SHALL open Postgres with `postgres.Open` and SHALL return an error, in every ENV, when the database is unreachable. The service SHALL NOT apply migrations at boot. The binary SHALL provide the subcommand `server migrate up`, which applies the embedded migrations of `internal/store/migrations` (one initial migration, `0001_init`) with the SDK `migrate.Up` and exits 0 on success, and SHALL return a non-zero exit when a migration fails or the migration state is dirty. Compose SHALL run `team-identity-migrate` from the service image with `migrate up`, and gitops SHALL run it as an Argo PreSync Job (both in change `deploy-go-sdk-v1`). The initial migration SHALL create `identity_outbox_events` in the shape of the SDK outbox schema. The server binary SHALL NOT link the in-memory fakes of `internal/store/storetest`.
 
 #### Scenario: An unreachable database fails boot locally
 - **WHEN** `app.Run` starts with `ENV=local` and a `DATABASE_URL` pointing at a closed port
@@ -119,7 +119,7 @@ When `Runtime.IsStrict()` (ENV `staging`, `stage`, `prod`, `production`, any cas
 
 #### Scenario: An empty database is migrated by the subcommand
 - **WHEN** `app.Migrate` (the code behind `server migrate up`) runs against an empty Postgres, and then `app.Run` starts
-- **THEN** `schema_migrations` reports version 19 not dirty, and `Register` followed by `Login` through gRPC succeeds
+- **THEN** `schema_migrations` reports version 1 not dirty, and `Register` followed by `Login` through gRPC succeeds
 - **VERIFIED BY**: team-identity `internal/app` `TestMigrateUpAppliesAllMigrations`
 
 #### Scenario: The service never migrates at boot
@@ -129,13 +129,8 @@ When `Runtime.IsStrict()` (ENV `staging`, `stage`, `prod`, `production`, any cas
 
 #### Scenario: The binary dispatches migrate up
 - **WHEN** `main` is run with the arguments `migrate up` against an empty Postgres, with `migrate` alone, and with `migrate down`
-- **THEN** the first exits 0 and leaves version 19, the other two exit non-zero with a usage line and change nothing, and none of the three starts a listener
+- **THEN** the first exits 0 and leaves version 1, the other two exit non-zero with a usage line and change nothing, and none of the three starts a listener
 - **VERIFIED BY**: team-identity `cmd/server` `TestMigrateSubcommandDispatch`
-
-#### Scenario: A database already at version 8 is upgraded without data loss
-- **WHEN** a database migrated to version 8 holds 3 users, 2 sessions and 4 pending outbox rows, and `app.Migrate` runs
-- **THEN** the users and sessions are unchanged, the 4 outbox rows are still pending, `schema_migrations` reports version 19, and every row has a unique `seq` in `(created_at, event_id)` order
-- **VERIFIED BY**: team-identity `internal/app` `TestMigrateUpgradesVersionEightDatabase`
 
 #### Scenario: A dirty migration state fails the subcommand
 - **WHEN** `schema_migrations.dirty` is true and `app.Migrate` runs
@@ -143,34 +138,19 @@ When `Runtime.IsStrict()` (ENV `staging`, `stage`, `prod`, `production`, any cas
 - **VERIFIED BY**: team-identity `internal/app` `TestMigrateFailsWhenStateIsDirty`
 
 #### Scenario: A failed migration leaves no half-started server
-- **WHEN** migration `0019` fails during `app.Migrate`
+- **WHEN** a migration fails during `app.Migrate`
 - **THEN** it returns an error and nothing listens on the gRPC or JWKS port, because `Migrate` never starts a listener
 - **VERIFIED BY**: team-identity `internal/app` `TestMigrateFailsWhenStateIsDirty`
 
-#### Scenario: The outbox migrations equal the SDK upgrade steps
-- **WHEN** the statements of migrations `0009` to `0018` are concatenated
-- **THEN** they equal the statements of `outbox.UpgradeSQL("identity_outbox_events")` in order, and every `CREATE INDEX CONCURRENTLY` and the `DROP INDEX CONCURRENTLY` is alone in its file
-- **VERIFIED BY**: team-identity `internal/store` `TestOutboxMigrationsEqualUpgradeSQL`
+#### Scenario: The outbox table has the SDK shape
+- **WHEN** the initial migration has run and a second table is created with `outbox.SchemaSQL`
+- **THEN** `identity_outbox_events` has the same columns, types, nullability and defaults as that table, and the same status, aggregate and pending indexes
+- **VERIFIED BY**: team-identity `internal/store` `TestOutboxTableMatchesSDKSchema`
 
-#### Scenario: The outbox upgrade keeps pending events in order
-- **WHEN** rows `a`, `b`, `c` of one user are pending in that order before migration `0009` (rows `a` and `b` with `aggregate_type` `Session`, `c` with `User`) and a row `d` is enqueued after `0019`
-- **THEN** the relayer publishes `a`, `b`, `c`, `d` in that order
-- **VERIFIED BY**: team-identity `internal/store` `TestOutboxUpgradeKeepsPendingOrder`
-
-#### Scenario: A row parked by the old relayer is relayed after the upgrade
-- **WHEN** a database at version 8 holds a `SessionRevoked` row with `status` `failed`, `attempts` 10 and an error text, followed by a later pending `UserStatusChanged` row of the same user, and migrations `0009` to `0019` run
-- **THEN** the first row has `status` `pending`, `attempts` 0 and no error, and a relayer pass publishes it before the `UserStatusChanged` record
-- **VERIFIED BY**: team-identity `internal/store` `TestOutboxUpgradeRequeuesParkedRows`
-
-#### Scenario: Unpublished rows of the old aggregate join the user aggregate
-- **WHEN** a database at version 8 holds a pending `SessionRevoked` row with `aggregate_type` `Session` and a published one, and migration `0019` runs, then a `UserStatusChanged` row of the same user is enqueued
-- **THEN** the pending row has `aggregate_type` `User`, the published row is unchanged, and the relayer publishes the `SessionRevoked` record before the `UserStatusChanged` record
-- **VERIFIED BY**: team-identity `internal/store` `TestOutboxUpgradeUnifiesAggregateType`
-
-#### Scenario: Migrations 0001 to 0008 keep their down steps
-- **WHEN** migration `0007_user_status` runs up on a database holding users and then down
-- **THEN** every existing user reads `active` after up, and down drops the four columns and the index
-- **VERIFIED BY**: team-identity `internal/store` `TestMigration0007UserStatusUpDown`
+#### Scenario: The initial migration is reversible
+- **WHEN** the initial migration runs up, then down, then up again
+- **THEN** the nine identity tables exist after each up and none of them after the down
+- **VERIFIED BY**: team-identity `internal/store` `TestInitialMigrationIsTheOnlyOneAndAppliesUpDownUp`
 
 ### Requirement: Readiness follows Postgres and liveness does not
 

@@ -12,7 +12,7 @@ package store_test
 //   - (*PostgresUserRepository).CreateRegisteredWithConsents(ctx, u User, referralCode string,
 //     consents []ConsentInput, enqueue RegisteredEnqueueFn) (User, error): user, outbox row and consent rows
 //     (user id filled in by the store) in ONE transaction; any failure leaves no user row
-//   - migration 0022_consents creates table consents(id, user_id, purpose, granted, version, source, recorded_at)
+//   - the initial migration creates table consents(id, user_id, purpose, granted, version, source, recorded_at)
 
 import (
 	"context"
@@ -233,7 +233,7 @@ func TestConsentLedgerAppendOnlyInRepoCode(t *testing.T) {
 	}
 }
 
-// Scenario: The consent ledger is append-only (index and shape from migration 0022)
+// Scenario: The consent ledger is append-only (index and shape)
 func TestConsentMigrationCreatesLedgerWithIndex(t *testing.T) {
 	e := newRegEnv(t)
 	if n := e.count(t, `SELECT count(*) FROM information_schema.columns WHERE table_name='consents' AND column_name IN ('id','user_id','purpose','granted','version','source','recorded_at')`); n != 7 {

@@ -10,7 +10,7 @@ Two defects in the refresh path of team-identity, recorded as R1 and G19 in `pla
 - The next refresh token is an HMAC-SHA256 of the presented one under a server key, so a replay in the grace returns the same successor. Only hashes are stored, as before. The successor is returned only when its hash is the live one.
 - The grace grows from 10 s to 60 s (decision 3 of the plan). A stolen token that was just rotated therefore stays usable up to 50 s longer.
 - `REFRESH_TOKEN_HMAC_SECRET` is a new required secret of team-identity: at least 32 characters in every ENV, and the committed development value is refused in staging and production.
-- Migration `0025_used_refresh_tokens` keeps the hashes of older used tokens per session. Presenting one revokes the session with one `SessionRevoked`.
+- The table `session_used_refresh_tokens` keeps the hashes of older used tokens per session. Presenting one revokes the session with one `SessionRevoked`.
 - The `RefreshSession` proto comment states the new semantics. No field, message or RPC changes.
 - The frontends need no code change: they already store a non-empty `refresh_token` and keep the cookie when it is empty.
 
@@ -25,7 +25,7 @@ Two defects in the refresh path of team-identity, recorded as R1 and G19 in `pla
 
 ## Impact
 
-- `team-identity` (service, store, config, one additive migration), compose, Vault seed, the vendored identity proto copies, `fe-platform/packages/api-client` generated comment and its vendored tarballs, two `platform-e2e` scenarios.
+- `team-identity` (service, store, config, one additive table), compose, Vault seed, the vendored identity proto copies, `fe-platform/packages/api-client` generated comment and its vendored tarballs, two `platform-e2e` scenarios.
 - Deploy: the key must exist in `svc/team-identity/config` before the new version starts, and `migrate up` runs first. On an existing cluster `vault-config` is synced and the ExternalSecret refreshed before the image is published (`platform-gitops/docs/runbooks/refresh-token-key-rollout.md`); otherwise the new pods crash-loop until the hourly refresh. Sessions from before the deploy keep working.
 - Rollback: revert the code and leave the table.
 

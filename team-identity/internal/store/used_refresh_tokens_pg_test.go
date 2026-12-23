@@ -96,35 +96,3 @@ func TestOlderGenerationOnExpiredSessionChangesNothing_Postgres(t *testing.T) {
 		t.Fatalf("row changed: %+v -> %+v", before, after)
 	}
 }
-
-func TestMigration0025UpDown_Postgres(t *testing.T) {
-	ctx := context.Background()
-	dsn := schemaDSN(t)
-	migrateTo(t, dsn, 24)
-	pool := openPool(t, dsn)
-	if _, err := pool.Exec(ctx, `INSERT INTO users (id, username, password_hash) VALUES ('u-m25','u-m25','x')`); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := pool.Exec(ctx, `INSERT INTO sessions (id, user_id, created_at, last_seen, refresh_hash, prev_refresh_hash, refresh_expires_at, rotated_at)
-		VALUES ('s-m25','u-m25',$1,$1,'m2','m1',$2,$1)`, refreshT0, refreshT0.Add(24*time.Hour)); err != nil {
-		t.Fatal(err)
-	}
-	migrateTo(t, dsn, 25)
-	repo := store.NewPostgresSessionRepository(pool)
-	if res := mustRotate(t, repo, "m2", "m3", refreshT0.Add(time.Hour), okEv("unused")); res.Outcome != store.RotateRotated {
-		t.Fatalf("session from before the migration: outcome = %v", res.Outcome)
-	}
-	if res := mustRotate(t, repo, "m1", "mx", refreshT0.Add(time.Hour), okEv("evt-m25")); res.Outcome != store.RotateReuse {
-		t.Fatalf("token used before the migration: outcome = %v", res.Outcome)
-	}
-	if _, err := pool.Exec(ctx, migrationSQL(t, "0025_used_refresh_tokens.down.sql")); err != nil {
-		t.Fatalf("down: %v", err)
-	}
-	var n int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = 'session_used_refresh_tokens'`).Scan(&n); err != nil || n != 0 {
-		t.Fatalf("table left after down: %d %v", n, err)
-	}
-	if _, err := pool.Exec(ctx, migrationSQL(t, "0025_used_refresh_tokens.up.sql")); err != nil {
-		t.Fatalf("re-up: %v", err)
-	}
-}

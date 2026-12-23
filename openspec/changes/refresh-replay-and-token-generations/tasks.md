@@ -7,7 +7,7 @@
 ## 2. Older generations (G19)
 
 - [x] 2.1 Red test: a token two rotations old revokes the session once; verify `TestRefreshOlderGenerationRevokesSession`
-- [x] 2.2 Migration `0025_used_refresh_tokens`, recording on rotation, purge by cascade; verify `TestUsedRefreshTokensArePurgedWithTheSession_Postgres`, `TestOlderGenerationConcurrentReplayWritesOneEvent_Postgres`, `TestOlderGenerationOnExpiredSessionChangesNothing_Postgres`, `TestMigration0025UpDown_Postgres`
+- [x] 2.2 Table `session_used_refresh_tokens`, recording on rotation, purge by cascade; verify `TestUsedRefreshTokensArePurgedWithTheSession_Postgres`, `TestOlderGenerationConcurrentReplayWritesOneEvent_Postgres`, `TestOlderGenerationOnExpiredSessionChangesNothing_Postgres`
 
 ## 3. Contract, frontend and e2e
 

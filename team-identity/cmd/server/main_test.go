@@ -82,8 +82,8 @@ func TestMigrateSubcommandDispatch(t *testing.T) {
 		if code != 0 {
 			t.Fatalf("migrate up exit = %d, want 0\n%s", code, out)
 		}
-		if v, dirty, ok := schemaState(t, url); !ok || v != 25 || dirty {
-			t.Fatalf("schema_migrations = %d dirty=%v exists=%v, want 25 clean", v, dirty, ok)
+		if v, dirty, ok := schemaState(t, url); !ok || v != 1 || dirty {
+			t.Fatalf("schema_migrations = %d dirty=%v exists=%v, want 1 clean", v, dirty, ok)
 		}
 	})
 
