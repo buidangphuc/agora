@@ -27,9 +27,9 @@ func (s *stockOnlyIndex) UpdateStock(context.Context, string, int32, int64) erro
 	return nil
 }
 
-// Scenario "A malformed stock event is retried and parked" (handler level):
-// the handler returns an error for a malformed ListingStockChanged and never
-// applies it; consume then retries and parks it (asserted in 1.8).
+// Scenario "A malformed stock event is parked without retry" (handler level):
+// the handler returns a permanent error for a malformed ListingStockChanged and
+// never applies it; consume then parks it at once.
 func TestListingEventHandler_MalformedStockEventReturnsError(t *testing.T) {
 	const typ = "platform.listing.v1.ListingStockChanged"
 	at := time.Unix(1700000000, 0)
@@ -54,10 +54,10 @@ func TestListingEventHandler_MalformedStockEventReturnsError(t *testing.T) {
 			h := events.NewListingEventHandler(idx, nil, classified())
 			err := h(context.Background(), rec(envelopeAt(t, typ, msg, at)))
 			if err == nil {
-				t.Fatal("expected an error so consume retries and parks the record")
+				t.Fatal("expected an error so consume parks the record")
 			}
-			if want := msg.GetListingId() == ""; isPermanent(err) != want {
-				t.Errorf("permanent = %v, want %v (empty listing id is parked at once, negative stock is retried)", isPermanent(err), want)
+			if !isPermanent(err) {
+				t.Errorf("err = %v, want a consume.Permanent error (parked at once, never retried)", err)
 			}
 			if idx.calls != 0 {
 				t.Errorf("malformed stock event was applied %d times", idx.calls)
@@ -69,8 +69,8 @@ func TestListingEventHandler_MalformedStockEventReturnsError(t *testing.T) {
 		value, _ := proto.Marshal(&eventsv1.EventEnvelope{Type: typ, Payload: payload})
 		idx := &stockOnlyIndex{}
 		err := events.NewListingEventHandler(idx, nil, classified())(context.Background(), rec(value))
-		if err == nil || isPermanent(err) {
-			t.Fatalf("err = %v, want a plain error (missing occurred_at is retried)", err)
+		if err == nil || !isPermanent(err) {
+			t.Fatalf("err = %v, want a consume.Permanent error", err)
 		}
 		if idx.calls != 0 {
 			t.Errorf("applied %d times", idx.calls)

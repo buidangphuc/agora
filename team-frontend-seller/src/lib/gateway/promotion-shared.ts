@@ -4,6 +4,7 @@ import type { Timestamp } from "@bufbuild/protobuf";
 import { createPromiseClient } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-node";
 
+import { formatDate } from "@/domain/dateTime";
 import {
   FlashSaleService,
   SponsoredService,
@@ -34,7 +35,7 @@ export function promotion() {
 
 export function tsToString(ts?: Timestamp): string {
   if (!ts) return "";
-  return new Date(Number(ts.seconds) * 1000).toLocaleDateString("vi-VN");
+  return formatDate(Number(ts.seconds) * 1000);
 }
 
 export function tsToIso(ts?: Timestamp): string {

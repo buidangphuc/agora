@@ -12,6 +12,7 @@ describe("catalog", () => {
   it("lists every exported ui component and hook", () => {
     expect(Object.keys(byName).sort()).toEqual([
       "Alert",
+      "AsyncActionProvider",
       "Avatar",
       "Badge",
       "Breadcrumb",

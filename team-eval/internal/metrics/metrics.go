@@ -24,7 +24,7 @@ func New() *Metrics {
 			Name: "eval_labels_total", Help: "Labels submitted by mode and source.",
 		}, []string{"mode", "source"}),
 		erasureMalformed: prometheus.NewCounter(prometheus.CounterOpts{
-			Name: "eval_erasure_malformed_total", Help: "Malformed UserErased events skipped.",
+			Name: "eval_erasure_malformed_total", Help: "Unreadable identity events or incomplete UserErased events, parked on the DLQ.",
 		}),
 	}
 	m.reg.MustRegister(m.passRate, m.labels, m.erasureMalformed)

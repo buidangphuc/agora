@@ -57,6 +57,7 @@ type Saga struct {
 	IdempotencyKey string
 	Status         SagaStatus
 	VoucherHolds   []string
+	FlashHolds     []string
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 }
@@ -112,6 +113,8 @@ type SagaRepository interface {
 	FindStalePendingSagas(ctx context.Context, createdBefore time.Time, limit int) ([]Saga, error)
 	RecordVoucherHolds(ctx context.Context, sagaID string, holdIDs []string) error
 	ClearVoucherHold(ctx context.Context, sagaID, holdID string) error
+	RecordFlashHolds(ctx context.Context, sagaID string, holdIDs []string) error
+	ClearFlashHold(ctx context.Context, sagaID, holdID string) error
 }
 
 // OrderReader is the slice of an order store the in-memory saga repository needs
@@ -188,11 +191,11 @@ func (r *PostgresSagaRepository) CreateSaga(ctx context.Context, s Saga) (Saga, 
 	return Saga{}, false, fmt.Errorf("idempotency key contended for buyer %q; retry", s.BuyerID)
 }
 
-const sagaColumns = `id, buyer_id, COALESCE(idempotency_key, ''), status, voucher_holds, created_at, updated_at`
+const sagaColumns = `id, buyer_id, COALESCE(idempotency_key, ''), status, voucher_holds, flash_holds, created_at, updated_at`
 
 func scanSaga(row pgx.Row, s *Saga) error {
 	var statusInt int32
-	if err := row.Scan(&s.ID, &s.BuyerID, &s.IdempotencyKey, &statusInt, &s.VoucherHolds, &s.CreatedAt, &s.UpdatedAt); err != nil {
+	if err := row.Scan(&s.ID, &s.BuyerID, &s.IdempotencyKey, &statusInt, &s.VoucherHolds, &s.FlashHolds, &s.CreatedAt, &s.UpdatedAt); err != nil {
 		return err
 	}
 	s.Status = SagaStatus(statusInt)
@@ -223,12 +226,28 @@ func (r *PostgresSagaRepository) UpdateSagaStatus(ctx context.Context, id string
 }
 
 func (r *PostgresSagaRepository) RecordVoucherHolds(ctx context.Context, sagaID string, holdIDs []string) error {
-	const q = `UPDATE order_sagas SET updated_at = now(),
-		voucher_holds = ARRAY(SELECT DISTINCT h FROM unnest(voucher_holds || $2::text[]) AS h ORDER BY h)
+	return r.recordHolds(ctx, "voucher_holds", sagaID, holdIDs)
+}
+
+func (r *PostgresSagaRepository) ClearVoucherHold(ctx context.Context, sagaID, holdID string) error {
+	return r.clearHold(ctx, "voucher_holds", sagaID, holdID)
+}
+
+func (r *PostgresSagaRepository) RecordFlashHolds(ctx context.Context, sagaID string, holdIDs []string) error {
+	return r.recordHolds(ctx, "flash_holds", sagaID, holdIDs)
+}
+
+func (r *PostgresSagaRepository) ClearFlashHold(ctx context.Context, sagaID, holdID string) error {
+	return r.clearHold(ctx, "flash_holds", sagaID, holdID)
+}
+
+func (r *PostgresSagaRepository) recordHolds(ctx context.Context, column, sagaID string, holdIDs []string) error {
+	q := `UPDATE order_sagas SET updated_at = now(),
+		` + column + ` = ARRAY(SELECT DISTINCT h FROM unnest(` + column + ` || $2::text[]) AS h ORDER BY h)
 		WHERE id = $1`
 	ct, err := r.pool.Exec(ctx, q, sagaID, holdIDs)
 	if err != nil {
-		return fmt.Errorf("record voucher holds: %w", err)
+		return fmt.Errorf("record %s: %w", column, err)
 	}
 	if ct.RowsAffected() == 0 {
 		return ErrSagaNotFound
@@ -236,11 +255,11 @@ func (r *PostgresSagaRepository) RecordVoucherHolds(ctx context.Context, sagaID 
 	return nil
 }
 
-func (r *PostgresSagaRepository) ClearVoucherHold(ctx context.Context, sagaID, holdID string) error {
-	const q = `UPDATE order_sagas SET voucher_holds = array_remove(voucher_holds, $2) WHERE id = $1`
+func (r *PostgresSagaRepository) clearHold(ctx context.Context, column, sagaID, holdID string) error {
+	q := `UPDATE order_sagas SET ` + column + ` = array_remove(` + column + `, $2) WHERE id = $1`
 	ct, err := r.pool.Exec(ctx, q, sagaID, holdID)
 	if err != nil {
-		return fmt.Errorf("clear voucher hold: %w", err)
+		return fmt.Errorf("clear %s: %w", column, err)
 	}
 	if ct.RowsAffected() == 0 {
 		return ErrSagaNotFound

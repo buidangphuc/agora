@@ -81,6 +81,180 @@ features:
       unit:
         - "scripts/asdlc/tests/test_repo_doctor.py::test_real_workspace_documents_only_env_vars_the_code_reads"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctx-unit
+    title: "A unit without a context fails the doctor"
+    persona: admin
+    priority: P1
+    summary: "A unit without a context fails the doctor"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
+    acceptance:
+      - "When `repo_doctor` runs on a workspace with a directory `platform-ghost` that `contexts.yaml` does not list"
+      - "Then it exits non-zero and names `platform-ghost` and `contexts.yaml`"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_repo_doctor.py::test_unit_without_a_context_fails_the_doctor"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctx-no-map
+    title: "A missing context map fails the doctor"
+    persona: admin
+    priority: P1
+    summary: "A missing context map fails the doctor"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
+    acceptance:
+      - "When `repo_doctor` runs on a workspace without `platform-core/docs/contexts.yaml`"
+      - "Then it exits non-zero and names the missing file"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_repo_doctor.py::test_missing_context_map_fails_the_doctor"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctx-bad-entry
+    title: "A map entry that names something unknown fails the doctor"
+    persona: admin
+    priority: P1
+    summary: "A map entry that names something unknown fails the doctor"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
+    acceptance:
+      - "When `contexts.yaml` declares a call with `team-ghost`, maps a spec to `team-ghost`, maps a spec that does not exist, or lists `team-order` twice"
+      - "Then `repo_doctor` exits non-zero and names the wrong entry"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_repo_doctor.py::test_map_entry_naming_an_unknown_unit_fails_the_doctor"
+        - "scripts/asdlc/tests/test_repo_doctor.py::test_unit_listed_in_two_contexts_fails_the_doctor"
+        - "scripts/asdlc/tests/test_repo_doctor.py::test_spec_mapping_without_a_spec_fails_the_doctor"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctx-real
+    title: "The real workspace matches the context map"
+    persona: admin
+    priority: P1
+    summary: "The real workspace matches the context map"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
+    acceptance:
+      - "When `repo_doctor` runs on the workspace"
+      - "Then it exits zero and prints no line about `contexts.yaml`"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_repo_doctor.py::test_real_workspace_matches_the_context_map"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctx-call
+    title: "An undeclared upstream in compose fails the doctor"
+    persona: admin
+    priority: P1
+    summary: "An undeclared upstream in compose fails the doctor"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
+    acceptance:
+      - "When `team-chat` gains `UPSTREAM_PAYMENT_ADDR=team-payment-svc:50056`, or the `team-search` indexer gains an address of `team-order`"
+      - "Then `repo_doctor` exits non-zero and names the caller, the callee and the setting"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_repo_doctor.py::test_undeclared_compose_upstream_fails_the_doctor"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctx-no-unit
+    title: "An upstream that names no unit fails the doctor"
+    persona: admin
+    priority: P1
+    summary: "An upstream that names no unit fails the doctor"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
+    acceptance:
+      - "When `team-chat` gains `UPSTREAM_GHOST_ADDR=team-ghost-svc:50099`"
+      - "Then `repo_doctor` exits non-zero and names `team-chat` and `UPSTREAM_GHOST_ADDR`"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_repo_doctor.py::test_upstream_that_names_no_unit_fails_the_doctor"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctx-ai-call
+    title: "An undeclared team-ai upstream fails the doctor"
+    persona: admin
+    priority: P1
+    summary: "An undeclared team-ai upstream fails the doctor"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
+    acceptance:
+      - "When `team-ai` gains `ASSISTANT_ORDER_ADDR`, once in compose with an address of `team-order` and once as a Python setting, or a Python setting `ASSISTANT_ORDER_URL` with the default `http://team-order-svc:50055`"
+      - "Then `repo_doctor` exits non-zero in each case and names `team-ai` and the setting"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_repo_doctor.py::test_undeclared_team_ai_compose_upstream_fails_the_doctor"
+        - "scripts/asdlc/tests/test_repo_doctor.py::test_undeclared_team_ai_code_upstream_fails_the_doctor"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctx-ai-bind
+    title: "A team-ai bind address passes the doctor"
+    persona: admin
+    priority: P1
+    summary: "A team-ai bind address passes the doctor"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
+    acceptance:
+      - "When `team-ai` code gains the setting `METRICS_ADDR` with the default `:9464`"
+      - "Then `repo_doctor` exits zero"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_repo_doctor.py::test_team_ai_setting_that_calls_no_undeclared_unit_passes_the_doctor"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctx-unused
+    title: "A declared call nobody uses is reported"
+    persona: admin
+    priority: P1
+    summary: "A declared call nobody uses is reported"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
+    acceptance:
+      - "When `contexts.yaml` declares a call from `team-sharing` to `team-audit` that neither compose nor `team-sharing` code uses"
+      - "Then `repo_doctor` prints a warning naming both units and the setting, and exits zero"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_repo_doctor.py::test_declared_call_nobody_uses_is_reported"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.fcj-three-steps-in-order
     title: "The three steps run in order"
     persona: admin

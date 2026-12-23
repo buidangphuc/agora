@@ -61,6 +61,29 @@ func (j JWT) ResolveFor(rt sdkconfig.Runtime) error {
 	return requireNonDevSigningKey(rt, j.KID, pub)
 }
 
+const (
+	MinRefreshTokenSecretLen = 32
+	devRefreshTokenSecret    = "local-dev-refresh-token-hmac-secret"
+)
+
+type RefreshToken struct {
+	HMACSecret string `env:"REFRESH_TOKEN_HMAC_SECRET"`
+}
+
+func (r RefreshToken) Validate() error {
+	if len(strings.TrimSpace(r.HMACSecret)) < MinRefreshTokenSecretLen {
+		return fmt.Errorf("REFRESH_TOKEN_HMAC_SECRET is required and must be at least %d characters", MinRefreshTokenSecretLen)
+	}
+	return nil
+}
+
+func (r RefreshToken) ResolveFor(rt sdkconfig.Runtime) error {
+	if rt.IsStrict() && strings.TrimSpace(r.HMACSecret) == devRefreshTokenSecret {
+		return fmt.Errorf("refusing to start: REFRESH_TOKEN_HMAC_SECRET is the development secret committed to the repository, which is not allowed in a strict ENV (ENV=%q); provision a real secret (Vault svc/team-identity/config)", rt.Env)
+	}
+	return nil
+}
+
 const MinSeedAdminPasswordLen = 12
 
 type SeedAdmin struct {
@@ -216,6 +239,7 @@ type Settings struct {
 	OutboxPurge     OutboxPurge
 	Events          Events
 	JWT             JWT
+	RefreshToken    RefreshToken
 	SeedAdmin       SeedAdmin
 	PasswordReset   PasswordReset
 	Upstream        Upstream

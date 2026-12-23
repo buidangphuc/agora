@@ -31,6 +31,7 @@ type fakePromotion struct {
 	reason     string
 	reserveErr error
 	releaseErr error
+	onRelease  func()
 }
 
 func newFakePromotion(discount int64) *fakePromotion {
@@ -47,7 +48,11 @@ func (f *fakePromotion) ValidateAndReserve(_ context.Context, in *promotionv1.Va
 	if !f.valid {
 		return &promotionv1.ValidateAndReserveResponse{Valid: false, Reason: f.reason}, nil
 	}
-	return &promotionv1.ValidateAndReserveResponse{Valid: true, DiscountAmount: f.discount, VoucherId: "vch_1"}, nil
+	scope := promotionv1.VoucherScope_VOUCHER_SCOPE_PLATFORM
+	if in.GetSellerId() != "" {
+		scope = promotionv1.VoucherScope_VOUCHER_SCOPE_SHOP
+	}
+	return &promotionv1.ValidateAndReserveResponse{Valid: true, DiscountAmount: f.discount, VoucherId: "vch_1", Scope: scope, SellerId: in.GetSellerId()}, nil
 }
 
 func (f *fakePromotion) CommitReservation(_ context.Context, in *promotionv1.CommitReservationRequest, _ ...grpc.CallOption) (*promotionv1.CommitReservationResponse, error) {
@@ -59,8 +64,15 @@ func (f *fakePromotion) CommitReservation(_ context.Context, in *promotionv1.Com
 
 func (f *fakePromotion) ReleaseReservation(_ context.Context, in *promotionv1.ReleaseReservationRequest, _ ...grpc.CallOption) (*promotionv1.ReleaseReservationResponse, error) {
 	f.mu.Lock()
-	defer f.mu.Unlock()
 	f.releasedIDs = append(f.releasedIDs, in.GetReservationId())
+	hook := f.onRelease
+	f.onRelease = nil
+	f.mu.Unlock()
+	if hook != nil {
+		hook()
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if f.releaseErr != nil {
 		return nil, f.releaseErr
 	}
@@ -103,8 +115,8 @@ func TestCreateOrders_ValidVoucher_DiscountAndReducedTotal(t *testing.T) {
 	if o.DiscountAmount != 30000 {
 		t.Fatalf("expected discount_amount 30000, got %d", o.DiscountAmount)
 	}
-	if o.VoucherCode != "SAVE30" {
-		t.Fatalf("expected voucher_code recorded on order, got %q", o.VoucherCode)
+	if o.PlatformVoucherCode != "SAVE30" || o.VoucherCode != "" {
+		t.Fatalf("expected SAVE30 as the platform voucher only, got platform=%q shop=%q", o.PlatformVoucherCode, o.VoucherCode)
 	}
 	// items 100000 + shipping 20000 (Hà Nội, < 500k) - discount 30000 = 90000
 	if o.TotalAmount != 90000 {

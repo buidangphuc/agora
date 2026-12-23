@@ -122,29 +122,6 @@ func (r *InMemoryVoucherRepository) ListByOwner(_ context.Context, ownerID strin
 	return out, nil
 }
 
-func (r *InMemoryVoucherRepository) UpdatePerUser(_ context.Context, id string, perUserLimit *int32, newUserOnly *bool) (store.Voucher, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	v, ok := r.vouchers[id]
-	if !ok {
-		return store.Voucher{}, store.ErrVoucherNotFound
-	}
-	if !v.Active {
-		return store.Voucher{}, store.ErrVoucherInactive
-	}
-	if v.Kind != store.VoucherKindStandard {
-		return store.Voucher{}, store.ErrVoucherKind
-	}
-	if perUserLimit != nil {
-		v.PerUserLimit = *perUserLimit
-	}
-	if newUserOnly != nil {
-		v.NewUserOnly = *newUserOnly
-	}
-	r.vouchers[id] = v
-	return v, nil
-}
-
 func (r *InMemoryVoucherRepository) IncrementUsed(_ context.Context, id string, delta int64) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -172,7 +149,7 @@ func (r *InMemoryVoucherRepository) Deactivate(_ context.Context, id string, at 
 	return v, nil
 }
 
-func (r *InMemoryVoucherRepository) UpdateEndsAtQuota(_ context.Context, id string, endsAt time.Time, quota int64) (store.Voucher, error) {
+func (r *InMemoryVoucherRepository) Update(_ context.Context, id string, u store.VoucherUpdate) (store.Voucher, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	v, ok := r.vouchers[id]
@@ -182,14 +159,23 @@ func (r *InMemoryVoucherRepository) UpdateEndsAtQuota(_ context.Context, id stri
 	if !v.Active {
 		return store.Voucher{}, store.ErrVoucherInactive
 	}
-	if quota > 0 && (v.Quota <= 0 || quota < v.Quota || quota < v.Used) {
+	if u.ChangesPerUser() && v.Kind != store.VoucherKindStandard {
+		return store.Voucher{}, store.ErrVoucherKind
+	}
+	if u.Quota > 0 && (v.Quota <= 0 || u.Quota < v.Quota || u.Quota < v.Used) {
 		return store.Voucher{}, store.ErrVoucherQuota
 	}
-	if quota > 0 {
-		v.Quota = quota
+	if u.Quota > 0 {
+		v.Quota = u.Quota
 	}
-	if !endsAt.IsZero() {
-		v.EndsAt = endsAt
+	if !u.EndsAt.IsZero() {
+		v.EndsAt = u.EndsAt
+	}
+	if u.PerUserLimit != nil {
+		v.PerUserLimit = *u.PerUserLimit
+	}
+	if u.NewUserOnly != nil {
+		v.NewUserOnly = *u.NewUserOnly
 	}
 	r.vouchers[id] = v
 	return v, nil

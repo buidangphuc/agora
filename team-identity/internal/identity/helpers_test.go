@@ -11,6 +11,8 @@ import (
 	"github.com/buidangphuc/team-identity/internal/store"
 )
 
+var testRefreshKey = []byte("test-refresh-token-hmac-secret-0001")
+
 type nopAudit struct{}
 
 func (nopAudit) WriteAuditEvent(context.Context, auditx.Event) error { return nil }
@@ -21,7 +23,7 @@ func newGate(w auditx.Writer) *auditx.Gate {
 
 func newSvcAudit(t *testing.T, users store.UserRepository, sessions store.SessionRepository, w auditx.Writer) *identity.AuthService {
 	t.Helper()
-	svc, err := identity.NewAuthService(users, sessions, testSigner(t), time.Hour, newGate(w))
+	svc, err := identity.NewAuthService(users, sessions, testSigner(t), time.Hour, testRefreshKey, newGate(w))
 	if err != nil {
 		t.Fatalf("NewAuthService: %v", err)
 	}

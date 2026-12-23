@@ -7540,12 +7540,30 @@ features:
     preconditions:
       login: guest
     acceptance:
+      - "Given a refresh answer with an access token and an empty refresh token"
+      - "Then session is set and agora_refresh is unchanged"
+    tags: [auth, session]
+    status: not-testable
+    tests:
+      unit:
+        - "team-frontend/src/middleware.test.ts::S19: empty refresh_token sets only session and keeps agora_refresh"
+    notes: "VERIFIED BY the tests above; no e2e scenario: it needs a changed server key during a replay."
+
+  - id: auth.session-continuity-s27
+    title: "S27 Grace replay renews the refresh cookie"
+    persona: buyer
+    priority: P1
+    summary: "S27 Grace replay renews the refresh cookie (change refresh-replay-and-token-generations)"
+    entry_route: "/"
+    services: [team-frontend, team-gateway, team-identity]
+    preconditions:
+      login: guest
+    acceptance:
       - "Given agora_refresh is the previous (graced) token and no session cookie"
-      - "Then the page is signed in, session is set and agora_refresh is unchanged"
+      - "Then the page is signed in, session is set and agora_refresh holds the live refresh token"
     tags: [auth, session]
     status: automated
-    covered_by: "auth/session_continuity.feature::S19 Grace replay keeps the refresh cookie"
-    notes: "frontend-session-continuity S19: planned scenario auth/session_continuity.feature::Grace replay of the refresh cookie signs in and keeps the cookie"
+    covered_by: "auth/session_continuity.feature::S27 Grace replay renews the refresh cookie"
 
   - id: auth.session-continuity-s20
     title: "S20 Access token expiring exactly now (boundary)"
@@ -15967,3 +15985,143 @@ features:
     tags: [gateway, client-ip, unit]
     status: not-testable
     notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend/src/lib/gateway/client-context.test.ts` `ambient client IP omits invalid or short chains`"
+
+  - id: frontend-local-time.local-time-an-order-placed-late-in-the-utc-day-shows-the-vietnam-day-to-the-buyer
+    title: "Local time: An order placed late in the UTC day shows the Vietnam day to the buyer"
+    persona: buyer
+    priority: P2
+    summary: "Local time: An order placed late in the UTC day shows the Vietnam day to the buyer (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When the buyer app runs on a UTC host and reads an order created and paid at 2026-01-01T18:30:00Z"
+      - "Then both times read `01:30:00 2/1/2026`"
+    tags: [frontend-local-time, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (frontend-local-time): VERIFIED BY `team-frontend/src/lib/gateway/orders.test.ts` `getOrder shows placement and payment times in Vietnam time on a UTC host`. Unit level; no e2e scenario."
+
+  - id: frontend-local-time.local-time-a-welcome-voucher-ends-with-its-vietnam-day
+    title: "Local time: A welcome voucher ends with its Vietnam day"
+    persona: buyer
+    priority: P2
+    summary: "Local time: A welcome voucher ends with its Vietnam day (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When the buyer app runs on a UTC host, a welcome voucher ends today and it is 00:30 on the next day in Vietnam"
+      - "Then the welcome panel does not offer the voucher"
+    tags: [frontend-local-time, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (frontend-local-time): VERIFIED BY `team-frontend/src/features/welcome/WelcomePanel.test.tsx` `W24 a voucher ends with its Vietnam day on a UTC host`. Unit level; no e2e scenario."
+
+  - id: frontend-local-time.local-time-a-date-format-outside-the-helper-fails-the-build
+    title: "Local time: A date format outside the helper fails the build"
+    persona: buyer
+    priority: P2
+    summary: "Local time: A date format outside the helper fails the build (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When a source file other than `src/domain/dateTime.ts` formats a date"
+      - "Then the unit suite of that app fails and names the file"
+    tags: [frontend-local-time, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (frontend-local-time): VERIFIED BY `team-frontend/src/domain/dateTimeUsage.test.ts` `lives only in the shared Vietnam-time helper`. Unit level; no e2e scenario."
+
+  - id: login-return.buyer-login-next-is-passed-to-the-form
+    title: "Buyer login: next is passed to the form"
+    persona: guest
+    priority: P2
+    summary: "Buyer login: next is passed to the form (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When a visitor opens `/login?next=/account/orders`"
+      - "Then the form submits `/account/orders` as `returnUrl`"
+    tags: [login-return, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (login-return): VERIFIED BY `team-frontend/src/app/(shop)/login/page.test.tsx` `passes a safe next to the form`. Unit level; no e2e scenario."
+
+  - id: login-return.buyer-login-next-wins-over-returnurl
+    title: "Buyer login: next wins over returnUrl"
+    persona: guest
+    priority: P2
+    summary: "Buyer login: next wins over returnUrl (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When a visitor opens `/login?next=/cart&returnUrl=/chat`"
+      - "Then the form submits `/cart`"
+    tags: [login-return, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (login-return): VERIFIED BY `team-frontend/src/app/(shop)/login/page.test.tsx` `prefers next over returnUrl`. Unit level; no e2e scenario."
+
+  - id: login-return.buyer-login-an-unsafe-next-is-dropped
+    title: "Buyer login: an unsafe next is dropped"
+    persona: guest
+    priority: P2
+    summary: "Buyer login: an unsafe next is dropped (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When a visitor opens `/login` with `next` set to an absolute URL, `//evil` or a slash, a tab and `/evil`"
+      - "Then the form submits no `returnUrl`"
+    tags: [login-return, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (login-return): VERIFIED BY `team-frontend/src/app/(shop)/login/page.test.tsx` `does not pass an unsafe next to the form`. Unit level; no e2e scenario."
+
+  - id: frontend-sso-handoff.hand-off-a-next-with-a-control-character-falls-back-to-the-home-page
+    title: "Hand-off: A next with a control character falls back to the home page"
+    persona: guest
+    priority: P2
+    summary: "Hand-off: A next with a control character falls back to the home page (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When `safeNext` is called with a slash, a tab, a line feed or a carriage return, and `/evil.com`"
+      - "Then it returns `/`"
+    tags: [frontend-sso-handoff, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (frontend-sso-handoff): VERIFIED BY `fe-platform/packages/session/src/server.test.ts` `rejects control characters that a browser strips from a URL`. Unit level; no e2e scenario."
+
+  - id: frontend-framing-policy.framing-buyer-pages-forbid-framing
+    title: "Framing: Buyer pages forbid framing"
+    persona: guest
+    priority: P2
+    summary: "Framing: Buyer pages forbid framing (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When a buyer page is served"
+      - "Then its Content-Security-Policy contains `frame-ancestors 'none'`"
+    tags: [frontend-framing-policy, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (frontend-framing-policy): VERIFIED BY `team-frontend/next.config.test.ts` `forbids framing on every page`. Unit level; no e2e scenario."
+
+  - id: frontend-action-errors.action-errors-the-buyer-sees-a-generic-error
+    title: "Action errors: The buyer sees a generic error"
+    persona: buyer
+    priority: P2
+    summary: "Action errors: The buyer sees a generic error (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When an action of the buyer app throws"
+      - "Then one error toast reads \"Đã có lỗi xảy ra. Vui lòng thử lại.\" and shows no detail of the error"
+    tags: [frontend-action-errors, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (frontend-action-errors): VERIFIED BY `team-frontend/src/components/ui/ToastProvider.test.tsx` `shows a generic error toast when an action throws`. Unit level; no e2e scenario."
+
+  - id: frontend-action-errors.action-errors-a-redirect-is-not-an-error
+    title: "Action errors: A redirect is not an error"
+    persona: buyer
+    priority: P2
+    summary: "Action errors: A redirect is not an error (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When an action ends in a Next.js redirect"
+      - "Then no toast is shown and nothing is logged"
+    tags: [frontend-action-errors, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (frontend-action-errors): VERIFIED BY `team-frontend/src/components/ui/ToastProvider.test.tsx` `stays quiet when an action redirects`. Unit level; no e2e scenario."

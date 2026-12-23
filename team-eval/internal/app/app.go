@@ -178,7 +178,7 @@ func newErasureConsumer(s config.Settings, pool *pgxpool.Pool, lf langfuse.API, 
 	if err != nil {
 		return nil, fmt.Errorf("kafka: %w", err)
 	}
-	dlq, err := kafkax.NewProducer(s.Kafka)
+	dlq, err := kafkax.NewProducer(s.Kafka, kgo.AllowAutoTopicCreation())
 	if err != nil {
 		return nil, err
 	}

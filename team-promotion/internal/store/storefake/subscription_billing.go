@@ -13,20 +13,16 @@ type fakeSubscriptionTx struct {
 	r      *InMemorySubscriptionRepository
 	seller string
 	row    store.SellerSubscription
+	try    store.ChargeAttempt
 	loaded bool
 }
 
 func (t *fakeSubscriptionTx) Get(_ context.Context) (store.SellerSubscription, error) {
 	if !t.loaded {
 		t.r.mu.RLock()
-		row, ok := t.r.subs[t.seller]
+		row := t.r.subs[t.seller]
+		t.try = t.r.tries[t.seller]
 		t.r.mu.RUnlock()
-		if !ok {
-			row = store.SellerSubscription{
-				ID: store.NewID(), SellerID: t.seller, PlanID: store.FreePlan().ID,
-				Status: store.SubscriptionStatusExpired, CreatedAt: time.Now(),
-			}
-		}
 		t.row, t.loaded = row, true
 	}
 	return t.withTier(t.row), nil
@@ -53,6 +49,25 @@ func (t *fakeSubscriptionTx) UpdatePeriod(ctx context.Context, p store.Subscript
 	return t.withTier(t.row), nil
 }
 
+func (t *fakeSubscriptionTx) Attempt(ctx context.Context) (store.ChargeAttempt, bool, error) {
+	if _, err := t.Get(ctx); err != nil {
+		return store.ChargeAttempt{}, false, err
+	}
+	return t.try, t.try.PlanID != "", nil
+}
+
+func (t *fakeSubscriptionTx) SetAttempt(ctx context.Context, a store.ChargeAttempt) error {
+	if _, err := t.Get(ctx); err != nil {
+		return err
+	}
+	t.try = a
+	return nil
+}
+
+func (t *fakeSubscriptionTx) ClearAttempt(ctx context.Context) error {
+	return t.SetAttempt(ctx, store.ChargeAttempt{})
+}
+
 var sellerLocks sync.Map
 
 func (r *InMemorySubscriptionRepository) sellerLock(sellerID string) *sync.Mutex {
@@ -68,6 +83,14 @@ func (r *InMemorySubscriptionRepository) WithSellerLock(ctx context.Context, sel
 	lock := r.sellerLock(sellerID)
 	lock.Lock()
 	defer lock.Unlock()
+	r.mu.Lock()
+	if _, ok := r.subs[sellerID]; !ok {
+		r.subs[sellerID] = store.SellerSubscription{
+			ID: store.NewID(), SellerID: sellerID, PlanID: store.FreePlan().ID,
+			Status: store.SubscriptionStatusExpired, CreatedAt: time.Now(),
+		}
+	}
+	r.mu.Unlock()
 	tx := &fakeSubscriptionTx{r: r, seller: sellerID}
 	if err := fn(ctx, tx); err != nil {
 		return err
@@ -75,6 +98,7 @@ func (r *InMemorySubscriptionRepository) WithSellerLock(ctx context.Context, sel
 	if tx.loaded {
 		r.mu.Lock()
 		r.subs[sellerID] = tx.row
+		r.tries[sellerID] = tx.try
 		r.mu.Unlock()
 	}
 	return nil
@@ -102,4 +126,11 @@ func (r *InMemorySubscriptionRepository) ListDueForRenewal(_ context.Context, no
 		out = out[:limit]
 	}
 	return out, nil
+}
+
+func (r *InMemorySubscriptionRepository) HasSubscriptionRow(sellerID string) bool {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	_, ok := r.subs[sellerID]
+	return ok
 }

@@ -319,6 +319,14 @@ func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id stri
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	refunding := from == ReturnStatusApproved && to == ReturnStatusRefunded
+	var goods int64
+	if refunding && r.listingSalesOutbox != nil {
+		if goods, err = lockOrderGoodsValue(ctx, tx, id); err != nil {
+			return OrderReturn{}, err
+		}
+	}
+
 	// The status condition is decided by this UPDATE itself (row lock), never by
 	// an earlier read: of concurrent transitions of one return, one wins.
 	const q = `UPDATE order_returns SET status = $3, updated_at = now()
@@ -340,7 +348,7 @@ func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id stri
 
 	// Domain fact (ADR-0013): ReturnRefunded commits or rolls back with the won
 	// APPROVED -> REFUNDED compare-and-set, so it is written once per return.
-	if from == ReturnStatusApproved && to == ReturnStatusRefunded && r.refundedOutbox != nil {
+	if refunding && r.refundedOutbox != nil {
 		var currency string
 		if err := tx.QueryRow(ctx, `SELECT currency FROM orders WHERE id = $1`, ret.OrderID).Scan(&currency); err != nil {
 			return OrderReturn{}, fmt.Errorf("read currency of order %q: %w", ret.OrderID, err)
@@ -353,15 +361,35 @@ func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id stri
 			return OrderReturn{}, err
 		}
 	}
-	if from == ReturnStatusApproved && to == ReturnStatusRefunded && r.listingSalesOutbox != nil {
-		if err := reverseOrderSales(ctx, tx, r.outbox, r.listingSalesOutbox, ret.OrderID); err != nil {
-			return OrderReturn{}, err
+	if refunding && r.listingSalesOutbox != nil {
+		var refunded int64
+		if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(refund_amount), 0) FROM order_returns WHERE order_id = $1 AND status = $2`,
+			ret.OrderID, int32(ReturnStatusRefunded)).Scan(&refunded); err != nil {
+			return OrderReturn{}, fmt.Errorf("sum refunds of order %q: %w", ret.OrderID, err)
+		}
+		if refunded >= goods {
+			if err := reverseOrderSales(ctx, tx, r.outbox, r.listingSalesOutbox, ret.OrderID); err != nil {
+				return OrderReturn{}, err
+			}
 		}
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return OrderReturn{}, fmt.Errorf("commit tx: %w", err)
 	}
 	return ret, nil
+}
+
+func lockOrderGoodsValue(ctx context.Context, tx pgx.Tx, returnID string) (int64, error) {
+	var total, shipping int64
+	err := tx.QueryRow(ctx, `SELECT total_amount, shipping_fee FROM orders
+		WHERE id = (SELECT order_id FROM order_returns WHERE id = $1) FOR UPDATE`, returnID).Scan(&total, &shipping)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return 0, fmt.Errorf("lock order of return %q: %w", returnID, err)
+	}
+	if total > shipping {
+		return total - shipping, nil
+	}
+	return total, nil
 }
 
 func (r *PostgresReturnRepository) ReapproveReturn(ctx context.Context, id string, orderTotal int64) (OrderReturn, error) {

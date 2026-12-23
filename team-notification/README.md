@@ -58,6 +58,8 @@ Order-work notifications. In addition to `OrderShipped`, the `order.events` cons
 types (`platform.order.v1.*`) into `ORDER` notifications: `OrderPlaced` (COD orders), `OrderPaidEvent`,
 `OrderPaymentReminder`, `OrderCancelled` (unpaid-order expiry), `OrderCompleted`, `ReturnRequested` and
 `ReturnRefunded`. Low-stock state is kept durably per listing and compared with `LOW_STOCK_THRESHOLD`.
+The payment deadline and the return deadline in these bodies are formatted in `Asia/Ho_Chi_Minh`; the zone
+database is embedded in the binary (`time/tzdata`).
 
 Delivery discipline (`internal/consumer/`): auto-commit is off, and an offset advances only after the record
 is applied or dead-lettered. A transient error is retried with backoff for 25 s from its first failure (one record per poll), then the record is dead-lettered; an `ErrPermanent` error (bad envelope or payload,
@@ -160,7 +162,7 @@ to exist in the build context.
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (135 features: 12 `automated`, 123 `not-testable`). Each `automated` feature has a `covered_by` scenario in `platform-e2e`.
+- Feature manifest: `FEATURES.yaml` (136 features: 12 `automated`, 124 `not-testable`). Each `automated` feature has a `covered_by` scenario in `platform-e2e`.
 - Verify coverage: `make -C platform-e2e features-check`; verify a change:
   `make -C platform-e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec (`openspec/changes/<id>` at the repo root), per the root README's ASDLC.

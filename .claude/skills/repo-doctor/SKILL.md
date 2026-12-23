@@ -1,12 +1,12 @@
 ---
 name: repo-doctor
-description: Detect when the layers of this polyrepo have drifted out of sync — a service directory missing from docker-compose or the AGENTS.md port table, a port collision, a proto contract changed in platform-core but not regenerated in consumers, generated code hand-edited, or an OpenSpec change whose scenarios lack e2e coverage. Use before opening a PR, before archiving an OpenSpec change, after adding/removing a service, or whenever asked "is everything in sync / consistent / có bị lệch không". Composes the existing gates (spec-check, buf breaking, make check) with static cross-repo checks and the boundary reviewers into one drift report.
+description: Detect when the layers of this polyrepo have drifted out of sync — a service directory missing from docker-compose or the AGENTS.md port table, a port collision, a unit or a synchronous call missing from the context map, a proto contract changed in platform-core but not regenerated in consumers, generated code hand-edited, or an OpenSpec change whose scenarios lack e2e coverage. Use before opening a PR, before archiving an OpenSpec change, after adding/removing a service, or whenever asked "is everything in sync / consistent / có bị lệch không". Composes the existing gates (spec-check, buf breaking, make check) with static cross-repo checks and the boundary reviewers into one drift report.
 ---
 
 # repo-doctor — keep the layers from drifting
 
 This polyrepo has many layers that must agree: **service dirs ↔ docker-compose ↔
-AGENTS.md port table ↔ gitops**, **proto contract ↔ generated code ↔ each
+AGENTS.md port table ↔ context map ↔ gitops**, **proto contract ↔ generated code ↔ each
 consumer**, **OpenSpec scenarios ↔ FEATURES.yaml ↔ e2e**, **plan/INDEX status ↔
 reality**. Each has its own tool; nothing checks them *together*. This skill runs
 one coherence sweep and reports every drift with a fix pointer. It does not fix —
@@ -23,11 +23,14 @@ it reports; you (or the right skill) fix.
 
 1. **Static structural drift (always; no toolchain needed).**
    ```bash
-   python scripts/repo_doctor.py --root .
+   platform-e2e/.venv/bin/python scripts/repo_doctor.py --root .   # or any python3 with PyYAML
    ```
    Catches: a `team-*` dir absent from compose (won't run) or from the AGENTS.md §2
    port table (doc drift), port collisions, a Go service with `buf.gen.yaml` but no
    `generated/`/`proto-vendor/` (codegen not run), missing `FEATURES.yaml`.
+   Against `platform-core/docs/contexts.yaml` (ADR-0020): a unit without a context, an
+   address of another unit in compose or in `team-ai` settings with no declared call, a
+   map entry that names an unknown unit or spec (❌), a declared call nobody uses (⚠️).
    → ❌ = runtime-breaking, block. ⚠️ = doc/wiring drift, fix or justify.
 
 2. **Contract propagation drift (when proto changed).** A `proto-change` must reach

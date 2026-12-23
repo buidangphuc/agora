@@ -169,7 +169,8 @@ func (s *OrderService) ListSellerOrders(ctx context.Context, sellerID string, f 
 // UpdateOrderStatus applies a status change requested through the
 // UpdateOrderStatus RPC by an actor class (the handler resolves it: the order's
 // seller, or an admin acting as seller). Cancelling is never possible here (it
-// goes through CancelOrder so stock is released). A target the class may never
+// goes through CancelOrder so stock is released). Shipping creates the shipment
+// like CreateShipment, with no carrier: the caller names none. A target the class may never
 // request is ErrActorForbidden; a permitted target from the wrong status is
 // ErrInvalidStatus, decided by the compare-and-set write itself.
 func (s *OrderService) UpdateOrderStatus(ctx context.Context, id string, actor Actor, to store.OrderStatus, trackingNumber string) (store.Order, error) {
@@ -185,11 +186,14 @@ func (s *OrderService) UpdateOrderStatus(ctx context.Context, id string, actor A
 	if len(from) == 0 {
 		return store.Order{}, ErrActorForbidden
 	}
-	var opts []store.StatusOption
-	if to == store.OrderStatusCompleted {
-		opts = append(opts, store.WithCompletedBy(int32(orderv1.CompletedBy_COMPLETED_BY_SELLER)))
+	var updated store.Order
+	var err error
+	if to == store.OrderStatusShipped {
+		updated, _, err = s.shipOrder(ctx, id, "", trackingNumber, from)
+	} else {
+		updated, err = s.orderRepo.UpdateOrderStatusFrom(ctx, id, to, from, trackingNumber,
+			store.WithCompletedBy(int32(orderv1.CompletedBy_COMPLETED_BY_SELLER)))
 	}
-	updated, err := s.orderRepo.UpdateOrderStatusFrom(ctx, id, to, from, trackingNumber, opts...)
 	if errors.Is(err, store.ErrStatusConflict) {
 		return store.Order{}, fmt.Errorf("%w: order cannot move to %v from its current status", ErrInvalidStatus, to)
 	}

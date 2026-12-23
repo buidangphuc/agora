@@ -7,6 +7,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
+import { toVnDateTimeLocal } from "@/domain/dateTime";
 import type { VoucherView } from "@/lib/gateway/vouchers";
 import { useAsyncAction } from "@fe-platform/ui";
 
@@ -16,7 +17,6 @@ import {
   type VoucherEditValues,
   validateEditForm,
 } from "./domain/voucherForm";
-import { toVnDateTimeLocal } from "./domain/voucherFormat";
 
 export function VoucherActions({ voucher }: { voucher: VoucherView }) {
   const router = useRouter();

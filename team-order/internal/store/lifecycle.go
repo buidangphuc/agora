@@ -49,6 +49,38 @@ func (r *PostgresOrderRepository) ClearVoucherSettleState(ctx context.Context, i
 	return tag.RowsAffected() == 1, nil
 }
 
+type FlashReleaseCursor struct {
+	UpdatedAt time.Time
+	ID        string
+}
+
+func (r *PostgresOrderRepository) ListFlashReleaseOwed(ctx context.Context, cancelledBefore time.Time, after FlashReleaseCursor, limit int) ([]Order, error) {
+	const q = `SELECT ` + orderColumns + ` FROM orders
+		WHERE flash_release_owed AND updated_at <= $1 AND (updated_at, id) > ($2, $3)
+		ORDER BY updated_at, id LIMIT $4`
+	rows, err := r.pool.Query(ctx, q, cancelledBefore, after.UpdatedAt, after.ID, limit)
+	if err != nil {
+		return nil, fmt.Errorf("list orders owing a flash release: %w", err)
+	}
+	defer rows.Close()
+	var res []Order
+	for rows.Next() {
+		var o Order
+		if err := scanOrder(rows, &o); err != nil {
+			return nil, err
+		}
+		res = append(res, o)
+	}
+	return res, rows.Err()
+}
+
+func (r *PostgresOrderRepository) ClearFlashReleaseOwed(ctx context.Context, id string) error {
+	if _, err := r.pool.Exec(ctx, `UPDATE orders SET flash_release_owed = false WHERE id = $1`, id); err != nil {
+		return fmt.Errorf("clear flash release owed: %w", err)
+	}
+	return nil
+}
+
 func (r *PostgresOrderRepository) ListAutoCompletable(ctx context.Context, now time.Time, limit int) ([]Order, error) {
 	const q = `SELECT ` + orderColumns + ` FROM orders o
 		WHERE o.status = $1 AND o.auto_complete_at IS NOT NULL AND o.auto_complete_at <= $2

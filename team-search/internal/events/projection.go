@@ -38,10 +38,10 @@ func NewListingSalesHandler(idx index.Index) consume.Handler {
 			return consume.Permanent(errors.New("ListingSalesChanged has no listing id"))
 		}
 		if ev.GetSoldCount() < 0 {
-			return fmt.Errorf("ListingSalesChanged %q: negative sold_count %d", ev.GetListingId(), ev.GetSoldCount())
+			return consume.Permanent(fmt.Errorf("ListingSalesChanged %q: negative sold_count %d", ev.GetListingId(), ev.GetSoldCount()))
 		}
 		if ev.GetChangedAt() == nil {
-			return fmt.Errorf("ListingSalesChanged %q: missing changed_at", ev.GetListingId())
+			return consume.Permanent(fmt.Errorf("ListingSalesChanged %q: missing changed_at", ev.GetListingId()))
 		}
 		return idx.UpdateSales(ctx, ev.GetListingId(), ev.GetSoldCount(), ev.GetChangedAt().AsTime().UnixNano())
 	}
@@ -64,13 +64,13 @@ func NewListingRatingHandler(idx index.Index) consume.Handler {
 			return consume.Permanent(errors.New("ListingRatingChanged has no listing id"))
 		}
 		if avg := ev.GetAverageRating(); !(avg >= 0 && avg <= maxRating) {
-			return fmt.Errorf("ListingRatingChanged %q: average_rating %v outside 0..5", ev.GetListingId(), avg)
+			return consume.Permanent(fmt.Errorf("ListingRatingChanged %q: average_rating %v outside 0..5", ev.GetListingId(), avg))
 		}
 		if ev.GetReviewCount() < 0 {
-			return fmt.Errorf("ListingRatingChanged %q: negative review_count %d", ev.GetListingId(), ev.GetReviewCount())
+			return consume.Permanent(fmt.Errorf("ListingRatingChanged %q: negative review_count %d", ev.GetListingId(), ev.GetReviewCount()))
 		}
 		if ev.GetChangedAt() == nil {
-			return fmt.Errorf("ListingRatingChanged %q: missing changed_at", ev.GetListingId())
+			return consume.Permanent(fmt.Errorf("ListingRatingChanged %q: missing changed_at", ev.GetListingId()))
 		}
 		return idx.UpdateRating(ctx, ev.GetListingId(), ev.GetAverageRating(), ev.GetReviewCount(), ev.GetChangedAt().AsTime().UnixNano())
 	}

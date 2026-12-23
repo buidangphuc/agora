@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Link } from "@/components/ui/Link";
+import { formatVnSeconds } from "@/domain/dateTime";
 import { resolveDisputeAction } from "@/features/dispute/actions";
 import {
   type DisputeAction,
@@ -14,8 +15,6 @@ import {
   needsRuling,
 } from "@/features/dispute/domain/allowedActions";
 import type { DisputeRulingName, ViewDispute } from "@/lib/gateway/disputes";
-
-import { formatVnSeconds } from "./domain/casesParams";
 
 export type DisputeFilter = "open" | "investigating" | "resolved" | "rejected";
 

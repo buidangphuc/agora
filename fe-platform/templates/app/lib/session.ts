@@ -21,7 +21,9 @@ export async function getRefreshToken(): Promise<string | undefined> {
 
 export function safeNext(next: string | null | undefined): string {
   if (!next || !next.startsWith("/")) return "/";
-  if (next.startsWith("//") || next.includes("\\")) return "/";
+  if (next.startsWith("//")) return "/";
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: rejecting control characters is the point
+  if (/[\u0000-\u001f\u007f\\]/.test(next)) return "/";
   return next;
 }
 

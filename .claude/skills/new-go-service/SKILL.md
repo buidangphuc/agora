@@ -14,6 +14,12 @@ platform-core). This skill scaffolds the **service code**; run
 platform-core for the contract.
 
 ## Inputs to confirm with the user
+- **Is a new service justified?** Apply the decision rule in `AGENTS.md` §6 (ADR-0020)
+  first. No named reason to split that outweighs the reasons to keep together → stop and
+  add a package to a service of the same context. A justified split is recorded in a new ADR
+  in `platform-core/docs/ADR/`.
+- **context** — which context of `platform-core/docs/CONTEXT_MAP.md` it belongs to, and
+  which services it calls or is called by.
 - **name** (e.g. `wishlist`) → repo `team-wishlist`, Go module
   `github.com/buidangphuc/team-wishlist`.
 - **gRPC port** — next free port after the highest one in use (see the port table in `AGENTS.md` §2; don't
@@ -65,8 +71,12 @@ platform-core for the contract.
    → verify: migrations apply; no other service's connection string appears.
 
 5. **Register in the stack.** Add the service to `docker-compose.services.yaml`
-   (its port + env, and its DB if it owns one).
-   → verify: `docker compose -f docker-compose.services.yaml config` is valid.
+   (its port + env, and its DB if it owns one) and to the port table in `AGENTS.md` §2.
+   In `platform-core/docs/contexts.yaml`, add the unit to its context and, under `calls`,
+   every synchronous call it makes or receives with the setting that carries the address;
+   update the tables in `CONTEXT_MAP.md` to match.
+   → verify: `docker compose -f docker-compose.services.yaml config` is valid;
+     `platform-e2e/.venv/bin/python scripts/repo_doctor.py` reports no error.
 
 6. **FEATURES.yaml + gateway route.** Add the capability to
    `team-<name>/FEATURES.yaml`; if browser-facing, add a route in `team-gateway`

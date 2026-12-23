@@ -16,7 +16,7 @@ Feature: Session refresh with a rotating refresh token
   Scenario: Reuse after the grace window revokes the session
     Given a buyer signed in on a second device and holding a refresh token on the first
     When the buyer refreshes 1 times in sequence
-    And 11 seconds pass
+    And 61 seconds pass
     And the buyer replays the first refresh token
     Then the refresh is rejected as unauthenticated
     And the latest refresh token is rejected as unauthenticated

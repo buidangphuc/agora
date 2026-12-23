@@ -27,6 +27,8 @@ Labelers: a session whose scopes hold `eval.label` without `admin` is limited by
 
 Moderation (`/admin/listings`) also lists assistant replies from `EvalService.ListReviewItems` (page size 20, current page only) as the item type "Trả lời trợ lý"; "Duyệt" resolves with `VERDICT_PASS`, "Từ chối" with `VERDICT_FAIL` and a required "Lý do" of at most 2000 code points (`ResolveReviewItem`). A failing review list leaves the listing queue unchanged.
 
+Dates and times are always shown in `Asia/Ho_Chi_Minh` through `src/domain/dateTime.ts`; `src/domain/dateTimeUsage.test.ts` fails when another file formats a date. A server action that throws inside `useAsyncAction` is logged in the browser console and shown as one generic error toast (`AsyncActionProvider` in `src/components/ui/ToastProvider.tsx`).
+
 Isolation: `public/robots.txt` disallows everything; `next.config.mjs` sends `X-Robots-Tag: noindex, nofollow`, a CSP with `frame-ancestors 'none'` and `Referrer-Policy: strict-origin-when-cross-origin` on every route; every page also declares `referrer: no-referrer` (`src/app/referrerMetadata.test.ts`). The buyer app has no `/admin` route or link.
 
 The screens keep the `/admin/*` paths on this host so `data-testid`s, roles, links between screens and the e2e page objects did not change.
@@ -77,7 +79,7 @@ CI: `.github/workflows/team-frontend-admin-ci.yml` (`npm run proto`, `check`, `b
 ## 4. Spec and verification
 
 - OpenSpec changes `team-frontend-admin-app`, `team-frontend-admin-vouchers`, `team-frontend-admin-campaigns`, `team-frontend-layout-admin-ops`, `team-frontend-layout-admin-promo`, `eval-admin-labeling-ui`.
-- Feature manifest: `FEATURES.yaml` in this directory (211 entries moved from `team-frontend/FEATURES.yaml`: every entry routed under `/admin` or verified by a test in this app, plus the dispute-cases browser scenarios). Gate: `make -C platform-e2e features-check`.
+- Feature manifest: `FEATURES.yaml` in this directory (345 entries, `grep -c '^  - id:' FEATURES.yaml`: those moved from `team-frontend/FEATURES.yaml`, every entry routed under `/admin` or verified by a test in this app, plus the dispute-cases browser scenarios). Gate: `make -C platform-e2e features-check`.
 - E2E: admin page objects set `base_url_setting = "admin_base_url"` (`ADMIN_BASE_URL`, default `http://localhost:3002`) and seed the `admin_session` cookie (`tests/e2e/flows/auth_flow.py`).
 
 ## 5. Known gaps

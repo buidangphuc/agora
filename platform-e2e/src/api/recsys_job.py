@@ -207,11 +207,33 @@ def start_mlflow(registry: MlflowRegistry | None = None) -> None:
 
 
 # ── the nightly chain on the compose stack (jobs profile) ─────────────────
+EARLY_STEP = "featurestore-job@early"
+
+
 @dataclass(frozen=True)
 class ComposeRun:
     step: str
     exit_code: int
     output: str
+
+    @property
+    def succeeded(self) -> bool:
+        """Exit 0, or an early snapshot refused only because nothing had happened yet.
+
+        A stack younger than 30 days has no event as of the early AS_OF. The job writes that
+        snapshot and then exits 3; any other refusal, and any parity mismatch, is a failure.
+        """
+        if self.exit_code == 0:
+            return True
+        lines = self.output.splitlines()
+        refused = [x for x in lines if x.startswith("row count refused ")]
+        return (
+            self.step == EARLY_STEP
+            and self.exit_code == 3
+            and bool(refused)
+            and all(x.rstrip().endswith("reason=required_view_empty") for x in refused)
+            and not any(x.startswith("parity mismatch ") for x in lines)
+        )
 
 
 def compose_chain(wrapper: str, *, job_env: dict[str, str] | None = None) -> list[ComposeRun]:
@@ -226,7 +248,7 @@ def compose_chain(wrapper: str, *, job_env: dict[str, str] | None = None) -> lis
     early = (datetime.now(timezone.utc) - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
     materialize = ["--profile", "featurestore", "run", "--rm", "featurestore-job"]
     steps = [
-        ("featurestore-job@early", materialize, {"AS_OF": early}),
+        (EARLY_STEP, materialize, {"AS_OF": early}),
         ("featurestore-job", materialize, {"AS_OF": ""}),
         (
             "featurestore-dataset",
@@ -246,7 +268,7 @@ def compose_chain(wrapper: str, *, job_env: dict[str, str] | None = None) -> lis
             env={**os.environ, **env},
         )
         out.append(ComposeRun(name, proc.returncode, proc.stdout + proc.stderr))
-        if proc.returncode != 0:
+        if not out[-1].succeeded:
             break
     return out
 
@@ -306,7 +328,7 @@ def restore_real_generation(wrapper: str) -> None:
     run_actions([RESET])
     MlflowRegistry().reset_registry()
     runs = compose_chain(wrapper, job_env={"MLFLOW_TRACKING_URI": MLFLOW_IN_STACK})
-    failed = [r for r in runs if r.exit_code != 0]
+    failed = [r for r in runs if not r.succeeded]
     assert (
         not failed and len(runs) == 4
     ), f"[recsys] restore step {runs[-1].step} failed:\n{runs[-1].output[-3000:]}"

@@ -81,9 +81,12 @@ export const AuthService = {
      * and for an empty or malformed refresh_token. The error message is a fixed
      * string that does not distinguish causes. Presenting a reused
      * (already-rotated) token also revokes the session (SessionRevoked event).
-     * Grace: replaying the token that was just rotated within 10 s (inclusive) of
-     * the rotation is not reuse; it returns a fresh access token and an empty
-     * refresh_token.
+     * Grace: replaying the token that was just rotated within 60 s (inclusive) of
+     * the rotation is not reuse; it returns a fresh access token and the same
+     * successor refresh_token as the first call, so a lost response can be
+     * retried. refresh_token is empty when the server cannot rebuild the
+     * successor (its key changed); the client then keeps the token it holds.
+     * A token older than the previous one is reuse at any time.
      * An account that is SUSPENDED or BANNED is refused with PERMISSION_DENIED and
      * one generic message: it does not tell suspended from banned and does not
      * reveal an end time. Refresh never lifts an expired suspension; only Login does.

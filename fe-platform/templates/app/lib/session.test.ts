@@ -99,6 +99,8 @@ describe("safeNext", () => {
       "https://evil.test",
       "//evil.test",
       "/\\evil",
+      "/\t/evil.test",
+      "/\n/evil.test",
       "shop",
     ]) {
       expect(safeNext(bad)).toBe("/");

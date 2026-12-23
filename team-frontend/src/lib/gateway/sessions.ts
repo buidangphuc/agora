@@ -13,6 +13,7 @@ import { Timestamp } from "@bufbuild/protobuf";
 import { createPromiseClient } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-node";
 
+import { formatDateTime } from "@/domain/dateTime";
 import { SessionService } from "@/generated/platform/identity/v1/identity_connect.js";
 import type {
   LoginEvent,
@@ -52,7 +53,7 @@ export interface ViewLoginEvent {
 
 function tsToString(ts?: Timestamp): string {
   if (!ts) return "";
-  return new Date(Number(ts.seconds) * 1000).toLocaleString("vi-VN");
+  return formatDateTime(Number(ts.seconds) * 1000);
 }
 
 function mapSession(s: Session): ViewSession {

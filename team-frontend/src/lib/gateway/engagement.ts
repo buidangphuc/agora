@@ -5,6 +5,7 @@
  */
 import "server-only";
 
+import { formatDate } from "@/domain/dateTime";
 import type {
   Collection,
   ProductAnswer,
@@ -33,9 +34,7 @@ export interface ViewCollection {
 function mapCollection(c: Collection): ViewCollection {
   let createdAt = "";
   if (c.createdAt) {
-    createdAt = new Date(Number(c.createdAt.seconds) * 1000).toLocaleDateString(
-      "vi-VN",
-    );
+    createdAt = formatDate(Number(c.createdAt.seconds) * 1000);
   }
   return {
     id: c.id,
@@ -181,7 +180,7 @@ export interface ViewQuestion {
 
 function tsToDate(ts?: { seconds: bigint }): string {
   if (!ts) return "";
-  return new Date(Number(ts.seconds) * 1000).toLocaleDateString("vi-VN");
+  return formatDate(Number(ts.seconds) * 1000);
 }
 
 function mapAnswer(a: ProductAnswer): ViewAnswer {
@@ -317,9 +316,7 @@ export async function getLoyalty(): Promise<ViewLoyalty> {
     const res = await gateway().engagement.getLoyalty({});
     let lastCheckin = "";
     if (res.lastCheckin) {
-      lastCheckin = new Date(
-        Number(res.lastCheckin.seconds) * 1000,
-      ).toLocaleDateString("vi-VN");
+      lastCheckin = formatDate(Number(res.lastCheckin.seconds) * 1000);
     }
     return {
       streak: res.streak,

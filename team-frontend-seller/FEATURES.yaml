@@ -6150,3 +6150,73 @@ features:
     tags: [gateway, client-ip, unit]
     status: not-testable
     notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend-seller/src/lib/gateway/client-context.test.ts` `ambient client IP omits invalid or short chains`"
+
+  - id: seller-bulk-ship.a-tracking-number-already-in-use-fails-only-its-row
+    title: "Bulk ship: a tracking number already in use fails only its row"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change order-shipment-and-partial-refund."
+    entry_route: /seller/orders
+    services: [team-frontend-seller, team-gateway, team-order]
+    acceptance:
+      - "When `UpdateOrderStatus` answers ALREADY_EXISTS for one order of a batch"
+      - "Then that row shows \"Mã vận đơn đã được dùng cho đơn khác\" and the other orders are shipped"
+    tags: [unit]
+    status: not-testable
+    notes: "VERIFIED BY `team-frontend-seller/src/features/order/actions.test.ts` `duplicate tracking number is explained per row`. Asserts the per-row result of a refused call."
+
+  - id: frontend-local-time.local-time-an-order-placed-late-in-the-utc-day-shows-the-vietnam-day-to-the-seller
+    title: "Local time: An order placed late in the UTC day shows the Vietnam day to the seller"
+    persona: seller
+    priority: P2
+    summary: "Local time: An order placed late in the UTC day shows the Vietnam day to the seller (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-frontend-seller]
+    acceptance:
+      - "When the seller app runs on a UTC host and reads an order created and paid at 2026-01-01T18:30:00Z"
+      - "Then both times read `01:30:00 2/1/2026`"
+    tags: [frontend-local-time, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (frontend-local-time): VERIFIED BY `team-frontend-seller/src/lib/gateway/orders.test.ts` `getOrder shows placement and payment times in Vietnam time on a UTC host`. Unit level; no e2e scenario."
+
+  - id: login-return.seller-login-the-register-link-opens-the-buyer-app
+    title: "Seller login: The register link opens the buyer app"
+    persona: guest
+    priority: P2
+    summary: "Seller login: The register link opens the buyer app (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-frontend-seller]
+    acceptance:
+      - "When a visitor without an account opens the seller `/login` page"
+      - "Then \"Đăng ký ngay\" links to `/register` on the buyer app"
+    tags: [login-return, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (login-return): VERIFIED BY `team-frontend-seller/src/features/auth/LoginForm.test.tsx` `sends a visitor without an account to the buyer app's register page`. Unit level; no e2e scenario."
+
+  - id: frontend-framing-policy.framing-seller-pages-forbid-framing
+    title: "Framing: Seller pages forbid framing"
+    persona: seller
+    priority: P2
+    summary: "Framing: Seller pages forbid framing (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-frontend-seller]
+    acceptance:
+      - "When a seller page is served"
+      - "Then its Content-Security-Policy contains `frame-ancestors 'none'`"
+    tags: [frontend-framing-policy, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (frontend-framing-policy): VERIFIED BY `team-frontend-seller/next.config.test.ts` `forbids framing on every page`. Unit level; no e2e scenario."
+
+  - id: frontend-action-errors.action-errors-the-seller-sees-a-generic-error
+    title: "Action errors: The seller sees a generic error"
+    persona: seller
+    priority: P2
+    summary: "Action errors: The seller sees a generic error (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-frontend-seller]
+    acceptance:
+      - "When an action of the seller app throws"
+      - "Then one error toast reads \"Đã có lỗi xảy ra. Vui lòng thử lại.\" and shows no detail of the error"
+    tags: [frontend-action-errors, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (frontend-action-errors): VERIFIED BY `team-frontend-seller/src/components/ui/ToastProvider.test.tsx` `shows a generic error toast when an action throws`. Unit level; no e2e scenario."

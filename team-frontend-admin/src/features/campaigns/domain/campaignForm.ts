@@ -40,11 +40,3 @@ export function parseCampaignEdit(
   const { salePrice, stockCap, startsAt, endsAt } = parsed.value;
   return { ok: true, value: { salePrice, stockCap, startsAt, endsAt } };
 }
-
-const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
-
-export function toLocalInput(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return new Date(d.getTime() + VN_OFFSET_MS).toISOString().slice(0, 16);
-}

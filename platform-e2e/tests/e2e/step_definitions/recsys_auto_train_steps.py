@@ -139,11 +139,11 @@ def exit_code_is(world: World, code: int) -> None:
     assert run.exit_code == code, f"exit {run.exit_code}, expected {code}:\n{run.log[-2500:]}"
 
 
-@then("the chain's jobs both exit 0")
-def chain_exit_zero(world: World) -> None:
+@then("every job of the chain succeeds")
+def chain_succeeds(world: World) -> None:
     chain = _ctx(world)["chain"]
     for step in chain:
-        assert step.exit_code == 0, f"{step.step} exited {step.exit_code}:\n{step.output[-3000:]}"
+        assert step.succeeded, f"{step.step} exited {step.exit_code}:\n{step.output[-3000:]}"
     assert [s.step for s in chain] == [
         "featurestore-job@early",
         "featurestore-job",

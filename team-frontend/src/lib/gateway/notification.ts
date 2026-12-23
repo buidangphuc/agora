@@ -11,6 +11,7 @@ import { Timestamp } from "@bufbuild/protobuf";
 import { createPromiseClient } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-node";
 
+import { formatDate } from "@/domain/dateTime";
 import { NotificationService } from "@/generated/platform/notification/v1/notification_connect.js";
 import {
   type AlertSubscription,
@@ -57,7 +58,7 @@ export interface ViewAlertSubscription {
 
 function tsToString(seconds?: bigint): string {
   if (!seconds) return "";
-  return new Date(Number(seconds) * 1000).toLocaleDateString("vi-VN");
+  return formatDate(Number(seconds) * 1000);
 }
 
 function mapNotification(n: Notification): ViewNotification {

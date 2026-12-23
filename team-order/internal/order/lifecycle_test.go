@@ -3,6 +3,7 @@ package order_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -317,8 +318,8 @@ func TestExpiryReleasesVoucherAndFlashOnce(t *testing.T) {
 	r := newExpiryRig(t, "VOUCHER")
 	hold := order.FlashReservationID(r.order.ID, "lst_1", "")
 	r.svc.SweepLifecycle(context.Background(), r.due().Add(time.Second))
-	if len(r.promo.releasedIDs) != 1 || r.promo.releasedIDs[0] != r.order.ID {
-		t.Fatalf("voucher hold must be released once under the order id: %v", r.promo.releasedIDs)
+	if len(r.promo.releasedIDs) != 1 || r.promo.releasedIDs[0] != "platform:"+r.order.CheckoutID {
+		t.Fatalf("voucher hold must be released once under the checkout id: %v", r.promo.releasedIDs)
 	}
 	if got := r.flash.releasedIDs(); len(got) != 1 || got[0] != hold {
 		t.Fatalf("flash hold must be released once: %v, want [%s]", got, hold)
@@ -425,10 +426,44 @@ func TestExpiryConcurrentSweepsReleaseOnce(t *testing.T) {
 	if n := len(cancelFacts(t, r.outbox, r.order.ID)); n != 1 {
 		t.Fatalf("want exactly 1 OrderCancelled, got %d", n)
 	}
-	if r.domain.Calls.Release != 1 || len(r.promo.releasedIDs) != 1 || len(r.flash.releasedIDs()) != 1 {
-		t.Fatalf("each hold released exactly once: domain=%d voucher=%v flash=%v",
-			r.domain.Calls.Release, r.promo.releasedIDs, r.flash.releasedIDs())
+	r.assertReleasedOnce(t)
+}
+
+func TestExpiryOverlappingSweepRepeatsTheVoucherReleaseSafely(t *testing.T) {
+	r := newExpiryRig(t, "VOUCHER")
+	now := r.due().Add(time.Second)
+	r.promo.onRelease = func() { r.svc.SweepLifecycle(context.Background(), now) }
+	r.svc.SweepLifecycle(context.Background(), now)
+	if n := len(r.promo.releasedIDs); n != 2 {
+		t.Fatalf("a sweep that overlaps the release repeats it, got %d calls", n)
 	}
+	r.assertReleasedOnce(t)
+	r.svc.SweepLifecycle(context.Background(), now.Add(time.Minute))
+	if n := len(r.promo.releasedIDs); n != 2 {
+		t.Fatalf("a settled voucher must not be released again, got %d calls", n)
+	}
+}
+
+func (r *expiryRig) assertReleasedOnce(t *testing.T) {
+	t.Helper()
+	if r.domain.Calls.Release != 1 || r.domain.Stock("lst_1") != 10 {
+		t.Fatalf("stock released %d times, stock %d; want once and 10", r.domain.Calls.Release, r.domain.Stock("lst_1"))
+	}
+	if got := distinctIDs(r.promo.releasedIDs); len(got) != 1 {
+		t.Fatalf("want exactly one voucher hold released, got %v", got)
+	}
+	if got := distinctIDs(r.flash.releasedIDs()); len(got) != 1 {
+		t.Fatalf("want exactly one flash hold released, got %v", got)
+	}
+	if got := r.status2(t); got.VoucherSettleState != store.VoucherSettleNone {
+		t.Fatalf("voucher settle state %d, want settled", got.VoucherSettleState)
+	}
+}
+
+func distinctIDs(ids []string) []string {
+	out := slices.Clone(ids)
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 func (r *expiryRig) status2(t *testing.T) store.Order {

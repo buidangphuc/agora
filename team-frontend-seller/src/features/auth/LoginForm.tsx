@@ -6,9 +6,10 @@ import { Alert } from "@/components/ui/Alert";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Link } from "@/components/ui/Link";
+import { buyerAppUrl } from "@/lib/apps";
+
 import { AuthSubmitButton } from "./AuthSubmitButton";
 import { type AuthState, loginAction } from "./actions";
-import { registerPath } from "./domain/returnUrlShared";
 import { validateLogin } from "./domain/validation";
 import { useCredentialForm } from "./useCredentialForm";
 
@@ -28,7 +29,7 @@ export function LoginForm({ returnUrl }: { returnUrl?: string }) {
                 Chào mừng trở lại
               </h2>
               <p className="text-sm text-text-secondary">
-                Đăng nhập để tiếp tục mua sắm.
+                Đăng nhập để quản lý gian hàng của bạn.
               </p>
             </div>
 
@@ -77,7 +78,7 @@ export function LoginForm({ returnUrl }: { returnUrl?: string }) {
               <p className="text-center text-sm text-text-secondary">
                 Chưa có tài khoản?{" "}
                 <span className="font-medium">
-                  <Link href={registerPath(returnUrl)}>Đăng ký ngay</Link>
+                  <Link href={buyerAppUrl("/register")}>Đăng ký ngay</Link>
                 </span>
               </p>
             </form>

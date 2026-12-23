@@ -37,7 +37,13 @@ class CandidateSource(Protocol):
 
 class ServingCache(Protocol):
     """The producers' precomputed lists of one serving generation. Reads fail open: an
-    unreadable or malformed value is a miss (an empty list or ``None``)."""
+    unreadable or malformed value is a miss (an empty list or ``None``). An unreadable serving
+    pointer keeps the last known generation."""
+
+    @property
+    def generation_stale(self) -> bool:
+        """Whether the last pointer read failed."""
+        ...
 
     async def serving_generation(self) -> str | None: ...
 

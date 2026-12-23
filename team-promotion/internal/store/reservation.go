@@ -367,6 +367,27 @@ func BindOutcome(cur Reservation, orderID string) error {
 	}
 }
 
+const reservationPurgeBatch = 1000
+
+func (r *PostgresReservationRepository) PurgeReleasedAndExpired(ctx context.Context, before time.Time) (int64, error) {
+	const q = `DELETE FROM voucher_reservations WHERE id IN (
+			SELECT id FROM voucher_reservations
+			WHERE (status = 'released' AND updated_at < $1)
+				OR (status = 'reserved' AND bound_at IS NULL AND expires_at < $1)
+			LIMIT $2 FOR UPDATE SKIP LOCKED)`
+	var total int64
+	for {
+		ct, err := r.pool.Exec(ctx, q, before, reservationPurgeBatch)
+		if err != nil {
+			return total, fmt.Errorf("purge voucher reservations: %w", err)
+		}
+		total += ct.RowsAffected()
+		if ct.RowsAffected() < reservationPurgeBatch {
+			return total, nil
+		}
+	}
+}
+
 func (r *PostgresReservationRepository) Ping(ctx context.Context) error {
 	return r.pool.Ping(ctx)
 }

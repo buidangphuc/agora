@@ -9,13 +9,12 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Empty } from "@/components/ui/Empty";
 import { Tag } from "@/components/ui/Tag";
+import { formatDate } from "@/domain/dateTime";
 import { DiscountType } from "@/generated/platform/promotion/v1/promotion_pb.js";
 import type { MyVoucherRow } from "@/lib/gateway/promotion";
 import { deactivateShopVoucherAction } from "../actions";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { ShopVoucherForm } from "./ShopVoucherForm";
-
-const day = (iso: string) => new Date(iso).toLocaleDateString("vi-VN");
 
 function discountText(r: MyVoucherRow): string {
   return r.discountType === DiscountType.PERCENT
@@ -67,7 +66,8 @@ export function VoucherTab({ rows }: { rows: MyVoucherRow[] }) {
               <div className="space-y-1">
                 <p className="font-medium">{r.code}</p>
                 <p className="text-sm text-text-secondary">
-                  {discountText(r)} · {day(r.startsAt)} – {day(r.endsAt)}
+                  {discountText(r)} · {formatDate(r.startsAt)} –{" "}
+                  {formatDate(r.endsAt)}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3">

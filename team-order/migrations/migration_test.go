@@ -440,6 +440,7 @@ func TestMigration0023_BackfilledOrderCancelledLaterIsSubtractedOnce(t *testing.
 	}
 	m.exec(string(body))
 	m.runFile(voucherSettleUp)
+	m.runFile("0030_order_flash_release_owed.up.sql")
 
 	ob, err := outbox.NewStore(m.pool, "order_outbox_events")
 	if err != nil {

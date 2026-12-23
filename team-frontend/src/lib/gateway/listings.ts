@@ -7,6 +7,7 @@ import "server-only";
 
 import { Code, ConnectError } from "@connectrpc/connect";
 
+import { formatDate } from "@/domain/dateTime";
 import {
   type Bundle,
   type Listing,
@@ -306,9 +307,7 @@ export interface ViewBundle {
 function mapBundle(b: Bundle): ViewBundle {
   let createdAt = "";
   if (b.createdAt) {
-    createdAt = new Date(Number(b.createdAt.seconds) * 1000).toLocaleDateString(
-      "vi-VN",
-    );
+    createdAt = formatDate(Number(b.createdAt.seconds) * 1000);
   }
   return {
     id: b.id,

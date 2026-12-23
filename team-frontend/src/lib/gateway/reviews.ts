@@ -1,5 +1,6 @@
 import "server-only";
 
+import { formatDate } from "@/domain/dateTime";
 import { REVIEWS_PAGE_SIZE } from "@/features/listing/domain/pdp";
 import type { Review } from "@/generated/platform/engagement/v1/engagement_pb.js";
 import { makeClients } from "./client.js";
@@ -54,9 +55,7 @@ export interface ViewShopRatingSummary {
 function mapReview(r: Review): ViewReview {
   let createdAt = "";
   if (r.createdAt) {
-    createdAt = new Date(Number(r.createdAt.seconds) * 1000).toLocaleDateString(
-      "vi-VN",
-    );
+    createdAt = formatDate(Number(r.createdAt.seconds) * 1000);
   }
   return {
     id: r.id,

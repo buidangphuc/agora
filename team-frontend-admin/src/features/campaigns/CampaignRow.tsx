@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { formatPrice } from "@/components/ui/format";
+import { toVnDateTimeLocal } from "@/domain/dateTime";
 import { formatCampaignTime } from "@/features/admin/domain/campaignForm";
 import type { CampaignStatusName, CampaignView } from "@/lib/gateway/campaigns";
 import { useAsyncAction } from "@fe-platform/ui";
@@ -16,7 +17,6 @@ import { cancelCampaignAction, updateCampaignAction } from "./actions";
 import {
   type CampaignEditErrors,
   type CampaignEditValues,
-  toLocalInput,
 } from "./domain/campaignForm";
 
 const STATUS_LABEL: Record<CampaignStatusName, string> = {
@@ -50,8 +50,8 @@ function editValues(c: CampaignView): CampaignEditValues {
   return {
     salePrice: String(c.salePrice),
     stockCap: String(c.stockCap),
-    startsAt: toLocalInput(c.startsAt),
-    endsAt: toLocalInput(c.endsAt),
+    startsAt: toVnDateTimeLocal(c.startsAt),
+    endsAt: toVnDateTimeLocal(c.endsAt),
   };
 }
 

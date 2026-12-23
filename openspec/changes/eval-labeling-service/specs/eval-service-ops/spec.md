@@ -182,9 +182,9 @@ shared with the erasure, so an ingest in flight when the erasure commits cannot 
 - **VERIFIED BY**: `team-eval/internal/erasure/consumer_test.go` `TestErasureIdempotent`
 
 #### Scenario: EO-14 A malformed event is rejected without blocking
-- **WHEN** an event has an empty user_id
-- **THEN** it is skipped, counter `eval_erasure_malformed_total` increases by 1 and the next event is processed
-- **VERIFIED BY**: `team-eval/internal/erasure/consumer_test.go` `TestMalformedEventSkipped`
+- **WHEN** an event cannot be decoded, or a `UserErased` has an empty user_id or event id
+- **THEN** it is parked on `identity.events.team-eval.dlq` without retry, counter `eval_erasure_malformed_total` increases by 1 and the next event is processed
+- **VERIFIED BY**: `team-eval/internal/erasure/consumer_test.go` `TestMalformedEventIsPermanent_EO14`, `TestUnreadableEventIsPermanentAndCounted_EO14`
 
 #### Scenario: EO-15 An erased labeller loses attribution
 - **WHEN** UserErased arrives for a labeller with labels on synthetic traces

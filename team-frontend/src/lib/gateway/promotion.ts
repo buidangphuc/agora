@@ -11,6 +11,7 @@ import { Timestamp } from "@bufbuild/protobuf";
 import { createPromiseClient } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-node";
 
+import { formatDate } from "@/domain/dateTime";
 import {
   FlashSaleService,
   SponsoredService,
@@ -116,7 +117,7 @@ function scopeText(s: VoucherScope): string {
 
 function tsToString(ts?: Timestamp): string {
   if (!ts) return "";
-  return new Date(Number(ts.seconds) * 1000).toLocaleDateString("vi-VN");
+  return formatDate(Number(ts.seconds) * 1000);
 }
 
 function mapVoucher(v: Voucher): ViewVoucher {

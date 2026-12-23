@@ -361,7 +361,7 @@ func TestSetUserStatusNilWriterUnavailableNoChange(t *testing.T) { // Audit down
 	uid, admin := e.user("buyer1", "buyer"), e.admin("root")
 	e.seedSessions(uid, 1)
 	e.start()
-	svc, err := identity.NewAuthService(e.wrap, e.sess, testSigner(t), time.Hour, newGate(nil))
+	svc, err := identity.NewAuthService(e.wrap, e.sess, testSigner(t), time.Hour, testRefreshKey, newGate(nil))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -380,16 +380,18 @@ func TestNewAuthServiceRequiresSessionStoreAndGate(t *testing.T) { // Sessions d
 	cases := []struct {
 		name     string
 		sessions store.SessionRepository
+		key      []byte
 		gate     *auditx.Gate
 		wantErr  bool
 	}{
-		{"nil session store", nil, newGate(nopAudit{}), true},
-		{"nil gate", sess, nil, true},
-		{"both present", sess, newGate(nopAudit{}), false},
+		{"nil session store", nil, testRefreshKey, newGate(nopAudit{}), true},
+		{"nil gate", sess, testRefreshKey, nil, true},
+		{"empty refresh key", sess, nil, newGate(nopAudit{}), true},
+		{"all present", sess, testRefreshKey, newGate(nopAudit{}), false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			svc, err := identity.NewAuthService(users, tc.sessions, testSigner(t), time.Hour, tc.gate)
+			svc, err := identity.NewAuthService(users, tc.sessions, testSigner(t), time.Hour, tc.key, tc.gate)
 			if tc.wantErr {
 				if err == nil || svc != nil {
 					t.Fatalf("want error and no service, got svc=%v err=%v", svc, err)
@@ -412,7 +414,7 @@ func TestAuditGateLogsNoTargetID(t *testing.T) { // The audit gate logs no targe
 	}
 	var buf bytes.Buffer
 	gate := auditx.NewGate(failingAudit{err: errors.New("writer-cause-text")}, slog.New(slog.NewJSONHandler(&buf, nil)))
-	svc, err := identity.NewAuthService(users, sess, testSigner(t), time.Hour, gate)
+	svc, err := identity.NewAuthService(users, sess, testSigner(t), time.Hour, testRefreshKey, gate)
 	if err != nil {
 		t.Fatal(err)
 	}

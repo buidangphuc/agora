@@ -6171,3 +6171,52 @@ features:
     tags: [ai, eval-inline-guard]
     status: not-testable
     notes: "Latency budget measured by hand against llm-fake; no automated test."
+
+  - id: ai.ftl-unreadable-pointer-keeps-generation
+    title: "An unreadable pointer keeps the last known generation"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [team-ai]
+    acceptance:
+      - "WHEN reading `recs:v1:serving` fails after the pointer memo expired"
+      - "THEN similar items are read from g1's collection and reported as g1, and the next successful read is followed again"
+    tags: [recommendations, ai, failures-that-look-like-success]
+    status: not-testable
+    tests:
+      unit:
+        - "team-ai/tests/unit/modules/recommendation/test_redis_adapters.py::test_a_pointer_read_error_keeps_the_last_known_generation"
+        - "team-ai/tests/unit/modules/recommendation/test_service.py::test_similar_items_stay_on_the_last_known_generation_in_an_outage"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.ftl-outage-after-known-generation
+    title: "An outage after a known generation still reports the fallback"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [team-ai]
+    acceptance:
+      - "WHEN a signed-in buyer requests homepage recommendations after the pointer memo expired"
+      - "THEN the call succeeds with no items and its generation and tier segments are `serving-fallback`, not g1"
+    tags: [recommendations, ai, failures-that-look-like-success]
+    status: not-testable
+    tests:
+      unit:
+        - "team-ai/tests/unit/modules/recommendation/test_service.py::test_an_outage_after_a_known_generation_reports_the_serving_fallback"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.ftl-failed-user-read-logs-no-id
+    title: "A failed user list read logs no user id"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [team-ai]
+    acceptance:
+      - "WHEN reading the precomputed list of user `u-123` fails, or its stored value is malformed"
+      - "THEN one warning names the kind `user` and no log line contains `u-123`"
+    tags: [recommendations, ai, failures-that-look-like-success]
+    status: not-testable
+    tests:
+      unit:
+        - "team-ai/tests/unit/modules/recommendation/test_redis_adapters.py::test_a_failed_user_list_read_logs_no_user_id"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

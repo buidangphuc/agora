@@ -45,6 +45,7 @@ function buildCsp() {
       ...google,
     ]),
     "img-src": uniq(["'self'", "data:", "blob:", media, ...google]),
+    "frame-ancestors": ["'none'"],
   };
   return Object.entries(directives)
     .map(([k, v]) => `${k} ${v.join(" ")}`)

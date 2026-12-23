@@ -46,7 +46,7 @@ Short on purpose. v1 changes come from `docs/experiments/p5-five-screens.md`; fi
 ## Client flows
 - One status union per flow (`idle`, `validating`, `submitting`, `error`), never several booleans (`isLoading`, `isSubmitting`, `hasError`).
 - A multi-step client flow uses `useStepperEngine` from `@fe-platform/ui`: steps are a declared list with a `validate` each, not a `switch` in JSX. Editing an earlier step calls `invalidateFrom`.
-- A single async action (a server action call, an upload) uses `useAsyncAction` from `@fe-platform/ui`; do not write `usePending` hooks or boolean flags named `pending`, `loading`, `saving` and the like (`npm run boundaries` flags them). `open` and other visibility toggles stay booleans.
+- A single async action (a server action call, an upload) uses `useAsyncAction` from `@fe-platform/ui`; do not write `usePending` hooks or boolean flags named `pending`, `loading`, `saving` and the like (`npm run boundaries` flags them). `open` and other visibility toggles stay booleans. Wrap the app once in `AsyncActionProvider`: its `onError` runs when a task throws (never for a Next.js redirect or not-found), so the app can show one generic error.
 - A result that arrives after the user moved on is dropped (pass the `AbortSignal` on); a submit cannot run twice. Steps that live in the URL and render on the server stay that way.
 
 ## Design before code

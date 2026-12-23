@@ -164,4 +164,17 @@ describe("safeNext", () => {
       expect(safeNext(bad)).toBe("/");
     }
   });
+
+  it("rejects control characters that a browser strips from a URL", () => {
+    expect(new URL("/\t/evil.com", "http://app.test").host).toBe("evil.com");
+    for (const bad of [
+      "/\t/evil.com",
+      "/\n/evil.com",
+      "/\r/evil.com",
+      "/a\u0000b",
+      "/a\u007fb",
+    ]) {
+      expect(safeNext(bad)).toBe("/");
+    }
+  });
 });

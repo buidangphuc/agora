@@ -196,7 +196,7 @@ func (h *VoucherHandler) ValidateAndReserve(ctx context.Context, req *promotionv
 		return nil, err
 	}
 	buyerID := req.GetBuyerId()
-	preview := p.Type != auth.TypeService
+	preview := p.Type != auth.TypeService || strings.HasPrefix(req.GetReservationId(), PreviewReservationPrefix)
 	if p.Type == auth.TypeService {
 		if _, err := requireService(ctx, scopePromoReserve); err != nil {
 			return nil, err

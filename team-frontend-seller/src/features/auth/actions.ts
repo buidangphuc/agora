@@ -17,17 +17,13 @@ import {
 } from "@/lib/gateway/session-cookie";
 import { isUsableToken } from "@/lib/gateway/token-expiry";
 
-import {
-  type CredentialErrors,
-  validateLogin,
-  validateRegister,
-} from "./domain/validation";
+import { type CredentialErrors, validateLogin } from "./domain/validation";
 import { safeReturnUrl } from "./returnUrl";
 
 /**
- * Result of loginAction / registerAction. On success they redirect (the one
+ * Result of loginAction. On success it redirects (the one
  * documented exception to the `{ ok, error?, data? }` action contract:
- * redirect() throws and never returns); on failure they resolve with
+ * redirect() throws and never returns); on failure it resolves with
  * `ok: false`, a form-level `error` and, when the server names a field,
  * `fields` for that FormItem's help text.
  */
@@ -124,49 +120,6 @@ export async function loginAction(
   (await cookies()).set(
     AUTH_EVT_COOKIE,
     "login",
-    AUTH_EVT_OPTS(isSecureRequest(await headers())),
-  );
-  redirect(safeReturnUrl(String(formData.get("returnUrl") ?? "")));
-}
-
-export async function registerAction(
-  _prev: AuthState,
-  formData: FormData,
-): Promise<AuthState> {
-  const username = String(formData.get("username") ?? "").trim();
-  const password = String(formData.get("password") ?? "");
-  const role = String(formData.get("role") ?? "buyer");
-
-  const invalid = validateRegister({ username, password });
-  if (Object.keys(invalid).length > 0) {
-    return failure(
-      username,
-      "Tên đăng nhập ≥ 3 ký tự, mật khẩu ≥ 4 ký tự.",
-      invalid,
-    );
-  }
-
-  let token = "";
-  let refreshToken = "";
-  try {
-    const res = await makeClients(undefined, {
-      client: clientContextFrom(await headers()),
-    }).auth.register({ username, password, role });
-    token = res.result?.token ?? "";
-    refreshToken = res.result?.refreshToken ?? "";
-  } catch (err) {
-    if (err instanceof ConnectError && err.code === Code.AlreadyExists) {
-      return failure(username, "Tên đăng nhập đã tồn tại.", {
-        username: "Tên đăng nhập đã tồn tại.",
-      });
-    }
-    return failure(username, `Đăng ký lỗi: ${String(err)}`);
-  }
-  if (!token) return failure(username, "Không nhận được phiên đăng nhập.");
-  await setSession(token, refreshToken);
-  (await cookies()).set(
-    AUTH_EVT_COOKIE,
-    "sign_up",
     AUTH_EVT_OPTS(isSecureRequest(await headers())),
   );
   redirect(safeReturnUrl(String(formData.get("returnUrl") ?? "")));

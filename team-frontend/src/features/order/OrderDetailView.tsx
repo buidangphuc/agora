@@ -9,6 +9,7 @@ import { PriceTag } from "@/components/ui/PriceTag";
 import { Stepper } from "@/components/ui/Stepper";
 import { Table, type TableColumn } from "@/components/ui/Table";
 import { formatPrice } from "@/components/ui/format";
+import { formatDateTime } from "@/domain/dateTime";
 import type { ViewDispute } from "@/lib/gateway/disputes";
 import type { ViewOrder, ViewOrderItem } from "@/lib/gateway/orders";
 import { ConfirmReceiptButton } from "./ConfirmReceiptButton";
@@ -19,12 +20,6 @@ import { OrderStatusBadge } from "./OrderStatusBadge";
 import { ReturnRequestSection } from "./ReturnRequestSection";
 import type { OrderDetailTab } from "./domain/detailTab";
 import { orderDetailState } from "./domain/orderDetail";
-
-function formatInstant(iso: string): string {
-  return new Date(iso).toLocaleString("vi-VN", {
-    timeZone: "Asia/Ho_Chi_Minh",
-  });
-}
 
 function itemColumns(
   order: ViewOrder,
@@ -205,7 +200,7 @@ export function OrderDetailView({
               )}
               {isOnlinePending && order.paymentDueAt !== "" && payable && (
                 <p className="text-sm text-text-secondary">
-                  Hạn thanh toán: {formatInstant(order.paymentDueAt)}
+                  Hạn thanh toán: {formatDateTime(order.paymentDueAt)}
                 </p>
               )}
               {isOnlinePending && order.paymentDueAt !== "" && !payable && (
@@ -215,7 +210,7 @@ export function OrderDetailView({
               )}
               {shipped && order.autoCompleteAt !== "" && (
                 <p className="text-sm text-text-secondary">
-                  Tự động hoàn thành vào {formatInstant(order.autoCompleteAt)}
+                  Tự động hoàn thành vào {formatDateTime(order.autoCompleteAt)}
                 </p>
               )}
               {completed &&
@@ -223,7 +218,7 @@ export function OrderDetailView({
                 (returnable ? (
                   <p className="text-sm text-text-secondary">
                     Có thể trả hàng đến{" "}
-                    {formatInstant(order.returnWindowEndsAt)}
+                    {formatDateTime(order.returnWindowEndsAt)}
                   </p>
                 ) : (
                   <p className="text-sm text-text-secondary">

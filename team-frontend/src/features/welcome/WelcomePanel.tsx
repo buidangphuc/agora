@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 
 import { formatPrice } from "@/components/ui/format";
+import { endOfVietnamDay } from "@/domain/dateTime";
 import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
 import { listAddresses } from "@/lib/gateway/addresses";
 import { listFollowedSellers } from "@/lib/gateway/engagement";
@@ -36,15 +37,7 @@ function withTimeout<T>(read: Promise<T>, fallback: T): Promise<T> {
 function expired(endsAt: string): boolean {
   const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(endsAt);
   if (!m) return false;
-  const end = new Date(
-    Number(m[3]),
-    Number(m[2]) - 1,
-    Number(m[1]),
-    23,
-    59,
-    59,
-  );
-  return end.getTime() < Date.now();
+  return endOfVietnamDay(Number(m[3]), Number(m[2]), Number(m[1])) < Date.now();
 }
 
 function usedUp(v: ViewVoucher): boolean {

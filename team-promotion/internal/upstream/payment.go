@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"math"
 	"time"
 
 	"google.golang.org/grpc"
@@ -14,6 +15,8 @@ import (
 
 	paymentv1 "github.com/buidangphuc/team-promotion/generated/platform/payment/v1"
 )
+
+const unpayableFee = math.MaxInt64
 
 const (
 	paymentServicePrincipalID    = "service-team-promotion"
@@ -62,4 +65,25 @@ func (c *PaymentClient) ChargeSellerFee(ctx context.Context, sellerID string, am
 		return false, status.Error(codes.Unavailable, "payment service call failed")
 	}
 	return resp.GetCreated(), nil
+}
+
+func (c *PaymentClient) SellerFeeBooked(ctx context.Context, sellerID, referenceID string) (bool, error) {
+	if c == nil || c.svc == nil {
+		return false, status.Error(codes.Unavailable, "payment client not configured")
+	}
+	_, err := c.svc.ChargeSellerFee(ctx, &paymentv1.ChargeSellerFeeRequest{
+		SellerId:    sellerID,
+		Amount:      unpayableFee,
+		Kind:        paymentv1.SellerFeeKind_SELLER_FEE_KIND_SUBSCRIPTION,
+		ReferenceId: referenceID,
+	})
+	switch code := status.Code(err); code {
+	case codes.AlreadyExists:
+		return true, nil
+	case codes.FailedPrecondition:
+		return false, nil
+	default:
+		slog.WarnContext(ctx, "seller fee lookup failed", "grpc_code", code.String())
+		return false, status.Error(codes.Unavailable, "payment service call failed")
+	}
 }

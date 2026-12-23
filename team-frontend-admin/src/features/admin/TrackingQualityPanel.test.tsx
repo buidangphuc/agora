@@ -46,7 +46,7 @@ describe("TrackingQualityPanel", () => {
     );
     expect(within(panel).getByText("stale")).toBeTruthy();
     expect(within(panel).getByText("incomplete")).toBeTruthy();
-    expect(panel.textContent).toContain("2026-10-09 01:02:03 UTC");
+    expect(panel.textContent).toContain("2026-10-09 08:02:03 (UTC+7)");
     const view = screen.getByTestId("tracking-quality-row-view");
     expect(view.textContent).toContain("1,234");
     expect(view.textContent).toContain("56");
