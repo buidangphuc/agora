@@ -18,29 +18,40 @@ var (
 	ErrDomainUnavailable = errors.New("listing service unavailable")
 )
 
-type ListingOwner interface {
-	OwnerOf(ctx context.Context, listingID string) (sellerID string, err error)
+type Listing struct {
+	SellerID string
+	Title    string
+	ImageKey string
 }
 
-type DomainOwners struct {
+type ListingReader interface {
+	ReadListing(ctx context.Context, listingID string) (Listing, error)
+}
+
+type ListingClient struct {
 	client listingv1.ListingServiceClient
 }
 
-func NewListingOwner(client listingv1.ListingServiceClient) *DomainOwners {
-	return &DomainOwners{client: client}
+func NewListingClient(client listingv1.ListingServiceClient) *ListingClient {
+	return &ListingClient{client: client}
 }
 
 func Dial(addr string) (*grpc.ClientConn, error) {
 	return sdkupstream.NewClient(addr)
 }
 
-func (d *DomainOwners) OwnerOf(ctx context.Context, listingID string) (string, error) {
-	res, err := d.client.GetListing(ctx, &listingv1.GetListingRequest{Id: listingID})
+func (c *ListingClient) ReadListing(ctx context.Context, listingID string) (Listing, error) {
+	res, err := c.client.GetListing(ctx, &listingv1.GetListingRequest{Id: listingID})
 	if err != nil {
 		if status.Code(err) == codes.NotFound {
-			return "", ErrListingNotFound
+			return Listing{}, ErrListingNotFound
 		}
-		return "", ErrDomainUnavailable
+		return Listing{}, ErrDomainUnavailable
 	}
-	return res.GetListing().GetSellerId(), nil
+	l := res.GetListing()
+	out := Listing{SellerID: l.GetSellerId(), Title: l.GetTitle()}
+	if keys := l.GetImageKeys(); len(keys) > 0 {
+		out.ImageKey = keys[0]
+	}
+	return out, nil
 }

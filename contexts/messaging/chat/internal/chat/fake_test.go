@@ -22,12 +22,12 @@ func testOwners() mapOwners {
 	return mapOwners{"listing-100": "seller-1", "listing-1": "seller-1", "listing-2": "seller-2", "l1": "seller-1"}
 }
 
-func (m mapOwners) OwnerOf(_ context.Context, listingID string) (string, error) {
+func (m mapOwners) ReadListing(_ context.Context, listingID string) (upstream.Listing, error) {
 	owner, ok := m[listingID]
 	if !ok {
-		return "", upstream.ErrListingNotFound
+		return upstream.Listing{}, upstream.ErrListingNotFound
 	}
-	return owner, nil
+	return upstream.Listing{SellerID: owner, Title: "Title of " + listingID, ImageKey: listingID + ".png"}, nil
 }
 
 type outboxBuilder func(context.Context, store.ChatMessage) (outbox.Row, error)
@@ -59,10 +59,6 @@ func (r *fakeRepo) searches() int {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return r.searchCalls
-}
-
-func (r *fakeRepo) ListQuickReplies(context.Context, string) ([]string, error) {
-	return []string{"ok"}, nil
 }
 
 func (r *fakeRepo) GetOrCreateThread(_ context.Context, buyerID, sellerID, listingID, listingTitle, listingImage string) (store.ChatThread, error) {

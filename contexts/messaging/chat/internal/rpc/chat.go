@@ -49,6 +49,8 @@ func NewHandler(svc *chat.Service, logger *slog.Logger) (*Handler, error) {
 		grpcx.Rule{Target: chat.ErrEmptyListing, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: chat.ErrNotListingOwner, Code: codes.InvalidArgument, Message: "seller is not the owner of the listing"},
 		grpcx.Rule{Target: chat.ErrContentTooLong, Code: codes.InvalidArgument, Message: "content too long"},
+		grpcx.Rule{Target: chat.ErrMessageType, Code: codes.InvalidArgument},
+		grpcx.Rule{Target: chat.ErrPayload, Code: codes.InvalidArgument},
 		grpcx.Rule{Target: upstream.ErrListingNotFound, Code: codes.NotFound, Message: "listing not found"},
 		grpcx.Rule{Target: upstream.ErrDomainUnavailable, Code: codes.Unavailable, Message: "listing service unavailable"},
 		grpcx.Rule{Target: chat.ErrUnauthorizedChat, Code: codes.PermissionDenied, Message: "unauthorized to access this thread"},
@@ -101,7 +103,7 @@ func (h *Handler) GetOrCreateThread(ctx context.Context, req *chatv1.GetOrCreate
 	if p.ID == req.GetSellerId() {
 		return nil, status.Error(codes.InvalidArgument, "cannot create chat thread with oneself")
 	}
-	thread, err := h.svc.GetOrCreateThread(ctx, p.ID, req.GetSellerId(), req.GetListingId(), "Sản phẩm", "")
+	thread, err := h.svc.GetOrCreateThread(ctx, p.ID, req.GetSellerId(), req.GetListingId())
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
@@ -190,20 +192,11 @@ func (h *Handler) MarkThreadRead(ctx context.Context, req *chatv1.MarkThreadRead
 	return &chatv1.MarkThreadReadResponse{}, nil
 }
 
-func (h *Handler) ListQuickReplies(ctx context.Context, req *chatv1.ListQuickRepliesRequest) (*chatv1.ListQuickRepliesResponse, error) {
-	p, err := auth.RequirePrincipal(ctx)
-	if err != nil {
+func (h *Handler) ListQuickReplies(ctx context.Context, _ *chatv1.ListQuickRepliesRequest) (*chatv1.ListQuickRepliesResponse, error) {
+	if _, err := auth.RequirePrincipal(ctx); err != nil {
 		return nil, err
 	}
-	sellerID := req.GetSellerId()
-	if sellerID == "" {
-		sellerID = p.ID
-	}
-	replies, err := h.svc.ListQuickReplies(ctx, sellerID)
-	if err != nil {
-		return nil, h.fail(ctx, err)
-	}
-	return &chatv1.ListQuickRepliesResponse{QuickReplies: replies}, nil
+	return &chatv1.ListQuickRepliesResponse{QuickReplies: h.svc.QuickReplies()}, nil
 }
 
 func toWireMessages(msgs []store.ChatMessage) []*chatv1.ChatMessage {

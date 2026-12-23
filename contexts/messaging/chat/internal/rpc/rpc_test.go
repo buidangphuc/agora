@@ -777,6 +777,12 @@ func TestChatHandler_GetOrCreateThread(t *testing.T) {
 	if err != nil || res.GetThread().GetBuyerId() != "buyer-1" || res.GetThread().GetSellerId() != "seller-1" {
 		t.Fatalf("thread = %+v err=%v", res.GetThread(), err)
 	}
+	if th := res.GetThread(); th.GetListingTitle() != "Title of l-1" || th.GetListingImageUrl() != "l-1.png" {
+		t.Fatalf("thread shows %q with image %q", th.GetListingTitle(), th.GetListingImageUrl())
+	}
+	if n := ownersOf(h).callCount(); n != 4 {
+		t.Fatalf("listing calls = %d, want one per GetOrCreateThread", n)
+	}
 }
 
 // Scenario: The sender name is derived from the id; A short id gets the fallback sender name

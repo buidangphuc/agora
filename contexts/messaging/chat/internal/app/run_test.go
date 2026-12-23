@@ -116,14 +116,14 @@ func (o *ownerStub) set(listingID, sellerID string) {
 	o.owners[listingID] = sellerID
 }
 
-func (o *ownerStub) OwnerOf(_ context.Context, listingID string) (string, error) {
+func (o *ownerStub) ReadListing(_ context.Context, listingID string) (upstream.Listing, error) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	owner, ok := o.owners[listingID]
 	if !ok {
-		return "", upstream.ErrListingNotFound
+		return upstream.Listing{}, upstream.ErrListingNotFound
 	}
-	return owner, nil
+	return upstream.Listing{SellerID: owner}, nil
 }
 
 func migratedURL(t *testing.T) string {
@@ -138,8 +138,8 @@ func migratedURL(t *testing.T) string {
 func startWith(t *testing.T, s config.Settings, o app.Options) *running {
 	t.Helper()
 	owners := &ownerStub{owners: map[string]string{}}
-	if o.ListingOwner == nil {
-		o.ListingOwner = owners
+	if o.ListingReader == nil {
+		o.ListingReader = owners
 	}
 	r := launch(t, s, o)
 	r.owners = owners
