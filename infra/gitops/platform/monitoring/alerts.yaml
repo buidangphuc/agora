@@ -3,7 +3,7 @@
 # Metrics are the ones that exist in this repo:
 #   marketplace_rpc_client_call_duration_seconds_{count,bucket}  gateway gRPC client RED, via otel-collector:8889
 #   up{job=...}                                                   scrape jobs in prometheus.yaml (ai, otel-collector)
-# Each alert carries a runbook annotation (docs/runbooks/<service>.md, or alerts.md for ServiceDown).
+# Each alert carries a runbook annotation (docs/runbooks/service.md, or alerts.md for ServiceDown).
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -23,7 +23,7 @@ data:
             labels: { severity: critical, service: gateway }
             annotations:
               summary: "Edge gRPC error rate above 5% for 2m"
-              runbook: docs/runbooks/gateway.md
+              runbook: docs/runbooks/service.md
           - alert: HighLatencyP95
             expr: |
               histogram_quantile(0.95, sum by (le) (rate(marketplace_rpc_client_call_duration_seconds_bucket[5m]))) > 0.5
@@ -31,7 +31,7 @@ data:
             labels: { severity: warning, service: gateway }
             annotations:
               summary: "Edge gRPC p95 latency above 500ms for 5m"
-              runbook: docs/runbooks/gateway.md
+              runbook: docs/runbooks/service.md
       - name: marketplace-availability
         rules:
           - alert: ServiceDown

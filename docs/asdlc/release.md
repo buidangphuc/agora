@@ -25,4 +25,4 @@ Sync waves do not order separate Applications on an existing cluster. Check thes
 - the first outbox rollout of a service: `docs/runbooks/outbox-first-rollout.md`
 
 ## Runbooks
-`docs/runbooks/<service>.md` (generated: `python3 docs/runbooks/gen_runbooks.py`), `rollback.md` (drill + Drill log), `alerts.md`. Agent: `.claude/agents/incident-triager.md` (read-only). Skill: `.claude/skills/release/SKILL.md`.
+`docs/runbooks/service.md` (every service of the chart), `rollback.md` (drill + Drill log), `alerts.md`. Agent: `.claude/agents/incident-triager.md` (read-only). Skill: `.claude/skills/release/SKILL.md`.

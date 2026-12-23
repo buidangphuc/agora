@@ -42,7 +42,7 @@ that holds the change, before the pre-commit-ci skill.
 5. **Known gaps.** A change that fixes a gap listed under README "Known gaps" removes that line.
    A mismatch you find but cannot fix in this change (code vs proto, code vs FEATURES.yaml, generated doc)
    goes under the owner README "Known gaps" with `path:line`, not only into chat or memory.
-6. **Generated docs** (`docs/runbooks/<unit>.md`, `docs/asdlc/baseline.md`): fix the generator input and
+6. **Generated docs** (`docs/asdlc/baseline.md`): fix the generator input and
    regenerate; never hand-edit.
 
 ## Output
