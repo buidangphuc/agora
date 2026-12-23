@@ -104,22 +104,13 @@ func TestErasurePoisonEventDoesNotBlockSellerHold(t *testing.T) {
 
 func TestErasureComposeWiring(t *testing.T) {
 	// scenario: Malformed event goes to the DLQ (DLQ topic created by topic init, group set in compose)
-	root := serviceRoot(t)
-	for _, c := range []struct {
-		path string
-		want []string
-	}{
-		{filepath.Join(root, "docker-compose.local.yaml"), []string{"KAFKA_ERASURE_GROUP"}},
-		{filepath.Join(root, "..", "docker-compose.services.yaml"), []string{"KAFKA_ERASURE_GROUP", erasureDLQTopic}},
-	} {
-		raw, err := os.ReadFile(c.path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, w := range c.want {
-			if !strings.Contains(string(raw), w) {
-				t.Errorf("%s does not mention %s", c.path, w)
-			}
+	raw, err := os.ReadFile(filepath.Join(serviceRoot(t), "..", "docker-compose.services.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range []string{"KAFKA_ERASURE_GROUP", erasureDLQTopic} {
+		if !strings.Contains(string(raw), w) {
+			t.Errorf("docker-compose.services.yaml does not mention %s", w)
 		}
 	}
 }

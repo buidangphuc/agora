@@ -91,7 +91,7 @@ Loaded by `internal/config/config.go` through the SDK `config` package; `.env.ex
 | `GRPC_REFLECTION_ENABLED` | `false` | gRPC reflection |
 | `SHUTDOWN_GRACE` | `10s` | Graceful stop timeout |
 | `SHUTDOWN_DRAIN_DELAY` | `0s` | Delay between failing readiness and stopping |
-| `DATABASE_URL` | required | Standalone `postgresql://engagement_svc:engagement_pass@localhost:5436/engagement_db`; in root compose the host is `postgres:5432` |
+| `DATABASE_URL` | required | Standalone `postgresql://engagement_svc:engagement_pass@localhost:5432/engagement_db`; in root compose the host is `postgres:5432` |
 | `DB_MAX_CONNS` | `10` | pgx pool size |
 | `KAFKA_BROKERS` | required | Comma-separated seed brokers (root compose: `redpanda:9092`) |
 | `LOG_KEY_FP_SECRET` | required | HMAC secret for the `key_fp` log fields |
@@ -125,11 +125,11 @@ docker compose up -d --build        # from the repo root; migrate job runs first
 
 This service has no `--profile jobs` component.
 
-Standalone (own Postgres on `:5436`, from `team-engagement/`):
+Standalone (from `team-engagement/`; the shared Postgres listens on `:5432`, so set that port in `DATABASE_URL`):
 
 ```bash
 make proto                                              # step 0: generated/ is gitignored
-docker compose -f docker-compose.local.yaml up -d       # postgres-engagement
+docker compose -f ../docker-compose.yaml up -d postgres redpanda
 cp .env.example .env
 make migrate
 make run                                                # go run ./cmd/server

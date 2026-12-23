@@ -15,7 +15,7 @@ import {
 
 const JAEGER_URL = "http://localhost:16686";
 const KAFKA_UI_URL = "http://localhost:8088";
-const GRAFANA_URL = "http://localhost:3001";
+const GRAFANA_URL = "http://localhost:3003";
 
 const NO_DATA = "—";
 const NO_DATA_TEXT = "Chưa có dữ liệu";
@@ -170,7 +170,7 @@ export function CockpitView({
             variant="ghost"
             size="sm"
           >
-            Grafana (:3001) ↗
+            Grafana (:3003) ↗
           </Link>
         </div>
       </div>

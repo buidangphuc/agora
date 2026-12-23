@@ -74,7 +74,7 @@ There is no `NEXT_PUBLIC_*_APP_URL`: the admin app links to neither the buyer no
 Local stack (from the repo root; the gateway has no `depends_on` link, so start it too):
 
 ```bash
-docker compose -f docker-compose.services.yaml up --build team-frontend-admin team-gateway   # plus the services the screen needs
+docker compose up --build team-frontend-admin team-gateway   # plus the services the screen needs
 ```
 
 CI: `.github/workflows/team-frontend-admin-ci.yml` (`npm run proto`, `check`, `build`, `docker build -f team-frontend-admin/Dockerfile .` from the repository root).
@@ -97,4 +97,4 @@ CI: `.github/workflows/team-frontend-admin-ci.yml` (`npm run proto`, `check`, `b
 - Locally the gateway trusts this app (`TRUSTED_PROXIES` in `docker-compose.services.yaml:580`); the gitops gateway config trusts only `team-frontend` (`platform-gitops/envs/services/team-gateway.yaml:52`, `platform-gitops/argocd/apps/team-gateway.yaml:71`), so a deployed gateway records the pod IP instead of the operator's browser IP on admin login and refresh.
 - `OTEL_SERVICE_NAME` defaults to `team-frontend`; set it to `team-frontend-admin` in deployed environments.
 - No single sign-on by design (ADR-0006): the buyer-seller hand-off (`@fe-platform/session` `createHandoffHandler`/`startHandoff`) throws for the admin preset, so an operator always signs in here.
-- e2e: the admin scenarios now open `ADMIN_BASE_URL` (default `http://localhost:3002`) and seed the `admin_session` cookie, but they have not been run against this app; `platform-e2e/docker-compose.e2e.yaml` does not set `ADMIN_BASE_URL`, so the containerised runner falls back to `localhost:3002`; scenarios that expected GA4 pushes on admin pages no longer apply (this app ships no analytics).
+- e2e: the admin scenarios now open `ADMIN_BASE_URL` (default `http://localhost:3002`) and seed the `admin_session` cookie, but they have not been run against this app; scenarios that expected GA4 pushes on admin pages no longer apply (this app ships no analytics).

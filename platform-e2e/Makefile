@@ -54,12 +54,6 @@ spec-check:         ## Spec↔e2e gate for an OpenSpec change: make spec-check C
 	$(VENV)python scripts/features.py --strict
 	$(VENV)python scripts/spec_sync.py $(CHANGE) --strict
 
-docker-build:       ## Build isolated Docker image for E2E tests
-	docker compose -f docker-compose.e2e.yaml build
-
-docker-test:        ## Run all E2E tests inside isolated Docker container
-	docker compose -f docker-compose.e2e.yaml run --rm e2e
-
 clean:
 	rm -rf test-results .pytest_cache .ruff_cache
 

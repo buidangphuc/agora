@@ -37,11 +37,6 @@ func TestMakefileUsesSharedBuildFiles(t *testing.T) {
 			t.Errorf("Makefile still defines local target %q provided by the include", target)
 		}
 	}
-	for _, target := range []string{"dev", "stop"} {
-		if !regexp.MustCompile(`(?m)^` + target + `\s*:`).MatchString(mk) {
-			t.Errorf("Makefile lost target %q", target)
-		}
-	}
 
 	root := serviceRoot(t)
 	for _, gone := range []string{".golangci.yml", "make"} {

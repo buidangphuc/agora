@@ -21,7 +21,7 @@ src/datascience/   pipeline components, tuning, registry, serving, perf platform
 config/            params, experiments, serving, hardware, perf (one file per concern)
 tests/             offline tests (no GPU, no downloads)
 docs/              usage.md, agents/ (rules and code map)
-ops/               docker compose stacks, serving images
+ops/               serving images
 openspec/          specs and change proposals
 ```
 

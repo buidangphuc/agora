@@ -11,7 +11,7 @@ from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 class GrafanaPage:
     def __init__(self, page: Page) -> None:
         self.page = page
-        self.base = os.getenv("GRAFANA_URL", "http://localhost:3001").rstrip("/")
+        self.base = os.getenv("GRAFANA_URL", "http://localhost:3003").rstrip("/")
 
     def login(self, user: str = "admin", password: str = "admin") -> None:
         self.page.goto(f"{self.base}/login")

@@ -88,7 +88,7 @@ PANEL_KEYWORDS = {
 
 
 def grafana_url() -> str:
-    return os.getenv("GRAFANA_URL", "http://localhost:3001").rstrip("/")
+    return os.getenv("GRAFANA_URL", "http://localhost:3003").rstrip("/")
 
 
 def admin_auth() -> tuple[str, str]:

@@ -61,10 +61,7 @@ class CookieSecureChecks:
     def test_scenario_cookie_secure_local_compose_leaves_it_unset_boundary(self):
         self.assertNotIn("COOKIE_SECURE", base(self.APP).get("env") or {})
         self.assertNotIn("COOKIE_SECURE", (ROOT / "envs/local/values.yaml").read_text())
-        for name in ("docker-compose.services.yaml", "platform-e2e/docker-compose.e2e.yaml"):
-            p = REPO / name
-            if p.exists():
-                self.assertNotIn("COOKIE_SECURE", p.read_text(), name)
+        self.assertNotIn("COOKIE_SECURE", (REPO / "docker-compose.services.yaml").read_text())
 
 
 class FrontendCookieSecureManifest(CookieSecureChecks, unittest.TestCase):

@@ -114,7 +114,7 @@ Root compose, from the repo root. `team-chat` depends on `team-chat-migrate` and
 and `redpanda` services must be available from the compose files:
 
 ```bash
-docker compose -f docker-compose.services.yaml up -d --build team-chat
+docker compose up -d --build team-chat
 ```
 
 Compose sets `KAFKA_BROKERS`, `DATABASE_URL`, `GRPC_PORT`, `UPSTREAM_DOMAIN_ADDR` and `ENV`.

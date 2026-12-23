@@ -128,12 +128,12 @@ Standalone:
 
 ```
 cp .env.example .env
-make dev        # Postgres on localhost:5433 via docker-compose.local.yaml
+docker compose -f ../docker-compose.yaml up -d postgres redpanda   # listing_db; set port 5432 in DATABASE_URL
 make migrate    # go run ./cmd/server migrate up, against DATABASE_URL
 make run        # go run ./cmd/server (set KAFKA_BROKERS to a reachable broker)
 ```
 
-Standalone, point `KAFKA_BROKERS` at a reachable broker (platform-core's Redpanda exposes host port 19092). `make stop` tears down the local Postgres.
+Standalone, point `KAFKA_BROKERS` at a reachable broker (platform-core's Redpanda exposes host port 19092).
 
 ## Build, test and lint
 

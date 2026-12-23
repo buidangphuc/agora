@@ -104,7 +104,7 @@ The binary embeds the migrations: `server migrate up` (reads `DATABASE_URL`) app
 Root compose (from the repo root):
 
 ```bash
-docker compose -f docker-compose.services.yaml up team-verification
+docker compose up team-verification
 ```
 
 This starts Postgres, runs `team-verification-migrate`, then `team-verification-svc` on

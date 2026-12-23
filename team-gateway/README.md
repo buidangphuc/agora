@@ -222,7 +222,7 @@ Root compose (from the repo root; the gateway publishes `8080:8080` and fetches 
 `team-identity-svc:50063`):
 
 ```bash
-docker compose -f docker-compose.services.yaml up -d --build team-gateway
+docker compose up -d --build team-gateway
 ```
 
 The gateway is not in the `jobs` profile. Generate code before building the image (see Gotchas):

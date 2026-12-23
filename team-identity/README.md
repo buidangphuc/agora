@@ -200,10 +200,10 @@ docker compose up -d --build team-identity
 Compose wires `KAFKA_BROKERS`, `JWKS_HTTP_PORT=50063`, a dev signing key and `SEED_ADMIN_*`.
 The shared `postgres` container serves `identity_db` in-network as `postgres:5432`.
 
-Standalone, with the service's own Postgres on host port `5435`:
+Standalone, with the shared Postgres (host port `5432`; set it in `DATABASE_URL`):
 
 ```bash
-docker compose -f docker-compose.local.yaml up -d postgres-identity
+docker compose -f ../docker-compose.yaml up -d postgres redpanda
 cp .env.example .env     # then set JWT_PRIVATE_KEY, see below
 make proto               # generated/ is gitignored
 make migrate             # runs `server migrate up`

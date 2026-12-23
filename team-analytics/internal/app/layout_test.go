@@ -10,8 +10,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-
-	"gopkg.in/yaml.v3"
 )
 
 const sdkModule = "github.com/buidangphuc/agora/platform-core/packages/go-sdk"
@@ -86,31 +84,6 @@ func TestMakefileReferencesSharedFiles(t *testing.T) {
 		if !regexp.MustCompile(pattern).MatchString(mk) {
 			t.Errorf("Makefile is missing %q", name)
 		}
-	}
-}
-
-func TestStandaloneComposeLoadsUnderLocalEnv(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join(serviceRoot(t), "docker-compose.local.yaml"))
-	if err != nil {
-		t.Fatalf("read compose file: %v", err)
-	}
-	var doc struct {
-		Services map[string]struct {
-			Environment map[string]string `yaml:"environment"`
-		} `yaml:"services"`
-	}
-	if err := yaml.Unmarshal(raw, &doc); err != nil {
-		t.Fatalf("parse compose file: %v", err)
-	}
-	env := doc.Services["team-analytics"].Environment
-	if env["ENV"] != "local" {
-		t.Errorf("ENV = %q, want local", env["ENV"])
-	}
-	if env["GRPC_PORT"] != "50059" {
-		t.Errorf("GRPC_PORT = %q, want 50059", env["GRPC_PORT"])
-	}
-	if _, ok := env["KAFKA_ENABLED"]; ok {
-		t.Errorf("KAFKA_ENABLED must not be declared")
 	}
 }
 

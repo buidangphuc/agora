@@ -9,11 +9,9 @@ an HTTP contract adapter, a Redis embedding cache and a global in-flight limit w
 - **Status:** the router runs in the root `docker-compose.services.yaml` as `modelserve-router`
   (no host port), with `tei-fake` (a deterministic TEI stand-in, dim 384) as the upstream for embed,
   rerank and generate. team-ai depends on it for RAG embeddings (`RAG_EMBED_SERVER_URL`). No real TEI
-  or vLLM service is in the root compose; this repo's `docker-compose.local.yaml` runs the router
-  standalone against a real TEI CPU embed container.
-- **Runtimes are not provisioned here.** Only a TEI embed container is defined
-  (`docker-compose.local.yaml`). `/rerank` and `/generate` need a TEI reranker and a vLLM server that
-  you supply yourself.
+  or vLLM service is in the compose stack.
+- **Runtimes are not provisioned here.** Real embeddings, `/rerank` and `/generate` need a TEI embed
+  server, a TEI reranker and a vLLM server that you supply yourself.
 
 ## 1. Contract
 
@@ -88,18 +86,13 @@ Metrics: `modelserve_in_flight_requests{endpoint}`, `modelserve_admission_reject
 
 ## 5. Run locally
 
-Root stack: not available (see Status).
-
-Standalone, with the repo's compose (starts a TEI CPU embed container with `BAAI/bge-small-en-v1.5`
-and the router, both on the **external** network `platform-core_default`, which must already exist; the
-router expects a `redis` host on it, i.e. the platform-core Redis):
+Root stack, from the repo root (router, Redis and the deterministic `tei-fake`; no host port):
 
 ```bash
-docker compose -f docker-compose.local.yaml up --build
+docker compose up -d --build modelserve-router
 ```
 
-The compose sets `MODEL_VERSION=bge-small-en-v1.5` and does not set the rerank or vLLM URLs. Without
-the external network, run the router directly:
+Standalone, run the router directly:
 
 ```bash
 make install

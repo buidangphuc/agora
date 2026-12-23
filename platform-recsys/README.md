@@ -244,7 +244,6 @@ job trains again on the previous one while it is within `MAX_DATASET_AGE_MINUTES
 ```bash
 make sample SAMPLE=./data/datasets/als_interactions/v1      # tiny governed dataset (parquet + manifest)
 make run-local SAMPLE=./data/datasets/als_interactions/v1   # needs PySpark, Java, local Qdrant + Redis
-# or: docker compose -f docker-compose.local.yaml run --rm recsys-train   (external network platform-core_default)
 make docker-build && make docker-run   # both build from the monorepo root
 # by hand, from the monorepo root: docker build -f platform-recsys/Dockerfile -t platform-recsys .
 ```

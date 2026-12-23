@@ -1166,22 +1166,6 @@ services:
     ports:
       - "3002:3002"
 
-  platform-e2e:
-    build:
-      context: ./platform-e2e
-      dockerfile: Dockerfile
-    image: platform-e2e:local
-    container_name: platform-e2e-runner
-    environment:
-      - ENV=docker
-      - BASE_URL=http://team-frontend-svc:3000
-      - SELLER_BASE_URL=http://team-frontend-seller-svc:3001
-      - ADMIN_BASE_URL=http://team-frontend-admin-svc:3002
-      - GATEWAY_URL=http://team-gateway-svc:8080
-      - HEADLESS=true
-    volumes:
-      - ./platform-e2e/test-results:/workspace/test-results
-
 volumes:
   analytics_data:
   ga4_relay_data:

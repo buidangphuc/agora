@@ -198,11 +198,10 @@ The only flag is `flash-sale-enabled` (fail-open, default true). Switched off, i
 
 ## Run locally
 
-Root compose (from the repo root; needs the `platform-core` infra up for `postgres`, `redpanda`
-and `flipt` on the external `platform-core_default` network):
+Root compose (from the repo root; it also starts Postgres and Redpanda; add `flipt` for flag evaluation):
 
 ```bash
-docker compose -f docker-compose.services.yaml up --build team-promotion
+docker compose up --build team-promotion
 ```
 
 This runs `team-promotion-migrate` first, then the server on `:50061` with `DATABASE_URL` pointing
