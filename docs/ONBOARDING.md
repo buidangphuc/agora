@@ -37,7 +37,7 @@ Set `profile:` in `asdlc.config.yaml` (or `--profile`); validate with `$PY tools
 Risk tier -> approvals is the table above (human approvals required per change). Tier `high` is also set by path
 routing (`routing:` in the config): auth, payment, pii and proto paths tag a change NEEDS_HUMAN regardless of profile.
 Do not start a new change when the WIP limit is reached; finish or archive one first
-(`ls openspec/changes | grep -v archive`, status in `openspec/ARCHIVE-STATUS.md`).
+(`ls openspec/changes | grep -v archive`).
 
 ## Where things live
 
