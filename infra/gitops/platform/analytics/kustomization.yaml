@@ -8,4 +8,4 @@ resources:
   - externalsecret.yaml
 images:
   - name: localhost:5001/agora-analytics
-    newTag: sha-bcbb4d0a089c
+    newTag: sha-a7acc4dcd8f5

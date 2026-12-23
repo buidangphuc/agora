@@ -6,4 +6,4 @@ resources:
   - mlflow.yaml
 images:
   - name: localhost:5001/agora-mlflow
-    newTag: latest  # TODO: images.sh writes the real sha tag once the image is built
+    newTag: sha-8a1fa99ceb62 # TODO: images.sh writes the real sha tag once the image is built
