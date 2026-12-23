@@ -265,6 +265,7 @@ class Applications(unittest.TestCase):
                 retry = spec["syncPolicy"].get("retry") or {}
                 self.assertGreaterEqual(retry.get("limit", 0), 30)
                 self.assertEqual(retry.get("backoff"), {"duration": "10s", "factor": 2, "maxDuration": "1m"})
+                self.assertIs(retry.get("refresh"), True)
 
     def test_no_two_applications_sync_the_same_path(self):
         apps = [
