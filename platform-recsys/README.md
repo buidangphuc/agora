@@ -253,14 +253,15 @@ make docker-build && make docker-run   # both build from the monorepo root
 
 | Command | Does |
 |---|---|
+| `make install` | `.venv` from `uv.lock` (`uv sync --frozen --all-extras --python 3.11`); the other targets use it |
 | `make compile` | byte-compile `recsys sample_data tests` |
 | `make lint` | `ruff check` + `black --check` (line length 110) |
 | `make check-env` | `.env.example` drift gate |
-| `make test-host` | PySpark-free tests (config, dataset, weights, recommend, env drift, evals, registry, nearline, ranker, point id, structural gate, generations). The Lua pointer tests need `fakeredis` + `lupa` (in `requirements-dev.txt`) and skip without them |
+| `make test-host` | PySpark-free tests (config, dataset, weights, recommend, env drift, evals, registry, nearline, ranker, point id, structural gate, generations). The Lua pointer tests need `fakeredis` + `lupa` (in the `dev` extra) and skip without them |
 | `make test` | full pytest; Spark-gated tests skip without PySpark and run in the image |
 | `make eval` | `python -m recsys.evals` offline evaluation CLI on built-in sample interactions |
 
-CI (root `.github/workflows/services-ci.yml`, job `platform-recsys`, Python 3.10): install `requirements-dev.txt` + `pip install -e .`,
+CI (root `.github/workflows/services-ci.yml`, job `platform-recsys`, Python 3.10): `uv sync --frozen --all-extras`,
 then `make compile`, `make lint`, `make check-env`, `make test-host`, `make eval`. Run those five
 locally before pushing.
 
