@@ -15,16 +15,16 @@ import pytest
 
 from tests.e2e.static.pft_support import FINETUNE, GITOPS, ROOT, git, run
 
-NOT_PORTED = [
-    "src/datascience/serve/local.py",
+SERVING_HALF = [
+    "src/datascience/serve",
     "src/datascience/package.py",
     "src/datascience/optimize.py",
     "src/datascience/serve_analyzer.py",
-    "src/datascience/serve/triton.py",
-    "src/datascience/serve/deploy_sagemaker.py",
+    "config/serving.yaml",
+    "ops/serve-cpu",
 ]
-# Tokens by which a compose service or a gitops manifest could reference a not-ported file.
-NOT_PORTED_TOKENS = [
+# Tokens by which a compose service or a gitops manifest could reference the serving half.
+SERVING_TOKENS = [
     "serve/local",
     "serve.local",
     "datascience/package",
@@ -35,6 +35,7 @@ NOT_PORTED_TOKENS = [
     "serve/triton",
     "serve.triton",
     "deploy_sagemaker",
+    "serve-cpu",
 ]
 
 
@@ -63,30 +64,22 @@ def test_history_kept_and_local_stack_dropped():
     assert git("ls-files", "contexts/ai/finetune/ops/docker-compose.yml").strip() == ""
 
 
-# --- scenario: Broken serving files are marked and not deployed --------------------------------
+# --- scenario: The serving half is gone --------------------------------------------------------
 
 
-def test_serving_files_marked_not_ported():
-    unmarked = []
-    for rel in NOT_PORTED:
-        path = FINETUNE / rel
-        assert path.exists(), f"{rel} missing from the import"
-        head = "\n".join(path.read_text("utf-8").splitlines()[:8])
-        if "NOT PORTED" not in head:
-            unmarked.append(rel)
-    assert not unmarked, f"first lines lack a NOT PORTED notice: {unmarked}"
+def test_serving_half_is_gone():
+    tracked = git("ls-files", *[f"contexts/ai/finetune/{rel}" for rel in SERVING_HALF]).split()
+    assert not tracked, f"serving files still tracked: {tracked}"
 
-    scanned = [ROOT / "infra/compose/services.yaml", *sorted(GITOPS.rglob("*.yaml"))]
-    hits = []
-    for f in scanned:
-        text = f.read_text("utf-8", errors="ignore")
-        if f.name == "infra/compose/services.yaml" or "finetune" in text or "finetune" in str(f):
-            hits += [f"{f.relative_to(ROOT)}: {t}" for t in NOT_PORTED_TOKENS if t in text]
-    assert not hits, f"compose/gitops reference not-ported files: {hits}"
-    assert (GITOPS / "platform" / "finetune").is_dir(), (
-        "infra/gitops/platform/finetune does not exist yet, so 'no manifest references' "
-        "cannot be shown on the real manifest"
-    )
+    manifests = sorted(GITOPS.rglob("*.yaml"))
+    assert any("finetune" in str(f) for f in manifests), "no finetune manifest was scanned"
+    hits = [
+        f"{f.relative_to(ROOT)}: {token}"
+        for f in [ROOT / "infra/compose/services.yaml", *manifests]
+        for token in SERVING_TOKENS
+        if token in f.read_text("utf-8", errors="ignore")
+    ]
+    assert not hits, f"compose/gitops reference the serving half: {hits}"
 
 
 # --- scenario: Artifacts are not committed -----------------------------------------------------
