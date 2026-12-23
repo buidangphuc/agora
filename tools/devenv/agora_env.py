@@ -744,8 +744,7 @@ def e2e_exports(st):
     e.update({"GRAFANA_URL": f"http://localhost:{port(3003)}", "LANGFUSE_URL": f"http://localhost:{port(3030)}",
               "EVAL_GRPC_ADDR": f"127.0.0.1:{port(50067)}", "EVAL_METRICS_URL": f"http://127.0.0.1:{port(18067)}/metrics",
               "EVAL_HEALTH_URL": f"http://127.0.0.1:{port(18067)}/healthz"})
-    if st["env"] != MAIN:
-        e["FSM_REDIS_PORT"] = str(port(6379))
+    e["FSM_REDIS_PORT"] = str(port(6379))
     c = lambda n: container(st, n)
     for k in ("POSTGRES", "PLP_POSTGRES", "OIC_INV_POSTGRES", "AUDIT_POSTGRES", "KYC_POSTGRES", "BCO_POSTGRES", "BDL_POSTGRES"):
         e[f"{k}_CONTAINER"] = c("postgres")

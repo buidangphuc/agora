@@ -187,9 +187,9 @@ def test_every_env_runs_the_standing_overlay():
     assert (ae.REPO / "e2e/compose/standing.yaml").is_file()
 
 
-def test_main_env_keeps_default_redis_port_for_fsm(monkeypatch, tmp_path):
+def test_main_env_exports_the_redis_port_for_fsm(monkeypatch, tmp_path):
     e = _exports(monkeypatch, tmp_path, ae.MAIN, {})
-    assert "FSM_REDIS_PORT" not in e
+    assert e["FSM_REDIS_PORT"] == "6379"
     assert e["ADMIN_BASE_URL"] == "http://localhost:3002"
 
 

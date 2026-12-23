@@ -11,7 +11,7 @@ Modelled on recsys_job_flow: `docker run --rm --network <stack>` of the job imag
 Environment (defaults match the local `agora` compose project):
     FEATURESTORE_IMAGE            agora-featurestore:local
     FSM_ANALYTICS_VOLUME          agora_analytics_data
-    FSM_REDIS_HOST / FSM_REDIS_PORT   localhost / 6380   (host-published stack Redis)
+    FSM_REDIS_HOST / FSM_REDIS_PORT   localhost / 6379   (host-published stack Redis)
     FSM_REDIS_DB                  10 + xdist worker index
 STACK_NETWORK comes from the e2e settings.
 """
@@ -112,7 +112,7 @@ class Online:
 
     def __init__(self) -> None:
         host = os.getenv("FSM_REDIS_HOST", "localhost")
-        port = int(os.getenv("FSM_REDIS_PORT", "6380"))
+        port = int(os.getenv("FSM_REDIS_PORT", "6379"))
         self._sock = socket.create_connection((host, port), timeout=10)
         self._file = self._sock.makefile("rb")
         self.call("SELECT", str(redis_db()))
