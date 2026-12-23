@@ -93,7 +93,7 @@ class Smoke(unittest.TestCase):
                 lines = res.stdout.splitlines()
                 self.assertIn("args=-m pytest -m smoke -q", lines)
                 for line in (
-                    f"BASE_URL=http://{site}",
+                    f"BASE_URL=https://{site}",
                     f"GATEWAY_URL=http://{api}",
                     "QDRANT_URL=http://127.0.0.1:56333",
                     "FSM_REDIS_HOST=127.0.0.1",
