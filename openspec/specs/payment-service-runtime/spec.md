@@ -124,7 +124,7 @@ TBD - created by archiving change payment-go-sdk-v1. Update Purpose after archiv
 
 ### Requirement: Health separates readiness from liveness
 
-The gRPC health service SHALL report the overall status `""` from the registered check `postgres` only: Kafka is not a readiness check, and the service SHALL stay ready while the broker is down (the outbox retries and the consumer reconnects). The service SHALL report the service `liveness` as SERVING for as long as the process runs, independent of those checks. On shutdown the overall status SHALL turn NOT_SERVING before the server stops.
+The gRPC health service SHALL report the overall status `""` from the registered check `postgres` only: Kafka is not a readiness check, and the service SHALL stay ready while the broker is down (the outbox retries and the consumer reconnects). A broker that stops at any moment SHALL NOT end the service. The service SHALL report the service `liveness` as SERVING for as long as the process runs, independent of those checks. On shutdown the overall status SHALL turn NOT_SERVING before the server stops.
 
 #### Scenario: A database outage makes the service not ready but alive
 - **WHEN** the Postgres check fails for one probe interval
@@ -145,6 +145,11 @@ The gRPC health service SHALL report the overall status `""` from the registered
 - **WHEN** the context passed to `app.Run` is cancelled
 - **THEN** the overall status is NOT_SERVING before the gRPC listener closes, and `Run` returns nil within `SHUTDOWN_GRACE`
 - **VERIFIED BY**: `payment` `internal/app` `TestShutdownDrainsHealthFirst`
+
+#### Scenario: payment outlives a broker that stops before the commit
+- **WHEN** a consumer of the running service has applied an event and the broker stops before the offset is committed, for 15 s
+- **THEN** `app.Run` does not return, `""` and `liveness` stay SERVING, and after the broker is back the next event is applied
+- **VERIFIED BY**: `contexts/payment/payment/internal/app` `TestServiceOutlivesABrokerThatStopsBeforeTheCommit`
 
 ### Requirement: Migrations run only through the migrate subcommand
 

@@ -98,7 +98,7 @@ an ImagePullBackOff and hold an ArgoCD sync hook.
 
 ### Requirement: One image script reads the image list of the local environment
 
-`infra/cluster/images/images.sh` SHALL be the only script that tags and pushes images, and `images:` of `envs/local.yaml` SHALL be its list. The key is the repository in the local registry; compose builds it as `<key>:local` unless `imageSources` of the same file names another image. `images.sh push` SHALL write a content tag to the local environment, and `images.sh release` SHALL write a commit tag to staging, for the images staging deploys, or to local. The script SHALL resolve a built image from `agora-<name>` or `<name>`, SHALL refuse any other environment, and SHALL refuse a release from a dirty tree.
+`infra/cluster/images/images.sh` SHALL be the only script that tags and pushes images, and `images:` of `envs/local.yaml` SHALL be its list. The key is the repository in the local registry, `agora-<unit>` for every unit, and the chart SHALL pull that repository; compose builds it as `<key>:local` unless `imageSources` of the same file names another image. `images.sh push` SHALL write a content tag to the local environment, and `images.sh release` SHALL write a commit tag to staging, for the images staging deploys, or to local. The script SHALL refuse any other environment, and SHALL refuse a release from a dirty tree.
 
 #### Scenario: The push list names real compose images
 

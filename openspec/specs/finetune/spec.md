@@ -209,19 +209,19 @@ The trainer SHALL create the MLflow run and pass its `run_id` to `submit`, and t
 
 ### Requirement: CI runs the offline tests without a GPU or dataset
 
-`.github/workflows/services-ci.yml` SHALL have a job `finetune` with `timeout-minutes: 10` that installs the CPU dev extras and runs `pytest tests/` in `finetune`. The tests SHALL pass with no GPU, no dataset download and no running MLflow server (a local file store is used).
+`tools/asdlc/ci_local.sh` SHALL have a check of the unit `finetune` in its default job `python` that installs the CPU dev extras from `uv.lock` and runs `pytest tests` in `contexts/ai/finetune`. The tests SHALL pass with no GPU, no dataset download and no running MLflow server (a local file store is used).
 
 #### Scenario: The CI job exists and is bounded
-- **WHEN** the workflow file is parsed
-- **THEN** a job `finetune` runs `pytest` with working directory `finetune`, has `timeout-minutes` 10 and no GPU runner label
-- **VERIFIED BY**: `e2e` `test_pft_deploy.py::test_ci_job_offline`
+- **WHEN** the `finetune` check of `ci_local.sh` is read
+- **THEN** it installs the locked `dev` and `cpu` extras on Python 3.11, runs `pytest` on `tests`, and does nothing else
+- **VERIFIED BY**: `e2e/tests/e2e/static/test_pft_deploy.py::test_ci_job_offline`
 
 #### Scenario: The suite passes with the network blocked
-- **WHEN** `pytest tests/` runs in `finetune` with network access disabled and no `artifacts/` dataset
+- **WHEN** `pytest tests/` runs in `contexts/ai/finetune` with network access disabled and no `artifacts/` dataset
 - **THEN** all tests pass
 - **VERIFIED BY**: `contexts/ai/finetune/tests` full run via `make -C contexts/ai/finetune test`
 
 #### Scenario: A missing dependency fails the job
 - **WHEN** a test imports a module that the CPU dev extras do not install
-- **THEN** the CI job fails with a non-zero status instead of skipping the test
-- **VERIFIED BY**: `e2e` `test_pft_deploy.py::test_ci_job_offline`
+- **THEN** the job fails with a non-zero status instead of skipping the test
+- **VERIFIED BY**: `e2e/tests/e2e/static/test_pft_deploy.py::test_ci_job_offline`
