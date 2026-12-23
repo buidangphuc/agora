@@ -3,12 +3,12 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { Modal } from "@/components/ui/Modal";
-import { useToast } from "@/components/ui/ToastProvider";
 import { bulkShipOrdersAction } from "@/features/order/actions";
 import type { ViewOrder } from "@/lib/gateway/orders";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Input } from "@fe-platform/ui/adapters/Input";
+import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { useBulkShipSelection } from "./BulkShipSelection";
 
 interface Row {

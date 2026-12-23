@@ -1,6 +1,5 @@
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 
-import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { parsePage } from "@/features/account/domain/pagination";
 import type { AlertSubscriptionRow } from "@/features/notification/AlertSubscriptions";
 import { NotificationsView } from "@/features/notification/NotificationsView";
@@ -12,6 +11,7 @@ import {
   listNotifications,
 } from "@/lib/gateway/notification";
 import { getPrincipal } from "@/lib/gateway/session";
+import { Breadcrumb } from "@fe-platform/ui/adapters/Breadcrumb";
 
 export const dynamic = "force-dynamic";
 

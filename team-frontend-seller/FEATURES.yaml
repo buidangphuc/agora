@@ -6101,7 +6101,7 @@ features:
       - "Client IP on a public read: an anonymous listing read forwards the browser IP"
     tags: [gateway, client-ip, unit]
     status: not-testable
-    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend-seller/src/lib/gateway/auth.test.ts` `forwards the ambient client IP on every call`"
+    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `fe-platform/packages/gateway-server/src/auth.test.ts` `forwards the ambient client IP on every call`"
 
   - id: gateway.client-ip-on-a-public-read-a-spoofed-leftmost-entry-is-ignored-permission
     title: "Client IP on a public read: a spoofed leftmost entry is ignored (permission)"
@@ -6113,7 +6113,7 @@ features:
       - "Client IP on a public read: a spoofed leftmost entry is ignored (permission)"
     tags: [gateway, client-ip, unit]
     status: not-testable
-    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend-seller/src/lib/gateway/client-context.test.ts` `ambient client IP ignores the leftmost entry`"
+    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `fe-platform/packages/gateway-server/src/client-context.test.ts` `ambient client IP ignores the leftmost entry`"
 
   - id: gateway.client-ip-on-a-public-read-an-explicit-client-context-wins
     title: "Client IP on a public read: an explicit client context wins"
@@ -6125,7 +6125,7 @@ features:
       - "Client IP on a public read: an explicit client context wins"
     tags: [gateway, client-ip, unit]
     status: not-testable
-    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend-seller/src/lib/gateway/auth.test.ts` `explicit client context takes precedence`"
+    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `fe-platform/packages/gateway-server/src/auth.test.ts` `explicit client context takes precedence`"
 
   - id: gateway.client-ip-on-a-public-read-no-request-scope-boundary
     title: "Client IP on a public read: no request scope (boundary)"
@@ -6137,7 +6137,7 @@ features:
       - "Client IP on a public read: no request scope (boundary)"
     tags: [gateway, client-ip, unit]
     status: not-testable
-    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend-seller/src/lib/gateway/auth.test.ts` `sends no forwarded-for outside a request`"
+    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `fe-platform/packages/gateway-server/src/auth.test.ts` `sends no forwarded-for outside a request`"
 
   - id: gateway.client-ip-on-a-public-read-an-invalid-or-too-short-chain-is-not-forwarded-error
     title: "Client IP on a public read: an invalid or too-short chain is not forwarded (error)"
@@ -6149,7 +6149,7 @@ features:
       - "Client IP on a public read: an invalid or too-short chain is not forwarded (error)"
     tags: [gateway, client-ip, unit]
     status: not-testable
-    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend-seller/src/lib/gateway/client-context.test.ts` `ambient client IP omits invalid or short chains`"
+    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `fe-platform/packages/gateway-server/src/client-context.test.ts` `ambient client IP omits invalid or short chains`"
 
   - id: seller-bulk-ship.a-tracking-number-already-in-use-fails-only-its-row
     title: "Bulk ship: a tracking number already in use fails only its row"
@@ -6177,7 +6177,7 @@ features:
       - "Then both times read `01:30:00 2/1/2026`"
     tags: [frontend-local-time, unit]
     status: not-testable
-    notes: "vietnam-time-and-frontend-guards (frontend-local-time): VERIFIED BY `team-frontend-seller/src/lib/gateway/orders.test.ts` `getOrder shows placement and payment times in Vietnam time on a UTC host`. Unit level; no e2e scenario."
+    notes: "vietnam-time-and-frontend-guards (frontend-local-time): VERIFIED BY `fe-platform/packages/contract/src/views/orders.test.ts` `getOrder shows placement and payment times in Vietnam time on a UTC host`. Unit level; no e2e scenario."
 
   - id: login-return.seller-login-the-register-link-opens-the-buyer-app
     title: "Seller login: The register link opens the buyer app"
@@ -6219,7 +6219,7 @@ features:
       - "Then one error toast reads \"Đã có lỗi xảy ra. Vui lòng thử lại.\" and shows no detail of the error"
     tags: [frontend-action-errors, unit]
     status: not-testable
-    notes: "vietnam-time-and-frontend-guards (frontend-action-errors): VERIFIED BY `team-frontend-seller/src/components/ui/ToastProvider.test.tsx` `shows a generic error toast when an action throws`. Unit level; no e2e scenario."
+    notes: "vietnam-time-and-frontend-guards (frontend-action-errors): VERIFIED BY `fe-platform/packages/ui/src/adapters/ToastProvider.test.tsx` `shows a generic error toast when an action throws`. Unit level; no e2e scenario."
 
   - id: frontend-framing-policy.framing-a-seller-framing-source-other-than-none-is-not-configured
     title: "Framing: A seller framing source other than none is not configured"
@@ -6234,3 +6234,31 @@ features:
     tags: [frontend-framing-policy, unit]
     status: not-testable
     notes: "vietnam-time-and-frontend-guards (frontend-framing-policy): VERIFIED BY `team-frontend-seller/next.config.test.ts` `configures no framing source other than none`. Unit level; no e2e scenario."
+
+  - id: frontend-quality.action-errors-a-seller-sees-the-text-of-the-refusal-reason
+    title: "Action errors: a seller sees the text of the refusal reason"
+    persona: seller
+    priority: P1
+    summary: "Action errors: a seller sees the text of the refusal reason (change order-refusal-reasons)"
+    entry_route: /
+    services: [team-frontend-seller]
+    acceptance:
+      - "When a return change is refused with `RETURN_STATUS_NOT_ALLOWED` or `ORDER_NOT_PAID_ONLINE`"
+      - "Then the seller action returns the fixed Vietnamese text of that reason"
+    tags: [frontend-quality, unit]
+    status: not-testable
+    notes: "order-refusal-reasons (frontend-quality): VERIFIED BY `team-frontend-seller/src/features/seller/returnActions.test.ts` `shows its own text`. Unit level; no e2e scenario."
+
+  - id: frontend-quality.action-errors-an-unexpected-save-error-hides-the-backend-text
+    title: "Action errors: an unexpected save error hides the backend text"
+    persona: seller
+    priority: P1
+    summary: "Action errors: an unexpected save error hides the backend text (change order-refusal-reasons)"
+    entry_route: /
+    services: [team-frontend-seller]
+    acceptance:
+      - "When `saveListingAction` fails with an unknown error \"db exploded\""
+      - "Then it returns the generic message and the text \"db exploded\" is not shown"
+    tags: [frontend-quality, unit]
+    status: not-testable
+    notes: "order-refusal-reasons (frontend-quality): VERIFIED BY `team-frontend-seller/src/features/listing/actions.test.ts` `an unknown save error returns the generic message, never err.message`. Unit level; no e2e scenario."

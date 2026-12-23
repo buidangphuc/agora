@@ -149,3 +149,15 @@ def test_main_checkout_is_the_parent_of_the_common_git_dir(tmp_path):
     import subprocess
     subprocess.run(["git", "init", "-q", str(tmp_path / "repo")], check=True)
     assert g.main_checkout(tmp_path / "repo").resolve() == (tmp_path / "repo").resolve()
+
+
+def test_red_first_puts_the_workspace_binaries_first_on_path(monkeypatch):
+    seen = {}
+
+    def _run(cmd, cwd=None, check="run", shell=False):
+        seen["cmd"] = cmd
+        return 0, "red_first: PASS\n", "/tmp/x.log"
+
+    monkeypatch.setattr(g, "run", _run)
+    g.red_first(argparse.Namespace(wt=".", base="b", script=None))
+    assert seen["cmd"].startswith(f"PATH='{g.ROOT}/node_modules/.bin:")

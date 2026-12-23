@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 
 import { LinkButton } from "@/components/LinkButton";
-import { Link } from "@/components/ui/Link";
-import { Result } from "@/components/ui/Result";
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { CreateCampaignForm } from "@/features/campaigns/CreateCampaignForm";
 import { isPromotionAdmin } from "@/lib/gateway/scopes";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {
   title: "Tạo flash sale",

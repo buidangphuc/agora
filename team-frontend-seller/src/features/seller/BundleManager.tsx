@@ -3,15 +3,20 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { FormItem } from "@/components/ui/FormItem";
-import { Input } from "@/components/ui/Input";
-import { PriceTag } from "@/components/ui/PriceTag";
-import { Table, type TableColumn } from "@/components/ui/Table";
-import { useToast } from "@/components/ui/ToastProvider";
 import type { ViewBundle } from "@/lib/gateway/listings";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@fe-platform/ui/adapters/Card";
+import { FormItem } from "@fe-platform/ui/adapters/FormItem";
+import { Input } from "@fe-platform/ui/adapters/Input";
+import { PriceTag } from "@fe-platform/ui/adapters/PriceTag";
+import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { ListingPicker } from "./ListingPicker";
 import { createBundleAction } from "./actions";
 

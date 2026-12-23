@@ -3,11 +3,6 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ListingStatus } from "@/generated/platform/listing/v1/listing_pb.js";
-import {
-  DiscountType,
-  VoucherScope,
-} from "@/generated/platform/promotion/v1/promotion_pb.js";
 import {
   createBundle,
   getStorefront,
@@ -27,6 +22,11 @@ import {
   subscribe,
 } from "@/lib/gateway/promotion";
 import { getPrincipal } from "@/lib/gateway/session";
+import { ListingStatus } from "@fe-platform/contract/platform/listing/v1/listing_pb";
+import {
+  DiscountType,
+  VoucherScope,
+} from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import {
   cancelCampaignAction,
   cancelSubscriptionAction,
@@ -63,6 +63,8 @@ vi.mock("@/lib/gateway/promotion", () => ({
 }));
 vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn() }));
 
+const GENERIC = "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(getPrincipal).mockReturnValue({
@@ -92,7 +94,7 @@ describe("requestWalletPayoutAction", () => {
     vi.mocked(requestWalletPayout).mockRejectedValue(new Error("insufficient"));
     expect(await requestWalletPayoutAction("s1", 5, "key-1")).toEqual({
       ok: false,
-      error: "insufficient",
+      error: GENERIC,
     });
     expect(revalidatePath).not.toHaveBeenCalled();
   });
@@ -158,9 +160,12 @@ describe("subscribeAction", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/seller/plans");
   });
 
-  it("maps the failure message to error", async () => {
+  it("hides the failure message", async () => {
     vi.mocked(subscribe).mockResolvedValue({ ok: false, message: "nope" });
-    expect(await subscribeAction("p1")).toEqual({ ok: false, error: "nope" });
+    expect(await subscribeAction("p1")).toEqual({
+      ok: false,
+      error: "Đăng ký gói thất bại.",
+    });
   });
 });
 
@@ -484,7 +489,7 @@ describe("upsertStorefrontAction", () => {
     });
     expect(res.ok).toBe(false);
     if (!res.ok) {
-      expect(res.error).toContain("featured listing does not belong to seller");
+      expect(res.error).toBe(GENERIC);
     }
     expect(revalidatePath).not.toHaveBeenCalledWith("/shop/Seller-ID-123");
   });
@@ -648,6 +653,16 @@ describe("marketing actions", () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
+  it("createShopVoucherAction hides the server message of any other refusal", async () => {
+    vi.mocked(createVoucher).mockRejectedValue(
+      new ConnectError("discount_value is invalid", Code.InvalidArgument),
+    );
+    expect(await createShopVoucherAction(voucherInput)).toEqual({
+      ok: false,
+      error: GENERIC,
+    });
+  });
+
   it("deactivateShopVoucherAction deactivates and revalidates the hub", async () => {
     vi.mocked(deactivateMyShopVoucher).mockResolvedValue({
       ok: true,
@@ -703,7 +718,7 @@ describe("marketing actions", () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
-  it("createCampaignAction shows the server message for a rejected price", async () => {
+  it("createCampaignAction hides the server message for a rejected price", async () => {
     vi.mocked(createCampaign).mockResolvedValue({
       ok: false,
       code: "invalid",
@@ -711,7 +726,7 @@ describe("marketing actions", () => {
     } as never);
     expect(await createCampaignAction(campaignInput)).toEqual({
       ok: false,
-      error: "sale price must be below listing price",
+      error: GENERIC,
     });
   });
 

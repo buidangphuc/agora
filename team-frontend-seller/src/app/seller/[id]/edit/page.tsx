@@ -1,13 +1,13 @@
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { notFound } from "next/navigation";
 
-import { Result } from "@/components/ui/Result";
 import { ListingForm } from "@/features/listing/ListingForm";
 import { ModerationBanner } from "@/features/listing/ModerationBanner";
 import { LinkButton } from "@/features/seller/LinkButton";
 import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { listCategories } from "@/lib/gateway/listings";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
+import { Result } from "@fe-platform/ui/adapters/Result";
 
 import { loadListing } from "./data";
 

@@ -75,10 +75,14 @@ function renderAbandonedFallback(): Promise<{
 
 describe("vendored react-dom boundary flush patch", () => {
   beforeAll(() => {
-    execFileSync("node", ["scripts/patch-react-dom-boundary.mjs"], {
-      cwd: appRoot,
-      stdio: "pipe",
-    });
+    execFileSync(
+      "node",
+      ["../fe-platform/scripts/patch-react-dom-boundary.mjs"],
+      {
+        cwd: appRoot,
+        stdio: "pipe",
+      },
+    );
   });
 
   it("streams a boundary whose suspended fallback is abandoned without the React invariant", async () => {
@@ -88,10 +92,14 @@ describe("vendored react-dom boundary flush patch", () => {
   });
 
   it("patches every vendored Fizz bundle", () => {
-    const out = execFileSync("node", ["scripts/patch-react-dom-boundary.mjs"], {
-      cwd: appRoot,
-      encoding: "utf8",
-    });
+    const out = execFileSync(
+      "node",
+      ["../fe-platform/scripts/patch-react-dom-boundary.mjs"],
+      {
+        cwd: appRoot,
+        encoding: "utf8",
+      },
+    );
     const lines = out.trim().split("\n");
     expect(lines.some((l) => l.includes("app-page.runtime.prod.js"))).toBe(
       true,

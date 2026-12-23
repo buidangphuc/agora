@@ -1,16 +1,15 @@
+import type { ViewOrder } from "@/lib/gateway/orders";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
-import { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
-import type { ViewOrder } from "@/lib/gateway/orders";
 import { OrderDetailView } from "./OrderDetailView";
 import { SellerOrdersTable } from "./SellerOrdersTable";
 
 vi.mock("@/features/order/actions", () => ({
   updateOrderStatusAction: vi.fn(),
 }));
-vi.mock("@/components/ui/ToastProvider", () => ({
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn() }),
 }));
 

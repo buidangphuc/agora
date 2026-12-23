@@ -1,7 +1,7 @@
 import "server-only";
 
-import { HandoffApp } from "@/generated/platform/identity/v1/identity_pb.js";
 import { makeClients } from "@/lib/gateway/client";
+import { HandoffApp } from "@fe-platform/contract/platform/identity/v1/identity_pb";
 
 type Target = "buyer" | "seller";
 

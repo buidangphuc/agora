@@ -2,7 +2,7 @@ import "server-only";
 
 import { formatDate } from "@/domain/dateTime";
 import { REVIEWS_PAGE_SIZE } from "@/features/listing/domain/pdp";
-import type { Review } from "@/generated/platform/engagement/v1/engagement_pb.js";
+import type { Review } from "@fe-platform/contract/platform/engagement/v1/engagement_pb";
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
 

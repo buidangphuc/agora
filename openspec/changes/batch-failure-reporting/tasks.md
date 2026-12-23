@@ -10,6 +10,8 @@
 - [x] 2.2 `FEATURESTORE_MAX_ROW_DROP_PCT` in settings, compose and README
 - [x] 2.3 Mark a refused run before the online write and record its threshold for `parity`, test first
 - [x] 2.4 `platform-e2e`: accept an empty early snapshot in the nightly chain, test first; give the order and erasure scenarios a visitor's view
+- [x] 2.5 Publish snapshots and online keys only for an accepted run, test first (with the recsys resolvers)
+- [x] 2.6 Keep the accepted manifest when a repeat of the same `AS_OF` is refused, test first
 
 ## 3. Documentation
 

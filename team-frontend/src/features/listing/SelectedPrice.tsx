@@ -1,7 +1,7 @@
 "use client";
 
-import { PriceTag } from "@/components/ui/PriceTag";
 import { usePurchase } from "@/features/cart/PurchaseContext";
+import { PriceTag } from "@fe-platform/ui/adapters/PriceTag";
 
 /**
  * The price of the selected variant (client leaf, so a selection updates it at

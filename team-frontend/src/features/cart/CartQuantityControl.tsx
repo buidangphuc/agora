@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 
-import { Button } from "@/components/ui/Button";
 import { QuantityPicker } from "@/components/ui/QuantityPicker";
-import { useToast } from "@/components/ui/ToastProvider";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { removeFromCartAction, updateCartItemAction } from "./actions";
 
 const BUNDLE_DROPPED_NOTICE = "Combo đã bị huỷ, các sản phẩm tính giá thường";

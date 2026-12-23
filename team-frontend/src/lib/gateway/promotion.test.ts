@@ -5,12 +5,13 @@ import {
   DiscountType,
   VoucherKind,
   VoucherScope,
-} from "@/generated/platform/promotion/v1/promotion_pb.js";
+} from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 
 const rpc = vi.hoisted(() => ({
   listMyVouchers: vi.fn(),
   listVouchers: vi.fn(),
   listSponsoredSlots: vi.fn(),
+  validateAndReserve: vi.fn(),
 }));
 const session = vi.hoisted(() => ({
   getPrincipal: vi.fn(),
@@ -33,6 +34,7 @@ import {
   listMyVouchers,
   listSponsoredSlotSet,
   listVouchers,
+  previewVoucher,
 } from "./promotion.js";
 
 function protoVoucher(over: Record<string, unknown> = {}) {
@@ -61,6 +63,16 @@ beforeEach(() => {
 });
 
 afterEach(() => vi.restoreAllMocks());
+
+describe("previewVoucher", () => {
+  it("a failed check returns the generic message, never err.message", async () => {
+    rpc.validateAndReserve.mockRejectedValue(new Error("unavailable"));
+    await expect(previewVoucher("SALE", 1000)).resolves.toMatchObject({
+      valid: false,
+      reason: "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.",
+    });
+  });
+});
 
 describe("listMyVouchers", () => {
   it("W1 returns an ok result with the vouchers mapped including kind and ownerUserId", async () => {

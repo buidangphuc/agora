@@ -2,9 +2,9 @@
 
 import { useActionState } from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Input } from "@/components/ui/Input";
-import { Link } from "@/components/ui/Link";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Input } from "@fe-platform/ui/adapters/Input";
+import { Link } from "@fe-platform/ui/adapters/Link";
 import { AuthSwitch } from "./AuthPanel";
 import { AuthSubmitButton } from "./AuthSubmitButton";
 import { type AuthState, loginAction } from "./actions";

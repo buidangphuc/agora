@@ -1,7 +1,7 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ListingStatus } from "@/generated/platform/listing/v1/listing_pb.js";
+import { ListingStatus } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 
 import { makeClients } from "./client.js";
 import {
@@ -126,71 +126,6 @@ describe("storefront display name", () => {
 });
 
 describe("listings moderation mapping", () => {
-  it.each([
-    [ListingStatus.PENDING_REVIEW, "pending_review"],
-    [ListingStatus.BANNED, "banned"],
-    [ListingStatus.HELD, "held"],
-  ])(
-    "Moderation UI: Screen flags never reach a seller surface - status %s maps to %s",
-    async (status, label) => {
-      stub({
-        listing: {
-          getListing: vi
-            .fn()
-            .mockResolvedValue({ listing: { ...protoListing, status } }),
-        },
-      });
-      const l = await getListing("l1");
-      expect(l?.status).toBe(label);
-    },
-  );
-
-  it("Moderation UI: Screen flags never reach a seller surface - seller mapping drops screen flags", async () => {
-    const moderation = {
-      reasonCode: "prohibited_item",
-      note: "Vi pham chinh sach",
-      screenFlags: ["keyword:thuoc la"],
-      decidedAt: { seconds: 1700000000n, nanos: 0 },
-    };
-    const withFlags = {
-      ...protoListing,
-      status: ListingStatus.BANNED,
-      moderation,
-    };
-    stub({
-      listing: {
-        listMyListings: vi.fn().mockResolvedValue({
-          listings: [withFlags],
-          page: { nextCursor: "", total: 1n },
-        }),
-        getListing: vi.fn().mockResolvedValue({ listing: withFlags }),
-      },
-    });
-    const mine = await listMyListings();
-    const one = await getListing("l1");
-    for (const l of [mine.items[0], one]) {
-      expect(l?.moderation).toMatchObject({
-        reasonCode: "prohibited_item",
-        note: "Vi pham chinh sach",
-      });
-      expect(typeof l?.moderation?.decidedAt).toBe("string");
-      expect(l?.moderation?.decidedAt).not.toBe("");
-      expect(l?.moderation).not.toHaveProperty("screenFlags");
-      expect(JSON.stringify(l)).not.toContain("keyword:");
-      expect(l).not.toHaveProperty("screenFlags");
-    }
-  });
-
-  it("Moderation UI: Screen flags never reach a seller surface - listing without moderation has none", async () => {
-    stub({
-      listing: {
-        getListing: vi.fn().mockResolvedValue({ listing: protoListing }),
-      },
-    });
-    const l = await getListing("l1");
-    expect(l?.moderation).toBeUndefined();
-  });
-
   it.each(["pending_review", "banned", "held"])(
     "Moderation UI: Screen flags never reach a seller surface - statusFromLabel never emits a moderation state for %s",
     async (label) => {

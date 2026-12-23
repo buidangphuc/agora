@@ -3,12 +3,12 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
-import { Link } from "@/components/ui/Link";
-import { Modal } from "@/components/ui/Modal";
-import { useToast } from "@/components/ui/ToastProvider";
 import { formatPrice } from "@/components/ui/format";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { subscribeAction } from "./actions";
 import { formatPeriodEnd } from "./domain/periodEnd";
 

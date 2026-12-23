@@ -8,7 +8,7 @@ import "server-only";
 import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 
-import { UserStatus as Pb } from "@/generated/platform/identity/v1/identity_pb.js";
+import { UserStatus as Pb } from "@fe-platform/contract/platform/identity/v1/identity_pb";
 
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";

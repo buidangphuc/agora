@@ -1,12 +1,10 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-import { CheckoutVoucherScope } from "@/generated/platform/order/v1/order_pb.js";
-import { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
 import { trackEcommerce } from "@/lib/analytics";
 import type { ViewVoucherQuote } from "@/lib/gateway/orders";
 import { setupUser } from "@/test/user";
-
+import { CheckoutVoucherScope } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CheckoutPendingProvider } from "./CheckoutPending";
 import { CheckoutStepper } from "./CheckoutStepper";
 import {
@@ -28,7 +26,9 @@ const toast = vi.hoisted(() => ({
   showToast: vi.fn(),
 }));
 const nav = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
-vi.mock("@/components/ui/ToastProvider", () => ({ useToast: () => toast }));
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
+  useToast: () => toast,
+}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: nav.push, refresh: nav.refresh }),
   usePathname: () => "/checkout",
@@ -288,7 +288,9 @@ describe("PlaceOrderForm double-submit guard", () => {
     await user.click(
       screen.getAllByRole("button", { name: "Đặt hàng" })[0] as HTMLElement,
     );
-    expect(screen.getByRole("alert")).toHaveTextContent("network down");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.",
+    );
     expect(
       screen.getAllByRole("button", { name: "Đặt hàng" })[0],
     ).toBeEnabled();

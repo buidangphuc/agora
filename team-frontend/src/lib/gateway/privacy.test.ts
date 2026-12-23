@@ -1,7 +1,7 @@
 import { Timestamp } from "@bufbuild/protobuf";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ConsentPurpose } from "@/generated/platform/identity/v1/identity_pb.js";
+import { ConsentPurpose } from "@fe-platform/contract/platform/identity/v1/identity_pb";
 
 const rpc = vi.hoisted(() => ({
   listMyConsents: vi.fn(),

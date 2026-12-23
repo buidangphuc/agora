@@ -1,19 +1,19 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
-
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
-import { Link } from "@/components/ui/Link";
-import { useToast } from "@/components/ui/ToastProvider";
-import { CheckoutVoucherScope } from "@/generated/platform/order/v1/order_pb.js";
-import type { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { type EcommerceItem, trackEcommerce } from "@/lib/analytics";
 import type {
   ConfirmedAddressInput,
   ViewVoucherQuote,
 } from "@/lib/gateway/orders";
+import { CheckoutVoucherScope } from "@fe-platform/contract/platform/order/v1/order_pb";
+import type { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
 import { useCheckoutPending } from "./CheckoutPending";
 import { checkoutAction } from "./actions";
 
@@ -152,9 +152,8 @@ export function PlaceOrderForm({
       attempt.current = null; // the next checkout is a new attempt
       setPhase("done");
       router.push(res.data?.paymentUrl || "/account/orders?success=1");
-    } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : "Có lỗi xảy ra khi tạo đơn hàng.";
+    } catch {
+      const message = GENERIC_ERROR_MESSAGE;
       release();
       setError(message);
       toast.error(message);

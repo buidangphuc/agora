@@ -1,10 +1,4 @@
-import { Link } from "@/components/ui/Link";
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
-import { Code, ConnectError } from "@connectrpc/connect";
-import { redirect } from "next/navigation";
-
-import { Button } from "@/components/ui/Button";
-import { Result } from "@/components/ui/Result";
 import { BeginCheckoutBeacon } from "@/features/order/BeginCheckoutBeacon";
 import {
   AddressStep,
@@ -33,6 +27,11 @@ import {
   listVouchers,
 } from "@/lib/gateway/promotion";
 import { getPrincipal } from "@/lib/gateway/session";
+import { orderErrorReason } from "@fe-platform/contract/order-errors";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Result } from "@fe-platform/ui/adapters/Result";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -93,13 +92,7 @@ export default async function CheckoutPage(props: {
       platformVoucherCode: state.pv,
     });
   } catch (e) {
-    if (
-      e instanceof ConnectError &&
-      e.code === Code.FailedPrecondition &&
-      e.rawMessage === "cart is empty"
-    ) {
-      redirect("/cart");
-    }
+    if (orderErrorReason(e) === "CART_EMPTY") redirect("/cart");
     throw e;
   }
 

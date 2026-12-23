@@ -1,5 +1,5 @@
-import { Tag } from "@/components/ui/Tag";
 import type { ViewOrder } from "@/lib/gateway/orders";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { formatShipBy, isOverdue } from "./domain/shipBy";
 
 /** Ship-by deadline text plus an overdue tag; "-" when there is no deadline. */

@@ -1,4 +1,5 @@
-import { OrderStatus, PaymentMethod } from "@fe-platform/api-client";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { describe, expect, it } from "vitest";
 import { toCartView } from "./cart";
 import { toAddressView, toQuoteView } from "./checkout";

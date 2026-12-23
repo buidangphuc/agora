@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Address } from "@/generated/platform/identity/v1/identity_pb.js";
+import type { Address } from "@fe-platform/contract/platform/identity/v1/identity_pb";
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
 

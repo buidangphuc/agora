@@ -105,6 +105,8 @@ Services with `secrets.enabled` get a ServiceAccount, a `SecretStore` (Vault kub
 from `shared/jwt`. `vault-config` runs a Job that seeds auth, policies and `svc/<name>/config`
 for every name in its `SERVICES` list. `svc/team-identity/config` also holds `REFRESH_TOKEN_HMAC_SECRET`, generated once
 and kept on re-runs; every deployed environment needs its own value there before team-identity starts.
+On an existing cluster sync `vault-config` and refresh the ExternalSecret before publishing the team-identity image, or its pods
+crash-loop for up to one hour (`refreshInterval: 1h`): `docs/runbooks/refresh-token-key-rollout.md`.
 
 Local-only, never a prod practice: Vault runs in **dev mode with root token `root`**
 (`argocd/apps/vault.yaml`, in memory, re-seeded on start), the seed script in

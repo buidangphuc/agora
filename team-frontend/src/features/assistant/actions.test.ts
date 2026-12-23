@@ -17,6 +17,8 @@ vi.mock("@/lib/gateway/session", () => ({
   SESSION_COOKIE: "session",
 }));
 
+const GENERIC = "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";
+
 beforeEach(() => vi.clearAllMocks());
 
 describe("askAssistantAction", () => {
@@ -38,19 +40,19 @@ describe("askAssistantAction", () => {
     expect(res).toEqual({ ok: true, message: "", reply });
   });
 
-  it("surfaces a ConnectError message on failure", async () => {
+  it("hides a ConnectError message on failure", async () => {
     vi.mocked(shoppingAssistant).mockRejectedValue(
       new ConnectError("rate limited", Code.ResourceExhausted),
     );
     const res = await askAssistantAction("q");
     expect(res.ok).toBe(false);
-    expect(res.message).toContain("rate limited");
+    expect(res.message).toBe(GENERIC);
   });
 
   it("uses a generic message for non-ConnectError failures", async () => {
     vi.mocked(shoppingAssistant).mockRejectedValue(new Error("boom"));
     const res = await askAssistantAction("q");
-    expect(res).toEqual({ ok: false, message: "Không gọi được trợ lý AI." });
+    expect(res).toEqual({ ok: false, message: GENERIC });
   });
 
   it("passes the reply provenance through unchanged", async () => {

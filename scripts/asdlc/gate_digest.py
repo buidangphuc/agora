@@ -245,7 +245,7 @@ def audit(a) -> dict:
 
 def red_first(a) -> dict:
     script = a.script or str(ROOT / "scripts/asdlc/red_first.sh")
-    env_path = f"{ROOT}/team-frontend/node_modules/.bin:{Path(py()).parent}:{os.environ.get('PATH', '')}"
+    env_path = f"{ROOT}/node_modules/.bin:{Path(py()).parent}:{os.environ.get('PATH', '')}"
     cmd = f"PATH='{env_path}' REDFIRST_PYTHON='{py()}' bash '{script}' --base {a.base} --head HEAD"
     rc, txt, lp = run(cmd, cwd=a.wt, check="red-first", shell=True)
     rows = [l for l in txt.splitlines() if re.search(r"\s(OK|EXEMPT|FAIL|SKIP)\b", l) and not l.startswith("red_first:")]

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { CategoryBar } from "@/features/listing/CategoryBar";
 import { SavedSearches } from "@/features/search/SavedSearches";
 import {
@@ -20,6 +19,7 @@ import {
 } from "@/features/search/domain/url";
 import { listSavedSearches } from "@/lib/gateway/search";
 import { pageMetadata } from "@/lib/seo";
+import { Breadcrumb } from "@fe-platform/ui/adapters/Breadcrumb";
 
 export const dynamic = "force-dynamic";
 

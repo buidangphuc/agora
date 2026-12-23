@@ -11,7 +11,7 @@ tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 gen() {
   local d="$1" t
   if [ -f "$d/package.json" ]; then
-    (cd "$d" && PATH="$d/node_modules/.bin:$PATH" $BUF generate) >"$tmp/gen.log" 2>&1
+    (cd "$d" && PATH="$ROOT/node_modules/.bin:$PATH" $BUF generate) >"$tmp/gen.log" 2>&1
     return
   fi
   t="$tmp/gen-$(basename "$d").yaml"
@@ -24,7 +24,8 @@ gen() {
 
 consumers() {
   local marker="$1" f d
-  for f in "$ROOT"/team-*/buf.gen.yaml; do
+  for f in "$ROOT"/team-*/buf.gen.yaml "$ROOT"/fe-platform/packages/*/buf.gen.yaml; do
+    [ -f "$f" ] || continue
     d="$(dirname "$f")"
     [ -f "$d/$marker" ] && echo "$d"
   done
@@ -52,10 +53,14 @@ if [ "$regen_ok" = 1 ] && [ "$n" -gt 0 ]; then echo "ok   regen-reproducible: $n
 
 for r in $(consumers package.json); do
   u="$(basename "$r")"
-  if [ ! -d "$r/node_modules" ]; then echo "FAIL consumers-build: $u has no node_modules (npm ci)"; fail=1; continue; fi
+  if [ ! -d "$ROOT/node_modules" ]; then echo "FAIL consumers-build: $u has no root node_modules (npm ci)"; fail=1; continue; fi
   if ! gen "$r"; then echo "FAIL consumers-build: codegen $u: $(head -3 "$tmp/gen.log" | tr '\n' ' ')"; fail=1; continue; fi
   if (cd "$r" && npm run typecheck >"$tmp/b.log" 2>&1); then echo "ok   consumers-build: $u typecheck"
   else echo "FAIL consumers-build: typecheck $u: $(tail -3 "$tmp/b.log" | tr '\n' ' ')"; fail=1; fi
+  for app in "$ROOT"/team-frontend*; do
+    if (cd "$app" && npm run typecheck >"$tmp/b.log" 2>&1); then echo "ok   consumers-build: $(basename "$app") typecheck"
+    else echo "FAIL consumers-build: typecheck $(basename "$app"): $(tail -3 "$tmp/b.log" | tr '\n' ' ')"; fail=1; fi
+  done
 done
 
 exposes() {

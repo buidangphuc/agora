@@ -4,9 +4,9 @@ import { useAsyncAction } from "@fe-platform/ui";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Input } from "@fe-platform/ui/adapters/Input";
 import { createCampaignAction } from "../actions";
 import { ListingPicker, type PickedListing } from "./ListingPicker";
 

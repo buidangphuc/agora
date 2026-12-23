@@ -10778,7 +10778,7 @@ features:
       - "Seller centre contract: New contract in every generated language (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/wire_gates_test.sh check fe-platform api-client. Not producible end to end."
+    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/wire_gates_test.sh check fe-platform contract. Not producible end to end."
 
   - id: sellercentre.contract-copies-match-the-source
     title: "Seller centre contract: Copies match the source"
@@ -13468,7 +13468,7 @@ features:
       - "A contract change rebuilds its consumers (unit-verified)"
     tags: [proto-single-source, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY scripts/asdlc/tests/test_agora_env.py test_changed_builders_rebuilds_proto_consumers_on_contract_change. Repository rule, not producible end to end."
+    notes: "one-proto-source: VERIFIED BY scripts/asdlc/tests/test_agora_env.py test_changed_builders_rebuilds_proto_consumers_on_contract_change, test_changed_builders_rebuilds_every_frontend_on_a_contract_change. Repository rule, not producible end to end."
 
   - id: protosource.promotion-missing
     title: "A promotion consumer without the generated RPCs is rejected"

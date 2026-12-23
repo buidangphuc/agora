@@ -2,7 +2,7 @@
 
 import NextLink from "next/link";
 
-import { Link } from "@/components/ui/Link";
+import { Link } from "@fe-platform/ui/adapters/Link";
 
 import { ReportRow } from "./ReportRow";
 import type { CasesStatus } from "./domain/casesParams";

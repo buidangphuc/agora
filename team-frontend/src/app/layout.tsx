@@ -3,10 +3,10 @@ import "./globals.css";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { ToastProvider } from "@/components/ui/ToastProvider";
 import { ConsentBanner } from "@/features/consent/ConsentBanner";
 import { AnalyticsProvider } from "@/features/tracking/AnalyticsProvider";
 import { siteUrl } from "@/lib/seo";
+import { ToastProvider } from "@fe-platform/ui/adapters/ToastProvider";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),

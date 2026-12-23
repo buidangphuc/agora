@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { Button } from "@/components/ui/Button";
-import { Checkbox } from "@/components/ui/Checkbox";
-import { Input } from "@/components/ui/Input";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Checkbox } from "@fe-platform/ui/adapters/Checkbox";
+import { Input } from "@fe-platform/ui/adapters/Input";
 import { searchMyListingsAction } from "./actions";
 
 export interface PickedListing {

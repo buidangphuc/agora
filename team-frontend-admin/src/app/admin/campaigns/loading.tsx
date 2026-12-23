@@ -1,3 +1,3 @@
-import { PageSkeleton } from "@/components/ui/PageSkeleton";
+import { PageSkeleton } from "@fe-platform/ui/adapters/PageSkeleton";
 
 export default PageSkeleton;

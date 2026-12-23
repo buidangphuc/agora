@@ -29,8 +29,8 @@ func NewCartHandler(svc *order.CartService, logger *slog.Logger) *CartHandler {
 	return &CartHandler{svc: svc, logger: logger}
 }
 
-func (h *CartHandler) fail(ctx context.Context, err error) error {
-	return grpcx.Status(ctx, h.logger, err, grpcx.ErrorTable{})
+func (h *CartHandler) fail(ctx context.Context, err error, first ...grpcx.Rule) error {
+	return fail(ctx, h.logger, err, first...)
 }
 
 func (h *CartHandler) GetCart(ctx context.Context, _ *orderv1.GetCartRequest) (*orderv1.GetCartResponse, error) {
@@ -70,15 +70,10 @@ func (h *CartHandler) AddBundleToCart(ctx context.Context, req *orderv1.AddBundl
 	}
 	items, subtotal, err := h.svc.AddBundleToCart(ctx, principal.ID, req.GetBundleId(), req.GetQuantity())
 	if err != nil {
-		switch {
-		case errors.Is(err, order.ErrBundleQuantity):
+		if errors.Is(err, order.ErrBundleQuantity) {
 			return nil, status.Error(codes.InvalidArgument, err.Error())
-		case errors.Is(err, order.ErrBundleNotFound):
-			return nil, status.Error(codes.NotFound, "bundle not found")
-		case errors.Is(err, order.ErrBundleUnavailable):
-			return nil, status.Error(codes.FailedPrecondition, err.Error())
 		}
-		return nil, h.fail(ctx, err)
+		return nil, h.fail(ctx, err, refusal(order.ErrBundleUnavailable, codes.FailedPrecondition, err.Error(), reasonBundleUnavailable))
 	}
 	return &orderv1.AddBundleToCartResponse{Cart: toWireCart(principal.ID, items, subtotal)}, nil
 }
@@ -93,9 +88,6 @@ func (h *CartHandler) UpdateCartItem(ctx context.Context, req *orderv1.UpdateCar
 	}
 	items, subtotal, err := h.svc.UpdateCartItem(ctx, principal.ID, req.GetItemId(), req.GetQuantity())
 	if err != nil {
-		if errors.Is(err, store.ErrCartItemNotFound) {
-			return nil, status.Error(codes.NotFound, "cart item not found")
-		}
 		return nil, h.fail(ctx, err)
 	}
 	return &orderv1.UpdateCartItemResponse{Cart: toWireCart(principal.ID, items, subtotal)}, nil
@@ -111,9 +103,6 @@ func (h *CartHandler) RemoveFromCart(ctx context.Context, req *orderv1.RemoveFro
 	}
 	items, subtotal, err := h.svc.RemoveFromCart(ctx, principal.ID, req.GetItemId())
 	if err != nil {
-		if errors.Is(err, store.ErrCartItemNotFound) {
-			return nil, status.Error(codes.NotFound, "cart item not found")
-		}
 		return nil, h.fail(ctx, err)
 	}
 	return &orderv1.RemoveFromCartResponse{Cart: toWireCart(principal.ID, items, subtotal)}, nil

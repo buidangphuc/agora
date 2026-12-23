@@ -1,5 +1,6 @@
 "use server";
 
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { revalidatePath } from "next/cache";
 
 import { chatCopilot } from "@/lib/gateway/ai";
@@ -32,11 +33,11 @@ export async function chatCopilotAction(
       requestId: res.requestId,
       modelVersion: res.modelVersion,
     };
-  } catch (err) {
+  } catch {
     return {
       ok: false,
       replies: [],
-      message: err instanceof Error ? err.message : "Không lấy được gợi ý AI.",
+      message: GENERIC_ERROR_MESSAGE,
     };
   }
 }
@@ -49,10 +50,10 @@ export async function getOrCreateThreadAction(
     const thread = await getOrCreateThread(sellerId, listingId);
     revalidatePath("/chat");
     return { ok: true, threadId: thread.id };
-  } catch (err: unknown) {
+  } catch {
     return {
       ok: false,
-      message: err instanceof Error ? err.message : "Không thể tạo hội thoại.",
+      message: GENERIC_ERROR_MESSAGE,
     };
   }
 }
@@ -76,10 +77,10 @@ export async function sendMessageAction(
       revalidatePath(`/chat/${thread.id}`);
       revalidatePath("/chat");
       return { ok: true, newThreadId: thread.id };
-    } catch (err: unknown) {
+    } catch {
       return {
         ok: false,
-        message: err instanceof Error ? err.message : "Không thể gửi tin nhắn.",
+        message: GENERIC_ERROR_MESSAGE,
       };
     }
   }

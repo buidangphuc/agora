@@ -1,11 +1,5 @@
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 
-import { Alert } from "@/components/ui/Alert";
-import { Badge } from "@/components/ui/Badge";
-import { Card, CardHeader } from "@/components/ui/Card";
-import { Pagination } from "@/components/ui/Pagination";
-import { Table, type TableColumn } from "@/components/ui/Table";
-import { Tag } from "@/components/ui/Tag";
 import { AccountShell } from "@/features/account/AccountShell";
 import { RetryButton } from "@/features/account/RetryButton";
 import { RevokeSessionButton } from "@/features/account/RevokeSessionButton";
@@ -22,6 +16,12 @@ import {
   listLoginHistory,
   listSessions,
 } from "@/lib/gateway/sessions";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Badge } from "@fe-platform/ui/adapters/Badge";
+import { Card, CardHeader } from "@fe-platform/ui/adapters/Card";
+import { Pagination } from "@fe-platform/ui/adapters/Pagination";
+import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
 
 export const dynamic = "force-dynamic";
 

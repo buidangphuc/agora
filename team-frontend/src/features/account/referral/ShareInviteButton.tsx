@@ -1,8 +1,8 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
-import { useToast } from "@/components/ui/ToastProvider";
 import { useAsyncAction } from "@fe-platform/ui";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { createReferralInviteLinkAction } from "./actions";
 
 const LINK_ERROR = "Không tạo được link mời. Vui lòng thử lại.";

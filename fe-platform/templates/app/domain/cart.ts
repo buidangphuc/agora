@@ -1,4 +1,4 @@
-import type { Cart } from "@fe-platform/api-client";
+import type { Cart } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { formatMinor } from "./money";
 
 export type CartLineView = {

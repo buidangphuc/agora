@@ -1,22 +1,22 @@
 import React from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Card, CardContent } from "@/components/ui/Card";
-import { Descriptions } from "@/components/ui/Descriptions";
-import { Empty } from "@/components/ui/Empty";
-import { Image } from "@/components/ui/Image";
-import { PriceTag } from "@/components/ui/PriceTag";
-import { Statistic } from "@/components/ui/Statistic";
-import { Stepper } from "@/components/ui/Stepper";
-import { Table, type TableColumn } from "@/components/ui/Table";
-import { Tabs } from "@/components/ui/Tabs";
-import { Timeline } from "@/components/ui/Timeline";
 import { getImageUrl } from "@/domain/media";
 import type {
   ViewOrder,
   ViewOrderItem,
   ViewShipment,
 } from "@/lib/gateway/orders";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Card, CardContent } from "@fe-platform/ui/adapters/Card";
+import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
+import { Empty } from "@fe-platform/ui/adapters/Empty";
+import { Image } from "@fe-platform/ui/adapters/Image";
+import { PriceTag } from "@fe-platform/ui/adapters/PriceTag";
+import { Statistic } from "@fe-platform/ui/adapters/Statistic";
+import { Stepper } from "@fe-platform/ui/adapters/Stepper";
+import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
+import { Tabs } from "@fe-platform/ui/adapters/Tabs";
+import { Timeline } from "@fe-platform/ui/adapters/Timeline";
 import { ShipByLabel } from "./ShipByLabel";
 import { OrderStatusTag } from "./StatusTag";
 import { fulfilmentSteps } from "./domain/fulfilment";

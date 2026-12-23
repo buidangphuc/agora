@@ -1,0 +1,55 @@
+import { orderErrorMessage } from "@fe-platform/contract/order-errors";
+
+import {
+  ADDRESS_CHANGED_MESSAGE,
+  ADDRESS_NOT_FOUND_MESSAGE,
+  PRICE_CHANGED_MESSAGE,
+} from "./domain/shippingCopy";
+
+const BUYER_REFUSALS: ReadonlyMap<string, string> = new Map([
+  ["PRICE_CHANGED", PRICE_CHANGED_MESSAGE],
+  ["ADDRESS_CHANGED", ADDRESS_CHANGED_MESSAGE],
+  ["ADDRESS_NOT_FOUND", ADDRESS_NOT_FOUND_MESSAGE],
+  ["CART_EMPTY", "Giỏ hàng không còn sản phẩm nào để đặt."],
+  ["OWN_LISTING", "Bạn không thể mua sản phẩm của chính mình."],
+  [
+    "OUT_OF_STOCK",
+    "Có sản phẩm không còn đủ hàng. Vui lòng kiểm tra lại giỏ hàng.",
+  ],
+  [
+    "RESERVATION_LOST",
+    "Sản phẩm không còn được giữ cho bạn. Vui lòng đặt hàng lại.",
+  ],
+  [
+    "VOUCHER_REJECTED",
+    "Mã giảm giá không còn áp dụng được. Vui lòng bỏ mã hoặc chọn mã khác.",
+  ],
+  ["VOUCHER_COMBINATION_INVALID", "Các mã giảm giá này không dùng chung được."],
+  [
+    "CHECKOUT_DISABLED",
+    "Chức năng đặt hàng đang tạm ngưng. Vui lòng thử lại sau.",
+  ],
+  ["LISTING_NOT_FOUND", "Sản phẩm không còn được bán."],
+  ["CART_ITEM_NOT_FOUND", "Sản phẩm không còn trong giỏ hàng."],
+  [
+    "ORDER_STATUS_NOT_ALLOWED",
+    "Trạng thái hiện tại của đơn hàng không cho phép thao tác này.",
+  ],
+  [
+    "RETURN_WINDOW_CLOSED",
+    "Đã hết thời hạn trả hàng (15 ngày kể từ khi đơn hoàn thành).",
+  ],
+  [
+    "ORDER_NOT_RETURNABLE",
+    "Đơn hàng ở trạng thái hiện tại không thể trả hàng.",
+  ],
+  ["NOTHING_TO_RETURN", "Đơn hàng không còn số tiền nào có thể hoàn."],
+  [
+    "REFUND_AMOUNT_INVALID",
+    "Số tiền hoàn không hợp lệ hoặc vượt quá số tiền còn có thể hoàn.",
+  ],
+]);
+
+export function buyerOrderError(err: unknown): string {
+  return orderErrorMessage(err, BUYER_REFUSALS);
+}

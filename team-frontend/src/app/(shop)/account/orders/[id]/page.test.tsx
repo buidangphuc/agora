@@ -7,7 +7,6 @@ import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { makeOrder } from "@/features/order/domain/orderFixtures";
-import { ReturnStatus } from "@/generated/platform/order/v1/order_pb.js";
 import {
   getOrderResult,
   getSagaState,
@@ -15,6 +14,7 @@ import {
   listOrderReturns,
 } from "@/lib/gateway/orders";
 import { getPrincipal } from "@/lib/gateway/session";
+import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 import OrderNotFound from "../not-found";
 import BuyerOrderDetailPage from "./page";

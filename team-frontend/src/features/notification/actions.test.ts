@@ -21,6 +21,8 @@ vi.mock("@/lib/gateway/notification", () => ({
   updateNotificationPrefs: vi.fn(),
 }));
 
+const GENERIC = "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";
+
 beforeEach(() => vi.clearAllMocks());
 
 describe("updateNotificationPrefsAction", () => {
@@ -42,7 +44,7 @@ describe("updateNotificationPrefsAction", () => {
     vi.mocked(updateNotificationPrefs).mockRejectedValue(new Error("down"));
     await expect(
       updateNotificationPrefsAction({}, DigestFrequency.OFF),
-    ).resolves.toEqual({ ok: false, error: "down" });
+    ).resolves.toEqual({ ok: false, error: GENERIC });
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 });
@@ -61,7 +63,7 @@ describe("removeAlertSubscriptionAction", () => {
     vi.mocked(unsubscribeAlert).mockRejectedValue(new Error("gone"));
     await expect(removeAlertSubscriptionAction("s1")).resolves.toEqual({
       ok: false,
-      error: "gone",
+      error: GENERIC,
     });
   });
 });

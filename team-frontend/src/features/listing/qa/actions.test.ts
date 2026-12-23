@@ -10,6 +10,8 @@ vi.mock("@/lib/gateway/engagement", () => ({
   answerQuestion: vi.fn(),
 }));
 
+const GENERIC = "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";
+
 beforeEach(() => vi.clearAllMocks());
 
 describe("askQuestionAction", () => {
@@ -24,7 +26,7 @@ describe("askQuestionAction", () => {
   it("returns the error message when the gateway throws", async () => {
     vi.mocked(askQuestion).mockRejectedValue(new Error("rate limited"));
     const res = await askQuestionAction("l1", "hello");
-    expect(res).toEqual({ ok: false, error: "rate limited" });
+    expect(res).toEqual({ ok: false, error: GENERIC });
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 });
@@ -41,7 +43,7 @@ describe("answerQuestionAction", () => {
   it("returns the error message when answering fails", async () => {
     vi.mocked(answerQuestion).mockRejectedValue(new Error("nope"));
     const res = await answerQuestionAction("l1", "q1", "hi");
-    expect(res).toEqual({ ok: false, error: "nope" });
+    expect(res).toEqual({ ok: false, error: GENERIC });
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 });

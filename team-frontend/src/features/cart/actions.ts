@@ -3,6 +3,7 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 
+import { buyerOrderError } from "@/features/order/refusals";
 import { type ActionResult, fail, ok } from "@/lib/action-result";
 import {
   addBundleToCart,
@@ -24,10 +25,6 @@ export type AddToCartUnauthenticated = {
   error: string;
   unauthenticated: true;
 };
-
-function messageOf(err: unknown, fallback: string): string {
-  return err instanceof Error ? err.message : fallback;
-}
 
 export async function addToCartAction(
   listingId: string,
@@ -51,7 +48,7 @@ export async function addToCartAction(
         unauthenticated: true,
       };
     }
-    return fail(messageOf(err, "Thêm vào giỏ hàng thất bại."));
+    return fail(buyerOrderError(err));
   }
 }
 
@@ -91,7 +88,7 @@ export async function updateCartItemAction(
     revalidatePath("/checkout");
     return bundleId ? { ok: true, bundleDropped: true } : ok();
   } catch (err: unknown) {
-    return fail(messageOf(err, "Cập nhật thất bại."));
+    return fail(buyerOrderError(err));
   }
 }
 
@@ -105,7 +102,7 @@ export async function removeFromCartAction(
     revalidatePath("/checkout");
     return bundleId ? { ok: true, bundleDropped: true } : ok();
   } catch (err: unknown) {
-    return fail(messageOf(err, "Xóa sản phẩm thất bại."));
+    return fail(buyerOrderError(err));
   }
 }
 
@@ -116,6 +113,6 @@ export async function clearCartAction(): Promise<CartActionResult> {
     revalidatePath("/checkout");
     return ok();
   } catch (err: unknown) {
-    return fail(messageOf(err, "Dọn giỏ hàng thất bại."));
+    return fail(buyerOrderError(err));
   }
 }

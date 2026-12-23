@@ -2,12 +2,12 @@ import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import type { Metadata } from "next";
 
 import { LinkButton } from "@/components/LinkButton";
-import { Result } from "@/components/ui/Result";
 import { Cockpit } from "@/features/admin/Cockpit";
 import { InsightsSection } from "@/features/admin/insights/InsightsSection";
 import { fetchCockpit } from "@/lib/gateway/cockpit";
 import { fetchInsights, parseInsightParams } from "@/lib/gateway/insights";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {
   title: "Admin Operations Cockpit",

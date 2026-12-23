@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { LinkButton } from "@/components/LinkButton";
-import { Result } from "@/components/ui/Result";
 import { AdminCasesTabs } from "@/features/admin/AdminCasesTabs";
 import {
   DisputeCasesPanel,
@@ -21,6 +20,7 @@ import { listKycSubmissions } from "@/lib/gateway/kyc";
 import { listModerationQueue } from "@/lib/gateway/moderation";
 import { listReports } from "@/lib/gateway/reports";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {
   title: "Hồ sơ cần xử lý",

@@ -1,5 +1,5 @@
-import { Skeleton } from "@/components/ui/Skeleton";
 import { range } from "@/components/ui/range";
+import { Skeleton } from "@fe-platform/ui/adapters/Skeleton";
 import { LISTING_GRID_CLASS } from "./domain/gridClass";
 
 /**

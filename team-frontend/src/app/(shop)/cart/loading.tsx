@@ -1,5 +1,5 @@
-import { Card, CardContent, CardHeader } from "@/components/ui/Card";
-import { Skeleton } from "@/components/ui/Skeleton";
+import { Card, CardContent, CardHeader } from "@fe-platform/ui/adapters/Card";
+import { Skeleton } from "@fe-platform/ui/adapters/Skeleton";
 
 const ROWS = ["row-1", "row-2", "row-3"];
 

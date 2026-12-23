@@ -1,11 +1,11 @@
-import { Link } from "@/components/ui/Link";
-import { Tabs } from "@/components/ui/Tabs";
 import { ChatWithSellerButton } from "@/features/chat/ChatWithSellerButton";
 import { FollowSellerButton } from "@/features/engagement/FollowSellerButton";
 import { ListingGrid } from "@/features/listing/ListingGrid";
 import type { StorefrontSort } from "@/features/listing/domain/pdp";
 import type { ViewListing, ViewStorefront } from "@/lib/gateway/listings";
 import type { ViewShopRatingSummary } from "@/lib/gateway/reviews";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Tabs } from "@fe-platform/ui/adapters/Tabs";
 import { ShopHeaderCard } from "./ShopHeaderCard";
 import { resolveFeatured } from "./domain/featured";
 

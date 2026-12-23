@@ -10,7 +10,9 @@ const { trackEcommerce, addFavoriteAction, removeFavoriteAction, toast } =
   }));
 vi.mock("@/lib/analytics", () => ({ trackEcommerce }));
 vi.mock("./actions", () => ({ addFavoriteAction, removeFavoriteAction }));
-vi.mock("@/components/ui/ToastProvider", () => ({ useToast: () => toast }));
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
+  useToast: () => toast,
+}));
 
 import { FavoriteButton } from "./FavoriteButton";
 

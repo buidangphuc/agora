@@ -2,13 +2,6 @@
 
 import { type FormEvent, useState } from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { Descriptions } from "@/components/ui/Descriptions";
-import { Input } from "@/components/ui/Input";
-import { Link } from "@/components/ui/Link";
-import { Modal } from "@/components/ui/Modal";
 import { formatPrice } from "@/components/ui/format";
 import { CampaignDetails } from "@/features/admin/CampaignDetails";
 import {
@@ -24,6 +17,13 @@ import type {
   CreateCampaignInput,
 } from "@/lib/gateway/campaigns";
 import { useAsyncAction } from "@fe-platform/ui";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
+import { Input } from "@fe-platform/ui/adapters/Input";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Modal } from "@fe-platform/ui/adapters/Modal";
 
 import { createCampaignAction } from "./actions";
 

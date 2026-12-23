@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"reflect"
+	"sync"
 	"time"
 
 	identityv1 "github.com/buidangphuc/team-order/generated/platform/identity/v1"
@@ -33,7 +34,9 @@ var (
 	ErrNotPaidOnline = errors.New("order was not paid online; cash-on-delivery refunds are handled outside the system")
 
 	ErrAddressNotFound    = errors.New("address not found")
+	ErrAddressChanged     = errors.New("address changed")
 	ErrAddressUnavailable = errors.New("address service unavailable; please retry")
+	ErrListingNotFound    = errors.New("listing not found")
 )
 
 type OrderShipper interface {
@@ -55,6 +58,9 @@ type OrderService struct {
 
 	reservationTTL time.Duration
 	releaseCfg     releaseRetryConfig
+
+	owedFlashMu    sync.Mutex
+	owedFlashAfter store.FlashReleaseCursor
 
 	// placer places a checkout's orders and binds their reservations atomically
 	// (design D6). Resolved in NewOrderService.

@@ -10,7 +10,7 @@ import {
   PlanTier,
   SubscriptionStatus,
   VoucherScope,
-} from "@/generated/platform/promotion/v1/promotion_pb.js";
+} from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 
 import {
   adCampaignStatusText,

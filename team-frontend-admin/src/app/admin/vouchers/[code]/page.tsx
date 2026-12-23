@@ -1,10 +1,6 @@
 import type { Metadata } from "next";
 
 import { LinkButton } from "@/components/LinkButton";
-import { Alert } from "@/components/ui/Alert";
-import { Card } from "@/components/ui/Card";
-import { Link } from "@/components/ui/Link";
-import { Result } from "@/components/ui/Result";
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { VoucherActions } from "@/features/vouchers/VoucherActions";
 import { VoucherDetails } from "@/features/vouchers/VoucherDetails";
@@ -16,6 +12,10 @@ import {
 import { isPromotionAdmin } from "@/lib/gateway/scopes";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 import { getVoucher } from "@/lib/gateway/vouchers";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {
   title: "Chi tiết voucher sàn",

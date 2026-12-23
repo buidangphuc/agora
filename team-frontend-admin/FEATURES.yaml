@@ -2531,7 +2531,7 @@ features:
     - moderation
     - unit
     status: not-testable
-    notes: VERIFIED BY `team-frontend/src/lib/gateway/listings.test.ts` `seller mapping drops screen flags`. Unit level; not producible end to end.
+    notes: VERIFIED BY `fe-platform/packages/contract/src/views/listings.test.ts` `seller mapping drops screen flags`. Unit level; not producible end to end.
 
   - id: frontend.listing-moderation-seller-sees-the-pending-status-after-publishing-a-flagged-listing
     title: 'Moderation UI: Seller sees the pending status after publishing a flagged listing'
@@ -5199,7 +5199,7 @@ features:
       - "Client IP on a public read: an anonymous listing read forwards the browser IP"
     tags: [gateway, client-ip, unit]
     status: not-testable
-    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend-admin/src/lib/gateway/auth.test.ts` `forwards the ambient client IP on every call`"
+    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `fe-platform/packages/gateway-server/src/auth.test.ts` `forwards the ambient client IP on every call`"
 
   - id: gateway.client-ip-on-a-public-read-a-spoofed-leftmost-entry-is-ignored-permission
     title: "Client IP on a public read: a spoofed leftmost entry is ignored (permission)"
@@ -5211,7 +5211,7 @@ features:
       - "Client IP on a public read: a spoofed leftmost entry is ignored (permission)"
     tags: [gateway, client-ip, unit]
     status: not-testable
-    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend-admin/src/lib/gateway/client-context.test.ts` `ambient client IP ignores the leftmost entry`"
+    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `fe-platform/packages/gateway-server/src/client-context.test.ts` `ambient client IP ignores the leftmost entry`"
 
   - id: gateway.client-ip-on-a-public-read-an-explicit-client-context-wins
     title: "Client IP on a public read: an explicit client context wins"
@@ -5223,7 +5223,7 @@ features:
       - "Client IP on a public read: an explicit client context wins"
     tags: [gateway, client-ip, unit]
     status: not-testable
-    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend-admin/src/lib/gateway/auth.test.ts` `explicit client context takes precedence`"
+    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `fe-platform/packages/gateway-server/src/auth.test.ts` `explicit client context takes precedence`"
 
   - id: gateway.client-ip-on-a-public-read-no-request-scope-boundary
     title: "Client IP on a public read: no request scope (boundary)"
@@ -5235,7 +5235,7 @@ features:
       - "Client IP on a public read: no request scope (boundary)"
     tags: [gateway, client-ip, unit]
     status: not-testable
-    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend-admin/src/lib/gateway/auth.test.ts` `sends no forwarded-for outside a request`"
+    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `fe-platform/packages/gateway-server/src/auth.test.ts` `sends no forwarded-for outside a request`"
 
   - id: gateway.client-ip-on-a-public-read-an-invalid-or-too-short-chain-is-not-forwarded-error
     title: "Client IP on a public read: an invalid or too-short chain is not forwarded (error)"
@@ -5247,7 +5247,7 @@ features:
       - "Client IP on a public read: an invalid or too-short chain is not forwarded (error)"
     tags: [gateway, client-ip, unit]
     status: not-testable
-    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend-admin/src/lib/gateway/client-context.test.ts` `ambient client IP omits invalid or short chains`"
+    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `fe-platform/packages/gateway-server/src/client-context.test.ts` `ambient client IP omits invalid or short chains`"
 
   - id: eval-admin-ui.a-duplicate-username-is-rejected
     title: "Eval admin UI: A duplicate username is rejected"
@@ -5305,4 +5305,4 @@ features:
       - "Then one error toast reads \"Đã có lỗi xảy ra. Vui lòng thử lại.\" and shows no detail of the error"
     tags: [frontend-action-errors, unit]
     status: not-testable
-    notes: "vietnam-time-and-frontend-guards (frontend-action-errors): VERIFIED BY `team-frontend-admin/src/components/ui/ToastProvider.test.tsx` `shows a generic error toast when an action throws`. Unit level; no e2e scenario."
+    notes: "vietnam-time-and-frontend-guards (frontend-action-errors): VERIFIED BY `fe-platform/packages/ui/src/adapters/ToastProvider.test.tsx` `shows a generic error toast when an action throws`. Unit level; no e2e scenario."

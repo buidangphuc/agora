@@ -258,6 +258,9 @@ describe("getUploadUrlAction", () => {
     vi.mocked(getImageUploadUrl).mockRejectedValue(new Error("no creds"));
     const res = await getUploadUrlAction("image/png");
     expect(res.ok).toBe(false);
+    expect(res.message).toBe(
+      "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.",
+    );
     expect(res.uploadUrl).toBe("");
   });
 });
@@ -353,6 +356,12 @@ describe("moderation messages", () => {
       error: "Tin đăng đang bị khóa hoặc tạm ẩn nên không thể xoá.",
     });
     expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("an unknown save error returns the generic message, never err.message", async () => {
+    vi.mocked(createListing).mockRejectedValue(new Error("db exploded"));
+    const res = await saveListingAction(initial, form(validListing));
+    expect(res.error).toBe("Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.");
   });
 
   it("an unknown delete error returns the generic message, never err.message", async () => {

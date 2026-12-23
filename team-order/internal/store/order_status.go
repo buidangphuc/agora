@@ -105,7 +105,7 @@ func (r *PostgresOrderRepository) updateStatusTx(ctx context.Context, tx pgx.Tx,
 				WHEN $2 = 4 AND payment_method IN ($9::int, 0) THEN 1
 				WHEN $2 = 5 AND paid_at IS NULL THEN 2
 				ELSE voucher_settle_state END,
-			flash_release_owed = flash_release_owed OR $2 = 5
+			flash_release_owed = flash_release_owed OR ($2 = 5 AND flash_held IS DISTINCT FROM false)
 		WHERE id = $1 AND status = ANY($3)
 		  AND NOT ($2 = 3 AND status = 1 AND payment_method NOT IN ($9::int, 0))
 		RETURNING ` + orderColumns

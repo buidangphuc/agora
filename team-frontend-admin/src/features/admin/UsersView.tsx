@@ -1,6 +1,6 @@
-import { Link } from "@/components/ui/Link";
 import { formatVnMinutes } from "@/domain/dateTime";
 import type { AdminUserView, UserStatusName } from "@/lib/gateway/users";
+import { Link } from "@fe-platform/ui/adapters/Link";
 
 import type { UserFilters } from "./domain/userFilters";
 

@@ -417,7 +417,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/lib/action-result.test.ts::fail() narrows to an error and exposes no data"
+        - "fe-platform/packages/contract/src/action-result.test.ts::fail() narrows to an error and exposes no data"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-quality.test-script
@@ -436,7 +436,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/lib/action-result.test.ts::fail() narrows to an error and exposes no data"
+        - "fe-platform/packages/contract/src/action-result.test.ts::fail() narrows to an error and exposes no data"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-quality.gate-green
@@ -1322,7 +1322,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/components/ui/Image.test.tsx::the box is square before and after a failed load and the fallback shows"
+        - "fe-platform/packages/ui/src/adapters/Image.test.tsx::the box is square before and after a failed load and the fallback shows"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: discovery.below-the-fold-images-are-lazy
@@ -1550,7 +1550,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/components/ui/Pagination.test.tsx::renders nothing for a single page and clamps an out-of-range current"
+        - "fe-platform/packages/ui/src/adapters/Pagination.test.tsx::renders nothing for a single page and clamps an out-of-range current"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: discovery.invalid-price-range-is-rejected
@@ -2944,7 +2944,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/components/ui/Button.test.tsx::disabled is announced, inert for clicks and for the keyboard"
+        - "fe-platform/packages/ui/src/adapters/Button.test.tsx::disabled is announced, inert for clicks and for the keyboard"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ui.focus-ring-keyboard
@@ -2967,7 +2967,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/components/ui/Button.test.tsx::uses a keyboard-only focus ring, never a bare focus: ring"
+        - "fe-platform/packages/ui/src/adapters/Button.test.tsx::uses a keyboard-only focus ring, never a bare focus: ring"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ui.empty-table
@@ -2987,7 +2987,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/components/ui/Table.test.tsx::an empty table shows the headers and an Empty block, not a blank area"
+        - "fe-platform/packages/ui/src/adapters/Table.test.tsx::an empty table shows the headers and an Empty block, not a blank area"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ui.statistic-loading-stable
@@ -3028,7 +3028,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/components/ui/Modal.test.tsx::traps focus, closes on Escape and returns focus to the opener"
+        - "fe-platform/packages/ui/src/adapters/Modal.test.tsx::traps focus, closes on Escape and returns focus to the opener"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ui.tabs-keyboard
@@ -3049,7 +3049,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/components/ui/Tabs.test.tsx::ArrowRight selects the next tab and shows its panel"
+        - "fe-platform/packages/ui/src/adapters/Tabs.test.tsx::ArrowRight selects the next tab and shows its panel"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ui.link-tabs-url
@@ -3071,7 +3071,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/components/ui/Tabs.test.tsx::renders links with aria-current on the active tab"
+        - "fe-platform/packages/ui/src/adapters/Tabs.test.tsx::renders links with aria-current on the active tab"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ui.input-error-announced
@@ -3091,7 +3091,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/components/ui/Input.test.tsx::an error is announced: aria-invalid plus an accessible description"
+        - "fe-platform/packages/ui/src/adapters/Input.test.tsx::an error is announced: aria-invalid plus an accessible description"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ui.quantity-bounds
@@ -3133,7 +3133,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/components/ui/Pagination.test.tsx::renders links to pages 1-5 with page 2 current"
+        - "fe-platform/packages/ui/src/adapters/Pagination.test.tsx::renders links to pages 1-5 with page 2 current"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ui.image-fallback
@@ -3153,7 +3153,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/components/ui/Image.test.tsx::the box is square before and after a failed load and the fallback shows"
+        - "fe-platform/packages/ui/src/adapters/Image.test.tsx::the box is square before and after a failed load and the fallback shows"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ui.catalogue-not-in-production
@@ -4982,7 +4982,7 @@ features:
     tests:
       unit:
         - "team-frontend/src/features/order/OrderList.test.tsx::keeps the thumbnail box when an item has no image"
-        - "team-frontend/src/components/ui/Image.test.tsx::the box is square before and after a failed load and the fallback shows"
+        - "fe-platform/packages/ui/src/adapters/Image.test.tsx::the box is square before and after a failed load and the fallback shows"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uior.below-the-fold-images-are-lazy
@@ -10483,7 +10483,7 @@ features:
       - "Session client context: middleware refresh forwards IP and UA"
     tags: [auth, session, unit]
     status: not-testable
-    notes: "frontend-session-client-context: unit-verified, not producible end to end (the container-to-gateway headers are not observable from the browser). Verified by: `team-frontend/src/lib/gateway/refresh.test.ts` and `team-frontend/src/middleware.test.ts`"
+    notes: "frontend-session-client-context: unit-verified, not producible end to end (the container-to-gateway headers are not observable from the browser). Verified by: `fe-platform/packages/gateway-server/src/refresh.test.ts` and `team-frontend/src/middleware.test.ts`"
 
   - id: auth.session-client-context-unit-logout-refresh-and-revoke-forward-ip-and-ua
     title: "Session client context: logout refresh and revoke forward IP and UA"
@@ -10519,7 +10519,7 @@ features:
       - "Session client context: spoofed leftmost X-Forwarded-For is ignored (permission)"
     tags: [auth, session, unit]
     status: not-testable
-    notes: "frontend-session-client-context: unit-verified, not producible end to end (TRUSTED_PROXY_HOPS derivation inside the frontend container is not observable from the browser). Verified by: `team-frontend/src/lib/gateway/client-context.test.ts`"
+    notes: "frontend-session-client-context: unit-verified, not producible end to end (TRUSTED_PROXY_HOPS derivation inside the frontend container is not observable from the browser). Verified by: `fe-platform/packages/gateway-server/src/client-context.test.ts`"
 
   - id: auth.session-client-context-unit-missing-headers-boundary
     title: "Session client context: missing headers (boundary)"
@@ -10531,7 +10531,7 @@ features:
       - "Session client context: missing headers (boundary)"
     tags: [auth, session, unit]
     status: not-testable
-    notes: "frontend-session-client-context: unit-verified, not producible end to end (the container-to-gateway headers are not observable from the browser). Verified by: `team-frontend/src/lib/gateway/refresh.test.ts`"
+    notes: "frontend-session-client-context: unit-verified, not producible end to end (the container-to-gateway headers are not observable from the browser). Verified by: `fe-platform/packages/gateway-server/src/refresh.test.ts`"
 
   - id: auth.session-client-context-unit-refresh-failure-behaviour-unchanged-error
     title: "Session client context: refresh failure behaviour unchanged (error)"
@@ -15904,7 +15904,7 @@ features:
       - "Client IP on a public read: an anonymous listing read forwards the browser IP"
     tags: [gateway, client-ip, unit]
     status: not-testable
-    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend/src/lib/gateway/auth.test.ts` `forwards the ambient client IP on every call`"
+    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `fe-platform/packages/gateway-server/src/auth.test.ts` `forwards the ambient client IP on every call`"
 
   - id: gateway.client-ip-on-a-public-read-a-spoofed-leftmost-entry-is-ignored-permission
     title: "Client IP on a public read: a spoofed leftmost entry is ignored (permission)"
@@ -15916,7 +15916,7 @@ features:
       - "Client IP on a public read: a spoofed leftmost entry is ignored (permission)"
     tags: [gateway, client-ip, unit]
     status: not-testable
-    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend/src/lib/gateway/client-context.test.ts` `ambient client IP ignores the leftmost entry`"
+    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `fe-platform/packages/gateway-server/src/client-context.test.ts` `ambient client IP ignores the leftmost entry`"
 
   - id: gateway.client-ip-on-a-public-read-an-explicit-client-context-wins
     title: "Client IP on a public read: an explicit client context wins"
@@ -15928,7 +15928,7 @@ features:
       - "Client IP on a public read: an explicit client context wins"
     tags: [gateway, client-ip, unit]
     status: not-testable
-    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend/src/lib/gateway/auth.test.ts` `explicit client context takes precedence`"
+    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `fe-platform/packages/gateway-server/src/auth.test.ts` `explicit client context takes precedence`"
 
   - id: gateway.client-ip-on-a-public-read-no-request-scope-boundary
     title: "Client IP on a public read: no request scope (boundary)"
@@ -15940,7 +15940,7 @@ features:
       - "Client IP on a public read: no request scope (boundary)"
     tags: [gateway, client-ip, unit]
     status: not-testable
-    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend/src/lib/gateway/auth.test.ts` `sends no forwarded-for outside a request`"
+    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `fe-platform/packages/gateway-server/src/auth.test.ts` `sends no forwarded-for outside a request`"
 
   - id: gateway.client-ip-on-a-public-read-an-invalid-or-too-short-chain-is-not-forwarded-error
     title: "Client IP on a public read: an invalid or too-short chain is not forwarded (error)"
@@ -15952,7 +15952,7 @@ features:
       - "Client IP on a public read: an invalid or too-short chain is not forwarded (error)"
     tags: [gateway, client-ip, unit]
     status: not-testable
-    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `team-frontend/src/lib/gateway/client-context.test.ts` `ambient client IP omits invalid or short chains`"
+    notes: "gateway-edge-hardening: unit-verified, not producible end to end (the frontend-to-gateway request headers are not observable from the browser). Verified by: `fe-platform/packages/gateway-server/src/client-context.test.ts` `ambient client IP omits invalid or short chains`"
 
   - id: frontend-local-time.local-time-an-order-placed-late-in-the-utc-day-shows-the-vietnam-day-to-the-buyer
     title: "Local time: An order placed late in the UTC day shows the Vietnam day to the buyer"
@@ -15966,7 +15966,7 @@ features:
       - "Then both times read `01:30:00 2/1/2026`"
     tags: [frontend-local-time, unit]
     status: not-testable
-    notes: "vietnam-time-and-frontend-guards (frontend-local-time): VERIFIED BY `team-frontend/src/lib/gateway/orders.test.ts` `getOrder shows placement and payment times in Vietnam time on a UTC host`. Unit level; no e2e scenario."
+    notes: "vietnam-time-and-frontend-guards (frontend-local-time): VERIFIED BY `fe-platform/packages/contract/src/views/orders.test.ts` `getOrder shows placement and payment times in Vietnam time on a UTC host`. Unit level; no e2e scenario."
 
   - id: frontend-local-time.local-time-a-welcome-voucher-ends-with-its-vietnam-day
     title: "Local time: A welcome voucher ends with its Vietnam day"
@@ -15995,6 +15995,20 @@ features:
     tags: [frontend-local-time, unit]
     status: not-testable
     notes: "vietnam-time-and-frontend-guards (frontend-local-time): VERIFIED BY `team-frontend/src/domain/dateTimeUsage.test.ts` `lives only in the shared Vietnam-time helper`. Unit level; no e2e scenario."
+
+  - id: frontend-local-time.local-time-a-date-format-in-a-shared-mapper-fails-the-build
+    title: "Local time: A date format in a shared mapper fails the build"
+    persona: buyer
+    priority: P2
+    summary: "Local time: A date format in a shared mapper fails the build (change vietnam-time-and-frontend-guards)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When a hand-written source file of `@fe-platform/contract` other than `src/date-time.ts` formats a date"
+      - "Then the unit suite of `fe-platform` fails and names the file"
+    tags: [frontend-local-time, unit]
+    status: not-testable
+    notes: "vietnam-time-and-frontend-guards (frontend-local-time): VERIFIED BY `fe-platform/packages/contract/src/date-time-usage.test.ts` `lives only in the shared date-time module`. Unit level; no e2e scenario."
 
   - id: login-return.buyer-login-next-is-passed-to-the-form
     title: "Buyer login: next is passed to the form"
@@ -16078,7 +16092,7 @@ features:
       - "Then one error toast reads \"Đã có lỗi xảy ra. Vui lòng thử lại.\" and shows no detail of the error"
     tags: [frontend-action-errors, unit]
     status: not-testable
-    notes: "vietnam-time-and-frontend-guards (frontend-action-errors): VERIFIED BY `team-frontend/src/components/ui/ToastProvider.test.tsx` `shows a generic error toast when an action throws`. Unit level; no e2e scenario."
+    notes: "vietnam-time-and-frontend-guards (frontend-action-errors): VERIFIED BY `fe-platform/packages/ui/src/adapters/ToastProvider.test.tsx` `shows a generic error toast when an action throws`. Unit level; no e2e scenario."
 
   - id: frontend-action-errors.action-errors-a-redirect-is-not-an-error
     title: "Action errors: A redirect is not an error"
@@ -16092,7 +16106,7 @@ features:
       - "Then no toast is shown and nothing is logged"
     tags: [frontend-action-errors, unit]
     status: not-testable
-    notes: "vietnam-time-and-frontend-guards (frontend-action-errors): VERIFIED BY `team-frontend/src/components/ui/ToastProvider.test.tsx` `stays quiet when an action redirects`. Unit level; no e2e scenario."
+    notes: "vietnam-time-and-frontend-guards (frontend-action-errors): VERIFIED BY `fe-platform/packages/ui/src/adapters/ToastProvider.test.tsx` `stays quiet when an action redirects`. Unit level; no e2e scenario."
 
   - id: frontend-framing-policy.framing-a-buyer-framing-source-other-than-none-is-not-configured
     title: "Framing: A buyer framing source other than none is not configured"
@@ -16135,3 +16149,59 @@ features:
     tags: [login-return, unit]
     status: not-testable
     notes: "vietnam-time-and-frontend-guards (login-return): VERIFIED BY `team-frontend/src/app/(shop)/login/page.test.tsx` `does not fall back to returnUrl when next is unsafe`. Unit level; no e2e scenario."
+
+  - id: frontend-quality.action-errors-a-buyer-sees-the-text-of-the-refusal-reason
+    title: "Action errors: a buyer sees the text of the refusal reason"
+    persona: buyer
+    priority: P1
+    summary: "Action errors: a buyer sees the text of the refusal reason (change order-refusal-reasons)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When `checkoutAction` is refused with `OUT_OF_STOCK`, `OWN_LISTING`, `VOUCHER_REJECTED`, `RESERVATION_LOST` or `CHECKOUT_DISABLED` and any message text"
+      - "Then it returns the fixed Vietnamese text of that reason"
+    tags: [frontend-quality, unit]
+    status: not-testable
+    notes: "order-refusal-reasons (frontend-quality): VERIFIED BY `team-frontend/src/features/order/actions.test.ts` `shows its own text`. Unit level; no e2e scenario."
+
+  - id: frontend-quality.action-errors-an-order-service-without-reasons-gets-the-generic-message
+    title: "Action errors: an order service without reasons gets the generic message"
+    persona: buyer
+    priority: P1
+    summary: "Action errors: an order service without reasons gets the generic message (change order-refusal-reasons)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When an order service that does not send reasons yet refuses a checkout with only the text \"price changed\", \"address changed\" or \"address not found\""
+      - "Then `checkoutAction` returns the generic message and no recovery flag"
+    tags: [frontend-quality, unit]
+    status: not-testable
+    notes: "order-refusal-reasons (frontend-quality): VERIFIED BY `team-frontend/src/features/order/actions.test.ts` `gets the generic message`. Unit level; no e2e scenario."
+
+  - id: frontend-quality.action-errors-a-reason-of-another-service-is-ignored
+    title: "Action errors: a reason of another service is ignored"
+    persona: buyer
+    priority: P1
+    summary: "Action errors: a reason of another service is ignored (change order-refusal-reasons)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When a refusal carries reason `PRICE_CHANGED` with domain `team-payment`"
+      - "Then `checkoutAction` returns the generic message without `priceChanged`"
+    tags: [frontend-quality, unit]
+    status: not-testable
+    notes: "order-refusal-reasons (frontend-quality): VERIFIED BY `team-frontend/src/features/order/actions.test.ts` `a reason of another service is not read as an order reason`. Unit level; no e2e scenario."
+
+  - id: frontend-quality.action-errors-a-voucher-preview-reason-is-still-shown-as-written
+    title: "Action errors: a voucher preview reason is still shown as written"
+    persona: buyer
+    priority: P2
+    summary: "Action errors: a voucher preview reason is still shown as written (change order-refusal-reasons)"
+    entry_route: /
+    services: [team-frontend]
+    acceptance:
+      - "When `previewVoucherAction` answers `valid = false` with a reason other than `inactive`"
+      - "Then the voucher dialog shows that reason in the field error and the toast"
+    tags: [frontend-quality, unit]
+    status: not-testable
+    notes: "order-refusal-reasons (frontend-quality): VERIFIED BY `team-frontend/src/features/voucher/VoucherModal.test.tsx` `V28b: a reason other than inactive keeps its text`. Unit level; no e2e scenario."

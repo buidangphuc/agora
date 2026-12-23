@@ -3,12 +3,12 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { useId, useState } from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
-import { Image } from "@/components/ui/Image";
-import { Modal } from "@/components/ui/Modal";
 import { Rate } from "@/components/ui/Rate";
-import { useToast } from "@/components/ui/ToastProvider";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Image } from "@fe-platform/ui/adapters/Image";
+import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { createReviewAction } from "./actions";
 
 const RATING_LABELS: Record<number, string> = {

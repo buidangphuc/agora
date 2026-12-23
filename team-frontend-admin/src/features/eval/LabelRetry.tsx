@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 
-import { Button } from "@/components/ui/Button";
+import { Button } from "@fe-platform/ui/adapters/Button";
 
 export function LabelRetry() {
   const router = useRouter();

@@ -1,6 +1,6 @@
 # Contributing to shared packages
 
-A change to `packages/tokens`, `packages/ui` or `packages/api-client` must include:
+A change to `packages/tokens`, `packages/ui`, `packages/contract` or `packages/gateway-server` must include:
 
 1. The change itself, passing `npm run check` (lint, types, boundaries, disables, tokens, proto, catalog, tests).
 2. `npm run catalog` output committed when a component, prop or token changed.

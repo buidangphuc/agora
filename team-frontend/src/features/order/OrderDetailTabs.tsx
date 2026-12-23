@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
-import { Tabs } from "@/components/ui/Tabs";
+import { Tabs } from "@fe-platform/ui/adapters/Tabs";
 import { useReturnState } from "./ReturnState";
 import { type OrderDetailTab, parseDetailTab } from "./domain/detailTab";
 

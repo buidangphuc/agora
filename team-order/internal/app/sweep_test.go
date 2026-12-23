@@ -115,10 +115,60 @@ func TestReservationSweepRetriesAfterFailure(t *testing.T) {
 	}
 }
 
+type hangingPromotion struct {
+	*flakyReservations
+	entered chan struct{}
+}
+
+func (h *hangingPromotion) SweepOwedFlashReleases(ctx context.Context, _ time.Time) error {
+	close(h.entered)
+	<-ctx.Done()
+	return ctx.Err()
+}
+
+func TestHangingFlashReleasePassDoesNotHoldUpTheStockSweep(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	h := &hangingPromotion{flakyReservations: &flakyReservations{released: make(chan int)}, entered: make(chan struct{})}
+	flash, err := flashReleaseSweep(h, time.Millisecond, quietLogger())
+	if err != nil {
+		t.Fatal(err)
+	}
+	stock, err := reservationSweep(h, time.Millisecond, quietLogger())
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{}, 2)
+	go func() { _ = flash.Run(ctx); done <- struct{}{} }()
+	select {
+	case <-h.entered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the flash release pass never ran")
+	}
+	go func() { _ = stock.Run(ctx); done <- struct{}{} }()
+	for i := range 3 {
+		select {
+		case <-h.released:
+		case <-time.After(5 * time.Second):
+			t.Fatalf("stock sweep %d waited for the hanging flash release pass", i)
+		}
+	}
+	cancel()
+	for range 2 {
+		select {
+		case <-done:
+		case <-time.After(5 * time.Second):
+			t.Fatal("a sweep component did not stop with the context")
+		}
+	}
+}
+
 func TestSweepComponentsRefuseNonPositiveInterval(t *testing.T) {
 	// scenario: Each tick drives one lifecycle sweep
 	if _, err := lifecycleSweep(&fakeSweeper{calls: make(chan time.Time, 1)}, 0, quietLogger()); err == nil {
 		t.Error("lifecycleSweep accepted a zero interval")
+	}
+	if _, err := flashReleaseSweep(&hangingPromotion{}, 0, quietLogger()); err == nil {
+		t.Error("flashReleaseSweep accepted a zero interval")
 	}
 	if _, err := reservationSweep(&flakyReservations{released: make(chan int, 1)}, 0, quietLogger()); err == nil {
 		t.Error("reservationSweep accepted a zero interval")

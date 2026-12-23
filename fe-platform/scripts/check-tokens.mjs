@@ -24,7 +24,7 @@ export function scanTree(files) {
   const found = [];
   for (const file of files) {
     const path = file.replaceAll("\\", "/");
-    if (/(^|\/)packages\/tokens\//.test(path)) continue;
+    if (/(^|\/)packages\/(?:tokens|checks|config)\//.test(path)) continue;
     for (const v of scanTokens(read(file))) {
       found.push({ file: relative(root, file), ...v });
     }

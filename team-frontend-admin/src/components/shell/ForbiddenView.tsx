@@ -1,5 +1,5 @@
-import { Button } from "@/components/ui/Button";
-import { Result } from "@/components/ui/Result";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const FORBIDDEN_TITLE = "Không có quyền";
 

@@ -1,4 +1,4 @@
-import { NotificationType } from "@/generated/platform/notification/v1/notification_pb.js";
+import { NotificationType } from "@fe-platform/contract/platform/notification/v1/notification_pb";
 
 export type NotificationGroup = "order" | "chat" | "alert" | "system";
 export type NotificationTab = "all" | NotificationGroup;

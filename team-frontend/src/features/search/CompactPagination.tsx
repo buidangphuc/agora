@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { focusRing } from "@/components/ui/focus";
+import { focusRing } from "@fe-platform/ui/adapters/focus";
 
 const cell =
   "inline-flex min-h-touch min-w-11 items-center justify-center rounded-xl border px-4 text-base font-semibold transition duration-150";

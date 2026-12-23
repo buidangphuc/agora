@@ -1,6 +1,7 @@
-import { createGatewayClients, toApiError } from "@fe-platform/api-client";
+import { toApiError } from "@fe-platform/contract";
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
+import { createGatewayClients } from "../../../lib/clients";
 import {
   REFRESHED_COOKIE,
   REFRESH_COOKIE,

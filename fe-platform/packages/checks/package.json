@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "type": "module",
   "exports": {
-    ".": "./src/index.mjs"
+    ".": "./src/index.mjs",
+    "./tokens": {
+      "types": "./src/tokens.d.mts",
+      "default": "./src/tokens.mjs"
+    }
   },
   "bin": {
     "fe-checks": "./src/cli.mjs"

@@ -1,12 +1,10 @@
+import { createDisputeAction } from "@/features/dispute/actions";
+import type { ViewDispute } from "@/lib/gateway/disputes";
+import { setupUser } from "@/test/user";
+import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
-import { createDisputeAction } from "@/features/dispute/actions";
-import { ReturnStatus } from "@/generated/platform/order/v1/order_pb.js";
-import type { ViewDispute } from "@/lib/gateway/disputes";
-import { setupUser } from "@/test/user";
-
 import { ReturnRequestSection } from "./ReturnRequestSection";
 import { ReturnStateProvider } from "./ReturnState";
 import { createReturnRequestAction } from "./actions";
@@ -21,7 +19,7 @@ vi.mock("@/features/dispute/actions", () => ({
 }));
 
 const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
-vi.mock("@/components/ui/ToastProvider", () => ({
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => toast,
 }));
 

@@ -1,4 +1,4 @@
-import { OrderStatus } from "@fe-platform/api-client";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 const LABELS: Partial<Record<OrderStatus, string>> = {
   [OrderStatus.PENDING]: "Waiting for payment",

@@ -1,7 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { VerificationStatus } from "@/generated/platform/verification/v1/verification_pb.js";
 import { getStorefront, listBundlesBySeller } from "@/lib/gateway/listings";
 import { getWalletBalance, listLedgerEntries } from "@/lib/gateway/payment";
 import {
@@ -11,6 +10,7 @@ import {
 } from "@/lib/gateway/promotion";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import { getVerificationStatus } from "@/lib/gateway/verification";
+import { VerificationStatus } from "@fe-platform/contract/platform/verification/v1/verification_pb";
 import SellerPlansPage from "./plans/page";
 import SellerShopPage from "./shop/page";
 import SellerWalletPage from "./wallet/page";

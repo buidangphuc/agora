@@ -1,4 +1,4 @@
-import { CancelReason } from "@/generated/platform/order/v1/order_pb.js";
+import { CancelReason } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 export interface CancelReasonOption {
   value: string;

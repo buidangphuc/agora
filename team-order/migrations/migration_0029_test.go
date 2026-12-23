@@ -65,6 +65,23 @@ func TestFlashReleaseOwedMigrationsUpAndDown(t *testing.T) {
 	}
 }
 
+func TestOrderFlashHeldMigrationUpAndDown(t *testing.T) {
+	m := newMigDBBefore(t, "0033")
+	m.order("o-old", stPaid, mCOD, false)
+
+	m.runFile("0033_order_flash_held.up.sql")
+	m.runFile("0033_order_flash_held.up.sql")
+	if n := m.count(`SELECT count(*) FROM orders WHERE flash_held IS NULL`); n != 1 {
+		t.Fatalf("it is not known whether an earlier order took a flash hold: %d NULL, want 1", n)
+	}
+
+	m.runFile("0033_order_flash_held.down.sql")
+	m.runFile("0033_order_flash_held.down.sql")
+	if n := m.columnCount("orders", "flash_held"); n != 0 {
+		t.Fatalf("flash_held present after down = %d, want 0", n)
+	}
+}
+
 func TestShipmentTrackingCodeOptionalMigrationUpAndDown(t *testing.T) {
 	m := newMigDBBefore(t, "0032")
 	insert := func(id, code string) error {

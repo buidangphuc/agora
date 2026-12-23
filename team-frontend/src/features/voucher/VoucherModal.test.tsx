@@ -1,11 +1,9 @@
-import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-import { DiscountType } from "@/generated/platform/promotion/v1/promotion_pb.js";
 import { trackEcommerce } from "@/lib/analytics";
 import type { ViewVoucher } from "@/lib/gateway/promotion";
 import { setupUser } from "@/test/user";
-
+import { DiscountType } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
+import { render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { VoucherModal } from "./VoucherModal";
 import { previewVoucherAction } from "./actions";
 
@@ -16,7 +14,9 @@ const toast = vi.hoisted(() => ({
   showToast: vi.fn(),
 }));
 const nav = vi.hoisted(() => ({ replace: vi.fn() }));
-vi.mock("@/components/ui/ToastProvider", () => ({ useToast: () => toast }));
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
+  useToast: () => toast,
+}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: nav.replace }),
   usePathname: () => "/checkout",

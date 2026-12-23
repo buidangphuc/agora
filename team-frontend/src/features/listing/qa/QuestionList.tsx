@@ -1,13 +1,13 @@
-import { Link } from "@/components/ui/Link";
 import { loginPath } from "@/features/auth/domain/returnUrlShared";
+import { Link } from "@fe-platform/ui/adapters/Link";
 
-import { Avatar } from "@/components/ui/Avatar";
-import { Empty } from "@/components/ui/Empty";
-import { Tag } from "@/components/ui/Tag";
 import {
   type ViewQuestion,
   listQuestionsByListing,
 } from "@/lib/gateway/engagement";
+import { Avatar } from "@fe-platform/ui/adapters/Avatar";
+import { Empty } from "@fe-platform/ui/adapters/Empty";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { QAAnswerForm } from "./QAAnswerForm";
 
 function QuestionItem({ question }: { question: ViewQuestion }) {

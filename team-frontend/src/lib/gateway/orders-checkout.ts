@@ -4,8 +4,8 @@ import type {
   CheckoutGroupQuote,
   CheckoutVoucherScope,
   VoucherQuote,
-} from "@/generated/platform/order/v1/order_pb.js";
-import { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
+} from "@fe-platform/contract/platform/order/v1/order_pb";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { type ViewOrder, gateway, isoTs, mapOrder } from "./orders-shared.js";
 
 export async function calculateShippingFee(

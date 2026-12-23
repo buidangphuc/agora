@@ -3,10 +3,10 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/Button";
-import { Modal } from "@/components/ui/Modal";
-import { Tag } from "@/components/ui/Tag";
-import { useToast } from "@/components/ui/ToastProvider";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { revokeSessionAction } from "./actions";
 
 /**

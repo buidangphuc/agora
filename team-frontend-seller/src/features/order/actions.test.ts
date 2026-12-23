@@ -1,16 +1,29 @@
+import { proto3 } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
 import { updateOrderStatus } from "@/lib/gateway/orders";
 import { getPrincipal } from "@/lib/gateway/session";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 import { bulkShipOrdersAction, updateOrderStatusAction } from "./actions";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/gateway/orders", () => ({ updateOrderStatus: vi.fn() }));
 vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn() }));
+
+const GENERIC = "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";
+
+const ErrorInfo = proto3.makeMessageType("google.rpc.ErrorInfo", [
+  { no: 1, name: "reason", kind: "scalar", T: 9 },
+  { no: 2, name: "domain", kind: "scalar", T: 9 },
+]);
+
+const refusal = (reason: string, code: Code, domain = "team-order") =>
+  new ConnectError("reworded server text", code, undefined, [
+    new ErrorInfo({ reason, domain }),
+  ]);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -43,8 +56,30 @@ describe("updateOrderStatusAction", () => {
   it("returns { ok: false, error } on failure and revalidates nothing", async () => {
     vi.mocked(updateOrderStatus).mockRejectedValue(new Error("bad state"));
     const res = await updateOrderStatusAction("o1", OrderStatus.SHIPPED);
-    expect(res).toEqual({ ok: false, error: "bad state" });
+    expect(res).toEqual({ ok: false, error: GENERIC });
     expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("updateOrderStatusAction refusals by reason", () => {
+  it.each([
+    [
+      "ORDER_STATUS_NOT_ALLOWED",
+      Code.FailedPrecondition,
+      "Trạng thái hiện tại của đơn hàng không cho phép thao tác này.",
+    ],
+    [
+      "TRACKING_CODE_TAKEN",
+      Code.AlreadyExists,
+      "Mã vận đơn đã được dùng cho đơn khác",
+    ],
+    ["SOMETHING_NEW", Code.FailedPrecondition, GENERIC],
+  ])("%s", async (reason, code, error) => {
+    vi.mocked(updateOrderStatus).mockRejectedValue(refusal(reason, code));
+    expect(await updateOrderStatusAction("o1", OrderStatus.SHIPPED)).toEqual({
+      ok: false,
+      error,
+    });
   });
 });
 

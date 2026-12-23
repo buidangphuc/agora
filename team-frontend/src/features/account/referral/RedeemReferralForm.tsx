@@ -3,10 +3,10 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { type FormEvent, useState } from "react";
 
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { useToast } from "@/components/ui/ToastProvider";
 import { trackEcommerce } from "@/lib/analytics";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Input } from "@fe-platform/ui/adapters/Input";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { redeemReferralAction } from "./actions";
 
 const RULE_TEXT =

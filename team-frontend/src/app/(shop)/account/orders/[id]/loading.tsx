@@ -1,5 +1,5 @@
-import { Card } from "@/components/ui/Card";
-import { Skeleton } from "@/components/ui/Skeleton";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Skeleton } from "@fe-platform/ui/adapters/Skeleton";
 
 /** Same footprint as the detail: header, progress band, descriptions, table. */
 export default function OrderDetailLoading() {

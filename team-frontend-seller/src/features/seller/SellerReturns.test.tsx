@@ -1,16 +1,14 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
-import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-import { ReturnStatus } from "@/generated/platform/order/v1/order_pb.js";
-import {
-  PaymentRefundSource,
-  PaymentStatus,
-} from "@/generated/platform/payment/v1/payment_pb.js";
 import type { ViewOrderReturn } from "@/lib/gateway/orders";
 import type { ViewPaymentTransaction } from "@/lib/gateway/payment";
 import { setupUser } from "@/test/user";
-
+import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import {
+  PaymentRefundSource,
+  PaymentStatus,
+} from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SellerReturns } from "./SellerReturns";
 import {
   approveReturnAction,
@@ -25,7 +23,9 @@ vi.mock("./actions", () => ({
   refundReturnAction: vi.fn(),
 }));
 const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
-vi.mock("@/components/ui/ToastProvider", () => ({ useToast: () => toast }));
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
+  useToast: () => toast,
+}));
 
 const TEXT: Record<number, string> = {
   [ReturnStatus.PENDING]: "Chờ duyệt",

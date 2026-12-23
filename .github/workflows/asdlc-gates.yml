@@ -259,8 +259,9 @@ jobs:
       - name: TypeScript (Stryker)
         run: |
           [ -s ts.txt ] || { echo "- ts: no changed team-frontend files" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
-          cd team-frontend && npm ci
-          npx --yes @stryker-mutator/core@8 run --mutate "$(cat ../ts.txt | sed 's#team-frontend/##g')" --thresholds.break "$THRESHOLD" || true
+          npm ci
+          cd team-frontend
+          npx --yes @stryker-mutator/core@8 run --inPlace --mutate "$(cat ../ts.txt | sed 's#team-frontend/##g')" --thresholds.break "$THRESHOLD" || true
           echo "- ts stryker: ran on changed files, break threshold ${THRESHOLD}%" >> "$GITHUB_STEP_SUMMARY"
 
   security-review:

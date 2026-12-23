@@ -1,9 +1,3 @@
-import { Button } from "@/components/ui/Button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Descriptions } from "@/components/ui/Descriptions";
-import { Link } from "@/components/ui/Link";
-import { Radio } from "@/components/ui/Radio";
-import { Tag } from "@/components/ui/Tag";
 import { formatPrice } from "@/components/ui/format";
 import { AddressSelectorModal } from "@/features/address/AddressSelectorModal";
 import type { EcommerceItem } from "@/lib/analytics";
@@ -11,6 +5,17 @@ import type { ViewAddress } from "@/lib/gateway/addresses";
 import type { ViewCartItem } from "@/lib/gateway/cart";
 import type { ViewCheckoutGroup, ViewVoucherQuote } from "@/lib/gateway/orders";
 import type { ViewVoucher } from "@/lib/gateway/promotion";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@fe-platform/ui/adapters/Card";
+import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Radio } from "@fe-platform/ui/adapters/Radio";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
 import { CheckoutGroups } from "./CheckoutGroups";
 import { PaymentOptionsGrid } from "./PaymentOptionsGrid";
 import { PlaceOrderForm } from "./PlaceOrderForm";

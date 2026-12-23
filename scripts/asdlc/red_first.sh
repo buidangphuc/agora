@@ -5,9 +5,8 @@
 #   temp worktree of base) and must FAIL (compile error counts), then at HEAD and must PASS.
 # e2e (platform-e2e/**): first commit touching e2e files must precede the first commit touching
 #   implementation files (non-test, outside platform-e2e) of the same range. Contract commits, whose
-#   implementation files are all under platform-core/packages/proto/** or
-#   fe-platform/packages/api-client/src/generated/**, carry no e2e by design and are skipped when
-#   finding that first implementation commit.
+#   implementation files are all under platform-core/packages/proto/**, carry no e2e by design and are
+#   skipped when finding that first implementation commit.
 # exit 1: a test is green at base (written after code / not testing new behaviour) or red at head,
 #         or e2e written after implementation.
 # --only KINDS: run only these test kinds (comma list of go|python|ts); other kinds are reported SKIP.
@@ -18,11 +17,14 @@
 #   changed only to follow a dependency/tooling bump (no new behaviour). Matching files skip the base run
 #   but must still be green at head; they are reported EXEMPT with the reason. A reason is required.
 # generated code: gitignored proto output is rebuilt with `buf generate` in both worktrees for each
-#   module (nearest buf.gen.yaml) owning a changed go/ts test; needs buf on PATH. Remote BSR plugins
+#   module (nearest buf.gen.yaml) owning a changed go/ts test, and in fe-platform/packages/contract
+#   (the client of all frontend apps) for a ts test; needs buf on PATH. Remote BSR plugins
 #   (buf.build/{protocolbuffers,grpc,connectrpc}/go, buf.build/{bufbuild,connectrpc}/es) are rewritten
-#   to local protoc-gen-* binaries found on PATH (plus <module>/node_modules/.bin), so runs do not hit
+#   to local protoc-gen-* binaries found on PATH (plus <repo> and <module>/node_modules/.bin), so runs do not hit
 #   BSR rate limits. A buf generate failure fails that module's tests as "buf generate failed", never
 #   as "red at head".
+# vitest runs in the nearest directory with a vitest.config.* at or above the test's package, so a
+#   workspace package gets the shared environment, setup files and aliases.
 # env: REDFIRST_PYTHON (python for modules without a usable <module>/.venv or <repo>/.venv; default python3), REDFIRST_TMP (scratch dir)
 set -uo pipefail
 
@@ -159,6 +161,7 @@ exempt_reason() { # exempt_reason <relfile> -> prints reason, exit 0 if exempt
   return 1
 }
 GEN_FAIL=()
+FE_CONTRACT=fe-platform/packages/contract
 gen_proto() { # gen_proto <worktree> <moddir>: `buf generate` from buf.gen.yaml with remote BSR plugins
   # rewritten to local protoc-gen-* binaries when they are on PATH (unauthenticated BSR is rate-limited).
   # A failure is recorded in GEN_FAIL: tests of that module are then reported as a generate error.
@@ -166,6 +169,7 @@ gen_proto() { # gen_proto <worktree> <moddir>: `buf generate` from buf.gen.yaml 
   [ -f "$wt/$mod/buf.gen.yaml" ] || return 0
   command -v buf >/dev/null || { echo "red_first: ERROR buf not installed; cannot generate proto code for $mod" >&2; GEN_FAIL+=("$mod"); return 1; }
   # node-based plugins (protoc-gen-es, protoc-gen-connect-es) come from the checkout's node_modules
+  [ -d "$ROOT/node_modules/.bin" ] && path="$ROOT/node_modules/.bin:$path"
   [ -d "$ROOT/$mod/node_modules/.bin" ] && path="$ROOT/$mod/node_modules/.bin:$path"
   cp "$wt/$mod/buf.gen.yaml" "$tmpl"
   local remote plugin
@@ -197,14 +201,40 @@ if [ $(( ${#GO_T[@]} + ${#PY_T[@]} + ${#TS_T[@]} )) -gt 0 ]; then
     git show "$HEADSHA:$f" > "$WT_BASE/$f"
   done
   # generated proto code is gitignored: regenerate it in every module owning a changed go/ts test
+  [ -n "${TS_T[0]-}" ] && GEN_MODS+=("$FE_CONTRACT")
   for f in "${GO_T[@]-}" "${TS_T[@]-}"; do
     [ -z "$f" ] && continue
-    mod=$(nearest_up "$WT_HEAD" "$f" buf.gen.yaml) || continue
-    [[ " ${GEN_MODS[*]-} " == *" $mod "* ]] && continue
-    GEN_MODS+=("$mod")
+    for wt in "$WT_BASE" "$WT_HEAD"; do
+      mod=$(nearest_up "$wt" "$f" buf.gen.yaml) || continue
+      [[ " ${GEN_MODS[*]-} " == *" $mod "* ]] || GEN_MODS+=("$mod")
+    done
+  done
+  for mod in "${GEN_MODS[@]-}"; do
+    [ -z "$mod" ] && continue
     gen_proto "$WT_BASE" "$mod"; gen_proto "$WT_HEAD" "$mod"
   done
 fi
+
+link_modules() {
+  local e name
+  mkdir -p "$2"
+  for e in "$1"/* "$1/.bin"; do
+    name=$(basename "$e")
+    if [ -L "$e" ]; then ln -s "$(readlink "$e")" "$2/$name"
+    elif [[ "$name" == @* ]]; then link_modules "$e" "$2/$name"
+    elif [ -e "$e" ]; then ln -s "$e" "$2/$name"
+    fi
+  done
+}
+
+vitest_dir() { # vitest_dir <worktree> <moddir> -> nearest dir from moddir up with a vitest config, else moddir
+  local d="$2"
+  while :; do
+    if compgen -G "$1/$d/vitest.config.*" >/dev/null; then echo "$d"; return; fi
+    [ "$d" = "." ] && { echo "$2"; return; }
+    d=$(dirname "$d")
+  done
+}
 
 run_test() { # run_test <worktree> <kind> <relfile> -> exit status of the test command
   local wt="$1" kind="$2" f="$3" mod rel
@@ -229,15 +259,23 @@ run_test() { # run_test <worktree> <kind> <relfile> -> exit status of the test c
       (cd "$wt/$mod" && PYTHONPATH="$pp${PYTHONPATH:+:$PYTHONPATH}" "$PY" -m pytest -q -x -p no:cacheprovider "${f#"$mod"/}" >"$SCRATCH/out.log" 2>&1) ;;
     ts)
       mod=$(nearest_up "$wt" "$f" package.json) || return 97
+      [ -d "$ROOT/node_modules" ] && [ ! -e "$wt/node_modules" ] && link_modules "$ROOT/node_modules" "$wt/node_modules"
       [ -d "$ROOT/$mod/node_modules" ] && [ ! -e "$wt/$mod/node_modules" ] && ln -s "$ROOT/$mod/node_modules" "$wt/$mod/node_modules"
+      local bins="$wt/$mod/node_modules/.bin:$wt/node_modules/.bin:$PATH"
       local runner=vitest; grep -q '"jest"' "$wt/$mod/package.json" && ! grep -q '"vitest"' "$wt/$mod/package.json" && runner=jest
-      if [ $runner = vitest ]; then (cd "$wt/$mod" && npx --no-install vitest run "${f#"$mod"/}" >"$SCRATCH/out.log" 2>&1)
-      else (cd "$wt/$mod" && npx --no-install jest "${f#"$mod"/}" >"$SCRATCH/out.log" 2>&1); fi ;;
+      if [ $runner = vitest ]; then
+        local dir; dir=$(vitest_dir "$wt" "$mod")
+        [ -d "$ROOT/$dir/node_modules" ] && [ ! -e "$wt/$dir/node_modules" ] && ln -s "$ROOT/$dir/node_modules" "$wt/$dir/node_modules"
+        (cd "$wt/$dir" && PATH="$bins" vitest run "${f#"$dir"/}" >"$SCRATCH/out.log" 2>&1)
+      else (cd "$wt/$mod" && PATH="$bins" jest "${f#"$mod"/}" >"$SCRATCH/out.log" 2>&1); fi ;;
   esac
 }
 
 check_file() { # check_file <kind> <relfile>
   local kind="$1" f="$2" rb rh red green verdict why mod
+  if [ "$kind" = ts ] && [[ " ${GEN_FAIL[*]-} " == *" $FE_CONTRACT "* ]]; then
+    RESULTS+=("$f|n/a|n/a|FAIL: buf generate failed in $FE_CONTRACT (see ERROR above; not a test result)"); FAIL=1; return
+  fi
   if [ "$kind" != py ] && mod=$(nearest_up "$WT_HEAD" "$f" buf.gen.yaml) && [[ " ${GEN_FAIL[*]-} " == *" $mod "* ]]; then
     RESULTS+=("$f|n/a|n/a|FAIL: buf generate failed in $mod (see ERROR above; not a test result)"); FAIL=1; return
   fi
@@ -270,10 +308,7 @@ if [ ${#E2E[@]} -gt 0 ]; then
   if [ ${#IMPL[@]} -eq 0 ]; then
     RESULTS+=("e2e(${#E2E[@]} files)|first-e2e=$(idx "$first_e2e")|first-impl=none|OK (no implementation files in range)")
   else
-    is_contract() {
-      [[ "$1" == platform-core/packages/proto/* ]] ||
-        [[ "$1" == fe-platform/packages/api-client/src/generated/* ]]
-    }
+    is_contract() { [[ "$1" == platform-core/packages/proto/* ]]; }
     first_impl=""
     for c in $(git log --reverse --format=%H "$BASE..$HEADSHA" -- "${IMPL[@]}"); do
       while IFS= read -r f; do

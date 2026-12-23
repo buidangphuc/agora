@@ -220,8 +220,8 @@ class ComposeRun:
     def succeeded(self) -> bool:
         """Exit 0, or an early snapshot refused only because nothing had happened yet.
 
-        A stack younger than 30 days has no event as of the early AS_OF. The job writes that
-        snapshot and then exits 3; any other refusal, and any parity mismatch, is a failure.
+        A stack younger than 30 days has no event as of the early AS_OF. The job then exits 3 and
+        publishes no snapshot; any other refusal, and any parity mismatch, is a failure.
         """
         if self.exit_code == 0:
             return True

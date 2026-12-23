@@ -1,12 +1,7 @@
-import { act, render, screen, within } from "@testing-library/react";
-import { redirect } from "next/navigation";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
 import {
-  AlertType,
-  DigestFrequency,
-  NotificationType,
-} from "@/generated/platform/notification/v1/notification_pb.js";
+  removeAlertSubscriptionAction,
+  updateNotificationPrefsAction,
+} from "@/features/notification/actions";
 import { getListing } from "@/lib/gateway/listings";
 import {
   type ViewNotification,
@@ -16,13 +11,24 @@ import {
 } from "@/lib/gateway/notification";
 import { getPrincipal } from "@/lib/gateway/session";
 import { setupUser } from "@/test/user";
+import {
+  AlertType,
+  DigestFrequency,
+  NotificationType,
+} from "@fe-platform/contract/platform/notification/v1/notification_pb";
+import { act, render, screen, within } from "@testing-library/react";
+import { redirect } from "next/navigation";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import NotificationsPage from "./page";
 
 const toast = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
   info: vi.fn(),
 }));
-vi.mock("@/components/ui/ToastProvider", () => ({ useToast: () => toast }));
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
+  useToast: () => toast,
+}));
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
@@ -40,12 +46,6 @@ vi.mock("@/features/notification/actions", () => ({
   removeAlertSubscriptionAction: vi.fn(),
   updateNotificationPrefsAction: vi.fn(),
 }));
-
-import {
-  removeAlertSubscriptionAction,
-  updateNotificationPrefsAction,
-} from "@/features/notification/actions";
-import NotificationsPage from "./page";
 
 function note(
   i: number,

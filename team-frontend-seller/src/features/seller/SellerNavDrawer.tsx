@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
-import { Drawer } from "@/components/ui/Drawer";
+import { Drawer } from "@fe-platform/ui/adapters/Drawer";
 import { SellerLogoutButton } from "./SellerLogoutButton";
 import { SellerNavList } from "./SellerNavList";
 import { type SellerShopInfo, ShopCard } from "./ShopCard";

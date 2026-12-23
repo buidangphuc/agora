@@ -1,26 +1,9 @@
-import { Link } from "@/components/ui/Link";
 import { formatDateTime } from "@/domain/dateTime";
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
-import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
-
-import { Alert } from "@/components/ui/Alert";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Descriptions } from "@/components/ui/Descriptions";
-import { PriceTag } from "@/components/ui/PriceTag";
-import { Result } from "@/components/ui/Result";
 import {
   PaymentSimulator,
   type SimulatorPhase,
 } from "@/features/payment/PaymentSimulator";
-import {
-  CancelReason,
-  OrderStatus,
-} from "@/generated/platform/order/v1/order_pb.js";
-import {
-  PaymentMethod,
-  PaymentStatus,
-} from "@/generated/platform/payment/v1/payment_pb.js";
 import { listBuyerOrdersResult } from "@/lib/gateway/orders";
 import {
   type ViewPaymentTransaction,
@@ -28,7 +11,27 @@ import {
   getPayment,
 } from "@/lib/gateway/payment";
 import { getPrincipal } from "@/lib/gateway/session";
-
+import {
+  CancelReason,
+  OrderStatus,
+} from "@fe-platform/contract/platform/order/v1/order_pb";
+import {
+  PaymentMethod,
+  PaymentStatus,
+} from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@fe-platform/ui/adapters/Card";
+import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { PriceTag } from "@fe-platform/ui/adapters/PriceTag";
+import { Result } from "@fe-platform/ui/adapters/Result";
+import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 import { loadOrder } from "./data";
 
 export const dynamic = "force-dynamic";

@@ -1,8 +1,8 @@
-import { Alert } from "@/components/ui/Alert";
-import { Card } from "@/components/ui/Card";
-import { Link } from "@/components/ui/Link";
-import { Table } from "@/components/ui/Table";
 import type { VoucherView } from "@/lib/gateway/vouchers";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Table } from "@fe-platform/ui/adapters/Table";
 
 import {
   VoucherStateBadge,

@@ -1,9 +1,7 @@
-import { Link } from "@/components/ui/Link";
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
+import { Link } from "@fe-platform/ui/adapters/Link";
 import { Suspense } from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Result } from "@/components/ui/Result";
 import { RetryButton } from "@/features/account/RetryButton";
 import { OrderDetailView } from "@/features/order/OrderDetailView";
 import {
@@ -15,6 +13,8 @@ import { parseDetailTab } from "@/features/order/domain/detailTab";
 import { listOrderDisputes } from "@/lib/gateway/disputes";
 import { listOrderReturns } from "@/lib/gateway/orders";
 import { getPrincipal } from "@/lib/gateway/session";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Result } from "@fe-platform/ui/adapters/Result";
 
 import { loadOrderResult } from "./data";
 

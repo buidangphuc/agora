@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react";
 
-import { useToast } from "@/components/ui/ToastProvider";
 import { trackEcommerce } from "@/lib/analytics";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { followSellerAction, unfollowSellerAction } from "./actions";
 
 /**

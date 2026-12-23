@@ -10,7 +10,7 @@ Several things that users see today are wrong or missing:
 ## What Changes
 
 - `team-notification` formats both deadlines in `Asia/Ho_Chi_Minh` and embeds the zone database.
-- Each app formats dates only in `src/domain/dateTime.ts`; a unit test fails when another file formats a date. The admin cockpit and tracking panel change from UTC to Vietnam time, labelled `(UTC+7)`.
+- Each app formats dates only in `src/domain/dateTime.ts`; a unit test fails when another file formats a date, in the apps and in `@fe-platform/contract`. The admin cockpit and tracking panel change from UTC to Vietnam time, labelled `(UTC+7)`.
 - The seller register link opens the buyer app; the unused `registerPath` and `registerAction` of the seller app are deleted.
 - `frame-ancestors 'none'` in the buyer and seller policy; the buyer login accepts `next`; `safeNext` rejects control characters.
 - `useAsyncAction` logs a thrown error and calls the `onError` of the new `AsyncActionProvider`, which each app wires to a generic error toast. `run()` returns the same value as before.

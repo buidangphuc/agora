@@ -47,7 +47,7 @@ The seller listing views SHALL map `PENDING_REVIEW`, `BANNED` and `HELD` to the 
 #### Scenario: Moderation UI: Screen flags never reach a seller surface
 - **WHEN** a listing carries `moderation.screen_flags = ["keyword:thuoc la"]`
 - **THEN** no seller view model contains the flags and the seller edit page text does not contain "keyword:"
-- **VERIFIED BY**: `team-frontend/src/lib/gateway/listings.test.ts` `seller mapping drops screen flags`
+- **VERIFIED BY**: `fe-platform/packages/contract/src/views/listings.test.ts` `seller mapping drops screen flags`
 
 #### Scenario: Moderation UI: A save that ends pending is explained
 - **WHEN** a seller saves a new listing or an edit of a `PUBLISHED` listing requested as `PUBLISHED` and the response listing status is `PENDING_REVIEW`

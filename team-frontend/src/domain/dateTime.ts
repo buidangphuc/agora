@@ -1,14 +1,10 @@
-const VN_TIME_ZONE = "Asia/Ho_Chi_Minh";
+import { type Instant, VN_TIME_ZONE } from "@fe-platform/contract/date-time";
 
-type Instant = Date | string | number;
-
-export function formatDateTime(at: Instant): string {
-  return new Date(at).toLocaleString("vi-VN", { timeZone: VN_TIME_ZONE });
-}
-
-export function formatDate(at: Instant): string {
-  return new Date(at).toLocaleDateString("vi-VN", { timeZone: VN_TIME_ZONE });
-}
+export {
+  formatDate,
+  formatDateTime,
+  formatNumericDate,
+} from "@fe-platform/contract/date-time";
 
 export function formatTime(at: Instant): string {
   return new Date(at).toLocaleTimeString("vi-VN", {
@@ -16,17 +12,6 @@ export function formatTime(at: Instant): string {
     hour: "2-digit",
     minute: "2-digit",
   });
-}
-
-const numericDate = new Intl.DateTimeFormat("en-GB", {
-  timeZone: VN_TIME_ZONE,
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-});
-
-export function formatNumericDate(at: Instant): string {
-  return numericDate.format(new Date(at));
 }
 
 const dayMonth = new Intl.DateTimeFormat("en-GB", {

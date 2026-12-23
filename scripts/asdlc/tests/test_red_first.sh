@@ -204,23 +204,10 @@ OUT=$("$RF" 2>&1); RC=$?
 echo "$OUT" | sed 's/^/    /'
 [ $RC -eq 1 ] && echo "$OUT" | grep -q "not after first e2e" && ok "(n) mixed contract+impl commit still caught" || bad "(n) expected exit 1 got $RC"
 
-new_repo "$T/o"
-cp "$FX/calc_new_test.go" calc_test.go; commit "test first"
-mkdir -p platform-core/packages/proto/platform/calc/v1 fe-platform/packages/api-client/src/generated/platform/calc/v1
-printf 'syntax = "proto3";\npackage platform.calc.v1;\n' > platform-core/packages/proto/platform/calc/v1/calc.proto
-printf 'export const x = 1;\n' > fe-platform/packages/api-client/src/generated/platform/calc/v1/calc_pb.ts
-commit "contract with generated client"
-mkdir -p platform-e2e/features; cp "$FX/mul.feature" platform-e2e/features/mul.feature; commit "e2e"
-cp "$FX/calc_impl.go" calc.go; commit "impl"
-OUT=$("$RF" 2>&1); RC=$?
-echo "$OUT" | sed 's/^/    /'
-[ $RC -eq 0 ] && echo "$OUT" | grep -q "first-impl=#4" &&
-  ok "(o) contract + generated api-client exempt" || bad "(o) expected exit 0 with first-impl=#4, got $RC"
-
 new_repo "$T/p"
 cp "$FX/calc_new_test.go" calc_test.go; commit "test first"
-mkdir -p fe-platform/packages/api-client/src team-calc/internal/proto/platform
-printf 'export const y = 2;\n' > fe-platform/packages/api-client/src/client.ts
+mkdir -p fe-platform/packages/contract/src team-calc/internal/proto/platform
+printf 'export const y = 2;\n' > fe-platform/packages/contract/src/clients.ts
 printf 'syntax = "proto3";\n' > team-calc/internal/proto/platform/x.proto
 commit "hand-written client"
 mkdir -p platform-e2e/features; cp "$FX/mul.feature" platform-e2e/features/mul.feature; commit "e2e"
@@ -228,6 +215,61 @@ cp "$FX/calc_impl.go" calc.go; commit "impl"
 OUT=$("$RF" 2>&1); RC=$?
 echo "$OUT" | sed 's/^/    /'
 [ $RC -eq 1 ] && echo "$OUT" | grep -q "not after first e2e" && ok "(p) non-generated client still impl" || bad "(p) expected exit 1 got $RC"
+
+if command -v node >/dev/null; then
+  new_repo "$T/s"
+  printf 'node_modules/\ngenerated/\n' > .gitignore
+  mkdir -p app/src packages/ui fe-platform/packages/contract
+  printf '{"name":"root","private":true,"workspaces":["app","packages/*","fe-platform/packages/*"]}\n' > package.json
+  printf '{"name":"app","type":"module","devDependencies":{"vitest":"1"}}\n' > app/package.json
+  printf 'version: v2\n' > fe-platform/packages/contract/buf.gen.yaml
+  printf '{"name":"@x/contract","type":"module","exports":"./src/generated/gen.mjs"}\n' > fe-platform/packages/contract/package.json
+  printf '{"name":"@x/ui","type":"module","exports":"./index.mjs"}\n' > packages/ui/package.json
+  printf 'export const one = 1;\n' > packages/ui/index.mjs
+  commit "workspace base"
+  git branch -f main
+  mkdir -p node_modules/.bin node_modules/dep node_modules/@x app/node_modules/.vite "$T/s-bin"
+  printf '{"name":"dep","type":"module","exports":"./index.mjs"}\n' > node_modules/dep/package.json
+  printf 'export const dep = 1;\n' > node_modules/dep/index.mjs
+  ln -s ../../packages/ui node_modules/@x/ui
+  ln -s ../../fe-platform/packages/contract node_modules/@x/contract
+  ln -s ../app node_modules/app
+  printf '#!/bin/sh\ncp "$2" "$2.mjs" && node "$2.mjs"\n' > node_modules/.bin/vitest
+  printf '#!/bin/sh\nmkdir -p src/generated && echo "export const gen = 1;" > src/generated/gen.mjs\n' > node_modules/.bin/protoc-gen-es
+  printf '#!/bin/sh\nprotoc-gen-es\n' > "$T/s-bin/buf"
+  chmod +x node_modules/.bin/vitest node_modules/.bin/protoc-gen-es "$T/s-bin/buf"
+  printf 'import * as ui from "@x/ui";\nimport { dep } from "dep";\nimport { gen } from "@x/contract";\nconsole.log("two", ui.two);\nif (ui.two + dep + gen !== 4) process.exit(1);\n' > app/src/x.test.ts
+  commit "ts test first"
+  printf 'export const one = 1;\nexport const two = 2;\n' > packages/ui/index.mjs; commit "ui impl"
+  OUT=$(PATH="$T/s-bin:$PATH" "$RF" 2>&1); RC=$?
+  echo "$OUT" | sed 's/^/    /'
+  [ $RC -eq 0 ] && echo "$OUT" | grep -q "red@base=yes" && echo "$OUT" | grep -q "green@head=yes" &&
+    ok "(s) hoisted node_modules, workspace packages and generated contract from each worktree" || bad "(s) expected exit 0 got $RC"
+
+  new_repo "$T/t"
+  printf 'node_modules/\n' > .gitignore
+  mkdir -p fe/packages/ui/src node_modules/.bin
+  printf '{"name":"root","private":true,"workspaces":["fe","fe/packages/*"]}\n' > package.json
+  printf '{"name":"fe","private":true}\n' > fe/package.json
+  printf 'export default {};\n' > fe/vitest.config.mjs
+  printf '{"name":"@x/ui","type":"module"}\n' > fe/packages/ui/package.json
+  printf 'export const one = 1;\n' > fe/packages/ui/src/ui.mjs
+  commit "workspace base"
+  git branch -f main
+  printf '#!/bin/sh\n[ -f vitest.config.mjs ] || { echo "no config in $PWD"; exit 1; }\ncp "$2" "$2.mjs" && node "$2.mjs"\n' > node_modules/.bin/vitest
+  chmod +x node_modules/.bin/vitest
+  printf 'import * as ui from "./ui.mjs";\nif (ui.two !== 2) process.exit(1);\n' > fe/packages/ui/src/x.test.ts
+  printf 'import * as ui from "./ui.mjs";\nif (ui.one !== 1) process.exit(1);\n' > fe/packages/ui/src/late.test.ts
+  commit "ts tests"
+  printf 'export const one = 1;\nexport const two = 2;\n' > fe/packages/ui/src/ui.mjs; commit "ui impl"
+  OUT=$("$RF" 2>&1); RC=$?
+  echo "$OUT" | sed 's/^/    /'
+  [ $RC -eq 1 ] && echo "$OUT" | grep "ui/src/x.test.ts" | grep -q "red@base=yes *green@head=yes" &&
+    echo "$OUT" | grep "ui/src/late.test.ts" | grep -q "green at base" &&
+    ok "(t) a package test runs from the directory of the vitest config above it" || bad "(t) expected x OK and late green at base, got $RC"
+else
+  echo "SKIP (s)(t): no node"
+fi
 
 REAL=""
 for c in "${REDFIRST_PYTHON:-}" "$HERE/../../../platform-e2e/.venv/bin/python" python3; do

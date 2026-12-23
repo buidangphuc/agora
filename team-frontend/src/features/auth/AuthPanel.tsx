@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { Card } from "@/components/ui/Card";
+import { Card } from "@fe-platform/ui/adapters/Card";
 
 export function AuthPanel({
   title,

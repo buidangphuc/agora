@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { Input } from "@/components/ui/Input";
+import { Input } from "@fe-platform/ui/adapters/Input";
 import { searchMyListingsAction } from "../actions";
 
 export interface PickedListing {

@@ -2,7 +2,7 @@
 
 Next.js 15 (App Router, SSR, `output: "standalone"`) admin app of the marketplace, on its own host (ADR-0006, `fe-platform/docs/ADR/0006-three-apps-on-the-platform.md`). It renders the operator screens and holds the admin session cookie. It owns no business capability, no database and no topics; the gateway enforces every scope on the data.
 
-Status: compose service `team-frontend-admin`, port `:3002`. Stack: React 19, Tailwind 3, Connect-ES (`@connectrpc/connect-node`), `@fe-platform/{tokens,ui,api-client,session}` from vendored tarballs, Biome, Vitest.
+Status: compose service `team-frontend-admin`, port `:3002`. Stack: React 19, Tailwind 3, Connect-ES (`@connectrpc/connect-node`), `@fe-platform/{tokens,ui,contract,gateway-server,session}` workspace packages, Biome, Vitest.
 
 ## 1. Contract
 
@@ -27,7 +27,7 @@ Labelers: a session whose scopes hold `eval.label` without `admin` is limited by
 
 Moderation (`/admin/listings`) also lists assistant replies from `EvalService.ListReviewItems` (page size 20, current page only) as the item type "Trả lời trợ lý"; "Duyệt" resolves with `VERDICT_PASS`, "Từ chối" with `VERDICT_FAIL` and a required "Lý do" of at most 2000 code points (`ResolveReviewItem`). A failing review list leaves the listing queue unchanged.
 
-Dates and times are always shown in `Asia/Ho_Chi_Minh` through `src/domain/dateTime.ts`; `src/domain/dateTimeUsage.test.ts` fails when another file formats a date. A server action that throws inside `useAsyncAction` is logged in the browser console and shown as one generic error toast (`AsyncActionProvider` in `src/components/ui/ToastProvider.tsx`).
+Dates and times are always shown in `Asia/Ho_Chi_Minh` through `src/domain/dateTime.ts`; `src/domain/dateTimeUsage.test.ts` fails when another file formats a date. A server action that throws inside `useAsyncAction` is logged in the browser console and shown as one generic error toast (`AsyncActionProvider` in `@fe-platform/ui/adapters/ToastProvider`).
 
 Isolation: `public/robots.txt` disallows everything; `next.config.mjs` sends `X-Robots-Tag: noindex, nofollow`, a CSP with `frame-ancestors 'none'` and `Referrer-Policy: strict-origin-when-cross-origin` on every route; every page also declares `referrer: no-referrer` (`src/app/referrerMetadata.test.ts`). The buyer app has no `/admin` route or link.
 
@@ -48,24 +48,25 @@ None.
 ## 3. Run
 
 ```bash
-npm ci --ignore-scripts
-npm run proto          # Connect stubs into src/generated (gitignored)
+npm ci --ignore-scripts   # once, from the repository root (one npm workspace)
+cd team-frontend-admin
+npm run proto          # generates the client in fe-platform/packages/contract (gitignored)
 npm run dev            # http://localhost:3002
 npm run check          # biome + tsc + token lint + vitest
 npm run build
-docker build -t team-frontend-admin:local .
+docker build -t team-frontend-admin:local -f Dockerfile ..   # context is the repository root
 ```
 
 The tests need Node >= 22.12 (vitest 5, jsdom 26, the versions `fe-platform` uses).
 
-Shared packages come from `vendor/*.tgz`, written by `npm run vendor` in `fe-platform` (checked by `npm run vendor:check` there). After a revendor, rewrite the `integrity` of the four `@fe-platform/*` entries in `package-lock.json` from the new tarballs and run `npm ci`.
+`@fe-platform/tokens`, `ui`, `contract`, `gateway-server`, `session`, `checks` and `config` are packages of the npm workspace at the repository root (`fe-platform/docs/ADR/0009-one-npm-workspace.md`): a change in `fe-platform/packages/` is used here at once, with nothing to pack or copy. There is one `package-lock.json`, at the root. `Dockerfile.dockerignore` is the allow-list of the image build.
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `GATEWAY_URL` | `http://127.0.0.1:8080` | Gateway base URL for server-side calls |
 | `NEXT_PUBLIC_GATEWAY_URL` | `http://localhost:8080` | Gateway origin allowed in the CSP `connect-src` (build time) |
 | `TRUSTED_PROXY_HOPS` | `1` | Reverse proxies in front of this server, for the client IP sent at login |
-| `OTEL_SERVICE_NAME` | `team-frontend` | Service name on gateway calls (`src/lib/gateway/config.ts`) |
+| `OTEL_SERVICE_NAME` | `team-frontend` | Service name on gateway calls (`@fe-platform/gateway-server`) |
 | `COOKIE_SECURE` | unset | `true` forces `Secure` and the `__Host-` prefix on the admin cookies (TLS environments only) |
 
 There is no `NEXT_PUBLIC_*_APP_URL`: the admin app links to neither the buyer nor the seller app, and neither of them links here. `NEXT_PUBLIC_*` values are baked in at `next build`; the Dockerfile takes `NEXT_PUBLIC_GATEWAY_URL` and `NEXT_PUBLIC_APP_ENV` as build args.
@@ -76,7 +77,7 @@ Local stack (from the repo root; the gateway has no `depends_on` link, so start 
 docker compose -f docker-compose.services.yaml up --build team-frontend-admin team-gateway   # plus the services the screen needs
 ```
 
-CI: `.github/workflows/team-frontend-admin-ci.yml` (`npm run proto`, `check`, `build`, `docker build` from this directory alone).
+CI: `.github/workflows/team-frontend-admin-ci.yml` (`npm run proto`, `check`, `build`, `docker build -f team-frontend-admin/Dockerfile .` from the repository root).
 
 ## 4. Spec and verification
 
@@ -88,7 +89,7 @@ CI: `.github/workflows/team-frontend-admin-ci.yml` (`npm run proto`, `check`, `b
 
 - `eval-admin-labeling-ui`: the screens are unit-tested against mocked gateway clients only; the gateway routes, team-eval and the labeler role were not in the build branch, and the browser scenarios run later on the integration branch.
 - `make -C platform-e2e features-check` fails on this change: `FEATURES.yaml:4322`/`:4328` and `:4338`/`:4344` use `persona: labeler` and `preconditions.login: labeler`, which `platform-e2e/schemas/features.schema.json:36` and `:64` do not allow (`guest`, `buyer`, `seller`, `admin`).
-- Duplicated with `team-frontend` until shared pieces move to `fe-platform` (plan step D): `src/lib/gateway/` (client, auth interceptor, config, client context, refresh, revoke, token expiry, disputes, reports), `src/components/ui/` (facades over `@fe-platform/ui` plus local Badge, Descriptions, Empty, Modal, Table, Toast), `src/features/auth/` (login form, return URL, guard path), `src/features/dispute/` (resolve action, allowed actions), `src/lib/{action-result,useRouteRetry}.ts`, `src/components/LinkButton.tsx`, `tailwind.config.ts`, `scripts/`, `proto/`.
+- Duplicated with `team-frontend` until shared pieces move to `fe-platform` (plan step D): `src/features/auth/` (login form, return URL, guard path), `src/features/dispute/` (resolve action, allowed actions), `src/lib/useRouteRetry.ts`, `src/components/LinkButton.tsx`.
 - Platform vouchers cannot be deleted; they can only be stopped (`DeactivateVoucher`) or have `ends_at`/`quota` extended.
 - Voucher screens were tested with a fake Connect transport only, not against a running team-promotion, team-audit and gateway; the buyer checkout redemption of a new platform voucher (plan E1c check) is not verified.
 - Campaign and plan screens are tested with an in-memory Connect router transport and in the browser against an unreachable gateway; they have not been run against the real promotion, audit and gateway services.

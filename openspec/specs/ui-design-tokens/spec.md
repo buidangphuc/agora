@@ -9,7 +9,8 @@ and the lint that keeps component code on tokens.
 
 ### Requirement: Tier 1 primitive tokens are declared once in the Tailwind config
 
-`tailwind.config.ts` SHALL declare the primitive scales and nothing else SHALL introduce new raw values:
+`tailwind.config.ts` (each app re-exports `@fe-platform/config/tailwind`) SHALL declare the primitive scales and nothing
+else SHALL introduce new raw values:
 brand `primary` 50–950 with `DEFAULT` `#ee4d2d`, a neutral scale 50–900, accents `danger` (`#d0011b`),
 `promo` (`#ffbe00`, light `#ffe97a`) and `success` (`#00bfa5`), the 4px spacing scale, radius `lg` 8px,
 `xl` 12px, `2xl` 16px, the shadows `preline-card` and `preline-hover`, and a type scale limited to 12, 14,
@@ -90,4 +91,4 @@ Each phase change SHALL migrate only the actions it owns: cart and order actions
 - **WHEN** a Server Action returns `fail("Hết hàng")`
 - **THEN** TypeScript narrows on `ok === false` to a value whose `error` is `"Hết hàng"`, and `data` is not
   accessible on that branch
-- **VERIFIED BY**: `team-frontend/src/lib/action-result.test.ts` `fail() narrows to an error and exposes no data`
+- **VERIFIED BY**: `fe-platform/packages/contract/src/action-result.test.ts` `fail() narrows to an error and exposes no data`

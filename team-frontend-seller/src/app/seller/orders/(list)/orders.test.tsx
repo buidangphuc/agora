@@ -3,8 +3,6 @@ import { render, screen, within } from "@testing-library/react";
 import { notFound } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
-import { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
 import {
   getOrder,
   getShipmentTracking,
@@ -12,6 +10,8 @@ import {
   listSellerOrdersPage,
 } from "@/lib/gateway/orders";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import SellerOrderDetailLoading from "../[id]/loading";
 import SellerOrderDetailPage from "../[id]/page";
 import SellerOrdersLoading from "./loading";

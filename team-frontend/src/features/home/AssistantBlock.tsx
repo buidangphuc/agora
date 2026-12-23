@@ -1,4 +1,4 @@
-import { Link } from "@/components/ui/Link";
+import { Link } from "@fe-platform/ui/adapters/Link";
 
 export function AssistantBlock() {
   return (

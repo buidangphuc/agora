@@ -11,6 +11,8 @@ import { revalidatePath } from "next/cache";
 
 import { deleteSavedSearchAction, saveSearchAction } from "./actions";
 
+const GENERIC = "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";
+
 beforeEach(() => vi.clearAllMocks());
 
 describe("saveSearchAction", () => {
@@ -33,7 +35,7 @@ describe("saveSearchAction", () => {
   it("returns { ok: false, error } when the gateway fails", async () => {
     gateway.saveSearch.mockRejectedValue(new Error("boom"));
     const res = await saveSearchAction("ao");
-    expect(res).toEqual({ ok: false, error: "boom", message: "boom" });
+    expect(res).toEqual({ ok: false, error: GENERIC, message: GENERIC });
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 });
@@ -49,6 +51,6 @@ describe("deleteSavedSearchAction", () => {
   it("returns the failure message", async () => {
     gateway.deleteSavedSearch.mockRejectedValue(new Error("nope"));
     const res = await deleteSavedSearchAction("1");
-    expect(res).toEqual({ ok: false, error: "nope", message: "nope" });
+    expect(res).toEqual({ ok: false, error: GENERIC, message: GENERIC });
   });
 });

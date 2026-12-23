@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 
 import { LinkButton } from "@/components/LinkButton";
-import { Result } from "@/components/ui/Result";
 import { Users } from "@/features/admin/Users";
 import { parseUserFilters } from "@/features/admin/domain/userFilters";
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 import { listUsers } from "@/lib/gateway/users";
+import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {
   title: "Quản lý người dùng",

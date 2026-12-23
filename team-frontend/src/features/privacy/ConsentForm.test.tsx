@@ -8,7 +8,7 @@ const h = vi.hoisted(() => ({
   refresh: vi.fn(),
 }));
 vi.mock("./actions", () => ({ saveConsentAction: h.save }));
-vi.mock("@/components/ui/ToastProvider", () => ({
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({
     success: h.toastSuccess,
     error: vi.fn(),

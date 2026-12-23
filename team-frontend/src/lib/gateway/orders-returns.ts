@@ -1,51 +1,19 @@
 import "server-only";
 
 import {
-  type OrderReturn,
-  ReturnStatus,
-} from "@/generated/platform/order/v1/order_pb.js";
+  type ViewOrderReturn,
+  mapReturn,
+} from "@fe-platform/contract/views/orders";
+export {
+  type ViewOrderReturn,
+  getReturnStatusText,
+} from "@fe-platform/contract/views/orders";
+
 import { gateway } from "./orders-shared.js";
 
 // ---------------------------------------------------------------------------
 // Post-purchase: returns / refunds
 // ---------------------------------------------------------------------------
-
-export interface ViewOrderReturn {
-  id: string;
-  orderId: string;
-  reason: string;
-  refundAmount: number;
-  status: ReturnStatus;
-  statusText: string;
-  canEscalate: boolean;
-}
-
-export function getReturnStatusText(s: ReturnStatus): string {
-  switch (s) {
-    case ReturnStatus.PENDING:
-      return "Chờ duyệt";
-    case ReturnStatus.APPROVED:
-      return "Đã duyệt";
-    case ReturnStatus.REJECTED:
-      return "Đã từ chối";
-    case ReturnStatus.REFUNDED:
-      return "Đã hoàn tiền";
-    default:
-      return "Chưa xác định";
-  }
-}
-
-function mapReturn(r: OrderReturn): ViewOrderReturn {
-  return {
-    id: r.id,
-    orderId: r.orderId,
-    reason: r.reason,
-    refundAmount: Number(r.refundAmount),
-    status: r.status,
-    statusText: getReturnStatusText(r.status),
-    canEscalate: r.canEscalate,
-  };
-}
 
 export async function createReturnRequest(
   orderId: string,

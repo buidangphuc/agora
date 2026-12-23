@@ -1,4 +1,4 @@
-import { Result } from "@/components/ui/Result";
+import { Result } from "@fe-platform/ui/adapters/Result";
 
 export default function NotFound() {
   return (

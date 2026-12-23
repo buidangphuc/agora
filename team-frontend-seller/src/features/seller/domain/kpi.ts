@@ -1,4 +1,4 @@
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 
 export const LOW_STOCK_THRESHOLD = 5;
 

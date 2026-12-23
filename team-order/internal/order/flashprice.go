@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	listingv1 "github.com/buidangphuc/team-order/generated/platform/listing/v1"
 	promotionv1 "github.com/buidangphuc/team-order/generated/platform/promotion/v1"
@@ -122,7 +124,7 @@ func (s *OrderService) precheckPrices(ctx context.Context, buyerID string, items
 			if bundleDropped {
 				return nil, ErrPriceChanged
 			}
-			return nil, fmt.Errorf("get listing %q from domain: %w", it.ListingID, err)
+			return nil, listingReadError(it.ListingID, err)
 		}
 		if resp.GetListing() == nil && s.orderFlash != nil {
 			if bundleDropped {
@@ -257,21 +259,26 @@ func flashHoldIDs(groups []*sellerGroup) []string {
 	return ids
 }
 
+type flashReleaseOutcome struct {
+	settled  bool
+	recorded bool
+}
+
 // releaseFlashHolds releases every flash hold of a failed attempt on a fresh
-// context. It reports whether none is still owed; an owed hold stays recorded on
-// the saga for the sweep.
-func (s *OrderService) releaseFlashHolds(ctx context.Context, sagaID string, groups []*sellerGroup) bool {
+// context. An owed hold stays recorded on the saga for the sweep.
+func (s *OrderService) releaseFlashHolds(ctx context.Context, sagaID string, groups []*sellerGroup) flashReleaseOutcome {
 	ids := flashHoldIDs(groups)
 	if len(ids) == 0 {
-		return true
+		return flashReleaseOutcome{settled: true, recorded: true}
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.releaseCfg.timeout)
 	defer cancel()
-	if err := s.sagaRepo.RecordFlashHolds(ctx, sagaID, ids); err != nil {
+	err := s.sagaRepo.RecordFlashHolds(ctx, sagaID, ids)
+	if err != nil {
 		s.logger.ErrorContext(ctx, "failed to record flash holds before releasing them",
 			"saga_id", sagaID, "err", err)
 	}
-	return s.releaseRecordedFlashHolds(ctx, sagaID, ids)
+	return flashReleaseOutcome{settled: s.releaseRecordedFlashHolds(ctx, sagaID, ids), recorded: err == nil}
 }
 
 func (s *OrderService) releaseRecordedFlashHolds(ctx context.Context, sagaID string, ids []string) bool {
@@ -300,11 +307,15 @@ func (s *OrderService) releaseFlashHold(ctx context.Context, id string) error {
 // order (a failure is logged and never fails the cancel; releasing a hold that
 // never existed is a no-op in team-promotion). The claim marked the order as owing
 // the release; the mark is cleared only when every release succeeded, otherwise
-// the reservation sweep repeats it.
+// SweepOwedFlashReleases repeats it.
 func (s *OrderService) releaseOrderFlashHolds(ctx context.Context, order store.Order) {
+	_ = s.settleOrderFlashHolds(context.WithoutCancel(ctx), order, func(error) bool { return false })
+}
+
+func (s *OrderService) settleOrderFlashHolds(ctx context.Context, order store.Order, stopOn func(error) bool) error {
 	// Its own deadline, like releaseFlashHolds: a stock release that used up the
 	// shared inline budget must not starve these calls.
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.releaseCfg.timeout)
+	ctx, cancel := context.WithTimeout(ctx, s.releaseCfg.timeout)
 	defer cancel()
 	items := order.Items
 	if len(items) == 0 {
@@ -312,42 +323,63 @@ func (s *OrderService) releaseOrderFlashHolds(ctx context.Context, order store.O
 		if err != nil {
 			s.logger.ErrorContext(ctx, "cannot load cancelled order items to release flash holds",
 				"order_id", order.ID, "err", err)
-			return
+			return fmt.Errorf("load items of order %s: %w", order.ID, err)
 		}
 		items = full.Items
 	}
-	settled := true
+	var failed error
 	for _, it := range items {
 		id := FlashReservationID(order.ID, it.ListingID, it.VariantID)
 		if err := s.releaseFlashHold(ctx, id); err != nil {
-			s.logger.ErrorContext(ctx, "flash hold release failed on cancel; the sweep retries it",
+			s.logger.ErrorContext(ctx, "flash hold release failed for a cancelled order; the sweep retries it",
 				"reservation_id", id, "err", err)
-			settled = false
+			failed = err
+			if stopOn(err) {
+				return err
+			}
 		}
 	}
-	if !settled {
-		return
+	if failed != nil {
+		return failed
 	}
 	if err := s.orderRepo.ClearFlashReleaseOwed(ctx, order.ID); err != nil {
 		s.logger.ErrorContext(ctx, "failed to clear the flash release mark", "order_id", order.ID, "err", err)
 	}
+	return nil
 }
 
-func (s *OrderService) settleOwedFlashReleases(ctx context.Context, cancelledBefore time.Time) {
-	var after store.FlashReleaseCursor
-	for ctx.Err() == nil {
-		page, err := s.orderRepo.ListFlashReleaseOwed(ctx, cancelledBefore, after, lifecycleBatch)
-		if err != nil {
-			s.logger.ErrorContext(ctx, "find cancelled orders owing a flash release", "err", err)
-			return
-		}
-		for _, o := range page {
-			s.releaseOrderFlashHolds(ctx, o)
-		}
-		if len(page) < lifecycleBatch {
-			return
-		}
-		last := page[len(page)-1]
-		after = store.FlashReleaseCursor{UpdatedAt: last.UpdatedAt, ID: last.ID}
+func isPromotionDown(err error) bool {
+	switch status.Code(err) {
+	case codes.Unavailable, codes.DeadlineExceeded:
+		return true
 	}
+	return errors.Is(err, context.DeadlineExceeded)
+}
+
+func (s *OrderService) SweepOwedFlashReleases(ctx context.Context, now time.Time) error {
+	s.owedFlashMu.Lock()
+	defer s.owedFlashMu.Unlock()
+	cancelledBefore := now.Add(-s.releaseCfg.timeout)
+	page, err := s.orderRepo.ListFlashReleaseOwed(ctx, cancelledBefore, s.owedFlashAfter, lifecycleBatch)
+	if err == nil && len(page) == 0 && s.owedFlashAfter != (store.FlashReleaseCursor{}) {
+		s.owedFlashAfter = store.FlashReleaseCursor{}
+		page, err = s.orderRepo.ListFlashReleaseOwed(ctx, cancelledBefore, s.owedFlashAfter, lifecycleBatch)
+	}
+	if err != nil {
+		return fmt.Errorf("find cancelled orders owing a flash release: %w", err)
+	}
+	for _, o := range page {
+		if ctx.Err() != nil {
+			return nil
+		}
+		err := s.settleOrderFlashHolds(ctx, o, isPromotionDown)
+		s.owedFlashAfter = store.FlashReleaseCursor{UpdatedAt: o.UpdatedAt, ID: o.ID}
+		if err != nil && isPromotionDown(err) {
+			return nil
+		}
+	}
+	if len(page) < lifecycleBatch {
+		s.owedFlashAfter = store.FlashReleaseCursor{}
+	}
+	return nil
 }

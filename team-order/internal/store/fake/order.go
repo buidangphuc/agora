@@ -18,6 +18,7 @@ type InMemoryOrderRepository struct {
 	mu           sync.RWMutex
 	orders       map[string]store.Order
 	flashOwed    map[string]bool
+	noFlashHold  map[string]bool
 	returnSource store.ReturnRepository
 	ships        *InMemoryShipmentRepository
 
@@ -34,6 +35,7 @@ func NewInMemoryOrderRepositoryWith(ships *InMemoryShipmentRepository, opts ...s
 		ships:             ships,
 		orders:            make(map[string]store.Order),
 		flashOwed:         make(map[string]bool),
+		noFlashHold:       make(map[string]bool),
 		autoCompleteAfter: cfg.AutoCompleteAfter, returnWindow: cfg.ReturnWindow, shipByAfter: cfg.ShipByAfter,
 	}
 }
@@ -219,7 +221,9 @@ func (r *InMemoryOrderRepository) updateStatusLocked(id string, to store.OrderSt
 	o.UpdatedAt = time.Now()
 	if to == store.OrderStatusCancelled {
 		o.CancelReason = cfg.CancelReason
-		r.flashOwed[id] = true
+		if !r.noFlashHold[id] {
+			r.flashOwed[id] = true
+		}
 	}
 	if to == store.OrderStatusPaid {
 		paidAt := o.UpdatedAt

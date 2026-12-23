@@ -1,5 +1,5 @@
-import { Link } from "@/components/ui/Link";
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
+import { Link } from "@fe-platform/ui/adapters/Link";
 
 import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { ShopProfileForm } from "@/features/seller/ShopProfileForm";

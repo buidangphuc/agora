@@ -1,12 +1,12 @@
 "use server";
 
+import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { isUsableToken } from "@fe-platform/session";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { makeClients } from "@/lib/gateway/client";
-import { clientContextFrom } from "@/lib/gateway/client-context";
 import { refreshSession } from "@/lib/gateway/refresh";
 import { revokeOwnSession, sessionIdOf } from "@/lib/gateway/revoke";
 import { SESSION_COOKIE } from "@/lib/gateway/session";
@@ -16,6 +16,7 @@ import {
   isSecureRequest,
   refreshCookieOptions,
 } from "@/lib/gateway/session-cookie";
+import { clientContextFrom } from "@fe-platform/gateway-server";
 
 import {
   type CredentialErrors,
@@ -121,7 +122,7 @@ export async function loginAction(
       }
       return failure(
         username,
-        `Đăng nhập không thành công: ${err.rawMessage || "Lỗi dịch vụ xác thực"}`,
+        `Đăng nhập không thành công: ${GENERIC_ERROR_MESSAGE}`,
       );
     }
     return failure(username, "Không thể kết nối đến máy chủ xác thực.");
@@ -195,7 +196,7 @@ export async function registerAction(
         "Điều khoản đã được cập nhật. Vui lòng tải lại trang và đồng ý lại.",
       );
     }
-    return failure(username, `Đăng ký lỗi: ${String(err)}`);
+    return failure(username, GENERIC_ERROR_MESSAGE);
   }
   if (!token) return failure(username, "Không nhận được phiên đăng nhập.");
   await setSession(token, refreshToken);

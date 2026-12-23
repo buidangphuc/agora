@@ -3,15 +3,15 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { useState } from "react";
 
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
-import { Card, CardContent } from "@/components/ui/Card";
-import { Spin } from "@/components/ui/Spin";
-import { Tag } from "@/components/ui/Tag";
-import { useToast } from "@/components/ui/ToastProvider";
 import { formatPrice } from "@/components/ui/format";
 import { trackAiInteraction } from "@/lib/analytics/ai";
 import type { ViewMagicListing } from "@/lib/gateway/ai";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Card, CardContent } from "@fe-platform/ui/adapters/Card";
+import { Spin } from "@fe-platform/ui/adapters/Spin";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { magicListingAction } from "./actions";
 
 export interface MagicApply {

@@ -37,10 +37,10 @@ code and never fork/duplicate a message into a service to "fix it locally".
 3. **Regenerate in each consuming unit.** Every consumer reads `platform-core/packages/proto` in place (ADR-0021);
    there are no copies to update. For every consumer found in step 0:
    ```bash
-   cd team-<name> && buf generate      # apps: npm run proto; team-ai: make proto
+   cd team-<name> && buf generate      # apps: npm run proto in any one (shared package fe-platform/packages/contract); team-ai: make proto
    ```
    A unit that starts to use a package needs it, and the packages it imports, under `paths` in its `buf.gen.yaml`
-   (and `buf.gen.local.yaml`).
+   (and `buf.gen.local.yaml`); for an app that is `fe-platform/packages/contract/buf.gen.yaml`.
    → verify: `platform-e2e/.venv/bin/python scripts/repo_doctor.py` reports no second `.proto` copy;
    `platform-core/packages/proto/consumer_codegen_test.sh` builds every consumer.
 

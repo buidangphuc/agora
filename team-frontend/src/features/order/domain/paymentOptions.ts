@@ -1,4 +1,4 @@
-import { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
 export interface PaymentOption {
   method: PaymentMethod;

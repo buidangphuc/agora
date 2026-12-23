@@ -1,7 +1,7 @@
 import { Timestamp } from "@bufbuild/protobuf";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ReferralRewardStatus } from "@/generated/platform/referral/v1/referral_pb.js";
+import { ReferralRewardStatus } from "@fe-platform/contract/platform/referral/v1/referral_pb";
 
 const rpc = vi.hoisted(() => ({
   getMyReferral: vi.fn(),

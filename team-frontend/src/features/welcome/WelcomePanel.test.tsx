@@ -3,12 +3,6 @@ import { render, screen, within } from "@testing-library/react";
 import { cookies } from "next/headers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
-import {
-  DiscountType,
-  VoucherKind,
-  VoucherScope,
-} from "@/generated/platform/promotion/v1/promotion_pb.js";
 import { listAddresses } from "@/lib/gateway/addresses";
 import { makeClients } from "@/lib/gateway/client";
 import { listFollowedSellers } from "@/lib/gateway/engagement";
@@ -17,6 +11,12 @@ import type { ViewVoucher } from "@/lib/gateway/promotion";
 import { listMyVouchers } from "@/lib/gateway/promotion";
 import { getPrincipal } from "@/lib/gateway/session";
 import { setupUser } from "@/test/user";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import {
+  DiscountType,
+  VoucherKind,
+  VoucherScope,
+} from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 
 import { WelcomePanel } from "./WelcomePanel";
 import { dismissWelcome } from "./actions";
@@ -28,8 +28,8 @@ vi.mock("@/lib/gateway/session", () => ({
 vi.mock("@/lib/gateway/client", () => ({ makeClients: vi.fn() }));
 vi.mock("@/lib/gateway/promotion", async () => {
   const actual = await vi.importActual<
-    typeof import("@/generated/platform/promotion/v1/promotion_pb.js")
-  >("@/generated/platform/promotion/v1/promotion_pb.js");
+    typeof import("@fe-platform/contract/platform/promotion/v1/promotion_pb")
+  >("@fe-platform/contract/platform/promotion/v1/promotion_pb");
   return {
     listMyVouchers: vi.fn(),
     DiscountType: actual.DiscountType,

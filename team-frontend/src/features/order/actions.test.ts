@@ -1,12 +1,13 @@
+import { proto3 } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CancelReason } from "@/generated/platform/order/v1/order_pb.js";
-import { PaymentMethod } from "@/generated/platform/payment/v1/payment_pb.js";
 import { reorder } from "@/lib/gateway/cart";
 import { cancelOrder, confirmReceipt, createOrder } from "@/lib/gateway/orders";
 import { createPayment, processMockPayment } from "@/lib/gateway/payment";
+import { CancelReason } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
 import {
   cancelOrderAction,
@@ -35,6 +36,18 @@ vi.mock("@/lib/gateway/payment", () => ({
 }));
 
 beforeEach(() => vi.clearAllMocks());
+
+const GENERIC = "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";
+
+const ErrorInfo = proto3.makeMessageType("google.rpc.ErrorInfo", [
+  { no: 1, name: "reason", kind: "scalar", T: 9 },
+  { no: 2, name: "domain", kind: "scalar", T: 9 },
+]);
+
+const refusal = (reason: string, code: Code, domain = "team-order") =>
+  new ConnectError("reworded server text", code, undefined, [
+    new ErrorInfo({ reason, domain }),
+  ]);
 
 const ADDRESS = {
   recipientName: "Nguyễn An",
@@ -161,7 +174,7 @@ describe("checkoutAction", () => {
       addressId: "addr1",
       paymentMethod: PaymentMethod.COD,
     });
-    expect(res).toEqual({ ok: false, error: "no stock" });
+    expect(res).toEqual({ ok: false, error: GENERIC });
   });
 });
 
@@ -175,7 +188,7 @@ describe("checkoutAction error mapping", () => {
 
   it("Checkout coherence: an edited address is refused and refreshed - maps address changed", async () => {
     vi.mocked(createOrder).mockRejectedValue(
-      new ConnectError("address changed", Code.FailedPrecondition),
+      refusal("ADDRESS_CHANGED", Code.FailedPrecondition),
     );
     const res = await checkoutAction(input);
     expect(ADDRESS_CHANGED_MESSAGE).toEqual(expect.any(String));
@@ -191,7 +204,7 @@ describe("checkoutAction error mapping", () => {
 
   it("Checkout coherence: a missing address is explained - maps address not found and leaves other preconditions generic", async () => {
     vi.mocked(createOrder).mockRejectedValue(
-      new ConnectError("address not found", Code.FailedPrecondition),
+      refusal("ADDRESS_NOT_FOUND", Code.FailedPrecondition),
     );
     const res = await checkoutAction({ ...input, addressId: "" });
     expect(ADDRESS_NOT_FOUND_MESSAGE.length).toBeGreaterThan(0);
@@ -209,7 +222,7 @@ describe("checkoutAction error mapping", () => {
     );
     vi.mocked(createOrder).mockRejectedValue(other);
     const generic = await checkoutAction(input);
-    expect(generic).toEqual({ ok: false, error: other.message });
+    expect(generic).toEqual({ ok: false, error: GENERIC });
     expect(generic).not.toHaveProperty("addressNotFound");
     expect(generic).not.toHaveProperty("addressChanged");
   });
@@ -231,10 +244,89 @@ describe("checkoutAction error mapping", () => {
   });
 });
 
+describe("order refusals by reason", () => {
+  const input = { addressId: "addr1", paymentMethod: PaymentMethod.COD };
+
+  it.each([
+    [
+      "OUT_OF_STOCK",
+      Code.ResourceExhausted,
+      "Có sản phẩm không còn đủ hàng. Vui lòng kiểm tra lại giỏ hàng.",
+    ],
+    [
+      "OWN_LISTING",
+      Code.FailedPrecondition,
+      "Bạn không thể mua sản phẩm của chính mình.",
+    ],
+    [
+      "VOUCHER_REJECTED",
+      Code.FailedPrecondition,
+      "Mã giảm giá không còn áp dụng được. Vui lòng bỏ mã hoặc chọn mã khác.",
+    ],
+    [
+      "RESERVATION_LOST",
+      Code.FailedPrecondition,
+      "Sản phẩm không còn được giữ cho bạn. Vui lòng đặt hàng lại.",
+    ],
+    [
+      "CHECKOUT_DISABLED",
+      Code.FailedPrecondition,
+      "Chức năng đặt hàng đang tạm ngưng. Vui lòng thử lại sau.",
+    ],
+    ["SOMETHING_NEW", Code.FailedPrecondition, GENERIC],
+  ])(
+    "a checkout refused with %s shows its own text",
+    async (reason, code, error) => {
+      vi.mocked(createOrder).mockRejectedValue(refusal(reason, code));
+      expect(await checkoutAction(input)).toEqual({ ok: false, error });
+    },
+  );
+
+  it("a reason of another service is not read as an order reason", async () => {
+    vi.mocked(createOrder).mockRejectedValue(
+      refusal("PRICE_CHANGED", Code.FailedPrecondition, "team-payment"),
+    );
+    expect(await checkoutAction(input)).toEqual({ ok: false, error: GENERIC });
+  });
+
+  it.each(["price changed", "address changed", "address not found"])(
+    "an old order service that sends only the text %s gets the generic message",
+    async (text) => {
+      vi.mocked(createOrder).mockRejectedValue(
+        new ConnectError(text, Code.FailedPrecondition),
+      );
+      expect(await checkoutAction(input)).toEqual({
+        ok: false,
+        error: GENERIC,
+      });
+    },
+  );
+
+  it("a cancel refused for the order status is explained", async () => {
+    vi.mocked(cancelOrder).mockRejectedValue(
+      refusal("ORDER_STATUS_NOT_ALLOWED", Code.FailedPrecondition),
+    );
+    expect(await cancelOrderAction("o1", "changed_mind")).toEqual({
+      ok: false,
+      error: "Trạng thái hiện tại của đơn hàng không cho phép thao tác này.",
+    });
+  });
+
+  it("a reorder of a listing that is gone is explained", async () => {
+    vi.mocked(reorder).mockRejectedValue(
+      refusal("LISTING_NOT_FOUND", Code.NotFound),
+    );
+    expect(await reorderAction("o1")).toEqual({
+      ok: false,
+      error: "Sản phẩm không còn được bán.",
+    });
+  });
+});
+
 describe("checkoutAction price change", () => {
   it("maps price changed to a refresh-worthy failure", async () => {
     vi.mocked(createOrder).mockRejectedValue(
-      new ConnectError("price changed", Code.FailedPrecondition),
+      refusal("PRICE_CHANGED", Code.FailedPrecondition),
     );
     const res = await checkoutAction({
       addressId: "addr1",
@@ -317,14 +409,14 @@ describe("cancelOrderAction", () => {
     );
     const res = await cancelOrderAction("o2", "changed_mind");
     expect(res.ok).toBe(false);
-    if (!res.ok) expect(res.error).toContain("order not found");
+    if (!res.ok) expect(res.error).toBe(GENERIC);
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   it("returns the error shape without throwing or revalidating (Order lifecycle: cancelling an order that is not the buyer's is refused)", async () => {
     vi.mocked(cancelOrder).mockRejectedValue(new Error("invalid status"));
     const res = await cancelOrderAction("o1", "changed_mind");
-    expect(res).toEqual({ ok: false, error: "invalid status" });
+    expect(res).toEqual({ ok: false, error: GENERIC });
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 });
@@ -344,7 +436,7 @@ describe("reorderAction", () => {
     vi.mocked(reorder).mockRejectedValue(new Error("empty"));
     await expect(reorderAction("o1")).resolves.toEqual({
       ok: false,
-      error: "empty",
+      error: GENERIC,
     });
   });
 });
@@ -363,7 +455,7 @@ describe("payment actions", () => {
   it("processMockPaymentAction returns error shape on throw", async () => {
     vi.mocked(processMockPayment).mockRejectedValue(new Error("gateway"));
     const res = await processMockPaymentAction("tx1", false);
-    expect(res).toEqual({ ok: false, error: "gateway" });
+    expect(res).toEqual({ ok: false, error: GENERIC });
   });
 
   it("processMockPaymentAction maps a failed simulation to an error", async () => {
@@ -401,7 +493,7 @@ describe("confirmReceiptAction", () => {
   it("Order lifecycle: a refused confirm shows the server error - refused confirm returns the server error", async () => {
     vi.mocked(confirmReceipt).mockRejectedValue(new Error("forbidden"));
     const res = await confirmReceiptAction("o1");
-    expect(res).toEqual({ ok: false, error: "forbidden" });
+    expect(res).toEqual({ ok: false, error: GENERIC });
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 

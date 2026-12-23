@@ -3,9 +3,9 @@ name: team-frontend-admin-ci
 on:
   push:
     branches: [main]
-    paths: ["team-frontend-admin/**", "platform-core/packages/proto/**", ".github/workflows/team-frontend-admin-ci.yml"]
+    paths: ["team-frontend-admin/**", "package.json", "package-lock.json", "fe-platform/package.json", "fe-platform/packages/**", "fe-platform/scripts/patch-*.mjs", "platform-core/packages/proto/**", ".github/workflows/team-frontend-admin-ci.yml"]
   pull_request:
-    paths: ["team-frontend-admin/**", "platform-core/packages/proto/**", ".github/workflows/team-frontend-admin-ci.yml"]
+    paths: ["team-frontend-admin/**", "package.json", "package-lock.json", "fe-platform/package.json", "fe-platform/packages/**", "fe-platform/scripts/patch-*.mjs", "platform-core/packages/proto/**", ".github/workflows/team-frontend-admin-ci.yml"]
   workflow_dispatch:
 
 permissions:
@@ -28,14 +28,15 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: team-frontend-admin/package-lock.json
+          cache-dependency-path: package-lock.json
       - run: npm ci --ignore-scripts
+        working-directory: .
       - run: npm run proto
       - run: npm run check
       - run: npm run build
 
   image:
-    name: team-frontend-admin image builds from its own directory
+    name: team-frontend-admin image builds from the repository root
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,10 +44,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: team-frontend-admin/package-lock.json
+          cache-dependency-path: package-lock.json
       - name: generate Connect stubs for the build context
-        working-directory: team-frontend-admin
         run: |
           npm ci --ignore-scripts
-          npm run proto
-      - run: docker build -t team-frontend-admin:ci team-frontend-admin
+          npm run proto -w team-frontend-admin
+      - run: docker build -t team-frontend-admin:ci -f team-frontend-admin/Dockerfile .

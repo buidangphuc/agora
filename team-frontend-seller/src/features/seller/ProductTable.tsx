@@ -1,10 +1,10 @@
-import { Image } from "@/components/ui/Image";
-import { Link } from "@/components/ui/Link";
-import { PriceTag } from "@/components/ui/PriceTag";
-import { Table, type TableColumn } from "@/components/ui/Table";
 import { DeleteListingModal } from "@/features/listing/DeleteListingModal";
 import { buyerAppUrl } from "@/lib/apps";
 import type { ViewListing } from "@/lib/gateway/listings";
+import { Image } from "@fe-platform/ui/adapters/Image";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { PriceTag } from "@fe-platform/ui/adapters/PriceTag";
+import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 import { ListingStatusTag } from "./StatusTag";
 
 /** Thumbnails inside the first screen load eagerly; the rest are lazy. */

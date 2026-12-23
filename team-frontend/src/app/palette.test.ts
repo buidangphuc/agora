@@ -3,6 +3,10 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const SRC = join(__dirname, "..");
+const ADAPTERS = join(
+  __dirname,
+  "../../../fe-platform/packages/ui/src/adapters",
+);
 const PROP =
   "(?:text|bg|border(?:-[trblxy])?|ring|divide|placeholder|from|via|to|shadow)";
 const warmPalette = new Set(["features/listing/LiveFlashSaleStock.tsx"]);
@@ -55,7 +59,7 @@ function* sources(dir: string): Generator<string> {
 }
 
 describe("raw palette classes", () => {
-  const files = [...sources(SRC)].map((path) => ({
+  const files = [...sources(SRC), ...sources(ADAPTERS)].map((path) => ({
     rel: relative(SRC, path),
     text: readFileSync(path, "utf8"),
   }));

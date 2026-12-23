@@ -1,21 +1,20 @@
 "use client";
 
-import { useAsyncAction } from "@fe-platform/ui";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
-
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { Empty } from "@/components/ui/Empty";
-import { Input } from "@/components/ui/Input";
-import { Modal } from "@/components/ui/Modal";
-import { RadioGroup } from "@/components/ui/Radio";
-import { Tag } from "@/components/ui/Tag";
-import { useToast } from "@/components/ui/ToastProvider";
 import { formatPrice } from "@/components/ui/format";
-import { DiscountType } from "@/generated/platform/promotion/v1/promotion_pb.js";
 import { trackEcommerce } from "@/lib/analytics";
 import type { ViewVoucher } from "@/lib/gateway/promotion";
+import { DiscountType } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
+import { useAsyncAction } from "@fe-platform/ui";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Empty } from "@fe-platform/ui/adapters/Empty";
+import { Input } from "@fe-platform/ui/adapters/Input";
+import { Modal } from "@fe-platform/ui/adapters/Modal";
+import { RadioGroup } from "@fe-platform/ui/adapters/Radio";
+import { Tag } from "@fe-platform/ui/adapters/Tag";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
 import { previewVoucherAction } from "./actions";
 
 function describeVoucher(v: ViewVoucher): string {

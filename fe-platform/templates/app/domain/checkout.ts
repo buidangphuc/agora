@@ -1,4 +1,5 @@
-import type { Address, PreviewCheckoutResponse } from "@fe-platform/api-client";
+import type { Address } from "@fe-platform/contract/platform/identity/v1/identity_pb";
+import type { PreviewCheckoutResponse } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { formatMinor } from "./money";
 
 export type AddressView = {

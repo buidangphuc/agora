@@ -1,4 +1,4 @@
-import { Link } from "@/components/ui/Link";
+import { Link } from "@fe-platform/ui/adapters/Link";
 import type { ReactNode } from "react";
 
 /** A primary-looking link for Empty / Result actions that navigate (Button is a `<button>`). */

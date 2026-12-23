@@ -40,18 +40,6 @@ func (h *OrderHandler) CreateReturnRequest(ctx context.Context, req *orderv1.Cre
 		if errors.Is(err, order.ErrInvalidReturnReason) {
 			return nil, status.Error(codes.InvalidArgument, "return reason is required")
 		}
-		if errors.Is(err, order.ErrInvalidRefundAmount) {
-			return nil, status.Error(codes.InvalidArgument, "invalid refund amount")
-		}
-		if errors.Is(err, order.ErrReturnWindowClosed) {
-			return nil, status.Error(codes.FailedPrecondition, "return window closed")
-		}
-		if errors.Is(err, order.ErrOrderCannotBeReturned) {
-			return nil, status.Error(codes.FailedPrecondition, "order cannot be returned in its current status")
-		}
-		if errors.Is(err, order.ErrNothingToReturn) {
-			return nil, status.Error(codes.FailedPrecondition, "order has no returnable amount left")
-		}
 		return nil, h.fail(ctx, err)
 	}
 
@@ -121,15 +109,6 @@ func (h *OrderHandler) UpdateReturnStatus(ctx context.Context, req *orderv1.Upda
 		return uerr
 	})
 	if err != nil {
-		if errors.Is(err, order.ErrInvalidReturnStatus) {
-			return nil, status.Error(codes.FailedPrecondition, "invalid return status transition")
-		}
-		if errors.Is(err, order.ErrNotPaidOnline) {
-			return nil, status.Error(codes.FailedPrecondition, order.ErrNotPaidOnline.Error())
-		}
-		if errors.Is(err, store.ErrReturnNotFound) {
-			return nil, status.Error(codes.NotFound, "return request not found")
-		}
 		return nil, h.fail(ctx, err)
 	}
 

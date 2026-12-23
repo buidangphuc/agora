@@ -230,6 +230,7 @@ services:
       dockerfile: Dockerfile
     image: team-identity:local
     container_name: team-identity-svc
+    restart: on-failure:5
     depends_on:
       team-identity-migrate:
         condition: service_completed_successfully
@@ -273,6 +274,7 @@ services:
       dockerfile: Dockerfile
     image: team-domain:local
     container_name: team-domain-svc
+    restart: on-failure:5
     depends_on:
       team-domain-migrate:
         condition: service_completed_successfully
@@ -349,6 +351,7 @@ services:
       dockerfile: Dockerfile
     image: team-engagement:local
     container_name: team-engagement-svc
+    restart: on-failure:5
     depends_on:
       team-engagement-migrate:
         condition: service_completed_successfully
@@ -380,6 +383,7 @@ services:
       dockerfile: Dockerfile
     image: team-order:local
     container_name: team-order-svc
+    restart: on-failure:5
     depends_on:
       team-order-migrate:
         condition: service_completed_successfully
@@ -421,6 +425,7 @@ services:
       dockerfile: Dockerfile
     image: team-promotion:local
     container_name: team-promotion-svc
+    restart: on-failure:5
     depends_on:
       team-promotion-migrate:
         condition: service_completed_successfully
@@ -457,6 +462,7 @@ services:
       dockerfile: Dockerfile
     image: team-payment:local
     container_name: team-payment-svc
+    restart: on-failure:5
     depends_on:
       team-payment-migrate:
         condition: service_completed_successfully
@@ -495,6 +501,7 @@ services:
       dockerfile: Dockerfile
     image: team-chat:local
     container_name: team-chat-svc
+    restart: on-failure:5
     depends_on:
       team-chat-migrate:
         condition: service_completed_successfully
@@ -529,6 +536,7 @@ services:
       dockerfile: Dockerfile
     image: team-notification:local
     container_name: team-notification-svc
+    restart: on-failure:5
     depends_on:
       team-notification-migrate:
         condition: service_completed_successfully
@@ -566,6 +574,7 @@ services:
       dockerfile: Dockerfile
     image: team-referral:local
     container_name: team-referral-svc
+    restart: on-failure:5
     depends_on:
       team-referral-migrate:
         condition: service_completed_successfully
@@ -602,6 +611,7 @@ services:
       dockerfile: Dockerfile
     image: team-verification:local
     container_name: team-verification-svc
+    restart: on-failure:5
     depends_on:
       team-verification-migrate:
         condition: service_completed_successfully
@@ -631,6 +641,7 @@ services:
       dockerfile: Dockerfile
     image: team-sharing:local
     container_name: team-sharing-svc
+    restart: on-failure:5
     depends_on:
       team-sharing-migrate:
         condition: service_completed_successfully
@@ -652,6 +663,7 @@ services:
       dockerfile: Dockerfile
     image: team-audit:local
     container_name: team-audit-svc
+    restart: on-failure:5
     depends_on:
       team-audit-migrate:
         condition: service_completed_successfully
@@ -667,6 +679,7 @@ services:
       dockerfile: Dockerfile
     image: team-eval:local
     container_name: team-eval-svc
+    restart: on-failure:5
     depends_on:
       team-eval-migrate:
         condition: service_completed_successfully
@@ -696,6 +709,7 @@ services:
       dockerfile: Dockerfile
     image: team-gateway:local
     container_name: team-gateway-svc
+    restart: on-failure:5
     environment:
       - GRPC_PORT=8080
       - UPSTREAM_IDENTITY_ADDR=team-identity-svc:50053
@@ -760,6 +774,7 @@ services:
         UV_EXTRAS: "ai kafka"
     image: team-ai:local
     container_name: team-ai-svc
+    restart: on-failure:5
     depends_on:
       team-search:
         condition: service_started
@@ -1047,6 +1062,7 @@ services:
       dockerfile: Dockerfile
     image: team-analytics:local
     container_name: team-analytics-svc
+    restart: on-failure:5
     depends_on:
       redpanda-init:
         condition: service_completed_successfully
@@ -1100,13 +1116,14 @@ services:
 
   team-frontend:
     build:
-      context: ./team-frontend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: team-frontend/Dockerfile
       args:
         NEXT_PUBLIC_LEGAL_TERMS_VERSION: "2026-11"
         NEXT_PUBLIC_PRIVACY_POLICY_VERSION: "2026-11"
     image: team-frontend:local
     container_name: team-frontend-svc
+    restart: on-failure:5
     environment:
       - NODE_ENV=production
       - PORT=3000
@@ -1120,10 +1137,11 @@ services:
 
   team-frontend-seller:
     build:
-      context: ./team-frontend-seller
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: team-frontend-seller/Dockerfile
     image: team-frontend-seller:local
     container_name: team-frontend-seller-svc
+    restart: on-failure:5
     environment:
       - NODE_ENV=production
       - PORT=3001
@@ -1135,10 +1153,11 @@ services:
 
   team-frontend-admin:
     build:
-      context: ./team-frontend-admin
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: team-frontend-admin/Dockerfile
     image: team-frontend-admin:local
     container_name: team-frontend-admin-svc
+    restart: on-failure:5
     environment:
       - NODE_ENV=production
       - PORT=3002

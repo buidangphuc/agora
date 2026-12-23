@@ -312,7 +312,7 @@ screen are eager, the rest below the fold SHALL be `loading="lazy"`. Pending but
 
 - **WHEN** order thumbnails load slowly or fail
 - **THEN** each keeps a fixed 1:1 box (fallback placeholder on failure) and surrounding text does not move
-- **VERIFIED BY**: `team-frontend/src/features/order/OrderList.test.tsx` `keeps the thumbnail box when an item has no image`, `team-frontend/src/components/ui/Image.test.tsx` `the box is square before and after a failed load and the fallback shows`
+- **VERIFIED BY**: `team-frontend/src/features/order/OrderList.test.tsx` `keeps the thumbnail box when an item has no image`, `fe-platform/packages/ui/src/adapters/Image.test.tsx` `the box is square before and after a failed load and the fallback shows`
 
 #### Scenario: Below-the-fold images are lazy
 

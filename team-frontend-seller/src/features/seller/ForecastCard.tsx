@@ -1,12 +1,17 @@
-import { Alert } from "@/components/ui/Alert";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Empty } from "@/components/ui/Empty";
-import { Table, type TableColumn } from "@/components/ui/Table";
 import { formatNumericDate } from "@/domain/dateTime";
 import type {
   ViewDemandForecast,
   ViewForecastPoint,
 } from "@/lib/gateway/analytics";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@fe-platform/ui/adapters/Card";
+import { Empty } from "@fe-platform/ui/adapters/Empty";
+import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 import { LinkButton } from "./LinkButton";
 
 export interface ForecastItem {

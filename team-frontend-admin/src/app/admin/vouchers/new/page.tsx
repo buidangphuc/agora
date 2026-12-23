@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 
-import { Link } from "@/components/ui/Link";
 import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { CreateVoucherForm } from "@/features/vouchers/CreateVoucherForm";
 import {
@@ -9,6 +8,7 @@ import {
 } from "@/features/vouchers/VoucherForbidden";
 import { isPromotionAdmin } from "@/lib/gateway/scopes";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { Link } from "@fe-platform/ui/adapters/Link";
 
 export const metadata: Metadata = {
   title: "Tạo voucher sàn",

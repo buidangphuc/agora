@@ -1,8 +1,7 @@
+import { updateOrderStatusAction } from "@/features/order/actions";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
-import { updateOrderStatusAction } from "@/features/order/actions";
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
 import { ShipOrderButton } from "./ShipOrderButton";
 
 vi.mock("@/features/order/actions", () => ({
@@ -10,7 +9,7 @@ vi.mock("@/features/order/actions", () => ({
 }));
 const toastSuccess = vi.fn();
 const toastError = vi.fn();
-vi.mock("@/components/ui/ToastProvider", () => ({
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({ success: toastSuccess, error: toastError }),
 }));
 

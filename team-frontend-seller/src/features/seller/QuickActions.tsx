@@ -4,8 +4,8 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/Card";
-import { Link } from "@/components/ui/Link";
+} from "@fe-platform/ui/adapters/Card";
+import { Link } from "@fe-platform/ui/adapters/Link";
 import { type IconName, NavIcon } from "./nav";
 
 const ACTIONS: { href: string; label: string; icon: IconName }[] = [

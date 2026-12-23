@@ -1,6 +1,6 @@
 # ADR-0004: Local registry now, Changesets, packages ship source
 
-Status: accepted, 2026-10-29 (confirmed by the user at the start of P6).
+Status: accepted, 2026-10-29 (confirmed by the user at the start of P6). Delivery inside this repository superseded by ADR-0009.
 
 ## Decision
 

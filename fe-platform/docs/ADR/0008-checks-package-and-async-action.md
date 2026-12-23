@@ -1,6 +1,6 @@
 # ADR-0008: A vendored checks package and one async-action hook for the apps
 
-Status: accepted, 2026-12-16
+Status: accepted, 2026-12-16. Amended by ADR-0009: the checks package is a workspace package, not vendored.
 
 Concern: tooling, state
 

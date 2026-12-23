@@ -4,7 +4,7 @@ import {
   ListUsersRequest,
   SetUserStatusRequest,
   UserStatus,
-} from "@/generated/platform/identity/v1/identity_pb.js";
+} from "@fe-platform/contract/platform/identity/v1/identity_pb";
 
 import { makeClients } from "./client.js";
 

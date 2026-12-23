@@ -2,10 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 
-import { OrderStatus } from "@/generated/platform/order/v1/order_pb.js";
 import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { updateOrderStatus } from "@/lib/gateway/orders";
 import { getPrincipal } from "@/lib/gateway/session";
+import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+
+import { sellerOrderError } from "./refusals";
 
 import {
   BULK_SHIP_MAX,
@@ -32,7 +34,7 @@ export async function updateOrderStatusAction(
       trackingNumber: order?.trackingNumber ?? trackingNumber ?? "",
     });
   } catch (err: unknown) {
-    return fail(err instanceof Error ? err.message : "Cập nhật thất bại.");
+    return fail(sellerOrderError(err));
   }
 }
 

@@ -25,7 +25,7 @@ describe("scanImports", () => {
   it("flags an app importing generated code or the transport directly", () => {
     const text = [
       'import a from "@connectrpc/connect";',
-      'import b from "@fe-platform/api-client/src/generated/x";',
+      'import b from "@fe-platform/contract/src/generated/x";',
       'import c from "@bufbuild/protobuf";',
     ].join("\n");
     const hits = scanImports("templates/app/app/x.ts", text);
@@ -34,13 +34,15 @@ describe("scanImports", () => {
       "app-imports-transport",
       "app-imports-transport",
     ]);
-    expect(scanImports("packages/api-client/src/client.ts", text)).toEqual([]);
+    expect(
+      scanImports("packages/gateway-server/src/transport.ts", text),
+    ).toEqual([]);
   });
 
   it("flags a client component importing server-only code", () => {
     const text = [
       '"use client";',
-      'import { createGatewayClients } from "@fe-platform/api-client";',
+      'import { gatewayTransport } from "@fe-platform/gateway-server";',
       'import { getToken } from "../lib/session";',
     ].join("\n");
     const hits = scanImports("templates/app/app/x.tsx", text);
@@ -149,14 +151,14 @@ describe("scanImports layer rules", () => {
     const text = [
       'import { Card } from "@fe-platform/ui";',
       'import { guarded } from "../../lib/guard";',
-      'import { createGatewayClients } from "@fe-platform/api-client";',
+      'import { gatewayTransport } from "@fe-platform/gateway-server";',
       'import { redirect } from "next/navigation";',
       'import { placeOrder } from "./actions";',
     ].join("\n");
     const hits = scanImports("templates/app/app/shop/CheckoutView.tsx", text);
     expect(hits.map((h) => [h.rule, h.spec])).toEqual([
       ["view-imports-data", "../../lib/guard"],
-      ["view-imports-data", "@fe-platform/api-client"],
+      ["view-imports-data", "@fe-platform/gateway-server"],
       ["view-imports-data", "next/navigation"],
       ["view-imports-data", "./actions"],
     ]);
@@ -174,7 +176,7 @@ describe("scanImports layer rules", () => {
       'import type { QuoteView } from "../../lib/checkout";',
       "import type {",
       "  Address,",
-      '} from "@fe-platform/api-client";',
+      '} from "@fe-platform/contract";',
     ].join("\n");
     expect(
       scanImports("templates/app/app/shop/CheckoutView.tsx", text),
@@ -204,9 +206,9 @@ describe("scanImports layer rules", () => {
     );
   });
 
-  it("allows a domain file to import siblings, api-client values and types", () => {
+  it("allows a domain file to import siblings, contract values and types", () => {
     const text = [
-      'import { OrderStatus } from "@fe-platform/api-client";',
+      'import { OrderStatus } from "@fe-platform/contract";',
       'import { formatMinor } from "./money";',
       'import type { ReactNode } from "react";',
     ].join("\n");
@@ -263,7 +265,7 @@ describe("scanImports layer rules", () => {
     ]);
     const client = [
       '"use client";',
-      'import { /* typed */ createGatewayClients } from "@fe-platform/api-client";',
+      'import { /* typed */ gatewayTransport } from "@fe-platform/gateway-server";',
     ].join("\n");
     expect(
       scanImports("templates/app/app/x.tsx", client).map((h) => h.rule),

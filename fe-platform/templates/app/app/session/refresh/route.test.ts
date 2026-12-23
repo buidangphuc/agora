@@ -1,4 +1,4 @@
-import { ApiError } from "@fe-platform/api-client";
+import { ApiError } from "@fe-platform/contract";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -6,8 +6,7 @@ const refreshSession = vi.fn();
 const jar = { get: vi.fn(), set: vi.fn(), delete: vi.fn() };
 const setSession = vi.fn();
 
-vi.mock("@fe-platform/api-client", async (orig) => ({
-  ...(await orig<typeof import("@fe-platform/api-client")>()),
+vi.mock("../../../lib/clients", () => ({
   createGatewayClients: () => ({ auth: { refreshSession } }),
 }));
 vi.mock("next/headers", () => ({ cookies: async () => jar }));

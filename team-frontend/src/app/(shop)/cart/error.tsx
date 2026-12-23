@@ -1,8 +1,8 @@
 "use client";
 
-import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
 import { useRouteRetry } from "@/lib/useRouteRetry";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Button } from "@fe-platform/ui/adapters/Button";
 
 export default function CartError({
   reset,

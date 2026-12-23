@@ -1,14 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
-
-import { useToast } from "@/components/ui/ToastProvider";
 import {
   subscribeAlertAction,
   unsubscribeAlertAction,
 } from "@/features/notification/actions";
-import { AlertType } from "@/generated/platform/notification/v1/notification_pb.js";
 import { trackEcommerce } from "@/lib/analytics";
+import { AlertType } from "@fe-platform/contract/platform/notification/v1/notification_pb";
+import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
+import { useState, useTransition } from "react";
 
 /**
  * "Notify me" toggles on the listing page: price-drop and back-in-stock.

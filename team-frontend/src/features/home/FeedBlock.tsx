@@ -1,9 +1,9 @@
-import { Alert } from "@/components/ui/Alert";
-import { Link } from "@/components/ui/Link";
 import { SponsoredSlots } from "@/features/ads/SponsoredSlots";
 import { loadSponsored } from "@/features/ads/data";
 import { dedupe } from "@/features/ads/domain/dedupe";
 import { ListingGrid } from "@/features/listing/ListingGrid";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Link } from "@fe-platform/ui/adapters/Link";
 import { SectionHeading } from "./SectionHeading";
 import { loadFeed } from "./data";
 

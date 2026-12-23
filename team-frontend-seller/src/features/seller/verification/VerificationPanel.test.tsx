@@ -1,8 +1,6 @@
+import { VerificationStatus } from "@fe-platform/contract/platform/verification/v1/verification_pb";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
-import { VerificationStatus } from "@/generated/platform/verification/v1/verification_pb.js";
-
 import { VerificationPanel } from "./VerificationPanel";
 
 vi.mock("./actions", () => ({
@@ -12,7 +10,7 @@ vi.mock("./actions", () => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
 }));
-vi.mock("@/components/ui/ToastProvider", () => ({
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn() }),
 }));
 

@@ -6,30 +6,45 @@
  */
 import "server-only";
 
-import { createPromiseClient } from "@connectrpc/connect";
-import { createConnectTransport } from "@connectrpc/connect-node";
+import { createClients } from "@fe-platform/contract";
+import {
+  type ClientContext,
+  gatewayTransport,
+} from "@fe-platform/gateway-server";
 
-import { AIService } from "@/generated/platform/ai/v1/ai_connect.js";
-import { ChatService } from "@/generated/platform/chat/v1/chat_connect.js";
-import { EngagementService } from "@/generated/platform/engagement/v1/engagement_connect.js";
-import { FeedbackService } from "@/generated/platform/eval/v1/eval_connect.js";
+import { AIService } from "@fe-platform/contract/platform/ai/v1/ai_connect";
+import { ChatService } from "@fe-platform/contract/platform/chat/v1/chat_connect";
+import { EngagementService } from "@fe-platform/contract/platform/engagement/v1/engagement_connect";
+import { FeedbackService } from "@fe-platform/contract/platform/eval/v1/eval_connect";
 import {
   AddressService,
   AuthService,
   PrivacyService,
-} from "@/generated/platform/identity/v1/identity_connect.js";
-import { ListingService } from "@/generated/platform/listing/v1/listing_connect.js";
+} from "@fe-platform/contract/platform/identity/v1/identity_connect";
+import { ListingService } from "@fe-platform/contract/platform/listing/v1/listing_connect";
 import {
   CartService,
   OrderService,
-} from "@/generated/platform/order/v1/order_connect.js";
-import { PaymentService } from "@/generated/platform/payment/v1/payment_connect.js";
-import { RecommendationService } from "@/generated/platform/recommendation/v1/recommendation_connect.js";
-import { SearchService } from "@/generated/platform/search/v1/search_connect.js";
+} from "@fe-platform/contract/platform/order/v1/order_connect";
+import { PaymentService } from "@fe-platform/contract/platform/payment/v1/payment_connect";
+import { RecommendationService } from "@fe-platform/contract/platform/recommendation/v1/recommendation_connect";
+import { SearchService } from "@fe-platform/contract/platform/search/v1/search_connect";
 
-import { anonymousFallbackInterceptor, authInterceptor } from "./auth.js";
-import type { ClientContext } from "./client-context.js";
-import { gatewayConfig } from "./config.js";
+const SERVICES = {
+  search: SearchService,
+  listing: ListingService,
+  auth: AuthService,
+  address: AddressService,
+  privacy: PrivacyService,
+  engagement: EngagementService,
+  cart: CartService,
+  order: OrderService,
+  payment: PaymentService,
+  chat: ChatService,
+  ai: AIService,
+  feedback: FeedbackService,
+  recommendation: RecommendationService,
+};
 
 // makeClients builds the typed gateway clients, attaching `token` as the bearer
 // (omit for anonymous calls — the gateway grants public scopes). The gateway
@@ -43,27 +58,5 @@ export function makeClients(
   token?: string,
   opts: { anonymousFallback?: boolean; client?: ClientContext } = {},
 ) {
-  const transport = createConnectTransport({
-    baseUrl: gatewayConfig.gatewayUrl,
-    httpVersion: "1.1",
-    interceptors: [
-      authInterceptor({ token, client: opts.client }),
-      ...(opts.anonymousFallback ? [anonymousFallbackInterceptor()] : []),
-    ],
-  });
-  return {
-    search: createPromiseClient(SearchService, transport),
-    listing: createPromiseClient(ListingService, transport),
-    auth: createPromiseClient(AuthService, transport),
-    address: createPromiseClient(AddressService, transport),
-    privacy: createPromiseClient(PrivacyService, transport),
-    engagement: createPromiseClient(EngagementService, transport),
-    cart: createPromiseClient(CartService, transport),
-    order: createPromiseClient(OrderService, transport),
-    payment: createPromiseClient(PaymentService, transport),
-    chat: createPromiseClient(ChatService, transport),
-    ai: createPromiseClient(AIService, transport),
-    feedback: createPromiseClient(FeedbackService, transport),
-    recommendation: createPromiseClient(RecommendationService, transport),
-  };
+  return createClients(SERVICES, gatewayTransport({ token, ...opts }));
 }

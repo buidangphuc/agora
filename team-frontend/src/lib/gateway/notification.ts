@@ -9,10 +9,9 @@ import "server-only";
 
 import { Timestamp } from "@bufbuild/protobuf";
 import { createPromiseClient } from "@connectrpc/connect";
-import { createConnectTransport } from "@connectrpc/connect-node";
 
 import { formatDate } from "@/domain/dateTime";
-import { NotificationService } from "@/generated/platform/notification/v1/notification_connect.js";
+import { NotificationService } from "@fe-platform/contract/platform/notification/v1/notification_connect";
 import {
   type AlertSubscription,
   AlertType,
@@ -20,21 +19,16 @@ import {
   type Notification,
   type NotificationPrefs,
   NotificationType,
-} from "@/generated/platform/notification/v1/notification_pb.js";
+} from "@fe-platform/contract/platform/notification/v1/notification_pb";
 
-import { authInterceptor } from "./auth.js";
-import { gatewayConfig } from "./config.js";
+import { gatewayTransport } from "@fe-platform/gateway-server";
 import { getToken } from "./session.js";
 
 // Build the notification client per request with the caller's bearer, using the
 // same single gateway hop as client.ts (kept local so notification stays a
 // self-contained gateway module, like promotion.ts).
 function notification() {
-  const transport = createConnectTransport({
-    baseUrl: gatewayConfig.gatewayUrl,
-    httpVersion: "1.1",
-    interceptors: [authInterceptor({ token: getToken() })],
-  });
+  const transport = gatewayTransport({ token: getToken() });
   return createPromiseClient(NotificationService, transport);
 }
 

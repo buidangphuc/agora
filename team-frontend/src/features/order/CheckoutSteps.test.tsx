@@ -1,13 +1,11 @@
+import type { ViewCheckoutGroup, ViewVoucherQuote } from "@/lib/gateway/orders";
+import { CheckoutVoucherScope } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
-import { CheckoutVoucherScope } from "@/generated/platform/order/v1/order_pb.js";
-import type { ViewCheckoutGroup, ViewVoucherQuote } from "@/lib/gateway/orders";
-
 import { PaymentStep } from "./CheckoutSteps";
 import type { CheckoutState } from "./domain/checkoutParams";
 
-vi.mock("@/components/ui/ToastProvider", () => ({
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({
     success: vi.fn(),
     error: vi.fn(),

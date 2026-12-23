@@ -1,4 +1,5 @@
-import { relative } from "node:path";
+import { builtinModules } from "node:module";
+import { posix, relative } from "node:path";
 import ts from "typescript";
 import { read } from "./walk.mjs";
 
@@ -105,6 +106,30 @@ const DOMAIN_FORBIDDEN = [
   /(?:^|\/)(?:lib|app|components)(?:\/|$)/,
 ];
 
+const CONTRACT_FORBIDDEN = [
+  /^(?:react|react-dom|next)(?:\/|$)/,
+  /^(?:server|client)-only$/,
+  /^node:/,
+  /^@connectrpc\/connect-(?:node|web)(?:\/|$)/,
+  /^@fe-platform\//,
+];
+
+function leavesContract(path, spec) {
+  if (!/^\.{1,2}(?:\/|$)/.test(spec)) return false;
+  const inside = path.slice(
+    path.lastIndexOf("packages/contract/") + "packages/contract/".length,
+  );
+  return /^\.\.(?:\/|$)/.test(posix.join(posix.dirname(inside), spec));
+}
+
+function contractForbids(path, spec) {
+  return (
+    leavesContract(path, spec) ||
+    CONTRACT_FORBIDDEN.some((re) => re.test(spec)) ||
+    builtinModules.includes(spec)
+  );
+}
+
 export function scanImports(file, text) {
   const out = [];
   const path = file.replaceAll("\\", "/");
@@ -113,6 +138,7 @@ export function scanImports(file, text) {
   const inTemplate = /(^|\/)templates\//.test(path);
   const isClient = /^\s*["']use client["']/.test(text);
   const isTest = /\.test\.[cm]?[jt]sx?$/.test(path);
+  const isContract = !isTest && /(?:^|\/)packages\/contract\//.test(path);
   const isView = !isTest && /View\.tsx$/.test(path);
   const isDomain = !isTest && /(?:^|\/)domain\//.test(path);
   for (const { spec, line, typeOnly } of importsOf(text, path)) {
@@ -128,6 +154,9 @@ export function scanImports(file, text) {
     ) {
       out.push({ line, rule: "package-imports-app", spec });
     }
+    if (isContract && contractForbids(path, spec)) {
+      out.push({ line, rule: "contract-imports-platform", spec });
+    }
     if (
       inTemplate &&
       (spec.includes("/generated/") ||
@@ -138,7 +167,7 @@ export function scanImports(file, text) {
     }
     if (
       isClient &&
-      (spec === "@fe-platform/api-client" ||
+      (spec === "@fe-platform/gateway-server" ||
         spec === "server-only" ||
         /(^|\/)lib\/session$/.test(spec))
     ) {

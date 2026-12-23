@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DisputeRuling,
   DisputeStatus,
-} from "@/generated/platform/engagement/v1/engagement_pb.js";
+} from "@fe-platform/contract/platform/engagement/v1/engagement_pb";
 
 import { makeClients } from "./client.js";
 import { createDispute, listOrderDisputes } from "./disputes.js";

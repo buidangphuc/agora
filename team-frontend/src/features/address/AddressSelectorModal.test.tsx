@@ -13,7 +13,9 @@ const toast = vi.hoisted(() => ({
   showToast: vi.fn(),
 }));
 const nav = vi.hoisted(() => ({ replace: vi.fn() }));
-vi.mock("@/components/ui/ToastProvider", () => ({ useToast: () => toast }));
+vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
+  useToast: () => toast,
+}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: nav.replace }),
   usePathname: () => "/checkout",

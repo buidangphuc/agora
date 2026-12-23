@@ -1,6 +1,6 @@
 import "server-only";
 
-import { SortBy } from "@/generated/platform/search/v1/search_pb.js";
+import { SortBy } from "@fe-platform/contract/platform/search/v1/search_pb";
 
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";

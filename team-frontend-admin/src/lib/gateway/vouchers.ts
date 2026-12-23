@@ -1,13 +1,14 @@
 import "server-only";
 
-import { ScalarType, Timestamp, proto3 } from "@bufbuild/protobuf";
+import { Timestamp } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
+import { errorReason } from "@fe-platform/contract/errors";
 
 import {
   DiscountType,
   type Voucher,
   VoucherScope,
-} from "@/generated/platform/promotion/v1/promotion_pb.js";
+} from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
@@ -112,13 +113,8 @@ export function toVoucherView(v: Voucher): VoucherView {
   };
 }
 
-const ErrorInfo = proto3.makeMessageType("google.rpc.ErrorInfo", [
-  { no: 1, name: "reason", kind: "scalar", T: ScalarType.STRING },
-  { no: 2, name: "domain", kind: "scalar", T: ScalarType.STRING },
-]);
-
 function unavailableStatus(err: ConnectError): VoucherErrorStatus {
-  const reason = err.findDetails(ErrorInfo)[0]?.reason;
+  const reason = errorReason(err);
   if (reason === "AUDIT_UNAVAILABLE") return "audit_unavailable";
   if (reason === "PROMOTION_UNAVAILABLE") return "promotion_unavailable";
   return "unavailable";

@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { scanSource, scanTree } from "../../scripts/check-tokens.mjs";
+import { scanSource, scanTree } from "@fe-platform/checks/tokens";
 
 const tokens = (src: string) => scanSource(src).map((v) => v.token);
 

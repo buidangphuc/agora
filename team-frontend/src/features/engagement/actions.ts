@@ -2,8 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 
-import { errorMessage } from "@/features/account/domain/action-error";
-import { type ActionResult, fail, ok } from "@/lib/action-result";
+import {
+  type ActionResult,
+  GENERIC_ERROR_MESSAGE,
+  fail,
+  ok,
+} from "@/lib/action-result";
 import {
   type CheckInResult,
   type ViewCollection,
@@ -40,10 +44,10 @@ export async function createCollectionAction(
     const collection = await createCollection(name);
     revalidatePath("/favorites");
     return { ok: true, collection };
-  } catch (err: unknown) {
+  } catch {
     return {
       ok: false,
-      message: err instanceof Error ? err.message : "Tạo bộ sưu tập thất bại.",
+      message: GENERIC_ERROR_MESSAGE,
     };
   }
 }
@@ -62,8 +66,8 @@ export async function createCollectionResultAction(
     const collection = await createCollection(trimmed);
     revalidatePath("/favorites");
     return ok(collection);
-  } catch (err: unknown) {
-    return fail(errorMessage(err, "Tạo bộ sưu tập thất bại."));
+  } catch {
+    return fail(GENERIC_ERROR_MESSAGE);
   }
 }
 
@@ -76,11 +80,10 @@ export async function addToCollectionAction(
     revalidatePath("/favorites");
     revalidatePath(`/listing/${listingId}`);
     return { ok: true };
-  } catch (err: unknown) {
+  } catch {
     return {
       ok: false,
-      message:
-        err instanceof Error ? err.message : "Thêm vào bộ sưu tập thất bại.",
+      message: GENERIC_ERROR_MESSAGE,
     };
   }
 }
@@ -96,10 +99,10 @@ export async function checkInAction(): Promise<{
     const result = await checkIn();
     revalidatePath("/");
     return { ok: true, result };
-  } catch (err: unknown) {
+  } catch {
     return {
       ok: false,
-      message: err instanceof Error ? err.message : "Điểm danh thất bại.",
+      message: GENERIC_ERROR_MESSAGE,
     };
   }
 }
@@ -114,10 +117,10 @@ export async function followSellerAction(
     revalidatePath(`/shop/${sellerId}`);
     revalidatePath("/account/following");
     return { ok: true };
-  } catch (err: unknown) {
+  } catch {
     return {
       ok: false,
-      message: err instanceof Error ? err.message : "Theo dõi shop thất bại.",
+      message: GENERIC_ERROR_MESSAGE,
     };
   }
 }
@@ -130,10 +133,10 @@ export async function unfollowSellerAction(
     revalidatePath(`/shop/${sellerId}`);
     revalidatePath("/account/following");
     return { ok: true };
-  } catch (err: unknown) {
+  } catch {
     return {
       ok: false,
-      message: err instanceof Error ? err.message : "Bỏ theo dõi thất bại.",
+      message: GENERIC_ERROR_MESSAGE,
     };
   }
 }

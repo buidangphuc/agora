@@ -30,7 +30,6 @@ type OrderHandler struct {
 	flags      flags.Evaluator
 	gate       *auditx.Gate
 	logger     *slog.Logger
-	errs       grpcx.ErrorTable
 }
 
 func NewOrderHandler(svc *order.OrderService, addrClient identityv1.AddressServiceClient, ev flags.Evaluator, gate *auditx.Gate, logger *slog.Logger) (*OrderHandler, error) {
@@ -46,11 +45,10 @@ func NewOrderHandler(svc *order.OrderService, addrClient identityv1.AddressServi
 	case logger == nil:
 		return nil, errors.New("rpc: logger is required")
 	}
-	errs, err := newErrorTable()
-	if err != nil {
+	if _, err := grpcx.NewErrorTable(errorRules()...); err != nil {
 		return nil, err
 	}
-	return &OrderHandler{svc: svc, addrClient: addrClient, flags: ev, gate: gate, logger: logger, errs: errs}, nil
+	return &OrderHandler{svc: svc, addrClient: addrClient, flags: ev, gate: gate, logger: logger}, nil
 }
 
 func Register(srv *grpc.Server, cart *CartHandler, h *OrderHandler) {
@@ -58,17 +56,8 @@ func Register(srv *grpc.Server, cart *CartHandler, h *OrderHandler) {
 	orderv1.RegisterOrderServiceServer(srv, h)
 }
 
-func newErrorTable() (grpcx.ErrorTable, error) {
-	return grpcx.NewErrorTable(
-		grpcx.Rule{Target: store.ErrOrderNotFound, Code: codes.NotFound, Message: "order not found"},
-		grpcx.Rule{Target: store.ErrReturnNotFound, Code: codes.NotFound, Message: "return request not found"},
-		grpcx.Rule{Target: store.ErrShipmentNotFound, Code: codes.NotFound, Message: "shipment not found"},
-		grpcx.Rule{Target: store.ErrDuplicateTrackingCode, Code: codes.AlreadyExists, Message: "tracking code is already in use"},
-	)
-}
-
-func (h *OrderHandler) fail(ctx context.Context, err error) error {
-	return grpcx.Status(ctx, h.logger, err, h.errs)
+func (h *OrderHandler) fail(ctx context.Context, err error, first ...grpcx.Rule) error {
+	return fail(ctx, h.logger, err, first...)
 }
 
 // audited runs action behind the audit gate when admin is true.
@@ -198,15 +187,10 @@ func (h *OrderHandler) UpdateOrderStatus(ctx context.Context, req *orderv1.Updat
 		return uerr
 	})
 	if err != nil {
-		switch {
-		case errors.Is(err, store.ErrOrderNotFound):
-			return nil, status.Error(codes.NotFound, "order not found")
-		case errors.Is(err, order.ErrActorForbidden):
+		if errors.Is(err, order.ErrActorForbidden) {
 			return nil, status.Error(codes.PermissionDenied, "this status change is not allowed for the seller")
-		case errors.Is(err, order.ErrInvalidStatus):
-			return nil, status.Error(codes.FailedPrecondition, "invalid order status transition")
 		}
-		return nil, h.fail(ctx, err)
+		return nil, h.fail(ctx, err, statusRefusal("invalid order status transition"))
 	}
 	return &orderv1.UpdateOrderStatusResponse{Order: toWireOrder(updated)}, nil
 }
@@ -232,13 +216,7 @@ func (h *OrderHandler) ConfirmReceipt(ctx context.Context, req *orderv1.ConfirmR
 	}
 	done, err := h.svc.ConfirmReceipt(ctx, req.GetId())
 	if err != nil {
-		switch {
-		case errors.Is(err, store.ErrOrderNotFound):
-			return nil, status.Error(codes.NotFound, "order not found")
-		case errors.Is(err, order.ErrInvalidStatus):
-			return nil, status.Error(codes.FailedPrecondition, "order is not shipped")
-		}
-		return nil, h.fail(ctx, err)
+		return nil, h.fail(ctx, err, statusRefusal("order is not shipped"))
 	}
 	return &orderv1.ConfirmReceiptResponse{Order: toWireOrder(done)}, nil
 }
@@ -271,10 +249,7 @@ func (h *OrderHandler) CancelOrder(ctx context.Context, req *orderv1.CancelOrder
 
 	cancelled, err := h.svc.CancelOrderWithReason(ctx, req.GetId(), req.GetReasonCode())
 	if err != nil {
-		if errors.Is(err, order.ErrInvalidStatus) {
-			return nil, status.Error(codes.FailedPrecondition, "order cannot be cancelled in its current status")
-		}
-		return nil, h.fail(ctx, err)
+		return nil, h.fail(ctx, err, statusRefusal("order cannot be cancelled in its current status"))
 	}
 	return &orderv1.CancelOrderResponse{Order: toWireOrder(cancelled.Order)}, nil
 }

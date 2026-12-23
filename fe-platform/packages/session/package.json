@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@fe-platform/api-client": "^0.1.0"
+    "@fe-platform/contract": "^0.1.0"
   },
   "peerDependencies": {
     "next": "^15.0.0"

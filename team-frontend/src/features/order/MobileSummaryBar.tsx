@@ -2,9 +2,9 @@
 
 import { type ReactNode, useState } from "react";
 
-import { Button } from "@/components/ui/Button";
-import { Drawer } from "@/components/ui/Drawer";
-import { PriceTag } from "@/components/ui/PriceTag";
+import { Button } from "@fe-platform/ui/adapters/Button";
+import { Drawer } from "@fe-platform/ui/adapters/Drawer";
+import { PriceTag } from "@fe-platform/ui/adapters/PriceTag";
 
 /**
  * Mobile-only sticky bottom bar: the total, a "Chi tiết" button opening a Drawer

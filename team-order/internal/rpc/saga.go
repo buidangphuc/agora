@@ -105,10 +105,7 @@ func (h *OrderHandler) ForceFailSaga(ctx context.Context, req *orderv1.ForceFail
 		return cerr
 	})
 	if err != nil {
-		if errors.Is(err, order.ErrInvalidStatus) {
-			return nil, status.Error(codes.FailedPrecondition, "order cannot be cancelled in its current status")
-		}
-		return nil, h.fail(ctx, err)
+		return nil, h.fail(ctx, err, statusRefusal("order cannot be cancelled in its current status"))
 	}
 	sagaState, err := h.sagaStateOf(ctx, cancelled.Order)
 	if err != nil {

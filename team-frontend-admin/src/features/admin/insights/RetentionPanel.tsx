@@ -1,5 +1,5 @@
-import type { GetRetentionCohortsResponse } from "@/generated/platform/analytics/v1/analytics_pb.js";
 import type { ReportResult } from "@/lib/gateway/insights";
+import type { GetRetentionCohortsResponse } from "@fe-platform/contract/platform/analytics/v1/analytics_pb";
 
 import { Note, UNAVAILABLE_TEXT, num, pct } from "./format";
 

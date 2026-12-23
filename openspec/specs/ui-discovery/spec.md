@@ -55,7 +55,7 @@ both components SHALL remain backward compatible so other phases can keep using 
 
 - **WHEN** a listing has no image or the image fails to load
 - **THEN** a placeholder is shown inside the same 1:1 box
-- **VERIFIED BY**: `team-frontend/src/components/ui/Image.test.tsx` `the box is square before and after a failed load and the fallback shows`
+- **VERIFIED BY**: `fe-platform/packages/ui/src/adapters/Image.test.tsx` `the box is square before and after a failed load and the fallback shows`
 
 #### Scenario: Below-the-fold images are lazy
 
@@ -253,7 +253,7 @@ every other search param. `?page=N` SHALL be resolved on the server using the ex
 
 - **WHEN** the total is 24 or fewer
 - **THEN** no `Pagination` is rendered
-- **VERIFIED BY**: `team-frontend/src/components/ui/Pagination.test.tsx` `renders nothing for a single page and clamps an out-of-range current`
+- **VERIFIED BY**: `fe-platform/packages/ui/src/adapters/Pagination.test.tsx` `renders nothing for a single page and clamps an out-of-range current`
 
 ### Requirement: Search handles loading, empty and error states
 

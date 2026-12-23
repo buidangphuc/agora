@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./adapters/focus": "./src/adapters/focus.ts",
+    "./adapters/*": "./src/adapters/*.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
@@ -21,6 +23,8 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@fe-platform/config": "*",
+    "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
@@ -35,7 +39,8 @@
     "!src/**/*.test.tsx",
     "!src/**/*.test.ts",
     "!src/states.tsx",
-    "!src/props.typecheck.tsx"
+    "!src/props.typecheck.tsx",
+    "!src/testing.d.ts"
   ],
   "publishConfig": {
     "registry": "http://127.0.0.1:4873"

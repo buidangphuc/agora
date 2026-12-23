@@ -1,79 +1,27 @@
 import "server-only";
 
-import { formatDateTime } from "@/domain/dateTime";
 import {
-  type SagaStep,
-  type Shipment,
-  type ShipmentCheckpoint,
-  ShipmentStatus,
-} from "@/generated/platform/order/v1/order_pb.js";
+  type ViewShipment,
+  fmtTs,
+  mapShipment,
+} from "@fe-platform/contract/views/orders";
+export type {
+  ViewShipment,
+  ViewShipmentCheckpoint,
+} from "@fe-platform/contract/views/orders";
+
+import { type SagaStep } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { gateway } from "./orders-shared.js";
 
 // ---------------------------------------------------------------------------
 // Post-purchase: shipment tracking timeline + saga steps
 // ---------------------------------------------------------------------------
 
-export interface ViewShipmentCheckpoint {
-  timestamp: string;
-  location: string;
-  description: string;
-}
-
-export interface ViewShipment {
-  id: string;
-  carrier: string;
-  trackingCode: string;
-  status: ShipmentStatus;
-  statusText: string;
-  checkpoints: ViewShipmentCheckpoint[];
-}
-
 export interface ViewSagaStep {
   name: string;
   status: string;
   detail: string;
   timestamp: string;
-}
-
-function fmtTs(ts?: { seconds: bigint }): string {
-  if (!ts) return "";
-  return formatDateTime(Number(ts.seconds) * 1000);
-}
-
-function getShipmentStatusText(s: ShipmentStatus): string {
-  switch (s) {
-    case ShipmentStatus.PENDING:
-      return "Chờ lấy hàng";
-    case ShipmentStatus.PICKED_UP:
-      return "Đã lấy hàng";
-    case ShipmentStatus.IN_TRANSIT:
-      return "Đang vận chuyển";
-    case ShipmentStatus.DELIVERED:
-      return "Đã giao hàng";
-    case ShipmentStatus.FAILED:
-      return "Giao hàng thất bại";
-    default:
-      return "Chưa xác định";
-  }
-}
-
-function mapCheckpoint(c: ShipmentCheckpoint): ViewShipmentCheckpoint {
-  return {
-    timestamp: fmtTs(c.timestamp),
-    location: c.location,
-    description: c.description,
-  };
-}
-
-function mapShipment(s: Shipment): ViewShipment {
-  return {
-    id: s.id,
-    carrier: s.carrier,
-    trackingCode: s.trackingCode,
-    status: s.status,
-    statusText: getShipmentStatusText(s.status),
-    checkpoints: s.checkpoints.map(mapCheckpoint),
-  };
 }
 
 function mapSagaStep(s: SagaStep): ViewSagaStep {

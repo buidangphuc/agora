@@ -1,0 +1,49 @@
+# ADR-0009: One npm workspace delivers the shared packages
+
+Status: accepted, 2026-12-23. Supersedes the delivery part of ADR-0004 (consumers inside this repository install from a registry) and of ADR-0006 (vendored tarballs, images built from the app directory). Amends ADR-0008 (`@fe-platform/checks` is a workspace package, not a vendored one). The rest of those ADRs stands.
+
+Concern: tooling, boundary
+
+Change: `plans/agora-next/plan.md`, item C4
+
+## Context
+
+ADR-0006 packed five packages into tarballs committed in three apps, because each image was built from its own directory. Every change to a shared package needed a re-pack, fifteen binary files, three hand-edited lockfile hashes and four installs, and the four lockfiles drifted apart in 25 packages.
+
+## Decision
+
+- The repository root SHALL be the only npm workspace: the three apps, `fe-platform`, its `packages/*` and `templates/*`, in their present directories, with one `package-lock.json`. Shared dev tools and `overrides` live in the root `package.json`; npm ignores `overrides` anywhere else.
+- Apps SHALL depend on `@fe-platform/*` with the range `*`, so npm always links the workspace package and never asks a registry for the name.
+- Images SHALL build from the repository root. Each Dockerfile has its own `Dockerfile.dockerignore` allow-list. The root `.dockerignore` stays the one of `platform-recsys`.
+- The React patches SHALL live once in `fe-platform/scripts/patch-next.mjs`. Every app's `dev` and `build` run it, because the apps share one `next`. The seller and admin apps therefore also get the boundary patch, which only the buyer app had.
+- `.changeset/` moves to the repository root, where the changesets CLI looks for it. The published packages, their versions and the registry flow of ADR-0004 stay for consumers outside this repository.
+
+## Alternatives considered
+
+- **Keep the tarballs:** works, but every shared change keeps its re-vendor cost.
+- **A shared authenticated registry:** none is available, and it adds a publish step to each change.
+- **Move the apps to `apps/` and the packages to `packages/`:** the same result with thousands of changed path references.
+
+## Hard constraints
+
+- One lockfile, and one version each of `react`, `react-dom`, `next` and `vitest`.
+- `nwsapi` stays at 2.2.28; 2.2.27 breaks a Select test.
+- A script in `fe-platform/package.json` never uses `npm run --workspaces`: `fe-platform` is itself a member, so the script would call itself without end. It names the packages with `-w`.
+- Tailwind `content` points at `../fe-platform/packages/*`, not at `node_modules/@fe-platform`, and leaves out tests and `states.tsx`. A wrong path drops classes without an error.
+- The patch scripts resolve `next` from the working directory and fail when they find nothing to patch.
+- `outputFileTracingRoot` is the repository root, so the server entry in the standalone output is `<app>/server.js`.
+
+## Verification
+
+- `fe-platform/scripts/workspace.test.mjs`: members, one lockfile, versions, links, typecheck list, tracing root.
+- `fe-platform/scripts/app-css.test.mjs`: every class of the shared packages reaches each app's CSS.
+- `fe-platform/scripts/patch-next.test.mjs`: patched, idempotent, and red when nothing matches.
+- `scripts/asdlc/tests/test_compose_lint.py`: build context and ignore lists.
+- `scripts/asdlc/tests/test_agora_env.py` and `test_red_first.sh` case (s): the tools use the root `node_modules`, and red-first runs base code against the base packages.
+
+## Consequences
+
+- A change to a shared package reaches the apps at once, in one commit, and must keep all three apps green in that commit.
+- A change to the lockfile or a shared package rebuilds all three images.
+- `npm ci` at the root installs everything (about 660 MB) once instead of four times.
+- Reopen when an app leaves this repository; it then installs the published packages (ADR-0004).

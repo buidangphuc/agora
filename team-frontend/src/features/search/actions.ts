@@ -2,7 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 
-import { type ActionResult, fail, ok } from "@/lib/action-result";
+import {
+  type ActionResult,
+  GENERIC_ERROR_MESSAGE,
+  fail,
+  ok,
+} from "@/lib/action-result";
 import {
   type ViewSavedSearch,
   deleteSavedSearch,
@@ -26,8 +31,8 @@ export async function saveSearchAction(
     const saved = await saveSearch(query, filtersJson);
     revalidatePath("/search");
     return { ...ok(saved), message: "Đã lưu tìm kiếm." };
-  } catch (err: unknown) {
-    const error = err instanceof Error ? err.message : "Lưu tìm kiếm thất bại.";
+  } catch {
+    const error = GENERIC_ERROR_MESSAGE;
     return { ...fail(error), message: error };
   }
 }
@@ -39,8 +44,8 @@ export async function deleteSavedSearchAction(
     await deleteSavedSearch(id);
     revalidatePath("/search");
     return { ...ok(), message: "Đã xóa tìm kiếm." };
-  } catch (err: unknown) {
-    const error = err instanceof Error ? err.message : "Xóa tìm kiếm thất bại.";
+  } catch {
+    const error = GENERIC_ERROR_MESSAGE;
     return { ...fail(error), message: error };
   }
 }

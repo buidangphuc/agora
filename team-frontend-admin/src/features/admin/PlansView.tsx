@@ -1,7 +1,7 @@
-import { Alert } from "@/components/ui/Alert";
-import { Table } from "@/components/ui/Table";
 import { formatPrice } from "@/components/ui/format";
 import type { PlanTierName, PlanView } from "@/lib/gateway/campaigns";
+import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { Table } from "@fe-platform/ui/adapters/Table";
 
 const TIER_LABEL: Record<PlanTierName, string> = {
   free: "Miễn phí",

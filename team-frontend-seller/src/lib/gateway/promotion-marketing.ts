@@ -8,7 +8,7 @@ import {
   type DiscountType,
   type FlashSaleCampaign,
   type Voucher,
-} from "@/generated/platform/promotion/v1/promotion_pb.js";
+} from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 
 import { promotion, tsMs, tsToIso } from "./promotion-shared.js";
 

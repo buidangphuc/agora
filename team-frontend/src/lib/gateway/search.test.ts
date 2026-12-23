@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SortBy } from "@/generated/platform/search/v1/search_pb.js";
+import { SortBy } from "@fe-platform/contract/platform/search/v1/search_pb";
 
 import { makeClients } from "./client.js";
 import { getListing } from "./listings.js";

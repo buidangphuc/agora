@@ -102,6 +102,7 @@ func (s *OrderService) CreateOrdersFromCart(
 	}
 	return s.runCheckout(ctx, &checkoutState{
 		sagaID:        saga.ID,
+		keyed:         keyed,
 		buyerID:       buyerID,
 		address:       shippingAddr,
 		paymentMethod: paymentMethod,
@@ -207,6 +208,7 @@ func groupBySeller(items []store.CartItem) []*sellerGroup {
 
 type checkoutState struct {
 	sagaID        string
+	keyed         bool
 	buyerID       string
 	address       store.Address
 	paymentMethod int32
@@ -258,8 +260,8 @@ func (s *OrderService) runCheckout(ctx context.Context, c *checkoutState) ([]sto
 		}
 		s.logger.WarnContext(ctx, "checkout step failed", "saga_id", c.sagaID, "step", step.name, "err", err)
 		if !errors.Is(err, ErrPlacementUnknown) {
-			flashReleased := s.releaseFlashHolds(ctx, c.sagaID, c.groups)
-			s.failAndCompensate(ctx, c.sagaID, flashReleased, c.voucherHolds...)
+			flash := s.releaseFlashHolds(ctx, c.sagaID, c.groups)
+			s.failAndCompensate(ctx, c.sagaID, c.keyed, flash, c.voucherHolds...)
 		}
 		return nil, err
 	}
@@ -428,6 +430,7 @@ func (s *OrderService) ordersToPlace(c *checkoutState) []store.PlacedOrder {
 		}
 		placed = append(placed, store.PlacedOrder{
 			PaymentDeadline: deadline,
+			FlashHeld:       len(g.flashHolds) > 0,
 			Order: store.Order{
 				ID:              g.orderID,
 				BuyerID:         c.buyerID,
@@ -497,7 +500,7 @@ func (s *OrderService) reserveGroup(ctx context.Context, g *sellerGroup, buyerID
 		if _, err := s.sagaRepo.CreateReservation(ctx, res); err != nil {
 			return fmt.Errorf("persist reservation: %w", err)
 		}
-		if err := s.reserveStock(ctx, res, it.Title); err != nil {
+		if err := s.reserveStock(ctx, res); err != nil {
 			return err
 		}
 		res.Status = store.ReservationStatusReserved
