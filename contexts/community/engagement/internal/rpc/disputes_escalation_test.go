@@ -265,7 +265,8 @@ func TestCreateDisputeReturnWrongDefendantInvalid(t *testing.T) {
 // Scenario: Dispute escalation: Order unavailable fails closed
 func TestCreateDisputeReturnUpstreamUnavailable(t *testing.T) {
 	for name, e := range map[string]error{
-		"down": errors.New("connection refused"),
+		"down":      errors.New("connection refused"),
+		"times out": context.DeadlineExceeded,
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := newEscFixture(t)

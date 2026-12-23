@@ -2710,6 +2710,36 @@ features:
     status: not-testable
     notes: "engagement-dispute-escalation: unit-verified: platform-e2e `engagement/dispute_escalation.feature` \"Dispute escalation: Buyer escalates a return the seller never answered\" (q10 compose overlay shortens the seller answer time). Not producible end to end."
 
+  - id: engagement.dispute-escalation.unit-return-that-cannot-be-escalated-is-refused
+    title: "Dispute escalation: Return that cannot be escalated is refused"
+    persona: admin
+    priority: P2
+    summary: "Dispute escalation: Return that cannot be escalated is refused"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Dispute escalation: Return that cannot be escalated is refused (unit-verified)"
+    tags: [engagement, unit]
+    status: not-testable
+    notes: "engagement-dispute-escalation: unit-verified: engagement `internal/rpc` `TestCreateDisputeReturnNotEscalatable`. Not producible end to end."
+
+  - id: engagement.dispute-escalation.unit-second-dispute-on-the-same-return-is-refused
+    title: "Dispute escalation: Second dispute on the same return is refused while one is open"
+    persona: admin
+    priority: P2
+    summary: "Dispute escalation: Second dispute on the same return is refused while one is open"
+    entry_route: /account/orders
+    services: [engagement]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Dispute escalation: Second dispute on the same return is refused while one is open (unit-verified)"
+    tags: [engagement, unit]
+    status: not-testable
+    notes: "engagement-dispute-escalation: unit-verified: engagement `internal/rpc` `TestCreateDisputeDuplicateOpenOnReturn`. Not producible end to end."
+
   - id: engagement.dispute-escalation.unit-concurrent-creates-leave-one-dispute
     title: "Dispute escalation: Concurrent creates leave one dispute"
     persona: admin
@@ -2798,7 +2828,7 @@ features:
       - "Dispute escalation: Order unavailable fails closed (unit-verified)"
     tags: [engagement, unit]
     status: not-testable
-    notes: "engagement-dispute-escalation: unit-verified: engagement `internal/rpc` `TestCreateDisputeReturnUpstreamUnavailable`; engagement `internal/upstream` `TestGetReturn_DisputeEscalation_UpstreamFailureFailsClosed`. Not producible end to end."
+    notes: "engagement-dispute-escalation: unit-verified: engagement `internal/rpc` `TestCreateDisputeReturnUpstreamUnavailable`; engagement `internal/upstream` `TestGetReturn_DisputeEscalation_UpstreamFailureFailsClosed`, `TestGetReturn_DisputeEscalation_BoundedWhenOrderHangs`. Not producible end to end."
 
   - id: engagement.dispute-escalation.unit-dispute-without-return-id-is-unchanged
     title: "Dispute escalation: Dispute without return_id is unchanged"

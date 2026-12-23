@@ -24,6 +24,11 @@ func (hangingOrders) GetOrder(ctx context.Context, _ *orderv1.GetOrderRequest) (
 	return nil, ctx.Err()
 }
 
+func (hangingOrders) GetReturnRequest(ctx context.Context, _ *orderv1.GetReturnRequestRequest) (*orderv1.GetReturnRequestResponse, error) {
+	<-ctx.Done()
+	return nil, ctx.Err()
+}
+
 func startHangingOrders(t *testing.T) string {
 	t.Helper()
 	lis, err := net.Listen("tcp", "127.0.0.1:0")
@@ -130,6 +135,25 @@ func TestGetOrderParties_BoundedWhenOrderHangs(t *testing.T) {
 	start := time.Now()
 	if _, _, err = c.GetOrderParties(context.Background(), "order-1"); err == nil {
 		t.Fatal("expected an error when order hangs")
+	}
+	if el := time.Since(start); el > 2*time.Second+500*time.Millisecond {
+		t.Fatalf("lookup was not bounded: took %v", el)
+	}
+}
+
+func TestGetReturn_DisputeEscalation_BoundedWhenOrderHangs(t *testing.T) {
+	c, err := NewOrderClient(startHangingOrders(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = c.Close() }()
+	start := time.Now()
+	orderID, _, can, err := c.GetReturn(context.Background(), "ret-1")
+	if err == nil || errors.Is(err, ErrReturnNotFound) {
+		t.Fatalf("a timeout must be an outage, got %v", err)
+	}
+	if orderID != "" || can {
+		t.Fatalf("a timeout must not carry data: order=%q can=%v", orderID, can)
 	}
 	if el := time.Since(start); el > 2*time.Second+500*time.Millisecond {
 		t.Fatalf("lookup was not bounded: took %v", el)
