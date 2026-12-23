@@ -4,7 +4,7 @@ Feature: Stock reservations have one lifecycle owned by team-domain
   TTL, and a failed checkout or a cancelled order returns it exactly once. Stock is observed
   through the gateway (GetListing) because the reservation RPCs are not routed at the edge.
   Scenarios that wait out the reservation TTL need the short-TTL overlay
-  platform-e2e/compose/order-inventory.override.yaml (RESERVATION_TTL=20s,
+  platform-e2e/compose/standing.yaml (RESERVATION_TTL=20s,
   RESERVATION_SWEEP_INTERVAL=2s on team-domain and team-order); they run in the serial/overlay
   lane only.
 
@@ -15,7 +15,7 @@ Feature: Stock reservations have one lifecycle owned by team-domain
     Then the listing's stock read through the gateway is 8
     And a ListingStockChanged envelope keyed by that listing id with stock 8 appears on listing.events
 
-  # overlay: platform-e2e/compose/order-inventory.override.yaml
+  # overlay: platform-e2e/compose/standing.yaml
   @destructive
   Scenario: A placed order keeps its stock after the reservation TTL
     Given the reservation sweep wait fits the run
@@ -26,7 +26,7 @@ Feature: Stock reservations have one lifecycle owned by team-domain
     Then the listing's stock read through the gateway is 8
     And the buyer's order is still Pending
 
-  # overlay: platform-e2e/compose/order-inventory.override.yaml
+  # overlay: platform-e2e/compose/standing.yaml
   @destructive
   Scenario: A cancelled order's stock is returned once even after the TTL sweep
     Given the reservation sweep wait fits the run
@@ -38,7 +38,7 @@ Feature: Stock reservations have one lifecycle owned by team-domain
     Then the listing's stock read through the gateway is 10
     And a later ListingStockChanged envelope for the listing with stock 10 appears on listing.events
 
-  # overlay: platform-e2e/compose/order-inventory.override.yaml
+  # overlay: platform-e2e/compose/standing.yaml
   @destructive
   Scenario: The e2e stack runs the sweeper on the configured short cadence
     Given the stack runs with the e2e reservation overlay

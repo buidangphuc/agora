@@ -15,7 +15,7 @@ def grafana_env(extra=None, drop=()):
     env = {k: v for k, v in os.environ.items() if k not in drop}
     env.update(extra or {})
     out = subprocess.run(
-        ["docker", "compose", "-f", str(COMPOSE), "config", "--format", "json"],
+        ["docker", "compose", "-f", str(COMPOSE), "--profile", "observability", "config", "--format", "json"],
         capture_output=True,
         text=True,
         env=env,

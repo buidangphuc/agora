@@ -8,6 +8,10 @@ import yaml
 ROOT = Path(__file__).resolve().parents[3]
 INFRA = ROOT / "platform-core/infra/docker-compose.yaml"
 SERVICES = ROOT / "docker-compose.services.yaml"
+TOPICS = ROOT / "platform-core/infra/topics.txt"
+OVERLAYS = ROOT / "platform-e2e/compose"
+OBSERVABILITY = {"kafka-ui", "jaeger", "prometheus", "grafana", "otel-collector"}
+LANGFUSE = {"postgres-langfuse", "clickhouse", "redis-langfuse", "langfuse-worker", "langfuse-web"}
 
 
 def services(path: Path) -> dict:
@@ -75,3 +79,38 @@ def test_frontend_images_build_from_the_root_with_their_own_ignore_list():
 def test_root_ignore_list_still_serves_only_recsys():
     allowed = [line for line in (ROOT / ".dockerignore").read_text().splitlines() if line.startswith("!")]
     assert allowed == ["!platform-recsys", "!platform-core", "!platform-core/packages", "!platform-core/packages/py-modelregistry"]
+
+
+def test_a_plain_up_starts_no_observability_or_langfuse_service():
+    infra = services(INFRA)
+    assert {n for n, s in infra.items() if s.get("profiles") == ["observability"]} == OBSERVABILITY
+    assert {n for n, s in infra.items() if s.get("profiles") == ["langfuse"]} == LANGFUSE
+
+
+def test_a_plain_up_is_complete_on_its_own():
+    every = {**services(INFRA), **services(SERVICES)}
+    default = {name: svc for name, svc in every.items() if not svc.get("profiles")}
+    built = {svc["image"] for svc in default.values() if svc.get("build")}
+    for name, svc in default.items():
+        if svc.get("image", "").endswith(":local"):
+            assert svc["image"] in built, f"{name} needs {svc['image']}, which a plain up does not build"
+        assert set(svc.get("depends_on") or ()) <= set(default), name
+
+
+def test_the_topic_job_creates_the_topics_of_the_mounted_file():
+    job = services(SERVICES)["redpanda-init"]
+    assert "./platform-core/infra/topics.txt:/topics.txt:ro" in job["volumes"]
+    assert "rpk topic create $$(cat /topics.txt) " in "\n".join(job["command"])
+    topics = TOPICS.read_text().splitlines()
+    assert topics == sorted(set(topics))
+    assert all(re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)+", topic) for topic in topics)
+
+
+def test_no_scenario_overlay_repeats_the_standing_settings():
+    standing = services(OVERLAYS / "standing.yaml")
+    for path in sorted(OVERLAYS.glob("*.override.yaml")):
+        for name, svc in services(path).items():
+            env = svc.get("environment") or {}
+            env = dict(item.split("=", 1) for item in env) if isinstance(env, list) else env
+            shared = (standing.get(name) or {}).get("environment") or {}
+            assert not {k for k, v in env.items() if shared.get(k) == v}, f"{path.name}: {name}"

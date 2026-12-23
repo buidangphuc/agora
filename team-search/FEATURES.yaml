@@ -967,7 +967,7 @@ features:
     tags: [buyer, search, hybrid]
     status: automated
     covered_by: "search/hybrid_retrieval.feature::Search within fusion window executes multi-strategy fusion"
-    notes: "needs modelserve overlay (platform-e2e/compose/modelserve.override.yaml)."
+    notes: "needs modelserve overlay (platform-e2e/compose/standing.yaml)."
 
   - id: search.hrp-multi-strategy-retrieval-executes-strategies-concurrently
     title: "Multi-strategy retrieval executes strategies concurrently"
@@ -1083,7 +1083,7 @@ features:
     tags: [buyer, search, hybrid, destructive]
     status: automated
     covered_by: "search/hybrid_retrieval.feature::Model server unavailability fails open"
-    notes: "needs modelserve overlay (platform-e2e/compose/modelserve.override.yaml). @destructive: stops the modelserve-router container (restored in teardown); serial lane only."
+    notes: "needs modelserve overlay (platform-e2e/compose/standing.yaml). @destructive: stops the modelserve-router container (restored in teardown); serial lane only."
 
   - id: search.hrp-degraded-search-responses-maintain-facet-aggregations
     title: "Degraded search responses maintain facet aggregations"
@@ -1197,7 +1197,7 @@ features:
     tags: [buyer, search, hybrid]
     status: automated
     covered_by: "search/hybrid_retrieval.feature::Search within fusion window executes multi-strategy fusion"
-    notes: "needs modelserve overlay (platform-e2e/compose/modelserve.override.yaml). Expected RED until fixed: team-search HTTPRerankClient parses {\"results\":[...]} but TEI /rerank (and the router, which passes it through) answers a bare list, so the reranker order is never applied; see the e2e report."
+    notes: "needs modelserve overlay (platform-e2e/compose/standing.yaml). Expected RED until fixed: team-search HTTPRerankClient parses {\"results\":[...]} but TEI /rerank (and the router, which passes it through) answers a bare list, so the reranker order is never applied; see the e2e report."
 
   - id: search.hrp-reranker-failure-falls-back-to-rrf-order
     title: "Reranker failure falls back to RRF order"
@@ -1240,7 +1240,7 @@ features:
     tags: [buyer, search, hybrid]
     status: automated
     covered_by: "search/hybrid_indexing.feature::Published listing receives embedding at index time"
-    notes: "needs modelserve overlay (platform-e2e/compose/modelserve.override.yaml)."
+    notes: "needs modelserve overlay (platform-e2e/compose/standing.yaml)."
 
   - id: search.hrp-embedding-failure-marks-vector-pending-without-dlq
     title: "Embedding failure marks vector_pending without DLQ"
@@ -1306,7 +1306,7 @@ features:
     tags: [seller, search, hybrid, destructive, slow]
     status: automated
     covered_by: "search/hybrid_indexing.feature::Replaying listing events generates dense embeddings"
-    notes: "needs modelserve overlay (platform-e2e/compose/modelserve.override.yaml). @destructive @slow: runs a short-lived indexer container reading the whole topic (image TS_IMAGE, default agora-team-search:local); serial lane only."
+    notes: "needs modelserve overlay (platform-e2e/compose/standing.yaml). @destructive @slow: runs a short-lived indexer container reading the whole topic (image TS_IMAGE, default agora-team-search:local); serial lane only."
 
   - id: search.hrp-version-guard-prevents-stale-events-during-re-indexing
     title: "Version guard prevents stale events during re-indexing"
@@ -1349,7 +1349,7 @@ features:
     tags: [buyer, search, hybrid]
     status: automated
     covered_by: "search/hybrid_retrieval.feature::Search within fusion window executes multi-strategy fusion"
-    notes: "needs modelserve overlay (platform-e2e/compose/modelserve.override.yaml)."
+    notes: "needs modelserve overlay (platform-e2e/compose/standing.yaml)."
 
   - id: search.hrp-deep-pagination-beyond-fusion-window-falls-back-to-bm25
     title: "Deep pagination beyond fusion window falls back to BM25"

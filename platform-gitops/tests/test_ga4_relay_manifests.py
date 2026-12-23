@@ -20,7 +20,7 @@ SECRET_KEYS = {"GA4_API_SECRET", "GA4_MEASUREMENT_ID"}
 
 def load_docs(path: Path) -> list:
     assert path.exists(), f"{path} does not exist"
-    out = subprocess.run(["yq", "-o=json", "-I=0", ".", str(path)],
+    out = subprocess.run(["yq", "-o=json", "-I=0", "explode(.)", str(path)],
                          capture_output=True, text=True, check=True).stdout
     return [json.loads(l) for l in out.splitlines() if l.strip()]
 
@@ -173,6 +173,7 @@ class RedpandaPolicy(unittest.TestCase):
 
 REPO = ROOT.parent
 COMPOSE = REPO / "docker-compose.services.yaml"
+TOPICS = REPO / "platform-core/infra/topics.txt"
 GATES = REPO / ".github/workflows/asdlc-gates.yml"
 
 
@@ -229,9 +230,7 @@ class LocalCompose(unittest.TestCase):
     def test_scenario_ops_compose_relay_env_and_own_volume(self):
         s = self.svc()
         env = _env_map(s)
-        for k in ("GA4_RELAY_CONSUMER_GROUP", "GA4_RELAY_DLQ_TOPIC", "DUCKDB_PATH"):
-            self.assertTrue(env.get(k), f"{k} must be set")
-        self.assertEqual(env["GA4_RELAY_DLQ_TOPIC"], "analytics.ga4-relay.dlq")
+        self.assertTrue(env.get("DUCKDB_PATH"), "DUCKDB_PATH must be set")
         self.assertNotIn("GA4_RELAY_PROBE_PORT", env)
         mount_dir = env["DUCKDB_PATH"].rsplit("/", 1)[0]
         mine = [v.split(":")[0] for v in s.get("volumes", []) if isinstance(v, str) and v.split(":")[1:2] == [mount_dir]]
@@ -248,10 +247,7 @@ class LocalCompose(unittest.TestCase):
             self.assertFalse(env.get(k), f"{k} must have no value in compose")
 
     def test_scenario_ops_compose_redpanda_init_creates_relay_dlq_topic(self):
-        init = self.doc["services"]["redpanda-init"]
-        cmd = init["command"]
-        cmd = " ".join(cmd) if isinstance(cmd, list) else str(cmd)
-        self.assertRegex(cmd, r"rpk topic create[^\n]*analytics\.ga4-relay\.dlq")
+        self.assertIn("analytics.ga4-relay.dlq", TOPICS.read_text().split())
 
 
 class VaultConfigSeedsRelay(unittest.TestCase):

@@ -30,7 +30,7 @@ Feature: Order status changes follow one transition table and are compare-and-se
     And the stock of "L" is back to 10
 
   # @destructive: stops team-domain (docker stop) and relies on the short-TTL overlay
-  # platform-e2e/compose/order-inventory.override.yaml (RESERVATION_TTL=20s, RESERVATION_SWEEP_INTERVAL=2s)
+  # platform-e2e/compose/standing.yaml (RESERVATION_TTL=20s, RESERVATION_SWEEP_INTERVAL=2s)
   # so the sweep returns the parked release within TTL + 2 sweep intervals. Serial lane only.
   @destructive
   Scenario: A cancel whose stock release fails is retried until the stock returns

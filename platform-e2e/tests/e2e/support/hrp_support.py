@@ -3,7 +3,7 @@
 Black box through the gateway (Connect JSON) like `srm_support`, which it builds on for actors,
 polling and the Kafka / OpenSearch readers. The model server behind team-search is the
 platform-modelserve router with the deterministic TEI fake (compose overlay
-`platform-e2e/compose/modelserve.override.yaml`); see `ms_support` for how the fake's request log
+`platform-e2e/compose/standing.yaml`); see `ms_support` for how the fake's request log
 proves "an embedding call was / was not made".
 
 Semantics of the fake that these scenarios rely on (platform-e2e/fakes/tei_fake/server.py):

@@ -2,7 +2,7 @@
 Feature: Payouts draw only on proceeds outside the refund window
   withdrawable = max(0, balance - held); a refund consumes the held amount it was held for;
   refusals say why without revealing amounts; the window is configured and validated at startup.
-  The short-window overlay platform-e2e/compose/payment-ledger.override.yaml (PAYOUT_HOLD_WINDOW=20s
+  The short-window overlay platform-e2e/compose/standing.yaml (PAYOUT_HOLD_WINDOW=20s
   on team-payment) is what lets a scenario wait the window out; scenarios that do are @destructive.
   (port-payment-ledger-integrity / seller-payout-holdback)
 

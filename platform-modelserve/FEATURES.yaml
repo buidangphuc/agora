@@ -1,7 +1,7 @@
 # Feature manifest for platform-modelserve (model serving platform capability).
 # Schema: platform-e2e/schemas/features.schema.json
 # One entry per scenario of change add-platform-modelserve (spec model-serving); the titles equal the spec's.
-# Run with the overlay platform-e2e/compose/modelserve.override.yaml (see platform-e2e/compose/README.md).
+# Run with the overlay platform-e2e/compose/standing.yaml (see platform-e2e/compose/README.md).
 
 repo: platform-modelserve
 owner: platform-ml-team
@@ -16,7 +16,7 @@ features:
     services: [platform-modelserve, redis]
     preconditions:
       login: guest
-      data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from platform-e2e/compose/modelserve.override.yaml (host port 18100)."
+      data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from platform-e2e/compose/standing.yaml (host port 18100)."
     api:
       exercised: [modelserve.http]
     acceptance:
@@ -25,7 +25,7 @@ features:
     tags: [modelserve, inference]
     status: automated
     covered_by: "modelserve/model_serving.feature::Router serves embeddings conforming to team-ai parser"
-    notes: "needs modelserve overlay (platform-e2e/compose/modelserve.override.yaml)."
+    notes: "needs modelserve overlay (platform-e2e/compose/standing.yaml)."
 
   - id: modelserve.router-accepts-openai-format-embeddings-request
     title: "Router accepts OpenAI format embeddings request"
@@ -36,7 +36,7 @@ features:
     services: [platform-modelserve, redis]
     preconditions:
       login: guest
-      data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from platform-e2e/compose/modelserve.override.yaml (host port 18100)."
+      data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from platform-e2e/compose/standing.yaml (host port 18100)."
     api:
       exercised: [modelserve.http]
     acceptance:
@@ -58,7 +58,7 @@ features:
     services: [platform-modelserve, redis]
     preconditions:
       login: guest
-      data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from platform-e2e/compose/modelserve.override.yaml (host port 18100)."
+      data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from platform-e2e/compose/standing.yaml (host port 18100)."
     api:
       exercised: [modelserve.http]
     acceptance:
@@ -81,7 +81,7 @@ features:
     services: [platform-modelserve, redis]
     preconditions:
       login: guest
-      data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from platform-e2e/compose/modelserve.override.yaml (host port 18100)."
+      data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from platform-e2e/compose/standing.yaml (host port 18100)."
     api:
       exercised: [modelserve.http]
     acceptance:
@@ -106,7 +106,7 @@ features:
     services: [platform-modelserve, redis]
     preconditions:
       login: guest
-      data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from platform-e2e/compose/modelserve.override.yaml (host port 18100)."
+      data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from platform-e2e/compose/standing.yaml (host port 18100)."
     api:
       exercised: [modelserve.http]
     acceptance:
@@ -129,7 +129,7 @@ features:
     services: [platform-modelserve, redis]
     preconditions:
       login: guest
-      data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from platform-e2e/compose/modelserve.override.yaml (host port 18100)."
+      data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from platform-e2e/compose/standing.yaml (host port 18100)."
     api:
       exercised: [modelserve.http]
     acceptance:
@@ -152,7 +152,7 @@ features:
     services: [platform-modelserve, redis]
     preconditions:
       login: guest
-      data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from platform-e2e/compose/modelserve.override.yaml (host port 18100)."
+      data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from platform-e2e/compose/standing.yaml (host port 18100)."
     api:
       exercised: [modelserve.http]
     acceptance:
@@ -176,7 +176,7 @@ features:
     services: [platform-modelserve]
     preconditions:
       login: guest
-      data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from platform-e2e/compose/modelserve.override.yaml (host port 18100)."
+      data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from platform-e2e/compose/standing.yaml (host port 18100)."
     api:
       exercised: [modelserve.http]
     acceptance:

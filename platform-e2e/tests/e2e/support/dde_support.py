@@ -3,7 +3,7 @@
 Black box through the public edge with real, distinct users. The returns come from the prm_rma
 helpers, the audit trail is read with QueryAuditLog as admin, and the DisputeResolved fact is read
 off ``engagement.events`` with the prm_rma topic scan. Timers come from
-compose/order-inventory.override.yaml (auto-complete 12s, return window 20s).
+compose/standing.yaml (auto-complete 12s, return window 20s).
 """
 
 from __future__ import annotations

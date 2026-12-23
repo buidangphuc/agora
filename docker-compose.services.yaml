@@ -1,29 +1,39 @@
 name: marketplace-services
 
+x-go-env: &go-env
+  ENV: local
+  GRPC_REFLECTION_ENABLED: "true"
+
+x-go-kafka-env: &go-kafka-env
+  <<: *go-env
+  KAFKA_BROKERS: redpanda:9092
+
+x-migrate: &migrate
+  restart: "no"
+  command: ["migrate", "up"]
+  depends_on:
+    postgres:
+      condition: service_healthy
+
 services:
   # ── KAFKA TOPIC INIT ────────────────────────────────────────────────────────
-  # Redpanda (dev-container) does not reliably auto-create on first produce, so the
-  # payment-event topics are created explicitly before the producers run: the
-  # team-payment outbox relayer produces PaymentSettled to payment.events, and the
-  # team-order consumer parks poison records on payment.events.dlq (AD1/AD4), and
-  # the team-order outbox relayer produces OrderPaidEvent and OrderShipped to order.events
-  # (ADR-0013), team-chat produces ChatMessage to chat.events, and team-notification
-  # consumes both (poison records park on <topic>.dlq).
-  # One-shot: waits for the shared broker to be healthy, then creates the topics
-  # idempotently (|| true tolerates re-runs). team-payment/team-order depend on it.
+  # Redpanda does not reliably auto-create a topic on first produce, so this one-shot job creates every topic of
+  # platform-core/infra/topics.txt before a producer runs. `|| true` tolerates re-runs.
   redpanda-init:
     image: redpandadata/redpanda:v24.3.1
     container_name: redpanda-init
     restart: on-failure
     tmpfs:
       - /var/lib/redpanda/data
+    volumes:
+      - ./platform-core/infra/topics.txt:/topics.txt:ro
     entrypoint: ["/bin/bash", "-c"]
     command:
       - |
         until rpk cluster info -X brokers=redpanda:9092 >/dev/null 2>&1; do
           echo "waiting for redpanda..."; sleep 2;
         done
-        rpk topic create referral.events referral.events.dlq referral.identity.dlq referral.order.dlq payment.events payment.events.dlq order.events order.events.dlq order.events.payment-settlement.dlq chat.events chat.events.dlq promotion.events listing.events listing.events.dlq identity.events identity.events.dlq identity.events.promotion.dlq identity.events.order.dlq identity.events.payment.dlq identity.events.referral.dlq identity.events.engagement.dlq identity.events.chat.dlq identity.events.team-domain.dlq identity.events.notification.dlq referral.events.promotion.dlq analytics.events analytics.events.dlq listing.events.analytics.dlq engagement.events engagement.events.order.dlq engagement.events.analytics.dlq analytics.ga4-relay.dlq search-indexer.listing.events.dlq search-indexer.order.events.dlq search-indexer.engagement.events.dlq identity.events.analytics.dlq identity.events.recsys.dlq identity.events.team-ai.dlq identity.events.team-verification.dlq identity.events.search.dlq identity.events.analytics-relay.dlq identity.events.team-eval.dlq -X brokers=redpanda:9092 -p 1 -r 1 || true
+        rpk topic create $$(cat /topics.txt) -X brokers=redpanda:9092 -p 1 -r 1 || true
         rpk topic list -X brokers=redpanda:9092
 
   minio:
@@ -47,170 +57,112 @@ services:
       mc encrypt set sse-s3 local/kyc-documents
       "
 
-  # ── OWNED DBs for the 4 new services ──────────────────────────────────────────
-  # platform-core/infra owns postgres for the original services (postgres…
-  # postgres, host ports 5433–5441). These 4 new services' Postgres are
-  # declared here (platform-core is read-only for this change) but mirror that pattern
-  # exactly: postgres:16-alpine, isolated <name>_svc/<name>_pass/<name>_db creds, a
-  # pg_<name> volume, pg_isready healthcheck, on the same external platform-core_default
-  # network so each service reaches it in-network as postgres-<name>:5432. Host ports
-  # continue the 543X sequence (5442–5445) with no collision with platform-core's DBs.
+  # ── MIGRATIONS: one job per database, on the shared postgres ──────────────────
   team-identity-migrate:
+    <<: *migrate
     image: team-identity:local
     container_name: team-identity-migrate
-    restart: "no"
-    depends_on:
-      postgres:
-        condition: service_healthy
     environment:
-      - ENV=local
-      - DATABASE_URL=postgres://identity_svc:identity_pass@postgres:5432/identity_db?sslmode=disable
-    command: ["migrate", "up"]
+      ENV: local
+      DATABASE_URL: &identity-db postgres://identity_svc:identity_pass@postgres:5432/identity_db?sslmode=disable
 
   team-domain-migrate:
+    <<: *migrate
     image: team-domain:local
     container_name: team-domain-migrate
-    restart: "no"
-    depends_on:
-      postgres:
-        condition: service_healthy
     environment:
-      - ENV=local
-      - DATABASE_URL=postgres://listing_svc:listing_pass@postgres:5432/listing_db?sslmode=disable
-    command: ["migrate", "up"]
+      ENV: local
+      DATABASE_URL: &listing-db postgres://listing_svc:listing_pass@postgres:5432/listing_db?sslmode=disable
 
   team-engagement-migrate:
+    <<: *migrate
     image: team-engagement:local
     container_name: team-engagement-migrate
-    restart: "no"
-    depends_on:
-      postgres:
-        condition: service_healthy
     environment:
-      - ENV=local
-      - DATABASE_URL=postgres://engagement_svc:engagement_pass@postgres:5432/engagement_db?sslmode=disable
-    command: ["migrate", "up"]
+      ENV: local
+      DATABASE_URL: &engagement-db postgres://engagement_svc:engagement_pass@postgres:5432/engagement_db?sslmode=disable
 
   team-order-migrate:
+    <<: *migrate
     image: team-order:local
     container_name: team-order-migrate
-    restart: "no"
-    depends_on:
-      postgres:
-        condition: service_healthy
     environment:
-      - ENV=local
-      - DATABASE_URL=postgres://order_svc:order_pass@postgres:5432/order_db?sslmode=disable
-    command: ["migrate", "up"]
+      ENV: local
+      DATABASE_URL: &order-db postgres://order_svc:order_pass@postgres:5432/order_db?sslmode=disable
 
   team-search-migrate:
+    <<: *migrate
     image: team-search:local
     container_name: team-search-migrate
-    restart: "no"
-    depends_on:
-      postgres:
-        condition: service_healthy
     environment:
-      - ENV=local
-      - DATABASE_URL=postgres://search_svc:search_pass@postgres:5432/search_db?sslmode=disable
-    command: ["migrate", "up"]
+      ENV: local
+      DATABASE_URL: &search-db postgres://search_svc:search_pass@postgres:5432/search_db?sslmode=disable
 
   team-payment-migrate:
+    <<: *migrate
     image: team-payment:local
     container_name: team-payment-migrate
-    restart: "no"
-    depends_on:
-      postgres:
-        condition: service_healthy
     environment:
-      - ENV=local
-      - DATABASE_URL=postgres://payment_svc:payment_pass@postgres:5432/payment_db?sslmode=disable
-    command: ["migrate", "up"]
+      ENV: local
+      DATABASE_URL: &payment-db postgres://payment_svc:payment_pass@postgres:5432/payment_db?sslmode=disable
 
   team-chat-migrate:
+    <<: *migrate
     image: team-chat:local
     container_name: team-chat-migrate
-    restart: "no"
-    depends_on:
-      postgres:
-        condition: service_healthy
-    environment:
-      - ENV=local
-      - DATABASE_URL=postgres://chat_svc:chat_pass@postgres:5432/chat_db?sslmode=disable
     command: ["/server", "migrate", "up"]
+    environment:
+      ENV: local
+      DATABASE_URL: &chat-db postgres://chat_svc:chat_pass@postgres:5432/chat_db?sslmode=disable
 
   team-promotion-migrate:
+    <<: *migrate
     image: team-promotion:local
     container_name: team-promotion-migrate
-    restart: "no"
-    depends_on:
-      postgres:
-        condition: service_healthy
     environment:
-      - ENV=local
-      - DATABASE_URL=postgres://promotion_svc:promotion_pass@postgres:5432/promotion_db?sslmode=disable
-    command: ["migrate", "up"]
+      ENV: local
+      DATABASE_URL: &promotion-db postgres://promotion_svc:promotion_pass@postgres:5432/promotion_db?sslmode=disable
 
   team-notification-migrate:
+    <<: *migrate
     image: team-notification:local
     container_name: team-notification-migrate
-    restart: "no"
-    depends_on:
-      postgres:
-        condition: service_healthy
     environment:
-      - ENV=local
-      - DATABASE_URL=postgres://notification_svc:notification_pass@postgres:5432/notification_db?sslmode=disable
-    command: ["migrate", "up"]
+      ENV: local
+      DATABASE_URL: &notification-db postgres://notification_svc:notification_pass@postgres:5432/notification_db?sslmode=disable
 
   team-referral-migrate:
+    <<: *migrate
     image: team-referral:local
     container_name: team-referral-migrate
-    restart: "no"
-    depends_on:
-      postgres:
-        condition: service_healthy
     environment:
-      - ENV=local
-      - DATABASE_URL=postgres://referral_svc:referral_pass@postgres:5432/referral_db?sslmode=disable
-    command: ["migrate", "up"]
+      ENV: local
+      DATABASE_URL: &referral-db postgres://referral_svc:referral_pass@postgres:5432/referral_db?sslmode=disable
 
   team-verification-migrate:
+    <<: *migrate
     image: team-verification:local
     container_name: team-verification-migrate
-    restart: "no"
-    depends_on:
-      postgres:
-        condition: service_healthy
     environment:
-      - ENV=local
-      - DATABASE_URL=postgres://verification_svc:verification_pass@postgres:5432/verification_db?sslmode=disable
-    command: ["migrate", "up"]
+      ENV: local
+      DATABASE_URL: &verification-db postgres://verification_svc:verification_pass@postgres:5432/verification_db?sslmode=disable
 
   team-audit-migrate:
+    <<: *migrate
     image: team-audit:local
     container_name: team-audit-migrate
-    restart: "no"
-    depends_on:
-      postgres:
-        condition: service_healthy
     environment:
-      - ENV=local
-      - DATABASE_URL=postgres://audit_svc:audit_pass@postgres:5432/audit_db?sslmode=disable
-    command: ["migrate", "up"]
+      ENV: local
+      DATABASE_URL: &audit-db postgres://audit_svc:audit_pass@postgres:5432/audit_db?sslmode=disable
 
   team-eval-migrate:
+    <<: *migrate
     image: team-eval:local
     container_name: team-eval-migrate
-    restart: "no"
-    depends_on:
-      postgres:
-        condition: service_healthy
     environment:
-      - ENV=local
-      - DATABASE_URL=postgres://eval_svc:eval_pass@postgres:5432/eval_db?sslmode=disable
-      - EVAL_RO_PASSWORD=${EVAL_RO_PASSWORD:-eval_ro_local}
-    command: ["migrate", "up"]
+      ENV: local
+      DATABASE_URL: &eval-db postgres://eval_svc:eval_pass@postgres:5432/eval_db?sslmode=disable
+      EVAL_RO_PASSWORD: ${EVAL_RO_PASSWORD:-eval_ro_local}
 
   team-identity:
     build:
@@ -229,7 +181,6 @@ services:
       - JWT_PRIVATE_KEY='-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQCa9r1/pblm+mdm\nFH5EHODWz/KHexkPcE4uDN8Fw+FaZXlC8LwPwGLX1uuBbOHZ4Itd8leTvREihqfs\nGqtPh4Nuuw+MmZr78WtH96tI1LxFvdyZJ4D8F9L9t3VIW3HgV3acVjZNQefFQCd8\nIwF3uoeH29+eazdZsbWLN3ulkpkgaUW+CptBm4wZ55zlizR+ANy0bHjhA9Pipy5k\ncvha5t6u2wOISbLu7YTkLARouE1YP1C54FGMMFOffhPm1aJfftfwysrroZnb0nLT\nQBv2knsjm2tk9rdA4gkkUqM6C8MrsExjFyLH6dSbW1q25zY0gwulic0PPmCkJq0c\nbj00NXhlAgMBAAECggEABaZoa16J/4Cyw2yM3APniL2FPL5WwBLaruAmQ4oMTeT0\nQmYPnU1o7TC3Xn0vUOfYfQDog4j5tnYNalTgmSI6Pw/P9dLl7Ti0rieQFbQ39x0A\njY78q3Rc64ZEXvKCmOjneLTF/xQflLgNmH+YPprM9T2ljhufpYQOt/g6aGOLdLyD\nUpHTroKQP6Jifa7q+8UgGz/44QhLHwZI3oyO07a/OWhzhRDlpwsh4eMhWcJiKIde\nfWdXxhwk5nafUCf3hpedIA0418QRBWeCK5h9F1pVkiIiznhNsmp6jyEcQoYlV0W5\n7j7+b0pGS6igchb8ljj3raHvhnm+ukd1FbF9CFmsEwKBgQDT9UzHAyGyBx1fQFde\nMy0hQUpbwjVcJzqhoNSRv97z4x5ejFMJRPsuloEzqXq33VQ86lHhpg1K+ArY6XeA\nvzy3cd8HLA/9vES9oMgspMCHrNRyomJ+x9+jYehr/umHGzIqyFfu3ZriJpuVrGf4\nPY+RiOUNVGVuBxwjZxNzJQ9OVwKBgQC7KbyR8dkRR87H17oBm8GWBO+joNmzUaNO\nsm5q3KS3aGdRoYzX2HdoPxhxaIr/gAEXektnp5QdNmt8r/xnhofm//tdOJaB4NKW\nfd/xerND0ajRzhWRlfh9enSQ8UYjsyurOQwpArZ7+LHUtpBPrFNR+p2pPa8yWz1+\n0WqRS3HBowKBgQC3jkA+PJ0KopSyL3M59dHIcdVmX2p8ctCYtkJAMkxvIynisV0b\nsuxf7SDYz5Wh8v+HfVkJtBbg7KvgK1c9XN/E8c02VddHYqqZGcsgtlCxbl/RIoVv\ny8IFqL1yASDVyxyH5lYYWztNTCgC13p2hUF2xHmwMH1iaq/YjORQHDEEIwKBgG0A\naao1x82gnHUW1mWJaL0OMuKBE0i0CwASOuxRhDysuT95bqVmlGRKGtoxoIIc8oXR\n24iKuGArCX6cn8tLNmr6OlKYWk9ZuEudE4d3hl/BAyjtdPJM/WNWpfykB81S0+Ps\nXYCk69JXjHntuS4tlnjwFFI0coxJRw9Mt1vXLHExAoGBAMgolo3b0gEaH9W0Y6JV\nmCgz4IWbwv33zYsgWkDIRAqxC3Yb7+LOIWOh5WkHZ3xDv6rRu5K3jwPjtP4HgOcU\nq157I7U+g8YFCgczWUrDz9Ffcxf2mpBKGKuKFxY0vQxFijomHTPvR7m0BLronev/\nmgi+aqBmWK71t/t9R9551U39\n-----END PRIVATE KEY-----\n'
       - JWT_KID=dev-2026
       - REFRESH_TOKEN_HMAC_SECRET=local-dev-refresh-token-hmac-secret
-      - JWKS_HTTP_PORT=50063
       - SELLER_TERMS_VERSIONS=2026-11-02
       - LEGAL_TERMS_VERSIONS=2026-11
       - PRIVACY_POLICY_VERSIONS=2026-11
@@ -237,16 +188,11 @@ services:
       - ENV=local
       # SessionRevoked outbox relayer (ADR-0003 addendum): RevokeSession writes the
       # event in the same tx; the relayer publishes it to identity.events so the
-      # gateway denies the revoked session's token. Same OUTBOX_* names as team-domain.
+      # gateway denies the revoked session's token.
       - KAFKA_BROKERS=redpanda:9092
-      - IDENTITY_EVENTS_TOPIC=identity.events
-      - OUTBOX_POLL_INTERVAL=1s
-      - OUTBOX_BATCH_SIZE=100
-      - OUTBOX_CLAIM_LOCK=60s
       # Local-only first-admin seed (dev password; override via SEED_ADMIN_PASSWORD).
       # Deployment manifests must NOT enable this (platform-gitops check).
       - SEED_ADMIN_ENABLED=true
-      - SEED_ADMIN_USERNAME=admin
       - SEED_ADMIN_PASSWORD=${SEED_ADMIN_PASSWORD:-admin-dev-password-123}
       # SetUserStatus audits through team-audit and fails closed without it.
       - UPSTREAM_AUDIT_ADDR=team-audit-svc:50066
@@ -273,15 +219,12 @@ services:
       team-promotion:
         condition: service_started
     environment:
-      - UPSTREAM_AUDIT_ADDR=team-audit-svc:50066
-      - UPSTREAM_AI_ADDR=team-ai-svc:50060
-      - UPSTREAM_PROMOTION_ADDR=team-promotion-svc:50061
-      - DATABASE_URL=postgres://listing_svc:listing_pass@postgres:5432/listing_db?sslmode=disable
-      - KAFKA_BROKERS=redpanda:9092
-      - KAFKA_ERASURE_GROUP=team-domain-erasure
-      - GRPC_PORT=50051
-      - ENV=local
-      - GRPC_REFLECTION_ENABLED=true
+      <<: *go-kafka-env
+      UPSTREAM_AUDIT_ADDR: team-audit-svc:50066
+      UPSTREAM_AI_ADDR: team-ai-svc:50060
+      UPSTREAM_PROMOTION_ADDR: team-promotion-svc:50061
+      DATABASE_URL: *listing-db
+      GRPC_PORT: "50051"
 
   team-search:
     build:
@@ -299,12 +242,10 @@ services:
       redpanda:
         condition: service_healthy
     environment:
-      - DATABASE_URL=postgres://search_svc:search_pass@postgres:5432/search_db?sslmode=disable
-      - OPENSEARCH_URL=http://opensearch:9200
-      - KAFKA_BROKERS=redpanda:9092
-      - GRPC_PORT=50052
-      - ENV=local
-      - GRPC_REFLECTION_ENABLED=true
+      <<: *go-kafka-env
+      DATABASE_URL: *search-db
+      OPENSEARCH_URL: http://opensearch:9200
+      GRPC_PORT: "50052"
 
   team-search-indexer:
     image: team-search:local
@@ -322,16 +263,12 @@ services:
       team-ai:
         condition: service_started
     environment:
-      - DATABASE_URL=postgres://search_svc:search_pass@postgres:5432/search_db?sslmode=disable
-      - OPENSEARCH_URL=http://opensearch:9200
-      - KAFKA_BROKERS=redpanda:9092
-      - IDENTITY_EVENTS_TOPIC=identity.events
-      - KAFKA_ERASURE_CONSUMER_GROUP=team-search-erasure
+      <<: *go-kafka-env
+      DATABASE_URL: *search-db
+      OPENSEARCH_URL: http://opensearch:9200
       # Tag classification during ingestion (AIService.ClassifyTags, service principal, scope ai.classify).
       # A failed call never blocks ingestion: the listing is indexed with tags_pending.
-      - UPSTREAM_AI_ADDR=team-ai-svc:50060
-      - ENV=local
-      - GRPC_REFLECTION_ENABLED=true
+      UPSTREAM_AI_ADDR: team-ai-svc:50060
 
   team-engagement:
     build:
@@ -346,24 +283,15 @@ services:
       redpanda-init:
         condition: service_completed_successfully
     environment:
-      - DATABASE_URL=postgres://engagement_svc:engagement_pass@postgres:5432/engagement_db?sslmode=disable
+      <<: *go-kafka-env
+      DATABASE_URL: *engagement-db
       # verified-purchase check: engagement calls team-order to confirm a delivered order (no cross-DB join)
-      - UPSTREAM_ORDER_ADDR=team-order-svc:50055
+      UPSTREAM_ORDER_ADDR: team-order-svc:50055
       # HideReview writes an audit record via team-audit; fails closed (Unavailable) when unset
-      - UPSTREAM_AUDIT_ADDR=team-audit-svc:50066
-      # Follow feed: consume listing.events into seller_listings (DLQ listing.events.dlq).
-      - KAFKA_BROKERS=redpanda:9092
-      - KAFKA_CONSUMER_GROUP=team-engagement-feed
-      - KAFKA_LISTING_TOPIC=listing.events
-      # Engagement fact events: outbox relayer publishes to engagement.events (efe D4).
-      - ENGAGEMENT_EVENTS_TOPIC=engagement.events
-      - IDENTITY_EVENTS_TOPIC=identity.events
-      - KAFKA_ERASURE_CONSUMER_GROUP=team-engagement-erasure
-      - OUTBOX_POLL_INTERVAL=500ms
-      - GRPC_PORT=50054
-      - ENV=local
-      - GRPC_REFLECTION_ENABLED=true
-      - LOG_KEY_FP_SECRET=local-e2e-log-key-fp-secret
+      UPSTREAM_AUDIT_ADDR: team-audit-svc:50066
+      OUTBOX_POLL_INTERVAL: 500ms
+      GRPC_PORT: "50054"
+      LOG_KEY_FP_SECRET: local-e2e-log-key-fp-secret
 
   team-order:
     build:
@@ -378,34 +306,32 @@ services:
       redpanda-init:
         condition: service_completed_successfully
     environment:
-      - UPSTREAM_AUDIT_ADDR=team-audit-svc:50066
-      - DATABASE_URL=postgres://order_svc:order_pass@postgres:5432/order_db?sslmode=disable
-      - UPSTREAM_DOMAIN_ADDR=team-domain-svc:50051
-      - UPSTREAM_IDENTITY_ADDR=team-identity-svc:50053
-      - FLIPT_ADDR=flipt:9000
-      - FEATURE_FLAGS_EVAL_TIMEOUT=500ms
+      <<: *go-kafka-env
+      UPSTREAM_AUDIT_ADDR: team-audit-svc:50066
+      DATABASE_URL: *order-db
+      UPSTREAM_DOMAIN_ADDR: team-domain-svc:50051
+      UPSTREAM_IDENTITY_ADDR: team-identity-svc:50053
+      FLIPT_ADDR: flipt:9000
+      FEATURE_FLAGS_EVAL_TIMEOUT: 500ms
       # PaymentSettled consumer (AD4/AD1): consume payment.events, drive order→PAID
       # idempotently, park poison records on the DLQ. Keys read by
       # internal/bootstrap/kafka.go::KafkaConfigFromEnv.
-      - KAFKA_BROKERS=redpanda:9092
-      - PAYMENT_EVENTS_TOPIC=payment.events
-      - ORDER_PAYMENT_CONSUMER_GROUP=team-order.payment
-      - PAYMENT_EVENTS_DLQ_TOPIC=payment.events.dlq
-      - ENGAGEMENT_EVENTS_DLQ_TOPIC=engagement.events.order.dlq
-      - ORDER_ERASURE_CONSUMER_GROUP=team-order.erasure
-      - ORDER_ERASURE_DLQ_TOPIC=identity.events.order.dlq
+      PAYMENT_EVENTS_TOPIC: payment.events
+      ORDER_PAYMENT_CONSUMER_GROUP: team-order.payment
+      PAYMENT_EVENTS_DLQ_TOPIC: payment.events.dlq
+      ENGAGEMENT_EVENTS_DLQ_TOPIC: engagement.events.order.dlq
+      ORDER_ERASURE_CONSUMER_GROUP: team-order.erasure
+      ORDER_ERASURE_DLQ_TOPIC: identity.events.order.dlq
       # order.events outbox relayer (ADR-0013): publishes OrderPaidEvent (line
       # items) written in the same tx as the PAID transition. Same OUTBOX_* names
       # as team-domain.
-      - ORDER_EVENTS_TOPIC=order.events
-      - OUTBOX_POLL_INTERVAL=1s
-      - OUTBOX_BATCH_SIZE=100
-      - OUTBOX_CLAIM_LOCK=60s
-      - UPSTREAM_PROMOTION_ADDR=team-promotion-svc:50061
-      - GRPC_PORT=50055
-      - ENV=local
-      - GRPC_REFLECTION_ENABLED=true
-      - LOG_KEY_FP_SECRET=local-dev-key-fp-secret
+      ORDER_EVENTS_TOPIC: order.events
+      OUTBOX_POLL_INTERVAL: 1s
+      OUTBOX_BATCH_SIZE: "100"
+      OUTBOX_CLAIM_LOCK: 60s
+      UPSTREAM_PROMOTION_ADDR: team-promotion-svc:50061
+      GRPC_PORT: "50055"
+      LOG_KEY_FP_SECRET: local-dev-key-fp-secret
 
   team-promotion:
     build:
@@ -422,27 +348,16 @@ services:
       team-order:
         condition: service_started
     environment:
-      - UPSTREAM_AUDIT_ADDR=team-audit-svc:50066
-      - DATABASE_URL=postgres://promotion_svc:promotion_pass@postgres:5432/promotion_db?sslmode=disable
-      - FLIPT_ADDR=flipt:9000
-      - FEATURE_FLAGS_EVAL_TIMEOUT=500ms
-      - KAFKA_BROKERS=redpanda:9092
-      - PROMOTION_EVENTS_TOPIC=promotion.events
+      <<: *go-kafka-env
+      UPSTREAM_AUDIT_ADDR: team-audit-svc:50066
+      DATABASE_URL: *promotion-db
+      FLIPT_ADDR: flipt:9000
       # CreateCampaign checks listing ownership against team-domain (fails closed if unset).
-      - UPSTREAM_DOMAIN_ADDR=team-domain-svc:50051
-      - UPSTREAM_ORDER_ADDR=team-order-svc:50055
-      - UPSTREAM_ORDER_TIMEOUT=500ms
-      - UPSTREAM_PAYMENT_ADDR=team-payment-svc:50056
-      - NEW_USER_WELCOME_AMOUNT=20000
-      - NEW_USER_INVITED_AMOUNT=30000
-      - NEW_USER_MIN_SPEND=100000
-      - NEW_USER_VOUCHER_TTL=336h
-      - NEW_USER_VERDICT_TIMEOUT=30m
-      - NEW_USER_VERDICT_SWEEP_INTERVAL=1m
-      - VOUCHER_RESERVATION_TTL=15m
-      - GRPC_PORT=50061
-      - ENV=local
-      - GRPC_REFLECTION_ENABLED=true
+      UPSTREAM_DOMAIN_ADDR: team-domain-svc:50051
+      UPSTREAM_ORDER_ADDR: team-order-svc:50055
+      UPSTREAM_ORDER_TIMEOUT: 500ms
+      UPSTREAM_PAYMENT_ADDR: team-payment-svc:50056
+      GRPC_PORT: "50061"
 
   team-payment:
     build:
@@ -459,29 +374,15 @@ services:
       redpanda-init:
         condition: service_completed_successfully
     environment:
-      - UPSTREAM_AUDIT_ADDR=team-audit-svc:50066
-      - DATABASE_URL=postgres://payment_svc:payment_pass@postgres:5432/payment_db?sslmode=disable
-      - UPSTREAM_ORDER_ADDR=team-order-svc:50055
-      - UPSTREAM_VERIFICATION_ADDR=team-verification-svc:50064
-      # Transactional-outbox relayer (AD4): settle writes payment=PAID + a
-      # PaymentSettled outbox row in one tx; the relayer drains it to
-      # payment.events. Keys read by internal/bootstrap/kafka.go::kafkaConfigFromEnv.
-      - KAFKA_BROKERS=redpanda:9092
-      - PAYMENT_EVENTS_TOPIC=payment.events
-      # Seller ledger consumer of order.events (OrderPaidEvent credit, OrderCancelled
-      # refund); poison records go to its own DLQ (order.events.dlq is team-notification's).
-      # The payout hold stays at its 7-day default; the e2e overlay
-      # platform-e2e/compose/payment-ledger.override.yaml shortens it.
-      - ORDER_EVENTS_TOPIC=order.events
-      - PAYMENT_SETTLEMENT_CONSUMER_GROUP=team-payment.settlement
-      - PAYMENT_SETTLEMENT_DLQ_TOPIC=order.events.payment-settlement.dlq
-      - PAYMENT_ERASURE_CONSUMER_GROUP=team-payment.erasure
-      - PAYMENT_ERASURE_DLQ_TOPIC=identity.events.payment.dlq
-      - GRPC_PORT=50056
-      - ENV=local
+      <<: *go-kafka-env
+      UPSTREAM_AUDIT_ADDR: team-audit-svc:50066
+      DATABASE_URL: *payment-db
+      UPSTREAM_ORDER_ADDR: team-order-svc:50055
+      UPSTREAM_VERIFICATION_ADDR: team-verification-svc:50064
+      # The payout hold stays at its 7-day default; platform-e2e/compose/standing.yaml shortens it.
+      GRPC_PORT: "50056"
       # local/e2e only: enables ProcessMockPayment (refused at boot in staging/prod)
-      - MOCK_DATA=payment-provider
-      - GRPC_REFLECTION_ENABLED=true
+      MOCK_DATA: payment-provider
 
   team-chat:
     build:
@@ -498,25 +399,13 @@ services:
       team-domain:
         condition: service_started
     environment:
-      - DATABASE_URL=postgres://chat_svc:chat_pass@postgres:5432/chat_db?sslmode=disable
-      - UPSTREAM_DOMAIN_ADDR=team-domain-svc:50051
-      # chat.events producer: ChatMessage (with recipient_id) feeds team-notification
-      - KAFKA_BROKERS=redpanda:9092
-      - KAFKA_CHAT_TOPIC=chat.events
-      - IDENTITY_EVENTS_TOPIC=identity.events
-      - KAFKA_ERASURE_CONSUMER_GROUP=team-chat-erasure
-      # chat.events outbox relayer: SendMessage writes the event in the message tx
-      # (chat_outbox_events) and the relayer publishes it, so a Kafka hiccup delays
-      # but never loses a notification. Same OUTBOX_* names as team-order.
-      - OUTBOX_POLL_INTERVAL=1s
-      - OUTBOX_BATCH_SIZE=100
-      - OUTBOX_CLAIM_LOCK=60s
+      <<: *go-kafka-env
+      DATABASE_URL: *chat-db
+      UPSTREAM_DOMAIN_ADDR: team-domain-svc:50051
       # team-chat builds its DB config from POSTGRES_* (default host postgres-chat);
       # point it at the shared instance.
-      - POSTGRES_HOST=postgres
-      - GRPC_PORT=50057
-      - ENV=local
-      - GRPC_REFLECTION_ENABLED=true
+      POSTGRES_HOST: postgres
+      GRPC_PORT: "50057"
 
   team-notification:
     build:
@@ -531,29 +420,13 @@ services:
       redpanda-init:
         condition: service_completed_successfully
     environment:
-      - DATABASE_URL=postgres://notification_svc:notification_pass@postgres:5432/notification_db?sslmode=disable
-      # listing.events consumer (F3): price-drop / back-in-stock alerts
-      - KAFKA_BROKERS=redpanda:9092
-      - LISTING_EVENTS_TOPIC=listing.events
-      - NOTIFICATION_LISTING_CONSUMER_GROUP=team-notification.listing
-      - LISTING_EVENTS_DLQ_TOPIC=listing.events.dlq
-      # chat.events consumer: CHAT notification for the other thread participant
-      - CHAT_EVENTS_TOPIC=chat.events
-      - NOTIFICATION_CHAT_CONSUMER_GROUP=team-notification.chat
-      - CHAT_EVENTS_DLQ_TOPIC=chat.events.dlq
-      # order.events consumer: ORDER notification on OrderShipped
-      - ORDER_EVENTS_TOPIC=order.events
-      - NOTIFICATION_ORDER_CONSUMER_GROUP=team-notification.order
-      - ORDER_EVENTS_DLQ_TOPIC=order.events.dlq
-      - IDENTITY_EVENTS_TOPIC=identity.events
-      - KAFKA_ERASURE_CONSUMER_GROUP=team-notification-erasure
+      <<: *go-kafka-env
+      DATABASE_URL: *notification-db
       # Chat sender names: shop display name from team-domain, user display name from
       # team-identity (service principal; any failure falls back to a neutral label).
-      - UPSTREAM_DOMAIN_ADDR=team-domain-svc:50051
-      - UPSTREAM_IDENTITY_ADDR=team-identity-svc:50053
-      - GRPC_PORT=50058
-      - ENV=local
-      - GRPC_REFLECTION_ENABLED=true
+      UPSTREAM_DOMAIN_ADDR: team-domain-svc:50051
+      UPSTREAM_IDENTITY_ADDR: team-identity-svc:50053
+      GRPC_PORT: "50058"
 
   # ── gRPC services that mirror the team-notification wiring ─────────────────────
   team-referral:
@@ -569,30 +442,10 @@ services:
       redpanda-init:
         condition: service_completed_successfully
     environment:
-      - DATABASE_URL=postgres://referral_svc:referral_pass@postgres:5432/referral_db?sslmode=disable
-      - KAFKA_BROKERS=redpanda:9092
-      - IDENTITY_EVENTS_TOPIC=identity.events
-      - ORDER_EVENTS_TOPIC=order.events
-      - REFERRAL_EVENTS_TOPIC=referral.events
-      - REFERRAL_IDENTITY_CONSUMER_GROUP=team-referral-identity
-      - REFERRAL_ORDER_CONSUMER_GROUP=team-referral-order
-      - REFERRAL_IDENTITY_DLQ_TOPIC=referral.identity.dlq
-      - REFERRAL_ORDER_DLQ_TOPIC=referral.order.dlq
-      - REFERRAL_ERASURE_CONSUMER_GROUP=team-referral-erasure
-      - REFERRAL_ERASURE_DLQ_TOPIC=identity.events.referral.dlq
-      - LOG_KEY_FP_SECRET=local-dev-log-key-fp-secret
-      - OUTBOX_POLL_INTERVAL=1s
-      - OUTBOX_BATCH_SIZE=100
-      - OUTBOX_CLAIM_LOCK=60s
-      - REFERRAL_REWARD_XU=10000
-      - REFERRAL_DAILY_CAP=5
-      - REFERRAL_LIFETIME_CAP=50
-      - REFERRAL_REDEEM_MAX_ACCOUNT_AGE=168h
-      - REFERRAL_RELEASE_SWEEP_INTERVAL=1m
-      - REFERRAL_CAP_TIMEZONE=Asia/Ho_Chi_Minh
-      - GRPC_PORT=50062
-      - ENV=local
-      - GRPC_REFLECTION_ENABLED=true
+      <<: *go-kafka-env
+      DATABASE_URL: *referral-db
+      LOG_KEY_FP_SECRET: local-dev-log-key-fp-secret
+      GRPC_PORT: "50062"
 
   team-verification:
     build:
@@ -609,20 +462,16 @@ services:
       redpanda-init:
         condition: service_completed_successfully
     environment:
-      - UPSTREAM_AUDIT_ADDR=team-audit-svc:50066
-      - DATABASE_URL=postgres://verification_svc:verification_pass@postgres:5432/verification_db?sslmode=disable
-      - KAFKA_BROKERS=redpanda:9092
-      - IDENTITY_EVENTS_TOPIC=identity.events
-      - STORAGE_ENDPOINT=minio:9000
-      - STORAGE_BUCKET=kyc-documents
-      - STORAGE_ACCESS_KEY=minioadmin
-      - STORAGE_SECRET_KEY=minioadmin
-      - STORAGE_REGION=us-east-1
-      - STORAGE_USE_SSL=false
-      - STORAGE_PUBLIC_ENDPOINT=http://localhost:9000
-      - GRPC_PORT=50064
-      - ENV=local
-      - GRPC_REFLECTION_ENABLED=true
+      <<: *go-kafka-env
+      UPSTREAM_AUDIT_ADDR: team-audit-svc:50066
+      DATABASE_URL: *verification-db
+      IDENTITY_EVENTS_TOPIC: identity.events
+      STORAGE_ENDPOINT: minio:9000
+      STORAGE_BUCKET: kyc-documents
+      STORAGE_ACCESS_KEY: minioadmin
+      STORAGE_SECRET_KEY: minioadmin
+      STORAGE_PUBLIC_ENDPOINT: http://localhost:9000
+      GRPC_PORT: "50064"
 
   team-audit:
     build:
@@ -635,10 +484,9 @@ services:
       team-audit-migrate:
         condition: service_completed_successfully
     environment:
-      - DATABASE_URL=postgres://audit_svc:audit_pass@postgres:5432/audit_db?sslmode=disable
-      - GRPC_PORT=50066
-      - ENV=local
-      - GRPC_REFLECTION_ENABLED=true
+      <<: *go-env
+      DATABASE_URL: *audit-db
+      GRPC_PORT: "50066"
 
   team-eval:
     build:
@@ -653,20 +501,16 @@ services:
       redpanda-init:
         condition: service_completed_successfully
     environment:
-      - DATABASE_URL=postgres://eval_svc:eval_pass@postgres:5432/eval_db?sslmode=disable
-      - GRPC_PORT=50067
-      - METRICS_PORT=9467
-      - ENV=local
-      - GRPC_REFLECTION_ENABLED=true
-      - KAFKA_BROKERS=redpanda:9092
-      - KAFKA_IDENTITY_TOPIC=identity.events
-      - UPSTREAM_IDENTITY_ADDR=team-identity-svc:50053
-      - LANGFUSE_BASE_URL=http://langfuse-web:3000
-      - LANGFUSE_PUBLIC_KEY=pk-lf-agora-local
-      - LANGFUSE_SECRET_KEY=sk-lf-agora-local
-      - EVAL_USER_HMAC_KEY=agora-local-langfuse-hmac
-      - EVAL_PSEUDONYM_KEY=agora-local-eval-pseudonym
-      - EVAL_RO_PASSWORD=${EVAL_RO_PASSWORD:-eval_ro_local}
+      <<: *go-kafka-env
+      DATABASE_URL: *eval-db
+      GRPC_PORT: "50067"
+      UPSTREAM_IDENTITY_ADDR: team-identity-svc:50053
+      LANGFUSE_BASE_URL: http://langfuse-web:3000
+      LANGFUSE_PUBLIC_KEY: pk-lf-agora-local
+      LANGFUSE_SECRET_KEY: sk-lf-agora-local
+      EVAL_USER_HMAC_KEY: agora-local-langfuse-hmac
+      EVAL_PSEUDONYM_KEY: agora-local-eval-pseudonym
+      EVAL_RO_PASSWORD: ${EVAL_RO_PASSWORD:-eval_ro_local}
     expose:
       - "9467"
 
@@ -691,7 +535,6 @@ services:
       - UPSTREAM_AI_ADDR=team-ai-svc:50060
       - UPSTREAM_RECOMMENDATION_ADDR=team-ai-svc:50060
       - JWKS_URL=http://team-identity-svc:50063/.well-known/jwks.json
-      - JWKS_CACHE_TTL=300
       - CORS_ORIGINS=http://localhost:3000,http://team-frontend:3000,http://127.0.0.1:3000,http://localhost:3001,http://team-frontend-seller:3001,http://localhost:3002,http://team-frontend-admin:3002
       - RATE_LIMIT_RPS=1000
       - RATE_LIMIT_BURST=2000
@@ -700,10 +543,6 @@ services:
       - TRACK_RATE_LIMIT_RPS=1000
       - TRACK_RATE_LIMIT_BURST=2000
       - KAFKA_BROKERS=redpanda:9092
-      - KAFKA_ANALYTICS_TOPIC=analytics.events
-      # Session revocation (ADR-0003 addendum): consume identity.events into the
-      # in-memory sid denylist (no consumer group; earliest offset on start).
-      - IDENTITY_EVENTS_TOPIC=identity.events
       # Trusted client context (ADR-0003 addendum): the frontend's Next.js server is
       # the gateway's peer for browser traffic, so ONLY it (by service name,
       # re-resolved) may supply X-Forwarded-For. Everything else (e.g. the e2e
@@ -796,7 +635,7 @@ services:
       # Shopping assistant grounding (assistant-rag-default-on): ON by default. RAG_ENABLED also starts the Kafka
       # listing indexer and requires RAG_QDRANT_URL, RAG_EMBED_SERVER_URL and KAFKA_BROKERS. The indexer feeds a
       # Qdrant RAG collection (embedded through modelserve-router -> tei-fake, below) and ShoppingAssistant
-      # answers with real listings. Turn it off (demo catalog) with platform-e2e/compose/rag-off.override.yaml.
+      # answers with real listings. The e2e stack turns it off (platform-e2e/compose/standing.yaml).
       - RAG_ENABLED=true
       - RAG_QDRANT_URL=http://qdrant:6333
       - RAG_QDRANT_COLLECTION=rag_documents
@@ -809,7 +648,7 @@ services:
 
   # Embedding path for team-ai's RAG store (assistant-rag-default-on). tei-fake is a lightweight deterministic
   # stand-in for Hugging Face TEI (dim 384, no model download); swap TEI_*_URL for a real TEI to use real embeddings.
-  # No host ports here; platform-e2e/compose/modelserve.override.yaml publishes them for the tests.
+  # No host ports here; platform-e2e/compose/standing.yaml publishes them for the tests.
   tei-fake:
     build:
       context: ./platform-e2e/fakes/tei_fake
@@ -1033,25 +872,13 @@ services:
       redpanda-init:
         condition: service_completed_successfully
     environment:
-      - ENV=local
-      - GRPC_PORT=50059
-      - KAFKA_BROKERS=redpanda:9092
-      - IDENTITY_EVENTS_TOPIC=identity.events
-      - ERASURE_CONSUMER_GROUP=team-analytics.user-erasure
-      - ERASURE_DLQ_TOPIC=identity.events.analytics.dlq
-      - KAFKA_CONSUMER_GROUP=team-analytics
-      - KAFKA_ANALYTICS_TOPIC=analytics.events
-      - WAREHOUSE_DRIVER=duckdb
+      <<: *go-kafka-env
+      GRPC_PORT: "50059"
       # On the volume so tracking events survive restarts; the export feeds the
       # platform-recsys training job (serve-trained-recs-locally).
-      - DUCKDB_PATH=/data/analytics.duckdb
-      - PARQUET_EXPORT_PATH=/data/tracking_events.parquet
-      - PARQUET_EXPORT_INTERVAL_SECONDS=300
-      - ENGAGEMENT_EVENTS_TOPIC=engagement.events
-      - ENGAGEMENT_DLQ_TOPIC=engagement.events.analytics.dlq
-      - ENGAGEMENT_CONSUMER_GROUP=team-analytics.engagement
-      - FORECAST_REDIS_URL=redis://redis:6379/3
-      - GRPC_REFLECTION_ENABLED=true
+      PARQUET_EXPORT_PATH: /data/tracking_events.parquet
+      PARQUET_EXPORT_INTERVAL_SECONDS: "300"
+      FORECAST_REDIS_URL: redis://redis:6379/3
     volumes:
       - analytics_data:/data
 
@@ -1064,17 +891,9 @@ services:
     container_name: ga4-relay-svc
     entrypoint: ["/ga4-relay"]
     environment:
-      - KAFKA_BROKERS=redpanda:9092
-      - WAREHOUSE_DRIVER=duckdb
-      - DUCKDB_PATH=/data/ga4-relay.duckdb
-      - GA4_RELAY_CONSUMER_GROUP=team-analytics.ga4-relay
-      - GA4_RELAY_DLQ_TOPIC=analytics.ga4-relay.dlq
-      - IDENTITY_EVENTS_TOPIC=identity.events
-      - GA4_RELAY_ERASURE_CONSUMER_GROUP=team-analytics.ga4-relay-erasure
-      - GA4_RELAY_ERASURE_DLQ_TOPIC=identity.events.analytics-relay.dlq
-      - ENV=local
-      - GRPC_REFLECTION_ENABLED=true
-      - GRPC_PORT=50059
+      <<: *go-kafka-env
+      DUCKDB_PATH: /data/ga4-relay.duckdb
+      GRPC_PORT: "50059"
     volumes:
       - ga4_relay_data:/data
     depends_on:

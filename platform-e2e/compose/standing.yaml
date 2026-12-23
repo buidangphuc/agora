@@ -1,0 +1,82 @@
+services:
+  llm-fake:
+    build:
+      context: ./platform-e2e/fakes/llm_fake
+    image: agora-llm-fake:local
+    ports:
+      - "127.0.0.1:${LLM_FAKE_HOST_PORT:-18099}:8099"
+
+  tei-fake:
+    ports:
+      - "127.0.0.1:${TEI_FAKE_HOST_PORT:-18110}:8110"
+
+  modelserve-router:
+    environment:
+      MAX_QUEUE_DEPTH: "10"
+    ports:
+      - "127.0.0.1:${MODELSERVE_HOST_PORT:-18100}:8100"
+
+  team-ai:
+    depends_on:
+      llm-fake:
+        condition: service_healthy
+    environment:
+      RAG_ENABLED: "false"
+      RECS_RETRIEVE_TIMEOUT_MS: "200"
+      CHAT_BACKEND: llm_router
+      CHAT_MODEL: openai:primary
+      CHAT_FALLBACK_MODELS: openai:fb1,openai:fb2
+      OPENAI_BASE_URL: http://llm-fake:8099/v1
+      OPENAI_API_KEY: fake
+      CHAT_SYSTEM_PROMPT: "You are the Agora shopping assistant. (e2e fixed system prompt)"
+      CHAT_FIRST_TOKEN_TIMEOUT_SECONDS: "2"
+      LLM_BREAKER_FAILURE_THRESHOLD: "1000"
+      LLM_BREAKER_COOLDOWN_SECONDS: "5"
+      CHAT_HISTORY_MAX_TURNS: "4"
+      QUOTA_CHAT_REPLIES_PER_WINDOW: "15"
+      QUOTA_CHAT_WINDOW_SECONDS: "3600"
+      RATE_LIMIT_PRINCIPAL_PER_MINUTE: "200"
+
+  team-search:
+    depends_on:
+      modelserve-router:
+        condition: service_healthy
+    environment:
+      MODEL_SERVER_URL: http://modelserve-router:8100
+      ENABLE_RERANKER: "true"
+      HYBRID_SEMANTIC_MIN_SCORE: "0.3"
+
+  team-search-indexer:
+    depends_on:
+      modelserve-router:
+        condition: service_healthy
+    environment:
+      MODEL_SERVER_URL: http://modelserve-router:8100
+      TOMBSTONE_TTL: 30s
+      TOMBSTONE_PURGE_INTERVAL: 2s
+
+  team-domain:
+    environment:
+      RESERVATION_TTL: 20s
+      RESERVATION_SWEEP_INTERVAL: 2s
+
+  team-order:
+    environment:
+      RESERVATION_TTL: 20s
+      RESERVATION_SWEEP_INTERVAL: 2s
+      PAYMENT_DEADLINE: 45s
+      PAYMENT_REMINDER_BEFORE: 30s
+      LIFECYCLE_SWEEP_INTERVAL: 2s
+      AUTO_COMPLETE_AFTER: 12s
+      RETURN_WINDOW: 20s
+      RETURN_AUTO_APPROVE_AFTER: 30s
+      SHIP_BY_AFTER: 60s
+
+  team-payment:
+    environment:
+      PAYOUT_HOLD_WINDOW: 20s
+
+  team-promotion:
+    environment:
+      NEW_USER_VERDICT_TIMEOUT: 2s
+      NEW_USER_VERDICT_SWEEP_INTERVAL: 1s

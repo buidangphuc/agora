@@ -4,7 +4,7 @@ Feature: Order lifecycle in the buyer and seller UI
   server's lifecycle decisions: cancel with a reason code, pay again before the deadline,
   confirm receipt, return inside the window, the seller's ship-by deadline and the lifecycle
   notification links. Orders are seeded through the gateway by real, distinct users; timer
-  scenarios run with compose/order-inventory.override.yaml (payment deadline 45s, reminder
+  scenarios run with compose/standing.yaml (payment deadline 45s, reminder
   30s before, auto-complete 12s, return window 20s, ship-by 60s, sweep 2s) and are polled.
 
   Scenario: Order lifecycle: the buyer cancels a paid order with a reason

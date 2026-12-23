@@ -3,7 +3,7 @@ Feature: team-payment masks a user's payout bank details on UserErased
   A UserErased event on identity.events replaces account_number and account_name on the seller's
   payout requests and keeps ids, bank code, amounts, statuses and the ledger. Sellers need an
   aged credit to request a payout, so these scenarios use the short-window overlay
-  platform-e2e/compose/payment-ledger.override.yaml (PAYOUT_HOLD_WINDOW=20s).
+  platform-e2e/compose/standing.yaml (PAYOUT_HOLD_WINDOW=20s).
   (change commerce-user-erasure)
 
   @destructive

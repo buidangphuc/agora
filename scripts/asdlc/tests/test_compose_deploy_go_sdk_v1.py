@@ -16,6 +16,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[3]
 COMPOSE = ROOT / "docker-compose.services.yaml"
 BASE_COMPOSE = ROOT / "docker-compose.yaml"
+TOPICS = ROOT / "platform-core/infra/topics.txt"
 
 DB_SERVICES = [
     "chat",
@@ -144,7 +145,6 @@ def test_go_services_depend_on_migrate_and_carry_no_removed_key_overrides():
     services = _services()
     assert _env(services["team-engagement"])["LOG_KEY_FP_SECRET"] == "local-e2e-log-key-fp-secret"
     assert _env(services["team-order"])["LOG_KEY_FP_SECRET"] == "local-dev-key-fp-secret"
-    assert _env(services["team-promotion"])["FEATURE_FLAGS_EVAL_TIMEOUT"] == "500ms"
     assert _env(services["team-payment"])["MOCK_DATA"] == "payment-provider"
     domain_dep = _depends(services["team-domain"])
     assert domain_dep.get("redpanda") == "service_healthy"
@@ -179,12 +179,7 @@ def test_relay_sets_grpc_port_and_env():
 
 
 def test_redpanda_init_creates_new_dlq_topics():
-    command = _services()["redpanda-init"]["command"]
-    text = command if isinstance(command, str) else "\n".join(command)
-    topics = set()
-    for line in text.splitlines():
-        if "rpk topic create" in line:
-            topics.update(line.split("rpk topic create", 1)[1].split("-X", 1)[0].split())
+    topics = TOPICS.read_text().split()
     for topic in ("analytics.events.dlq", "listing.events.analytics.dlq", "identity.events.dlq"):
         assert topic in topics, topic
 

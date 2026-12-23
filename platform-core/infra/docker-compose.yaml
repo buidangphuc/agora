@@ -297,8 +297,10 @@ services:
   # ── OBSERVABILITY & TOOLS ─────────────────────────────────────────────
   # Complete Enterprise Observability: Tracing (Jaeger), Metrics (Prometheus + Grafana),
   # Kafka Inspection (Kafka UI), and Multi-protocol Ingestion (OTel Collector).
+  # Off by default: docker compose --profile observability up -d
 
   kafka-ui:
+    profiles: ["observability"]
     image: provectuslabs/kafka-ui:v0.7.2
     ports: ["8088:8080"]
     environment:
@@ -310,6 +312,7 @@ services:
         condition: service_healthy
 
   jaeger:
+    profiles: ["observability"]
     image: jaegertracing/all-in-one:1.57
     ports:
       - "16686:16686" # Web UI
@@ -328,6 +331,7 @@ services:
       retries: 10
 
   prometheus:
+    profiles: ["observability"]
     image: prom/prometheus:v2.55.1
     ports: ["9090:9090"]
     volumes:
@@ -340,6 +344,7 @@ services:
       retries: 10
 
   grafana:
+    profiles: ["observability"]
     image: grafana/grafana:11.0.0
     ports: ["3003:3000"]
     environment:
@@ -356,6 +361,7 @@ services:
         condition: service_healthy
 
   otel-collector:
+    profiles: ["observability"]
     image: otel/opentelemetry-collector-contrib:0.104.0
     command: ["--config=/etc/otelcol/config.yaml"]
     volumes:

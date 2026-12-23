@@ -1868,7 +1868,7 @@ features:
     services: [team-frontend-seller, team-gateway, team-order, team-payment, team-notification]
     preconditions:
       login: seller
-      data: "Registers its own seller, listing and buyer through the gateway; timer scenarios run with compose/order-inventory.override.yaml."
+      data: "Registers its own seller, listing and buyer through the gateway; timer scenarios run with compose/standing.yaml."
     acceptance:
       - "Order lifecycle: the seller dashboard flags an overdue order"
     tags: [seller, order, lifecycle_timers]

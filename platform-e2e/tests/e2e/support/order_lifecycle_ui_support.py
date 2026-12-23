@@ -1,7 +1,7 @@
 """Seeding and polling helpers for frontend/order_lifecycle_ui.feature.
 
 Everything goes through the gateway as the real buyer and seller; nothing is mocked. Timer
-scenarios rely on compose/order-inventory.override.yaml (payment deadline 45s, auto-complete
+scenarios rely on compose/standing.yaml (payment deadline 45s, auto-complete
 12s, return window 20s, ship-by 60s, sweep 2s) and poll for the outcome.
 """
 

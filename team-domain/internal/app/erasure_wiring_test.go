@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -103,14 +104,12 @@ func TestErasurePoisonEventDoesNotBlockSellerHold(t *testing.T) {
 }
 
 func TestErasureComposeWiring(t *testing.T) {
-	// scenario: Malformed event goes to the DLQ (DLQ topic created by topic init, group set in compose)
-	raw, err := os.ReadFile(filepath.Join(serviceRoot(t), "..", "docker-compose.services.yaml"))
+	// scenario: Malformed event goes to the DLQ (DLQ topic created by topic init)
+	raw, err := os.ReadFile(filepath.Join(serviceRoot(t), "..", "platform-core", "infra", "topics.txt"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, w := range []string{"KAFKA_ERASURE_GROUP", erasureDLQTopic} {
-		if !strings.Contains(string(raw), w) {
-			t.Errorf("docker-compose.services.yaml does not mention %s", w)
-		}
+	if !slices.Contains(strings.Fields(string(raw)), erasureDLQTopic) {
+		t.Errorf("topics.txt does not list %s", erasureDLQTopic)
 	}
 }

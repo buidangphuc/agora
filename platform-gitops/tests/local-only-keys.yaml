@@ -20,7 +20,7 @@ team-gateway:
     - OTEL_SERVICE_NAME
     - OTEL_METRIC_EXPORT_INTERVAL
 team-identity:
-  the first admin of a cluster is created out of band: [SEED_ADMIN_ENABLED, SEED_ADMIN_USERNAME, SEED_ADMIN_PASSWORD]
+  the first admin of a cluster is created out of band: [SEED_ADMIN_ENABLED, SEED_ADMIN_PASSWORD]
 team-payment:
   mock payment provider: [MOCK_DATA]
 team-verification:

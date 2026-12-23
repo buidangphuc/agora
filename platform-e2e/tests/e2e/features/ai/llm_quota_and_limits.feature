@@ -1,7 +1,7 @@
 Feature: Token usage is metered against quota and chat RPCs are rate limited per principal
   team-ai logs the provider-reported token usage of each completed reply, reserves and
   refunds a per-principal quota around the model call, and limits StreamChat per forwarded
-  principal. The e2e stack's quota and limit come from compose/llm-fake.override.yaml; every
+  principal. The e2e stack's quota and limit come from compose/standing.yaml; every
   scenario registers its own buyers. Change: ai-path-resilience (llm-inference-resilience,
   requirements 4 and 5).
 

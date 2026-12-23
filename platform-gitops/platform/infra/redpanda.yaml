@@ -74,7 +74,7 @@ spec:
     - { name: kafka, port: 9092, targetPort: 9092 }
     - { name: admin, port: 9644, targetPort: 9644 }
 ---
-# Topic provisioning, mirroring docker-compose.services.yaml `redpanda-init`. ArgoCD
+# Topic provisioning, the topics of platform-core/infra/topics.txt. ArgoCD
 # PostSync hook: re-runs on every sync once the broker is Healthy; `rpk topic create`
 # is idempotent for existing topics (errors tolerated per topic). Event topics follow
 # <domain>.events with a .dlq park for consumers that dead-letter poison records.

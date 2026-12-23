@@ -1,7 +1,7 @@
 # team-ai against the real local Langfuse (change add-langfuse-llm-observability, design D10),
 # for ai/llm_judge.feature and manual trials.
 #
-# Layered on llm-fake.override.yaml (the wrapper already carries it), plus the `langfuse` compose
+# Layered on standing.yaml (the wrapper already carries it), plus the `langfuse` compose
 # profile for langfuse-web, langfuse-worker and their stores. Not part of the standing stack: the
 # scenario applies it with
 #   <DC_WRAPPER> -f <this file> up -d --no-deps team-ai

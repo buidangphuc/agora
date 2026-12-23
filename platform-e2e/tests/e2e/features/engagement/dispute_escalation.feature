@@ -3,7 +3,7 @@ Feature: A buyer escalates a rejected return to a dispute and an admin rules on 
   CreateDispute accepts a return_id that team-order reports as escalatable, ResolveDispute enforces
   the state machine and a ruling, the audit event is written first, DisputeResolved reaches
   engagement.events once, and the order and admin lists show the disputes. Everything runs through
-  the gateway with real users; the return timers come from compose/order-inventory.override.yaml
+  the gateway with real users; the return timers come from compose/standing.yaml
   (auto-complete 12s, return window 20s). (engagement-dispute-escalation, initiative q6-trust-enforcement)
 
   @destructive

@@ -4,11 +4,11 @@ Feature: Payouts require a VERIFIED seller
   proceed only for VERIFIED; any other status fails FAILED_PRECONDITION "seller verification
   required" before any ledger or payout row is written, and an unreadable status fails closed
   with UNAVAILABLE. Authorization and validation errors keep their codes and run before the gate.
-  Aged-credit scenarios need platform-e2e/compose/payment-ledger.override.yaml (PAYOUT_HOLD_WINDOW=20s);
+  Aged-credit scenarios need platform-e2e/compose/standing.yaml (PAYOUT_HOLD_WINDOW=20s);
   scenarios that stop team-verification are @destructive (serial lane).
   (payment-payout-kyc-gate)
 
-  # @destructive: waits the hold window out (needs payment-ledger.override.yaml). Serial lane only.
+  # @destructive: waits the hold window out (needs standing.yaml). Serial lane only.
   @destructive
   Scenario: Verified seller requests a wallet payout
     Given a seller with a listing "L" whose order pays 500000

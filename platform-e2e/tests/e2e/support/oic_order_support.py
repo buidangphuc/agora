@@ -38,7 +38,7 @@ SHIPPED = "ORDER_STATUS_SHIPPED"
 COMPLETED = "ORDER_STATUS_COMPLETED"
 CANCELLED = "ORDER_STATUS_CANCELLED"
 
-# Short-TTL overlay (platform-e2e/compose/order-inventory.override.yaml): RESERVATION_TTL=20s,
+# Short-TTL overlay (platform-e2e/compose/standing.yaml): RESERVATION_TTL=20s,
 # RESERVATION_SWEEP_INTERVAL=2s. TTL scenarios wait TTL + 2 x interval + margin.
 OVERLAY_TTL_S = float(os.getenv("OIC_RESERVATION_TTL_S", "20"))
 OVERLAY_SWEEP_S = float(os.getenv("OIC_SWEEP_INTERVAL_S", "2"))

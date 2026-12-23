@@ -3,8 +3,7 @@ Feature: Shopping assistant grounded in live catalog search
   The assistant builds its product cards from team-search hits hydrated with team-domain listings, so a
   card exists only for a published in-stock listing and carries the domain's title and price. Everything
   goes through the gateway (Connect JSON). Needs team-ai with ASSISTANT_BACKEND=mock, team-search and
-  team-domain (change ai-assistant-grounding). The destructive scenarios stop team-search or recreate
-  team-ai with compose/rag-off.override.yaml and restore the standing stack in teardown.
+  team-domain (change ai-assistant-grounding). The destructive scenario stops team-search and restores it.
 
   Scenario: A published in-stock listing becomes a card
     When a seller publishes a listing with stock 5 and a buyer asks the assistant for its unique title

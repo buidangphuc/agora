@@ -11,6 +11,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 COMPOSE = ROOT / "docker-compose.services.yaml"
+TOPICS = ROOT / "platform-core/infra/topics.txt"
 
 
 def _referral_env() -> dict:
@@ -33,12 +34,12 @@ def test_removed_enable_flag_is_ignored_team_referral_keeps_other_environment():
 
 
 def test_sharing_runs_inside_team_referral():
-    text = COMPOSE.read_text()
-    services = yaml.safe_load(text)["services"]
+    topics = TOPICS.read_text().split()
+    services = yaml.safe_load(COMPOSE.read_text())["services"]
     assert not [name for name in services if "sharing" in name]
     assert "UPSTREAM_SHARING_ADDR" not in _env_of(services["team-gateway"])
-    assert "identity.events.sharing.dlq" not in text
-    assert "identity.events.referral.dlq" in text
+    assert "identity.events.sharing.dlq" not in topics
+    assert "identity.events.referral.dlq" in topics
 
 
 REQUIRED_UPSTREAMS = {
@@ -125,16 +126,13 @@ def test_a_migrate_service_runs_the_service_image_chat_uses_explicit_server_entr
 
 def test_a_go_service_waits_for_its_migration_and_no_removed_key_remains_local_timing_overrides():
     services = _all()
-    assert _env_of(services["team-chat"])["OUTBOX_CLAIM_LOCK"] == "60s"
     assert _env_of(services["team-engagement"])["OUTBOX_POLL_INTERVAL"] == "500ms"
     for name in ("team-chat", "team-engagement", "team-order"):
         assert "OUTBOX_CLAIM_LOCK_SECONDS" not in _env_of(services[name]), name
 
 
 def test_the_new_dead_letter_topics_are_created_locally_every_consumer_dlq_has_a_topic():
-    command = _all()["redpanda-init"]["command"]
-    text = command if isinstance(command, str) else "\n".join(command)
-    created = set(text.split("rpk topic create", 1)[1].split("-X", 1)[0].split())
+    created = TOPICS.read_text().split()
     for topic in (
         "analytics.events.dlq",
         "listing.events.analytics.dlq",

@@ -40,7 +40,7 @@ WAVE = "argocd.argoproj.io/sync-wave"
 
 
 def yq_json(text: str):
-    out = subprocess.run(["yq", "-o=json", "-I=0", ".", "-"], input=text,
+    out = subprocess.run(["yq", "-o=json", "-I=0", "explode(.)", "-"], input=text,
                          capture_output=True, text=True, check=True).stdout.strip()
     return json.loads(out) if out and out != "null" else {}
 

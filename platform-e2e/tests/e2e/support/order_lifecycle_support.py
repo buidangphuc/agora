@@ -17,7 +17,7 @@ from tests.e2e.support import oic_order_support as s
 CANCELLED_TYPE = "platform.order.v1.OrderCancelled"
 REMINDER_TYPE = "platform.order.v1.OrderPaymentReminder"
 
-# Overlay (platform-e2e/compose/order-inventory.override.yaml): PAYMENT_DEADLINE=45s,
+# Overlay (platform-e2e/compose/standing.yaml): PAYMENT_DEADLINE=45s,
 # PAYMENT_REMINDER_BEFORE=30s, LIFECYCLE_SWEEP_INTERVAL=2s.
 DEADLINE_S = 45.0
 SWEEP_S = 2.0
@@ -134,7 +134,7 @@ def events_for(order_id: str, etype: str, *, wait_s: float, settle_s: float = 3.
 
 
 # ── order-receipt-completion (initiative q10-order-lifecycle) ────────────
-# Overlay timers (compose/order-inventory.override.yaml): AUTO_COMPLETE_AFTER=12s,
+# Overlay timers (compose/standing.yaml): AUTO_COMPLETE_AFTER=12s,
 # RETURN_WINDOW=20s, RETURN_AUTO_APPROVE_AFTER=30s, SHIP_BY_AFTER=60s, sweep every 2s.
 AUTO_COMPLETE_S = 12.0
 RETURN_WINDOW_S = 20.0
