@@ -12,7 +12,7 @@ Environment (defaults match the local `agora` compose project):
     FEATURESTORE_IMAGE            agora-featurestore:local
     FSM_ANALYTICS_VOLUME          agora_analytics_data
     FSM_REDIS_HOST / FSM_REDIS_PORT   localhost / 6379   (host-published stack Redis)
-    FSM_REDIS_DB                  10 + xdist worker index
+    FSM_REDIS_DB                  10 + xdist worker index modulo 6
 STACK_NETWORK comes from the e2e settings.
 """
 
@@ -44,14 +44,14 @@ def analytics_volume() -> str:
 def redis_db() -> int:
     """The job's Redis DB for this test process.
 
-    Each xdist worker gets its own DB (10 + worker index). Otherwise concurrent scenarios overwrite each
+    Each of the first six xdist workers gets its own DB (10 to 15, Redis has 16). Otherwise concurrent scenarios overwrite each
     other's `fs:*:current` and `fs:*:meta`, and the runs write into DB 2, which ai serves its
     online features from.
     """
     if "FSM_REDIS_DB" in os.environ:
         return int(os.environ["FSM_REDIS_DB"])
     worker = os.getenv("PYTEST_XDIST_WORKER", "gw0")
-    return 10 + int(worker.removeprefix("gw") or 0)
+    return 10 + int(worker.removeprefix("gw") or 0) % 6
 
 
 def new_offline_dir() -> Path:

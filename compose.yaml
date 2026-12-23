@@ -1,7 +1,7 @@
 # Single entrypoint for the whole local stack.
 #
 #   docker compose up -d --build      # ONE command: shared infra + every service
-#   docker compose --profile observability up -d   # add Grafana, Prometheus, Jaeger, Kafka UI, the OTel collector
+#   OTEL_ENABLED=true docker compose --profile observability up -d   # add Grafana, Prometheus, Jaeger, Kafka UI, the OTel collector
 #   docker compose --profile '*' down               # stop everything
 #   docker compose --profile '*' down -v            # stop + wipe data (fresh DBs on next up)
 #

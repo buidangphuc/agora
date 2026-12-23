@@ -1,3 +1,4 @@
+import contextlib
 import json
 import re
 import sys
@@ -920,10 +921,10 @@ def _overlay_run(monkeypatch, tmp_path, needed, codes=None):
     files = {m: f"e2e/compose/{n}.override.yaml" for m, n in {"overlay_account_deletion": "account-deletion", "overlay_referral_reward": "referral-reward"}.items()}
     log = []
 
-    def pytest_run(st, wt, args, quiet=False):
+    def pytest_run(st, wt, args, quiet=False, extra=None):
         if "--collect-only" in args:
             return 0 if any(args[-1].endswith(m + ")") for m in needed.split()) else ae.NO_TESTS
-        log.append(("pytest", args[-1], len(st["overlays"])))
+        log.append(("pytest", args[-1], len(st["overlays"]), *([extra] if extra else [])))
         return (codes or {}).get(len(log), 0)
 
     monkeypatch.setattr(ae, "overlay_marks", lambda src: files)
@@ -938,6 +939,7 @@ def _overlay_run(monkeypatch, tmp_path, needed, codes=None):
         return types.SimpleNamespace(returncode=0, stdout="\n".join(up))
 
     monkeypatch.setattr(ae, "compose", compose)
+    monkeypatch.setattr(ae, "next_dev", lambda st, wt: contextlib.nullcontext("http://localhost:4100"))
     monkeypatch.setattr(ae, "recreate", lambda st, services: log.append(("recreate", services, len(st["overlays"]))))
     st = {"env": "feat", "src": str(tmp_path), "overlays": ["e2e/compose/standing.yaml"]}
     return ae.e2e_with_overlays(st, tmp_path, ["tests/e2e", "-m", "not langfuse"]), log
@@ -947,7 +949,7 @@ def test_overlay_scenarios_run_on_the_recreated_service_which_is_then_restored(m
     code, log = _overlay_run(monkeypatch, tmp_path, "overlay_account_deletion")
     assert code == 0
     assert log == [
-        ("pytest", "(not langfuse) and (not (overlay_account_deletion or overlay_referral_reward))", 1),
+        ("pytest", "(not langfuse) and (not (overlay_account_deletion or overlay_referral_reward or needs_next_dev))", 1),
         ("recreate", ["identity"], 2),
         ("pytest", "(not langfuse) and (overlay_account_deletion)", 2),
         ("recreate", ["identity"], 1),
@@ -963,3 +965,61 @@ def test_a_scenario_that_needs_langfuse_gets_the_profile_which_is_stopped_after(
     _, log = _overlay_run(monkeypatch, tmp_path, "overlay_account_deletion needs_langfuse")
     assert log[1] == ("compose", ("--profile", "langfuse", "up", "-d", "--wait", "langfuse-web", "langfuse-worker"))
     assert log[-1] == ("compose", ("--profile", "*", "stop", "langfuse-web", "langfuse-worker"))
+
+
+def test_a_scenario_that_needs_next_dev_runs_against_the_dev_server(monkeypatch, tmp_path):
+    code, log = _overlay_run(monkeypatch, tmp_path, "needs_next_dev", codes={2: 1})
+    assert code == 1
+    assert log[-1] == ("pytest", "(not langfuse) and (needs_next_dev)", 1, {"BASE_URL": "http://localhost:4100"})
+
+
+def _dev_server(monkeypatch, tmp_path, answers):
+    seen = {}
+
+    class Popen:
+        pid = 4321
+
+        def __init__(self, cmd, **kw):
+            seen.update(cmd=cmd, **kw)
+
+        def wait(self, timeout=None):
+            seen["waited"] = True
+
+    monkeypatch.setattr(ae, "STATE_ROOT", tmp_path)
+    monkeypatch.setattr(ae, "gen_stubs", lambda src, name: seen.update(stubs=name))
+    monkeypatch.setattr(ae.subprocess, "Popen", Popen)
+    monkeypatch.setattr(ae.os, "killpg", lambda pid, sig: seen.update(killed=pid))
+    monkeypatch.setattr(ae, "wait_http", lambda url, timeout=120: seen.update(waited_for=url) or answers)
+    return seen
+
+
+def test_next_dev_serves_the_buyer_app_on_a_free_port_and_is_stopped(monkeypatch, tmp_path):
+    seen = _dev_server(monkeypatch, tmp_path, answers=True)
+    with ae.next_dev({"env": "feat", "ports": {"8080": 9080}}, ae.REPO) as url:
+        assert "killed" not in seen
+    buyer = SAMPLE_MAP.path("buyer")
+    assert seen["stubs"] == buyer and seen["cwd"] == ae.REPO / buyer
+    assert seen["cmd"][-1] == url.rsplit(":", 1)[1] and seen["waited_for"] == f"{url}/dev/ui"
+    assert seen["env"]["GATEWAY_URL"] == "http://localhost:9080"
+    assert seen["killed"] == 4321 and seen["waited"]
+
+
+def test_a_dev_server_that_never_answers_stops_the_run(monkeypatch, tmp_path):
+    seen = _dev_server(monkeypatch, tmp_path, answers=False)
+    with pytest.raises(SystemExit, match="next dev"), ae.next_dev({"env": "feat"}, ae.REPO):
+        pass
+    assert seen["killed"] == 4321
+
+
+def test_the_ga4_key_is_generated_once_per_run_and_an_existing_one_is_kept(monkeypatch, tmp_path):
+    monkeypatch.setenv("E2E_GA4_USER_ID_HMAC_KEY", "")
+    _overlay_run(monkeypatch, tmp_path, "")
+    first = ae.os.environ["E2E_GA4_USER_ID_HMAC_KEY"]
+    assert re.fullmatch(r"[0-9a-f]{64}", first)
+    _overlay_run(monkeypatch, tmp_path / "again", "")
+    assert ae.os.environ["E2E_GA4_USER_ID_HMAC_KEY"] == first
+
+
+def test_the_ga4_overlay_gives_the_buyer_the_key_of_the_test():
+    overlay = ae.yaml.safe_load((ae.REPO / "e2e/compose/ga4-user-id.override.yaml").read_text())
+    assert overlay["services"] == {"buyer": {"environment": {"GA4_USER_ID_HMAC_KEY": "${E2E_GA4_USER_ID_HMAC_KEY:-}"}}}

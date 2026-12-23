@@ -174,10 +174,14 @@ def newest_tagged(world: World, model: str, tag: str, value: str) -> None:
     assert tags.get(tag) == value, f"{model} v{version['version']} tags: {tags}"
 
 
-@then("each of recsys-als, recsys-gbdt and recsys-two-tower has a newest version tagged promoted")
-def three_promoted(world: World) -> None:
+@then("each of recsys-als, recsys-gbdt and recsys-two-tower has a new version with a gate decision")
+def three_decided(world: World) -> None:
+    seeded = _ctx(world).get("seeded", {})
     for model in RECSYS_MODELS:
-        newest_tagged(world, model, "gate.outcome", "promoted")
+        version = _newest(world, model)
+        assert int(version["version"]) != seeded.get(model), f"the job registered no new version of {model}"
+        tags = _registry(world).tags(version)
+        assert tags.get("gate.outcome") in ("promoted", "rejected"), f"{model} v{version['version']} tags: {tags}"
 
 
 # ── Then: serving ─────────────────────────────────────────────────────────

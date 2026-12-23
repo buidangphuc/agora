@@ -42,19 +42,9 @@ def build_parser() -> argparse.ArgumentParser:
     ip.add_argument("--output-file")
     ip.add_argument("--batch-size", type=int, default=32)
 
-    # serving / inference (Phase 2)
-    sub.add_parser("optimize", help="export trained model -> ONNX (+ optional quantize)")
-    pk = sub.add_parser("package", help="build a deployable artifact")
-    pk.add_argument("--target", choices=["bundle", "triton"], default="bundle")
-    sv = sub.add_parser("serve", help="run an inference endpoint")
-    sv.add_argument("--backend", choices=["local", "triton"], default="local")
-    sv.add_argument("--port", type=int, default=8080)
     for removed in ("promote-stage", "rollback", "stage-path"):
         rp = sub.add_parser(removed, help="removed: use `python -m modelregistry`")
         rp.add_argument("rest", nargs="*")
-    dp = sub.add_parser("deploy", help="deploy to a managed endpoint")
-    dp.add_argument("--target", choices=["sagemaker-triton"], default="sagemaker-triton")
-    sub.add_parser("analyze", help="sweep Triton configs with Model Analyzer (prod-class GPU host)")
 
     from datascience.perf.cli import add_parser as add_perf_parser
 
@@ -125,31 +115,6 @@ def _dispatch(args):
             )
         else:
             raise SystemExit("infer needs --text or --input-file")
-    elif cmd == "optimize":
-        from datascience.optimize import optimize
-
-        optimize()
-    elif cmd == "package":
-        from datascience.package import package_bundle, package_triton
-
-        (package_triton if args.target == "triton" else package_bundle)()
-    elif cmd == "serve":
-        if args.backend == "triton":
-            from datascience.serve.triton import serve_triton
-
-            serve_triton()
-        else:
-            from datascience.serve.local import serve
-
-            serve(port=args.port)
-    elif cmd == "deploy":
-        from datascience.serve.deploy_sagemaker import deploy_sagemaker
-
-        deploy_sagemaker()
-    elif cmd == "analyze":
-        from datascience.serve_analyzer import analyze
-
-        analyze()
     elif cmd == "perf":
         from datascience.perf.cli import dispatch
 

@@ -63,7 +63,7 @@ def redactor(text: str):
     repl = re.search(r'set\s+\$handoff_log_uri\s+"([^"]+)"\s*;', text)
     assert cond and repl, "no `if ($request_uri ~ \"...\")` + `set $handoff_log_uri \"...\"` pair in rendered config"
     pattern = re.compile(cond.group(1))
-    template = re.sub(r"\$\{(\d+)\}", r"\\g<\1>", repl.group(1))
+    template = re.sub(r"\$(\d)", r"\\g<\1>", repl.group(1))
 
     def apply(uri: str) -> str:
         m = pattern.search(uri)
@@ -104,7 +104,7 @@ class HandoffLogRedactionChecks:
         for env in ENVS:
             with self.subTest(env=env):
                 text = redaction_text(render_ingress(self.APP, env))
-                masked = set(re.findall(r"([A-Za-z0-9_]+)=REDACTED", text))
+                masked = set(re.findall(r"(?:\$\d)?([A-Za-z0-9_]+)=REDACTED", text))
                 self.assertEqual(masked, {"code"})
 
 
@@ -197,6 +197,25 @@ class HandoffLogRedactionChecks:
                 for uri in ("/auth/handoff?xc%6fde=keep&state=abc",
                             "/auth/handoff?next=%2Fdash&state=abc"):
                     self.assertEqual(r(uri), uri)
+
+
+class NginxLoadsTheRedaction(unittest.TestCase):
+    def snippets(self):
+        configmap = yq_json((ROOT / "platform/ingress-nginx/configmap.yaml").read_text())
+        return {"configmap.yaml": configmap["data"]["http-snippet"], "values.yaml": controller_http_snippet()}
+
+    def test_the_log_format_variable_exists_without_any_ingress(self):
+        for name, text in self.snippets().items():
+            with self.subTest(file=name):
+                declared = re.search(r'map\s+\S+\s+\$handoff_log_uri\s*\{\s*default\s+"-";\s*\}', text)
+                self.assertTrue(declared, "$handoff_log_uri is used but not declared")
+                self.assertLess(declared.start(), text.index("log_format"))
+
+    def test_captures_use_the_syntax_nginx_knows(self):
+        for app in APPS:
+            for env in ENVS:
+                with self.subTest(app=app, env=env):
+                    self.assertNotRegex(redaction_text(render_ingress(app, env)), r"\$\{\d")
 
 
 class BuyerHandoffLogRedaction(HandoffLogRedactionChecks, unittest.TestCase):

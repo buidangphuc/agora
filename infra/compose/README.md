@@ -48,8 +48,8 @@ bump them together. There is no `.env.example` and no drift gate here.
 The whole stack, from the repository root:
 
 ```bash
-docker compose up -d --build                        # infra + every service
-docker compose --profile observability up -d        # plus Grafana, Prometheus, Jaeger, Kafka UI, OTel collector
+docker compose up -d --build                                       # infra + every service
+OTEL_ENABLED=true docker compose --profile observability up -d   # plus Grafana, Prometheus, Jaeger, Kafka UI, OTel collector
 docker compose --profile jobs run --rm recsys
 ```
 

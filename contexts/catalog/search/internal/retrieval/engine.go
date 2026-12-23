@@ -134,7 +134,7 @@ func (e *Engine) semantic(ctx context.Context, params SearchParams) (index.Searc
 }
 
 // semanticMinKNNScore converts the configured cosine-similarity floor to the
-// score OpenSearch reports for a cosinesimil knn query (Lucene engine):
+// score OpenSearch reports for a cosinesimil knn query:
 // score = (1 + cosine) / 2, in [0, 1]. A floor at or below -1 disables it.
 func (e *Engine) semanticMinKNNScore() (float64, bool) {
 	if e.cfg.SemanticMinScore <= -1 {

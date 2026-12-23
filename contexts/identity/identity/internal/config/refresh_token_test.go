@@ -17,7 +17,7 @@ func committedRefreshSecret(t *testing.T, path string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := regexp.MustCompile(refreshSecretKey + `=(\S+)`).FindSubmatch(raw)
+	m := regexp.MustCompile(refreshSecretKey + `(?:=|: )(\S+)`).FindSubmatch(raw)
 	if m == nil {
 		t.Fatalf("%s does not set %s", path, refreshSecretKey)
 	}

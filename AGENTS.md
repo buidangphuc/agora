@@ -65,7 +65,7 @@ browser ─▶ buyer, seller, admin (Next.js SSR) ─▶ gateway (Connect edge) 
 | **eval** | Go | LLM eval labeling: Langfuse trace snapshots, blind labeling batches, labeler reliability, judge agreement and write-back, review items, buyer feedback, L1 run history; `eval_dash` read views for dashboards (owns `eval_db`) | :50067 (metrics HTTP 9467) |
 | **recsys** | Python | Offline ALS recommendation model trainer + candidate indexing (owns DB/Qdrant collection) | — |
 | **modelserve** | Python | Internal ML model serving router + Hugging Face TEI / vLLM runtime integration (ADR-0011) | :8100 (router HTTP) |
-| **finetune** | Python | LLM fine-tune pipeline imported from MLOps (Qwen2.5-0.5B on AG News); weekly gated training job publishing `finetune-classifier` to the shared registry; no consumer yet | — |
+| **finetune** | Python | Learning project: LLM fine-tune pipeline imported from MLOps (Qwen2.5-0.5B on AG News); gated training job, its weekly schedule suspended, publishing `finetune-classifier` to the shared registry; no consumer | — |
 | **featurestore** | Python | Batch job (`python -m featurestore materialize`) that turns warehouse Parquet exports into an offline snapshot and Redis online features; not a server (no port, proto, events or DB) | — |
 | **langfuse-setup** | Python | Langfuse bootstrap and experiment CLI (`python -m langfuse_setup bootstrap`, `experiment`), LLM-judge evaluator prompts and the `chat-mock` dataset; the Langfuse stack itself is the compose profile `langfuse` in `infra/compose` (ADR-0019) | host :3030 (Langfuse UI) |
 | **forecast** | Python | Nightly batch job (`python -m forecast run`) that reads the `order_facts.parquet` export and writes p10/p50/p90 per listing to Redis DB 3 (`fc:v1:*`); not a server (no port, proto, events or DB) | — |
@@ -145,7 +145,7 @@ Infra and services run as the compose project `agora`, on the network `agora_def
 # 0. everything at once, from the repo root (compose.yaml includes infra/compose/infra.yaml and services.yaml)
 docker compose up -d --build
 #    traces, metrics and the Kafka UI are off by default:
-docker compose --profile observability up -d
+OTEL_ENABLED=true docker compose --profile observability up -d
 
 # 1. infra only: name what you need
 docker compose up -d postgres redis qdrant redpanda opensearch
@@ -179,7 +179,7 @@ a verify-only party that holds no signing material; it fetches identity's JWKS.)
   `ENABLE_GBDT` / `ENABLE_TWO_TOWER`) and `finetune`. Locally:
   `docker compose --profile jobs run --rm recsys` (or `finetune`, CPU).
 - **Schedules** (`infra/gitops/platform/`): recsys CronJob nightly `0 3 * * *` (03:00 UTC), after
-  the featurestore materialization at 02:15; forecast CronJob `45 2 * * *` (after the analytics export); finetune CronJob weekly `0 4 * * 0` (Sun 04:00 UTC) on
+  the featurestore materialization at 02:15; forecast CronJob `45 2 * * *` (after the analytics export); finetune CronJob weekly `0 4 * * 0` (Sun 04:00 UTC), suspended, on
   the GPU pool (one `nvidia.com/gpu`).
 - **One registry**: MLflow Model Registry (`MLFLOW_TRACKING_URI=http://mlflow:5050`). Models
   `recsys-als`, `recsys-gbdt`, `recsys-two-tower`, `finetune-classifier`. Aliases `champion` (should

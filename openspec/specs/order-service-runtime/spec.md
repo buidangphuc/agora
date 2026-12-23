@@ -415,7 +415,7 @@ The idempotent `ReleaseStock` call of compensation, buyer cancel and the sweeps 
 
 ### Requirement: Sweeps run as lifecycle components and stop with the server
 
-The reservation sweep and the lifecycle sweep (payment reminders and unpaid-order expiry) SHALL run as `lifecycle.Every` components in every ENV, at `RESERVATION_SWEEP_INTERVAL` and `LIFECYCLE_SWEEP_INTERVAL`, and the outbox purge SHALL run as a third `lifecycle.Every` component every hour (fixed, not configurable). A sweep that fails SHALL be retried on the next tick. On shutdown the gRPC server SHALL stop first, then the relayer, consumers, sweeps and purge, then the Kafka clients and the pool.
+The reservation sweep, the flash release sweep (flash releases owed by cancelled orders) and the lifecycle sweep (payment reminders and unpaid-order expiry) SHALL run as separate `lifecycle.Every` components in every ENV, the first two at `RESERVATION_SWEEP_INTERVAL` and the last at `LIFECYCLE_SWEEP_INTERVAL`, and the outbox purge SHALL run as a fourth `lifecycle.Every` component every hour (fixed, not configurable). A sweep that fails SHALL be retried on the next tick. On shutdown the gRPC server SHALL stop first, then the relayer, consumers, sweeps and purge, then the Kafka clients and the pool.
 
 #### Scenario: Each tick drives one lifecycle sweep
 - **WHEN** the lifecycle component runs with a 1 ms interval against a recording sweeper for 3 ticks
@@ -429,7 +429,7 @@ The reservation sweep and the lifecycle sweep (payment reminders and unpaid-orde
 
 #### Scenario: Shutdown stops the server before the dependents
 - **WHEN** the lifecycle receives cancellation while the relayer, consumers and sweeps run
-- **THEN** the gRPC server's stop completes before the relayer, the two consumers, the two sweeps and the purge return, and the Kafka clients and the pool are closed last
+- **THEN** the gRPC server's stop completes before the relayer, the two consumers, the three sweeps and the purge return, and the Kafka clients and the pool are closed last
 - **VERIFIED BY**: `order` `internal/app` `TestShutdownStopsServerBeforeDependents`
 
 ### Requirement: The processed-events ledger is keyed per consumer

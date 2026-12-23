@@ -27,7 +27,11 @@ data:
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata: { name: featurestore-data, namespace: marketplace }
+metadata:
+  name: featurestore-data
+  namespace: marketplace
+  annotations:
+    argocd.argoproj.io/ignore-healthcheck: "true"
 spec:
   accessModes: ["ReadWriteOnce"]   # writer + recsys reader share a node (single-node kind)
   resources:

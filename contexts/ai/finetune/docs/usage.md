@@ -9,7 +9,6 @@ ingest → validate (gate) → transform (stratified split + label map) → trai
        → evaluate (metrics + calibration + CI + error analysis) → gate → local registry
 
 tuning loop:  experiments.yaml (variants) → tune (train+eval+rank, 1 MLflow run each) → promote <winner>
-serving:      torch (default)   or   optimize → package → serve / deploy  (Triton + SageMaker)
 ```
 
 ## Run it
@@ -35,11 +34,6 @@ Use your own data: set `ingestion.dataset_name: null` in `config/params.yaml` an
 | `promote <variant>` | gate-check + version the chosen variant (with lineage) |
 | `dapt` | R4 domain-adaptive pretraining → adapted backbone (GPU box) |
 | `infer` | predict `--text` or batch over `--input-file` (JSONL, resumable) |
-| `optimize` | (opt-in) export the trained model to ONNX |
-| `package` | build a deployable bundle or a Triton model repository |
-| `serve` | run an endpoint (`--backend local` or `triton`) |
-| `deploy` | deploy to a SageMaker Triton endpoint |
-| `analyze` | sweep Triton serving configs on real traffic (Model Analyzer) |
 | `promote-stage` · `rollback` · `stage-path` | removed: use `python -m modelregistry promote/rollback finetune-classifier` |
 | `perf fingerprint` | this box's `hw_id` + whether it matches the train / infer target |
 | `perf tune infer --entry m:f` | backend × precision × batch sweep, quality-guarded, worst length bucket |
@@ -58,24 +52,18 @@ Three layers: **(1) Pipeline** — one config → one reproducible result · **(
 variants, ranked + promoted with lineage · **(3) Lifecycle** (planned) — staging/prod profiles +
 promote/rollback.
 
-Two repos, boundary = the deployed endpoint. **This repo = all core AI** (data → train → tune → eval
-→ optimize → package → serve/deploy). A business app (e.g. `fastapi_template`) only **calls** the
-endpoint (text in → `{label, score}`); it holds no model internals.
-
 ## Install profiles
 
 | Use | Install |
 |---|---|
-| Dev / training / perf | `uv sync --frozen --extra dev --extra cpu` (`--extra trt` adds TensorRT, `--extra quant` adds bitsandbytes + torchao; GPU box). The Triton client and model analyzer in `dev` install on Linux only |
-| Serving — torch (default) | the model stack (torch + transformers; = the dev install) |
-| Serving — ONNX (opt-in, torch-free) | `uv sync --frozen --extra cpu` **or** `--extra gpu` |
+| Dev / training / perf | `uv sync --frozen --extra dev --extra cpu` (`--extra trt` adds TensorRT, `--extra quant` adds bitsandbytes + torchao; GPU box). |
+| Training job only | `uv sync --frozen --extra train --extra cpu` (what the image installs) |
 
 ## Config (`config/`)
 
 - `params.yaml` — the base experiment: data, model, training, metrics, gate, tracking, registry (+ an off-by-default `perf.apply_tuned` switch).
 - `experiments.yaml` — the tuning loop: named variants (sparse overrides on `params.yaml`).
-- `serving.yaml` — serving lifecycle: runtime, optimize, triton, sagemaker, analyze.
-- `hardware.yaml` — the train and infer GPU targets (+ SageMaker instance types). Tuned results bind to these.
+- `hardware.yaml` — the train and infer GPU targets. Tuned results bind to these.
 - `perf.yaml` — perf sweep grids, objectives, constraints.
 
 Artifact paths + the MLflow URI are fixed in `src/datascience/constants/paths.py` (not config).

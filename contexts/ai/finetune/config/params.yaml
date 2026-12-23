@@ -1,7 +1,7 @@
 # Base EXPERIMENT config: data + model + task + fine-tune + training + metrics + tracking
 # + registry. One run of `train` = one experiment; MLflow versions its hyperparams + metrics.
-# Vary these PER-VARIANT in experiments.yaml and run `tune` to compare. Serving knobs live in
-# serving.yaml; GPU targets in hardware.yaml; paths in constants/paths.py.
+# Vary these PER-VARIANT in experiments.yaml and run `tune` to compare. GPU targets live in
+# hardware.yaml; paths in constants/paths.py.
 #
 # The task is a causal-LM SFT: the classification label is the completion, and evaluation
 # picks the label with the highest log-likelihood (infer/scoring.py).

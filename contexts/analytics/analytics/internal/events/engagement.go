@@ -23,15 +23,15 @@ const (
 )
 
 // ErrUnknownEngagementType marks a well-formed envelope whose type is not an
-// engagement fact; it is dead-lettered like an undecodable record.
+// engagement fact; the handler skips it.
 var (
 	ErrUnknownEngagementType = errors.New("unknown engagement envelope type")
 	ErrDeadLetter            = errors.New("dead letter")
 )
 
 // EngagementFactFromEnvelope maps one engagement.events record to an
-// engagement_facts row. Any error (undecodable envelope or payload, unknown
-// type) means the record belongs on the DLQ.
+// engagement_facts row. Any error other than ErrUnknownEngagementType
+// (undecodable envelope or payload) means the record belongs on the DLQ.
 func EngagementFactFromEnvelope(value []byte) (*warehouse.EngagementFactRecord, error) {
 	var env eventsv1.EventEnvelope
 	if err := proto.Unmarshal(value, &env); err != nil {

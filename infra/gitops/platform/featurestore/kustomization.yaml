@@ -6,4 +6,4 @@ resources:
   - featurestore.yaml
 images:
   - name: localhost:5001/agora-featurestore
-    newTag: sha-222b8d04da59
+    newTag: sha-052068fa1edb

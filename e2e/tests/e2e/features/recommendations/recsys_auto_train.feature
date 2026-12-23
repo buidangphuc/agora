@@ -34,4 +34,4 @@ Feature: The nightly recsys job is gated by the MLflow model registry (recsys-au
     And the stack's ranking events are seeded so that clicks depend on item price
     When the featurestore materialize and dataset jobs and then the recsys compose job run
     Then every job of the chain succeeds
-    And each of recsys-als, recsys-gbdt and recsys-two-tower has a newest version tagged promoted
+    And each of recsys-als, recsys-gbdt and recsys-two-tower has a new version with a gate decision

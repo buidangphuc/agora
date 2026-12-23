@@ -43,3 +43,7 @@ fd7c6f2f2f445e8737d45c087c9f83f5c81b6cd0:platform-core/infra/docker-compose.yaml
 1e3bfe8ace48fef0bdcd7a32ece6f3e3542497ca:team-identity/internal/config/testdata/dev_signing_key.pem:private-key:2
 49897f9c356274ddb8ca0412ef8ec36ec6bbc363:docker-compose.services.yaml:private-key:264
 49897f9c356274ddb8ca0412ef8ec36ec6bbc363:platform-gitops/platform/vault-config/vault-config.yaml:private-key:43
+
+# Reviewed 2026-12-24: the committed local development signing key, same value as before #152 (compared by hash);
+# the line only changed from list to map form. identity refuses this key in strict environments.
+3fefbcf04d139897ec261dd5f5434ca500f54ba9:infra/compose/services.yaml:private-key:164

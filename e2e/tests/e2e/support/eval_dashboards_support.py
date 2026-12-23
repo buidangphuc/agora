@@ -27,6 +27,7 @@ EVAL_DB = "eval_db"
 FIXTURE_PORT = int(os.getenv("EVAL_FIXTURE_PORT", "18123"))
 LOW_SAMPLE = 20
 GUARD_BUDGET_S = 0.8
+DASHBOARD_REFRESH_S = 60.0
 
 VIEW_TYPES = {
     "l1_pass_rate": (
