@@ -130,36 +130,21 @@ The comments of `Storefront` and `UpsertStorefrontRequest` in `platform/listing/
 - **THEN** they contain "120", "control", "listing-images", "GetImageUploadUrl", "6", "unique", "owned by the caller", `INVALID_ARGUMENT`, "nothing is saved", `default`, `dark` and `festive`
 - **VERIFIED BY**: `platform-core/packages/proto/platform/listing/v1/sellercentre_compat_test.go` `TestSellerCentre_StorefrontRulesAreDocumented`
 
-### Requirement: The change is backward compatible, generated and copied to consumers
+### Requirement: The change is backward compatible and generated
 
-The proto change SHALL be additive: `make contract-lint contract-breaking` SHALL pass against the base commit and a wire-breaking edit SHALL fail it. `make contract-proto` SHALL produce Go, Python, JVM and TS outputs that expose every new RPC and message. `promotion.proto`, `order.proto` and `listing.proto` SHALL be byte-identical in each consumer `proto/` path listed in the proposal, and a missing or drifted copy SHALL fail the copies check.
+The proto change SHALL be additive: `make contract-lint contract-breaking` SHALL pass against the base commit and a wire-breaking edit SHALL fail it. `make contract-proto` SHALL produce Go, Python, JVM and TS outputs that expose every new RPC and message.
 
 #### Scenario: Seller centre contract: Change is backward compatible
 - **WHEN** `make contract-lint contract-breaking` runs on the change before the slice commit
 - **THEN** both targets exit 0
-- **VERIFIED BY**: `platform-core/packages/proto/sellercentre_consumer_copies_test.sh` `buf breaking vs $BASE_REF`
+- **VERIFIED BY**: `platform-core/packages/proto/wire_gates_test.sh` checks `buf lint` and `buf breaking vs $BASE_REF`
 
 #### Scenario: Seller centre contract: Wire-breaking edit is rejected
 - **WHEN** one new field is renumbered in a throwaway copy of the committed change and `make contract-breaking` runs
 - **THEN** it exits non-zero, and the mutation is discarded afterwards
-- **VERIFIED BY**: `platform-core/packages/proto/sellercentre_consumer_copies_test.sh` `renum`
+- **VERIFIED BY**: `platform-core/packages/proto/wire_gates_test.sh` checks `renumbering FlashSaleCampaign.seller_id`, `renumbering ListMyListingsRequest.statuses`, `renumbering ListMyListingsRequest.query`
 
 #### Scenario: Seller centre contract: New contract in every generated language
 - **WHEN** `make contract-proto` completes
 - **THEN** the generated Go, Python, JVM and TS outputs each contain `ListMyCampaigns`, `CancelMyCampaign`, `ListMyShopVouchers`, `DeactivateMyShopVoucher`, `AddBundleToCart` and `OrderStatusCount`
-- **VERIFIED BY**: `platform-core/packages/proto/sellercentre_consumer_copies_test.sh` `gen_has`
-
-#### Scenario: Seller centre contract: Copies match the source
-- **WHEN** `platform-core/packages/proto/sellercentre_consumer_copies_test.sh` runs after the copies are written
-- **THEN** `cmp` reports each of the 36 consumer copies identical to the source and the script exits 0
-- **VERIFIED BY**: `platform-core/packages/proto/sellercentre_consumer_copies_test.sh` `check_copies`
-
-#### Scenario: Seller centre contract: Drifted or missing copy is rejected
-- **WHEN** the copies script runs with one consumer copy edited by one byte and then with another copy deleted, in a scratch copy of the tree
-- **THEN** each run exits non-zero and names the drifted or missing path
-- **VERIFIED BY**: `platform-core/packages/proto/sellercentre_consumer_copies_test.sh` `drifted and missing copy rejected and named`
-
-#### Scenario: Seller centre contract: Consumer copies lint
-- **WHEN** `buf lint` runs in the `proto/` directory of each consumer repo holding a changed copy
-- **THEN** every run exits 0
-- **VERIFIED BY**: `platform-core/packages/proto/sellercentre_consumer_copies_test.sh` `buf lint $r`
+- **VERIFIED BY**: `platform-core/packages/proto/wire_gates_test.sh` check `fe-platform contract`

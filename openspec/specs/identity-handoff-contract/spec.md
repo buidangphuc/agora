@@ -53,25 +53,6 @@ The proto comments SHALL state: `CreateHandoffCode` and `BecomeSeller` need an a
 - **THEN** `TestGapsContract_IdentityRPCsDocumented` run against the temp copy fails naming the RPC
 - **VERIFIED BY**: platform-core `packages/proto` `TestGapsContract_IdentityRPCsDocumented`
 
-### Requirement: Identity consumers are regenerated
-
-Every repo that vendors `platform/identity/v1` (found by globbing `team-*/proto/platform/identity/v1`; 13 repos today) SHALL hold a byte-identical `proto/platform/identity/v1/identity.proto` and generated code that builds. Enforcement and authz tests are owned by identity-sso-handoff and identity-seller-onboarding.
-
-#### Scenario: Identity copies match the source
-- **WHEN** the vendored `identity.proto` of each consumer found by the glob is compared with the platform-core source
-- **THEN** all 13 copies are byte-identical and each contains `CreateHandoffCode`, `PeekHandoffCode`, `BecomeSeller` and `UserRoleGranted`
-- **VERIFIED BY**: platform-core `packages/proto` `gaps_consumer_copies_test.sh` check `identity-copies-match`
-
-#### Scenario: A drifted or missing identity copy is rejected
-- **WHEN** one consumer's vendored copy differs from the source or is absent
-- **THEN** the check exits non-zero and prints the repo name
-- **VERIFIED BY**: platform-core `packages/proto` `gaps_consumer_copies_test.sh` check `identity-copies-drift-rejected`
-
-#### Scenario: Generated code compiles in Go and TypeScript consumers
-- **WHEN** `go build ./...` runs in every Go consumer and `npm run typecheck` in every frontend consumer found by the glob, after regeneration
-- **THEN** every command exits 0 and the generated `AuthService` client exposes `CreateHandoffCode`, `RedeemHandoffCode`, `PeekHandoffCode` and `BecomeSeller`
-- **VERIFIED BY**: platform-core `packages/proto` `gaps_consumer_copies_test.sh` check `identity-builds`
-
 ### Requirement: Lint and compatibility gates pass
 
 `buf lint` and `buf breaking --against main` (FILE rules) SHALL exit 0 for the whole proto module after this change, and regeneration SHALL be reproducible. Enforcement and authz tests are owned by the feature slices.
@@ -79,9 +60,23 @@ Every repo that vendors `platform/identity/v1` (found by globbing `team-*/proto/
 #### Scenario: Lint and breaking pass
 - **WHEN** `make contract-check` runs
 - **THEN** `buf lint` and `buf breaking` both exit 0 with 0 findings
-- **VERIFIED BY**: platform-core `packages/proto` `gaps_consumer_copies_test.sh` check `buf-lint-breaking`
+- **VERIFIED BY**: `platform-core/packages/proto/wire_gates_test.sh` checks `buf lint` and `buf breaking vs $BASE_REF`
 
 #### Scenario: Regeneration is reproducible
-- **WHEN** `make contract-proto` runs twice
-- **THEN** the second run leaves `git status --porcelain` empty for generated paths
-- **VERIFIED BY**: platform-core `packages/proto` `gaps_consumer_copies_test.sh` check `regen-reproducible`
+- **WHEN** codegen runs twice in every Go consumer
+- **THEN** both runs write the same files with the same content
+- **VERIFIED BY**: `platform-core/packages/proto/consumer_codegen_test.sh` check `regen-reproducible`
+
+### Requirement: Identity consumers generate from the source
+
+Every unit whose `buf.gen.yaml` lists `platform/identity/v1` SHALL generate code from the platform-core source that builds. Enforcement and authz tests are owned by identity-sso-handoff and identity-seller-onboarding.
+
+#### Scenario: Generated code compiles in Go and TypeScript consumers
+- **WHEN** `go build ./...` runs in every Go consumer and `npm run typecheck` in every frontend consumer whose `buf.gen.yaml` lists `platform/identity/v1`, after regeneration
+- **THEN** every command exits 0 and the generated `AuthService` client exposes `CreateHandoffCode`, `RedeemHandoffCode`, `PeekHandoffCode` and `BecomeSeller`
+- **VERIFIED BY**: `platform-core/packages/proto/consumer_codegen_test.sh` check `identity-builds`
+
+#### Scenario: An identity consumer without the generated RPCs is rejected
+- **WHEN** the generated code of a consumer that lists `platform/identity/v1` lacks `BecomeSeller`
+- **THEN** the codegen check fails and names the unit and `BecomeSeller`
+- **VERIFIED BY**: `platform-core/packages/proto/consumer_codegen_test.sh` check `identity-builds: missing symbol rejected`

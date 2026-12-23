@@ -53,40 +53,21 @@ The proto comments of the five new promotion RPCs and of the existing `CreateVou
 - **THEN** `TestGapsContract_AdminRPCsDocumented` run against the temp copy fails naming the RPC
 - **VERIFIED BY**: platform-core `packages/proto` `TestGapsContract_AdminRPCsDocumented`
 
-### Requirement: Promotion consumers are regenerated
+### Requirement: Promotion consumers generate from the source
 
-Every repo that vendors `platform/promotion/v1` (found by globbing `team-*/proto/platform/promotion/v1`; today team-promotion, team-gateway, team-order, team-analytics, team-frontend, team-frontend-admin, team-frontend-seller) SHALL hold a `proto/platform/promotion/v1/promotion.proto` byte-identical to the platform-core source and generated code that builds.
-
-#### Scenario: Promotion copies match the source
-- **WHEN** the vendored `promotion.proto` of each consumer found by the glob is compared with the platform-core source
-- **THEN** all 7 copies are byte-identical and each contains `DeactivateVoucher` and `ListCampaigns`
-- **VERIFIED BY**: platform-core `packages/proto` `gaps_consumer_copies_test.sh` check `promotion-copies-match`
-
-#### Scenario: A drifted or missing promotion copy is rejected
-- **WHEN** one consumer's vendored copy differs from the source or is absent
-- **THEN** the check exits non-zero and prints the repo name
-- **VERIFIED BY**: platform-core `packages/proto` `gaps_consumer_copies_test.sh` check `promotion-copies-drift-rejected`
+Every unit whose `buf.gen.yaml` lists `platform/promotion/v1` SHALL generate code from the platform-core source that builds.
 
 #### Scenario: Generated code compiles in Go consumers
-- **WHEN** `go build ./...` runs in every Go consumer found by the glob after regeneration
+- **WHEN** `go build ./...` runs in every Go consumer whose `buf.gen.yaml` lists `platform/promotion/v1`, after regeneration
 - **THEN** every build exits 0 and the generated client for `VoucherService` exposes `DeactivateVoucher` and `UpdateVoucher`
-- **VERIFIED BY**: platform-core `packages/proto` `gaps_consumer_copies_test.sh` check `promotion-go-builds`
+- **VERIFIED BY**: `platform-core/packages/proto/consumer_codegen_test.sh` check `promotion-builds`
 
 #### Scenario: Generated TypeScript compiles in frontend consumers
-- **WHEN** `npm run typecheck` runs in every frontend consumer found by the glob after regeneration
+- **WHEN** `npm run typecheck` runs in every frontend consumer whose `buf.gen.yaml` lists `platform/promotion/v1`, after regeneration
 - **THEN** every run exits 0 and the generated `FlashSaleService` exposes `listCampaigns`, `cancelCampaign` and `updateCampaign`
-- **VERIFIED BY**: platform-core `packages/proto` `gaps_consumer_copies_test.sh` check `promotion-ts-builds`
+- **VERIFIED BY**: `platform-core/packages/proto/consumer_codegen_test.sh` check `promotion-builds`
 
-### Requirement: Audit catalogue copies are re-vendored
-
-Every repo that vendors `platform/audit/v1/audit.proto` (found by globbing `team-*/proto/platform/audit/v1`; 13 repos today) SHALL hold a copy byte-identical to the platform-core source, which lists the 6 new actions in its catalogue comment. Enforcement and authz tests are owned by the feature slices that write these audit actions.
-
-#### Scenario: Audit copies match the source
-- **WHEN** the vendored `audit.proto` of each consumer found by the glob is compared with the platform-core source
-- **THEN** every copy is byte-identical and contains all 6 strings `voucher.deactivate`, `voucher.update`, `campaign.cancel`, `campaign.update`, `auth.handoff_mint`, `auth.handoff_redeem`
-- **VERIFIED BY**: platform-core `packages/proto` `gaps_consumer_copies_test.sh` check `audit-copies-match`
-
-#### Scenario: A drifted or missing audit copy is rejected
-- **WHEN** one consumer's vendored `audit.proto` differs from the source or lacks one of the 6 actions
-- **THEN** the check exits non-zero and prints the repo name
-- **VERIFIED BY**: platform-core `packages/proto` `gaps_consumer_copies_test.sh` check `audit-copies-drift-rejected`
+#### Scenario: A promotion consumer without the generated RPCs is rejected
+- **WHEN** the generated code of a consumer that lists `platform/promotion/v1` lacks `UpdateVoucher`
+- **THEN** the codegen check fails and names the unit and `UpdateVoucher`
+- **VERIFIED BY**: `platform-core/packages/proto/consumer_codegen_test.sh` check `promotion-builds: missing symbol rejected`

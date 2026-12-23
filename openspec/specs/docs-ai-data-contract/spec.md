@@ -127,25 +127,11 @@ The AI proto SHALL add `string request_id` and `string model_version` to `Shoppi
 - **THEN** both read as the empty string and add no bytes to the payload
 - **VERIFIED BY**: `platform-core/packages/proto/platform/ai/v1/aidata_compat_test.go` "TestAiData_UnsetProvenanceIsEmpty"
 
-### Requirement: Vendored consumer copies match the source
-Every consumer repo that holds `analytics.proto` or `ai.proto` SHALL carry a byte-identical copy of the platform-core file, and `buf lint` and `buf breaking` (FILE) against `origin/main` SHALL pass.
+### Requirement: AI and analytics contract stays wire compatible
 
-#### Scenario: Copies match the source
-- **WHEN** each vendored `proto/platform/analytics/v1/analytics.proto` (5 repos) and `proto/platform/ai/v1/ai.proto` (10 repos) is compared with the platform-core file
-- **THEN** all 15 copies are byte-identical
-- **VERIFIED BY**: `platform-core/packages/proto/aidata_consumer_copies_test.sh` "copies-match"
-
-#### Scenario: Drifted or missing copy is rejected
-- **WHEN** one vendored copy differs by a byte or is absent
-- **THEN** the script exits non-zero and names the repo and file
-- **VERIFIED BY**: `platform-core/packages/proto/aidata_consumer_copies_test.sh` "drift-rejected"
+`buf lint` and `buf breaking` (FILE) against `origin/main` SHALL pass for `analytics.proto` and `ai.proto`.
 
 #### Scenario: Renumbering is rejected
 - **WHEN** an existing field or enum value is renumbered or removed in the source proto
 - **THEN** `buf breaking --against '.git#branch=origin/main'` fails and the script exits non-zero
-- **VERIFIED BY**: `platform-core/packages/proto/aidata_consumer_copies_test.sh` "breaking-rejected"
-
-#### Scenario: Consumer protos still build and lint
-- **WHEN** `buf lint` runs in `platform-core/packages/proto` and `buf build` runs on each consumer's vendored tree
-- **THEN** all exit 0 with no findings
-- **VERIFIED BY**: `platform-core/packages/proto/aidata_consumer_copies_test.sh` "lint-and-build"
+- **VERIFIED BY**: `platform-core/packages/proto/wire_gates_test.sh` check `renumbering GetDemandForecastResponse.generated_at`

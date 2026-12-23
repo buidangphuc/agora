@@ -79,30 +79,16 @@ The search proto SHALL add `rpc GetListingStock(GetListingStockRequest) returns 
 - **THEN** they are exactly `listing_ids`, `listing_id`, `stock` and `listings`, with no user, seller, buyer or contact field
 - **VERIFIED BY**: `platform-core/packages/proto/platform/search/v1/followups_compat_test.go` "TestFollowups_NoPersonalFields"
 
-### Requirement: Consumer copies stay identical
-Every repo that vendors `listing.proto` or `search.proto` under `proto/platform/` SHALL hold a byte-identical copy of the platform-core file after this change, and the contract SHALL pass `buf lint` and `buf breaking` against `origin/main`.
+### Requirement: Listing stock contract stays wire compatible
 
-#### Scenario: Copies match the source
-- **WHEN** the consumer-copies script compares each vendored `listing.proto` and `search.proto` with the platform-core file
-- **THEN** all 15 listing copies and all 14 search copies are byte-identical and the script exits 0
-- **VERIFIED BY**: `platform-core/packages/proto/followups_consumer_copies_test.sh` "copies match the source"
-
-#### Scenario: Drifted or missing copy is rejected
-- **WHEN** one vendored copy differs by a byte or is missing
-- **THEN** the script exits non-zero and names the repo and file
-- **VERIFIED BY**: `platform-core/packages/proto/followups_consumer_copies_test.sh` "drifted or missing copy is rejected"
+The contract SHALL pass `buf lint` and `buf breaking` against `origin/main`, and a change of a field or enum number added for listing stock SHALL be rejected.
 
 #### Scenario: Renumbering is rejected
 - **WHEN** `LISTING_STATUS_DELETED` is changed to a number other than 7, or `listing_ids`, `listing_id`, `stock` or `listings` to another field number
 - **THEN** the script or the compat tests fail
-- **VERIFIED BY**: `platform-core/packages/proto/followups_consumer_copies_test.sh` "renumbering is rejected"
-
-#### Scenario: Consumer protos still build
-- **WHEN** `buf build` runs in every repo holding a refreshed copy
-- **THEN** each exits 0
-- **VERIFIED BY**: `platform-core/packages/proto/followups_consumer_copies_test.sh` "consumer protos still build"
+- **VERIFIED BY**: `platform-core/packages/proto/wire_gates_test.sh` checks `renumbering DELETED`, `renumbering listing_ids`, `renumbering ListingStock.listing_id`, `renumbering ListingStock.stock`, `renumbering listings`
 
 #### Scenario: Lint and breaking check pass
 - **WHEN** `make contract-proto` runs
 - **THEN** `buf lint` and `buf breaking` against `origin/main` exit 0
-- **VERIFIED BY**: `platform-core/packages/proto/followups_consumer_copies_test.sh` "buf lint and breaking pass"
+- **VERIFIED BY**: `platform-core/packages/proto/wire_gates_test.sh` checks `buf lint` and `buf breaking vs $BASE_REF`
