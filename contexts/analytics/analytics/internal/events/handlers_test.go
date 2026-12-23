@@ -390,18 +390,24 @@ func TestMalformedEngagementRecordIsPermanent(t *testing.T) {
 	assert.Empty(t, w.rows)
 }
 
-func TestUnknownEngagementTypeIsPermanent(t *testing.T) {
-	buf, fp := hLogging(t)
-	w := &hEngagementWriter{}
-	h := events.NewEngagementHandler(w, fp, logx.NewTo(buf, hRuntime(), "test"))
+func TestUnneededEngagementTypeIsSkipped(t *testing.T) {
+	for _, typ := range []string{
+		"platform.engagement.v1.ListingRatingChanged",
+		"platform.engagement.v1.DisputeResolved",
+		"platform.engagement.v1.Mystery",
+	} {
+		t.Run(typ, func(t *testing.T) {
+			buf, fp := hLogging(t)
+			w := &hEngagementWriter{}
+			h := events.NewEngagementHandler(w, fp, logx.NewTo(buf, hRuntime(), "test"))
 
-	rec := consume.Record{Topic: "engagement.events", Key: []byte("k"), Value: hEnvelope(t, "x", "platform.engagement.v1.Mystery", nil)}
-	err := h(context.Background(), rec)
+			err := h(context.Background(), consume.Record{Topic: "engagement.events", Key: []byte("k"), Value: hEnvelope(t, "x", typ, nil)})
 
-	require.Error(t, err, "scenario: An unknown engagement type is permanent")
-	assert.ErrorIs(t, err, events.ErrUnknownEngagementType)
-	assert.ErrorIs(t, err, events.ErrDeadLetter)
-	assert.Empty(t, w.rows)
+			require.NoError(t, err, "scenario: An engagement type without a fact is skipped")
+			assert.Empty(t, w.rows)
+			assert.NotContains(t, buf.String(), "dead-lettered")
+		})
+	}
 }
 
 func TestValidEngagementRecordIsWritten(t *testing.T) {
