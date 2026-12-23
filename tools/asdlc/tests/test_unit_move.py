@@ -23,7 +23,7 @@ TOOLS = ("tools/", f"{E2E}/scripts/", ".claude/")
 TEXT = {".yaml", ".yml", ".md", ".json", ".toml", ".sh", ".example", ".txt"}
 DEPLOYMENT = ("AGENTS.md", units.COMPOSE, f"{E2E}/compose/", f"{REAL.path('gitops')}/envs/", f"{REAL.path('gitops')}/services/")
 OPEN_CHANGE = "scratch-open-change"
-SLICES = "plans/q10-order-lifecycle/slices.yaml"
+SLICES = "plans/x/slices.yaml"
 
 
 def git(root: Path, *args: str) -> str:
@@ -57,6 +57,16 @@ def add_open_change(root: Path) -> None:
         f"#### Scenario: {automated}\n- **WHEN** the unit moves\n- **THEN** its e2e proof is found\n\n"
         f"#### Scenario: {unit_verified}\n- **WHEN** the unit moves\n- **THEN** its unit proof is found\n"
         f"- **VERIFIED BY**: `{OLD.id}` `internal`\n"
+    )
+
+
+def add_plan(root: Path) -> None:
+    add_open_change(root)
+    proposal = root / "openspec/changes" / OPEN_CHANGE / "proposal.md"
+    proposal.write_text(f"{proposal.read_text()}\ninitiative: x\n")
+    (root / SLICES).parent.mkdir(parents=True)
+    (root / SLICES).write_text(
+        f"initiative: x\nslices:\n  - id: {OPEN_CHANGE}\n    owner: {OLD.id}\n    depends_on: []\n"
     )
 
 
@@ -213,9 +223,12 @@ def test_every_tool_finds_a_moved_and_renamed_unit_with_equal_counts(scratch, be
 def test_tools_that_read_changed_files_pick_a_moved_and_renamed_unit(tmp_path):
     root = tmp_path / "tree"
     copy_tree(root)
+    add_plan(root)
+    git(root, "add", "-A", "-f")
     git(root, "commit", "-q", "--no-verify", "-m", "base")
     old = probes(root, OLD.path, OLD.name)
     assert old["red_first"] and old["changed_builders"]
+    assert old["cross_change"] == (0, f"build order: {OPEN_CHANGE}\ncross_change_check: OK\n")
     assert old["ci_local"] == ["--- ID (UNIT)", "--- ID: PASS"]
     git(root, "rm", "-q", "-f", f"{OLD.path}/internal/probe_test.go")
     move_directory(root)
