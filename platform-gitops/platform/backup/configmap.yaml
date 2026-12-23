@@ -1,7 +1,7 @@
 # Non-secret backup config + the loop script. Credentials live in secret.yaml only.
 # DATABASES is the explicit fallback list; at runtime backup.sh prefers the SERVICES
 # value read straight from the `postgres-init` ConfigMap (single source of truth for
-# what databases exist) and derives `team_<svc>_db`, so the two never drift.
+# what databases exist) and derives `<svc>_db` (dashes as underscores), so the two never drift.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -29,7 +29,7 @@ data:
     export PATH="/tools:${PATH}"
     export MC_CONFIG_DIR="${MC_CONFIG_DIR:-/tmp/.mc}"
 
-    # Prefer the cluster's own SERVICES list (from postgres-init) → derive team_<svc>_db.
+    # Prefer the cluster's own SERVICES list (from postgres-init) → derive <svc>_db (dashes as underscores).
     if [ -n "${SERVICES:-}" ]; then
       DBS=""
       for svc in $SERVICES; do

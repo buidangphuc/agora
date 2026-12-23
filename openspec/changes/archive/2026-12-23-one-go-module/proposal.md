@@ -1,6 +1,6 @@
 ## Why
 
-The 16 Go services shared one repository but not one module: 16 `go.mod` and `go.sum` files (23,534 lines), 21 codegen templates
+Before track D merged sharing into referral, the 16 Go services shared one repository but not one module: 16 `go.mod` and `go.sum` files (23,534 lines), 21 codegen templates
 that wrote 223 generated files of which 54 differed, and 16 Dockerfiles that differed only in the port and the binary. A change of the
 shared packages needed a tag and 16 version bumps. Each service also had four names, with a `team-` prefix that names no team.
 

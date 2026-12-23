@@ -4,7 +4,8 @@
 
 ## Context
 
-The 16 Go services live in one repository but behaved as 16 separate ones:
+The Go services live in one repository but behaved as separate ones. Counts are from `main` before track D, with 16 services;
+the merge of sharing into referral left 15:
 
 - 16 `go.mod` and `go.sum` files, 23,534 lines, plus those of the SDK. An SDK change needed a tag and 16 version bumps, and
   services sat on two different SDK versions.
@@ -50,7 +51,7 @@ What changes in earlier decisions:
 ## Measured
 
 One laptop (12 CPUs), 2026-12-23, `docker build` of the pilot units before and after. "SDK change" is a tag bump in `go.mod` before and
-an edit in `packages/go` after. Seconds, every run listed.
+an edit in `packages/go` after. Seconds. The "after" edits add an exported function, so the packages that import it compile again.
 
 | Build | `audit` before | `audit` after | `order` before | `order` after |
 |---|---|---|---|---|
@@ -61,7 +62,7 @@ an edit in `packages/go` after. Seconds, every run listed.
 
 The build context is 2.9 MB. The `order` image was larger because it also held `/resync-commits`,
 a one-off backfill that was deleted after this measurement. The 27.9 s run found its cache
-mounts gone: BuildKit deletes them when the whole build cache passes its limit (11.6 GiB there), and the next build then costs as much as a cold one.
+mounts empty, and so did one other edit of `audit` (30.2 s, not in the table): BuildKit deletes them when the whole build cache passes its limit (11.6 GiB there), and the next build then costs as much as a cold one.
 
 ## Alternatives considered
 

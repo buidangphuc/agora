@@ -47,7 +47,7 @@ context `contract`. A change of the contract SHALL make the feature environment 
 #### Scenario: A contract change rebuilds its consumers
 - **WHEN** a file under `contracts` changes
 - **THEN** the feature environment rebuilds each Go service, each frontend app and each service whose image takes the contract as a build context, and no other service
-- **VERIFIED BY**: `scripts/asdlc/tests/test_agora_env.py` `test_changed_builders_rebuilds_proto_consumers_on_contract_change`, `test_changed_builders_rebuilds_every_frontend_on_a_contract_change`
+- **VERIFIED BY**: `scripts/asdlc/tests/test_agora_env.py` `test_changed_builders_rebuilds_proto_consumers_on_contract_change`, `test_changed_builders_rebuilds_every_go_image_on_a_shared_go_input`, `test_changed_builders_rebuilds_every_frontend_on_a_contract_change`
 
 #### Scenario: team-ai codegen without the contract fails
 - **WHEN** `scripts/gen_proto.py` runs where the contract directory holds no `.proto` file
