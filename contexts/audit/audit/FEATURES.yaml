@@ -1233,3 +1233,19 @@ features:
       unit:
         - "contexts/audit/audit/internal/app/layout_test.go::TestServiceBelongsToTheRootModule"
     notes: "one-go-module: repository structure with no user journey; verified by the named tests."
+
+  - id: audit-runtime.the-module-requires-a-tagged-sdk-release
+    title: "The module requires a tagged SDK release"
+    persona: admin
+    priority: P2
+    summary: Unit-verified scenario of change audit-go-sdk-v1.
+    entry_route: /
+    services:
+    - audit
+    acceptance:
+    - "The module requires a tagged SDK release"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Obsolete: requirement removed by one-go-module (ADR-0023); superseded by audit-runtime.the-service-is-a-package-tree-of-the-root-module."

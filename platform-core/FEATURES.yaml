@@ -13914,3 +13914,35 @@ features:
       unit:
         - "scripts/asdlc/tests/test_root_go_module.py::test_one_template_generates_the_shared_stubs_from_the_contract_source"
     notes: "one-go-module: repository structure with no user journey; verified by the named tests."
+
+  - id: go-sdk.module-path-and-imports-use-the-fetchable-path
+    title: "Module path and imports use the fetchable path"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When the SDK `go.mod` and every `.go` file under `packages/go` are read"
+    - "Then the module line is `github.com/buidangphuc/agora/platform-core/packages/go-sdk` and no file imports `github.com/buidangphuc/platform-core/`"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Obsolete: requirement removed by one-go-module (ADR-0023); superseded by the go-sdk scenarios of the root module."
+
+  - id: go-sdk.changelog-names-the-release
+    title: "Changelog names the release"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When the first release heading of `CHANGELOG.md` and the version line of `README.md` are read"
+    - "Then both name the latest release"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Obsolete: requirement removed by one-go-module (ADR-0023); superseded by the go-sdk scenarios of the root module."
