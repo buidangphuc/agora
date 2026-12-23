@@ -35,7 +35,7 @@ jobs:
           enable-cache: true
           cache-dependency-glob: team-ai/uv.lock
       - name: Install (dev group + all extras)
-        run: uv sync --dev --all-extras
+        run: uv sync --frozen --dev --all-extras
       - name: Generate gRPC stubs (gitignored, ADR-0021)
         run: uv run --all-extras python -m scripts.gen_proto
       - name: Format
@@ -69,33 +69,31 @@ jobs:
           cache-dependency-glob: team-ai/uv.lock
       - name: Install (no dev, no extras)
         run: uv sync --frozen --no-dev
-      - name: Generate gRPC stubs (grpcio-tools is a dev dependency, so run it from uvx)
-        run: uvx --from "grpcio-tools==$(uv run --no-dev python -c 'import grpc; print(grpc.__version__)')" python -m scripts.gen_proto
+      - name: Generate gRPC stubs (the `proto` group, kept out of the core venv)
+        run: uv run --isolated --frozen --only-group proto python -m scripts.gen_proto
       - name: Import main
         run: uv run --no-dev --env-file .env.example python -c "import main; print('ok')"
 
   platform-recsys:
     name: platform-recsys Lint, Test & Eval
     runs-on: ubuntu-latest
+    env:
+      UV_PYTHON: "3.10"
     defaults:
       run:
         working-directory: platform-recsys
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v5
         with:
-          python-version: "3.10"
-          cache: "pip"
-          cache-dependency-path: platform-recsys/requirements-dev.txt
+          enable-cache: true
+          cache-dependency-glob: platform-recsys/uv.lock
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements-dev.txt
-          pip install -e .
+        run: uv sync --frozen --all-extras
       - name: Check syntax (compile)
         run: make compile
       - name: Lint (ruff & black)
@@ -107,69 +105,64 @@ jobs:
       - name: Run offline evaluation CLI
         run: make eval
 
-  # Offline tests only: no GPU, dataset or network. The `dev` extra resolves in about a minute with uv
-  # (pip's resolver hangs on dvc/sagemaker/triton); `modelregistry` comes from [tool.uv.sources]. mlflow is
-  # pinned to the range py-modelregistry's mlflow-skinny needs, else the extra pulls an incompatible mlflow.
+  # Offline tests only: no GPU, dataset or network. Installs from uv.lock (pip's resolver
+  # hangs on dvc/sagemaker/triton); `modelregistry` comes from [tool.uv.sources].
   platform-finetune:
     name: platform-finetune Tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      UV_PYTHON: "3.11"
     defaults:
       run:
         working-directory: platform-finetune
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-          cache-dependency-glob: platform-finetune/pyproject.toml
+          cache-dependency-glob: platform-finetune/uv.lock
       - name: Install (dev + cpu extras)
-        run: uv pip install --system -e '.[dev,cpu]' 'mlflow>=3.18.2,<3.19'
+        run: uv sync --frozen --extra dev --extra cpu
       - name: Run offline tests
-        run: python -m pytest tests -q
+        run: uv run --no-sync pytest tests -q
 
   platform-forecast:
     name: platform-forecast Tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      UV_PYTHON: "3.12"
     defaults:
       run:
         working-directory: platform-forecast
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-          cache-dependency-glob: platform-forecast/pyproject.toml
+          cache-dependency-glob: platform-forecast/uv.lock
       - name: Install (dev extra)
-        run: uv pip install --system -e '.[dev]'
+        run: uv sync --frozen --extra dev
       - name: Run tests
-        run: python -m pytest tests -q
+        run: uv run --no-sync pytest tests -q
 
   platform-modelserve:
     name: platform-modelserve Lint, Test & Conformance
     runs-on: ubuntu-latest
+    env:
+      UV_PYTHON: "3.12"
     defaults:
       run:
         working-directory: platform-modelserve
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v5
         with:
-          python-version: "3.12"
-          cache: "pip"
-          cache-dependency-path: platform-modelserve/requirements-dev.txt
+          enable-cache: true
+          cache-dependency-glob: platform-modelserve/uv.lock
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements-dev.txt
-          pip install -e .
+        run: make install
       - name: Lint (ruff)
         run: make lint
       - name: Run unit & contract conformance tests
@@ -178,23 +171,22 @@ jobs:
   py-modelregistry:
     name: py-modelregistry Lint, Types & Tests
     runs-on: ubuntu-latest
+    env:
+      UV_PYTHON: "3.10"
     defaults:
       run:
         working-directory: platform-core/packages/py-modelregistry
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v5
         with:
-          python-version: "3.10"
-          cache: "pip"
-          cache-dependency-path: platform-core/packages/py-modelregistry/pyproject.toml
+          enable-cache: true
+          cache-dependency-glob: platform-core/packages/py-modelregistry/uv.lock
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e '.[dev]'
+        run: uv sync --frozen --all-extras
       - name: Lint (ruff)
-        run: ruff check .
+        run: uv run --no-sync ruff check .
       - name: Types (mypy)
-        run: mypy src
+        run: uv run --no-sync mypy src
       - name: Run tests
-        run: pytest -q
+        run: uv run --no-sync pytest -q

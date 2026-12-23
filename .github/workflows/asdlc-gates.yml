@@ -145,21 +145,17 @@ jobs:
           done | sort -u | while IFS= read -r m; do
             echo "go mod download: $m"; (cd "$m" && go mod download)
           done
-          # Python (outside platform-e2e): top-level dirs with a changed test and a requirements/pyproject
+          # Python (outside platform-e2e): top-level dirs with a changed test and a uv.lock
           printf '%s\n' "$changed" | grep -E '(^|/)(test_[^/]*|[^/]*_test)\.py$' | grep -v '^platform-e2e/' | cut -d/ -f1 | sort -u |
           while IFS= read -r d; do
             [[ "$d" =~ ^[A-Za-z0-9._-]+$ ]] && [ -d "$d" ] || continue
-            # uv-managed (uv.lock): the locked set with all extras + dev, as the service's own CI uses
+            # the locked set with all extras + dev, as the service's own CI uses
             if [ -f "$d/uv.lock" ]; then
-              (cd "$d" && uv export --frozen --all-extras --dev --no-emit-project --no-hashes -q) > "/tmp/req-$d.txt" &&
+              extras=(--all-extras --dev)
+              [ "$d" = platform-finetune ] && extras=(--extra dev --extra cpu)
+              (cd "$d" && uv export --frozen "${extras[@]}" --no-emit-project --no-hashes -q) > "/tmp/req-$d.txt" &&
                 # install from inside "$d": uv.lock may hold relative path deps (e.g. ../platform-core/packages/...)
                 (cd "$d" && pip install -r "/tmp/req-$d.txt")
-              continue
-            fi
-            [ -f "$d/requirements.txt" ] && pip install -r "$d/requirements.txt"
-            # uv (not pip) so [tool.uv.sources] path deps such as ../platform-core/packages/* resolve
-            if [ -f "$d/pyproject.toml" ]; then
-              uv pip install --system -e "./$d[dev]" || uv pip install --system -e "./$d"
             fi
           done
           # Keep only third-party deps installed: in-repo projects in site-packages point at the head
@@ -235,7 +231,7 @@ jobs:
         run: |
           [ -s py.txt ] || { echo "- python: no changed team-ai modules" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
           cd team-ai
-          uv sync --dev --all-extras
+          uv sync --frozen --dev --all-extras
           uv run --all-extras python -m scripts.gen_proto
           uv run --all-extras --with mutmut mutmut run --paths-to-mutate "$(sed 's#team-ai/##g; s/ /,/g; s/,$//' ../py.txt)" || true
           uv run --all-extras --with mutmut mutmut results | tee ../mut-py.txt || true
