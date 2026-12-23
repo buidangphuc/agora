@@ -80,10 +80,6 @@ def runtime(uid):
     return unit_map().unit(uid).name
 
 
-def e2e_runners():
-    return {runtime("e2e")}
-
-
 def overlay_paths(names):
     return [f"{unit_map().path('e2e')}/compose/{o}" for o in names]
 
@@ -219,32 +215,22 @@ def image_users(services, builder):
     return sorted(n for n, s in services.items() if base_image(s) == img)
 
 
-def hosts(services):
-    h = {}
-    for name, s in services.items():
-        h[name] = name
-        if s.get("container_name"):
-            h[s["container_name"]] = name
-    return h
-
-
 def publishers(services):
     return {int(str(p["published"]).split("-")[0]): name
             for name, s in services.items() for p in (s.get("ports") or []) if p.get("published")}
 
 
-def deps_of(name, svc, hostmap, with_optional, published=None):
+def deps_of(name, svc, hosts, with_optional, published=None):
     found = set((svc.get("depends_on") or {}).keys())
-    names = sorted(hostmap, key=len, reverse=True)
     env = {**for_service(CODE_DEFAULTS, name), **(svc.get("environment") or {})}
     for k, v in env.items():
         if k in NOT_DEPS or v is None:
             continue
         if name == runtime("gateway") and GATEWAY_FANOUT.match(k):
             continue
-        for h in names:
+        for h in hosts:
             if re.search(rf"(?<![\w.-]){re.escape(h)}(?=[:/,]|$)", str(v)):
-                found.add(hostmap[h])
+                found.add(h)
         for port in re.findall(r"(?<![\w.-])(?:localhost|127\.0\.0\.1):(\d+)", str(v)):
             if int(port) in (published or {}):
                 found.add(published[int(port)])
@@ -255,7 +241,6 @@ def deps_of(name, svc, hostmap, with_optional, published=None):
 
 
 def closure(services, start, with_optional=False):
-    hostmap = hosts(services)
     published = publishers(services)
     seen, todo = set(), list(start)
     while todo:
@@ -263,7 +248,7 @@ def closure(services, start, with_optional=False):
         if n in seen or n not in services:
             continue
         seen.add(n)
-        todo.extend(deps_of(n, services[n], hostmap, with_optional, published) - seen)
+        todo.extend(deps_of(n, services[n], services, with_optional, published) - seen)
         if f"{n}-init" in services:
             todo.append(f"{n}-init")
     return seen
@@ -315,7 +300,7 @@ def changed_builders(services, src, files):
     affected = {u.path for u in unit_map(src).affected(files)}
     owners = set()
     for n, s in services.items():
-        if not s.get("build") or n in e2e_runners():
+        if not s.get("build"):
             continue
         d = build_dir(src, s)
         inputs = [*([d] if d else []), *named_contexts(src, s)]
@@ -412,9 +397,6 @@ def make_override(env, services, owners, pm):
     out_services = {}
     for name, s in services.items():
         o = {}
-        if s.get("container_name"):
-            o["container_name"] = f"{env}-{s['container_name']}"
-            o["networks"] = {"default": {"aliases": [s["container_name"]]}}
         if s.get("ports"):
             o["ports"] = Tagged("!override", [
                 f"127.0.0.1:{pm[int(str(p['published']).split('-')[0])]}:{p['target']}"
@@ -644,13 +626,13 @@ def cmd_plan(a, overlays=None):
     changed = changed_builders(services, src, branch_changed_files(src))
     if not names and not changed:
         sys.exit(f"agora-env: give --slices or --services (no service differs from {BASE_REF})")
-    owners = one_per_image(services, (set(resolve_builders(services, names, src)) | changed) - e2e_runners(), src)
+    owners = one_per_image(services, set(resolve_builders(services, names, src)) | changed, src)
     start = {runtime("gateway")} | set(owners) | set(a.with_ or [])
     if a.slices:
         start |= slice_extras(a.slices, src)
     for o in owners:
         start.update(image_users(services, o))
-    run_set = sorted(closure(services, start - e2e_runners(), a.with_optional) - e2e_runners())
+    run_set = sorted(closure(services, start, a.with_optional))
     return src, services, owners, run_set
 
 
@@ -662,8 +644,8 @@ def cmd_plan_print(a):
 
 def cmd_up(a):
     env = slug(a.env)
-    if env == MAIN:
-        sys.exit("agora-env: main is updated with `promote`")
+    if env in (MAIN, MAIN_PROJECT):
+        sys.exit(f"agora-env: {env} names the main env, which is updated with `promote`")
     prev = json.loads((state_dir(env) / "state.json").read_text()) if (state_dir(env) / "state.json").exists() else {}
     unit_map(a.src or REPO)
     overlays = merge_overlays(prev.get("overlays"), a.overlay)
@@ -714,12 +696,8 @@ def cmd_wait_seed(a):
     sys.exit(0 if wait_recsys_export(st, services, run_id, a.timeout) else 1)
 
 
-def container(st, services, name):
-    s = services.get(name) or {}
-    cn = s.get("container_name")
-    if st["env"] == MAIN:
-        return cn or f"{st['project']}-{name}-1"
-    return f"{st['env']}-{cn}" if cn else f"{st['project']}-{name}-1"
+def container(st, name):
+    return f"{st['project']}-{name}-1"
 
 
 def image_ref(st, services, name):
@@ -765,7 +743,7 @@ def e2e_exports(st):
               "EVAL_HEALTH_URL": f"http://127.0.0.1:{port(18067)}/healthz"})
     if st["env"] != MAIN:
         e["FSM_REDIS_PORT"] = str(port(6379))
-    c = lambda n: container(st, services, n)
+    c = lambda n: container(st, n)
     for k in ("POSTGRES", "PLP_POSTGRES", "OIC_INV_POSTGRES", "AUDIT_POSTGRES", "KYC_POSTGRES", "BCO_POSTGRES", "BDL_POSTGRES"):
         e[f"{k}_CONTAINER"] = c("postgres")
     for k in ("REDPANDA", "PLP_REDPANDA"):
@@ -900,13 +878,13 @@ def cmd_promote(a):
     existing = set(out(["docker", "ps", "-a", "--filter", f"label=com.docker.compose.project={MAIN_PROJECT}", "--format", '{{.Label "com.docker.compose.service"}}']).split())
     running = set(out(["docker", "ps", "--filter", f"label=com.docker.compose.project={MAIN_PROJECT}", "--format", '{{.Label "com.docker.compose.service"}}']).split())
     owners = deployed_owners(services, owners, existing, lambda img: image_id(f"{img}:{MAIN_TAG}") is not None, src)
-    compose_changed = any(f.endswith((".yaml", ".yml")) and ("docker-compose" in f or f.startswith(f"{unit_map().path('e2e')}/compose/")) for f in files)
+    compose_changed = any(f.endswith((".yaml", ".yml")) and (f == "compose.yaml" or f.startswith((f"{unit_map().path('compose')}/", f"{unit_map().path('e2e')}/compose/"))) for f in files)
     print(f"promote {old[:8]}..{new[:8]}: build {' '.join(owners) or '-'}{'; compose changed' if compose_changed else ''}")
     if a.dry_run:
         return
     down = [x for x in MAIN_INFRA if x in services and x not in running]
     if down:
-        sys.exit(f"agora-env: agora infra not running: {' '.join(down)}; start it first: {state_dir(MAIN) / 'dc.sh'} up -d {' '.join(down)}")
+        sys.exit(f"agora-env: main infra not running: {' '.join(down)}; start it first: {state_dir(MAIN) / 'dc.sh'} up -d {' '.join(down)}")
     write_dc_wrapper(st)
     olds = build(st, services, owners) if owners else []
     touched = sorted({u for o in owners for u in image_users(services, o)} & existing)
@@ -924,7 +902,7 @@ def cmd_promote(a):
         if rest:
             compose(st, "up", "-d", "--no-build", "--no-deps", *rest)
     if (up or compose_changed) and runtime("gateway") in running and runtime("gateway") not in up:
-        run(["docker", "restart", container(st, services, runtime("gateway"))], capture=True)
+        run(["docker", "restart", container(st, runtime("gateway"))], capture=True)
     drop_unused(olds)
     st["deployed"] = new
     save_state(st)
@@ -997,12 +975,8 @@ def ensure_cluster():
         kube("apply", "-f", str(cluster / "argocd" / "preview-root-app.yaml"))
 
 
-def k8s_value(v, services, fe, api):
+def k8s_value(v, fe, api):
     v = str(v)
-    for name, s in services.items():
-        cn = s.get("container_name")
-        if cn:
-            v = re.sub(rf"(?<![\w.-]){re.escape(cn)}(?![\w-])", name, v)
     for h, k in K8S_HOST.items():
         v = re.sub(rf"(?<![\w.-]){h}(?=:\d)", k, v)
     v = re.sub(r"([a-z0-9-]+)\.marketplace\.svc", r"\1", v)
@@ -1097,22 +1071,23 @@ def cmd_preview_up(a):
         else:
             local = f"{base_image(services[n])}:{env}"
             ref = local if base_image(services[n]) in built and image_id(local) else f"{base_image(services[n])}:{MAIN_TAG}"
-        tag = push_image(ref, n)
-        envmap = {k: k8s_value(v, services, fe, api) for k, v in (services[n].get("environment") or {}).items() if v is not None}
+        repo = f"agora-{n}"
+        tag = push_image(ref, repo)
+        envmap = {k: k8s_value(v, fe, api) for k, v in (services[n].get("environment") or {}).items() if v is not None}
         u = n.replace("-", "_")
         for k, v in envmap.items():
             envmap[k] = re.sub(r"postgres://\w+_svc:\w+_pass@postgres:5432/\w+_db", f"postgres://{u}_svc:{u}_pass@postgres:5432/{u}_db", v)
         base = yaml.safe_load((gitops / "services" / f"{n}.yaml").read_text()) or {}
         for k, v in (base.get("env") or {}).items():
             if k not in envmap and isinstance(v, str) and ".marketplace.svc" in v:
-                envmap[k] = k8s_value(v, services, fe, api)
-        doc = {"images": {n: tag}, "env": envmap}
+                envmap[k] = k8s_value(v, fe, api)
+        doc = {"images": {repo: tag}, "env": envmap}
         if n == gateway:
             doc["ingress"] = {"enabled": True, "host": api, "path": "/"}
         if n == buyer:
             doc["ingress"] = {"enabled": True, "host": fe, "path": "/", "annotations": None}
         files[f"{n}.yaml"] = doc
-        print(f"{n}: {ref} -> {REGISTRY}/{n}:{tag}")
+        print(f"{n}: {ref} -> {REGISTRY}/{repo}:{tag}")
     gitea_write(env, files)
     st_path = state_dir(f"preview-{env}")
     st_path.mkdir(parents=True, exist_ok=True)

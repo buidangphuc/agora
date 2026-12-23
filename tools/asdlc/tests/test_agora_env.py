@@ -89,11 +89,9 @@ def test_feature_port_offsets_and_stays_valid():
     assert ae.feature_port(8080, 1) == 39080
 
 
-def test_override_renames_containers_keeps_aliases_and_retags_owners():
+def test_override_retags_the_images_of_the_owners():
     services = {**SERVICES, "redpanda-init": {"image": "redpandadata/redpanda:v24.3.1", "container_name": "topics"}}
     ov = ae.make_override("q7", services, ["identity"], ae.port_map(services, 0))["services"]
-    assert ov["redpanda-init"]["container_name"] == "q7-topics"
-    assert ov["redpanda-init"]["networks"]["default"]["aliases"] == ["topics"]
     assert ov["identity"]["image"] == "agora-identity:q7"
     assert not {"container_name", "networks"} & set(ov["identity"])
     assert ov["identity-migrate"]["image"] == "agora-identity:q7"
@@ -124,8 +122,8 @@ def test_owners_from_slices_skips_contract_owner(tmp_path):
     assert ae.owners_from_slices(p) == ["order"]
 
 
-def test_k8s_value_maps_container_names_redis_and_public_urls():
-    v = ae.k8s_value("http://identity:50063/x,redis:6379,redpanda.marketplace.svc:9092,http://localhost:3000", SERVICES, "fe.local", "api.local")
+def test_k8s_value_maps_redis_and_public_urls():
+    v = ae.k8s_value("http://identity:50063/x,redis:6379,redpanda.marketplace.svc:9092,http://localhost:3000", "fe.local", "api.local")
     assert v == "http://identity:50063/x,valkey:6379,redpanda:9092,http://fe.local"
 
 
@@ -323,25 +321,6 @@ def test_changed_builders_maps_files_to_build_dirs():
     assert ae.changed_builders(SERVICES, "/r", ["openspec/x.md"]) == set()
 
 
-def test_changed_builders_never_picks_the_in_stack_e2e_runner():
-    services = {**SERVICES, "e2e": {"image": "e2e:local", "build": {"context": "/r/e2e"},
-                                             "container_name": "platform-e2e-runner"}}
-    files = ["e2e/tests/e2e/step_definitions/x_steps.py", "contexts/growth/referral/main.go"]
-    assert ae.changed_builders(services, "/r", files) == {"referral"}
-
-
-def test_plan_never_runs_the_in_stack_e2e_runner(monkeypatch):
-    services = {**SERVICES, "e2e": {"image": "e2e:local", "build": {"context": "/r/e2e"},
-                                             "container_name": "platform-e2e-runner",
-                                             "environment": {"GATEWAY_URL": "http://gateway:8080"}}}
-    monkeypatch.setattr(ae, "config", lambda src, overlays: services)
-    monkeypatch.setattr(ae, "branch_changed_files", lambda src: ["e2e/tests/e2e/x.py"])
-    _, _, owners, run_set = ae.cmd_plan(_plan_args(services=["e2e", "referral"]))
-    assert "e2e" not in owners
-    assert "e2e" not in run_set
-    assert "referral" in run_set
-
-
 def test_changed_builders_rebuilds_proto_consumers_on_contract_change(tmp_path):
     contract = str(tmp_path / "contracts")
     services = {
@@ -473,7 +452,7 @@ def test_a_preview_gets_no_setting_that_needs_a_service_it_does_not_deploy(monke
     absent = set(ae.config(ae.REPO, ae.default_overlays())) - set(chart) - set(ae.INFRA_FILES)
     own = {n: {**chart[n], **(base[n].get("environment") or {})} for n in backends}
     wrong = [f"{n}.{k}={v}" for n in backends for k, v in env[n].items()
-             if v != ae.k8s_value(own[n].get(k), base, "", "")
+             if v != ae.k8s_value(own[n].get(k), "", "")
              and any(re.search(rf"(?<![\w.-]){re.escape(h)}(?=[:/,]|$)", v) for h in absent)]
     assert wrong == []
     assert env["ai"]["CHAT_BACKEND"] == "mock"
@@ -687,7 +666,7 @@ def test_the_ga4_mock_listens_on_the_port_the_overlay_sends_the_relay_to():
     assert re.search(r'getenv\("GA4_MOCK_PORT", "(\d+)"\)', support)[1] == sent
 
 
-def test_main_env_exports_mainx_containers_and_default_ports(monkeypatch, tmp_path):
+def test_main_env_exports_the_agora_containers_and_default_ports(monkeypatch, tmp_path):
     monkeypatch.setattr(ae, "config", lambda src, overlays: EXPORT_SERVICES)
     monkeypatch.setattr(ae, "state_dir", lambda e: tmp_path / e)
     e = ae.e2e_exports({"env": ae.MAIN, "project": ae.MAIN_PROJECT, "src": str(tmp_path), "ports": {}, "owners": []})
@@ -731,7 +710,7 @@ def test_override_points_rpk_at_the_internal_listener():
 def test_env_images_include_names_with_digits(monkeypatch):
     listing = "e2e:q7\nagora-identity:q7\nagora-identity:local\nredis:q7\nagora-recsys:q7\n"
     monkeypatch.setattr(ae, "out", lambda cmd, cwd=None: listing)
-    assert ae.env_images("q7") == ["agora-identity:q7", "agora-recsys:q7", "e2e:q7"]
+    assert ae.env_images("q7") == ["agora-identity:q7", "agora-recsys:q7"]
 
 
 def test_with_is_repeatable_and_accepts_commas():
@@ -902,3 +881,9 @@ def test_a_tree_without_a_map_stops_the_tool(tmp_path):
     with pytest.raises(SystemExit) as e:
         LOAD_MAP(tmp_path)
     assert "units.yaml" in str(e.value)
+
+
+@pytest.mark.parametrize("name", ["main", "agora"])
+def test_a_feature_env_cannot_take_the_name_of_the_main_env(name):
+    with pytest.raises(SystemExit, match="main env"):
+        ae.cmd_up(_up_args(env=name))
