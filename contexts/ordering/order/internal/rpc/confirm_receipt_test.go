@@ -24,7 +24,7 @@ type receiptEnv struct {
 }
 
 func newReceiptEnv(t testing.TB) receiptEnv {
-	outbox := newPGOutbox(t)
+	outbox := newPGOutbox(t.Context(), t)
 	orders := outbox.orders(store.WithCompletedOutbox(BuildCompletedOutboxRow), store.WithReturnWindow(15*24*time.Hour))
 	returns := outbox.returns()
 	svc := newSvc(t, orders, nil, returns, nil, nil, nil, nil)
@@ -250,7 +250,7 @@ func TestUpdateOrderStatusSellerCompletionEmitsSellerOrderCompleted(t *testing.T
 
 func TestGetOrder_LifecycleDeadlinesOnTheWire(t *testing.T) {
 	const autoComplete, shipBy = 7 * 24 * time.Hour, 48 * time.Hour
-	outbox := newPGOutbox(t)
+	outbox := newPGOutbox(t.Context(), t)
 	orders := outbox.orders(store.WithAutoCompleteAfter(autoComplete), store.WithShipByAfter(shipBy))
 	h := newHandler(t, newSvc(t, orders, nil, outbox.returns(), nil, nil, nil, nil), nil, nil)
 	read := func(t *testing.T, id string) *orderv1.Order {

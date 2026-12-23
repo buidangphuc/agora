@@ -96,7 +96,7 @@ func noopListingSalesRow(c store.ListingSalesChange) (outbox.Row, error) {
 
 func TestListingSales_UnchangedAfterOrderRPCsWithArbitraryInput(t *testing.T) {
 	ctx := context.Background()
-	pg := newPGOutbox(t)
+	pg := newPGOutbox(ctx, t)
 	orders := pg.orders(store.WithListingSalesOutbox(noopListingSalesRow))
 	returns := pg.returns(store.WithReturnListingSalesOutbox(noopListingSalesRow))
 	svc := newSvc(t, orders, nil, returns, nil, nil, nil, nil)

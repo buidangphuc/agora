@@ -405,7 +405,7 @@ func TestOrderService_Shipment(t *testing.T) {
 // The shipment outbox builder receives the order's buyer and seller, so the
 // OrderShipped event can name the user to notify.
 func TestOrderService_CreateShipmentCarriesOrderParties(t *testing.T) {
-	outbox := newPGOutbox(t)
+	outbox := newPGOutbox(t.Context(), t)
 	var seen store.Shipment
 	orderRepo := outbox.orders(
 		store.WithShippedOutbox(func(sh store.Shipment) (outboxsdk.Row, error) {

@@ -30,7 +30,7 @@ type reasonRig struct {
 // OrderCancelled outbox on, so stock, row and event can all be observed.
 func newReasonRig(ctx context.Context, t *testing.T) *reasonRig {
 	t.Helper()
-	r := &reasonRig{domain: upstreamtest.NewDomain(map[string]int32{"lst_1": 10}), outbox: newPGOutbox(t)}
+	r := &reasonRig{domain: upstreamtest.NewDomain(map[string]int32{"lst_1": 10}), outbox: newPGOutbox(ctx, t)}
 	r.orders = r.outbox.orders(store.WithPaidOutbox(BuildPaidOutboxRow),
 		store.WithCancelledOutbox(BuildCancelledOutboxRow))
 	carts := fake.NewInMemoryCartRepository()

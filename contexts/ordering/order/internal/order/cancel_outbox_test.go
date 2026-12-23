@@ -39,7 +39,7 @@ func cancelFacts(t *testing.T, outbox *pgOutbox, orderID string) []*orderv1.Orde
 
 func newCancelOutboxRig(t *testing.T) (*order.OrderService, *store.PostgresOrderRepository, *pgOutbox, store.Order) {
 	t.Helper()
-	outbox := newPGOutbox(t)
+	outbox := newPGOutbox(t.Context(), t)
 	orders := outbox.orders(store.WithPaidOutbox(BuildPaidOutboxRow),
 		store.WithCancelledOutbox(BuildCancelledOutboxRow))
 	carts := fake.NewInMemoryCartRepository()

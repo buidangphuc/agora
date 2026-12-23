@@ -21,7 +21,8 @@ type obligationsRig struct {
 
 func newObligationsRig(t *testing.T) *obligationsRig {
 	t.Helper()
-	p := newPGOutbox(t)
+	ctx := context.Background()
+	p := newPGOutbox(ctx, t)
 	svc := newSvc(t, p.orders(), nil, p.returns(), nil, nil, nil, nil)
 	return &obligationsRig{t: t, p: p, h: newHandler(t, svc, nil, nil)}
 }

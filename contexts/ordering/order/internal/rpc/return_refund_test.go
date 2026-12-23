@@ -21,7 +21,7 @@ type rmaEnv struct {
 }
 
 func newRMAEnv(ctx context.Context, t testing.TB) rmaEnv {
-	outbox := newPGOutbox(t)
+	outbox := newPGOutbox(ctx, t)
 	orders := outbox.orders()
 	returns := outbox.returns(store.WithReturnOutbox(BuildReturnRefundedOutboxRow))
 	svc := newSvc(t, orders, nil, returns, nil, nil, nil, nil)

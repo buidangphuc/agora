@@ -58,7 +58,7 @@ type bundleRPCRig struct {
 
 func newBundleRPCRig(t *testing.T) *bundleRPCRig {
 	t.Helper()
-	pg := newPGOutbox(t)
+	pg := newPGOutbox(t.Context(), t)
 	r := &bundleRPCRig{carts: store.NewPostgresCartRepository(pg.pool)}
 	r.domain = &bundleDomain{
 		Domain: upstreamtest.NewDomain(map[string]int32{"lst_a": 20, "lst_b": 20}),
@@ -298,7 +298,7 @@ func TestAddToCartUpstreamStatusReachesCallerSanitised(t *testing.T) {
 		t.Fatalf("domain NotFound: message = %q, want %q", msg, "not found")
 	}
 
-	pg := newPGOutbox(t)
+	pg := newPGOutbox(t.Context(), t)
 	h := rpc.NewCartHandler(newCart(t, store.NewPostgresCartRepository(pg.pool), pg.orders(), deniedDomain{r.domain}, discardLogger()), discardLogger())
 	_, err = h.AddToCart(ctx, &orderv1.AddToCartRequest{ListingId: "lst_a", Quantity: 1})
 	if status.Code(err) != codes.Internal {
