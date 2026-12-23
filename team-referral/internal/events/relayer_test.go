@@ -20,7 +20,6 @@ import (
 	referralv1 "github.com/buidangphuc/team-referral/generated/platform/referral/v1"
 	"github.com/buidangphuc/team-referral/internal/events"
 	"github.com/buidangphuc/team-referral/internal/store"
-	"github.com/buidangphuc/team-referral/migrations"
 )
 
 var t0 = time.Date(2026, 11, 6, 3, 0, 0, 0, time.UTC)
@@ -42,7 +41,7 @@ func (f *flakyPublisher) PublishRecord(ctx context.Context, r *kgo.Record) error
 func setup(t *testing.T) (*store.PostgresReferralRepo, *outbox.Store, func(pub outbox.Publisher) *outbox.Relayer) {
 	t.Helper()
 	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, migrations.Files); err != nil {
+	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	pool, err := postgres.Open(context.Background(), config.Postgres{URL: url, MaxConns: 5})

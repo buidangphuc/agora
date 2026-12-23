@@ -54,7 +54,7 @@ A sweeper runs every `REFERRAL_RELEASE_SWEEP_INTERVAL`, releases due `PENDING` r
 
 ## Data
 
-Database `referral_db` (role `referral_svc`), migrations `migrations/001_create_referrals.up.sql` and `migrations/002_referral_attribution.up.sql`:
+Database `referral_db` (role `referral_svc`), one migration `internal/store/migrations/0001_init.up.sql`. A database migrated by an older version must be recreated:
 
 | Table | Purpose |
 |---|---|
@@ -65,9 +65,10 @@ Database `referral_db` (role `referral_svc`), migrations `migrations/001_create_
 | `referral_buyer_orders` | `buyer_id` PK, `first_completed_at` from `OrderCompleted`. |
 | `referral_processed_events` | `event_id` PK, `processed_at`; consumer idempotency, purged after 7 days. |
 | `referral_outbox_events` | go-sdk outbox rows published to `referral.events`. |
+| `share_links` | One row per short code: `short_code` PK, `target_type`, `target_id`, `utm`, `og_title`, `og_description`, `og_image_url`, `click_count`, `created_at`, `created_by` (`''` = anonymous); index `idx_share_links_target` on the target. |
 
 Migrations are applied by the `team-referral-migrate` job in the root `docker-compose.services.yaml`
-(golang-migrate `up` against the shared `postgres` container). The service itself never migrates.
+(`server migrate up` against the shared `postgres` container). The service itself never migrates.
 
 ## Configuration
 

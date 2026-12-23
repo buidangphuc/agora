@@ -15,7 +15,7 @@ import (
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/testkit"
 
 	identityv1 "github.com/buidangphuc/team-referral/generated/platform/identity/v1"
-	"github.com/buidangphuc/team-referral/migrations"
+	"github.com/buidangphuc/team-referral/internal/store"
 )
 
 const erasureDLQ = "identity.events.referral.dlq"
@@ -50,7 +50,7 @@ func TestErasureConsumerWiredOnIdentityTopic(t *testing.T) {
 	// REF-1, REF-3, REF-6, REF-8: the app consumes UserErased from identity.events on its own group
 	url := testkit.Postgres(t)
 	brokers := testkit.Redpanda(t)
-	if err := migrate.Up(context.Background(), url, migrations.Files); err != nil {
+	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	pool, err := pgxpool.New(context.Background(), url)
