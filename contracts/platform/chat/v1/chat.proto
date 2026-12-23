@@ -19,7 +19,7 @@ service ChatService {
   // ── AI Token Streaming (Seeded) ──
   rpc StreamChat(StreamChatRequest) returns (stream StreamChatResponse);
 
-  // Canned quick-reply suggestions a seller has configured for buyers.
+  // Built-in quick-reply suggestions, the same for every seller. seller_id is ignored.
   rpc ListQuickReplies(ListQuickRepliesRequest) returns (ListQuickRepliesResponse);
 }
 

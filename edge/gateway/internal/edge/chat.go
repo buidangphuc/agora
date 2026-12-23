@@ -162,7 +162,7 @@ func (f *ChatForwarder) MarkThreadRead(
 	return connect.NewResponse(out), nil
 }
 
-// ListQuickReplies returns a seller's canned reply templates (read).
+// ListQuickReplies returns the built-in quick replies, the same for every seller (read).
 func (f *ChatForwarder) ListQuickReplies(
 	ctx context.Context,
 	req *connect.Request[chatv1.ListQuickRepliesRequest],
