@@ -48,7 +48,7 @@ Three layers share one package (`src/datascience`, imported as `datascience`):
 - **Lean.** Add a guard only where a real failure mode exists. Serving, ops and perf code stays happy-path and config-driven. The trainer's robustness (auto-resume, OOM retry, NaN guard, atomic writes) is the bar to match.
 - **Reference vs shared.** Trainer and evaluator files are copied and edited per task. Pure, stable, task-agnostic logic lives once in `utils/`, `registry/` or `perf/` and is reused.
 - **Opt-in.** New capabilities are off by default (DAPT, LoRA/QLoRA/QAT, TensorBoard histograms, ONNX serving, the `trt` and `quant` extras, and `perf.apply_tuned`).
-- **Minimal deps.** The pyproject base and `requirements.txt` (the serving runtime) stay torch-free; keep the two in sync. Training, dev and perf deps go in the `dev` extra, TensorRT in `trt`, bitsandbytes and torchao in `quant`. The `cpu` and `gpu` extras are mutually exclusive ORT wheels. The only pre-commit hook is detect-secrets.
+- **Minimal deps.** The pyproject base (the serving runtime) stays torch-free. What the weekly job needs goes in the `train` extra, which `dev` includes; dev and perf deps go in `dev`, TensorRT in `trt`, bitsandbytes and torchao in `quant`. The `cpu` and `gpu` extras are mutually exclusive ORT wheels. The only pre-commit hook is detect-secrets.
 - **GPU, Triton and SageMaker code** is written clean for the GPU box, with no laptop fallbacks.
 
 ## Invariants
@@ -105,7 +105,7 @@ Three layers share one package (`src/datascience`, imported as `datascience`):
 - The tuning loop clears `CKPT_DIR` between variants. Otherwise auto-resume loads a mismatched checkpoint.
 - A failing tune variant is recorded with its `error` in `results.json` and ranked last; the loop exits non-zero after ranking the rest, and `promote` refuses it.
 - `CUDA_VISIBLE_DEVICES` defines the box: the fingerprint counts only visible GPUs, so pin one GPU on a shared machine before `perf` commands.
-- The CPU serving image runs from source with `PYTHONPATH=/app/src`. Everywhere else, install with `pip install -e .`.
+- The CPU serving image runs from source with `PYTHONPATH=/app/src`. Everywhere else, install with `uv sync --frozen` (editable).
 
 ## Deferred (not built)
 

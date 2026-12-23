@@ -7,7 +7,7 @@ This replaces the template's ONNX-ensemble text-classification packager. It port
 working structure of `gliner_multimodel_triton/` and fixes the deployment-report bugs:
 
   - deps installed ONCE into a shared layer, not re-pip'd per model (#15)
-  - deps from requirements.txt (pinned → reproducible build) (#16)
+  - deps from pyproject.toml [project].dependencies (#16)
   - build must run on Python 3.10 so .so ABI = cpython-310 (matches Triton 23.07) (#1);
     the interpreter is asserted and any bundled .so ABI is checked
   - model version = the real data/lineage version, NOT the container-start date (#3)
@@ -23,6 +23,7 @@ import shutil
 import sys
 import tarfile
 
+from importlib.metadata import requires
 from pathlib import Path
 
 from datascience import log
@@ -151,17 +152,17 @@ def _assert_py310():
 
 
 def _bundle_deps(shared_deps: Path) -> None:
-    """Install pinned serving deps ONCE into a shared layer (#15, #16), then check ABI (#1)."""
+    """Install the base serving deps ONCE into a shared layer (#15, #16), then check ABI (#1)."""
     if shared_deps.exists():
         log.info(f"reusing bundled deps at {shared_deps}")
         return
     import subprocess
 
     shared_deps.mkdir(parents=True, exist_ok=True)
-    req = paths.PROJECT_ROOT / "requirements.txt"
-    log.info(f"bundling deps -> {shared_deps} (from {req.name}, Python 3.10)")
+    reqs = [r for r in requires("datascience-pipeline") or [] if "extra ==" not in r]
+    log.info(f"bundling deps -> {shared_deps} ({len(reqs)} base requirements, Python 3.10)")
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-r", str(req),
+        [sys.executable, "-m", "pip", "install", *reqs,
          "gliner==0.2.21", "--target", str(shared_deps)]
     )
     _assert_abi(shared_deps)

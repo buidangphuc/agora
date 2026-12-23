@@ -12,7 +12,7 @@ Findings:
 - `infra/` is the ops folder; the template calls it `ops/`.
 - `README.md` mixes the overview with usage reference (commands table, install profiles, config files).
 
-Kept on purpose: `requirements.txt` (`src/datascience/package.py:159` bundles it into the Triton deps and `pyproject.toml` keeps it in sync), `.env.test.example` and `.env.staging.example` (`config/serving.yaml:22` points to them), `dvc.yaml`, `.dvc/`, `.dvcignore`.
+Kept on purpose: `.env.test.example` and `.env.staging.example` (`config/serving.yaml:22` points to them), `dvc.yaml`, `.dvc/`, `.dvcignore`.
 
 ## What Changes
 

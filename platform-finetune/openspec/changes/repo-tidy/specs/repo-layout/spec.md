@@ -1,11 +1,11 @@
 ## ADDED Requirements
 
 ### Requirement: Small repository root
-The repository root SHALL hold only product files: `README.md`, `Makefile`, `pyproject.toml`, `main.py`, `requirements.txt`, `dvc.yaml`, the `.env*.example` templates, standard dotfiles (`.gitignore`, `.dvcignore`, `.pre-commit-config.yaml`, `.secrets.baseline`, `.dvc/`) and the directories `src/`, `tests/`, `config/`, `docs/`, `ops/`, `openspec/`. Generated pipeline output SHALL NOT be tracked.
+The repository root SHALL hold only product files: `README.md`, `Makefile`, `pyproject.toml`, `uv.lock`, `main.py`, `dvc.yaml`, the `.env*.example` templates, standard dotfiles (`.gitignore`, `.dvcignore`, `.pre-commit-config.yaml`, `.secrets.baseline`, `.dvc/`) and the directories `src/`, `tests/`, `config/`, `docs/`, `ops/`, `openspec/`. Generated pipeline output SHALL NOT be tracked.
 
 #### Scenario: Root listing
 - **WHEN** listing tracked files at the repository root
-- **THEN** none of `app.py`, `requirements-cpu.txt`, `requirements-gpu.txt`, `requirements-dev.txt`, `CLAUDE.md`, `AGENTS.md`, `.agents/`, `.claude/`, `research/`, `scripts/`, `infra/` exists, and no file under `artifacts/` is tracked
+- **THEN** none of `app.py`, `requirements.txt`, `requirements-cpu.txt`, `requirements-gpu.txt`, `requirements-dev.txt`, `CLAUDE.md`, `AGENTS.md`, `.agents/`, `.claude/`, `research/`, `scripts/`, `infra/` exists, and no file under `artifacts/` is tracked
 
 #### Scenario: Behaviour unchanged
 - **WHEN** running `make test` and `datascience --help` after the move

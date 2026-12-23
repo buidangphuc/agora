@@ -12,32 +12,32 @@ FROM scratch AS modelregistry
 
 FROM python:3.11-slim-bookworm
 ENV PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
-    UV_SYSTEM_PYTHON=1 \
-    MLFLOW_TRACKING_URI=http://mlflow:5050
+    MLFLOW_TRACKING_URI=http://mlflow:5050 \
+    UV_PROJECT_ENVIRONMENT=/opt/venv \
+    UV_PYTHON_DOWNLOADS=never \
+    UV_NO_CACHE=1 \
+    UV_LINK_MODE=copy \
+    UV_COMPILE_BYTECODE=1 \
+    PATH="/opt/venv/bin:${PATH}"
 # MODELREGISTRY_POLICIES is deliberately unset: the policies.yaml packaged in py-modelregistry holds the
 # finetune-classifier gate. Set it only to override with another file.
 
 WORKDIR /app
 
-# uv, not pip: the full `.[dev,cpu]` extras (dvc, sagemaker, triton-model-analyzer, ...) make pip's resolver
-# hang, and `dev` also names the monorepo-only `modelregistry`. So the training subset is installed
-# explicitly (same set the CI job uses, plus boto3 for the MinIO artifact store). mlflow is pinned to
-# the range py-modelregistry's mlflow-skinny requires.
-RUN pip install uv
-COPY --from=modelregistry / /tmp/modelregistry/
-RUN if [ -f /tmp/modelregistry/pyproject.toml ]; then uv pip install /tmp/modelregistry; fi; \
-    rm -rf /tmp/modelregistry
-RUN uv pip install \
-      "mlflow>=3.18.2,<3.19" boto3 torch "transformers>=5.0" datasets accelerate peft scikit-learn \
-      "optimum[onnxruntime]" onnxruntime pandas pyYAML python-box ensure tqdm joblib matplotlib \
-      fastapi uvicorn prometheus-client numpy loguru
+# The `train` + `cpu` extras from uv.lock, which names py-modelregistry as
+# ../platform-core/packages/py-modelregistry, i.e. this path from /app.
+COPY --from=modelregistry / /platform-core/packages/py-modelregistry/
+COPY pyproject.toml uv.lock README.md main.py ./
+RUN --mount=from=ghcr.io/astral-sh/uv:0.5.4,source=/uv,target=/usr/local/bin/uv \
+    uv sync --frozen --extra train --extra cpu --no-install-project --no-install-package modelregistry
 
-COPY pyproject.toml README.md main.py ./
 COPY src/ ./src/
 COPY config/ ./config/
-# Editable, no deps (installed above): artifact paths resolve relative to /app.
-RUN uv pip install --no-deps -e .
+# Editable: artifact paths resolve relative to /app.
+RUN --mount=from=ghcr.io/astral-sh/uv:0.5.4,source=/uv,target=/usr/local/bin/uv \
+    skip="--no-install-package modelregistry"; \
+    if [ -f /platform-core/packages/py-modelregistry/pyproject.toml ]; then skip=; fi; \
+    uv sync --frozen --extra train --extra cpu $skip
 
 RUN useradd --uid 1001 --create-home finetune && mkdir -p /app/artifacts /app/logs && chown -R 1001 /app/artifacts /app/logs
 USER 1001

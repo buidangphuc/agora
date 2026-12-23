@@ -1,5 +1,5 @@
 # Packaging for the pipeline. Editable install is the documented mode
-# (`pip install -e .[dev,cpu]`) — artifact paths in constants/paths.py resolve
+# (`uv sync --frozen --extra dev --extra cpu`) — artifact paths in constants/paths.py resolve
 # relative to this repo root, which an editable install preserves.
 
 [build-system]
@@ -14,7 +14,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 # PROD / serving runtime BASE (torch-free). onnxruntime is NOT here because
 # the CPU and GPU wheels are mutually exclusive — pick exactly one extra.
-# Keep in sync with requirements.txt (package.py bundles that file into the Triton deps).
+# package.py bundles this list into the Triton deps.
 dependencies = [
   "transformers",       # AutoTokenizer at serve time (no torch needed)
   "fastapi",
@@ -32,20 +32,16 @@ gpu = ["onnxruntime-gpu"]
 trt = ["tensorrt"]
 # Opt-in quantization (QLoRA nf4 / torchao schemes). GPU box only.
 quant = ["bitsandbytes>=0.45", "torchao>=0.12"]
-# DEV / training / experimentation / ops — everything beyond prod serving:
-dev = [
-  # training
+train = [
   "torch",
   "transformers>=5.0",     # trainer uses the 5.x TrainingArguments API (warmup_steps ratio, dtype=)
   "datasets",
   "accelerate",
   "scikit-learn",
   "peft",                  # LoRA / QLoRA adapters
-  "tensorboard",           # opt-in TB scalar logs + histograms
-  # tracking + data versioning
   "mlflow>=3.18.2,<3.19",
   "modelregistry",         # shared model registry + publish gate (platform-core path dependency, see uv.sources)
-  "dvc",
+  "boto3",
   # optimize / package (ONNX export)
   "optimum[onnxruntime]",
   # pipeline utils
@@ -56,6 +52,12 @@ dev = [
   "tqdm",
   "joblib",
   "matplotlib",
+]
+# DEV / training / experimentation / ops — everything beyond prod serving:
+dev = [
+  "datascience-pipeline[train]",
+  "tensorboard",           # opt-in TB scalar logs + histograms
+  "dvc",
   # test + secret-leak guard (no lint/format tooling)
   "pytest",
   "pre-commit",            # runs the detect-secrets hook
@@ -63,7 +65,6 @@ dev = [
   # GPU / cloud ops (run on the GPU box / AWS)
   "tritonclient[http]",    # perf_analyzer client
   "triton-model-analyzer", # `analyze` config sweep
-  "boto3",
   "sagemaker",
   "pynvml",
 ]
