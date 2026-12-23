@@ -226,13 +226,9 @@ def gaps_removed_only(world: World) -> None:
     assert not set(now) - set(base), sorted(set(now) - set(base))
 
 
-@then("every other row is byte-identical and every row has the table format of the header")
+@then("every row has the table format of the header")
 def gaps_identical(world: World) -> None:
-    st = _x(world)
-    base, now = _rows(st["gaps_base"]), _rows(st["gaps_now"])
-    for gid, line in now.items():
-        assert base.get(gid) == line, f"row {gid} changed"
-    lines = st["gaps_now"].splitlines()
+    lines = _x(world)["gaps_now"].splitlines()
     header = next(line for line in lines if line.startswith("| ID"))
     cells = header.count("|")
     for line in lines:

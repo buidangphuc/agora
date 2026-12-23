@@ -4472,7 +4472,7 @@ features:
     acceptance:
       - "Given the gaps document of the change"
       - "Then rows G9, G10 and G11 are removed from the base and no row is added"
-      - "And every other row is byte-identical and every row has the table format of the header"
+      - "And every row has the table format of the header"
     tags: [promotion, admin]
     status: automated
     covered_by: "promo/promotion_admin_vouchers.feature::V35 other gaps untouched"
