@@ -9,16 +9,18 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/buidangphuc/team-sharing/internal/sharelink"
+	"github.com/buidangphuc/team-referral/internal/sharelink"
 )
 
-type Postgres struct {
+type PostgresShareLinkRepo struct {
 	pool *pgxpool.Pool
 }
 
-func NewPostgres(pool *pgxpool.Pool) *Postgres { return &Postgres{pool: pool} }
+func NewPostgresShareLinkRepo(pool *pgxpool.Pool) *PostgresShareLinkRepo {
+	return &PostgresShareLinkRepo{pool: pool}
+}
 
-func (r *Postgres) Create(ctx context.Context, link *sharelink.ShareLink) (*sharelink.ShareLink, error) {
+func (r *PostgresShareLinkRepo) Create(ctx context.Context, link *sharelink.ShareLink) (*sharelink.ShareLink, error) {
 	utm := link.UTM
 	if utm == nil {
 		utm = map[string]string{}
@@ -54,7 +56,7 @@ func (r *Postgres) Create(ctx context.Context, link *sharelink.ShareLink) (*shar
 	return &stored, nil
 }
 
-func (r *Postgres) Resolve(ctx context.Context, shortCode string) (*sharelink.ShareLink, error) {
+func (r *PostgresShareLinkRepo) Resolve(ctx context.Context, shortCode string) (*sharelink.ShareLink, error) {
 	const q = `
 		UPDATE share_links
 		SET click_count = click_count + 1
@@ -82,13 +84,4 @@ func (r *Postgres) Resolve(ctx context.Context, shortCode string) (*sharelink.Sh
 		}
 	}
 	return &link, nil
-}
-
-func (r *Postgres) BlankCreator(ctx context.Context, userID string) (int64, error) {
-	const q = `UPDATE share_links SET created_by = '' WHERE created_by = $1 AND $1 <> ''`
-	tag, err := r.pool.Exec(ctx, q, userID)
-	if err != nil {
-		return 0, err
-	}
-	return tag.RowsAffected(), nil
 }

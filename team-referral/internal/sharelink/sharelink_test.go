@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/buidangphuc/team-sharing/internal/sharelink"
+	"github.com/buidangphuc/team-referral/internal/sharelink"
 )
 
 func newService() *sharelink.Service {

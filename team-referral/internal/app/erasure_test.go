@@ -66,6 +66,9 @@ func TestErasureConsumerWiredOnIdentityTopic(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	if _, err := pool.Exec(context.Background(), `INSERT INTO share_links (short_code, target_type, target_id, created_by) VALUES ('linkU','listing','l1','U'), ('linkW','listing','l2','W')`); err != nil {
+		t.Fatal(err)
+	}
 	s := withBrokers(settings(testkit.FreePort(t), "local", sdkconfig.Postgres{URL: url}), brokers)
 	s.Referral.ErasureGroup = "team-referral-erasure"
 	s.Referral.ErasureDLQTopic = erasureDLQ
@@ -79,6 +82,12 @@ func TestErasureConsumerWiredOnIdentityTopic(t *testing.T) {
 	})
 	if hasRow(t, pool, `SELECT count(*) FROM referral_accounts WHERE user_id = 'U'`) {
 		t.Error("REF-1 the account row of U remains")
+	}
+	if !hasRow(t, pool, `SELECT count(*) FROM share_links WHERE short_code = 'linkU' AND created_by = ''`) {
+		t.Error("the same event did not blank the creator of U's share link")
+	}
+	if !hasRow(t, pool, `SELECT count(*) FROM share_links WHERE short_code = 'linkW' AND created_by = 'W'`) {
+		t.Error("another user's share link lost its creator")
 	}
 	if !hasRow(t, pool, `SELECT count(*) FROM referral_codes WHERE user_id = 'W'`) || !hasRow(t, pool, `SELECT count(*) FROM referral_accounts WHERE user_id = 'W'`) {
 		t.Error("REF-3 another user's rows were deleted")

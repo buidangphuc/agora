@@ -38,6 +38,11 @@ func TestEraseUserBlanksTheCreatorAndKeepsTheLinks(t *testing.T) {
 		t.Errorf("referral rows of U remain: %s", got)
 	}
 
+	link, err := store.NewPostgresShareLinkRepo(pool).Resolve(context.Background(), "u1")
+	if err != nil || link.TargetID != "l1" || link.ClickCount != 5 || link.CreatedBy != "" {
+		t.Errorf("Resolve after the erasure = %+v, %v", link, err)
+	}
+
 	after := snapshot(t, pool, shareLinkRows)
 	for _, id := range []string{"U", "nobody", "anonymous", ""} {
 		if err := r.EraseUser(context.Background(), id); err != nil {

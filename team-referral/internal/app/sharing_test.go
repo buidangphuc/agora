@@ -5,12 +5,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"io"
-	"net"
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -20,139 +19,28 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/metadata"
 	reflectionpb "google.golang.org/grpc/reflection/grpc_reflection_v1"
 	"google.golang.org/grpc/status"
 
 	sdkconfig "github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/config"
-	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/healthx"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/logx"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/migrate"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/testkit"
 
-	sharingv1 "github.com/buidangphuc/team-sharing/generated/platform/sharing/v1"
-	"github.com/buidangphuc/team-sharing/internal/app"
-	"github.com/buidangphuc/team-sharing/internal/config"
-	"github.com/buidangphuc/team-sharing/internal/sharelink"
-	"github.com/buidangphuc/team-sharing/migrations"
+	sharingv1 "github.com/buidangphuc/team-referral/generated/platform/sharing/v1"
+	"github.com/buidangphuc/team-referral/internal/config"
+	"github.com/buidangphuc/team-referral/internal/store"
 )
-
-const closedDatabaseURL = "postgres://u:p@127.0.0.1:1/db?sslmode=disable"
-
-const healthWindow = healthx.DefaultInterval + 1*time.Second
-
-type running struct {
-	conn   *grpc.ClientConn
-	cancel context.CancelFunc
-	done   chan struct{}
-	err    error
-	port   int
-}
-
-func settings(port int, env string, db sdkconfig.Postgres) config.Settings {
-	return config.Settings{
-		Runtime:  sdkconfig.Runtime{Env: env, LogLevel: "error", LogJSON: true},
-		GRPC:     sdkconfig.GRPC{Host: "127.0.0.1", Port: port, ShutdownGrace: 5 * time.Second},
-		Postgres: db,
-		Kafka:    sdkconfig.Kafka{Brokers: "127.0.0.1:1"},
-		Events:   config.Events{IdentityTopic: "identity.events", ErasureConsumerGroup: "team-sharing-erasure"},
-	}
-}
 
 func migratedSchema(t *testing.T) string {
 	t.Helper()
 	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, migrations.Files); err != nil {
+	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	return url
-}
-
-func start(t *testing.T, s config.Settings, run func(context.Context, config.Settings) error) *running {
-	t.Helper()
-	ctx, cancel := context.WithCancel(context.Background())
-	r := &running{cancel: cancel, done: make(chan struct{}), port: s.Port}
-	go func() { r.err = run(ctx, s); close(r.done) }()
-
-	var err error
-	r.conn, err = grpc.NewClient("127.0.0.1:"+strconv.Itoa(s.Port), grpc.WithTransportCredentials(insecure.NewCredentials()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		_ = r.conn.Close()
-		cancel()
-		select {
-		case <-r.done:
-		case <-time.After(15 * time.Second):
-			t.Error("app did not stop")
-		}
-	})
-	return r
-}
-
-func startApp(t *testing.T, s config.Settings) *running { return start(t, s, app.Run) }
-
-func (r *running) stop(t *testing.T) {
-	t.Helper()
-	r.cancel()
-	select {
-	case <-r.done:
-	case <-time.After(15 * time.Second):
-		t.Fatal("app did not stop")
-	}
-}
-
-func principal(ctx context.Context, id, typ string) context.Context {
-	return metadata.AppendToOutgoingContext(ctx, "x-principal-id", id, "x-principal-type", typ)
-}
-
-func waitServing(t *testing.T, r *running) {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	resp, err := grpc_health_v1.NewHealthClient(r.conn).Check(ctx, &grpc_health_v1.HealthCheckRequest{}, grpc.WaitForReady(true))
-	if err != nil || resp.GetStatus() != grpc_health_v1.HealthCheckResponse_SERVING {
-		t.Fatalf("health = %v, %v, want SERVING", resp.GetStatus(), err)
-	}
-}
-
-func assertBootFails(t *testing.T, env string) {
-	t.Helper()
-	port := testkit.FreePort(t)
-	s := settings(port, env, sdkconfig.Postgres{URL: closedDatabaseURL})
-
-	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
-	defer cancel()
-	done := make(chan error, 1)
-	go func() { done <- app.Run(ctx, s) }()
-
-	select {
-	case err := <-done:
-		if err == nil {
-			t.Fatalf("Run returned nil with an unreachable database in ENV=%s", env)
-		}
-	case <-time.After(20 * time.Second):
-		t.Fatalf("Run did not fail in ENV=%s; it is serving or hanging without its database", env)
-	}
-
-	l, err := net.Listen("tcp", "127.0.0.1:"+strconv.Itoa(port))
-	if err != nil {
-		t.Fatalf("port %d was bound by the failed boot: %v", port, err)
-	}
-	_ = l.Close()
-}
-
-func TestBootFailsWhenDatabaseUnreachableInLocal(t *testing.T) {
-	// scenario: Unreachable database fails boot locally
-	assertBootFails(t, "local")
-}
-
-func TestBootFailsWhenDatabaseUnreachableOutsideLocal(t *testing.T) {
-	// scenario: Unreachable database fails boot outside local
-	assertBootFails(t, "staging")
 }
 
 func TestNoInMemoryStoreOrFallbackInProductionSource(t *testing.T) {
@@ -164,7 +52,7 @@ func TestNoInMemoryStoreOrFallbackInProductionSource(t *testing.T) {
 			return err
 		}
 		if d.IsDir() {
-			if d.Name() == "generated" || d.Name() == "third_party" || d.Name() == ".git" {
+			if d.Name() == "generated" || d.Name() == "fake" || d.Name() == ".git" {
 				return filepath.SkipDir
 			}
 			return nil
@@ -210,30 +98,13 @@ func TestMainOnlyWiresConfigAndRun(t *testing.T) {
 	}
 }
 
-func serviceRootDir() string {
-	_, file, _, _ := runtime.Caller(0)
-	return filepath.Join(filepath.Dir(file), "..", "..")
-}
-
 func serviceRoot(t *testing.T) string {
 	t.Helper()
-	return serviceRootDir()
-}
-
-func TestHealthReportsDatabaseDown(t *testing.T) {
-	// scenario: Database loss flips health to NOT_SERVING
-	url := testkit.Postgres(t)
-	r := startApp(t, settings(testkit.FreePort(t), "local", sdkconfig.Postgres{URL: url}))
-	waitServing(t, r)
-
-	setDatabaseAvailable(t, url, false)
-
-	testkit.Eventually(t, healthWindow+10*time.Second, func() bool {
-		return healthStatus(r, "") == grpc_health_v1.HealthCheckResponse_NOT_SERVING
-	})
-	if got := healthStatus(r, "liveness"); got != grpc_health_v1.HealthCheckResponse_SERVING {
-		t.Fatalf("liveness = %v, want SERVING while the database is down", got)
+	_, file, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("cannot locate test file")
 	}
+	return filepath.Join(filepath.Dir(file), "..", "..")
 }
 
 func TestHealthRecoversWhenDatabaseReturns(t *testing.T) {
@@ -251,16 +122,6 @@ func TestHealthRecoversWhenDatabaseReturns(t *testing.T) {
 	testkit.Eventually(t, healthWindow+10*time.Second, func() bool {
 		return healthStatus(r, "") == grpc_health_v1.HealthCheckResponse_SERVING
 	})
-}
-
-func healthStatus(r *running, service string) grpc_health_v1.HealthCheckResponse_ServingStatus {
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-	resp, err := grpc_health_v1.NewHealthClient(r.conn).Check(ctx, &grpc_health_v1.HealthCheckRequest{Service: service})
-	if err != nil {
-		return grpc_health_v1.HealthCheckResponse_UNKNOWN
-	}
-	return resp.GetStatus()
 }
 
 func setDatabaseAvailable(t *testing.T, url string, available bool) {
@@ -305,86 +166,6 @@ func TestKafkaOutageKeepsReadiness(t *testing.T) {
 	}
 	if got := healthStatus(r, "liveness"); got != grpc_health_v1.HealthCheckResponse_SERVING {
 		t.Fatalf("liveness = %v, want SERVING", got)
-	}
-}
-
-func TestBootDoesNotApplyMigrations(t *testing.T) {
-	// scenario: Boot does not apply migrations
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	r := startApp(t, settings(testkit.FreePort(t), "local", sdkconfig.Postgres{URL: url}))
-	waitServing(t, r)
-
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	conn, err := pgx.Connect(ctx, url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = conn.Close(context.Background()) }()
-	for _, table := range []string{"share_links", "schema_migrations"} {
-		var reg *string
-		if err := conn.QueryRow(ctx, "SELECT to_regclass($1)::text", table).Scan(&reg); err != nil {
-			t.Fatal(err)
-		}
-		if reg != nil {
-			t.Errorf("table %s exists after boot; migrations must not run at boot", table)
-		}
-	}
-}
-
-func TestRunStopsOnContextCancel(t *testing.T) {
-	// scenario: Shutdown stops the server within the grace period
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	r := startApp(t, settings(testkit.FreePort(t), "local", sdkconfig.Postgres{URL: url}))
-	waitServing(t, r)
-
-	r.cancel()
-	select {
-	case <-r.done:
-		if r.err != nil {
-			t.Fatalf("Run = %v, want nil", r.err)
-		}
-	case <-time.After(5*time.Second + 2*time.Second):
-		t.Fatal("Run did not return within SHUTDOWN_GRACE")
-	}
-	if c, err := net.DialTimeout("tcp", "127.0.0.1:"+strconv.Itoa(r.port), 2*time.Second); err == nil {
-		_ = c.Close()
-		t.Fatal("listener still accepts connections after Run returned")
-	}
-}
-
-type panicRepo struct{ good *sharelink.ShareLink }
-
-func (p *panicRepo) Create(context.Context, *sharelink.ShareLink) (*sharelink.ShareLink, error) {
-	return nil, errors.New("unused")
-}
-
-func (p *panicRepo) Resolve(_ context.Context, code string) (*sharelink.ShareLink, error) {
-	if code == "boom" {
-		panic("store exploded")
-	}
-	return p.good, nil
-}
-
-func TestPanicIsContained(t *testing.T) {
-	// scenario: A panicking handler returns Internal and the server keeps serving
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	repo := &panicRepo{good: &sharelink.ShareLink{ShortCode: "good123", TargetType: "listing", TargetID: "l1", ClickCount: 1}}
-	r := start(t, settings(testkit.FreePort(t), "local", sdkconfig.Postgres{URL: url}), func(ctx context.Context, s config.Settings) error {
-		return app.RunWithRepository(ctx, s, repo)
-	})
-
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	client := sharingv1.NewSharingServiceClient(r.conn)
-
-	_, err := client.ResolveShareLink(ctx, &sharingv1.ResolveShareLinkRequest{ShortCode: "boom"}, grpc.WaitForReady(true))
-	if status.Code(err) != codes.Internal || status.Convert(err).Message() != "internal error" {
-		t.Fatalf("panicking call err = %v, want Internal \"internal error\"", err)
-	}
-	res, err := client.ResolveShareLink(ctx, &sharingv1.ResolveShareLinkRequest{ShortCode: "good123"})
-	if err != nil || res.GetTargetId() != "l1" {
-		t.Fatalf("call after panic = %+v, %v", res, err)
 	}
 }
 
@@ -472,7 +253,7 @@ func TestCallLogsCarryNoLinkData(t *testing.T) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	res, err := sharingv1.NewSharingServiceClient(r.conn).CreateShareLink(principal(ctx, "user-1", "user"),
+	res, err := sharingv1.NewSharingServiceClient(r.conn).CreateShareLink(principal(ctx, "user-1"),
 		&sharingv1.CreateShareLinkRequest{TargetType: "listing", TargetId: "listing-8f3a9c", Utm: map[string]string{"campaign": "Secret title"}},
 		grpc.WaitForReady(true))
 	if err != nil {
@@ -517,7 +298,7 @@ func TestAnonymousCallIsLoggedAndServed(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateShareLink: %v", err)
 	}
-	anon := principal(ctx, "anonymous", "anonymous")
+	anon := metadata.AppendToOutgoingContext(ctx, "x-principal-id", "anonymous", "x-principal-type", "anonymous")
 	if _, err := client.ResolveShareLink(anon, &sharingv1.ResolveShareLinkRequest{ShortCode: created.GetShortCode()}); err != nil {
 		t.Fatalf("anonymous ResolveShareLink: %v", err)
 	}
@@ -529,10 +310,11 @@ func TestAnonymousCallIsLoggedAndServed(t *testing.T) {
 		t.Fatalf("no log record names ResolveShareLink; output:\n%s", raw)
 	}
 	for _, m := range named {
-		for _, k := range []string{"principal_id", "principal_fp"} {
-			if id, ok := m[k]; ok && id != "" {
-				t.Errorf("anonymous call logged with %s %v: %v", k, id, m)
-			}
+		if _, ok := m["principal_id"]; ok {
+			t.Errorf("anonymous call logged with a principal_id: %v", m)
+		}
+		if fp := m["principal_fp"]; fp != nil && fp != logx.PrincipalFP("anonymous") {
+			t.Errorf("anonymous call logged with principal_fp %v, want none or the one of the literal anonymous: %v", fp, m)
 		}
 	}
 	b, _ := json.Marshal(named)
@@ -589,19 +371,18 @@ func TestReflectionEnabledLocally(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reflection: %v", err)
 	}
-	for _, n := range names {
-		if n == "platform.sharing.v1.SharingService" {
-			return
+	for _, want := range []string{"platform.sharing.v1.SharingService", "platform.referral.v1.ReferralService"} {
+		if !slices.Contains(names, want) {
+			t.Errorf("services %v lack %s", names, want)
 		}
 	}
-	t.Fatalf("services %v lack platform.sharing.v1.SharingService", names)
 }
 
 func TestBootWithoutCollectorWhenOTelOff(t *testing.T) {
 	// scenario: Boot with telemetry off and no collector
 	url := migratedSchema(t)
 	s := settings(testkit.FreePort(t), "local", sdkconfig.Postgres{URL: url})
-	s.OTel = sdkconfig.OTel{Enabled: false, Endpoint: "127.0.0.1:1", ServiceName: "team-sharing"}
+	s.OTel = sdkconfig.OTel{Enabled: false, Endpoint: "127.0.0.1:1", ServiceName: "team-referral"}
 	r := startApp(t, s)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

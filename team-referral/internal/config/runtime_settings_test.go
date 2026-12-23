@@ -6,48 +6,12 @@ import (
 	"testing"
 	"time"
 
-	sdkconfig "github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/config"
-
-	"github.com/buidangphuc/team-sharing/internal/config"
+	"github.com/buidangphuc/team-referral/internal/config"
 )
-
-const testDSN = "postgres://test:pass@localhost:5432/db"
-
-var managedKeys = []string{
-	"ENV", "LOG_LEVEL", "LOG_JSON", "GRPC_HOST", "GRPC_PORT", "SHUTDOWN_GRACE",
-	"SHUTDOWN_DRAIN_DELAY", "GRPC_REFLECTION_ENABLED", "DATABASE_URL", "DB_MAX_CONNS",
-	"DATABASE_ENABLED", "KAFKA_BROKERS", "IDENTITY_EVENTS_TOPIC", "KAFKA_ERASURE_CONSUMER_GROUP",
-	"LOG_KEY_FP_SECRET", "OTEL_ENABLED", "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_SERVICE_NAME",
-}
-
-func cleanEnv(t *testing.T) {
-	t.Helper()
-	for _, k := range managedKeys {
-		t.Setenv(k, "")
-		if err := os.Unsetenv(k); err != nil {
-			t.Fatal(err)
-		}
-	}
-}
-
-func baseEnv(t *testing.T, env string) {
-	t.Helper()
-	cleanEnv(t)
-	t.Setenv("ENV", env)
-	t.Setenv("GRPC_PORT", "50099")
-	t.Setenv("DATABASE_URL", testDSN)
-	t.Setenv("KAFKA_BROKERS", "localhost:9092")
-}
-
-func TestEnvExampleInSync(t *testing.T) {
-	if err := sdkconfig.CheckEnvExample("../../.env.example", config.Settings{}); err != nil {
-		t.Fatalf("scenario Settings are the SDK groups and .env.example matches them: %v", err)
-	}
-}
 
 func TestConfigLoad(t *testing.T) {
 	baseEnv(t, "local")
-	t.Setenv("OTEL_SERVICE_NAME", "team-sharing")
+	t.Setenv("OTEL_SERVICE_NAME", "team-referral")
 
 	s, err := config.Load()
 	if err != nil {
@@ -56,8 +20,8 @@ func TestConfigLoad(t *testing.T) {
 	if s.Env != "local" {
 		t.Errorf("Env = %q, want local", s.Env)
 	}
-	if s.Port != 50099 {
-		t.Errorf("Port = %d, want 50099", s.Port)
+	if s.Port != 50062 {
+		t.Errorf("Port = %d, want 50062", s.Port)
 	}
 	if s.Postgres.URL != testDSN {
 		t.Errorf("Postgres.URL = %q", s.Postgres.URL)
@@ -65,17 +29,14 @@ func TestConfigLoad(t *testing.T) {
 	if s.Postgres.MaxConns != 10 {
 		t.Errorf("Postgres.MaxConns = %d, want default 10", s.Postgres.MaxConns)
 	}
-	if s.OTel.ServiceName != "team-sharing" {
+	if s.OTel.ServiceName != "team-referral" {
 		t.Errorf("OTel.ServiceName = %q", s.OTel.ServiceName)
 	}
 	if s.ShutdownGrace != 10*time.Second {
 		t.Errorf("ShutdownGrace = %v, want default 10s", s.ShutdownGrace)
 	}
-	if s.Events.IdentityTopic != "identity.events" {
-		t.Errorf("Events.IdentityTopic = %q, want identity.events", s.Events.IdentityTopic)
-	}
-	if s.Events.ErasureConsumerGroup != "team-sharing-erasure" {
-		t.Errorf("Events.ErasureConsumerGroup = %q, want team-sharing-erasure", s.Events.ErasureConsumerGroup)
+	if s.Referral.LogKeyFPSecret != "" {
+		t.Error("LogKeyFPSecret has a default, want empty when LOG_KEY_FP_SECRET is unset")
 	}
 	if s.Kafka.Brokers == "" {
 		t.Error("Kafka.Brokers empty, want the local default")
@@ -174,10 +135,23 @@ func TestLoadRefusesReflectionInStrictEnv(t *testing.T) {
 	})
 }
 
+func TestLoadReadsTheLogKeySecret(t *testing.T) {
+	baseEnv(t, "local")
+	t.Setenv("LOG_KEY_FP_SECRET", "s3cret")
+	s, err := config.Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if s.Referral.LogKeyFPSecret != "s3cret" {
+		t.Errorf("LogKeyFPSecret = %q, want s3cret", s.Referral.LogKeyFPSecret)
+	}
+}
+
 func TestLoadRequiresDatabaseURLInEveryEnv(t *testing.T) {
 	for _, env := range []string{"local", "test", "staging", "prod"} {
 		t.Run("scenario Missing DATABASE_URL is refused "+env, func(t *testing.T) {
 			baseEnv(t, env)
+			t.Setenv("KAFKA_BROKERS", "localhost:9092")
 			os.Unsetenv("DATABASE_URL")
 			if _, err := config.Load(); err == nil || !strings.Contains(err.Error(), "DATABASE_URL") {
 				t.Fatalf("err = %v, want an error naming DATABASE_URL", err)
@@ -204,7 +178,7 @@ func TestLoadHasNoDefaultDSN(t *testing.T) {
 	if rerr != nil {
 		t.Fatal(rerr)
 	}
-	for _, needle := range []string{"postgres://", "sharing_pass", "5447"} {
+	for _, needle := range []string{"postgres://", "referral_pass", "5444"} {
 		if strings.Contains(string(src), needle) {
 			t.Errorf("config.go still contains %q", needle)
 		}

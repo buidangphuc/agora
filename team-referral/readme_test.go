@@ -76,7 +76,7 @@ func TestReadmeDropsStaleClaims_TheEnvExampleMatchesTheSettings(t *testing.T) {
 
 func TestReadmeLayoutAndSDKTag_TheEnvExampleMatchesTheSettings(t *testing.T) {
 	md := read(t, "README.md")
-	for _, p := range []string{"internal/app", "internal/rpc", "internal/referral", "internal/store", "internal/consumer", "internal/events", "ADR-0016", "go-sdk", "tagged release"} {
+	for _, p := range []string{"internal/app", "internal/rpc", "internal/referral", "internal/sharelink", "internal/store", "internal/consumer", "internal/events", "ADR-0016", "go-sdk", "tagged release"} {
 		if !strings.Contains(md, p) {
 			t.Errorf("README missing %s", p)
 		}
@@ -107,6 +107,31 @@ func TestReadmeKeepsContractEventsData_TheEnvExampleMatchesTheSettings(t *testin
 	for _, want := range []string{"identity.events", "UserRegistered", "order.events", "OrderCompleted", "ReturnRequested", "referral.events", "ReferralAttributed", "ReferralRejected", "ReferralRewardReleased"} {
 		if !strings.Contains(ev, want) {
 			t.Errorf("Events section does not mention %s", want)
+		}
+	}
+}
+
+func TestReadmeCoversShareLinks(t *testing.T) {
+	md := read(t, "README.md")
+	contract := section(t, md, "Contract")
+	for _, want := range []string{"platform.sharing.v1.SharingService", "CreateShareLink", "ResolveShareLink"} {
+		if !strings.Contains(contract, want) {
+			t.Errorf("Contract section does not mention %s", want)
+		}
+	}
+	if !strings.Contains(section(t, md, "Data"), "share_links") {
+		t.Error("Data section does not list share_links")
+	}
+	health := section(t, md, "Health")
+	for _, want := range []string{"NOT_SERVING", "database", "liveness"} {
+		if !strings.Contains(health, want) {
+			t.Errorf("Health section missing %q", want)
+		}
+	}
+	gaps := strings.ToLower(section(t, md, "Known gaps"))
+	for _, keep := range []string{"created_by", "rate limit"} {
+		if !strings.Contains(gaps, keep) {
+			t.Errorf("Known gaps must keep %q", keep)
 		}
 	}
 }

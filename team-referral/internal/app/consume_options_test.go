@@ -8,7 +8,7 @@ import (
 func TestConsumerOptionsUseTheRetryBudget(t *testing.T) {
 	const rebalanceTimeout = 60 * time.Second
 	const oneHandlerCall = 5 * time.Second
-	o := consumerOptions("t.dlq", nil)
+	o := consumerOptions("t.dlq", nil, nil)
 	if o.RetryBudget != 25*time.Second {
 		t.Errorf("RetryBudget = %s, want 25s", o.RetryBudget)
 	}

@@ -6,44 +6,20 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
-	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/config"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/migrate"
-	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/postgres"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/testkit"
 
-	"github.com/buidangphuc/team-sharing/internal/sharelink"
-	"github.com/buidangphuc/team-sharing/internal/store"
-	"github.com/buidangphuc/team-sharing/migrations"
+	"github.com/buidangphuc/team-referral/internal/sharelink"
+	"github.com/buidangphuc/team-referral/internal/store"
 )
 
-var _ sharelink.Repository = (*store.Postgres)(nil)
-
-func openPool(t *testing.T, url string) *pgxpool.Pool {
-	t.Helper()
-	pool, err := postgres.Open(context.Background(), config.Postgres{URL: url, MaxConns: 5})
-	if err != nil {
-		t.Fatalf("open pool: %v", err)
-	}
-	t.Cleanup(pool.Close)
-	return pool
-}
-
-func migratedDB(t *testing.T) string {
-	t.Helper()
-	url := testkit.Postgres(t)
-	if err := migrate.Up(context.Background(), url, migrations.Files); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
-	return url
-}
+var _ sharelink.Repository = (*store.PostgresShareLinkRepo)(nil)
 
 func TestPostgresCreateResolveAcrossInstances(t *testing.T) {
 	ctx := context.Background()
-	url := migratedDB(t)
-	a := store.NewPostgres(openPool(t, url))
-	b := store.NewPostgres(openPool(t, url))
+	url := migratedURL(t)
+	a := store.NewPostgresShareLinkRepo(openPool(t, url))
+	b := store.NewPostgresShareLinkRepo(openPool(t, url))
 
 	created, err := a.Create(ctx, &sharelink.ShareLink{
 		ShortCode: "Ab3dE9x", TargetType: "listing", TargetID: "listing_001",
@@ -78,7 +54,7 @@ func TestPostgresCreateResolveAcrossInstances(t *testing.T) {
 
 func TestPostgresResolveIncrementsByOneEachCall(t *testing.T) {
 	ctx := context.Background()
-	r := store.NewPostgres(openPool(t, migratedDB(t)))
+	r := store.NewPostgresShareLinkRepo(schemaPool(t))
 	if _, err := r.Create(ctx, &sharelink.ShareLink{ShortCode: "cnt0001", TargetType: "x", TargetID: "y"}); err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +71,7 @@ func TestPostgresResolveIncrementsByOneEachCall(t *testing.T) {
 
 func TestPostgresResolveIsAtomicUnderConcurrency(t *testing.T) {
 	ctx := context.Background()
-	r := store.NewPostgres(openPool(t, migratedDB(t)))
+	r := store.NewPostgresShareLinkRepo(schemaPool(t))
 	if _, err := r.Create(ctx, &sharelink.ShareLink{ShortCode: "conc001", TargetType: "x", TargetID: "y"}); err != nil {
 		t.Fatal(err)
 	}
@@ -129,7 +105,7 @@ func TestPostgresResolveIsAtomicUnderConcurrency(t *testing.T) {
 }
 
 func TestPostgresResolveUnknownIsNotFound(t *testing.T) {
-	r := store.NewPostgres(openPool(t, migratedDB(t)))
+	r := store.NewPostgresShareLinkRepo(schemaPool(t))
 	_, err := r.Resolve(context.Background(), "nope000")
 	if !errors.Is(err, sharelink.ErrShareLinkNotFound) {
 		t.Fatalf("err = %v, want ErrShareLinkNotFound", err)
@@ -138,7 +114,7 @@ func TestPostgresResolveUnknownIsNotFound(t *testing.T) {
 
 func TestPostgresCreateDuplicateCodeIsShortCodeExists(t *testing.T) {
 	ctx := context.Background()
-	r := store.NewPostgres(openPool(t, migratedDB(t)))
+	r := store.NewPostgresShareLinkRepo(schemaPool(t))
 	if _, err := r.Create(ctx, &sharelink.ShareLink{ShortCode: "dup0001", TargetType: "a", TargetID: "1"}); err != nil {
 		t.Fatal(err)
 	}
@@ -157,8 +133,8 @@ func TestPostgresCreateDuplicateCodeIsShortCodeExists(t *testing.T) {
 
 func TestPostgresNilUTMStoredAsEmptyObject(t *testing.T) {
 	ctx := context.Background()
-	url := migratedDB(t)
-	r := store.NewPostgres(openPool(t, url))
+	url := migratedURL(t)
+	r := store.NewPostgresShareLinkRepo(openPool(t, url))
 	if _, err := r.Create(ctx, &sharelink.ShareLink{ShortCode: "nil0001", TargetType: "a", TargetID: "1"}); err != nil {
 		t.Fatalf("create with nil utm: %v", err)
 	}
@@ -180,7 +156,7 @@ func TestPostgresNilUTMStoredAsEmptyObject(t *testing.T) {
 
 func TestPostgresAnonymousCreatorStoredAsEmpty(t *testing.T) {
 	ctx := context.Background()
-	r := store.NewPostgres(openPool(t, migratedDB(t)))
+	r := store.NewPostgresShareLinkRepo(schemaPool(t))
 	if _, err := r.Create(ctx, &sharelink.ShareLink{ShortCode: "anon001", TargetType: "a", TargetID: "1"}); err != nil {
 		t.Fatal(err)
 	}
@@ -193,69 +169,13 @@ func TestPostgresAnonymousCreatorStoredAsEmpty(t *testing.T) {
 	}
 }
 
-func TestBlankCreatorKeepsLinksAndOthers(t *testing.T) {
-	ctx := context.Background()
-	r := store.NewPostgres(openPool(t, migratedDB(t)))
-	for _, l := range []sharelink.ShareLink{
-		{ShortCode: "u000001", CreatedBy: "user-u"},
-		{ShortCode: "u000002", CreatedBy: "user-u"},
-		{ShortCode: "u000003", CreatedBy: "user-u"},
-		{ShortCode: "w000001", CreatedBy: "user-w"},
-		{ShortCode: "a000001", CreatedBy: ""},
-	} {
-		l.TargetType, l.TargetID = "listing", "l-"+l.ShortCode
-		if _, err := r.Create(ctx, &l); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if _, err := r.Resolve(ctx, "u000001"); err != nil {
-		t.Fatal(err)
-	}
-
-	n, err := r.BlankCreator(ctx, "user-u")
-	if err != nil || n != 3 {
-		t.Fatalf("BlankCreator = %d, %v, want 3", n, err)
-	}
-	for _, code := range []string{"u000001", "u000002", "u000003"} {
-		got, err := r.Resolve(ctx, code)
-		if err != nil {
-			t.Fatalf("%s no longer resolves: %v", code, err)
-		}
-		if got.CreatedBy != "" || got.TargetType != "listing" || got.TargetID != "l-"+code {
-			t.Fatalf("%s = %+v", code, got)
-		}
-	}
-	first, _ := r.Resolve(ctx, "u000001")
-	if first.ClickCount != 3 {
-		t.Fatalf("click_count = %d, want 3 (1 before, 2 resolves after)", first.ClickCount)
-	}
-	other, _ := r.Resolve(ctx, "w000001")
-	if other.CreatedBy != "user-w" {
-		t.Fatalf("other user's link created_by = %q", other.CreatedBy)
-	}
-
-	again, err := r.BlankCreator(ctx, "user-u")
-	if err != nil || again != 0 {
-		t.Fatalf("replay = %d, %v, want 0", again, err)
-	}
-	for _, id := range []string{"", "anonymous"} {
-		if n, err := r.BlankCreator(ctx, id); err != nil || n != 0 {
-			t.Fatalf("BlankCreator(%q) = %d, %v, want 0", id, n, err)
-		}
-	}
-	anon, _ := r.Resolve(ctx, "a000001")
-	if anon.CreatedBy != "" {
-		t.Fatalf("anonymous link changed: %+v", anon)
-	}
-}
-
 func TestMigrationsApply(t *testing.T) {
 	ctx := context.Background()
 	url := testkit.Postgres(t)
-	if err := migrate.Up(ctx, url, migrations.Files); err != nil {
+	if err := migrate.Up(ctx, url, store.Migrations()); err != nil {
 		t.Fatalf("migrate up on empty database: %v", err)
 	}
-	if err := migrate.Up(ctx, url, migrations.Files); err != nil {
+	if err := migrate.Up(ctx, url, store.Migrations()); err != nil {
 		t.Fatalf("second migrate up must be a no-op: %v", err)
 	}
 	pool := openPool(t, url)
@@ -298,7 +218,7 @@ func TestMigrationsApply(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT version FROM schema_migrations`).Scan(&version); err != nil {
 		t.Fatalf("schema_migrations: %v", err)
 	}
-	if version != 2 {
-		t.Fatalf("schema version = %d, want 2", version)
+	if version != 1 {
+		t.Fatalf("schema version = %d, want 1", version)
 	}
 }

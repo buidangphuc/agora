@@ -37,13 +37,18 @@ func openPool(t *testing.T, url string) *pgxpool.Pool {
 
 var t0 = time.Date(2026, 11, 6, 3, 0, 0, 0, time.UTC)
 
-func schemaPool(t *testing.T) *pgxpool.Pool {
+func migratedURL(t *testing.T) string {
 	t.Helper()
 	url := testkit.Schema(t, testkit.SharedPostgres(t))
 	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
 		t.Fatalf("migrate up: %v", err)
 	}
-	return openPool(t, url)
+	return url
+}
+
+func schemaPool(t *testing.T) *pgxpool.Pool {
+	t.Helper()
+	return openPool(t, migratedURL(t))
 }
 
 func signup(t testing.TB, r store.ReferralRepository, user, code string, at time.Time) {

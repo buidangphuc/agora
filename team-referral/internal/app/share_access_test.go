@@ -12,7 +12,7 @@ import (
 	sdkconfig "github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/config"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/testkit"
 
-	sharingv1 "github.com/buidangphuc/team-sharing/generated/platform/sharing/v1"
+	sharingv1 "github.com/buidangphuc/team-referral/generated/platform/sharing/v1"
 )
 
 func TestShareLinkAccessPerForwardedPrincipal(t *testing.T) {

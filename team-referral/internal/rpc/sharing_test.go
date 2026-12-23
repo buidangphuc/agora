@@ -15,19 +15,21 @@ import (
 	"google.golang.org/grpc/test/bufconn"
 
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/auth"
-	sharingv1 "github.com/buidangphuc/team-sharing/generated/platform/sharing/v1"
-	"github.com/buidangphuc/team-sharing/internal/rpc"
-	"github.com/buidangphuc/team-sharing/internal/sharelink"
+	sharingv1 "github.com/buidangphuc/team-referral/generated/platform/sharing/v1"
+	"github.com/buidangphuc/team-referral/internal/rpc"
+	"github.com/buidangphuc/team-referral/internal/sharelink"
 )
 
-type fakeRepo struct {
+type fakeShareLinks struct {
 	mu    sync.Mutex
 	links map[string]*sharelink.ShareLink
 }
 
-func newFakeRepo() *fakeRepo { return &fakeRepo{links: map[string]*sharelink.ShareLink{}} }
+func newFakeShareLinks() *fakeShareLinks {
+	return &fakeShareLinks{links: map[string]*sharelink.ShareLink{}}
+}
 
-func (r *fakeRepo) Create(_ context.Context, l *sharelink.ShareLink) (*sharelink.ShareLink, error) {
+func (r *fakeShareLinks) Create(_ context.Context, l *sharelink.ShareLink) (*sharelink.ShareLink, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if _, ok := r.links[l.ShortCode]; ok {
@@ -39,7 +41,7 @@ func (r *fakeRepo) Create(_ context.Context, l *sharelink.ShareLink) (*sharelink
 	return &out, nil
 }
 
-func (r *fakeRepo) Resolve(_ context.Context, code string) (*sharelink.ShareLink, error) {
+func (r *fakeShareLinks) Resolve(_ context.Context, code string) (*sharelink.ShareLink, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	l, ok := r.links[code]
@@ -51,7 +53,7 @@ func (r *fakeRepo) Resolve(_ context.Context, code string) (*sharelink.ShareLink
 	return &c, nil
 }
 
-func (r *fakeRepo) creator(t *testing.T, code string) string {
+func (r *fakeShareLinks) creator(t *testing.T, code string) string {
 	t.Helper()
 	l, err := r.Resolve(context.Background(), code)
 	if err != nil {
@@ -60,20 +62,20 @@ func (r *fakeRepo) creator(t *testing.T, code string) string {
 	return l.CreatedBy
 }
 
-func newHandler(t *testing.T, repo sharelink.Repository) *rpc.Handler {
+func newSharingHandler(t *testing.T, repo sharelink.Repository) *rpc.SharingHandler {
 	t.Helper()
-	h, err := rpc.NewHandler(sharelink.NewService(repo), slog.New(slog.DiscardHandler))
+	h, err := rpc.NewSharingHandler(sharelink.NewService(repo), slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatalf("NewHandler: %v", err)
 	}
 	return h
 }
 
-func dial(t *testing.T, h *rpc.Handler) sharingv1.SharingServiceClient {
+func dialSharing(t *testing.T, h *rpc.SharingHandler) sharingv1.SharingServiceClient {
 	t.Helper()
 	lis := bufconn.Listen(1 << 20)
 	srv := grpc.NewServer(grpc.UnaryInterceptor(auth.UnaryServerInterceptor()))
-	rpc.Register(srv, h)
+	rpc.RegisterSharing(srv, h)
 	go func() { _ = srv.Serve(lis) }()
 	t.Cleanup(srv.Stop)
 	conn, err := grpc.NewClient("passthrough:///bufnet",
@@ -87,8 +89,8 @@ func dial(t *testing.T, h *rpc.Handler) sharingv1.SharingServiceClient {
 }
 
 // Scenario: Handler round trip.
-func TestHandlerCreateThenResolve_HandlerRoundTrip(t *testing.T) {
-	h := newHandler(t, newFakeRepo())
+func TestSharingHandlerCreateThenResolve_HandlerRoundTrip(t *testing.T) {
+	h := newSharingHandler(t, newFakeShareLinks())
 	ctx := context.Background()
 
 	created, err := h.CreateShareLink(ctx, &sharingv1.CreateShareLinkRequest{
@@ -118,8 +120,8 @@ func TestHandlerCreateThenResolve_HandlerRoundTrip(t *testing.T) {
 }
 
 // Scenario: Handler round trip, over a real gRPC server with the SDK auth interceptor.
-func TestHandlerCreateThenResolve_OverGRPC(t *testing.T) {
-	client := dial(t, newHandler(t, newFakeRepo()))
+func TestSharingHandlerCreateThenResolve_OverGRPC(t *testing.T) {
+	client := dialSharing(t, newSharingHandler(t, newFakeShareLinks()))
 	ctx := context.Background()
 
 	created, err := client.CreateShareLink(ctx, &sharingv1.CreateShareLinkRequest{TargetType: "listing", TargetId: "l9"})
@@ -136,8 +138,8 @@ func TestHandlerCreateThenResolve_OverGRPC(t *testing.T) {
 }
 
 // Scenario: Unknown short code is NotFound.
-func TestHandlerResolveUnknownIsNotFound(t *testing.T) {
-	h := newHandler(t, newFakeRepo())
+func TestSharingHandlerResolveUnknownIsNotFound(t *testing.T) {
+	h := newSharingHandler(t, newFakeShareLinks())
 	_, err := h.ResolveShareLink(context.Background(), &sharingv1.ResolveShareLinkRequest{ShortCode: "nope"})
 	if got := status.Code(err); got != codes.NotFound {
 		t.Fatalf("expected NotFound, got %v (err=%v)", got, err)
@@ -145,8 +147,8 @@ func TestHandlerResolveUnknownIsNotFound(t *testing.T) {
 }
 
 // Scenario: Empty target or empty code is InvalidArgument.
-func TestHandlerCreateInvalidArgument(t *testing.T) {
-	h := newHandler(t, newFakeRepo())
+func TestSharingHandlerCreateInvalidArgument(t *testing.T) {
+	h := newSharingHandler(t, newFakeShareLinks())
 	cases := []*sharingv1.CreateShareLinkRequest{
 		{TargetType: "", TargetId: "x"},
 		{TargetType: "listing", TargetId: ""},
@@ -162,8 +164,8 @@ func TestHandlerCreateInvalidArgument(t *testing.T) {
 }
 
 // Scenario: Empty target or empty code is InvalidArgument (resolve side).
-func TestHandlerResolveEmptyCodeInvalidArgument(t *testing.T) {
-	h := newHandler(t, newFakeRepo())
+func TestSharingHandlerResolveEmptyCodeInvalidArgument(t *testing.T) {
+	h := newSharingHandler(t, newFakeShareLinks())
 	_, err := h.ResolveShareLink(context.Background(), &sharingv1.ResolveShareLinkRequest{ShortCode: ""})
 	if got := status.Code(err); got != codes.InvalidArgument {
 		t.Fatalf("expected InvalidArgument, got %v (err=%v)", got, err)
@@ -171,8 +173,8 @@ func TestHandlerResolveEmptyCodeInvalidArgument(t *testing.T) {
 }
 
 // Scenario: A non-domain error hides its cause (through the handler).
-func TestHandlerRepoFailureHidesCause(t *testing.T) {
-	h := newHandler(t, failingRepo{})
+func TestSharingHandlerRepoFailureHidesCause(t *testing.T) {
+	h := newSharingHandler(t, failingShareLinks{})
 	_, err := h.ResolveShareLink(context.Background(), &sharingv1.ResolveShareLinkRequest{ShortCode: "abc"})
 	st, _ := status.FromError(err)
 	if st.Code() != codes.Internal || st.Message() != "internal error" {
@@ -180,12 +182,12 @@ func TestHandlerRepoFailureHidesCause(t *testing.T) {
 	}
 }
 
-type failingRepo struct{}
+type failingShareLinks struct{}
 
-func (failingRepo) Create(context.Context, *sharelink.ShareLink) (*sharelink.ShareLink, error) {
+func (failingShareLinks) Create(context.Context, *sharelink.ShareLink) (*sharelink.ShareLink, error) {
 	return nil, io.ErrClosedPipe
 }
 
-func (failingRepo) Resolve(context.Context, string) (*sharelink.ShareLink, error) {
+func (failingShareLinks) Resolve(context.Context, string) (*sharelink.ShareLink, error) {
 	return nil, io.ErrClosedPipe
 }

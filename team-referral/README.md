@@ -1,20 +1,25 @@
 # team-referral
 
-Go gRPC service for the **referral program** bounded context: per-user referral codes, redemption of
+Go gRPC service for the **referral program** and the **short share links** of the Promotion & Growth context
+(ADR-0022 merged the former sharing service into it). Referrals: per-user referral codes, redemption of
 someone else's code (each user can be referred at most once), and an inviter reward ledger in xu.
 Invitees are attributed asynchronously from `identity.events`; the inviter reward is `PENDING` when the
 invitee's first order completes and is released by a sweeper after that order's return window ends with no
-return. It owns the `referral_db` Postgres database; no other service writes these tables. Rewards are
+return. Share links: a short code per `(target_type, target_id)` pair with UTM parameters and Open Graph
+preview data, counted on every resolve. It owns the `referral_db` Postgres database; no other service writes these tables. Rewards are
 accounting intent only: no wallet or money movement happens here. Deployed in the local compose stack
 on gRPC port **50062**; reached from clients through `team-gateway` (`UPSTREAM_REFERRAL_ADDR`,
 default `team-referral-svc:50062`).
 
 ## Contract
 
-Service `platform.referral.v1.ReferralService` (`platform-core/packages/proto/platform/referral/v1/referral.proto`).
-Also registers gRPC health (`""` = SERVING) and gRPC reflection (always on).
+Services on one port: `platform.referral.v1.ReferralService` (`platform-core/packages/proto/platform/referral/v1/referral.proto`)
+and `platform.sharing.v1.SharingService` (`platform-core/packages/proto/platform/sharing/v1/sharing.proto`).
+Also registers gRPC health (see Health) and gRPC reflection when `GRPC_REFLECTION_ENABLED=true` (refused in staging and production).
 
-Authorization rule (same for every RPC): the handler resolves the caller from the `x-principal-id` gRPC
+### ReferralService
+
+Authorization rule (same for every `ReferralService` RPC): the handler resolves the caller from the `x-principal-id` gRPC
 metadata via the go-sdk auth interceptor (`auth.RequirePrincipal` in `internal/rpc`) and **never from the request body**.
 A missing or empty `x-principal-id` returns `Unauthenticated`, and so does the gateway's anonymous principal (`x-principal-id` equal to `anonymous` or `x-principal-type` equal to `anonymous`). Every RPC acts only on the caller's own
 data; there is no admin or cross-user path. There are no `RequireScopes` / scope checks (see Known gaps).
@@ -26,7 +31,16 @@ data; there is no admin or cross-user path. There are no `RequireScopes` / scope
 | `RedeemReferral` | Caller redeems `code` owned by another user: attributes the caller as referee (status `ATTRIBUTED`, `ReferralAttributed` in the same transaction) and credits nothing. Only an account younger than `REFERRAL_REDEEM_MAX_ACCOUNT_AGE` with a stored registration and no completed order may redeem. | `InvalidArgument` empty code; `NotFound` unknown code; `FailedPrecondition` (Vietnamese message) own code, caller already referred, ineligible account or code owner at the lifetime cap; `Unauthenticated` |
 | `ListReferralRewards` | Caller's own `PENDING` and `RELEASED` rewards (`VOID` omitted) with `status`, `amount` in xu and `release_at`, newest first. Cursor is a decimal row offset; default page size 20, max 100. `page.total` is the length of the returned page, not the full count. | `Unauthenticated` |
 
-Consumes: no upstream RPCs. Postgres and Kafka.
+### SharingService
+
+Neither RPC needs a principal or a scope; anonymous callers are accepted.
+
+| RPC | Behavior | Errors |
+|---|---|---|
+| `CreateShareLink(target_type, target_id, utm)` | Mints a 7-character base62 `short_code` (crypto/rand, up to 5 tries on a collision). The id of an authenticated principal is stored as `created_by`; without a principal, or with the gateway's anonymous one, it is `''`. | `InvalidArgument`: empty or unknown `target_type` (allowed: `listing`, `shop`, `seller`, `referral`), empty `target_id` or one over 128 runes, `utm` over 10 keys, a key over 32 runes or a value over 128. The message names the field, never the value. |
+| `ResolveShareLink(short_code)` | Atomically increments `click_count` and returns the target, `utm`, `og_meta` and the new `click_count`. | `InvalidArgument` empty code; `NotFound` unknown code |
+
+Consumes: no upstream RPCs. Postgres and Kafka. A share link's target is not checked against the service that owns it.
 
 ## Events
 
@@ -37,7 +51,7 @@ Consumed (envelope `platform.events.v1.EventEnvelope`, durable consumer groups, 
 |---|---|---|
 | `identity.events` | `platform.identity.v1.UserRegistered` | Stores the registration time; a non-empty `referral_code` creates an `ATTRIBUTED` referral or a rejection. DLQ `referral.identity.dlq`. |
 | `order.events` | `platform.order.v1.OrderCompleted` | Stores the buyer's completed-order fact; the first completed order of an `ATTRIBUTED` referral creates a `PENDING` reward with `release_at = return_window_ends_at`, or marks the referral `CAPPED`. DLQ `referral.order.dlq`. |
-| `identity.events` | `platform.identity.v1.UserErased` | Own group `team-referral-erasure`, DLQ `identity.events.referral.dlq`. In one transaction first sets the user's `PENDING` rewards (as referrer) to `VOID`, then deletes the user's `referral_codes`, `referral_accounts` and `referral_buyer_orders` rows (the code stops resolving); `referrals` and `referral_rewards` stay as the ledger, and `RELEASED` and `VOID` rewards are never changed. Idempotent; a user without data is a no-op; malformed events are parked. The `UserRegistered` consumer skips this type. |
+| `identity.events` | `platform.identity.v1.UserErased` | Own group `team-referral-erasure`, DLQ `identity.events.referral.dlq`. In one transaction first sets the user's `PENDING` rewards (as referrer) to `VOID`, then deletes the user's `referral_codes`, `referral_accounts` and `referral_buyer_orders` rows (the code stops resolving) and sets `share_links.created_by` to `''` on the user's links, which keep their code, target and `click_count`; `referrals` and `referral_rewards` stay as the ledger, and `RELEASED` and `VOID` rewards are never changed. Idempotent; a user without data is a no-op; malformed events are parked. The `UserRegistered` consumer skips this type. |
 | `order.events` | `platform.order.v1.ReturnRequested` | Voids a `PENDING` reward of that order and returns the referral to `ATTRIBUTED`. A referrer with no `referral_codes` row is treated as erased: `OrderCompleted` stores the buyer's fact and creates no reward, `ReturnRequested` changes nothing, and neither returns an error. |
 
 Produced through the `referral_outbox_events` outbox relayer on `referral.events`, keyed by referee id,
@@ -54,7 +68,7 @@ A sweeper runs every `REFERRAL_RELEASE_SWEEP_INTERVAL`, releases due `PENDING` r
 
 ## Data
 
-Database `referral_db` (role `referral_svc`), one migration `internal/store/migrations/0001_init.up.sql`. A database migrated by an older version must be recreated:
+Database `referral_db` (role `referral_svc`), one initial migration, `internal/store/migrations/0001_init.up.sql`. A database migrated by the files before the merge must be recreated.
 
 | Table | Purpose |
 |---|---|
@@ -108,6 +122,13 @@ Settings are loaded by `internal/config` through go-sdk `pkg/config` (go-sdk at 
 | `REFERRAL_ORDER_CONSUMER_GROUP` | `team-referral-order` | Consumer group for `order.events`. |
 | `REFERRAL_IDENTITY_DLQ_TOPIC` | `referral.identity.dlq` | Dead-letter topic for `identity.events`. |
 | `REFERRAL_ORDER_DLQ_TOPIC` | `referral.order.dlq` | Dead-letter topic for `order.events`. |
+| `LOG_KEY_FP_SECRET` | none (`.env.example`: `local-dev-log-key-fp-secret`) | Optional key of the fingerprints that replace record keys and principal ids in logs. Unset: a random key per process outside a local `ENV`. |
+
+## Health
+
+The overall gRPC health status (`""`, readiness) is `NOT_SERVING` while the database does not answer and while the
+service drains, and `SERVING` again after recovery. The separate `liveness` service does not depend on the database; the
+GitOps chart points the liveness probe at it. A Kafka outage changes neither.
 
 ## Run locally
 
@@ -126,7 +147,7 @@ reachable at `DATABASE_URL` with the migrations applied and a Kafka broker at `K
 
 ## Build, test, lint
 
-Layout follows ADR-0016 on go-sdk at a tagged release (`vX.Y.Z`, no `replace`; currently `v1.1.1`): `cmd/server` (entry), `internal/app` (wiring), `internal/config` (settings), `internal/rpc` (gRPC handlers), `internal/referral` (domain logic and sweeper), `internal/store` (Postgres store, `internal/store/fake` for tests), `internal/consumer` (Kafka consumers), `internal/events` (outbox envelopes).
+Layout follows ADR-0016 on go-sdk at a tagged release (`vX.Y.Z`, no `replace`; currently `v1.1.1`): `cmd/server` (entry), `internal/app` (wiring), `internal/config` (settings), `internal/rpc` (gRPC handlers), `internal/referral` (referral logic and sweeper), `internal/sharelink` (share link logic), `internal/store` (Postgres store, `internal/store/fake` for tests), `internal/consumer` (Kafka consumers), `internal/events` (outbox envelopes).
 
 | Command | Does |
 |---|---|
@@ -138,12 +159,11 @@ The Dockerfile builds with Go 1.26 (`go.mod` is `go 1.26.0`).
 
 ## Spec and verification
 
-- No `FEATURES.yaml` in this repo. The only e2e-facing coverage entry is `account.referral` in
-  `team-frontend/FEATURES.yaml` (services `team-frontend`, `team-referral`).
+- `FEATURES.yaml` lists the scenarios of both parts (`referral*` and `sharing*` ids); the buyer screens are in
+  `team-frontend/FEATURES.yaml`. Specs: `openspec/specs/referral-*` and `openspec/specs/sharing-service`.
 - E2E coverage is verified in `platform-e2e`: `make -C platform-e2e features-check` (CI gate) and
   `make -C platform-e2e spec-check CHANGE=<id>`.
 - Behavior changes go through OpenSpec (`openspec/changes/<id>`) per the root README's ASDLC.
-  No OpenSpec change specific to this service exists today.
 
 ## Gotchas
 
@@ -152,6 +172,8 @@ The Dockerfile builds with Go 1.26 (`go.mod` is `go 1.26.0`).
   `make proto` first.
 - The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
   also goes in the `paths` of `buf.gen.yaml`.
+- Callers do not supply Open Graph data. `internal/sharelink` builds a Vietnamese placeholder title, description and
+  image URL. The `utm` map is stored and returned as sent; it is not appended to any URL.
 
 ## Known gaps
 
@@ -160,9 +182,12 @@ The Dockerfile builds with Go 1.26 (`go.mod` is `go 1.26.0`).
   the gateway.
 - No scope gates (`RequireScopes`); authorization is "authenticated and own data" only.
 - `ListReferralRewards` `page.total` is the page length, not the ledger size.
+- `CreateShareLink` is open to anonymous callers and this service has no rate limit, so anyone can mint links.
+- Share links have no expiry, deletion or list per creator; `created_by` is stored but no RPC returns it, and nothing
+  uses the index on the target yet.
 
 ## Links
 
 - Root rules: [`../AGENTS.md`](../AGENTS.md) (service table row for team-referral).
-- ADRs (`../platform-core/docs/ADR/`): `0001-proto-distribution.md`, `0003-auth-model.md`,
-  `0006-rs256-jwks-auth.md`, `0010-service-zero-trust.md`.
+- ADRs (`../platform-core/docs/ADR/`): `0021-one-proto-source.md`, `0003-auth-model.md`,
+  `0006-rs256-jwks-auth.md`, `0010-service-zero-trust.md`, `0022-merge-sharing-into-referral.md`.
