@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """ASDLC baseline (W0-5): cycle time and post-merge fixes of archived OpenSpec changes.
 
-Reads only git history (stdlib + `git` subprocess). Deterministic for a given HEAD.
+Reads git history and the unit map. Deterministic for a given HEAD.
 
 Usage:
-  python scripts/asdlc/baseline.py [--since YYYY-MM-DD] [--until YYYY-MM-DD]
+  python tools/asdlc/baseline.py [--since YYYY-MM-DD] [--until YYYY-MM-DD]
                                    [--out metrics/baseline.json] [--md docs/asdlc/baseline.md]
 
 --since/--until filter on the ARCHIVE date (inclusive). See docs/asdlc/baseline.md for the method
@@ -22,12 +22,24 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import units  # noqa: E402
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ARCHIVE = "openspec/changes/archive"
 PENDING = "openspec/changes"
 FIX_WINDOW_DAYS = 14
-# top-level dirs that are not "repos" (process/meta/docs); never count as affected repos.
-META_DIRS = {"openspec", "docs", "scripts", "metrics", "gates", "plans", "plan-analytics", "plan-mlops"}
+# directories the units had before they moved; history and archived changes still name them
+MOVED = {
+    "team-frontend": "buyer", "team-frontend-seller": "seller", "team-frontend-admin": "admin", "fe-platform": "web",
+    "team-identity": "identity", "team-verification": "verification", "team-domain": "listing", "team-search": "search",
+    "team-order": "order", "team-payment": "payment", "team-promotion": "promotion", "team-referral": "referral",
+    "team-sharing": "referral", "team-engagement": "engagement", "team-chat": "chat", "team-notification": "notification",
+    "team-audit": "audit", "team-ai": "ai", "team-eval": "eval", "team-analytics": "analytics", "team-gateway": "gateway",
+    "platform-recsys": "recsys", "platform-modelserve": "modelserve", "platform-featurestore": "featurestore",
+    "platform-finetune": "finetune", "platform-langfuse": "langfuse-setup", "platform-forecast": "forecast",
+    "platform-core": "contracts", "platform-gitops": "gitops", "platform-e2e": "e2e", "deploy": "cluster",
+}
 FIX_RE = re.compile(r"^fix(\([^)]*\))?!?(:|\s)", re.IGNORECASE)
 ARCHIVE_DIR_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-(.+)$")
 
@@ -89,12 +101,19 @@ def is_fix_commit(subject: str) -> bool:
     return bool(FIX_RE.match(subject))
 
 
-def top_dir(path: str):
-    return path.split("/", 1)[0] if "/" in path else None
+def unit_dirs(m) -> dict:
+    """Directory -> id, for every unit and shared path of the map and for the places they had before."""
+    current = {e.path: getattr(e, "final_id", e.id) for e in (*m.shared.values(), *m.units.values())}
+    return {**MOVED, **current}
 
 
 def touched_repos(files, repo_dirs) -> set:
-    return {d for _, p in files if (d := top_dir(p)) and d in repo_dirs}
+    found = set()
+    for _, path in files:
+        parts = path.split("/")
+        places = ("/".join(parts[:n]) for n in range(len(parts) - 1, 0, -1))
+        found.update(next(([repo_dirs[p]] for p in places if p in repo_dirs), []))
+    return found
 
 
 def parse_archive_dirname(name: str):
@@ -103,13 +122,13 @@ def parse_archive_dirname(name: str):
 
 
 def repos_in_text(text: str, repo_dirs) -> set:
-    """Repo dirs mentioned as a path-like token. Names without '-' (e.g. 'deploy')
-    must be followed by '/' to avoid matching ordinary words."""
+    """Units whose directory is mentioned as a path-like token. A plain word (e.g. 'deploy' or 'e2e')
+    must start a path and be followed by '/' to avoid matching ordinary words."""
     found = set()
-    for d in repo_dirs:
-        tail = r"(?![\w-])" if "-" in d else r"/"
-        if re.search(r"(?<![\w-])" + re.escape(d) + tail, text):
-            found.add(d)
+    for d, uid in repo_dirs.items():
+        head, tail = (r"(?<![\w-])", r"(?![\w-])") if "-" in d or "/" in d else (r"(?<![\w/.-])", "/")
+        if re.search(head + re.escape(d) + tail, text):
+            found.add(uid)
     return found
 
 
@@ -162,7 +181,7 @@ def summarize(rows) -> dict:
     }
 
 
-def build_row(cid, archive_name, start, end, commits, repos, head_ts) -> dict:
+def build_row(cid, archive_name, start, end, commits, repos, repo_dirs, head_ts) -> dict:
     """One per-change record. start may be None (no pre-archive proposal found)."""
     measured = start is not None and start.ts < end.ts
     if start is None:
@@ -175,11 +194,11 @@ def build_row(cid, archive_name, start, end, commits, repos, head_ts) -> dict:
     size = None
     if measured and repos:
         size = sum(1 for c in commits if c.parents <= 1 and start.ts <= c.ts <= end.ts
-                   and touched_repos(c.files, repos))
+                   and touched_repos(c.files, repo_dirs) & repos)
     win_end = end.ts + timedelta(days=FIX_WINDOW_DAYS)
     fixes = [c for c in commits
              if c.parents <= 1 and end.ts < c.ts <= win_end and is_fix_commit(c.subject)
-             and touched_repos(c.files, repos)]
+             and touched_repos(c.files, repo_dirs) & repos]
     return {
         "id": cid,
         "archive_dir": archive_name,
@@ -232,8 +251,7 @@ def collect(since=None, until=None, cwd=REPO_ROOT) -> dict:
     commits = parse_log(raw)
     head = git("rev-parse", "HEAD", cwd=cwd).strip()
     head_ts = max(c.ts for c in commits)
-    repo_dirs = {d for d in git("ls-tree", "-d", "--name-only", "HEAD", cwd=cwd).split()
-                 if d not in META_DIRS and not d.startswith(".")}
+    repo_dirs = unit_dirs(units.load(cwd))
 
     arch_files = [p for p in git("ls-tree", "-r", "--name-only", "HEAD", ARCHIVE, cwd=cwd).splitlines()
                   if p.endswith(".md")]
@@ -257,7 +275,7 @@ def collect(since=None, until=None, cwd=REPO_ROOT) -> dict:
         for c in commits:
             if mentions_id(c, cid):
                 repos |= touched_repos(c.files, repo_dirs)
-        rows.append(build_row(cid, name, start, end, commits, repos, head_ts))
+        rows.append(build_row(cid, name, start, end, commits, repos, repo_dirs, head_ts))
     rows.sort(key=lambda r: r["id"])
     return {"head": head[:12], "head_ts": head_ts.isoformat(), "rows": rows}
 
@@ -270,7 +288,7 @@ def render_md(data: dict, since, until) -> str:
     slow = sorted((r for r in rows if r["cycle_hours"] is not None),
                   key=lambda r: (-r["cycle_hours"], r["id"]))[:10]
     rng = f"{since or 'start'} .. {until or 'HEAD'}"
-    cmd = "python scripts/asdlc/baseline.py"
+    cmd = "python tools/asdlc/baseline.py"
     if since:
         cmd += f" --since {since}"
     if until:
@@ -279,7 +297,7 @@ def render_md(data: dict, since, until) -> str:
         "# ASDLC baseline (W0-5)",
         "",
         f"Source: git history at HEAD `{data['head']}`, archive dates {rng}. "
-        "Generated by `scripts/asdlc/baseline.py`; raw data in `metrics/baseline.json`.",
+        "Generated by `tools/asdlc/baseline.py`; raw data in `metrics/baseline.json`.",
         "Purpose: the \"before\" numbers that W5-1 compares against.",
         "",
         "## Method",
@@ -291,10 +309,10 @@ def render_md(data: dict, since, until) -> str:
         "- **cycle time** = end - start, in hours. Only changes whose proposal was committed "
         "*before* the archive commit are *measurable*; the rest are `archive_only` / `same_instant` "
         "and are excluded from the percentiles (counted in `n_archive_only`).",
-        "- **affected repos**: top-level directories (excluding meta dirs: "
-        + ", ".join(f"`{d}`" for d in sorted(META_DIRS)) + ") that are either (a) mentioned as a path-like "
-        "token in the archived artifacts (proposal/design/tasks/specs), or (b) touched by any commit "
-        "whose message mentions the change id.",
+        "- **affected repos**: units and shared paths of `units.yaml`, by id, that are either (a) mentioned as a "
+        "path-like token in the archived artifacts (proposal/design/tasks/specs), or (b) touched by any commit "
+        "whose message mentions the change id. A directory a unit had before it moved counts for the unit "
+        "(`MOVED` in the script).",
         "- **commits in window** (size proxy): non-merge commits with start <= time <= end that touch an affected repo.",
         f"- **post-merge fix**: non-merge commit with a conventional `fix` / `fix(scope)` subject, "
         f"strictly after `end` and within {FIX_WINDOW_DAYS} days, touching at least one affected repo.",
@@ -314,7 +332,7 @@ def render_md(data: dict, since, until) -> str:
         "overnight/idle gaps are included. The slowest changes (about 20 days) are the 2026-09-20 proposal batch "
         "archived around 2026-10-10 after a pause; their cycle is mostly queue time, not build time.",
         "4. **Fix heuristic is repo-level, not change-level.** Fix commits are not linked to a change; any "
-        "`fix` commit on a shared repo (team-ai, platform-gitops, ...) in the window counts. Overlapping "
+        "`fix` commit on a shared repo (ai, gitops, ...) in the window counts. Overlapping "
         "changes in the same repo therefore share each other's fixes (over-count), and fixes mislabelled "
         "as `feat`/`chore` are missed (under-count). Treat it as an upper-bound-ish trend indicator.",
         "5. **Fixes that belong to the change itself.** Fixes made between start and end are not counted "
@@ -351,7 +369,7 @@ def render_md(data: dict, since, until) -> str:
                  f"{r['commits_in_window']} | {r['post_merge_fixes']} | {', '.join(r['repos']) or '-'} |")
     L += ["", "## Rerun", "", "```bash", cmd, "```", "",
           "Output is deterministic for a given HEAD (no wall-clock values are written). "
-          "Unit tests: `platform-e2e/.venv/bin/python -m pytest scripts/asdlc/tests/test_baseline.py`.", ""]
+          "Unit tests: `e2e/.venv/bin/python -m pytest tools/asdlc/tests/test_baseline.py`.", ""]
     return "\n".join(L)
 
 

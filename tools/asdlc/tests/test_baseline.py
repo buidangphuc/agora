@@ -49,17 +49,37 @@ def test_parse_log():
     assert cs[1].body == "body text" and cs[1].files == []
 
 
-def test_archive_dirname_and_top_dir():
+def test_archive_dirname():
     assert b.parse_archive_dirname("2026-10-09-foo-bar") == ("2026-10-09", "foo-bar")
     assert b.parse_archive_dirname("weird") == (None, "weird")
-    assert b.top_dir("team-ai/x/y.py") == "team-ai" and b.top_dir("README.md") is None
 
 
 def test_repos_in_text():
-    repos = {"team-ai", "deploy", "platform-core"}
+    repos = {"team-ai": "ai", "deploy": "cluster", "platform-core": "contracts", "contexts/ai/ai": "ai", "e2e": "e2e"}
     txt = "touches team-ai/src and platform-core, we deploy it; also team-ai-extra"
-    assert b.repos_in_text(txt, repos) == {"team-ai", "platform-core"}
-    assert b.repos_in_text("see deploy/helm", repos) == {"deploy"}
+    assert b.repos_in_text(txt, repos) == {"ai", "contracts"}
+    assert b.repos_in_text("see deploy/helm", repos) == {"cluster"}
+    assert b.repos_in_text("see contexts/ai/ai/app and web/e2e/x", repos) == {"ai"}
+    assert b.repos_in_text("see `e2e/tests`", repos) == {"e2e"}
+
+
+def test_a_moved_unit_counts_under_its_old_and_its_new_directory():
+    m = b.units.UnitMap({
+        "contexts": {}, "outside": [], "inputs": {}, "other": [],
+        "units": {"audit": {"path": "contexts/audit/audit", "kind": "go", "cluster": "chart"},
+                  "contracts": {"path": "contracts", "kind": "contract", "cluster": "none"}},
+        "shared": {"go-sdk": {"path": "packages/go"}},
+    }, Path("."))
+    dirs = b.unit_dirs(m)
+    touched = [("M", "team-audit/cmd/main.go"), ("M", "contexts/audit/audit/cmd/main.go"), ("A", "packages/go/x.go"),
+               ("D", "platform-core/packages/proto/a.proto"), ("M", "README.md"), ("M", "docs/x.md")]
+    assert b.touched_repos(touched[:2], dirs) == {"audit"}
+    assert b.touched_repos(touched, dirs) == {"audit", "go-sdk", "contracts"}
+
+
+def test_every_old_directory_maps_to_a_unit_of_the_real_map():
+    m = b.units.load(b.REPO_ROOT)
+    assert [d for d, uid in b.MOVED.items() if uid not in m.shared and m.find(uid) is None] == []
 
 
 def test_first_add_picks_earliest_and_ignores_modify():
@@ -71,7 +91,7 @@ def test_first_add_picks_earliest_and_ignores_modify():
 
 
 def test_build_row_measured_with_fixes_and_window():
-    repos = {"team-ai"}
+    repos, dirs = {"ai"}, {"team-ai": "ai", "team-gateway": "gateway"}
     start = C("s", T(1), files=[("A", "openspec/changes/x/proposal.md")])
     end = C("e", T(3), files=[("A", "openspec/changes/archive/2026-10-03-x/proposal.md")])
     commits = [
@@ -85,20 +105,20 @@ def test_build_row_measured_with_fixes_and_window():
         C("f4", T(30), "fix(team-ai): late", [("M", "team-ai/a.py")]),              # outside 14d
         C("f0", T(2), "fix(team-ai): before", [("M", "team-ai/a.py")]),             # before end
     ]
-    r = b.build_row("x", "2026-10-03-x", start, end, commits, repos, head_ts=T(31))
+    r = b.build_row("x", "2026-10-03-x", start, end, commits, repos, dirs, head_ts=T(31))
     assert r["cycle_status"] == "measured" and r["cycle_hours"] == 48.0 and r["cycle_days"] == 2.0
     assert r["post_merge_fixes"] == 1 and r["post_merge_fix_commits"] == ["f1"]
     assert r["commits_in_window"] == 2  # w1 and f0
     assert r["fix_window_complete"] is True
-    r2 = b.build_row("x", "2026-10-03-x", start, end, commits, repos, head_ts=T(10))
+    r2 = b.build_row("x", "2026-10-03-x", start, end, commits, repos, dirs, head_ts=T(10))
     assert r2["fix_window_complete"] is False
 
 
 def test_build_row_archive_only_and_same_instant():
     end = C("e", T(3))
-    r = b.build_row("x", "d", None, end, [end], set(), T(30))
+    r = b.build_row("x", "d", None, end, [end], set(), {}, T(30))
     assert r["cycle_status"] == "archive_only" and r["cycle_hours"] is None and r["commits_in_window"] is None
-    r = b.build_row("x", "d", C("s", T(3)), end, [end], {"a"}, T(30))
+    r = b.build_row("x", "d", C("s", T(3)), end, [end], {"a"}, {}, T(30))
     assert r["cycle_status"] == "same_instant" and r["cycle_hours"] is None
 
 
