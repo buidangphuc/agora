@@ -67,7 +67,7 @@ func testSigningKey(t testing.TB) string {
 	return keyPEM
 }
 
-var composeKey = regexp.MustCompile(`JWT_PRIVATE_KEY='(-----BEGIN [^']+)'`)
+var composeKey = regexp.MustCompile(`JWT_PRIVATE_KEY: '+(-----BEGIN [^']+)'`)
 
 func committedDevPEM(t testing.TB) string {
 	t.Helper()
