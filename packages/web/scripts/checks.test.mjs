@@ -146,7 +146,10 @@ describe("scanImports layer rules", () => {
       'import { redirect } from "next/navigation";',
       'import { placeOrder } from "./actions";',
     ].join("\n");
-    const hits = scanImports("packages/web/template/app/shop/CheckoutView.tsx", text);
+    const hits = scanImports(
+      "packages/web/template/app/shop/CheckoutView.tsx",
+      text,
+    );
     expect(hits.map((h) => [h.rule, h.spec])).toEqual([
       ["view-imports-data", "../../lib/guard"],
       ["view-imports-data", "@fe-platform/gateway-server"],
@@ -203,7 +206,9 @@ describe("scanImports layer rules", () => {
       'import { formatMinor } from "./money";',
       'import type { ReactNode } from "react";',
     ].join("\n");
-    expect(scanImports("packages/web/template/domain/orders.ts", text)).toEqual([]);
+    expect(scanImports("packages/web/template/domain/orders.ts", text)).toEqual(
+      [],
+    );
   });
 
   it("flags a forbidden directory import without a trailing slash", () => {
@@ -213,7 +218,9 @@ describe("scanImports layer rules", () => {
       'import { x } from "../app";',
     ].join("\n");
     expect(
-      scanImports("packages/web/template/domain/orders.ts", text).map((h) => h.spec),
+      scanImports("packages/web/template/domain/orders.ts", text).map(
+        (h) => h.spec,
+      ),
     ).toEqual(["../lib", "../components", "../app"]);
   });
 
@@ -230,10 +237,14 @@ describe("scanImports layer rules", () => {
       'import { type A, type B } from "../lib/types";',
       'export type { C } from "../lib/c";',
     ].join("\n");
-    expect(scanImports("packages/web/template/domain/orders.ts", inline)).toEqual([]);
+    expect(
+      scanImports("packages/web/template/domain/orders.ts", inline),
+    ).toEqual([]);
     const mixed = 'import { type ReactNode, useMemo } from "react";';
     expect(
-      scanImports("packages/web/template/domain/orders.ts", mixed).map((h) => h.spec),
+      scanImports("packages/web/template/domain/orders.ts", mixed).map(
+        (h) => h.spec,
+      ),
     ).toEqual(["react"]);
   });
 

@@ -117,7 +117,8 @@ const CONTRACT_FORBIDDEN = [
 function leavesContract(path, spec) {
   if (!/^\.{1,2}(?:\/|$)/.test(spec)) return false;
   const inside = path.slice(
-    path.lastIndexOf("packages/web/contract/") + "packages/web/contract/".length,
+    path.lastIndexOf("packages/web/contract/") +
+      "packages/web/contract/".length,
   );
   return /^\.\.(?:\/|$)/.test(posix.join(posix.dirname(inside), spec));
 }

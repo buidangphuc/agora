@@ -36,9 +36,7 @@ describe("tailwind content covers the component class maps", () => {
   });
 
   it("goes red when the token class maps are not scanned", async () => {
-    const withoutTokens = absolute.filter(
-      (g) => !g.includes("/tokens/"),
-    );
+    const withoutTokens = absolute.filter((g) => !g.includes("/tokens/"));
     const css = await generate(withoutTokens);
     const missing = expected.filter((c) => !css.includes(`.${escapeClass(c)}`));
     expect(missing.length).toBeGreaterThan(0);

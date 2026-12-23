@@ -297,9 +297,9 @@ describe("platform-neutral contract package", () => {
 
   it("leaves its tests and the other packages alone", () => {
     const text = 'import { readFileSync } from "node:fs";';
-    expect(scanImports("packages/web/contract/src/orders.test.ts", text)).toEqual(
-      [],
-    );
+    expect(
+      scanImports("packages/web/contract/src/orders.test.ts", text),
+    ).toEqual([]);
     expect(
       scanImports("packages/web/gateway-server/src/client-context.ts", text),
     ).toEqual([]);

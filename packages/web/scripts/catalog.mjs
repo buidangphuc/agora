@@ -132,7 +132,9 @@ export function catalogDiff() {
   } catch {
     return ["docs/frontend/agents/catalog.json is missing"];
   }
-  return fresh === committed ? [] : ["docs/frontend/agents/catalog.json is out of date"];
+  return fresh === committed
+    ? []
+    : ["docs/frontend/agents/catalog.json is out of date"];
 }
 
 if (isMain(import.meta.url)) {
