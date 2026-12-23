@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -582,30 +583,73 @@ func TestBadCursorAndNegativePageSizeFallBack(t *testing.T) {
 	}
 }
 
-// Scenario: Quick replies default to the caller and to seeded defaults
+// Scenario: Every seller has the same built-in quick replies
 func TestChatHandler_ListQuickReplies(t *testing.T) {
-	h, repo := setup(t)
+	h, _ := setup(t)
 	_, err := h.ListQuickReplies(context.Background(), &chatv1.ListQuickRepliesRequest{SellerId: "seller-1"})
 	wantCode(t, "anonymous", err, codes.Unauthenticated)
 
-	res, err := h.ListQuickReplies(userCtx("seller-1"), &chatv1.ListQuickRepliesRequest{})
-	if err != nil {
-		t.Fatal(err)
+	want := []string{
+		"Chào bạn, sản phẩm vẫn còn hàng nhé!",
+		"Bạn muốn xem thêm hình ảnh không ạ?",
+		"Shop hỗ trợ xem nhà/sản phẩm trực tiếp.",
+		"Bạn để lại số điện thoại, shop sẽ liên hệ ngay.",
 	}
-	if len(res.GetQuickReplies()) != 2 || res.GetQuickReplies()[0] != "default-1" {
-		t.Fatalf("defaults = %v", res.GetQuickReplies())
+	for caller, sellerID := range map[string]string{"seller-1": "", "buyer-1": "seller-2"} {
+		res, err := h.ListQuickReplies(userCtx(caller), &chatv1.ListQuickRepliesRequest{SellerId: sellerID})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Equal(res.GetQuickReplies(), want) {
+			t.Errorf("%s asking for %q got %q, want the built-in replies", caller, sellerID, res.GetQuickReplies())
+		}
 	}
-	if len(repo.quickAsked) != 1 || repo.quickAsked[0] != "seller-1" {
-		t.Fatalf("asked for %v, want the caller's id", repo.quickAsked)
-	}
+}
 
-	repo.setQuickReplies("seller-2", []string{"Còn hàng bạn nhé"})
-	res, err = h.ListQuickReplies(userCtx("buyer-1"), &chatv1.ListQuickRepliesRequest{SellerId: "seller-2"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(res.GetQuickReplies()) != 1 || res.GetQuickReplies()[0] != "Còn hàng bạn nhé" {
-		t.Fatalf("configured = %v", res.GetQuickReplies())
+// Scenario: A malformed rich message is refused
+func TestSendMessageRefusesMalformedRichMessages(t *testing.T) {
+	const (
+		text  = chatv1.MessageType_MESSAGE_TYPE_TEXT
+		card  = chatv1.MessageType_MESSAGE_TYPE_LISTING_CARD
+		quick = chatv1.MessageType_MESSAGE_TYPE_QUICK_REPLY
+	)
+	jsonOf := func(size int) string { return `"` + strings.Repeat("a", size-2) + `"` }
+	for _, tc := range []struct {
+		name    string
+		kind    chatv1.MessageType
+		listing string
+		payload string
+		want    codes.Code
+	}{
+		{"unknown type", 99, "l-1", "", codes.InvalidArgument},
+		{"negative type", -1, "l-1", "", codes.InvalidArgument},
+		{"card without listing", card, "", `{"title":"x"}`, codes.InvalidArgument},
+		{"card with bad json", card, "l-1", `{"title":`, codes.InvalidArgument},
+		{"quick reply with bad json", quick, "", "not json", codes.InvalidArgument},
+		{"text with bad json", text, "", "not json", codes.InvalidArgument},
+		{"payload of 4097 bytes", card, "l-1", jsonOf(4097), codes.InvalidArgument},
+		{"payload of 4096 bytes", card, "l-1", jsonOf(4096), codes.OK},
+		{"valid card", card, "l-1", `{"title":"x"}`, codes.OK},
+		{"card without payload", card, "l-1", "", codes.OK},
+		{"quick reply without payload", quick, "", "", codes.OK},
+		{"plain text", text, "", "", codes.OK},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h, repo := setup(t)
+			threadID := newThread(t, h, "buyer-1", "seller-1", "l-1")
+			req := &chatv1.SendMessageRequest{ThreadId: threadID, Content: "x", MessageType: tc.kind, ListingId: tc.listing, Payload: tc.payload}
+			_, err := h.SendMessage(userCtx("buyer-1"), req)
+			wantCode(t, tc.name, err, tc.want)
+			stored := 0
+			if tc.want == codes.OK {
+				stored = 1
+			}
+			if m, r := len(repo.storedMessages(threadID)), len(repo.outboxRows()); m != stored || r != stored {
+				t.Fatalf("%d messages and %d outbox rows, want %d of each", m, r, stored)
+			}
+			_, err = h.SendMessage(userCtx("intruder-99"), req)
+			wantCode(t, tc.name+" from a non-participant", err, codes.PermissionDenied)
+		})
 	}
 }
 
