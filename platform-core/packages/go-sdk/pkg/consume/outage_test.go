@@ -1,6 +1,7 @@
 package consume
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -8,6 +9,7 @@ import (
 	"log/slog"
 	"net"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -433,5 +435,113 @@ func TestCheckFailsWhileACommitIsRetried(t *testing.T) {
 	}
 	if err := c.Check(context.Background()); err != nil {
 		t.Errorf("Check after the commit = %v, want nil", err)
+	}
+}
+
+func TestCommitForADeletedTopicIsDropped(t *testing.T) {
+	brokers := testkit.Redpanda(t)
+	const gone, healthy, group = "outage.gone", "outage.healthy", "g-outage.gone"
+	produceOne(t, brokers, gone, "first")
+	produceOne(t, brokers, healthy, "seed")
+
+	client, err := kafkax.NewConsumerClient(config.Kafka{Brokers: brokers}, group, []string{gone, healthy},
+		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	var deleteOnce sync.Once
+	c, err := NewConsumer(client, func(ctx context.Context, r Record) error {
+		if r.Topic == gone {
+			deleteOnce.Do(func() {
+				admin, err := kgo.NewClient(kgo.SeedBrokers(brokers))
+				if err != nil {
+					t.Errorf("admin client: %v", err)
+					return
+				}
+				defer admin.Close()
+				if _, err := kadm.NewClient(admin).DeleteTopic(ctx, gone); err != nil {
+					t.Errorf("delete topic: %v", err)
+				}
+			})
+		}
+		return nil
+	}, nopDLQ{}, Options{DLQTopic: "outage.gone.dlq", MaxPollRecords: 1, MaxBackoff: time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { done <- c.Run(ctx) }()
+
+	waitCommitted(t, brokers, group, healthy, 1)
+	produceOne(t, brokers, healthy, "second")
+	waitCommitted(t, brokers, group, healthy, 2)
+	select {
+	case err := <-done:
+		t.Fatalf("Run ended because a topic was deleted: %v", err)
+	default:
+	}
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+}
+
+func TestCommitForAnUnknownTopicIsRetriedForABoundedTime(t *testing.T) {
+	for _, unknown := range []error{kerr.UnknownTopicOrPartition, kerr.UnknownTopicID} {
+		t.Run(unknown.Error(), func(t *testing.T) {
+			opts, logs := fastOpts(), &bytes.Buffer{}
+			opts.MaxBackoff, opts.Logger = time.Second, slog.New(slog.NewTextHandler(logs, nil))
+
+			fc, clk := newFakeClient(fetchOf("orders", span{partition: 0, from: 0, count: 1})), newFakeClock()
+			fc.commitErrs = slices.Repeat([]error{unknown}, 500)
+			start := clk.now()
+			c, _ := newConsumer(fc, "g", func(context.Context, Record) error { return nil }, nopDLQ{}, opts)
+			c.clock = clk.clock()
+			if err := runUntil(t, c.Run, func() { fc.waitForPolls(t, 2) }); err != nil {
+				t.Fatalf("Run = %v, want nil", err)
+			}
+			if waited := clk.now().Sub(start); waited < 20*time.Second || waited > 21*time.Second {
+				t.Errorf("commit given up after %v, want 20 s", waited)
+			}
+			if err := c.Check(context.Background()); err != nil {
+				t.Errorf("Check after the dropped commit = %v, want nil", err)
+			}
+			if !strings.Contains(logs.String(), `level=ERROR msg="consume: commit dropped; its topic does not exist"`) {
+				t.Error("the dropped commit was not logged at ERROR")
+			}
+
+			back, bclk := newFakeClient(fetchOf("orders", span{partition: 0, from: 0, count: 1})), newFakeClock()
+			back.commitErrs = []error{unknown, unknown}
+			b, _ := newBatchConsumer(back, "g", func(context.Context, []Record) error { return nil }, nopDLQ{}, fastBatchOpts())
+			b.clock = bclk.clock()
+			if err := runUntil(t, b.Run, func() { back.waitForPolls(t, 2) }); err != nil {
+				t.Fatalf("BatchConsumer.Run = %v, want nil", err)
+			}
+			if _, commits := back.snapshot(); len(commits) != 3 {
+				t.Errorf("commits = %d, want 3: a topic that comes back is committed", len(commits))
+			}
+		})
+	}
+}
+
+func TestLastingWriteFailureIsLoggedAtError(t *testing.T) {
+	opts, logs := fastOpts(), &bytes.Buffer{}
+	opts.Logger = slog.New(slog.NewTextHandler(logs, nil))
+	fc := newFakeClient(fetchOf("orders", span{partition: 0, from: 0, count: 1}))
+	fc.commitErrs = slices.Repeat([]error{kerr.CoordinatorNotAvailable}, 12)
+	c, _ := newConsumer(fc, "g", func(context.Context, Record) error { return nil }, nopDLQ{}, opts)
+	c.clock = newFakeClock().clock()
+	if err := runUntil(t, c.Run, func() { fc.waitForPolls(t, 2) }); err != nil {
+		t.Fatalf("Run = %v, want nil", err)
+	}
+	const msg = `msg="consume: broker write failed; will retry"`
+	if n := strings.Count(logs.String(), "level=WARN "+msg); n != 10 {
+		t.Errorf("%d warnings, want 10", n)
+	}
+	if n := strings.Count(logs.String(), "level=ERROR "+msg); n != 2 {
+		t.Errorf("%d errors, want 2 after the tenth attempt", n)
 	}
 }
