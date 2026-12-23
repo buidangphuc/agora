@@ -168,25 +168,25 @@ Each `services/<svc>.yaml` of a Go service SHALL carry none of the removed keys 
 
 ### Requirement: Dead-letter topics keep records for seven days
 
-`platform-gitops/platform/infra/redpanda.yaml` SHALL create `analytics.events.dlq`, `listing.events.analytics.dlq` and `identity.events.dlq` with `retention.ms=604800000` (7 days), applied on create and by an alter so that an existing topic converges. The local compose `redpanda-init` creates the same three topics with the broker default retention; no retention is set locally because the local stack is disposable.
+`platform-gitops/platform/infra/redpanda.yaml` SHALL create `analytics.events.dlq`, `listing.events.analytics.dlq`, `identity.events.dlq` and `identity.events.referral.dlq` with `retention.ms=604800000` (7 days), applied on create and by an alter so that an existing topic converges. The local compose `redpanda-init` creates the same four topics with the broker default retention; no retention is set locally because the local stack is disposable.
 
 #### Scenario: The dead-letter topics have a seven-day retention
 
 - **WHEN** `platform-gitops/platform/infra/redpanda.yaml` is read
-- **THEN** `analytics.events.dlq`, `listing.events.analytics.dlq` and `identity.events.dlq` are each created with `retention.ms=604800000` and altered to the same value
+- **THEN** `analytics.events.dlq`, `listing.events.analytics.dlq`, `identity.events.dlq` and `identity.events.referral.dlq` are each created with `retention.ms=604800000` and altered to the same value
 - **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_dlq_topics_have_seven_day_retention`
 
 #### Scenario: A dead-letter topic without retention is rejected
 
 - **WHEN** every topic in the dead-letter loop of `platform-gitops/platform/infra/redpanda.yaml` is checked for a `retention.ms` setting
-- **THEN** the check fails naming any of the three topics that has none, and passes when all three carry `604800000`
+- **THEN** the check fails naming any of the four topics that has none, and passes when all four carry `604800000`
 - **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_dlq_topics_have_seven_day_retention`
 
 ## MODIFIED Requirements
 
 ### Requirement: gRPC services are health-probed
 
-The shared `charts/service` chart SHALL, when a service declares a `grpcPort`, render Kubernetes native gRPC `readinessProbe`, `livenessProbe` and `startupProbe` against that port, so a gRPC service that is not yet ready is kept out of endpoints, a hung one is restarted, and a slow-starting one is not killed during boot. Every Go service on the platform (team-chat, team-verification, team-search, team-audit, team-notification, team-promotion, team-payment, team-engagement, team-domain, team-gateway, team-order, team-identity, team-sharing, team-referral, and the team-analytics consumer and ga4-relay) SHALL declare `grpcPort` (or the raw-manifest equivalent) and SHALL set `probes.livenessService: liveness`, so the `livenessProbe` names the health service `liveness`, which does not depend on Postgres or any upstream, while the `readinessProbe` and `startupProbe` carry no service name and follow the overall status (readiness is Postgres and required upstream checks only; no probe checks Kafka). Because Kubernetes permits only one probe of each kind per container, `grpcPort` and `healthPath` are mutually exclusive; team-gateway is probed over gRPC on its `GRPC_PORT` (8080) and only HTTP-only services (team-frontend) use `healthPath`.
+The shared `charts/service` chart SHALL, when a service declares a `grpcPort`, render Kubernetes native gRPC `readinessProbe`, `livenessProbe` and `startupProbe` against that port, so a gRPC service that is not yet ready is kept out of endpoints, a hung one is restarted, and a slow-starting one is not killed during boot. Every Go service on the platform (team-chat, team-verification, team-search, team-audit, team-notification, team-promotion, team-payment, team-engagement, team-domain, team-gateway, team-order, team-identity, team-referral, and the team-analytics consumer and ga4-relay) SHALL declare `grpcPort` (or the raw-manifest equivalent) and SHALL set `probes.livenessService: liveness`, so the `livenessProbe` names the health service `liveness`, which does not depend on Postgres or any upstream, while the `readinessProbe` and `startupProbe` carry no service name and follow the overall status (readiness is Postgres and required upstream checks only; no probe checks Kafka). Because Kubernetes permits only one probe of each kind per container, `grpcPort` and `healthPath` are mutually exclusive; team-gateway is probed over gRPC on its `GRPC_PORT` (8080) and only HTTP-only services (team-frontend) use `healthPath`.
 
 #### Scenario: gRPC service renders all three probes
 
@@ -202,7 +202,7 @@ The shared `charts/service` chart SHALL, when a service declares a `grpcPort`, r
 
 #### Scenario: Every Go service renders a liveness probe by name
 
-- **WHEN** `helm template` renders `charts/service` for each of the fourteen chart-based Go services against its baseline values
+- **WHEN** `helm template` renders `charts/service` for each of the thirteen chart-based Go services against its baseline values
 - **THEN** each Deployment's `livenessProbe.grpc.service` equals `liveness` and each `readinessProbe.grpc` and `startupProbe.grpc` has no `service` key
 - **VERIFIED BY**: `platform-e2e` `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_every_go_service_probes_liveness_by_name`; `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_every_go_service_probes_liveness_by_name`
 
@@ -220,7 +220,7 @@ The shared `charts/service` chart SHALL, when a service declares a `grpcPort`, r
 
 ### Requirement: Every database service migrates through a PreSync Job running the service image
 
-For each Go service that owns a Postgres database (team-chat, team-verification, team-search, team-audit, team-notification, team-promotion, team-payment, team-engagement, team-domain, team-order, team-identity, team-sharing, team-referral), `charts/service` SHALL render, when `migrate.enabled` is true, one `batch/v1` Job named `<name>-migrate` with the Argo CD annotations `argocd.argoproj.io/hook: PreSync` and `argocd.argoproj.io/hook-delete-policy: BeforeHookCreation`, the same image as the Deployment, `args: ["migrate","up"]`, `backoffLimit` 2, `activeDeadlineSeconds` 600, `restartPolicy: Never`, no `sync-wave` annotation (default wave 0, later than the `-1` wave of the secret resources), `ENV` and the other keys of `global.env` from the environment file and `DATABASE_URL` from the service's Vault-synced Secret (`envFrom` `<name>-env`) when `secrets.enabled` is true, or from `env.DATABASE_URL` of the values (no `envFrom`) when it is false, and no volume. The Deployment container `args` SHALL never contain `migrate`. When the Job fails (a pod fails more than `backoffLimit` times or runs past `activeDeadlineSeconds`), the sync SHALL fail; for every rollout other than the first rollout of an outbox service the old pods SHALL keep running, and the first rollout of an outbox service follows the failure rule of the rollout requirement below. `migrate.enabled` SHALL default to false, so a chart render without it is byte-identical to the previous one. Services without a database (team-gateway, team-analytics, team-search indexer) SHALL render no migrate Job. The baseline and argocd inline block of every database service SHALL set `migrate.enabled: true`.
+For each Go service that owns a Postgres database (team-chat, team-verification, team-search, team-audit, team-notification, team-promotion, team-payment, team-engagement, team-domain, team-order, team-identity, team-referral), `charts/service` SHALL render, when `migrate.enabled` is true, one `batch/v1` Job named `<name>-migrate` with the Argo CD annotations `argocd.argoproj.io/hook: PreSync` and `argocd.argoproj.io/hook-delete-policy: BeforeHookCreation`, the same image as the Deployment, `args: ["migrate","up"]`, `backoffLimit` 2, `activeDeadlineSeconds` 600, `restartPolicy: Never`, no `sync-wave` annotation (default wave 0, later than the `-1` wave of the secret resources), `ENV` and the other keys of `global.env` from the environment file and `DATABASE_URL` from the service's Vault-synced Secret (`envFrom` `<name>-env`) when `secrets.enabled` is true, or from `env.DATABASE_URL` of the values (no `envFrom`) when it is false, and no volume. The Deployment container `args` SHALL never contain `migrate`. When the Job fails (a pod fails more than `backoffLimit` times or runs past `activeDeadlineSeconds`), the sync SHALL fail; for every rollout other than the first rollout of an outbox service the old pods SHALL keep running, and the first rollout of an outbox service follows the failure rule of the rollout requirement below. `migrate.enabled` SHALL default to false, so a chart render without it is byte-identical to the previous one. Services without a database (team-gateway, team-analytics, team-search indexer) SHALL render no migrate Job. The baseline and argocd inline block of every database service SHALL set `migrate.enabled: true`.
 
 #### Scenario: A database service renders one PreSync migrate Job
 
@@ -230,8 +230,8 @@ For each Go service that owns a Postgres database (team-chat, team-verification,
 
 #### Scenario: Every database service renders a migrate Job and no other service does
 
-- **WHEN** `charts/service` is rendered for each of the fourteen chart-based Go services and team-frontend against its baseline values
-- **THEN** the thirteen database services listed in the requirement (including team-sharing and team-referral) render one migrate Job each, and team-gateway and team-frontend render none
+- **WHEN** `charts/service` is rendered for each of the thirteen chart-based Go services and team-frontend against its baseline values
+- **THEN** the twelve database services listed in the requirement (including team-referral) render one migrate Job each, and team-gateway and team-frontend render none
 - **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_only_for_database_services`
 
 #### Scenario: The migrate Job is absent when disabled

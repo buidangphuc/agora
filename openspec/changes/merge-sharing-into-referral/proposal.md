@@ -28,7 +28,7 @@ none
 ### Modified Capabilities
 - `sharing-service`: owned by `team-referral`; settings, erasure and logging requirements follow the merge.
 - `referral-service`: one initial migration; the reward ledger requirement is replaced without the backfill.
-- `deploy-runtime`: the lists of Go and database services lose `team-sharing`.
+- `deploy-runtime`: the compose list of Go and database services loses `team-sharing`; the cluster lists change with `consolidate-deploy-config`.
 
 ## Impact
 

@@ -27,7 +27,7 @@ none
 
 ### Modified Capabilities
 - `go-platform-sdk`: three template requirements and the template scenarios of two others are removed; the make rules have one copy at the root.
-- `analytics-service-runtime`, `frontend-cookie-secure`: no standalone or e2e compose file.
+- `analytics-service-runtime`: no standalone compose file.
 - `audit-service-runtime`, `chat-service`, `domain-go-sdk`, `engagement-sdk-runtime`, `gateway-service-runtime`,
   `identity-service-runtime`, `notification-service-runtime`, `order-service-runtime`, `payment-service-runtime`,
   `referral-service`, `search-service-runtime`: the service holds no Makefile.
