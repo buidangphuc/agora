@@ -509,6 +509,7 @@ inputs:
     - go.mod
     - go.sum
     - "{go-image}/go.Dockerfile"
+    - "{go-image}/go.Dockerfile.dockerignore"
   web:
     - "{proto}/"
     - package.json
