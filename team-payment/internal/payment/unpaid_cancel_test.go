@@ -145,7 +145,7 @@ func TestProcessMockPaymentRereadsCancelledOrder(t *testing.T) {
 	}
 }
 
-// Scenario: Settle is not attempted when the order service is unreachable (service half).
+// Scenario: Settle is not attempted when order is unreachable (service half).
 func TestProcessMockPaymentOrderUnreachableDoesNotSettle(t *testing.T) {
 	ctx := context.Background()
 	f := newCancelFixture(t)

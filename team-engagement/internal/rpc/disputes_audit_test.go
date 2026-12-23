@@ -166,7 +166,7 @@ func TestResolveDisputeAuditDownIsUnavailable(t *testing.T) {
 	}
 }
 
-// Scenario: Dispute audit: Other dispute RPCs ignore the audit service availability
+// Scenario: Dispute audit: Other dispute RPCs ignore audit availability
 func TestDisputeReadWriteIndependentOfAudit(t *testing.T) {
 	f := newDisputeAuditFixture(t)
 	f.audit.err = errors.New("audit down")

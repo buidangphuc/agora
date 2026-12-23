@@ -10237,3 +10237,19 @@ features:
     tags: [order, unit]
     status: not-testable
     notes: "order-refusal-reasons (order-service-runtime): VERIFIED BY order `internal/rpc` `TestRefusalLogHasTheReasonAndNoPersonalData`. Unit level; no e2e scenario."
+
+  - id: order-runtime.the-service-is-a-package-tree-of-the-root-module
+    title: "The service is a package tree of the root module"
+    persona: admin
+    priority: P2
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the layout test reads the root `go.mod` and lists the files of the unit"
+      - "Then the module is `github.com/buidangphuc/agora` with the golangci-lint `tool` line, no `replace` line and no released copy of its own packages, and the unit holds no `go.mod`, `go.sum`, `buf.gen.yaml`, `Dockerfile` or `third_party`"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/app/layout_test.go::TestServiceBelongsToTheRootModule"
+    notes: "one-go-module: repository structure with no user journey; verified by the named tests."

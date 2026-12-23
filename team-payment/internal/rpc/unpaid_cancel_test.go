@@ -110,7 +110,7 @@ func TestProcessMockPaymentCancelledNonOwnerDenied(t *testing.T) {
 	f.assertStatus(t, tx.ID, store.PaymentStatusCancelled)
 }
 
-// Scenario: Settle is not attempted when the order service is unreachable
+// Scenario: Settle is not attempted when order is unreachable
 func TestProcessMockPaymentOrderUnavailableNoSettle(t *testing.T) {
 	f := newCancelHandlerFixture(t, &unavailableOrders{})
 	tx := f.seed(t, store.PaymentStatusPending)

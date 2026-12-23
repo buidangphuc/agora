@@ -520,21 +520,6 @@ features:
       unit:
         - "contexts/audit/audit/internal/rpc/audit_test.go::TestQueryAuditLogAdminOnly"
     notes: "VERIFIED BY the tests above; no e2e scenario."
-  - id: audit-runtime.the-module-requires-a-tagged-sdk-release
-    title: "The module requires a tagged SDK release"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change audit-go-sdk-v1.
-    entry_route: /
-    services:
-    - audit
-    acceptance:
-    - "The module requires a tagged SDK release"
-    tags:
-    - go-sdk
-    - unit
-    status: not-testable
-    notes: "VERIFIED BY `contexts/audit/audit/internal/app` `TestModuleRequiresSDKTag`. Not producible end to end through the gateway (unit, database, log or boot level)."
   - id: audit-runtime.a-legacy-package-or-a-transport-import-in-the-domain-is-refused
     title: "A legacy package or a transport import in the domain is refused"
     persona: admin
@@ -1232,3 +1217,19 @@ features:
     tags: [audit, unit]
     status: not-testable
     notes: "identity-session-integrity (audit-service-runtime): VERIFIED BY audit `contexts/audit/audit/internal/store/id_test.go` TestLegacyShortIDRowStillListed. Not producible end to end through the gateway (unit, database or id-space level)."
+
+  - id: audit-runtime.the-service-is-a-package-tree-of-the-root-module
+    title: "The service is a package tree of the root module"
+    persona: admin
+    priority: P2
+    entry_route: /
+    services: [audit]
+    acceptance:
+      - "When the layout test reads the root `go.mod` and lists the files of the unit"
+      - "Then the module is `github.com/buidangphuc/agora` with the golangci-lint `tool` line, no `replace` line and no released copy of its own packages, and the unit holds no `go.mod`, `go.sum`, `buf.gen.yaml`, `Dockerfile` or `third_party`"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/audit/audit/internal/app/layout_test.go::TestServiceBelongsToTheRootModule"
+    notes: "one-go-module: repository structure with no user journey; verified by the named tests."

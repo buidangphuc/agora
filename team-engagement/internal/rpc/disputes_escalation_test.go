@@ -262,7 +262,7 @@ func TestCreateDisputeReturnWrongDefendantInvalid(t *testing.T) {
 	}
 }
 
-// Scenario: Dispute escalation: Team-order unavailable fails closed
+// Scenario: Dispute escalation: Order unavailable fails closed
 func TestCreateDisputeReturnUpstreamUnavailable(t *testing.T) {
 	for name, e := range map[string]error{
 		"down": errors.New("connection refused"),
@@ -646,7 +646,7 @@ func TestListOrderDisputesMissingScopeDenied(t *testing.T) {
 	}
 }
 
-// Scenario: Dispute escalation: Team-order down blocks a non-admin list
+// Scenario: Dispute escalation: Order down blocks a non-admin list
 func TestListOrderDisputesUpstreamUnavailable(t *testing.T) {
 	f := newEscFixture(t)
 	f.seed(t, store.Dispute{})

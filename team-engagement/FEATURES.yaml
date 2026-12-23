@@ -2786,16 +2786,16 @@ features:
     notes: "engagement-dispute-escalation: unit-verified: team-engagement `internal/rpc` `TestCreateDisputeReturnWrongDefendantInvalid`. Not producible end to end."
 
   - id: engagement.dispute-escalation.unit-order-unavailable-fails-closed
-    title: "Dispute escalation: Team-order unavailable fails closed"
+    title: "Dispute escalation: Order unavailable fails closed"
     persona: admin
     priority: P2
-    summary: "Dispute escalation: Team-order unavailable fails closed"
+    summary: "Dispute escalation: Order unavailable fails closed"
     entry_route: /account/orders
     services: [team-engagement]
     preconditions:
       login: admin
     acceptance:
-      - "Dispute escalation: Team-order unavailable fails closed (unit-verified)"
+      - "Dispute escalation: Order unavailable fails closed (unit-verified)"
     tags: [engagement, unit]
     status: not-testable
     notes: "engagement-dispute-escalation: unit-verified: team-engagement `internal/rpc` `TestCreateDisputeReturnUpstreamUnavailable`; team-engagement `internal/upstream` `TestGetReturn_DisputeEscalation_UpstreamFailureFailsClosed`. Not producible end to end."
@@ -3161,16 +3161,16 @@ features:
     notes: "engagement-dispute-escalation: unit-verified: team-engagement `internal/rpc` `TestListOrderDisputesMissingScopeDenied`. Not producible end to end."
 
   - id: engagement.dispute-escalation.unit-order-down-blocks-a-non-admin-list
-    title: "Dispute escalation: Team-order down blocks a non-admin list"
+    title: "Dispute escalation: Order down blocks a non-admin list"
     persona: admin
     priority: P2
-    summary: "Dispute escalation: Team-order down blocks a non-admin list"
+    summary: "Dispute escalation: Order down blocks a non-admin list"
     entry_route: /account/orders
     services: [team-engagement]
     preconditions:
       login: admin
     acceptance:
-      - "Dispute escalation: Team-order down blocks a non-admin list (unit-verified)"
+      - "Dispute escalation: Order down blocks a non-admin list (unit-verified)"
     tags: [engagement, unit]
     status: not-testable
     notes: "engagement-dispute-escalation: unit-verified: team-engagement `internal/rpc` `TestListOrderDisputesUpstreamUnavailable`. Not producible end to end."

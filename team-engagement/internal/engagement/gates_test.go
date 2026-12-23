@@ -206,7 +206,7 @@ func (b *blockingWriter) WriteAuditEvent(ctx context.Context, _ auditx.Event) er
 	return ctx.Err()
 }
 
-// Scenario: Engagement SDK: Audit failure blocks resolving a dispute (silent audit service)
+// Scenario: Engagement SDK: Audit failure blocks resolving a dispute (silent audit)
 func TestResolveDisputeAuditTimeoutUnavailable(t *testing.T) {
 	log := &disputeCallLog{}
 	repo := &disputeSpyRepo{FakeDisputeRepository: storetest.NewFakeDisputeRepository(), log: log}

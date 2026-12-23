@@ -11,7 +11,7 @@ gates and the evidence that keep agent output correct as it scales.
 
 | | |
 |---|---|
-| Bounded contexts coordinated | **10**, holding 22 of the 30 units (`team-*`, `platform-*`, `fe-platform`), one git repository |
+| Bounded contexts coordinated | **10**, holding 22 of the 30 units (`team-*`, `contexts/*/*`, `platform-*`, `fe-platform`), one git repository |
 | Commits | **2082**, of which **1672** are agent co-authored |
 | Requirement changes run through the lifecycle | **139** OpenSpec changes (96 archived) · **79** capability specs |
 | Capabilities with a machine-readable contract | `FEATURES.yaml` entries **1341/2770 `automated` (48%)**; 1422 `not-testable`, 7 `planned` |
@@ -204,7 +204,7 @@ p90 477 h. `metrics.py` reports against it.
 ## 9. The testbed
 
 An AI-first marketplace (Shopee-like). `platform-core` owns the gRPC contract, infrastructure
-and ADRs; each `team-*` service owns its own database and belongs to one of ten bounded contexts
+and ADRs; each service (`team-*` or `contexts/<context>/<unit>`) owns its own database and belongs to one of ten bounded contexts
 ([context map](platform-core/docs/CONTEXT_MAP.md)).
 Browsers reach services only through `team-gateway`. Write-side services publish Kafka events
 through a transactional outbox, and read-side services build projections (CQRS). The AI side is

@@ -6929,39 +6929,6 @@ features:
     tags: [checkout-contract, unit]
     status: not-testable
     notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
-
-  - id: go-sdk.module-path-and-imports-use-the-fetchable-path
-    title: "Module path and imports use the fetchable path"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services:
-    - platform-core
-    acceptance:
-    - "When the SDK `go.mod` and every `.go` file under `packages/go` are read"
-    - "Then the module line is `github.com/buidangphuc/agora/platform-core/packages/go-sdk` and no file imports `github.com/buidangphuc/platform-core/`"
-    tags:
-    - go-sdk
-    - unit
-    status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go TestModulePathIsFetchable."
-
-  - id: go-sdk.changelog-names-the-release
-    title: "Changelog names the release"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services:
-    - platform-core
-    acceptance:
-    - "When the first release heading of `CHANGELOG.md` and the version line of `README.md` are read"
-    - "Then both name the latest release"
-    tags:
-    - go-sdk
-    - unit
-    status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go TestReleaseVersionIsDocumented."
-
   - id: go-sdk.vendoring-tooling-is-gone
     title: "Vendoring tooling is gone"
     persona: guest
@@ -13722,3 +13689,228 @@ features:
     - unit
     status: not-testable
     notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestLastingWriteFailureIsLoggedAtError"
+
+  - id: go-module.the-shared-packages-have-no-module-of-their-own
+    title: "The shared packages have no module of their own"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [platform-core]
+    acceptance:
+      - "When the root `go.mod` and the files of `packages/go` are read"
+      - "Then the module line is `github.com/buidangphuc/agora`, and there is no `replace` line, no released SDK, no `go.mod` or `go.sum` under `packages/go` and no `go.work`"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_root_go_module.py::test_the_root_module_holds_the_shared_packages_without_a_module_of_their_own"
+        - "packages/go/release_test.go::TestPackagesBelongToTheRootModule"
+    notes: "one-go-module: repository structure with no user journey; verified by the named tests."
+
+  - id: go-module.a-unit-of-the-root-module-builds-from-source
+    title: "A unit of the root module builds from source"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [platform-core]
+    acceptance:
+      - "When the Go files of `packages/go` and of each unit without a `go.mod` are read"
+      - "Then they import the shared packages from the root module and never the released SDK, and the unit holds no codegen template or Dockerfile"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_root_go_module.py::test_code_of_the_root_module_uses_the_shared_packages_from_source"
+    notes: "one-go-module: repository structure with no user journey; verified by the named tests."
+
+  - id: go-module.a-unit-that-has-not-moved-keeps-the-released-sdk
+    title: "A unit that has not moved keeps the released SDK"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [platform-core]
+    acceptance:
+      - "When the `go.mod` and the Go files of each unit with its own module are read"
+      - "Then the released SDK is required at `v1.2.0` and no file imports `packages/go`"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_root_go_module.py::test_a_unit_outside_the_root_module_requires_the_released_sdk"
+    notes: "one-go-module: repository structure with no user journey; verified by the named tests."
+
+  - id: go-module.the-root-module-leaves-other-modules-out
+    title: "The root module leaves other modules out"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [platform-core]
+    acceptance:
+      - "When `go list ./...` runs at the repository root"
+      - "Then it lists packages of `packages/go` and of the moved units, and none of a unit with its own module, of a test fixture or of `node_modules`"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_root_go_module.py::test_the_root_module_lists_no_package_of_a_unit_with_its_own_module"
+    notes: "one-go-module: repository structure with no user journey; verified by the named tests."
+
+  - id: go-module.compose-and-make-build-a-unit-with-the-shared-recipe
+    title: "Compose and make build a unit with the shared recipe"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [platform-core]
+    acceptance:
+      - "When the compose file and `make -n docker UNIT=<unit>` are read for each unit of the root module"
+      - "Then exactly one service builds the unit, with the repository root as context, `infra/docker/go.Dockerfile` and `UNIT` set to its directory, and `make` uses the same recipe"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_root_go_module.py::test_a_unit_of_the_root_module_is_built_by_the_shared_dockerfile"
+    notes: "one-go-module: repository structure with no user journey; verified by the named tests."
+
+  - id: go-module.the-image-is-non-root-and-its-context-is-an-allow-list
+    title: "The image is non-root and its context is an allow-list"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [platform-core]
+    acceptance:
+      - "When the Dockerfile and its ignore file are read"
+      - "Then the last stage sets `USER nonroot:nonroot`, the ignore file starts by excluding everything, every allowed path exists and covers the module files and the units, and dot files and `node_modules` stay excluded"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_root_go_module.py::test_the_shared_dockerfile_runs_as_non_root_on_an_allow_list_context"
+    notes: "one-go-module: repository structure with no user journey; verified by the named tests."
+
+  - id: go-module.the-map-compose-and-the-cluster-use-the-id
+    title: "The map, compose and the cluster use the id"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [platform-core]
+    acceptance:
+      - "When `units.yaml`, the compose file, the chart values, the image list and the database and Vault lists are read for each moved unit"
+      - "Then each names the unit by its id, the image is `agora-<id>`, no service of the unit has a `container_name`, and the chart sets its `GRPC_PORT`"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_unit_names.py::test_the_map_compose_and_the_cluster_use_the_id"
+    notes: "one-go-module: repository structure with no user journey; verified by the named tests."
+
+  - id: go-module.callers-reach-a-moved-unit-by-its-id
+    title: "Callers reach a moved unit by its id"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [platform-core]
+    acceptance:
+      - "When the database of each moved unit and every `UPSTREAM_<ID>_ADDR` in compose are read"
+      - "Then the database is `<id>_db` and every address is `<id>:<port>` with the port of `units.yaml`"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_unit_names.py::test_the_database_and_the_addresses_derive_from_the_id"
+    notes: "one-go-module: repository structure with no user journey; verified by the named tests."
+
+  - id: go-module.principals-groups-and-the-erasure-topic-derive-from-the-id
+    title: "Principals, groups and the erasure topic derive from the id"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [platform-core]
+    acceptance:
+      - "When the production code of each moved unit is read"
+      - "Then its service principal is `service-<id>`, its consumer group defaults start with `<id>.` and its erasure dead-letter topic is `identity.events.<id>.dlq`"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_unit_names.py::test_principals_consumer_groups_and_the_erasure_topic_derive_from_the_id"
+    notes: "one-go-module: repository structure with no user journey; verified by the named tests."
+
+  - id: go-module.the-old-name-is-gone
+    title: "The old name is gone"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [platform-core]
+    acceptance:
+      - "When the tracked files outside plans, metrics, archived changes, ADRs and changelogs are searched for the old name of each moved unit"
+      - "Then no file content and no file name has it"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_unit_names.py::test_the_old_name_is_left_only_in_history"
+    notes: "one-go-module: repository structure with no user journey; verified by the named tests."
+
+  - id: go-sdk.the-packages-belong-to-the-root-module
+    title: "The packages belong to the root module"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [platform-core]
+    acceptance:
+      - "When the root `go.mod` and every `.go` file under `packages/go` are read"
+      - "Then the module line is `github.com/buidangphuc/agora`, `packages/go` has no `go.mod`, and no file imports the released SDK path or `github.com/buidangphuc/platform-core/`"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/release_test.go::TestPackagesBelongToTheRootModule"
+    notes: "one-go-module: repository structure with no user journey; verified by the named tests."
+
+  - id: go-sdk.the-last-release-is-documented
+    title: "The last release is documented"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [platform-core]
+    acceptance:
+      - "When the first release heading of `CHANGELOG.md` and the release line of `README.md` are read"
+      - "Then both name `v1.2.0`"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/release_test.go::TestLastReleaseIsDocumented"
+    notes: "one-go-module: repository structure with no user journey; verified by the named tests."
+
+  - id: go-sdk.stubs-come-from-the-unit-or-from-the-shared-template
+    title: "Stubs come from the unit or from the shared template"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [platform-core]
+    acceptance:
+      - "When `make -n proto UNIT=<unit>` runs for every Go unit and for `packages/go`"
+      - "Then a unit with its own `buf.gen.yaml` generates in its directory, and every other one generates in `packages/go`"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_root_makefile.py::test_stubs_come_from_the_unit_template_or_from_the_shared_one"
+    notes: "one-go-module: repository structure with no user journey; verified by the named tests."
+
+  - id: protosource.the-units-of-the-root-module-share-one-generated-package
+    title: "The units of the root module share one generated package"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [platform-core]
+    acceptance:
+      - "When `packages/go/buf.gen.yaml` and the tracked files of `packages/go/gen` are read"
+      - "Then the only input is `platform-core/packages/proto`, the import prefix is `github.com/buidangphuc/agora/packages/go/gen`, and no generated file is tracked"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_root_go_module.py::test_one_template_generates_the_shared_stubs_from_the_contract_source"
+    notes: "one-go-module: repository structure with no user journey; verified by the named tests."

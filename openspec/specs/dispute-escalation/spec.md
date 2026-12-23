@@ -54,7 +54,7 @@ Escalating a return to a dispute, its persistence and its state machine in team-
 - **THEN** the call returns `INVALID_ARGUMENT`, no dispute is stored and `order` receives 0 GetReturnRequest calls
 - **VERIFIED BY**: team-engagement `internal/handler` `TestCreateDisputeReturnWrongDefendantInvalid`
 
-#### Scenario: Dispute escalation: Team-order unavailable fails closed
+#### Scenario: Dispute escalation: Order unavailable fails closed
 - **WHEN** the buyer calls CreateDispute with a return_id while `order` is down, times out, or `UPSTREAM_ORDER_ADDR` is unset
 - **THEN** the call returns `UNAVAILABLE` and no dispute is stored
 - **VERIFIED BY**: team-engagement `internal/handler` `TestCreateDisputeReturnUpstreamUnavailable`; team-engagement `internal/upstream` `TestGetReturnTimeout`
@@ -236,7 +236,7 @@ The `disputes` table SHALL carry `return_id` and `ruling`, a dispute opened with
 - **THEN** the call returns `PERMISSION_DENIED`, no dispute is returned and `order` receives 0 calls
 - **VERIFIED BY**: team-engagement `internal/handler` `TestListOrderDisputesMissingScopeDenied`
 
-#### Scenario: Dispute escalation: Team-order down blocks a non-admin list
+#### Scenario: Dispute escalation: Order down blocks a non-admin list
 - **WHEN** the buyer calls ListOrderDisputes while `order` is down
 - **THEN** the call returns `UNAVAILABLE`
 - **VERIFIED BY**: team-engagement `internal/handler` `TestListOrderDisputesUpstreamUnavailable`
