@@ -53,7 +53,7 @@ def _subtree_split_parent() -> str:
 
 
 def test_history_kept_and_local_stack_dropped():
-    # `git log -- platform-finetune` lists only the merge for a subtree add (the MLOps commits sit
+    # `git log` on the path lists only the merge for a subtree add (the MLOps commits sit
     # at the repo root on the second parent), so count the imported history by ancestry instead.
     imported = int(git("rev-list", "--count", _subtree_split_parent()).strip())
     assert imported > 1, f"expected more than one MLOps commit, found {imported}"
@@ -120,8 +120,8 @@ def _summary(found: dict) -> dict:
 
 
 def test_detect_secrets_zero_findings():
-    files = [f for f in git("ls-files", "platform-finetune").splitlines() if f]
-    assert files, "platform-finetune has no tracked files"
+    files = [f for f in git("ls-files", "contexts/ai/finetune").splitlines() if f]
+    assert files, "contexts/ai/finetune has no tracked files"
     tree = _findings(files)
     with tempfile.TemporaryDirectory() as tmp:
         # every patch of the imported MLOps history (all commits incl. merges), as one text file

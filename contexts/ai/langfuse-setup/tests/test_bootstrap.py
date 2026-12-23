@@ -122,7 +122,7 @@ def test_changed_chat_prompt_gets_a_new_production_version(settings):
 def test_chat_prompt_matches_team_ai_static_prompt():
     import ast
 
-    source = (d.ROOT.parent / "contexts/ai/ai" / "app" / "modules" / "ai" / "llm" / "prompt.py").read_text()
+    source = (d.ROOT.parents[2] / "contexts/ai/ai" / "app" / "modules" / "ai" / "llm" / "prompt.py").read_text()
     tree = ast.parse(source)
     static = next(
         node.value

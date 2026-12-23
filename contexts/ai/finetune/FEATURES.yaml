@@ -17,8 +17,8 @@ features:
   preconditions:
     login: guest
   acceptance:
-  - When `git log --oneline -- platform-finetune` is run after the import
-  - Then it lists more than one commit from the MLOps history, and `contexts/ai/finetune/ops/docker-compose.yml`
+  - When `git rev-list --count` runs on the imported parent of the `git subtree add` commit
+  - Then it counts more than one commit of the MLOps history, and `contexts/ai/finetune/ops/docker-compose.yml`
     does not exist
   tags:
   - platform-finetune

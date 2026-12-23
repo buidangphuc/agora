@@ -22,24 +22,24 @@ ENV PYTHONUNBUFFERED=1 \
 # MODELREGISTRY_POLICIES is deliberately unset: the policies.yaml packaged in py-modelregistry holds the
 # finetune-classifier gate. Set it only to override with another file.
 
-WORKDIR /app
+WORKDIR /repo/contexts/ai/finetune
 
 # The `train` + `cpu` extras from uv.lock, which names py-modelregistry as
-# ../../../packages/python/modelregistry, i.e. this path from /app.
-COPY --from=modelregistry / /packages/python/modelregistry/
+# ../../../packages/python/modelregistry, so the image keeps the layout of the monorepo.
+COPY --from=modelregistry / /repo/packages/python/modelregistry/
 COPY pyproject.toml uv.lock README.md main.py ./
 RUN --mount=from=ghcr.io/astral-sh/uv:0.5.4,source=/uv,target=/usr/local/bin/uv \
     uv sync --frozen --extra train --extra cpu --no-install-project --no-install-package modelregistry
 
 COPY src/ ./src/
 COPY config/ ./config/
-# Editable: artifact paths resolve relative to /app.
+# Editable: artifact paths resolve relative to the project directory.
 RUN --mount=from=ghcr.io/astral-sh/uv:0.5.4,source=/uv,target=/usr/local/bin/uv \
     skip="--no-install-package modelregistry"; \
-    if [ -f /packages/python/modelregistry/pyproject.toml ]; then skip=; fi; \
+    if [ -f /repo/packages/python/modelregistry/pyproject.toml ]; then skip=; fi; \
     uv sync --frozen --extra train --extra cpu $skip
 
-RUN useradd --uid 1001 --create-home finetune && mkdir -p /app/artifacts /app/logs && chown -R 1001 /app/artifacts /app/logs
+RUN useradd --uid 1001 --create-home finetune && mkdir -p artifacts logs && chown -R 1001 artifacts logs
 USER 1001
 
 ENTRYPOINT ["python", "main.py", "run"]

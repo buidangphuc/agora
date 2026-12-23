@@ -146,23 +146,27 @@ jobs:
           done | sort -u | while IFS= read -r m; do
             echo "go mod download: $m"; (cd "$m" && go mod download)
           done
-          # Python (outside platform-e2e): top-level dirs with a changed test and a uv.lock
-          printf '%s\n' "$changed" | grep -E '(^|/)(test_[^/]*|[^/]*_test)\.py$' | grep -v '^platform-e2e/' | cut -d/ -f1 | sort -u |
+          # Python (outside platform-e2e): projects (nearest uv.lock) with a changed test
+          printf '%s\n' "$changed" | grep -E '(^|/)(test_[^/]*|[^/]*_test)\.py$' | grep -v '^platform-e2e/' | while IFS= read -r f; do
+            d=$(dirname "$f")
+            while [ ! -f "$d/uv.lock" ] && [ "$d" != "." ]; do d=$(dirname "$d"); done
+            [ -f "$d/uv.lock" ] && echo "$d"
+          done | sort -u |
           while IFS= read -r d; do
-            [[ "$d" =~ ^[A-Za-z0-9._-]+$ ]] && [ -d "$d" ] || continue
+            [[ "$d" =~ ^[A-Za-z0-9._/-]+$ ]] && [ -d "$d" ] || continue
             # the locked set with all extras + dev, as the service's own CI uses
             if [ -f "$d/uv.lock" ]; then
               extras=(--all-extras --dev)
-              [ "$d" = platform-finetune ] && extras=(--extra dev --extra cpu)
-              (cd "$d" && uv export --frozen "${extras[@]}" --no-emit-project --no-hashes -q) > "/tmp/req-$d.txt" &&
-                # install from inside "$d": uv.lock may hold relative path deps (e.g. ../platform-core/packages/...)
-                (cd "$d" && pip install -r "/tmp/req-$d.txt")
+              [ "$d" = contexts/ai/finetune ] && extras=(--extra dev --extra cpu)
+              (cd "$d" && uv export --frozen "${extras[@]}" --no-emit-project --no-hashes -q) > "/tmp/req-${d//\//-}.txt" &&
+                # install from inside "$d": uv.lock may hold relative path deps (e.g. ../../../packages/python/...)
+                (cd "$d" && pip install -r "/tmp/req-${d//\//-}.txt")
             fi
           done
           # Keep only third-party deps installed: in-repo projects in site-packages point at the head
           # checkout, so red_first's base run would import head code ("green at base"). red_first puts
-          # each worktree's own module and platform-core/packages/*/src on PYTHONPATH instead.
-          for p in */pyproject.toml platform-core/packages/*/pyproject.toml; do
+          # each worktree's own module and packages/python/modelregistry/src on PYTHONPATH instead.
+          for p in */pyproject.toml contexts/*/*/pyproject.toml packages/python/*/pyproject.toml; do
             n=$(sed -n 's/^name *= *"\([^"]*\)".*/\1/p' "$p" | head -1)
             [ -n "$n" ] && pip uninstall -y -q "$n" 2>/dev/null
           done
@@ -234,9 +238,9 @@ jobs:
           cd contexts/ai/ai
           uv sync --frozen --dev --all-extras
           uv run --all-extras python -m scripts.gen_proto
-          uv run --all-extras --with mutmut mutmut run --paths-to-mutate "$(sed 's#contexts/ai/ai/##g; s/ /,/g; s/,$//' ../py.txt)" || true
-          uv run --all-extras --with mutmut mutmut results | tee ../mut-py.txt || true
-          k=$(grep -c "Killed" ../mut-py.txt || true); s=$(grep -c "Survived" ../mut-py.txt || true)
+          uv run --all-extras --with mutmut mutmut run --paths-to-mutate "$(sed 's#contexts/ai/ai/##g; s/ /,/g; s/,$//' ../../../py.txt)" || true
+          uv run --all-extras --with mutmut mutmut results | tee ../../../mut-py.txt || true
+          k=$(grep -c "Killed" ../../../mut-py.txt || true); s=$(grep -c "Survived" ../../../mut-py.txt || true)
           t=$((k+s)); sc=$([ "$t" -gt 0 ] && echo $((100*k/t)) || echo 0)
           echo "- python mutmut: score ${sc}% (${k}/${t})" >> "$GITHUB_STEP_SUMMARY"
           [ "$t" -eq 0 ] || [ "$sc" -ge "$THRESHOLD" ]

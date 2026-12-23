@@ -12,7 +12,7 @@ services:
       context: .
       dockerfile: Dockerfile
       additional_contexts:
-        contract: ../contracts
+        contract: ../../../contracts
     image: ai-platform:local
     env_file:
       - .env

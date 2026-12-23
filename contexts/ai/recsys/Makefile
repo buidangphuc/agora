@@ -64,7 +64,7 @@ run-local:
 
 .PHONY: docker-build
 docker-build:
-	docker build -f contexts/ai/recsys/Dockerfile -t $(IMAGE) ..
+	docker build -f contexts/ai/recsys/Dockerfile -t $(IMAGE) ../../..
 
 .PHONY: docker-run
 docker-run:

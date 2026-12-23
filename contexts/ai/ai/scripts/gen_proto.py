@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-PROTO_DIR = REPO.parent / "contracts"
+PROTO_DIR = REPO.parents[2] / "contracts"
 PACKAGES = (
     "ai",
     "chat",

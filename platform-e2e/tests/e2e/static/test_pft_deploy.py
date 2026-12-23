@@ -89,7 +89,7 @@ def test_image_builds_cpu_host():
     assert (FINETUNE / "Dockerfile").is_file(), "contexts/ai/finetune/Dockerfile does not exist"
     _need("docker")
     tag = "platform-finetune:e2e-cpu"
-    build = run(["docker", "build", "-t", tag, "platform-finetune"], timeout=1800)
+    build = run(["docker", "build", "-t", tag, "contexts/ai/finetune"], timeout=1800)
     assert build.returncode == 0, f"docker build failed: {build.stderr[-600:]}"
     info = run(["docker", "image", "inspect", tag, "--format", "{{json .Config}}"])
     assert info.returncode == 0, info.stderr[:300]
@@ -187,7 +187,7 @@ def test_ci_job_offline():
     pytest_steps = [s for s in steps if "pytest" in str(s.get("run", ""))]
     assert pytest_steps, "no step runs pytest"
     for s in pytest_steps:
-        assert (s.get("working-directory") or default_wd) == "platform-finetune"
+        assert (s.get("working-directory") or default_wd) == "contexts/ai/finetune"
         assert "tests" in s["run"]
     # a missing dependency must fail the job: nothing may swallow pytest's exit status or skip tests
     assert not job.get("continue-on-error")

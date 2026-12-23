@@ -12,14 +12,13 @@
 
 ## Tracker
 <!-- read by: to-tickets -->
-- GitHub `buidangphuc/MLOps`.
-- Changes are planned as OpenSpec changes under `openspec/changes/` (archived to `openspec/changes/archive/`, specs in `openspec/specs/`).
+- None: agora has no tracker. Changes are planned as OpenSpec changes under `../../../openspec/changes/` (archived to `../../../openspec/changes/archive/`, specs in `../../../openspec/specs/`).
 
 ## Docs
 <!-- read by: domain-modeling, research -->
 - Rules, invariants, code map, gotchas: `docs/agents/pipeline.md` (read before touching code, configs, serving, registry or perf)
 - Usage (commands, install profiles, config files, GPU smoke runbook): `docs/usage.md`
-- Specs and change proposals: `openspec/`
+- Specs and change proposals: `../../../openspec/`
 
 ## Hot paths
 <!-- read by: everyone. Things that look alike but must not be confused. -->

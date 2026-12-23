@@ -16,11 +16,12 @@ ENV PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 \
     PATH="/opt/venv/bin:${PATH}"
 
-WORKDIR /app
+WORKDIR /repo/contexts/ai/recsys
 
 # Build context is the monorepo root (docker build -f contexts/ai/recsys/Dockerfile .): uv.lock
-# installs py-modelregistry from ../../../packages/python/modelregistry, i.e. this path from /app.
-COPY packages/python/modelregistry/ /packages/python/modelregistry/
+# installs py-modelregistry from ../../../packages/python/modelregistry, so
+# the image keeps the layout of the monorepo under /repo.
+COPY packages/python/modelregistry/ /repo/packages/python/modelregistry/
 COPY contexts/ai/recsys/pyproject.toml contexts/ai/recsys/uv.lock ./
 RUN --mount=from=ghcr.io/astral-sh/uv:0.5.4,source=/uv,target=/usr/local/bin/uv \
     uv sync --frozen --no-install-project

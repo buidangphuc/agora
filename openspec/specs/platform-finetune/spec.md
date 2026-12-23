@@ -10,8 +10,8 @@ TBD - created by archiving change add-platform-finetune. Update Purpose after ar
 The workspace SHALL contain `contexts/ai/finetune/`, created with `git subtree add --prefix=platform-finetune` from the MLOps repo branch `main`, so that its commit history is kept and `artifacts/` is not tracked. The import SHALL NOT contain `ops/docker-compose.yml`. Each of `serve/local.py`, `package.py`, `optimize.py`, `serve_analyzer.py`, `serve/triton.py` and `serve/deploy_sagemaker.py` SHALL start with a "NOT PORTED" notice and SHALL have no compose service and no gitops manifest. The offline test suite SHALL NOT import any of the six files. The imported tree and history SHALL contain no secrets.
 
 #### Scenario: History is kept and the local stack is dropped
-- **WHEN** `git log --oneline -- platform-finetune` is run after the import
-- **THEN** it lists more than one commit from the MLOps history, and `contexts/ai/finetune/ops/docker-compose.yml` does not exist
+- **WHEN** `git rev-list --count` runs on the imported parent of the `git subtree add` commit
+- **THEN** it counts more than one commit of the MLOps history, and `contexts/ai/finetune/ops/docker-compose.yml` does not exist
 - **VERIFIED BY**: `platform-e2e` `test_pft_import.py::test_history_kept_and_local_stack_dropped`
 
 #### Scenario: Broken serving files are marked and not deployed

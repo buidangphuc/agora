@@ -34,12 +34,12 @@ ENV UV_CACHE_DIR=/tmp/uv-cache \
     UV_LINK_MODE=copy \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH="/opt/venv/bin:${PATH}"
-WORKDIR /src
+WORKDIR /repo/contexts/ai/ai
 COPY --from=ghcr.io/astral-sh/uv:0.5.4 /uv /usr/local/bin/uv
 COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/tmp/uv-cache \
     uv sync --frozen --only-group proto
-COPY --from=contract platform /contracts/platform
+COPY --from=contract platform /repo/contracts/platform
 COPY scripts/gen_proto.py ./scripts/gen_proto.py
 RUN python -m scripts.gen_proto
 
@@ -57,7 +57,7 @@ WORKDIR /app
 
 COPY --from=builder --chown=app:app /app/.venv /app/.venv
 COPY --chown=app:app app ./app
-COPY --from=protogen --chown=app:app /src/app/transport/grpc/_pb ./app/transport/grpc/_pb
+COPY --from=protogen --chown=app:app /repo/contexts/ai/ai/app/transport/grpc/_pb ./app/transport/grpc/_pb
 COPY --chown=app:app scripts ./scripts
 COPY --chown=app:app main.py ./
 

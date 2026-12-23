@@ -26,7 +26,7 @@ team-ai: the AI service of the agora platform. Redis and recommendations are man
 
 ## Tracker
 <!-- read by: to-tickets -->
-- None: agora has no tracker. Changes are planned as OpenSpec changes under `../openspec/changes/` (archived to `openspec/changes/archive/`, specs in `../openspec/specs/`).
+- None: agora has no tracker. Changes are planned as OpenSpec changes under `../../../openspec/changes/` (archived to `openspec/changes/archive/`, specs in `../../../openspec/specs/`).
 
 ## Docs
 <!-- read by: domain-modeling, research -->

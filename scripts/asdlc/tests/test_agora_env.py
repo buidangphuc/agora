@@ -824,7 +824,7 @@ def test_changed_builders_rebuilds_every_go_image_on_a_shared_go_input(tmp_path,
 
 def test_changed_builders_rebuilds_the_images_that_copy_the_shared_python_package(tmp_path):
     names = ("platform-recsys", "platform-forecast")
-    services = {n: {"image": f"{n}:local", "build": {"context": str(tmp_path), "dockerfile": f"{n}/Dockerfile"}} for n in names}
+    services = {n: {"image": f"{n}:local", "build": {"context": str(tmp_path), "dockerfile": f"{ae.unit_map().path(n)}/Dockerfile"}} for n in names}
     assert ae.changed_builders(services, tmp_path, ["packages/python/modelregistry/src/x.py"]) == {"platform-recsys"}
 
 

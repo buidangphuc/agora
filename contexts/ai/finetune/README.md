@@ -22,7 +22,6 @@ config/            params, experiments, serving, hardware, perf (one file per co
 tests/             offline tests (no GPU, no downloads)
 docs/              usage.md, agents/ (rules and code map)
 ops/               serving images
-openspec/          specs and change proposals
 ```
 
 ## Quickstart
@@ -57,4 +56,4 @@ policy in `packages/python/modelregistry/src/modelregistry/policies.yaml`). Set
 
 - [docs/usage.md](docs/usage.md): pipeline, commands, install profiles, config files, GPU smoke runbook
 - [docs/agents/project.md](docs/agents/project.md): checks, tracker, rules for contributors
-- [openspec/](openspec/): specs and changes
+- [../../../openspec/specs/](../../../openspec/specs/): specs `platform-finetune`, `llm-finetune`, `qat`, `quant-report`, `quant-schemes` (repo root)
