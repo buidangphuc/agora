@@ -175,6 +175,70 @@ features:
         - "platform-langfuse/tests/test_experiment.py::test_full_run_summarises_scores"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: llm-judge.numeric-bootstrap-creates-judges
+    title: "Bootstrap creates the judges"
+    persona: admin
+    priority: P2
+    summary: "Scenario of change add-langfuse-llm-observability: Bootstrap creates the judges"
+    entry_route: /
+    services: [platform-langfuse, langfuse, llm-fake]
+    acceptance:
+      - "When `langfuse-bootstrap` runs once on a fresh `langfuse` profile"
+      - "Then the four evaluators, four active rules, the connection `llm-fake` and the dataset `chat-mock` exist"
+    tags: [ai, langfuse]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-langfuse/tests/test_bootstrap.py::test_first_run_creates_everything"
+    notes: "Renamed by eval-binary-judges to Bootstrap creates the binary judges. VERIFIED BY the test above."
+
+  - id: llm-judge.numeric-chat-trace-judged
+    title: "A chat trace gets four judge scores"
+    persona: admin
+    priority: P2
+    summary: "Scenario of change add-langfuse-llm-observability: A chat trace gets four judge scores"
+    entry_route: /
+    services: [platform-langfuse, langfuse, llm-fake]
+    acceptance:
+      - "When a buyer streams a chat message on the local Langfuse overlay"
+      - "Then within 120 s its trace has one score from each of the four judges with a non-empty comment"
+    tags: [ai, langfuse]
+    status: automated
+    covered_by: "ai/llm_judge.feature::A failing judge leaves chat untouched"
+    notes: "Renamed by eval-binary-judges to A chat trace gets four verdicts; the score is pass or fail, no longer a number."
+
+  - id: llm-judge.numeric-judge-score-steered
+    title: "The judge score follows the mock directive"
+    persona: admin
+    priority: P2
+    summary: "Scenario of change add-langfuse-llm-observability: The judge score follows the mock directive"
+    entry_route: /
+    services: [platform-langfuse, langfuse, llm-fake]
+    acceptance:
+      - "When a buyer streams a chat message containing a judge directive of llm-fake"
+      - "Then every judge score on that trace follows the directive"
+    tags: [ai, langfuse]
+    status: automated
+    covered_by: "ai/llm_judge.feature::A failing judge leaves chat untouched"
+    notes: "Renamed by eval-binary-judges to The judge verdict follows the mock directive; the numeric directive is proven on the fake by platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_structured_output_directive_score."
+
+  - id: llm-judge.numeric-experiment-run-scored
+    title: "An experiment run is recorded and scored"
+    persona: admin
+    priority: P2
+    summary: "Scenario of change add-langfuse-llm-observability: An experiment run is recorded and scored"
+    entry_route: /
+    services: [platform-langfuse, langfuse, llm-fake]
+    acceptance:
+      - "When the experiment command runs with a fresh run name"
+      - "Then one item trace per dataset item is recorded and the summary reports the item count and one figure per judge"
+    tags: [ai, langfuse]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-langfuse/tests/test_experiment.py::test_full_run_summarises_scores"
+    notes: "Renamed by eval-binary-judges to An experiment run is recorded and judged; the figures are pass rates, no longer means. VERIFIED BY the test above."
+
   - id: llm-judge.profile-off-by-default
     title: "The profile is off by default"
     persona: admin
@@ -304,45 +368,6 @@ features:
     tags: [ai, langfuse, unit]
     status: not-testable
     notes: "VERIFIED BY `platform-langfuse/tests/test_experiment.py::test_duplicate_run_name_refused`. Not producible end to end through the gateway (unit level): the experiment command with an existing run name exits non-zero and records no new trace."
-
-  - id: llm-judge.gitops-no-ingress
-    title: "No ingress is rendered"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change add-langfuse-llm-observability.
-    entry_route: /
-    services: [platform-gitops]
-    acceptance:
-      - "No ingress is rendered"
-    tags: [ai, langfuse, unit]
-    status: not-testable
-    notes: "VERIFIED BY `platform-gitops/tests/test_langfuse_manifests.py::test_no_ingress_clusterip_only`. Not producible end to end through the gateway (unit level): kustomize build of platform/langfuse renders no Ingress and only ClusterIP Services."
-
-  - id: llm-judge.gitops-no-literal-secret
-    title: "Manifests carry no literal secret"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change add-langfuse-llm-observability.
-    entry_route: /
-    services: [platform-gitops]
-    acceptance:
-      - "Manifests carry no literal secret"
-    tags: [ai, langfuse, unit]
-    status: not-testable
-    notes: "VERIFIED BY `platform-gitops/tests/test_langfuse_manifests.py::test_credentials_from_vault_refs`. Not producible end to end through the gateway (unit level): every credential value in the rendered manifests is a Secret reference."
-
-  - id: llm-judge.gitops-argocd-app
-    title: "ArgoCD application points at the manifests"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change add-langfuse-llm-observability.
-    entry_route: /
-    services: [platform-gitops]
-    acceptance:
-      - "ArgoCD application points at the manifests"
-    tags: [ai, langfuse, unit]
-    status: not-testable
-    notes: "VERIFIED BY `platform-gitops/tests/test_langfuse_manifests.py::test_argocd_app_source_path`. Not producible end to end through the gateway (unit level): argocd/apps/langfuse.yaml has source path platform/langfuse and a destination namespace."
 
   - id: llm-judge.adr-split
     title: "The split and the exception are recorded"

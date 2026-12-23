@@ -12,7 +12,7 @@ from test_deploy_go_sdk_v1_manifests import ROOT, SERVICES, UNIT_MAP, WORKSPACE,
 
 AUDIT_ADDR = "team-audit:50066"
 AUDIT_READ = re.compile(r'env:"UPSTREAM_AUDIT_ADDR"|Getenv\("UPSTREAM_AUDIT_ADDR"\)|config\.Audit\b')
-OTHER_NAMESPACE = {"platform-langfuse"}
+COMPOSE_ONLY = {"platform-langfuse"}
 POD_LABEL = {("team-search", "team-ai"): "team-search-indexer"}
 
 
@@ -32,7 +32,7 @@ def declared_callers() -> dict:
     callers = {}
     for caller, unit in yq_json(UNIT_MAP.read_text())["units"].items():
         for target in unit.get("calls") or {}:
-            if target in SERVICES and caller not in OTHER_NAMESPACE:
+            if target in SERVICES and caller not in COMPOSE_ONLY:
                 callers.setdefault(target, set()).add(POD_LABEL.get((caller, target), caller))
     return callers
 
