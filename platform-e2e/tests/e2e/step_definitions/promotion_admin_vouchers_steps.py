@@ -23,6 +23,7 @@ _ROOT = Path(__file__).resolve().parents[4]
 _GAPS = "docs/frontend/gaps.md"
 _REMOVED_GAPS = {"G9", "G10", "G11"}
 _GAPS_BASE = "05978392"
+_GAPS_AT_BASE = "fe-platform/docs/gaps.md"
 
 
 def _x(world: World) -> dict:
@@ -190,7 +191,7 @@ def _rows(text: str) -> dict[str, str]:
 
 def _base_text() -> str:
     proc = subprocess.run(
-        ["git", "-C", str(_ROOT), "show", f"{_GAPS_BASE}:{_GAPS}"],
+        ["git", "-C", str(_ROOT), "show", f"{_GAPS_BASE}:{_GAPS_AT_BASE}"],
         capture_output=True,
         text=True,
         timeout=60,
