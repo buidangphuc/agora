@@ -1,7 +1,7 @@
 # staging gateway on kind (see argocd/apps/appset-staging-kind.yaml).
 # - upstreams/JWKS/Kafka point at the shared local backends in ns `marketplace` (staging runs only the edge).
 # - secrets off: the Vault k8s-auth roles are bound to ns `marketplace` (platform/vault-config), not marketplace-staging.
-#   Cost: the gateway runs without its edge/gateway/config Vault keys; enable once vault-config binds the staging ns.
+#   Cost: the gateway runs without its gateway/config Vault keys; enable once vault-config binds the staging ns.
 # - OTEL on, so the canary AnalysisTemplate and the alerts see real RED series (platform/monitoring/otel-collector.yaml).
 # - Sized for a laptop: 1 replica floor, small requests.
 env:

@@ -42,7 +42,7 @@ func NewRenewalSweeper(repo subscription.Repository, payment subscription.Paymen
 	if cfg.Interval <= 0 {
 		cfg.Interval = defaultRenewalInterval
 	}
-	g, err := otel.Meter("contexts/growth/promotion/subscription").Int64Gauge("subscription_renewals_overdue",
+	g, err := otel.Meter("promotion/subscription").Int64Gauge("subscription_renewals_overdue",
 		metric.WithDescription("Subscriptions past their period end that are still awaiting renewal"))
 	if err != nil {
 		cfg.Logger.Error("create renewals overdue gauge", "err", err)

@@ -24,7 +24,7 @@ const (
 	ReturnRefundedEventType = "platform.order.v1.ReturnRefunded"
 )
 
-var skippedNoBreakdown, _ = otel.Meter("contexts/payment/payment/settlement").Int64Counter("payment_commission_skipped")
+var skippedNoBreakdown, _ = otel.Meter("payment/settlement").Int64Counter("payment_commission_skipped")
 
 const (
 	DefaultTopic    = "order.events"

@@ -241,7 +241,7 @@ In `docker-compose.services.yaml`, every `<svc>-migrate` service of a Go service
 #### Scenario: The analytics consumer reads its secret through an ExternalSecret
 
 - **WHEN** `platform/analytics` is built with kustomize
-- **THEN** an `ExternalSecret` `analytics` reading `contexts/analytics/analytics/config` into Secret `analytics-env` is present and the consumer container takes `LOG_KEY_FP_SECRET` from it
+- **THEN** an `ExternalSecret` `analytics` reading `analytics/config` into Secret `analytics-env` is present and the consumer container takes `LOG_KEY_FP_SECRET` from it
 - **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_analytics_consumer_has_external_secret`
 
 #### Scenario: No literal secret is committed for a deployed environment

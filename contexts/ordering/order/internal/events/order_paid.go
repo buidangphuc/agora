@@ -86,7 +86,7 @@ func applyPaidBreakdown(paid *orderv1.OrderPaidEvent, order store.Order) {
 }
 
 func recordBreakdownSkipped() {
-	c, err := otel.GetMeterProvider().Meter("contexts/ordering/order/events").Int64Counter(
+	c, err := otel.GetMeterProvider().Meter("order/events").Int64Counter(
 		"order_paid_breakdown_skipped_total",
 		metric.WithDescription("OrderPaidEvent price breakdown omitted because amounts were incoherent"),
 	)

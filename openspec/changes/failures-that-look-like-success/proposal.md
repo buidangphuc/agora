@@ -33,7 +33,7 @@ none
 
 ## Impact
 
-- `team-ai/app/modules/business/recommendation`, `contexts/ai/eval/internal/erasure`, `contexts/ai/eval/proto/platform/events`,
+- `team-ai/app/modules/business/recommendation`, `contexts/ai/eval/internal/erasure`, `contracts/platform/events`,
   `contexts/catalog/search/internal/events`, and the FEATURES and README of the three units.
 - `docker-compose.services.yaml` and `platform-gitops/platform/infra/redpanda.yaml`: one new dead-letter topic.
 - No contract, migration or service setting change.
