@@ -15,7 +15,7 @@ code and never fork/duplicate a message into a service to "fix it locally".
 - Is it **breaking** (removed/renumbered field, changed type, removed RPC)? Breaking
   changes hit every consumer and need a coordinated rollout — call it out explicitly.
 - Which services **consume** this message/RPC? Grep the workspace:
-  `grep -l "platform/<domain>/v1" team-*/buf.gen.yaml fe-platform/packages/*/buf.gen.yaml`, plus `team-ai` when
+  `git grep -l "platform/<domain>/v1" -- '*buf.gen.yaml'`, plus `team-ai` when
   `PACKAGES` in `team-ai/scripts/gen_proto.py` lists the domain.
 
 ## Steps → verify

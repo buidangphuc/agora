@@ -1,0 +1,400 @@
+version: 1
+contexts: {identity: Identity & Trust, catalog: Catalog & Discovery, ordering: Ordering, payment: Payment, growth: Promotion & Growth, community: Community, messaging: Messaging, ai: AI, analytics: Analytics,
+  audit: Audit}
+outside: [apps, contracts, e2e, edge, infra, packages]
+units:
+  team-identity:
+    path: team-identity
+    target_path: contexts/identity/identity
+    target_id: identity
+    name: team-identity
+    kind: go
+    subdomain: generic
+    port: 50053
+    db: identity_db
+    cluster: chart
+    risk: [auth, pii]
+    calls: {}
+    specs: []
+  team-verification:
+    path: team-verification
+    target_path: contexts/identity/verification
+    target_id: verification
+    name: team-verification
+    kind: go
+    subdomain: supporting
+    port: 50064
+    db: verification_db
+    cluster: chart
+    risk: []
+    calls: {}
+    specs: []
+  team-domain:
+    path: team-domain
+    target_path: contexts/catalog/listing
+    target_id: listing
+    name: team-domain
+    kind: go
+    subdomain: core
+    port: 50051
+    db: listing_db
+    cluster: chart
+    risk: []
+    calls: {}
+    specs: []
+  team-search:
+    path: team-search
+    target_path: contexts/catalog/search
+    target_id: search
+    name: team-search
+    kind: go
+    subdomain: core
+    port: 50052
+    db: search_db
+    cluster: chart
+    risk: []
+    calls: {}
+    specs: []
+  team-order:
+    path: team-order
+    target_path: contexts/ordering/order
+    target_id: order
+    name: team-order
+    kind: go
+    subdomain: core
+    port: 50055
+    db: order_db
+    cluster: chart
+    risk: []
+    calls: {}
+    specs: []
+  team-payment:
+    path: team-payment
+    target_path: contexts/payment/payment
+    target_id: payment
+    name: team-payment
+    kind: go
+    subdomain: supporting
+    port: 50056
+    db: payment_db
+    cluster: chart
+    risk: [payment]
+    calls: {}
+    specs: []
+  team-promotion:
+    path: team-promotion
+    target_path: contexts/growth/promotion
+    target_id: promotion
+    name: team-promotion
+    kind: go
+    subdomain: core
+    port: 50061
+    db: promotion_db
+    cluster: chart
+    risk: []
+    calls: {}
+    specs: []
+  team-referral:
+    path: team-referral
+    target_path: contexts/growth/referral
+    target_id: referral
+    name: team-referral
+    kind: go
+    subdomain: core
+    port: 50062
+    db: referral_db
+    cluster: chart
+    risk: []
+    calls: {}
+    specs: []
+  team-sharing:
+    path: team-sharing
+    target_path: contexts/growth/referral
+    target_id: referral
+    merge: true
+    name: team-sharing
+    kind: go
+    subdomain: core
+    port: 50065
+    db: sharing_db
+    cluster: chart
+    risk: []
+    calls: {}
+    specs: []
+  team-engagement:
+    path: team-engagement
+    target_path: contexts/community/engagement
+    target_id: engagement
+    name: team-engagement
+    kind: go
+    subdomain: supporting
+    port: 50054
+    db: engagement_db
+    cluster: chart
+    risk: []
+    calls: {}
+    specs: []
+  team-chat:
+    path: team-chat
+    target_path: contexts/messaging/chat
+    target_id: chat
+    name: team-chat
+    kind: go
+    subdomain: supporting
+    port: 50057
+    db: chat_db
+    cluster: chart
+    risk: []
+    calls: {}
+    specs: []
+  team-notification:
+    path: team-notification
+    target_path: contexts/messaging/notification
+    target_id: notification
+    name: team-notification
+    kind: go
+    subdomain: supporting
+    port: 50058
+    db: notification_db
+    cluster: chart
+    risk: []
+    calls: {}
+    specs: []
+  team-ai:
+    path: team-ai
+    target_path: contexts/ai/ai
+    target_id: ai
+    name: team-ai
+    kind: python
+    subdomain: core
+    port: 8000
+    cluster: chart
+    risk: []
+    calls: {}
+    specs: []
+  team-eval:
+    path: team-eval
+    target_path: contexts/ai/eval
+    target_id: eval
+    name: team-eval
+    kind: go
+    subdomain: core
+    port: 50067
+    db: eval_db
+    cluster: none
+    risk: []
+    calls: {}
+    specs: []
+  platform-featurestore:
+    path: platform-featurestore
+    target_path: contexts/ai/featurestore
+    target_id: featurestore
+    name: featurestore-job
+    images: [platform-featurestore]
+    kind: python
+    subdomain: core
+    cluster: manifest
+    risk: []
+    calls: {}
+    specs: []
+  platform-finetune:
+    path: platform-finetune
+    target_path: contexts/ai/finetune
+    target_id: finetune
+    name: platform-finetune
+    kind: python
+    subdomain: core
+    cluster: manifest
+    risk: []
+    calls: {}
+    specs: []
+  platform-langfuse:
+    path: platform-langfuse
+    target_path: contexts/ai/langfuse-setup
+    target_id: langfuse-setup
+    name: langfuse-bootstrap
+    images: [platform-langfuse]
+    kind: python
+    subdomain: core
+    cluster: manifest
+    risk: []
+    calls: {}
+    specs: []
+  platform-modelserve:
+    path: platform-modelserve
+    target_path: contexts/ai/modelserve
+    target_id: modelserve
+    name: modelserve-router
+    images: [modelserve-router, platform-modelserve]
+    kind: python
+    subdomain: core
+    port: 8100
+    cluster: manifest
+    risk: []
+    calls: {}
+    specs: []
+  platform-recsys:
+    path: platform-recsys
+    target_path: contexts/ai/recsys
+    target_id: recsys
+    name: platform-recsys
+    kind: python
+    subdomain: core
+    cluster: manifest
+    risk: []
+    calls: {}
+    specs: []
+  team-analytics:
+    path: team-analytics
+    target_path: contexts/analytics/analytics
+    target_id: analytics
+    name: team-analytics
+    kind: go
+    subdomain: supporting
+    port: 50059
+    cluster: manifest
+    risk: []
+    calls: {}
+    specs: []
+  platform-forecast:
+    path: platform-forecast
+    target_path: contexts/analytics/forecast
+    target_id: forecast
+    name: forecast-job
+    images: [platform-forecast]
+    kind: python
+    subdomain: supporting
+    cluster: manifest
+    risk: []
+    calls: {}
+    specs: []
+  team-audit:
+    path: team-audit
+    target_path: contexts/audit/audit
+    target_id: audit
+    name: team-audit
+    kind: go
+    subdomain: generic
+    port: 50066
+    db: audit_db
+    cluster: chart
+    risk: []
+    calls: {}
+    specs: []
+  team-gateway:
+    path: team-gateway
+    target_path: edge/gateway
+    target_id: gateway
+    name: team-gateway
+    kind: go
+    port: 8080
+    cluster: chart
+    risk: []
+    calls: {}
+    specs: []
+  team-frontend:
+    path: team-frontend
+    target_path: apps/buyer
+    target_id: buyer
+    name: team-frontend
+    kind: web
+    port: 3000
+    cluster: chart
+    risk: []
+    calls: {}
+    specs: []
+  team-frontend-seller:
+    path: team-frontend-seller
+    target_path: apps/seller
+    target_id: seller
+    name: team-frontend-seller
+    kind: web
+    port: 3001
+    cluster: chart
+    risk: []
+    calls: {}
+    specs: []
+  team-frontend-admin:
+    path: team-frontend-admin
+    target_path: apps/admin
+    target_id: admin
+    name: team-frontend-admin
+    kind: web
+    port: 3002
+    cluster: chart
+    risk: []
+    calls: {}
+    specs: []
+  platform-core:
+    path: platform-core
+    target_path: contracts
+    target_id: contracts
+    kind: contract
+    cluster: none
+    risk: []
+    calls: {}
+    specs: []
+  platform-gitops:
+    path: platform-gitops
+    target_path: infra/gitops
+    target_id: gitops
+    kind: gitops
+    cluster: none
+    risk: []
+    calls: {}
+    specs: []
+  platform-e2e:
+    path: platform-e2e
+    target_path: e2e
+    target_id: e2e
+    name: platform-e2e
+    images: [platform-e2e, tei-fake]
+    kind: e2e
+    cluster: none
+    risk: []
+    calls: {}
+    specs: []
+  fe-platform:
+    path: fe-platform
+    target_path: packages/web
+    target_id: web
+    kind: web-packages
+    cluster: none
+    risk: []
+    calls: {}
+    specs: []
+shared:
+  proto:
+    path: platform-core/packages/proto
+    target_path: contracts
+    risk: [proto]
+  go-sdk:
+    path: platform-core/packages/go-sdk
+    target_path: packages/go
+    kind: go
+    risk: []
+  modelregistry:
+    path: platform-core/packages/py-modelregistry
+    target_path: packages/python/modelregistry
+    kind: python
+    risk: []
+  compose:
+    path: platform-core/infra
+    target_path: infra/compose
+    risk: []
+  web-contract:
+    path: fe-platform/packages/contract
+    target_path: packages/web/contract
+    risk: []
+  cluster:
+    path: deploy
+    target_path: infra/cluster
+    risk: []
+inputs:
+  go: ['{proto}/', '{go-sdk}/', '?go.mod', '?go.sum', '?infra/docker/go.Dockerfile']
+  web: ['{proto}/', package.json, package-lock.json, '{web}/package.json', '{web}/packages/', '{web}/scripts/patch-']
+  web-packages: ['{proto}/', package.json, package-lock.json]
+  ai: ['{proto}/']
+  recsys: ['{modelregistry}/']
+  finetune: ['{modelregistry}/']
+other: [docs, gates, metrics, openspec, plans, scripts]

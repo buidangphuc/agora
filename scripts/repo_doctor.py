@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """repo_doctor — static cross-repo drift checker for this polyrepo.
 
-Catches the coherence gaps NO existing gate covers: a service that exists as a
-directory but drifted out of docker-compose / the AGENTS.md §2 port table, port
-collisions, and services missing the codegen/FEATURES wiring. Pure filesystem +
+Catches the coherence gaps NO existing gate covers: a unit of units.yaml that
+drifted out of docker-compose, the cluster manifests, the database list or the
+AGENTS.md §2 port table, port collisions, and services missing the codegen/FEATURES wiring. Pure filesystem +
 text, no Go/buf/docker needed, so it runs anywhere with PyYAML and in CI.
 
-It also holds the workspace to platform-core/docs/contexts.yaml (ADR-0020): every
-unit has a place in the map, and every synchronous call between units is declared. It
-fails on a .proto outside platform-core/packages/proto and on codegen that reads
-its input anywhere else (ADR-0021).
+It also holds the workspace to units.yaml (ADR-0020): every unit has a place in the
+map and a directory, every directory is mapped, and every synchronous call between
+units is declared. It fails on a .proto outside the contract source and on codegen
+that reads its input anywhere else (ADR-0021).
 
 It is deliberately NARROW. Dynamic drift (spec↔e2e, contract breaking, build) is
 owned by existing gates — the repo-doctor SKILL orchestrates those; this script
@@ -22,24 +22,21 @@ Exit: 0 = no ERRORs (WARNs allowed), 1 = at least one ERROR (drift that breaks r
 """
 
 import argparse
-import fnmatch
 import json
-import os
 import re
 import sys
 from pathlib import Path
-from typing import NamedTuple
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
+    import units
     import yaml
 except ImportError:
-    yaml = None
+    units = yaml = None
 
 COMPOSE = "docker-compose.services.yaml"
 AGENTS = "AGENTS.md"
-CONTEXTS = "platform-core/docs/contexts.yaml"
-PROTO_SOURCE = "platform-core/packages/proto"
-UNIT_PREFIXES = ("team-", "platform-", "fe-")
+CONTEXTS = "units.yaml"
 
 errors: list[str] = []
 warns: list[str] = []
@@ -58,27 +55,16 @@ def load(root: Path, name: str) -> str:
     return p.read_text(encoding="utf-8") if p.exists() else ""
 
 
-def team_dirs(root: Path) -> list[str]:
-    return sorted(
-        p.name for p in root.iterdir() if p.is_dir() and p.name.startswith("team-")
-    )
-
-
-def compose_service_keys(text: str) -> set[str]:
-    # keys at 2-space indent, e.g. "  team-order:" — good enough to test presence.
-    return set(re.findall(r"(?m)^  ([a-z0-9-]+):\s*$", text))
-
-
-def agents_table(text: str) -> dict[str, str | None]:
-    """Map service name -> declared gRPC/HTTP port string (or None) from §2 rows."""
-    rows: dict[str, str | None] = {}
-    for m in re.finditer(r"\*\*(team-[a-z]+(?:-[a-z]+)*)\*\*", text):
+def agents_table(text: str) -> dict[str, list[str]]:
+    """Map unit name -> the ports its §2 row mentions, the declared one last."""
+    rows: dict[str, list[str]] = {}
+    for m in re.finditer(r"(?m)^\|\s*\*\*([a-z0-9]+(?:-[a-z0-9]+)*)\*\*\s*\|", text):
         name = m.group(1)
         line = text[m.start() : text.find("\n", m.start())]
         # The port lives in the LAST column; earlier ':port' mentions in the
         # description (e.g. identity's JWKS :50063) must not win over :50053.
         ports = re.findall(r":(\d{2,5})", line)
-        rows[name] = ports[-1] if ports else None
+        rows[name] = ports
     return rows
 
 
@@ -87,20 +73,20 @@ SRC_EXT = {".go", ".py", ".ts", ".tsx", ".js", ".mjs", ".sh", ".yaml", ".yml", "
 SKIP_DIRS = {"node_modules", ".git", ".next", ".venv", ".uv-cache", "generated", "vendor"}
 
 
-def shared_packages(sd: Path) -> list[Path]:
-    """The fe-platform packages a frontend app depends on: their code runs in the app."""
+def shared_packages(sd: Path, packages: Path) -> list[Path]:
+    """The shared web packages a frontend app depends on: their code runs in the app."""
     manifest = sd / "package.json"
     if not manifest.exists():
         return []
     wanted = json.loads(manifest.read_text(encoding="utf-8")).get("dependencies") or {}
     return [
         p.parent
-        for p in sorted((sd.parent / "fe-platform" / "packages").glob("*/package.json"))
+        for p in sorted(packages.glob("*/package.json"))
         if json.loads(p.read_text(encoding="utf-8")).get("name") in wanted
     ]
 
 
-def check_documented_env(sd: Path, name: str) -> None:
+def check_documented_env(sd: Path, name: str, packages: Path) -> None:
     """An env var documented in a directory README table must be referenced by
     that directory's code/config or by a shared package it depends on (README files
     excluded); otherwise the doc lies."""
@@ -111,7 +97,7 @@ def check_documented_env(sd: Path, name: str) -> None:
     if not documented:
         return
     corpus = []
-    for base, f in ((d, f) for d in [sd, *shared_packages(sd)] for f in d.rglob("*")):
+    for base, f in ((d, f) for d in [sd, *shared_packages(sd, packages)] for f in d.rglob("*")):
         if not f.is_file() or any(part in SKIP_DIRS for part in f.relative_to(base).parts):
             continue
         if f.suffix.lower() == ".md":
@@ -130,11 +116,6 @@ def check_documented_env(sd: Path, name: str) -> None:
             err(f"{name}: README.md documents env var {var} but no code/config references it (stale doc).")
 
 
-class ContextMap(NamedTuple):
-    units: set[str]
-    calls: dict[tuple[str, str], list[str]]
-
-
 CODE_EXT = {".go", ".py", ".ts", ".tsx", ".js", ".mjs"}
 TEST_FILE = re.compile(r"(_test\.go|\.(test|spec)\.(ts|tsx|js|mjs))$|^test_.*\.py$")
 ADDRESS_KEY = re.compile(r"_(ADDR|URL)$")
@@ -144,6 +125,7 @@ CODE_DEFAULT = re.compile(
     r"\b([A-Z][A-Z0-9_]*_(?:ADDR|URL))\b[\"']?\s*[:=,][^\"'\n]*\s*(?:default=)?[\"']([^\"'\n]*)[\"']"
 )
 BIND_ADDRESS = re.compile(r":\d+")
+DATABASE = re.compile(r"/([a-z0-9_]+_db)(?=[?]|$)")
 HOST = re.compile(r"(?<![A-Za-z0-9.-])([a-z0-9][a-z0-9-]*)(?=:\d)|//([a-z0-9][a-z0-9-]*)")
 
 
@@ -159,79 +141,51 @@ def code_text(sd: Path) -> str:
     return "\n".join(chunks)
 
 
-def unit_files(root: Path, pattern: str) -> list[Path]:
-    found = []
-    for unit in sorted(p for p in root.iterdir() if p.is_dir() and p.name.startswith(UNIT_PREFIXES)):
-        for folder, subdirs, names in os.walk(unit):
-            subdirs[:] = sorted(d for d in subdirs if d not in SKIP_DIRS)
-            found += [Path(folder) / n for n in sorted(names) if fnmatch.fnmatch(n, pattern)]
-    return found
-
-
-def check_one_proto_source(root: Path) -> None:
-    source = root / PROTO_SOURCE
-    for f in unit_files(root, "*.proto"):
+def check_one_proto_source(m: "units.UnitMap") -> None:
+    proto = m.path("proto")
+    source = m.root / proto
+    for f in m.files("*.proto"):
         if source not in f.parents:
-            err(f"{f.relative_to(root)} is a second copy of the contract: {PROTO_SOURCE} is the only source (ADR-0021).")
-    if yaml is None:
-        return
-    for f in unit_files(root, "buf.gen*.yaml"):
-        if f.is_relative_to(root / "platform-core"):
+            err(f"{f.relative_to(m.root)} is a second copy of the contract: {proto} is the only source (ADR-0021).")
+    for f in m.files("buf.gen*.yaml"):
+        if f.is_relative_to(m.root / m.path("contracts")):
             continue
         inputs = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("inputs") or []
         folders = [(f.parent / str(i.get("directory", ""))).resolve() for i in inputs]
         if not folders or any(folder != source for folder in folders):
-            err(f"{f.relative_to(root)} must read its input from {PROTO_SOURCE} and nowhere else (ADR-0021).")
+            err(f"{f.relative_to(m.root)} must read its input from {proto} and nowhere else (ADR-0021).")
 
 
-def load_context_map(root: Path) -> ContextMap | None:
-    raw = load(root, CONTEXTS)
-    if not raw:
-        err(f"{CONTEXTS} not found: every unit needs a bounded context (ADR-0020).")
+def build_folder(service: dict) -> str | None:
+    build = service.get("build")
+    if not build:
         return None
-    try:
-        data = yaml.safe_load(raw)
-        listed = [u for c in data["contexts"].values() for u in c["units"]]
-        listed += [u for group in data["outside"].values() for u in group]
-        calls = {
-            (caller, callee): list(envs)
-            for caller, callees in data["calls"].items()
-            for callee, envs in callees.items()
-        }
-        specs = dict(data["specs"])
-    except (yaml.YAMLError, KeyError, TypeError, AttributeError) as e:
-        err(f"{CONTEXTS} is malformed: {type(e).__name__}: {e}")
-        return None
-
-    units = set(listed)
-    for unit in sorted(u for u in units if listed.count(u) > 1):
-        err(f"{CONTEXTS} lists {unit} twice; a unit has exactly one place in the map.")
-    for unit in sorted({u for pair in calls for u in pair} - units):
-        err(f"{CONTEXTS} declares a call with {unit}, which is not a unit of the map.")
-    for spec, unit in sorted(specs.items()):
-        if unit not in units:
-            err(f"{CONTEXTS} maps spec {spec} to {unit}, which is not a unit of the map.")
-        if (root / "openspec/specs").is_dir() and not (root / "openspec/specs" / spec).is_dir():
-            err(f"{CONTEXTS} maps spec {spec}, but openspec/specs/{spec}/ does not exist.")
-    return ContextMap(units, calls)
+    if not isinstance(build, dict):
+        build = {"context": build}
+    args = build.get("args") or {}
+    if isinstance(args, list):
+        args = dict(entry.partition("=")[::2] for entry in args)
+    if args.get("UNIT"):
+        return str(args["UNIT"])
+    context = Path(build.get("context") or ".")
+    dockerfile = Path(build.get("dockerfile") or "Dockerfile")
+    return (dockerfile.parent if context == Path(".") else context).as_posix()
 
 
-def check_units_have_contexts(root: Path, units: set[str]) -> None:
-    present = {p.name for p in root.iterdir() if p.is_dir() and p.name.startswith(UNIT_PREFIXES)}
-    for unit in sorted(present - units):
-        err(f"{unit}/ has no bounded context in {CONTEXTS} (ADR-0020).")
-    for unit in sorted(units - present):
-        warn(f"{CONTEXTS} lists {unit} but there is no {unit}/ directory.")
+def image_name(service: dict) -> str:
+    return str(service.get("image") or "").split(":")[0]
 
 
-def compose_unit(key: str, service: dict, units: set[str]) -> str | None:
-    build = service.get("build") or ""
-    context = build.get("context", "") if isinstance(build, dict) else build
-    image = str(service.get("image") or "").split(":")[0]
-    for name in (str(context).removeprefix("./").rstrip("/"), image, key):
-        if name in units:
-            return name
-    return None
+def compose_unit(key: str, service: dict, m: "units.UnitMap") -> "units.Unit | None":
+    folder = build_folder(service)
+    return m.by_path(folder) if folder else m.by_image(image_name(service)) or m.by_name(key)
+
+
+def service_ports(service: dict) -> set[int]:
+    values = [v for k, v in compose_env(service).items() if k.endswith("_PORT")]
+    for port in (*(service.get("ports") or []), *(service.get("expose") or [])):
+        values.append(str(port.get("target") if isinstance(port, dict) else port).rsplit(":", 1)[-1])
+    return {int(v) for v in values if v.isdigit()}
 
 
 def compose_env(service: dict) -> dict[str, str]:
@@ -245,42 +199,37 @@ def named_units(value: str, hosts: dict[str, str]) -> set[str]:
     return {hosts[h] for h in map("".join, HOST.findall(value)) if h in hosts}
 
 
-def check_team_ai_code(text: str, cmap: ContextMap, hosts: dict[str, str]) -> None:
-    declared = {env for (caller, _), envs in cmap.calls.items() if caller == "team-ai" for env in envs}
+def check_ai_code(text: str, ai: "units.Unit", hosts: dict[str, str]) -> None:
+    declared = {env for envs in ai.calls.values() for env in envs}
     defaults: dict[str, set[str]] = {}
     for name, value in CODE_DEFAULT.findall(text):
         defaults.setdefault(name, set()).add(value)
 
     reported = set()
     for name, values in sorted(defaults.items()):
-        callees = set().union(*(named_units(value, hosts) for value in values)) - {"team-ai"}
+        callees = set().union(*(named_units(value, hosts) for value in values)) - {ai.id}
         for callee in sorted(callees):
-            if ("team-ai", callee) not in cmap.calls:
+            if callee not in ai.calls:
                 reported.add(name)
-                err(f"team-ai code calls {callee} (default of {name}) but {CONTEXTS} does not declare it (ADR-0020).")
+                err(f"{ai.id} code calls {callee} (default of {name}) but {CONTEXTS} does not declare it (ADR-0020).")
 
     for name in sorted(set(CODE_ADDR.findall(text)) - declared - reported):
         values = defaults.get(name)
         if values and all(BIND_ADDRESS.fullmatch(value) for value in values):
             continue
-        err(f"team-ai code reads {name}, which no team-ai call in {CONTEXTS} declares (ADR-0020).")
+        err(f"{ai.id} code reads {name}, which no {ai.id} call in {CONTEXTS} declares (ADR-0020).")
 
 
-def check_calls(root: Path, compose: str, cmap: ContextMap) -> None:
-    services = (yaml.safe_load(compose) or {}).get("services") or {}
-    owners = {key: compose_unit(key, svc, cmap.units) for key, svc in services.items()}
-    hosts = {unit: unit for unit in cmap.units}
-    for key, svc in services.items():
-        if owners[key]:
-            hosts[key] = owners[key]
-            hosts[svc.get("container_name") or key] = owners[key]
+def check_calls(services: dict[str, dict], m: "units.UnitMap") -> None:
+    owners = {key: unit.id for key, svc in services.items() if (unit := compose_unit(key, svc, m))}
+    hosts = {u.id: u.id for u in m.units.values()}
+    for key, owner in owners.items():
+        hosts[key] = owner
+        hosts[services[key].get("container_name") or key] = owner
 
     used: set[tuple[str, str]] = set()
-    for key, svc in services.items():
-        caller = owners[key]
-        if not caller:
-            continue
-        for name, value in compose_env(svc).items():
+    for key, caller in owners.items():
+        for name, value in compose_env(services[key]).items():
             if not ADDRESS_KEY.search(name):
                 continue
             callees = named_units(value, hosts) - {caller}
@@ -288,27 +237,136 @@ def check_calls(root: Path, compose: str, cmap: ContextMap) -> None:
                 err(f"{key} in {COMPOSE} sets {name}={value}, which names no other unit of {CONTEXTS}.")
             for callee in sorted(callees):
                 used.add((caller, callee))
-                if (caller, callee) not in cmap.calls:
+                if callee not in m.units[caller].calls:
                     err(
                         f"{caller} calls {callee} ({name} on {key} in {COMPOSE}) but {CONTEXTS} "
                         "does not declare it: declare the call or remove it (ADR-0020)."
                     )
 
-    ai_dir = root / "team-ai"
-    if ai_dir.is_dir():
-        check_team_ai_code(code_text(ai_dir), cmap, hosts)
+    ai = m.unit("ai")
+    check_ai_code(code_text(m.root / ai.path), ai, hosts)
 
-    code: dict[str, str] = {}
-    for (caller, callee), envs in cmap.calls.items():
-        if (caller, callee) in used or not (root / caller).is_dir():
+    for unit in m.units.values():
+        idle = {callee: envs for callee, envs in unit.calls.items() if (unit.id, callee) not in used}
+        code = code_text(m.root / unit.path) if idle else ""
+        for callee, envs in idle.items():
+            if not any(re.search(rf"\b{re.escape(env)}\b", code) for env in envs):
+                warn(
+                    f"{CONTEXTS} declares {unit.id} -> {callee} ({', '.join(envs)}) but neither {COMPOSE} "
+                    f"nor {unit.path}/ code uses it."
+                )
+
+
+def check_compose_matches_map(services: dict[str, dict], m: "units.UnitMap") -> None:
+    ports: dict[str, set[int]] = {}
+    databases: dict[str, set[str]] = {}
+    for key, svc in services.items():
+        unit = compose_unit(key, svc, m)
+        folder = build_folder(svc)
+        if folder and not unit and not any(folder.startswith(u.path + "/") for u in m.units.values()):
+            err(f"{key} in {COMPOSE} builds from {folder}/, which is not a unit of {CONTEXTS}.")
+        if unit is None:
             continue
-        if caller not in code:
-            code[caller] = code_text(root / caller)
-        if not any(re.search(rf"\b{re.escape(env)}\b", code[caller]) for env in envs):
-            warn(
-                f"{CONTEXTS} declares {caller} -> {callee} ({', '.join(envs)}) but neither {COMPOSE} "
-                f"nor {caller}/ code uses it."
-            )
+        if svc.get("build") and image_name(svc) not in unit.images:
+            err(f"{key} in {COMPOSE} builds image {image_name(svc)}, but {CONTEXTS} gives {unit.id} {unit.images}.")
+        ports.setdefault(unit.id, set()).update(service_ports(svc))
+        found = DATABASE.search(compose_env(svc).get("DATABASE_URL", ""))
+        if found:
+            databases.setdefault(unit.id, set()).add(found.group(1))
+    for unit in m.of_kind(*units.SERVICE_KINDS):
+        if unit.name not in services:
+            err(f"{unit.path}/ exists but has no service {unit.name} in {COMPOSE} — it won't run in the stack.")
+        elif unit.port and unit.port not in ports.get(unit.id, set()):
+            err(f"{CONTEXTS} gives {unit.id} port {unit.port}, but {COMPOSE} sets {sorted(ports.get(unit.id, []))}.")
+        used = databases.get(unit.id, set())
+        if used != ({unit.db} if unit.db else set()):
+            err(f"{CONTEXTS} gives {unit.id} database {unit.db}, but {COMPOSE} uses {sorted(used)}.")
+
+
+def check_database_list(m: "units.UnitMap") -> None:
+    listed = {
+        f"{name}_db"
+        for script in m.root.joinpath(m.path("compose"), "postgres-init").glob("*.sh")
+        for names in re.findall(r'(?m)^SERVICES="([^"]*)"', script.read_text(encoding="utf-8"))
+        for name in names.split()
+    }
+    wanted = {u.db for u in m.units.values() if u.db}
+    for db in sorted(wanted ^ listed):
+        where = "postgres-init" if db in wanted else CONTEXTS
+        err(f"database {db} is missing from {where}: the two lists must agree.")
+
+
+def check_cluster_matches_map(m: "units.UnitMap") -> None:
+    gitops = m.root / m.path("gitops")
+    charts = {p.stem for p in (gitops / "envs/services").glob("*.yaml")}
+    manifests = "\n".join(p.read_text(encoding="utf-8") for p in sorted((gitops / "platform").rglob("*.yaml")))
+    deployed = set(re.findall(r"(?m)^\s*(?:- )?image:\s*[\"']?(?:[^\s\"']*/)?([a-z0-9-]+)", manifests))
+    for unit in m.of_kind(*units.SERVICE_KINDS):
+        actual = "chart" if unit.name in charts else "manifest" if deployed & set(unit.images) else "none"
+        if actual != unit.cluster:
+            err(f"{CONTEXTS} gives {unit.id} cluster {unit.cluster}, but {m.path('gitops')} deploys it by {actual}.")
+    for chart in sorted(charts - {u.name for u in m.of_kind(*units.SERVICE_KINDS)}):
+        err(f"{m.path('gitops')}/envs/services/{chart}.yaml belongs to no unit of {CONTEXTS}.")
+
+
+def check_agents_table(agents: str, m: "units.UnitMap") -> None:
+    table = agents_table(agents)
+    names = {name for u in m.units.values() for name in (u.id, u.name, Path(u.path).name) if name}
+    for unit in m.of_kind(*units.SERVICE_KINDS):
+        row = next((n for n in (unit.id, unit.name) if n in table), None)
+        if row is None:
+            warn(f"{unit.path}/ exists but is missing from the AGENTS.md §2 port table (doc drift).")
+        elif unit.port and table[row] and str(unit.port) not in table[row]:
+            warn(f"AGENTS.md gives {row} port {table[row][-1]}, but {CONTEXTS} says {unit.port} (doc drift).")
+    for name in table:
+        if name not in names:
+            warn(f"AGENTS.md documents {name}, which is not a unit of {CONTEXTS}.")
+    seen: dict[str, str] = {}
+    services = {name for u in m.of_kind(*units.SERVICE_KINDS) for name in (u.id, u.name)}
+    for name, ports in table.items():
+        if name not in services or not ports:
+            continue
+        if ports[-1] in seen:
+            err(f"Port :{ports[-1]} is claimed by BOTH {seen[ports[-1]]} and {name} (collision).")
+        seen.setdefault(ports[-1], name)
+
+
+def check_go_wiring(m: "units.UnitMap") -> None:
+    """The edge has no business capabilities, and a worker (cmd/consumer, no request-serving RPC) owns no
+    user-facing ones, so FEATURES.yaml is not expected of them."""
+    for unit in m.of_kind("go"):
+        folder = m.root / unit.path
+        if not (folder / "go.mod").exists():
+            continue
+        serves = unit is not m.find("gateway") and not (folder / "cmd/consumer").exists()
+        if serves and not (folder / "FEATURES.yaml").exists():
+            warn(f"{unit.path}/ has no FEATURES.yaml — spec↔e2e gate can't track its capabilities.")
+        if (folder / "buf.gen.yaml").exists() and not (folder / "generated").exists():
+            warn(f"{unit.path}/ has buf.gen.yaml but no generated/ — codegen not run (contract drift).")
+
+
+def load_map(root: Path) -> "units.UnitMap | None":
+    if units is None:
+        err(f"PyYAML is not installed, so {CONTEXTS} was not checked: use the .venv of the e2e unit.")
+        return None
+    try:
+        m = units.load(root)
+    except units.UnitMapError as e:
+        err(str(e))
+        return None
+    found = m.structure_errors() + m.path_errors()
+    found += [f"{d}/ is not in {CONTEXTS}: every unit needs a bounded context (ADR-0020)." for d in m.stray_dirs()]
+    specs = root / "openspec/specs"
+    if specs.is_dir():
+        found += [
+            f"{CONTEXTS} maps spec {spec} to {u.id}, but openspec/specs/{spec}/ does not exist."
+            for u in m.units.values()
+            for spec in u.specs
+            if not (specs / spec).is_dir()
+        ]
+    for message in found:
+        err(message)
+    return None if found else m
 
 
 def main() -> int:
@@ -323,76 +381,18 @@ def main() -> int:
         err(f"{COMPOSE} not found at {root} — run from the workspace root.")
     if not agents:
         err(f"{AGENTS} not found at {root} — run from the workspace root.")
-    if errors:
-        _report()
-        return 1
-
-    dirs = team_dirs(root)
-    ckeys = compose_service_keys(compose)
-    table = agents_table(agents)
-
-    # A. Every service directory must be registered to run and documented.
-    for d in dirs:
-        if d not in ckeys:
-            err(
-                f"{d}/ exists but has no service in {COMPOSE} — it won't run in the stack."
-            )
-        if d not in table:
-            warn(
-                f"{d}/ exists but is missing from the AGENTS.md §2 port table (doc drift)."
-            )
-
-    # A2. Reverse: a documented/compose service with no directory.
-    for name in table:
-        if name not in dirs:
-            warn(f"AGENTS.md documents {name} but there is no {name}/ directory.")
-
-    # B. Port collisions in the documented port table.
-    seen: dict[str, str] = {}
-    for name, port in table.items():
-        if not port:
-            continue
-        if port in seen:
-            err(f"Port :{port} is claimed by BOTH {seen[port]} and {name} (collision).")
-        else:
-            seen[port] = name
-
-    # C. Per-service wiring hygiene (Go services).
-    # The gateway is the edge (no business capabilities); a worker (cmd/consumer,
-    # no request-serving RPC) owns no user-facing capabilities either — neither is
-    # tracked by the spec↔e2e gate, so FEATURES.yaml is not expected of them.
-    EDGE = {"team-gateway"}
-    for d in dirs:
-        sd = root / d
-        is_go = (sd / "go.mod").exists()
-        if not is_go:
-            continue
-        is_worker = (sd / "cmd" / "consumer").exists()
-        serves_capabilities = d not in EDGE and not is_worker
-        if serves_capabilities and not (sd / "FEATURES.yaml").exists():
-            warn(
-                f"{d}/ has no FEATURES.yaml — spec↔e2e gate can't track its capabilities."
-            )
-        has_bufgen = (sd / "buf.gen.yaml").exists()
-        has_out = (sd / "generated").exists()
-        if has_bufgen and not has_out:
-            warn(
-                f"{d}/ has buf.gen.yaml but no generated/ — codegen not run (contract drift)."
-            )
-
-    # D. Documented env vars must be used by the code.
-    for p in sorted(root.iterdir()):
-        if p.is_dir() and p.name.startswith(("team-", "platform-")):
-            check_documented_env(p, p.name)
-
-    # E. The contract has one source, and codegen reads it there.
-    check_one_proto_source(root)
-
-    if yaml is None:
-        err(f"PyYAML is not installed, so {CONTEXTS} was not checked: use platform-e2e/.venv/bin/python.")
-    elif cmap := load_context_map(root):
-        check_units_have_contexts(root, cmap.units)
-        check_calls(root, compose, cmap)
+    if not errors and (m := load_map(root)):
+        services = (yaml.safe_load(compose) or {}).get("services") or {}
+        check_compose_matches_map(services, m)
+        check_database_list(m)
+        check_cluster_matches_map(m)
+        check_agents_table(agents, m)
+        check_go_wiring(m)
+        packages = root / m.path("web") / "packages"
+        for unit in m.units.values():
+            check_documented_env(root / unit.path, unit.id, packages)
+        check_one_proto_source(m)
+        check_calls(services, m)
 
     _report()
     return 1 if errors else 0

@@ -184,7 +184,19 @@ def test_seed_is_deterministic_and_capped():
 
 
 # -------------------------------------------------------------- build_set ---
+UNITS = """contexts: {x: X}
+outside: [e2e]
+units:
+  team-x: {path: team-x, target_path: contexts/x/x, target_id: x, kind: go, subdomain: core, cluster: chart}
+  platform-e2e: {path: platform-e2e, target_path: e2e, target_id: e2e, kind: e2e, cluster: none}
+shared: {}
+inputs: {}
+other: [openspec, plans, metrics]
+"""
+
+
 def make_repo(tmp: Path):
+    (tmp / "units.yaml").write_text(UNITS)
     arch = tmp / "openspec/changes/archive/2026-01-01-demo/specs/cap"
     arch.mkdir(parents=True)
     (arch / "spec.md").write_text(textwrap.dedent("""\

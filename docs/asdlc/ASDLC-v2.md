@@ -133,7 +133,7 @@ Enforced by `platform-e2e/scripts/features.py` (`make -C platform-e2e features-c
 | Initiatives and run state | `plans/<id>/` (`00-spec.md`, `slices.yaml`, `LOCK.md`, `run/`) |
 | Metrics and baseline | `metrics/`, `metrics/baseline.json`, `docs/asdlc/baseline.md` |
 | Release, rollback, runbooks | `docs/asdlc/release.md`, `scripts/rollback.sh`, `docs/runbooks/`, `platform-gitops/`, `deploy/` |
-| Ownership | `CODEOWNERS` (review owner); capability -> owning unit in `platform-core/docs/contexts.yaml` |
+| Ownership | `CODEOWNERS` (review owner); capability -> owning unit in `units.yaml` |
 | Experiments | `metrics/kev-eval/` |
 
 ## 9. Human approval points

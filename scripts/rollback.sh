@@ -6,7 +6,7 @@
 #   (no flags)        kubectl argo rollouts undo  -> previous revision, immediate (cluster only)
 #   --abort           kubectl argo rollouts abort -> stop an in-flight canary, traffic back to stable
 #   --to <number>     undo --to-revision <number>
-#   --to <tag>        DURABLE: set images.<service> = <tag> in platform-gitops/envs/<env>/values.yaml
+#   --to <tag>        DURABLE: set images.<service> = <tag> in <gitops unit>/envs/<env>/values.yaml
 #                     (publish with `make -C deploy gitops-push`; ArgoCD then rolls the Rollout back)
 # Why --to <tag> exists: ArgoCD selfHeal re-applies git, so a bare `undo` is rolled forward again
 # unless git is reverted too. `abort` is not reverted (it lives in status, not spec).
@@ -37,7 +37,7 @@ run() { echo "+ $*"; [ "${DRY}" = 1 ] || "$@"; }
 
 if [ -n "${TO}" ] && ! [[ "${TO}" =~ ^[0-9]+$ ]]; then
   [[ "${TO}" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "bad tag '${TO}'" >&2; exit 2; }
-  VALUES="${ROOT}/platform-gitops/envs/${ENV_NAME}/values.yaml"
+  VALUES="${ROOT}/$("${ROOT}/scripts/unit_path.sh" gitops "${ROOT}")/envs/${ENV_NAME}/values.yaml"
   echo "+ yq -i '.images[\"${SVC}\"] = \"${TO}\"' ${VALUES#${ROOT}/}"
   [ "${DRY}" = 1 ] || svc="${SVC}" tag="${TO}" yq -i '.images[env(svc)] = env(tag)' "${VALUES}"
   echo "next: make -C deploy gitops-push   # ArgoCD rolls ${SVC} back to tag ${TO}"

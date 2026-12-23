@@ -34,6 +34,14 @@ def edit_slices(root, fn):
     p.write_text(yaml.safe_dump(d))
 
 
+def add_unit(root, uid, place):
+    p = root / "units.yaml"
+    d = yaml.safe_load(p.read_text())
+    d["units"][uid] = {"path": uid, "target_path": place, "target_id": place.rsplit("/", 1)[-1], "kind": "go",
+                       "subdomain": "core", "cluster": "chart"}
+    p.write_text(yaml.safe_dump(d))
+
+
 def test_valid(tree):
     v, order = run(tree)
     assert v == []
@@ -133,6 +141,7 @@ def test_ownership_wrong_owner(tree):
 def test_ownership_scenario_in_two_manifests(tree):
     other = tree / "team-order"
     other.mkdir()
+    add_unit(tree, "team-order", "contexts/ordering/order")
     (other / "FEATURES.yaml").write_text(
         "repo: team-order\nfeatures:\n  - {id: o.x, title: Hold payout on dispute, status: todo}\n")
     (tree / "team-payment/FEATURES.yaml").write_text(
@@ -154,3 +163,15 @@ def test_conflict_same_requirement(tree):
         "## MODIFIED Requirements\n\n### Requirement: Payout holdback\nx\n\n#### Scenario: Other\n- ok\n")
     edit_slices(tree, lambda s: s["payout-seller-ui"].update(owner="team-payment"))
     assert "conflict" in rules(tree)
+
+
+def test_owner_may_be_named_by_its_final_id(tree):
+    edit_slices(tree, lambda s: s["payout-holdback"].update(owner="payment"))
+    assert run(tree)[0] == []
+
+
+def test_manifest_outside_the_map_is_a_violation(tree, capsys):
+    (tree / "team-order").mkdir()
+    (tree / "team-order/FEATURES.yaml").write_text("repo: team-order\nfeatures: []\n")
+    assert c.main(["--slices", str(tree / "plans/x/slices.yaml"), "--root", str(tree), "--proto-dir", str(tree / "proto")]) == 1
+    assert "team-order/ has a FEATURES.yaml" in capsys.readouterr().out

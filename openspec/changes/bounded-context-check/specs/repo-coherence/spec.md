@@ -2,38 +2,74 @@
 
 ### Requirement: Every unit has one place in the context map
 
-`scripts/repo_doctor.py` SHALL compare the `team-*`, `platform-*` and `fe-*` directories with
-`platform-core/docs/contexts.yaml` and SHALL exit non-zero when a directory is not listed, when a unit is listed twice,
-when the file is missing, or when a call or a spec in it names an unknown unit or spec.
+`scripts/repo_doctor.py` SHALL compare the workspace with `units.yaml` and SHALL exit non-zero when a directory is not
+listed, when a listed unit has no directory, when a `FEATURES.yaml` lies outside the listed units, when a unit is listed
+twice, when the file is missing, when a call or a spec in it names an unknown unit or spec, or when the port, database,
+image or cluster kind of a unit differs from compose, the database list or `platform-gitops`.
 
 #### Scenario: A unit without a context fails the doctor
 
-- **WHEN** `repo_doctor` runs on a workspace with a directory `platform-ghost` that `contexts.yaml` does not list
-- **THEN** it exits non-zero and names `platform-ghost` and `contexts.yaml`
+- **WHEN** `repo_doctor` runs on a workspace with a directory `platform-ghost` that `units.yaml` does not list
+- **THEN** it exits non-zero and names `platform-ghost` and `units.yaml`
 - **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_unit_without_a_context_fails_the_doctor`
 
 #### Scenario: A missing context map fails the doctor
 
-- **WHEN** `repo_doctor` runs on a workspace without `platform-core/docs/contexts.yaml`
+- **WHEN** `repo_doctor` runs on a workspace without `units.yaml`
 - **THEN** it exits non-zero and names the missing file
 - **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_missing_context_map_fails_the_doctor`
 
 #### Scenario: A map entry that names something unknown fails the doctor
 
-- **WHEN** `contexts.yaml` declares a call with `team-ghost`, maps a spec to `team-ghost`, maps a spec that does not exist, or lists `team-order` twice
+- **WHEN** `units.yaml` declares a call with `team-ghost`, maps a spec to `team-ghost`, maps a spec that does not exist, or lists `team-order` twice
 - **THEN** `repo_doctor` exits non-zero and names the wrong entry
 - **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_map_entry_naming_an_unknown_unit_fails_the_doctor`, `test_unit_listed_in_two_contexts_fails_the_doctor`, `test_spec_mapping_without_a_spec_fails_the_doctor`
 
 #### Scenario: The real workspace matches the context map
 
 - **WHEN** `repo_doctor` runs on the workspace
-- **THEN** it exits zero and prints no line about `contexts.yaml`
+- **THEN** it exits zero and prints no line about `units.yaml`
 - **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_real_workspace_matches_the_context_map`
+
+#### Scenario: A listed unit without a directory fails the doctor
+
+- **WHEN** `units.yaml` lists `team-order` and the directory `team-order` does not exist
+- **THEN** `repo_doctor` exits non-zero and names `team-order` and `units.yaml`
+- **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_unit_without_a_directory_fails_the_doctor`
+
+#### Scenario: A manifest outside the listed units fails the doctor
+
+- **WHEN** `team-order/nested/FEATURES.yaml` exists and `units.yaml` lists no unit at `team-order/nested`
+- **THEN** `repo_doctor` exits non-zero and names `team-order/nested` and `FEATURES.yaml`
+- **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_features_file_outside_the_map_fails_the_doctor`
+
+#### Scenario: A map that disagrees with the deployment fails the doctor
+
+- **WHEN** `units.yaml` gives `team-order` a port, database, runtime name, image or cluster kind that compose or `platform-gitops` does not use
+- **THEN** `repo_doctor` exits non-zero and names `team-order` and the wrong value
+- **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_map_that_disagrees_with_the_deployment_fails_the_doctor`
+
+### Requirement: Counts stay at or above a committed floor
+
+`scripts/units.py --check` SHALL exit non-zero when the number of units, manifests, features of a status, compose services
+or codegen files is under the number in `scripts/asdlc/floor.yaml`, or when that file or one of its numbers is missing.
+
+#### Scenario: A count under the floor fails the check
+
+- **WHEN** `scripts/asdlc/floor.yaml` holds a higher number of units, manifests, compose services, codegen files or automated features than the workspace has
+- **THEN** the check reports the count, its floor and the floor file
+- **VERIFIED BY**: `scripts/asdlc/tests/test_units.py` `test_a_count_under_the_floor_fails`, `test_a_feature_count_under_the_floor_fails`
+
+#### Scenario: A missing floor fails the check
+
+- **WHEN** `scripts/asdlc/floor.yaml` does not exist, or has no number for the manifests
+- **THEN** the check fails and names what is missing
+- **VERIFIED BY**: `scripts/asdlc/tests/test_units.py` `test_a_missing_floor_file_or_floor_fails`
 
 ### Requirement: Synchronous calls between units are declared
 
 `scripts/repo_doctor.py` SHALL exit non-zero when `docker-compose.services.yaml` gives a unit an address setting
-(`*_ADDR` or `*_URL`) of another unit and `contexts.yaml` does not declare that call, when an `UPSTREAM_*_ADDR` names no
+(`*_ADDR` or `*_URL`) of another unit and `units.yaml` does not declare that call, when an `UPSTREAM_*_ADDR` names no
 unit, when `team-ai` code reads an `*_ADDR` setting that no declared `team-ai` call names, or when the default of an
 `*_ADDR` or `*_URL` setting in `team-ai` code names a unit that `team-ai` has no declared call to. An `*_ADDR` whose only
 defaults are a port without a host, such as `:9464`, is a bind address and SHALL be ignored. It SHALL print a warning, without failing, for a declared call whose setting is used neither by compose nor by the caller's code.
@@ -64,6 +100,6 @@ defaults are a port without a host, such as `:9464`, is a bind address and SHALL
 
 #### Scenario: A declared call nobody uses is reported
 
-- **WHEN** `contexts.yaml` declares a call from `team-sharing` to `team-audit` that neither compose nor `team-sharing` code uses
+- **WHEN** `units.yaml` declares a call from `team-sharing` to `team-audit` that neither compose nor `team-sharing` code uses
 - **THEN** `repo_doctor` prints a warning naming both units and the setting, and exits zero
 - **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_declared_call_nobody_uses_is_reported`

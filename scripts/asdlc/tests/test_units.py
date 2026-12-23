@@ -1,0 +1,189 @@
+"""units.yaml, its two readers (units.py, unit_path.sh), the floor file and the risk routing on the real tree."""
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "scripts"))
+import asdlc_config  # noqa: E402
+import units  # noqa: E402
+
+REAL = units.load(ROOT)
+SAMPLE = Path(__file__).parent / "fixtures/units.yaml"
+
+
+def small_tree(root: Path) -> units.UnitMap:
+    (root / "units.yaml").write_text(
+        "contexts: {ordering: Ordering}\n"
+        "outside: [contracts]\n"
+        "units:\n"
+        "  order: {path: contexts/ordering/order, kind: go, subdomain: core, cluster: chart}\n"
+        "  contracts: {path: contracts, kind: contract, cluster: none}\n"
+        "shared: {}\n"
+        "inputs: {}\n"
+        "other: [docs, scripts]\n"
+    )
+    for path in ("contexts/ordering/order", "contracts", "docs"):
+        (root / path).mkdir(parents=True)
+    (root / "contexts/ordering/order/FEATURES.yaml").write_text(
+        "features: [{status: automated}, {status: planned}, {status: not-testable}]\n"
+    )
+    return units.load(root)
+
+
+def write_floor(root: Path, counts: dict) -> None:
+    (root / units.FLOOR).parent.mkdir(parents=True, exist_ok=True)
+    (root / units.FLOOR).write_text(yaml.safe_dump(counts))
+
+
+def test_real_map_matches_the_tree_and_the_floor():
+    assert units.check(ROOT) == []
+
+
+def test_real_routing_matches_the_tree_and_the_floor():
+    assert asdlc_config.tree_errors() == []
+
+
+@pytest.mark.parametrize("uid", sorted({*REAL.units, *REAL.shared, *(u.final_id for u in REAL.units.values())}))
+def test_the_shell_reader_agrees_with_the_loader(uid):
+    out = subprocess.run(["bash", str(ROOT / "scripts/unit_path.sh"), uid], capture_output=True, text=True)
+    assert out.stdout.strip() == REAL.path(uid), out.stderr
+
+
+def test_the_shell_reader_fails_on_an_unknown_id():
+    out = subprocess.run(["bash", str(ROOT / "scripts/unit_path.sh"), "ghost"], capture_output=True, text=True)
+    assert out.returncode == 1 and "ghost" in out.stderr
+
+
+def test_a_unit_is_found_by_its_key_and_by_its_final_id():
+    sample = units.UnitMap(yaml.safe_load(SAMPLE.read_text(encoding="utf-8")), ROOT)
+    assert sample.unit("listing") is sample.unit("team-domain")
+    assert sample.unit("referral").id == "team-referral"
+    assert sample.unit("team-sharing").final_id == "referral"
+    assert sample.context(sample.unit("order")) == "ordering"
+    assert sample.context(sample.unit("gateway")) is None
+    with pytest.raises(units.UnitMapError, match="ghost"):
+        sample.unit("ghost")
+
+
+def test_a_renamed_unit_gets_the_agora_image(tmp_path):
+    assert small_tree(tmp_path).unit("order").images == ["agora-order"]
+
+
+def test_a_small_tree_is_clean(tmp_path):
+    m = small_tree(tmp_path)
+    write_floor(tmp_path, m.counts())
+    assert units.check(tmp_path) == []
+
+
+@pytest.mark.parametrize("key", ["units", "manifests", "compose_services", "codegen_files"])
+def test_a_count_under_the_floor_fails(tmp_path, key):
+    counts = small_tree(tmp_path).counts()
+    write_floor(tmp_path, {**counts, key: counts[key] + 1})
+    assert [e for e in units.check(tmp_path) if e.startswith(f"{key}: ")]
+
+
+def test_a_feature_count_under_the_floor_fails(tmp_path):
+    counts = small_tree(tmp_path).counts()
+    write_floor(tmp_path, {**counts, "features": {**counts["features"], "automated": 2}})
+    assert units.check(tmp_path) == [f"features.automated: 1 is under the floor of 2 in {units.FLOOR}."]
+
+
+def test_a_missing_floor_file_or_floor_fails(tmp_path):
+    m = small_tree(tmp_path)
+    with pytest.raises(units.UnitMapError, match="floor"):
+        units.check(tmp_path)
+    counts = m.counts()
+    counts.pop("manifests")
+    write_floor(tmp_path, counts)
+    assert units.check(tmp_path) == [f"{units.FLOOR} has no floor for manifests."]
+
+
+def test_a_directory_outside_the_map_fails(tmp_path):
+    write_floor(tmp_path, small_tree(tmp_path).counts())
+    (tmp_path / "contexts/ordering/ghost").mkdir()
+    (tmp_path / "ghost").mkdir()
+    errs = units.check(tmp_path)
+    assert [e.split("/ is")[0] for e in errs] == ["contexts/ordering/ghost", "ghost"]
+
+
+def test_manifests_refuse_a_moved_unit_the_map_does_not_know(tmp_path):
+    small_tree(tmp_path)
+    (tmp_path / "contexts/ordering/order").rename(tmp_path / "contexts/ordering/moved")
+    with pytest.raises(units.UnitMapError) as e:
+        units.load(tmp_path).manifests()
+    assert "no contexts/ordering/order/ directory" in str(e.value)
+    assert "contexts/ordering/moved/ has a FEATURES.yaml" in str(e.value)
+
+
+def test_a_manifest_in_a_dot_directory_is_ignored(tmp_path):
+    small_tree(tmp_path)
+    copy = tmp_path / ".claude/worktrees/x/order"
+    copy.mkdir(parents=True)
+    (copy / "FEATURES.yaml").write_text("features: []\n")
+    assert units.load(tmp_path).path_errors() == []
+
+
+def test_a_duplicate_key_fails(tmp_path):
+    small_tree(tmp_path)
+    path = tmp_path / "units.yaml"
+    path.write_text(path.read_text().replace("units:\n", "units:\n  order: {}\n"))
+    with pytest.raises(units.UnitMapError, match="order twice"):
+        units.load(tmp_path)
+
+
+def test_a_required_input_that_matches_nothing_fails(tmp_path):
+    small_tree(tmp_path)
+    path = tmp_path / "units.yaml"
+    path.write_text(path.read_text().replace("inputs: {}", 'inputs: {go: [package.json, "?go.mod"]}'))
+    assert units.load(tmp_path).input_errors() == ["units.yaml: input package.json of go matches nothing in the tree."]
+
+
+def test_a_glob_that_matches_no_tracked_file_fails():
+    cfg = asdlc_config.load()
+    cfg["routing"] = {**cfg["routing"], "pii": [*cfg["routing"]["pii"], "team-ghost/**"]}
+    assert asdlc_config.tree_errors(config=cfg) == ["routing.pii: team-ghost/** matches no tracked file"]
+
+
+def test_a_risk_tag_with_fewer_files_than_the_floor_fails():
+    cfg = asdlc_config.load()
+    cfg["risk_paths"] = {**cfg["risk_paths"], "payment": []}
+    assert [e for e in asdlc_config.tree_errors(config=cfg) if e.startswith("routed_files.payment: 0 is under")]
+
+
+@pytest.mark.parametrize("path", [
+    "{admin}/src/middleware.ts",
+    "{admin}/src/lib/gateway/session.ts",
+    "{buyer}/src/middleware.ts",
+    "{seller}/src/lib/session-config.ts",
+    "{web}/packages/session/src/token.ts",
+    "{web}/packages/gateway-server/src/refresh.ts",
+    "{gateway}/internal/edge/interceptors.go",
+    "{gateway}/internal/edge/forward.go",
+    "{gateway}/internal/edge/session_principal.go",
+    "{gateway}/internal/edge/accountadmin.go",
+    "{gateway}/internal/edge/verification.go",
+    "{gateway}/internal/edge/eval.go",
+    "{gateway}/internal/revocation/denylist.go",
+    "{gateway}/internal/revocation/consumer.go",
+    "{admin}/src/app/admin/layout.tsx",
+    "{admin}/src/components/shell/nav.ts",
+    "{admin}/src/features/admin/kycActions.ts",
+    "{admin}/src/features/dispute/actions.ts",
+    "{go-sdk}/pkg/upstream/upstream.go",
+    "{ai}/app/core/middleware.py",
+    "{gitops}/charts/service/templates/networkpolicy.yaml",
+])
+def test_auth_code_the_globs_used_to_miss_is_routed(path):
+    real = REAL.expand(path)
+    assert (ROOT / real).is_file(), real
+    assert "auth" in asdlc_config.route([real])
+
+
+def test_unit_risk_tags_route_every_file_of_the_unit():
+    assert asdlc_config.route([REAL.expand("{payment}/any/file.go")]) == {"payment"}
+    assert {"auth", "pii"} <= asdlc_config.route([REAL.expand("{identity}/any/file.go")])
+    assert asdlc_config.route([REAL.expand("{proto}/a/v1/a.proto")]) == {"proto"}

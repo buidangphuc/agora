@@ -1,7 +1,7 @@
 """Spec↔e2e coverage check for an OpenSpec change (archive gate).
 
 Given a change id, read its spec-delta `#### Scenario:` titles and check each is
-covered by an automated feature in some `<repo>/FEATURES.yaml` (`covered_by` points
+covered by an automated feature in the FEATURES.yaml of some unit of `units.yaml` (`covered_by` points
 to a real `.feature` scenario). Convention: a `.feature` Scenario name should echo
 the spec scenario title. Matching is normalized (case/punctuation-insensitive,
 substring either direction). An automated entry titled like the spec scenario also covers it
@@ -39,8 +39,15 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 POLYREPO = ROOT.parent
+sys.path.insert(0, str(POLYREPO / "scripts"))
+import units  # noqa: E402
+
 OPENSPEC = POLYREPO / "openspec"
 FEATURES_DIR = ROOT / "tests" / "e2e" / "features"
+
+
+def manifests() -> list[tuple[str, Path]]:
+    return [(unit.id, path) for unit, path in units.load(POLYREPO).manifests()]
 
 
 def _norm(s: str) -> str:
@@ -68,7 +75,7 @@ def change_scenarios(change_id: str) -> list[tuple[str, str, bool]]:
 def not_testable_titles() -> set[str]:
     """Normalised titles of FEATURES.yaml entries marked not-testable."""
     titles: set[str] = set()
-    for manifest in POLYREPO.glob("*/FEATURES.yaml"):
+    for _, manifest in manifests():
         data = yaml.safe_load(manifest.read_text("utf-8")) or {}
         for feat in data.get("features", []):
             if feat.get("status") == "not-testable" and feat.get("title"):
@@ -80,7 +87,7 @@ def automated_scenarios() -> list[str]:
     """covered_by scenario names, plus the titles of automated entries whose scenario exists."""
     names: list[str] = []
     defined = feature_scenarios()
-    for manifest in POLYREPO.glob("*/FEATURES.yaml"):
+    for _, manifest in manifests():
         data = yaml.safe_load(manifest.read_text("utf-8")) or {}
         for feat in data.get("features", []):
             if feat.get("status") == "automated" and feat.get("covered_by"):
@@ -161,8 +168,7 @@ def cross_check(
 
     # 2. FEATURES.yaml entries tied to this change
     norms = [n for _, n in titles]
-    for manifest in sorted(POLYREPO.glob("*/FEATURES.yaml")):
-        repo = manifest.parent.name
+    for repo, manifest in manifests():
         data = yaml.safe_load(manifest.read_text("utf-8")) or {}
         for feat in data.get("features", []):
             cov = feat.get("covered_by") or ""
@@ -194,7 +200,7 @@ def cross_check(
                 else:
                     tied = any(
                         _norm(f.get("title", "")) == n
-                        for m in POLYREPO.glob("*/FEATURES.yaml")
+                        for _, m in manifests()
                         for f in (yaml.safe_load(m.read_text("utf-8")) or {}).get("features", [])
                     )
                     (issues if tied else warnings).append(msg)

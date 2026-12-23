@@ -3,9 +3,10 @@
 #   red_first.sh [--base REF] [--head REF] [--dry-run] [--only go,python,ts] [--allow-empty] [--allow-dirty]
 # unit/integration: tests added/changed in base..head are run at BASE (new tests copied into a
 #   temp worktree of base) and must FAIL (compile error counts), then at HEAD and must PASS.
-# e2e (platform-e2e/**): first commit touching e2e files must precede the first commit touching
-#   implementation files (non-test, outside platform-e2e) of the same range. Contract commits, whose
-#   implementation files are all under platform-core/packages/proto/**, carry no e2e by design and are
+# Paths of the e2e unit, the proto source, the web contract and py-modelregistry come from units.yaml.
+# e2e (files of the e2e unit): first commit touching e2e files must precede the first commit touching
+#   implementation files (non-test, outside the e2e unit) of the same range. Contract commits, whose
+#   implementation files are all under the proto source, carry no e2e by design and are
 #   skipped when finding that first implementation commit.
 # exit 1: a test is green at base (written after code / not testing new behaviour) or red at head,
 #         or e2e written after implementation.
@@ -17,7 +18,7 @@
 #   changed only to follow a dependency/tooling bump (no new behaviour). Matching files skip the base run
 #   but must still be green at head; they are reported EXEMPT with the reason. A reason is required.
 # generated code: gitignored proto output is rebuilt with `buf generate` in both worktrees for each
-#   module (nearest buf.gen.yaml) owning a changed go/ts test, and in fe-platform/packages/contract
+#   module (nearest buf.gen.yaml) owning a changed go/ts test, and in the web contract package
 #   (the client of all frontend apps) for a ts test; needs buf on PATH. Remote BSR plugins
 #   (buf.build/{protocolbuffers,grpc,connectrpc}/go, buf.build/{bufbuild,connectrpc}/es) are rewritten
 #   to local protoc-gen-* binaries found on PATH (plus <repo> and <module>/node_modules/.bin), so runs do not hit
@@ -25,7 +26,7 @@
 #   as "red at head".
 # vitest runs in the nearest directory with a vitest.config.* at or above the test's package, so a
 #   workspace package gets the shared environment, setup files and aliases.
-# env: REDFIRST_PYTHON (python for modules without a usable <module>/.venv or <repo>/.venv; default python3), REDFIRST_TMP (scratch dir)
+# env: REDFIRST_PYTHON (python for modules without a usable .venv in the module or a directory above it; default python3), REDFIRST_TMP (scratch dir)
 set -uo pipefail
 
 BASE="" HEAD_REF="HEAD" DRY=0 ONLY="" ALLOW_EMPTY=0 ALLOW_DIRTY="${REDFIRST_ALLOW_DIRTY:-0}"
@@ -44,6 +45,9 @@ done
 
 ROOT=$(git rev-parse --show-toplevel) || exit 2
 cd "$ROOT"
+unit_path() { bash "$(dirname "${BASH_SOURCE[0]}")/../unit_path.sh" "$1" "$ROOT"; }
+E2E_DIR=$(unit_path e2e) && PROTO_DIR=$(unit_path proto) && FE_CONTRACT=$(unit_path web-contract) &&
+  MODELREGISTRY=$(unit_path modelregistry) || exit 2
 if [ -z "$BASE" ]; then
   for m in main origin/main master; do
     if git rev-parse --verify -q "$m" >/dev/null; then BASE=$(git merge-base "$m" "$HEAD_REF") && break; fi
@@ -54,20 +58,22 @@ BASE=$(git rev-parse "$BASE"); HEADSHA=$(git rev-parse "$HEAD_REF")
 
 PY_DEFAULT="${REDFIRST_PYTHON:-python3}"
 py_for() {
-  local mod="$1" v
-  for v in "$ROOT/$mod/.venv/bin/python" "$ROOT/${mod%%/*}/.venv/bin/python"; do
+  local d="$1" v
+  while [ "$d" != . ] && [ "$d" != / ]; do
+    v="$ROOT/$d/.venv/bin/python"
     if [ -x "$v" ] && "$v" -c 'import pytest' >/dev/null 2>&1; then echo "$v"; return; fi
+    d=$(dirname "$d")
   done
   echo "$PY_DEFAULT"
 }
 
 # ---- classify changed files ----
 is_go_test()  { [[ "$1" == *_test.go ]]; }
-is_py_test()  { [[ "$1" != platform-e2e/* ]] && [[ "$(basename "$1")" == test_*.py || "$1" == *_test.py ]]; }
-is_ts_test()  { [[ "$1" != platform-e2e/* && "$1" != */e2e/* && "$1" != e2e/* ]] && [[ "$1" == *.test.ts || "$1" == *.spec.ts || "$1" == *.test.tsx || "$1" == *.spec.tsx ]]; }
+is_py_test()  { [[ "$1" != "$E2E_DIR"/* ]] && [[ "$(basename "$1")" == test_*.py || "$1" == *_test.py ]]; }
+is_ts_test()  { [[ "$1" != "$E2E_DIR"/* && "$1" != */e2e/* && "$1" != e2e/* ]] && [[ "$1" == *.test.ts || "$1" == *.spec.ts || "$1" == *.test.tsx || "$1" == *.spec.tsx ]]; }
 is_any_test() { is_go_test "$1" || is_py_test "$1" || is_ts_test "$1" || [[ "$1" == tests/* || "$1" == test/* || "$1" == testdata/* || "$1" == fixtures/* || "$1" == */tests/* || "$1" == */test/* || "$1" == */__tests__/* || "$1" == */testdata/* || "$1" == */fixtures/* || "$(basename "$1")" == conftest.py || "$1" == *.spec.ts || "$1" == *.test.ts ]]; }
 is_fixture()  { [[ "$1" == fixtures/* || "$1" == */fixtures/* || "$1" == testdata/* || "$1" == */testdata/* ]]; }  # data, never run
-is_nonimpl()  { [[ "$1" == *.md || "$1" == openspec/* || "$1" == docs/* || "$1" == plans/* || "$1" == metrics/* || "$1" == scripts/asdlc/* || "$1" == gates/* || "$1" == .github/* || "$1" == platform-e2e/* || "$1" == */FEATURES.yaml || "$1" == FEATURES.yaml ]]; }
+is_nonimpl()  { [[ "$1" == *.md || "$1" == openspec/* || "$1" == docs/* || "$1" == plans/* || "$1" == metrics/* || "$1" == scripts/asdlc/* || "$1" == gates/* || "$1" == .github/* || "$1" == "$E2E_DIR"/* || "$1" == */FEATURES.yaml || "$1" == FEATURES.yaml ]]; }
 
 # does a kind run? (--only unset = all)
 kind_on() { [ -z "$ONLY" ] || [[ ",$ONLY," == *",$1,"* ]]; }
@@ -79,9 +85,9 @@ CHANGED=$(git diff --name-only --diff-filter=ACMR "$BASE" "$HEADSHA")
 GO_T=() PY_T=() TS_T=() E2E=() IMPL=() SUPPORT=()
 while IFS= read -r f; do
   [ -z "$f" ] && continue
-  if [[ "$f" == platform-e2e/* ]]; then
-    # e2e tests only; platform-e2e/scripts/** is tooling, not a test
-    [[ "$f" == platform-e2e/tests/* || "$f" == *.feature ]] && E2E+=("$f")
+  if [[ "$f" == "$E2E_DIR"/* ]]; then
+    # e2e tests only; its scripts/** is tooling, not a test
+    [[ "$f" == "$E2E_DIR"/tests/* || "$f" == *.feature ]] && E2E+=("$f")
     continue
   fi
   if   is_fixture "$f"; then SUPPORT+=("$f")
@@ -101,7 +107,7 @@ if [ "$HEADSHA" = "$(git rev-parse HEAD)" ] && [ "$ALLOW_DIRTY" != 1 ] && [ "$DR
   DIRTY=()
   while IFS= read -r f; do
     [ -z "$f" ] && continue
-    if [[ "$f" == platform-e2e/* ]] || is_any_test "$f" || ! is_nonimpl "$f"; then DIRTY+=("$f"); fi
+    if [[ "$f" == "$E2E_DIR"/* ]] || is_any_test "$f" || ! is_nonimpl "$f"; then DIRTY+=("$f"); fi
   done < <(git status --porcelain --untracked-files=all | sed -E 's/^.{3}//; s/^.* -> //; s/^"(.*)"$/\1/')
   if [ ${#DIRTY[@]} -gt 0 ]; then
     echo "red_first: FAIL: ${#DIRTY[@]} uncommitted test/code change(s) not covered by base..head (first: ${DIRTY[0]}). Commit them, or pass --allow-dirty." >&2
@@ -161,7 +167,6 @@ exempt_reason() { # exempt_reason <relfile> -> prints reason, exit 0 if exempt
   return 1
 }
 GEN_FAIL=()
-FE_CONTRACT=fe-platform/packages/contract
 gen_proto() { # gen_proto <worktree> <moddir>: `buf generate` from buf.gen.yaml with remote BSR plugins
   # rewritten to local protoc-gen-* binaries when they are on PATH (unauthenticated BSR is rate-limited).
   # A failure is recorded in GEN_FAIL: tests of that module are then reported as a generate error.
@@ -251,11 +256,11 @@ run_test() { # run_test <worktree> <kind> <relfile> -> exit status of the test c
       if [ -f "$wt/$mod/scripts/gen_proto.py" ] && [ ! -e "$wt/$mod/.redfirst-proto" ]; then
         (cd "$wt/$mod" && "$PY" -m scripts.gen_proto >"$SCRATCH/proto.log" 2>&1) && touch "$wt/$mod/.redfirst-proto"
       fi
-      # The module and the shared in-repo packages (platform-core/packages/*/src) must resolve from
+      # The module and the shared in-repo package (py-modelregistry) must resolve from
       # THIS worktree, never from an install of the head checkout, or base runs import head code.
       # Absolute paths, so test subprocesses with another cwd see them too.
-      local pp="$wt/$mod:$wt/$mod/src" p
-      for p in "$wt"/platform-core/packages/*/src; do [ -d "$p" ] && pp="$pp:$p"; done
+      local pp="$wt/$mod:$wt/$mod/src"
+      [ -d "$wt/$MODELREGISTRY/src" ] && pp="$pp:$wt/$MODELREGISTRY/src"
       (cd "$wt/$mod" && PYTHONPATH="$pp${PYTHONPATH:+:$PYTHONPATH}" "$PY" -m pytest -q -x -p no:cacheprovider "${f#"$mod"/}" >"$SCRATCH/out.log" 2>&1) ;;
     ts)
       mod=$(nearest_up "$wt" "$f" package.json) || return 97
@@ -308,12 +313,12 @@ if [ ${#E2E[@]} -gt 0 ]; then
   if [ ${#IMPL[@]} -eq 0 ]; then
     RESULTS+=("e2e(${#E2E[@]} files)|first-e2e=$(idx "$first_e2e")|first-impl=none|OK (no implementation files in range)")
   else
-    is_contract() { [[ "$1" == platform-core/packages/proto/* ]]; }
+    is_contract() { [[ "$1" == "$PROTO_DIR"/* ]]; }
     first_impl=""
     for c in $(git log --reverse --format=%H "$BASE..$HEADSHA" -- "${IMPL[@]}"); do
       while IFS= read -r f; do
         [ -z "$f" ] && continue
-        [[ "$f" == platform-e2e/* ]] && continue
+        [[ "$f" == "$E2E_DIR"/* ]] && continue
         is_fixture "$f" || is_any_test "$f" || is_nonimpl "$f" || is_contract "$f" && continue
         first_impl=$c; break
       done < <(git diff-tree --no-commit-id --name-only -r --root "$c")

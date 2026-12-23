@@ -3,11 +3,14 @@
 The marketplace has ten bounded contexts. A context is one language and one data boundary; it can hold more than one
 deployable unit. Decision and the rule for creating or merging a service: [ADR-0020](ADR/0020-bounded-contexts-and-service-boundaries.md).
 
-[`contexts.yaml`](contexts.yaml) is the machine-readable form: the context and subdomain kind of every unit, the
-allowed synchronous calls with the setting that carries each address, and the unit that owns a spec. It wins where
-this page differs. `scripts/repo_doctor.py` checks it:
+[`units.yaml`](../../units.yaml) at the repository root is the machine-readable form: the directory, runtime name, port,
+database, cluster kind, risk tags, subdomain kind and (from its target path) context of every unit, the allowed
+synchronous calls with the setting that carries each address, and the unit that owns a spec. It wins where this page
+differs. Tools read it through `scripts/units.py`. `scripts/repo_doctor.py` checks it:
 
-- fails when a `team-*`, `platform-*` or `fe-*` directory is not in the map;
+- fails when a directory is not in the map, when a unit of the map has no directory, or when a `FEATURES.yaml` lies
+  outside the units;
+- fails when the port, database, image or cluster kind of a unit differs from compose, `postgres-init` or `platform-gitops`;
 - fails when `docker-compose.services.yaml` gives a unit the address of another unit and the call is not declared, or
   sets an `UPSTREAM_*_ADDR` that names no unit;
 - fails when `team-ai` code reads an `*_ADDR` setting that no declared `team-ai` call names (a bind address such as

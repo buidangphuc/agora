@@ -9,14 +9,20 @@ import ast
 import hashlib
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 EVAL_DIR = "metrics/kev-eval"
 DEFAULT_GATE = "gates/feature.v1.yaml"
-E2E_REL = "platform-e2e/tests/e2e"
+sys.path.insert(0, str(ROOT / "scripts"))
+import units  # noqa: E402
 
 ARMS = ("A", "B", "C")
+
+
+def e2e_rel(root: Path) -> str:
+    return f"{units.load(root).path('e2e')}/tests/e2e"
 
 
 def eval_dir(root: Path = ROOT) -> Path:
@@ -224,10 +230,10 @@ def resolve_steps(steps: list[tuple[str, str]], defs: list[dict]) -> tuple[list[
 
 # ------------------------------------------------------------- FEATURES.yaml ---
 def load_covered_by(root: Path) -> dict[str, dict]:
-    """{'<rel>.feature::<scenario>': {feature_id, repo, status}} from every <repo>/FEATURES.yaml."""
+    """{'<rel>.feature::<scenario>': {feature_id, repo, status}} from the FEATURES.yaml of every unit."""
     import yaml
     out: dict[str, dict] = {}
-    for f in sorted(root.glob("*/FEATURES.yaml")):
+    for unit, f in units.load(root).manifests():
         try:
             doc = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
         except yaml.YAMLError:
@@ -237,6 +243,6 @@ def load_covered_by(root: Path) -> dict[str, dict]:
             cbs = [cb] if isinstance(cb, str) else list(cb or [])
             for c in cbs:
                 if isinstance(c, str) and "::" in c:
-                    out[c.strip()] = {"feature_id": ft.get("id"), "repo": doc.get("repo", f.parent.name),
+                    out[c.strip()] = {"feature_id": ft.get("id"), "repo": unit.id,
                                       "status": ft.get("status")}
     return out

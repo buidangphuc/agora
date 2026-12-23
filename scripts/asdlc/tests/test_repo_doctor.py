@@ -8,12 +8,13 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 DOCTOR = ROOT / "scripts/repo_doctor.py"
 GHOST = "E2E_GHOST_SETTING"
 COMPOSE = "docker-compose.services.yaml"
-CONTEXTS = "platform-core/docs/contexts.yaml"
+CONTEXTS = "units.yaml"
 HOOK = ROOT / ".claude/hooks/drift-check.sh"
 
 
@@ -23,18 +24,30 @@ def doctor(root: Path) -> subprocess.CompletedProcess[str]:
     )
 
 
+def read_map(root: Path) -> dict:
+    return yaml.safe_load((root / CONTEXTS).read_text(encoding="utf-8"))
+
+
+def edit_map(root: Path, change) -> None:
+    data = read_map(root)
+    change(data)
+    (root / CONTEXTS).write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+
+
 def copy_shared_files(root: Path) -> None:
     for name in (COMPOSE, "AGENTS.md", CONTEXTS):
-        (root / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / name, root / name)
+    entries = read_map(root)
+    for entry in (*entries["units"].values(), *entries["shared"].values()):
+        (root / entry["path"]).mkdir(parents=True, exist_ok=True)
+    gitops, compose = entries["units"]["platform-gitops"]["path"], entries["shared"]["compose"]["path"]
+    for name in (f"{gitops}/envs/services", f"{gitops}/platform", f"{compose}/postgres-init"):
+        shutil.copytree(ROOT / name, root / name)
 
 
 @pytest.fixture
 def workspace(tmp_path: Path) -> Path:
     copy_shared_files(tmp_path)
-    for p in ROOT.iterdir():
-        if p.is_dir() and p.name.startswith(("team-", "platform-", "fe-")):
-            (tmp_path / p.name).mkdir(exist_ok=True)
     clean = doctor(tmp_path)
     assert clean.returncode == 0, clean.stdout
     return tmp_path
@@ -49,13 +62,6 @@ def add_env(root: Path, container: str, entry: str) -> None:
     )
 
 
-def replace_in_map(root: Path, old: str, new: str) -> None:
-    path = root / CONTEXTS
-    text = path.read_text(encoding="utf-8")
-    assert text.count(old) == 1, old
-    path.write_text(text.replace(old, new), encoding="utf-8")
-
-
 def add_ai_setting(root: Path, line: str) -> None:
     source = root / "team-ai/app/core/config/orders.py"
     source.parent.mkdir(parents=True)
@@ -64,7 +70,8 @@ def add_ai_setting(root: Path, line: str) -> None:
 
 def edit_hook(root: Path, edited: str, python_args: str = "") -> subprocess.CompletedProcess[str]:
     (root / "scripts").mkdir()
-    shutil.copy(DOCTOR, root / "scripts/repo_doctor.py")
+    for name in ("repo_doctor.py", "units.py", "unit_path.sh"):
+        shutil.copy(ROOT / "scripts" / name, root / "scripts" / name)
     python = root / "platform-e2e/.venv/bin/python"
     python.parent.mkdir(parents=True)
     python.write_text(f'#!/bin/sh\nexec "{sys.executable}" {python_args} "$@"\n', encoding="utf-8")
@@ -85,7 +92,9 @@ def lines_with(run: subprocess.CompletedProcess[str], *words: str) -> list[str]:
 
 def test_readme_env_var_that_no_code_reads_fails_the_doctor(tmp_path):
     copy_shared_files(tmp_path)
-    shutil.copytree(ROOT / "team-referral", tmp_path / "team-referral", ignore=shutil.ignore_patterns("generated"))
+    shutil.copytree(
+        ROOT / "team-referral", tmp_path / "team-referral", ignore=shutil.ignore_patterns("generated"), dirs_exist_ok=True
+    )
     clean = doctor(tmp_path)
     assert clean.returncode == 0, clean.stdout
     readme = tmp_path / "team-referral/README.md"
@@ -121,6 +130,40 @@ def test_unit_without_a_context_fails_the_doctor(workspace):
     run = doctor(workspace)
     assert run.returncode != 0, run.stdout
     assert lines_with(run, "❌", "platform-ghost", CONTEXTS)
+
+
+def test_unit_without_a_directory_fails_the_doctor(workspace):
+    (workspace / "team-order").rmdir()
+    run = doctor(workspace)
+    assert run.returncode != 0, run.stdout
+    assert lines_with(run, "❌", "team-order", CONTEXTS)
+
+
+def test_features_file_outside_the_map_fails_the_doctor(workspace):
+    add_unit_file(workspace, "team-order/nested/FEATURES.yaml", "features: []\n")
+    run = doctor(workspace)
+    assert run.returncode != 0, run.stdout
+    assert lines_with(run, "❌", "team-order/nested", "FEATURES.yaml")
+
+
+@pytest.mark.parametrize(
+    ("change", "words"),
+    [
+        (lambda m: m["units"]["team-order"].update(port=50099), ["team-order", "50099"]),
+        (lambda m: m["units"]["team-order"].update(db="ghost_db"), ["team-order", "ghost_db"]),
+        (lambda m: m["units"]["team-order"].update(name="ghost"), ["team-order", "ghost", COMPOSE]),
+        (lambda m: m["units"]["team-order"].update(images=["ghost"]), ["team-order", "ghost", COMPOSE]),
+        (lambda m: m["units"]["team-order"].update(cluster="none"), ["team-order", "chart"]),
+        (lambda m: m["units"]["team-order"].update(target_path="contexts/ghost/order"), ["team-order", "contexts/ghost/order"]),
+        (lambda m: m["units"]["team-order"].update(port=50053), ["port", "50053", "twice"]),
+        (lambda m: m["units"]["team-order"].update(specs=["auth"]), ["spec", "auth", "twice"]),
+    ],
+)
+def test_map_that_disagrees_with_the_deployment_fails_the_doctor(workspace, change, words):
+    edit_map(workspace, change)
+    run = doctor(workspace)
+    assert run.returncode != 0, run.stdout
+    assert lines_with(run, "❌", *words), run.stdout
 
 
 def test_missing_context_map_fails_the_doctor(workspace):
@@ -187,29 +230,30 @@ def test_team_ai_setting_that_calls_no_undeclared_unit_passes_the_doctor(workspa
 
 
 def test_declared_call_nobody_uses_is_reported(workspace):
-    replace_in_map(workspace, "\ncalls:\n", "\ncalls:\n  team-sharing:\n    team-audit: [UPSTREAM_AUDIT_ADDR]\n")
+    edit_map(workspace, lambda m: m["units"]["team-sharing"].update(calls={"team-audit": ["UPSTREAM_AUDIT_ADDR"]}))
     run = doctor(workspace)
     assert run.returncode == 0, run.stdout
     assert lines_with(run, "⚠️", "team-sharing", "team-audit", "UPSTREAM_AUDIT_ADDR")
 
 
 @pytest.mark.parametrize(
-    ("old", "new"),
+    "change",
     [
-        ("\ncalls:\n", "\ncalls:\n  team-ghost:\n    team-audit: [UPSTREAM_AUDIT_ADDR]\n"),
-        ("\ncalls:\n", "\ncalls:\n  team-sharing:\n    team-ghost: [UPSTREAM_GHOST_ADDR]\n"),
-        ("\nspecs:\n", "\nspecs:\n  ghost-spec: team-ghost\n"),
+        lambda m: m["units"]["team-sharing"].update(calls={"team-ghost": ["UPSTREAM_GHOST_ADDR"]}),
+        lambda m: m["inputs"].update({"team-ghost": ["package.json"]}),
+        lambda m: m["inputs"]["go"].append("{team-ghost}/"),
     ],
 )
-def test_map_entry_naming_an_unknown_unit_fails_the_doctor(workspace, old, new):
-    replace_in_map(workspace, old, new)
+def test_map_entry_naming_an_unknown_unit_fails_the_doctor(workspace, change):
+    edit_map(workspace, change)
     run = doctor(workspace)
     assert run.returncode != 0, run.stdout
     assert lines_with(run, "❌", "team-ghost", CONTEXTS)
 
 
 def test_unit_listed_in_two_contexts_fails_the_doctor(workspace):
-    replace_in_map(workspace, "\noutside:\n", "\noutside:\n  extra: [team-order]\n")
+    path = workspace / CONTEXTS
+    path.write_text(path.read_text(encoding="utf-8").replace("\nunits:\n", "\nunits:\n  team-order: {}\n"), encoding="utf-8")
     run = doctor(workspace)
     assert run.returncode != 0, run.stdout
     assert lines_with(run, "❌", "team-order", "twice")
@@ -217,7 +261,7 @@ def test_unit_listed_in_two_contexts_fails_the_doctor(workspace):
 
 def test_spec_mapping_without_a_spec_fails_the_doctor(workspace):
     shutil.copytree(ROOT / "openspec/specs", workspace / "openspec/specs")
-    replace_in_map(workspace, "\nspecs:\n", "\nspecs:\n  ghost-spec: team-order\n")
+    edit_map(workspace, lambda m: m["units"]["team-order"]["specs"].append("ghost-spec"))
     run = doctor(workspace)
     assert run.returncode != 0, run.stdout
     assert lines_with(run, "❌", "ghost-spec")
