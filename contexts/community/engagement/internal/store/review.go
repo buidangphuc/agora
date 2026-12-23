@@ -13,9 +13,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
-	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 )
 
 // ErrReviewNotFound is returned when a review id does not exist.

@@ -4,8 +4,8 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/index"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
 
 const (

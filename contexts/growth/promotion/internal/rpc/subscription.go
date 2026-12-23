@@ -8,10 +8,10 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auth"
-	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/subscription"
+	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
 
 type SubscriptionHandler struct {

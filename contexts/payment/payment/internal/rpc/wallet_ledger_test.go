@@ -8,12 +8,12 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auth"
-	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
-	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
 
 func setupLedgerHandler(t *testing.T) (*rpc.Handler, *fake.InMemoryLedgerRepository) {

@@ -15,14 +15,14 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
+	"github.com/buidangphuc/agora/edge/gateway/internal/upstream"
 	aiv1 "github.com/buidangphuc/agora/packages/go/gen/platform/ai/v1"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/ai/v1/aiv1connect"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/order/v1/orderv1connect"
 	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/search/v1/searchv1connect"
-	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
-	"github.com/buidangphuc/agora/edge/gateway/internal/upstream"
 )
 
 const edgeCallTimeout = 2 * time.Second

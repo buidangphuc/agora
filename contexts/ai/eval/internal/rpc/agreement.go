@@ -10,9 +10,9 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 
-	evalv1 "github.com/buidangphuc/agora/packages/go/gen/platform/eval/v1"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/agreement"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/reliability"
+	evalv1 "github.com/buidangphuc/agora/packages/go/gen/platform/eval/v1"
 )
 
 const dayLayout = "2006-01-02"

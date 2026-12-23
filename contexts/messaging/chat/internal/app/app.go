@@ -17,13 +17,13 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 
-	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/chat"
 	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/config"
 	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/events"
 	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/store"
 	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/upstream"
+	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 )
 
 const (

@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/events"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
 	"github.com/buidangphuc/agora/packages/go/pkg/kafkax"
-	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
-	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/events"
 )
 
 var hex12 = regexp.MustCompile(`^[0-9a-f]{12}$`)

@@ -9,8 +9,8 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/query"
+	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 )
 
 // TrackingThresholds are the limits GetTrackingQualityReport derives its status

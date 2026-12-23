@@ -9,9 +9,9 @@ import (
 
 	"google.golang.org/grpc"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 type fakeOrderObligations struct {

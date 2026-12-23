@@ -19,13 +19,13 @@ import (
 	"google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/metadata"
 
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/app"
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/config"
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
 	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
-	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/app"
-	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/config"
-	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
 )
 
 const (

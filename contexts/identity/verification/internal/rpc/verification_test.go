@@ -11,14 +11,14 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
-	"github.com/buidangphuc/agora/packages/go/pkg/auth"
-	verificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1"
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/objects"
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store"
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store/storetest"
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/verification"
+	verificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
 
 func buildHandler(t testing.TB, repo store.KycRepository, w auditx.Writer, logger *slog.Logger) *rpc.Handler {

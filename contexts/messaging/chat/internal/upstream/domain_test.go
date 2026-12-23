@@ -16,8 +16,8 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	sdkupstream "github.com/buidangphuc/agora/packages/go/pkg/upstream"
 
-	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/upstream"
+	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 )
 
 type fakeListing struct {

@@ -9,8 +9,8 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/rpc"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 )
 
 // Login enforcement: Refusal does not leak the reason or note

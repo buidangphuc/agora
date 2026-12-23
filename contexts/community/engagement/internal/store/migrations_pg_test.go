@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 )
 
 // Scenario: Engagement SDK: Down migration removes the schema

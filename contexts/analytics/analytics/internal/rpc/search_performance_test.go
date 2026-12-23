@@ -9,10 +9,10 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/query"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
+	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 )
 
 type searchStub struct {
@@ -197,8 +197,10 @@ func TestGetSearchPerformanceRowsArePlacementSearchResults(t *testing.T) {
 func TestGetSearchPerformance_WindowBoundaryInclusiveThroughHandler(t *testing.T) {
 	now := time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC)
 	repo := perfRepo(t, []*warehouse.TrackingRecord{
-		{EventID: "edge", EventType: "impression", ListingID: "A", AnonymousID: "a", PrincipalType: "anonymous",
-			ImpressionID: "I", PlacementID: "search_results", ModelVersion: "hybrid@v1", OccurredAt: now.Add(-168 * time.Hour)},
+		{
+			EventID: "edge", EventType: "impression", ListingID: "A", AnonymousID: "a", PrincipalType: "anonymous",
+			ImpressionID: "I", PlacementID: "search_results", ModelVersion: "hybrid@v1", OccurredAt: now.Add(-168 * time.Hour),
+		},
 	})
 	svc := mustHandler(repo, rpc.WithClock(func() time.Time { return now }))
 	resp, err := svc.GetSearchPerformance(asPrincipal("admin-1", "user", "admin"), &analyticsv1.GetSearchPerformanceRequest{WindowHours: 168})

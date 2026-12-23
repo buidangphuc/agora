@@ -9,10 +9,10 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
-	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/events"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
+	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
+	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 )
 
 var engAt = time.Date(2026, 10, 1, 9, 0, 0, 0, time.UTC)

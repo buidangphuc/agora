@@ -31,12 +31,12 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
+	"github.com/buidangphuc/agora/edge/gateway/internal/config"
+	"github.com/buidangphuc/agora/edge/gateway/internal/token"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
-	"github.com/buidangphuc/agora/edge/gateway/internal/config"
-	"github.com/buidangphuc/agora/edge/gateway/internal/token"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 const (

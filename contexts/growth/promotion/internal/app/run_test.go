@@ -10,8 +10,8 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
-	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/app"
+	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 )
 
 func TestRunFailsOnUnreachableDatabase(t *testing.T) {

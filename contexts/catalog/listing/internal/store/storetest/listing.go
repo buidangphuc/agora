@@ -10,8 +10,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/pagination"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/pagination"
 )
 
 type InMemoryListingRepository struct {

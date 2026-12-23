@@ -12,10 +12,10 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 
-	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
-	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/events"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 // ── Payment Processing ───────────────────────────────────────────────

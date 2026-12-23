@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"testing"
 
-	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/index"
+	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 )
 
 func phone(id string, version int64, tags []string, skus ...index.SkuDoc) index.ListingDoc {

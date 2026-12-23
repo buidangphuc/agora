@@ -6,9 +6,9 @@ import (
 
 	"google.golang.org/grpc/codes"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/identity"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
 )
 
 const invalidRefreshMessage = "invalid refresh token"

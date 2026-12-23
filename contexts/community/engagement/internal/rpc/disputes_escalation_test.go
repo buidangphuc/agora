@@ -10,16 +10,16 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
-	"github.com/buidangphuc/agora/packages/go/pkg/auth"
-	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
-	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
-	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/engagement"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store/storetest"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/upstream"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
 
 const (

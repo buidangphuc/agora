@@ -14,9 +14,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/buidangphuc/agora/edge/gateway/internal/events"
 	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
-	"github.com/buidangphuc/agora/edge/gateway/internal/events"
 )
 
 // maxBeaconBytes caps the request body a browser beacon may send. Telemetry is

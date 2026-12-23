@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 	"github.com/buidangphuc/agora/edge/gateway/internal/config"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 func loadLocalSettings(t *testing.T) config.Settings {

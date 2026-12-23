@@ -70,7 +70,7 @@ func composeBlock(t *testing.T, compose, name string) string {
 
 func TestDeployFilesCarryNoRemovedFlag(t *testing.T) {
 	// scenario: Compose and gitops carry no removed flag
-	repo := filepath.Join(serviceRoot(t), "..")
+	repo := filepath.Join(serviceRoot(t), "..", "..", "..")
 
 	block := composeBlock(t, readFile(t, filepath.Join(repo, "docker-compose.services.yaml")), "team-referral")
 	if strings.Contains(block, "DATABASE_ENABLED") {
@@ -140,7 +140,7 @@ func gitopsValue(content, key string) (string, bool) {
 
 func TestDeployFilesCarryKafkaSettings(t *testing.T) {
 	// scenario: The deploy files carry the Kafka and referral settings
-	repo := filepath.Join(serviceRoot(t), "..")
+	repo := filepath.Join(serviceRoot(t), "..", "..", "..")
 	composeFile := readFile(t, filepath.Join(repo, "docker-compose.services.yaml"))
 	block := composeBlock(t, composeFile, "team-referral")
 	baseline := readFile(t, filepath.Join(repo, "platform-gitops", "services", "team-referral.yaml"))
@@ -209,38 +209,5 @@ func cleanEnvKeepRequired(t *testing.T) {
 		if err := os.Unsetenv(k); err != nil {
 			t.Fatal(err)
 		}
-	}
-}
-
-func TestDockerfileBuildsFromModuleCache(t *testing.T) {
-	const sc = "The image builds from the module cache"
-	lines := strings.Split(readFile(t, filepath.Join(serviceRoot(t), "Dockerfile")), "\n")
-	has := func(s string) bool {
-		for _, l := range lines {
-			if strings.TrimSpace(l) == s {
-				return true
-			}
-		}
-		return false
-	}
-	for _, s := range []string{
-		"COPY go.mod go.sum ./",
-		"RUN go mod download",
-		"ENV GRPC_PORT=50062",
-		"USER nonroot:nonroot",
-	} {
-		if !has(s) {
-			t.Errorf("%s: Dockerfile lacks line %q", sc, s)
-		}
-	}
-	all := strings.Join(lines, "\n")
-	if strings.Contains(all, "third_party") {
-		t.Errorf("%s: Dockerfile references third_party", sc)
-	}
-	if strings.Contains(all, "go.sum*") {
-		t.Errorf("%s: go.sum must be copied unconditionally", sc)
-	}
-	if !strings.Contains(all, "./cmd/server") {
-		t.Errorf("%s: Dockerfile must build ./cmd/server", sc)
 	}
 }

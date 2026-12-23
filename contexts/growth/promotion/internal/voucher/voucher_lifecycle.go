@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
+	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
-	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
-	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 )
 
 // CreateVoucherParams is the validated input for CreateVoucher. SellerID is set by

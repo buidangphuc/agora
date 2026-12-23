@@ -8,10 +8,10 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
-	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/referral"
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
+	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
+	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
 )
 
 const typeReleased = "platform.referral.v1.ReferralRewardReleased"

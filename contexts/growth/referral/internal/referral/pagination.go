@@ -3,8 +3,8 @@ package referral
 import (
 	"strconv"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/pagination"
 	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/pagination"
 )
 
 const (

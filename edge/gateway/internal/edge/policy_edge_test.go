@@ -12,10 +12,10 @@ import (
 
 	"google.golang.org/grpc"
 
-	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
-	auditv1 "github.com/buidangphuc/agora/packages/go/gen/platform/audit/v1"
 	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
 	"github.com/buidangphuc/agora/edge/gateway/internal/upstream"
+	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
+	auditv1 "github.com/buidangphuc/agora/packages/go/gen/platform/audit/v1"
 )
 
 type queryAudit struct {

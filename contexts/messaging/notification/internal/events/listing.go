@@ -9,9 +9,9 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
 
+	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/store"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
-	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/store"
 )
 
 const (

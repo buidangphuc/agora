@@ -9,11 +9,11 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/config"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/index"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/retrieval"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/rpc"
+	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 )
 
 var requestIDShape = regexp.MustCompile(`^[0-9a-f]{32}$`)
@@ -161,7 +161,7 @@ func TestSearchAttributionFailedSearchReturnsNoResponse(t *testing.T) {
 
 func TestSearchAttributionModelVersionPerPath(t *testing.T) {
 	hybrid := searchv1.SearchMode_SEARCH_MODE_HYBRID
-	real := &retrieval.MockEmbedClient{Dim: 4}
+	embed := &retrieval.MockEmbedClient{Dim: 4}
 	cases := []struct {
 		name string
 		eng  *retrieval.Engine
@@ -169,34 +169,65 @@ func TestSearchAttributionModelVersionPerPath(t *testing.T) {
 		req  *searchv1.SearchListingsRequest
 		want string
 	}{
-		{"The engine is not configured", nil, nil,
-			&searchv1.SearchListingsRequest{Query: "laptop", SearchMode: hybrid}, "lexical@v1"},
-		{"A hybrid search reports hybrid", attrEngine(real, nil, false), nil,
-			&searchv1.SearchListingsRequest{Query: "laptop", SearchMode: hybrid}, "hybrid@v1"},
-		{"The reranker is reported", attrEngine(real, attrRerank{}, true), nil,
-			&searchv1.SearchListingsRequest{Query: "laptop", SearchMode: hybrid}, "hybrid+rerank@v1"},
-		{"A fallback page never carries rerank", attrEngine(attrEmbedDown{}, attrRerank{}, true), nil,
-			&searchv1.SearchListingsRequest{Query: "laptop", SearchMode: hybrid}, "lexical@v1"},
-		{"A lexical request reports lexical", attrEngine(real, attrRerank{}, true), nil,
-			&searchv1.SearchListingsRequest{Query: "laptop", SearchMode: searchv1.SearchMode_SEARCH_MODE_LEXICAL}, "lexical@v1"},
-		{"A semantic request reports semantic", attrEngine(real, nil, false), nil,
-			&searchv1.SearchListingsRequest{Query: "laptop", SearchMode: searchv1.SearchMode_SEARCH_MODE_SEMANTIC}, "semantic@v1"},
-		{"Semantic fallback reports lexical", attrEngine(attrEmbedDown{}, nil, false), nil,
-			&searchv1.SearchListingsRequest{Query: "laptop", SearchMode: searchv1.SearchMode_SEARCH_MODE_SEMANTIC}, "lexical@v1"},
-		{"A key sort in hybrid mode reports lexical", attrEngine(real, attrRerank{}, true), nil,
-			&searchv1.SearchListingsRequest{Query: "laptop", SearchMode: hybrid, SortBy: searchv1.SortBy_SORT_BY_PRICE_ASC}, "lexical@v1"},
-		{"Deep paging beyond the fusion window reports lexical", attrEngine(real, attrRerank{}, true), nil,
-			&searchv1.SearchListingsRequest{Query: "laptop", SearchMode: hybrid, Page: pageReq("200", 10)}, "lexical@v1"},
-		{"An empty query reports lexical", attrEngine(real, attrRerank{}, true), nil,
-			&searchv1.SearchListingsRequest{Query: "", SearchMode: hybrid}, "lexical@v1"},
-		{"The unspecified mode resolves to the mode that ran", attrEngine(real, nil, false), nil,
-			&searchv1.SearchListingsRequest{Query: "laptop"}, "hybrid@v1"},
-		{"The ranker version comes from the environment", attrEngine(real, nil, false), []rpc.Option{rpc.WithRankerVersion("v2")},
-			&searchv1.SearchListingsRequest{Query: "laptop", SearchMode: searchv1.SearchMode_SEARCH_MODE_LEXICAL}, "lexical@v2"},
-		{"The ranker version applies to rerank", attrEngine(real, attrRerank{}, true), []rpc.Option{rpc.WithRankerVersion("v2")},
-			&searchv1.SearchListingsRequest{Query: "laptop", SearchMode: hybrid}, "hybrid+rerank@v2"},
-		{"The ranker version applies without an engine", nil, []rpc.Option{rpc.WithRankerVersion("v2")},
-			&searchv1.SearchListingsRequest{Query: "laptop"}, "lexical@v2"},
+		{
+			"The engine is not configured", nil, nil,
+			&searchv1.SearchListingsRequest{Query: "laptop", SearchMode: hybrid}, "lexical@v1",
+		},
+		{
+			"A hybrid search reports hybrid", attrEngine(embed, nil, false), nil,
+			&searchv1.SearchListingsRequest{Query: "laptop", SearchMode: hybrid}, "hybrid@v1",
+		},
+		{
+			"The reranker is reported", attrEngine(embed, attrRerank{}, true), nil,
+			&searchv1.SearchListingsRequest{Query: "laptop", SearchMode: hybrid}, "hybrid+rerank@v1",
+		},
+		{
+			"A fallback page never carries rerank", attrEngine(attrEmbedDown{}, attrRerank{}, true), nil,
+			&searchv1.SearchListingsRequest{Query: "laptop", SearchMode: hybrid}, "lexical@v1",
+		},
+		{
+			"A lexical request reports lexical", attrEngine(embed, attrRerank{}, true), nil,
+			&searchv1.SearchListingsRequest{Query: "laptop", SearchMode: searchv1.SearchMode_SEARCH_MODE_LEXICAL}, "lexical@v1",
+		},
+		{
+			"A semantic request reports semantic", attrEngine(embed, nil, false), nil,
+			&searchv1.SearchListingsRequest{Query: "laptop", SearchMode: searchv1.SearchMode_SEARCH_MODE_SEMANTIC}, "semantic@v1",
+		},
+		{
+			"Semantic fallback reports lexical", attrEngine(attrEmbedDown{}, nil, false), nil,
+			&searchv1.SearchListingsRequest{Query: "laptop", SearchMode: searchv1.SearchMode_SEARCH_MODE_SEMANTIC}, "lexical@v1",
+		},
+		{
+			"A key sort in hybrid mode reports lexical", attrEngine(embed, attrRerank{}, true), nil,
+			&searchv1.SearchListingsRequest{Query: "laptop", SearchMode: hybrid, SortBy: searchv1.SortBy_SORT_BY_PRICE_ASC}, "lexical@v1",
+		},
+		{
+			"Deep paging beyond the fusion window reports lexical", attrEngine(embed, attrRerank{}, true), nil,
+			&searchv1.SearchListingsRequest{Query: "laptop", SearchMode: hybrid, Page: pageReq("200", 10)}, "lexical@v1",
+		},
+		{
+			"An empty query reports lexical", attrEngine(embed, attrRerank{}, true), nil,
+			&searchv1.SearchListingsRequest{Query: "", SearchMode: hybrid}, "lexical@v1",
+		},
+		{
+			"The unspecified mode resolves to the mode that ran", attrEngine(embed, nil, false), nil,
+			&searchv1.SearchListingsRequest{Query: "laptop"}, "hybrid@v1",
+		},
+		{
+			"The ranker version comes from the environment", attrEngine(embed, nil, false),
+			[]rpc.Option{rpc.WithRankerVersion("v2")},
+			&searchv1.SearchListingsRequest{Query: "laptop", SearchMode: searchv1.SearchMode_SEARCH_MODE_LEXICAL}, "lexical@v2",
+		},
+		{
+			"The ranker version applies to rerank", attrEngine(embed, attrRerank{}, true),
+			[]rpc.Option{rpc.WithRankerVersion("v2")},
+			&searchv1.SearchListingsRequest{Query: "laptop", SearchMode: hybrid}, "hybrid+rerank@v2",
+		},
+		{
+			"The ranker version applies without an engine", nil,
+			[]rpc.Option{rpc.WithRankerVersion("v2")},
+			&searchv1.SearchListingsRequest{Query: "laptop"}, "lexical@v2",
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

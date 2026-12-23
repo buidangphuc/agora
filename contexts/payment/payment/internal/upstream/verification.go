@@ -11,8 +11,8 @@ import (
 
 	sdkupstream "github.com/buidangphuc/agora/packages/go/pkg/upstream"
 
-	verificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/rpcerr"
+	verificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1"
 )
 
 const (

@@ -7,9 +7,9 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
-	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 )
 
 func (c *campaignRig) seedFor(t *testing.T, seller, listingID string, startsIn, endsIn time.Duration) string {

@@ -7,9 +7,9 @@ import (
 
 	"google.golang.org/grpc/codes"
 
-	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 )
 
 func hsUserCtxWithSID(uid, sid string) context.Context {

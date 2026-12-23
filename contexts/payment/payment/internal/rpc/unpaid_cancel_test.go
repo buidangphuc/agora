@@ -8,13 +8,13 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auth"
-	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
-	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store/fake"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/upstream"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
 
 // unavailableOrders is the order service being unreachable.

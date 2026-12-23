@@ -4,14 +4,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
-)
-
-const (
-	sdkModule = "github.com/buidangphuc/agora/platform-core/packages/go-sdk"
-	lintTool  = "github.com/golangci/golangci-lint/v2/cmd/golangci-lint"
 )
 
 func serviceFile(t *testing.T, name string) string {
@@ -21,27 +15,6 @@ func serviceFile(t *testing.T, name string) string {
 		t.Fatalf("read %s: %v", name, err)
 	}
 	return string(b)
-}
-
-func TestGoModRequiresTaggedSDK(t *testing.T) {
-	mod := serviceFile(t, "go.mod")
-
-	require := regexp.MustCompile(`(?m)^\s*(?:require\s+)?` + regexp.QuoteMeta(sdkModule) + `\s+(\S+)`)
-	matches := require.FindAllStringSubmatch(mod, -1)
-	if len(matches) != 1 {
-		t.Errorf("go.mod has %d requires of %s, want exactly 1", len(matches), sdkModule)
-	} else if !regexp.MustCompile(`^v\d+\.\d+\.\d+$`).MatchString(matches[0][1]) {
-		t.Errorf("go.mod requires %s %s, want a tagged release vX.Y.Z", sdkModule, matches[0][1])
-	}
-
-	if n := len(regexp.MustCompile(`(?m)^\s*replace\b`).FindAllString(mod, -1)); n != 0 {
-		t.Errorf("go.mod has %d replace directives, want 0", n)
-	}
-
-	tool := regexp.MustCompile(`(?m)^\s*tool\s+` + regexp.QuoteMeta(lintTool) + `\s*$|^\s*` + regexp.QuoteMeta(lintTool) + `\s*$`)
-	if !tool.MatchString(mod) {
-		t.Errorf("go.mod has no tool directive for %s", lintTool)
-	}
 }
 
 func TestNoVendoredSDKOrLintCopy(t *testing.T) {
@@ -67,25 +40,6 @@ func TestNoVendoredSDKOrLintCopy(t *testing.T) {
 	}
 	if len(found) > 0 {
 		t.Errorf("vendored SDK, own Makefile or lint copy present: %v", found)
-	}
-}
-
-func TestDockerfileBuildsBothBinaries(t *testing.T) {
-	df := serviceFile(t, "Dockerfile")
-
-	for _, want := range []string{
-		"-o /out/server ./cmd/server",
-		"-o /out/indexer ./cmd/indexer",
-		"COPY --from=build /out/server /server",
-		"COPY --from=build /out/indexer /indexer",
-		`ENTRYPOINT ["/server"]`,
-	} {
-		if !strings.Contains(df, want) {
-			t.Errorf("Dockerfile lacks %q", want)
-		}
-	}
-	if strings.Contains(df, "third_party") {
-		t.Errorf("Dockerfile references third_party")
 	}
 }
 

@@ -15,13 +15,13 @@ import (
 	"google.golang.org/protobuf/encoding/prototext"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
-	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
-	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/identity"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
 var accNow = time.Date(2026, 10, 16, 12, 0, 0, 0, time.UTC)

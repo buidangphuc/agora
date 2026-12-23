@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/listing"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store/storetest"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
 // Interface contract the implementer must provide (task 8):

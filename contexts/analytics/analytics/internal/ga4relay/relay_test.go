@@ -26,10 +26,10 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/kafkax"
 	"github.com/buidangphuc/agora/packages/go/pkg/logx"
 
-	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
-	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/config"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse/duckdb"
+	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 // Required interface (task 1.6, design D7):

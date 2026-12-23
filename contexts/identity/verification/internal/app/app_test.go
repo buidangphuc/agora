@@ -28,12 +28,12 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
-	auditv1 "github.com/buidangphuc/agora/packages/go/gen/platform/audit/v1"
-	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
-	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/app"
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/config"
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store"
+	auditv1 "github.com/buidangphuc/agora/packages/go/gen/platform/audit/v1"
+	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 )
 
 const closedDatabaseURL = "postgres://u:p@127.0.0.1:1/db?sslmode=disable"

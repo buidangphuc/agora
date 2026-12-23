@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
 	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
-	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
 )
 
 type scriptedPub struct {

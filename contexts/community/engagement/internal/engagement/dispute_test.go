@@ -12,10 +12,10 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 
-	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/engagement"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store/storetest"
+	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 )
 
 func TestDisputeService(t *testing.T) {

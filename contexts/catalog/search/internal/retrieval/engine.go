@@ -5,9 +5,9 @@ import (
 	"log"
 	"strings"
 
-	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/config"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/index"
+	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 )
 
 // SearchParams contains all search query criteria and mode instructions.

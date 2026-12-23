@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/config"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/index"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/retrieval"
+	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 )
 
 // slowIndex makes each retrieval leg take `delay`, so a sequential engine needs 2*delay.

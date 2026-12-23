@@ -12,9 +12,9 @@ import (
 
 	"google.golang.org/grpc"
 
-	verificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1"
 	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
 	"github.com/buidangphuc/agora/edge/gateway/internal/upstream"
+	verificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1"
 )
 
 type kycUpstream struct {

@@ -21,8 +21,10 @@ func bundleFixture(extra ...store.Listing) (*listing.BundleService, *storetest.I
 		{ID: "a1", SellerID: sellerA, Price: 100000, Status: "published"},
 		{ID: "a2", SellerID: sellerA, Price: 50000, Status: "published"},
 		{ID: "b1", SellerID: sellerB, Price: 70000, Status: "published"},
-		{ID: "av", SellerID: sellerA, Price: 80000, Status: "published",
-			Variants: []store.Variant{{ID: "v1", ListingID: "av", Price: 80000}}},
+		{
+			ID: "av", SellerID: sellerA, Price: 80000, Status: "published",
+			Variants: []store.Variant{{ID: "v1", ListingID: "av", Price: 80000}},
+		},
 	}
 	seed = append(seed, extra...)
 	bundles := storetest.NewInMemoryBundleRepository()

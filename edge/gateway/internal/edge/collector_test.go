@@ -18,9 +18,9 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
+	"github.com/buidangphuc/agora/edge/gateway/internal/token"
 	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
-	"github.com/buidangphuc/agora/edge/gateway/internal/token"
 )
 
 type mockAnalyticsPublisher struct {

@@ -12,9 +12,9 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/protobuf/proto"
 
-	evalv1 "github.com/buidangphuc/agora/packages/go/gen/platform/eval/v1"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/reliability"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/rpc"
+	evalv1 "github.com/buidangphuc/agora/packages/go/gen/platform/eval/v1"
 )
 
 type control struct {

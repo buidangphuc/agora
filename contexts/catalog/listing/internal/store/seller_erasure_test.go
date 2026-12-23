@@ -9,11 +9,11 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/events"
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
-	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/events"
-	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
 )
 
 func erase(t *testing.T, w *store.PgTxWriter, user, ev string, seen *[]store.Listing) int {

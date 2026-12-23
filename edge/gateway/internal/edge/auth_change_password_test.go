@@ -18,11 +18,11 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
 
-	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
-	"github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1/identityv1connect"
 	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
 	"github.com/buidangphuc/agora/edge/gateway/internal/token"
 	"github.com/buidangphuc/agora/edge/gateway/internal/upstream"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
+	"github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1/identityv1connect"
 )
 
 type fakeChangePasswordIdentity struct {

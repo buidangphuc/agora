@@ -9,10 +9,10 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
 
+	"github.com/buidangphuc/agora/contexts/catalog/search/internal/index"
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
-	"github.com/buidangphuc/agora/contexts/catalog/search/internal/index"
 )
 
 const (

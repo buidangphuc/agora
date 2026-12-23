@@ -9,11 +9,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-var (
-	// ErrNotSettled is returned when an order has no PAID, PARTIALLY_REFUNDED or REFUNDED
-	// payment transaction, so there is nothing to credit or refund.
-	ErrNotSettled = errors.New("order has no paid or refunded payment transaction")
-)
+// ErrNotSettled is returned when an order has no PAID, PARTIALLY_REFUNDED or REFUNDED
+// payment transaction, so there is nothing to credit or refund.
+var ErrNotSettled = errors.New("order has no paid or refunded payment transaction")
 
 // CreditResult reports what CreditSettlement wrote.
 type CreditResult struct {

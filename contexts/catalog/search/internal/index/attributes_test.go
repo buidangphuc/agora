@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/index"
+	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 )
 
 func searchBody(t *testing.T, filters map[string]string) map[string]any {

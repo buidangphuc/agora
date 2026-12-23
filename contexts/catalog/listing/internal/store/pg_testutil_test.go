@@ -7,10 +7,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
 	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
-	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
 )
 
 func newPool(ctx context.Context, t *testing.T) *pgxpool.Pool {

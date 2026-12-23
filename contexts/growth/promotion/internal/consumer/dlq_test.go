@@ -7,11 +7,11 @@ import (
 
 	"github.com/twmb/franz-go/pkg/kgo"
 
+	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/consumer"
 	"github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
 	"github.com/buidangphuc/agora/packages/go/pkg/kafkax"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
-	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/consumer"
 )
 
 const (

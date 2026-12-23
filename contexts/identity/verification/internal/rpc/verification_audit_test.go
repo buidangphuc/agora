@@ -11,11 +11,11 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
-	verificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1"
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store"
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store/storetest"
+	verificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
 // auditCall is one recorded WriteKycReviewEvent invocation.

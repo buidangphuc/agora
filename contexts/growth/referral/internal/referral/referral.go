@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
+	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
 )
 
 var (

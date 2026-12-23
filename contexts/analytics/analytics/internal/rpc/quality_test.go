@@ -9,12 +9,12 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/query"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/query/querytest"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse/duckdb"
+	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 )
 
 // DuckDB: counts, visitors, missing-listing ratio, lag (null ingested_at

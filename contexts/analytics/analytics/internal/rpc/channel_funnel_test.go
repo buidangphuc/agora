@@ -12,10 +12,10 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/query"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse/duckdb"
+	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 )
 
 // Seam under test (add-ga4-export-import / channel-funnel):

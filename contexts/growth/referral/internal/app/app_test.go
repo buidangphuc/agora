@@ -25,10 +25,10 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
-	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/app"
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/config"
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
+	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
 )
 
 const closedDatabaseURL = "postgres://u:p@127.0.0.1:1/db?sslmode=disable"

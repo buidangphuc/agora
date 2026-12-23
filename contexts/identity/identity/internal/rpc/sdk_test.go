@@ -13,11 +13,11 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auth"
-	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
 
 const sdkAuthRequired = "authentication required"

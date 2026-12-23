@@ -14,9 +14,9 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/index"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/rpc"
+	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 )
 
 func newHandlerWithLogger(idx index.Index, logger *slog.Logger) (*rpc.Handler, error) {

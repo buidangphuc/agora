@@ -14,10 +14,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
-	aiv1 "github.com/buidangphuc/agora/packages/go/gen/platform/ai/v1"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/screen"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
+	aiv1 "github.com/buidangphuc/agora/packages/go/gen/platform/ai/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
 // ErrStatusLocked: the listing is BANNED or HELD; seller writes and deletes are

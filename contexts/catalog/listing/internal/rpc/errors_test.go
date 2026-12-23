@@ -11,11 +11,11 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/listing"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store/storetest"
+	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 )
 
 type failingListingRepo struct {

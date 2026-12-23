@@ -7,8 +7,8 @@ import (
 
 	"google.golang.org/grpc"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/upstream"
 	aiv1 "github.com/buidangphuc/agora/packages/go/gen/platform/ai/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/upstream"
 )
 
 const (

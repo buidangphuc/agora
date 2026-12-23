@@ -33,7 +33,7 @@ func TestDockerRequiredFailsInsteadOfSkipping(t *testing.T) {
 				t.Errorf("%s contains %q: a Docker-backed suite must fail, not skip, without a daemon", path, banned)
 			}
 		}
-		if strings.Contains(src, "go-sdk/pkg/testkit") {
+		if strings.Contains(src, "packages/go/pkg/testkit") {
 			usesTestkit = true
 		}
 		return nil

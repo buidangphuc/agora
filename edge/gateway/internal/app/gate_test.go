@@ -100,7 +100,7 @@ func definedTests(t *testing.T, root string) map[string]bool {
 
 func TestSpecCitationsResolveToExistingGatewayTests(t *testing.T) {
 	svc := serviceRoot(t)
-	repo := filepath.Join(svc, "..")
+	repo := filepath.Join(svc, "..", "..")
 	def := definedTests(t, svc)
 	cite := regexp.MustCompile(`\bTest\w*[A-Za-z0-9]\b`)
 	pathRe := regexp.MustCompile("`(edge/gateway/[^`]+_test\\.go)`")

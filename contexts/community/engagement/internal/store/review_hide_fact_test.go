@@ -12,8 +12,8 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
-	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
+	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 )
 
 const reviewHiddenType = "platform.engagement.v1.ReviewHidden"

@@ -17,8 +17,8 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/jwtx"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/token"
+	"github.com/buidangphuc/agora/packages/go/pkg/jwtx"
 )
 
 func newTestSigner(t *testing.T, kid string) (*token.Signer, *rsa.PublicKey) {

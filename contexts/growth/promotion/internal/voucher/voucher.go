@@ -9,9 +9,9 @@ import (
 	spb "google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/grpc/status"
 
+	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
-	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 )
 
 // Discount type / scope enum values (mirror platform.promotion.v1 without importing

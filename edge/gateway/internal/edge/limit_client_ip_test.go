@@ -16,12 +16,12 @@ import (
 	"connectrpc.com/connect"
 	"github.com/golang-jwt/jwt/v5"
 
-	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
-	"github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1/chatv1connect"
-	"github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1/identityv1connect"
 	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
 	"github.com/buidangphuc/agora/edge/gateway/internal/token"
 	"github.com/buidangphuc/agora/edge/gateway/internal/upstream"
+	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
+	"github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1/chatv1connect"
+	"github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1/identityv1connect"
 )
 
 type limitFixture struct {

@@ -7,10 +7,10 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
 
+	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/events"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
-	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/events"
 )
 
 func TestRedeliveredEventNotifiesOnce_Postgres(t *testing.T) {

@@ -6,9 +6,9 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
+	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
-	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
 )
 
 // ListingChangedEventType is the EventEnvelope.Type discriminator of the

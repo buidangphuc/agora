@@ -14,13 +14,13 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
-	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
-	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
-	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/app"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/config"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse/duckdb"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
+	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 )
 
 const replayWithin = 90 * time.Second

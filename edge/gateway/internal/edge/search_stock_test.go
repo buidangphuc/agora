@@ -15,9 +15,9 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
 	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/search/v1/searchv1connect"
-	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
 )
 
 // stockSearch is an upstream SearchService whose SearchListings returns a fixed

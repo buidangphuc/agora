@@ -7,8 +7,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/events"
+	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 func markProcessed(ctx context.Context, tx pgx.Tx, eventID string, at time.Time) (bool, error) {

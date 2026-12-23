@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
-	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/config"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/index"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/retrieval"
+	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 )
 
 type mockIndex struct {
@@ -36,6 +36,7 @@ func (m *mockIndex) UpdateSales(context.Context, string, int64, int64) error   {
 func (m *mockIndex) UpdateRating(context.Context, string, float64, int64, int64) error {
 	return nil
 }
+
 func (m *mockIndex) Search(_ context.Context, _ string, filters map[string]string, _ string, _, _ int64, minRating int32, sortBy searchv1.SortBy, _, _ int) (index.SearchResult, error) {
 	m.lastMinRating = minRating
 	m.lastSort = sortBy

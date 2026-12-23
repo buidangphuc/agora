@@ -14,18 +14,18 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
-	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
-	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
-	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
-	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
-	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
-	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/config"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/listing"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/objects"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store/storetest"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
+	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
+	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
+	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
+	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
 )
 
 // decodeChange unmarshals a stored outbox row's EventEnvelope bytes back into the

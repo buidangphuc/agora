@@ -11,9 +11,9 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/config"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/config"
 )
 
 const (

@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store/storefake"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
 type inactiveEnv struct {

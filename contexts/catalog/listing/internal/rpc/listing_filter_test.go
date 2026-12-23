@@ -10,12 +10,12 @@ import (
 
 	"google.golang.org/grpc/codes"
 
-	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
-	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/listing"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store/storetest"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 )
 
 func filterFixture(t *testing.T) *rpc.ListingHandler {

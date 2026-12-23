@@ -6,8 +6,8 @@ import (
 
 	"google.golang.org/grpc"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	auditv1 "github.com/buidangphuc/agora/packages/go/gen/platform/audit/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
 type auditWriter struct {

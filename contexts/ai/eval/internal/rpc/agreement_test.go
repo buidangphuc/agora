@@ -10,8 +10,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc/codes"
 
-	evalv1 "github.com/buidangphuc/agora/packages/go/gen/platform/eval/v1"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/rpc"
+	evalv1 "github.com/buidangphuc/agora/packages/go/gen/platform/eval/v1"
 )
 
 type agreeItem struct {

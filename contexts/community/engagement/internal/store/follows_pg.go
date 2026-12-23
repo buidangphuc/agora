@@ -8,9 +8,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/pagination"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
-	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 )
 
 // ── Seller follow graph (F1) ──

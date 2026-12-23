@@ -17,15 +17,15 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/grpc/test/bufconn"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auth"
-	"github.com/buidangphuc/agora/packages/go/pkg/config"
-	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
-	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
-	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/alerts"
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/inbox"
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/prefs"
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/rpc"
+	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/config"
+	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
+	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
 )
 
 type fakeInbox struct {

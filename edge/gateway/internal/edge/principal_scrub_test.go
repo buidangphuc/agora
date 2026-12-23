@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/reqctx"
 	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
+	"github.com/buidangphuc/agora/packages/go/pkg/reqctx"
 )
 
 type reqctxHandler struct{ inner slog.Handler }

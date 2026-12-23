@@ -8,8 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/store"
+	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 )
 
 const (

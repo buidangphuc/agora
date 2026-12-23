@@ -10,11 +10,11 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auth"
-	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
-	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/retrieval"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/store"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
 
 func requireSavedUser(ctx context.Context, scope string) (auth.Principal, error) {
@@ -131,7 +131,7 @@ func storedMinRating(filters map[string]string) (int32, error) {
 	if !has {
 		return 0, nil
 	}
-	n, err := strconv.Atoi(strings.TrimSpace(raw))
+	n, err := strconv.ParseInt(strings.TrimSpace(raw), 10, 64)
 	if err != nil {
 		return 0, status.Error(codes.InvalidArgument, "filters_json min_rating must be an integer between 0 and 5")
 	}

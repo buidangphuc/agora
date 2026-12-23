@@ -28,19 +28,19 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/buidangphuc/agora/contexts/community/engagement/internal/app"
+	"github.com/buidangphuc/agora/contexts/community/engagement/internal/config"
+	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
+	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
+	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
+	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
 	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
-	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
-	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
-	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
-	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
-	"github.com/buidangphuc/agora/contexts/community/engagement/internal/app"
-	"github.com/buidangphuc/agora/contexts/community/engagement/internal/config"
-	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 )
 
 const (
@@ -554,7 +554,7 @@ func TestListingConsumerFingerprintsKeysWithTheConfiguredSecret(t *testing.T) {
 	}
 	brokers := testkit.Redpanda(t)
 	s := engSettings(testkit.FreePort(t), url, brokers)
-	s.Runtime.LogLevel = "info"
+	s.LogLevel = "info"
 	s.Events.ConsumerGroup = "team-engagement-redact-test"
 	s.Events.ListingTopic = "listing.events.redact"
 	s.Events.IdentityTopic = "identity.events.redact"

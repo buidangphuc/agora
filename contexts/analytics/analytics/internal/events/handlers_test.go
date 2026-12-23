@@ -20,16 +20,16 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/kafkax"
 	"github.com/buidangphuc/agora/packages/go/pkg/logx"
 
-	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
-	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
-	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
-	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
-	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/config"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/events"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse/duckdb"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse/fake"
+	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
+	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
+	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
+	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 const (

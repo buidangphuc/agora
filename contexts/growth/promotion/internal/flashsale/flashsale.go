@@ -11,11 +11,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/listing"
+	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/flags"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
-	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/listing"
-	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 )
 
 const FlagFlashSaleEnabled = "flash-sale-enabled"

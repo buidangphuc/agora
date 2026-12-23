@@ -12,10 +12,10 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/grpc"
 
-	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
-	"github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1/promotionv1connect"
 	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
 	"github.com/buidangphuc/agora/edge/gateway/internal/revocation"
+	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
+	"github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1/promotionv1connect"
 )
 
 type spySponsored struct {

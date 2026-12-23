@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/index"
+	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 )
 
 func updSales(t *testing.T, idx *index.OpenSearchIndex, id string, sold int64, v int64) {

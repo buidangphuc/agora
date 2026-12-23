@@ -7,11 +7,11 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/events"
+	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
 	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
-	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/events"
-	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
 )
 
 // wrap marshals a payload into an EventEnvelope of the given type.

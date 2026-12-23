@@ -19,13 +19,13 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auth"
-	"github.com/buidangphuc/agora/packages/go/pkg/reqctx"
-	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
-	"github.com/buidangphuc/agora/packages/go/gen/platform/search/v1/searchv1connect"
 	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
 	"github.com/buidangphuc/agora/edge/gateway/internal/token"
 	"github.com/buidangphuc/agora/edge/gateway/internal/upstream"
+	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
+	"github.com/buidangphuc/agora/packages/go/gen/platform/search/v1/searchv1connect"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/reqctx"
 )
 
 type ctxCapture struct {

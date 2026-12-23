@@ -32,9 +32,9 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
-	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/app"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/config"
+	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 )
 
 const (

@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store/storetest"
+	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 )
 
 func TestInMemoryDisputeRepository(t *testing.T) {

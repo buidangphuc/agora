@@ -10,10 +10,10 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
 
-	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
-	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/langfuse"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/metrics"
+	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 )
 
 const userErasedType = "platform.identity.v1.UserErased"

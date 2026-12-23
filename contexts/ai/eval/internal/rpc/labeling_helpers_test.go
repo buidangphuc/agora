@@ -11,8 +11,8 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 
-	evalv1 "github.com/buidangphuc/agora/packages/go/gen/platform/eval/v1"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/rpc"
+	evalv1 "github.com/buidangphuc/agora/packages/go/gen/platform/eval/v1"
 )
 
 func lenv(t *testing.T, seeds ...seed) (*rpc.AdminService, *rpc.LabelingService, *pgxpool.Pool, *fakeLangfuse) {

@@ -17,17 +17,17 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
+	"github.com/buidangphuc/agora/contexts/growth/referral/internal/app"
+	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
-	"github.com/buidangphuc/agora/contexts/growth/referral/internal/app"
-	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
 )
 
 var workerFrames = []string{
 	"contexts/growth/referral/internal/consumer",
 	"contexts/growth/referral/internal/referral.(*Sweeper)",
-	"go-sdk/pkg/outbox",
+	"packages/go/pkg/outbox",
 }
 
 func workerGoroutines() []string {

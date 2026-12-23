@@ -14,9 +14,9 @@ import (
 	rpcstatus "google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/grpc/status"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/listing"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
 const defaultPageSize = 50

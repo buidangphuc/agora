@@ -7,8 +7,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 type outboxRow struct {

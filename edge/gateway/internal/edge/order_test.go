@@ -18,11 +18,11 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
-	"github.com/buidangphuc/agora/packages/go/gen/platform/order/v1/orderv1connect"
 	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
 	"github.com/buidangphuc/agora/edge/gateway/internal/token"
 	"github.com/buidangphuc/agora/edge/gateway/internal/upstream"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	"github.com/buidangphuc/agora/packages/go/gen/platform/order/v1/orderv1connect"
 )
 
 type feeOrder struct {

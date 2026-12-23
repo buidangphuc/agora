@@ -14,13 +14,13 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
-	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
-	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
-	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
+	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
+	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
+	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
 )
 
 func startWire(t *testing.T, h rpc.Handlers, logger *slog.Logger) *grpc.ClientConn {

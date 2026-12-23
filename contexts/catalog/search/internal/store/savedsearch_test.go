@@ -8,9 +8,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/contexts/catalog/search/internal/store"
 	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
-	"github.com/buidangphuc/agora/contexts/catalog/search/internal/store"
 )
 
 func migratedDSN(t *testing.T) string {

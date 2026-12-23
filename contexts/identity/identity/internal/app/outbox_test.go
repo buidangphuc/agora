@@ -17,8 +17,8 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
-	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 )
 
 const (

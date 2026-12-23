@@ -8,11 +8,11 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auth"
-	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
-	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/upstream"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
 
 func (h *Handler) CreateDispute(

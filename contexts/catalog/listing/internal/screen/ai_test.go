@@ -12,9 +12,9 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auth"
-	aiv1 "github.com/buidangphuc/agora/packages/go/gen/platform/ai/v1"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/screen"
+	aiv1 "github.com/buidangphuc/agora/packages/go/gen/platform/ai/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
 
 const inboundDeadlineMargin = 500 * time.Millisecond

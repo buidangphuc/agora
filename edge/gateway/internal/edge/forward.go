@@ -20,12 +20,12 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
+	"github.com/buidangphuc/agora/edge/gateway/internal/token"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/idempotency"
 	"github.com/buidangphuc/agora/packages/go/pkg/kafkax"
 	"github.com/buidangphuc/agora/packages/go/pkg/reqctx"
 	"github.com/buidangphuc/agora/packages/go/pkg/resilience"
-	"github.com/buidangphuc/agora/edge/gateway/internal/token"
 )
 
 const mdPrincipalSessionID = "x-principal-sid"

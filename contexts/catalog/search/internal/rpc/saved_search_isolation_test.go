@@ -8,11 +8,11 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
-	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
-	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/store"
+	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 func migratedPool(t *testing.T) (string, *pgxpool.Pool) {

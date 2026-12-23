@@ -20,7 +20,7 @@ var newUserDeployKeys = []string{
 
 func repoFile(t *testing.T, parts ...string) string {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join(append([]string{"..", "..", ".."}, parts...)...))
+	b, err := os.ReadFile(filepath.Join(append([]string{"..", "..", "..", "..", ".."}, parts...)...))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +72,7 @@ func TestEnvExampleCoversNewUserSettings(t *testing.T) {
 	if err := sdkconfig.CheckEnvExample(path, config.Settings{}); err != nil {
 		t.Fatalf("CheckEnvExample: %v", err)
 	}
-	body := repoFile(t, "team-promotion", ".env.example")
+	body := repoFile(t, "contexts", "growth", "promotion", ".env.example")
 	for _, k := range newUserDeployKeys {
 		if !regexp.MustCompile(`(?m)^` + k + `=`).MatchString(body) {
 			t.Errorf(".env.example lacks %s", k)

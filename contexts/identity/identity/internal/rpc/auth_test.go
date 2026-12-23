@@ -14,15 +14,15 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
-	"github.com/buidangphuc/agora/packages/go/pkg/auth"
-	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
-	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/identity"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/token"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
 
 // testSigner builds an RS256 signer from a throwaway RSA keypair (ADR-0006).

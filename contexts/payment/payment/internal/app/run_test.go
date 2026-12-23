@@ -18,11 +18,11 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/app"
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/settlement"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/app"
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/settlement"
 )
 
 func waitLiveness(ctx context.Context, r *running) error {

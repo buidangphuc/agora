@@ -14,12 +14,12 @@ import (
 
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 
+	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store"
+	"github.com/buidangphuc/agora/contexts/identity/verification/internal/verification"
+	verificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
-	verificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1"
-	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store"
-	"github.com/buidangphuc/agora/contexts/identity/verification/internal/verification"
 )
 
 const (

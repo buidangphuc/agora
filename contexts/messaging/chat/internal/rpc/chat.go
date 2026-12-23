@@ -14,11 +14,11 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
 
-	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
-	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/chat"
 	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/store"
 	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/upstream"
+	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 )
 
 const (

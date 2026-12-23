@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/config"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/index"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/retrieval"
+	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 )
 
 type fakeIndex struct {
@@ -39,6 +39,7 @@ func (f *fakeIndex) UpdateSales(context.Context, string, int64, int64) error   {
 func (f *fakeIndex) UpdateRating(context.Context, string, float64, int64, int64) error {
 	return nil
 }
+
 func (f *fakeIndex) Suggest(_ context.Context, _ string, _ int) ([]string, error) {
 	return nil, nil
 }

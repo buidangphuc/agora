@@ -4,10 +4,10 @@ import (
 	"context"
 	"testing"
 
-	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
-	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/settlement"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 func (f fixture) refunds(t *testing.T, txID string) []store.Refund {

@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 func (e *adminEnv) seedShop(t *testing.T, code, seller string, scope int32, ends time.Time) store.Voucher {

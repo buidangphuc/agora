@@ -9,14 +9,14 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auth"
-	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
-	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
-	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
-	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/engagement"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/upstream"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
 )
 
 type OrderPartiesReader interface {

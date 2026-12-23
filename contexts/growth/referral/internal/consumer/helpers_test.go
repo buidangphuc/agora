@@ -12,13 +12,13 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 
+	"github.com/buidangphuc/agora/contexts/growth/referral/internal/consumer"
+	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
+	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store/fake"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
-	"github.com/buidangphuc/agora/contexts/growth/referral/internal/consumer"
-	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
-	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store/fake"
 )
 
 var t0 = time.Date(2026, 11, 6, 3, 0, 0, 0, time.UTC)

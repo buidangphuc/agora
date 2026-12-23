@@ -18,11 +18,11 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
-	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
-	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/events"
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/objects"
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store"
+	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 )
 
 var t0 = time.Date(2026, 11, 13, 12, 0, 0, 0, time.UTC)

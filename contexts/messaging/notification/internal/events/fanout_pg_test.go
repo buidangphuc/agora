@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/store"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
-	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/store"
 )
 
 func TestFanOutToManySubscribersCreatesDistinctIds_Postgres(t *testing.T) {

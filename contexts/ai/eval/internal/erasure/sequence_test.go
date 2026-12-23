@@ -46,8 +46,10 @@ var (
 )
 
 func stepNames() []string {
-	names := []string{"begin erasure", "step claim_event", "step lock_buyer", "step write_tombstone", "step collect_traces",
-		"step delete_feedback", "step delete_behaviour", "step delete_pending_votes", "step queue_score_purge"}
+	names := []string{
+		"begin erasure", "step claim_event", "step lock_buyer", "step write_tombstone", "step collect_traces",
+		"step delete_feedback", "step delete_behaviour", "step delete_pending_votes", "step queue_score_purge",
+	}
 	names = append(names, slices.Repeat([]string{"step delete_trace_data"}, 7)...)
 	return append(names, "step anonymise_labels", "step anonymise_tasks", "step anonymise_weights", "commit erasure")
 }

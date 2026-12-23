@@ -12,11 +12,11 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auth"
-	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
-	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/forecaststore"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/query"
+	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
 )
 
 const (

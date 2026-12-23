@@ -21,7 +21,7 @@ func TestConsumerCloseStopsAtTheShutdownDeadline(t *testing.T) {
 	defer stopPolling()
 	var clients []*kgo.Client
 	for _, group := range []string{"close-a", "close-b", "close-c"} {
-		client, err := newConsumerClient(s, &stack, group, "close.events")
+		client, err := newConsumerClient(t.Context(), s, &stack, group, "close.events")
 		if err != nil {
 			t.Fatal(err)
 		}

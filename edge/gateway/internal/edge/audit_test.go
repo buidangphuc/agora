@@ -10,8 +10,8 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	auditv1 "github.com/buidangphuc/agora/packages/go/gen/platform/audit/v1"
 	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
+	auditv1 "github.com/buidangphuc/agora/packages/go/gen/platform/audit/v1"
 )
 
 // recordingAuditClient records the request that reaches the upstream.

@@ -12,11 +12,11 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/reqctx"
-	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/authz"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/events"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/reqctx"
 )
 
 var (

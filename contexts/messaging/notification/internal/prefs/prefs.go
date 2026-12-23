@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
-	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/alerts"
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/store"
+	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 )
 
 var ErrNilPrefs = errors.New("prefs payload is required")

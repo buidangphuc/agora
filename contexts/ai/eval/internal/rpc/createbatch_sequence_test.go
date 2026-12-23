@@ -14,9 +14,9 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	evalv1 "github.com/buidangphuc/agora/packages/go/gen/platform/eval/v1"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/sqltape"
+	evalv1 "github.com/buidangphuc/agora/packages/go/gen/platform/eval/v1"
 )
 
 const getTrace = "langfuse trace"

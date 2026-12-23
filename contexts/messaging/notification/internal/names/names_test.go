@@ -15,9 +15,9 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 
+	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/names"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
-	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/names"
 )
 
 type listingFake struct {

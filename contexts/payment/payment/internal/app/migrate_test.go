@@ -16,9 +16,9 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
-	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/app"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 var paymentTables = []string{"payment_transactions", "seller_wallets", "payout_requests", "wallet_transactions", "wallet_ledger", "payment_outbox_events"}

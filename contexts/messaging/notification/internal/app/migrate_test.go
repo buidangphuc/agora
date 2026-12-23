@@ -20,8 +20,8 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
-	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/app"
+	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 )
 
 func schemaVersion(t *testing.T, url string) (int, bool) {

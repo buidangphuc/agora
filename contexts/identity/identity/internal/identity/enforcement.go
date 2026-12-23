@@ -9,12 +9,12 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
-	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
-	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/authz"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/events"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
 // ErrStatusPrecondition: self target or admin target.

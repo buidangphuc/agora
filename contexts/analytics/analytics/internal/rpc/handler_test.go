@@ -13,10 +13,10 @@ import (
 	rpb "google.golang.org/grpc/reflection/grpc_reflection_v1"
 	"google.golang.org/grpc/status"
 
-	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/config"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/query"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/rpc"
+	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 )
 
 const driverText = "duckdb: IO Error /data/analytics.duckdb"

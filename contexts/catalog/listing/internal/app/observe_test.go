@@ -14,13 +14,13 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/protobuf/proto"
 
-	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
-	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
 	aiv1 "github.com/buidangphuc/agora/packages/go/gen/platform/ai/v1"
 	auditv1 "github.com/buidangphuc/agora/packages/go/gen/platform/audit/v1"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
-	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
+	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 func serveFake(t *testing.T, register func(*grpc.Server)) string {

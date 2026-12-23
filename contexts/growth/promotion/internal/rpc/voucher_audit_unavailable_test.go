@@ -9,8 +9,8 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
 func (a *adminRig) auditDown(err error) {

@@ -12,11 +12,11 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/referral"
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store/fake"
+	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
 )
 
 func TestSummaryScopedToPrincipal(t *testing.T) {

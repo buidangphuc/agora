@@ -11,9 +11,9 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
 	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/search/v1/searchv1connect"
-	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
 )
 
 // clientMD sends one anonymous SearchListings call through a real edge whose

@@ -10,17 +10,17 @@ import (
 
 	"github.com/rs/cors"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/kafkax"
-	"github.com/buidangphuc/agora/packages/go/pkg/lifecycle"
-	"github.com/buidangphuc/agora/packages/go/pkg/logx"
-	"github.com/buidangphuc/agora/packages/go/pkg/mockdata"
-	"github.com/buidangphuc/agora/packages/go/pkg/otelx"
 	"github.com/buidangphuc/agora/edge/gateway/internal/config"
 	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
 	"github.com/buidangphuc/agora/edge/gateway/internal/events"
 	"github.com/buidangphuc/agora/edge/gateway/internal/revocation"
 	"github.com/buidangphuc/agora/edge/gateway/internal/token"
 	"github.com/buidangphuc/agora/edge/gateway/internal/upstream"
+	"github.com/buidangphuc/agora/packages/go/pkg/kafkax"
+	"github.com/buidangphuc/agora/packages/go/pkg/lifecycle"
+	"github.com/buidangphuc/agora/packages/go/pkg/logx"
+	"github.com/buidangphuc/agora/packages/go/pkg/mockdata"
+	"github.com/buidangphuc/agora/packages/go/pkg/otelx"
 )
 
 const (

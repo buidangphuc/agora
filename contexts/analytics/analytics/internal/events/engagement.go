@@ -7,9 +7,9 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
+	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
-	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
 )
 
 // Engagement EventEnvelope.Type discriminators (the payload's full name).

@@ -12,8 +12,6 @@ import (
 	"testing"
 )
 
-const sdkModule = "github.com/buidangphuc/agora/platform-core/packages/go-sdk"
-
 func serviceRoot(t *testing.T) string {
 	t.Helper()
 	root, err := filepath.Abs(filepath.Join("..", ".."))
@@ -21,28 +19,6 @@ func serviceRoot(t *testing.T) string {
 		t.Fatalf("resolve service root: %v", err)
 	}
 	return root
-}
-
-func TestGoModRequiresSDKTagWithoutReplace(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join(serviceRoot(t), "go.mod"))
-	if err != nil {
-		t.Fatalf("read go.mod: %v", err)
-	}
-	requireRe := regexp.MustCompile(`(?m)^\s*(?:require\s+)?` + regexp.QuoteMeta(sdkModule) + `\s+(\S+)`)
-	matches := requireRe.FindAllSubmatch(raw, -1)
-	if len(matches) != 1 {
-		t.Fatalf("go.mod has %d requires of %s, want exactly 1", len(matches), sdkModule)
-	}
-	if got := string(matches[0][1]); !regexp.MustCompile(`^v\d+\.\d+\.\d+$`).MatchString(got) {
-		t.Errorf("go.mod requires %s %s, want a tagged release vX.Y.Z", sdkModule, got)
-	}
-	if n := len(regexp.MustCompile(`(?m)^\s*replace\b`).FindAll(raw, -1)); n != 0 {
-		t.Errorf("go.mod has %d replace directives, want 0", n)
-	}
-	toolRe := regexp.MustCompile(`(?m)^\s*tool\s+github\.com/golangci/golangci-lint/v2/cmd/golangci-lint\s*$`)
-	if !toolRe.Match(raw) {
-		t.Errorf("go.mod does not pin golangci-lint with a tool directive")
-	}
 }
 
 func TestNoVendoredSDKOrLocalLintCopy(t *testing.T) {
@@ -72,7 +48,7 @@ func TestMakefileReferencesSharedFiles(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(root, "Makefile")); !os.IsNotExist(err) {
 		t.Errorf("team-analytics must not hold its own Makefile (stat err: %v)", err)
 	}
-	raw, err := os.ReadFile(filepath.Join(root, "..", "Makefile"))
+	raw, err := os.ReadFile(filepath.Join(root, "..", "..", "..", "Makefile"))
 	if err != nil {
 		t.Fatalf("read root Makefile: %v", err)
 	}

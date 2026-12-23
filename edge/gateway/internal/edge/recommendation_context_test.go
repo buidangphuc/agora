@@ -10,8 +10,8 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/grpc"
 
-	recommendationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/recommendation/v1"
 	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
+	recommendationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/recommendation/v1"
 )
 
 type fakeRecommendationClient struct {

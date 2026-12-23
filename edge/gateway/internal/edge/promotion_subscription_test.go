@@ -9,9 +9,9 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
 
+	"github.com/buidangphuc/agora/edge/gateway/internal/upstream"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
-	"github.com/buidangphuc/agora/edge/gateway/internal/upstream"
 )
 
 const (

@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store/storefake"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
 const reasonQuota = "voucher quota exhausted"

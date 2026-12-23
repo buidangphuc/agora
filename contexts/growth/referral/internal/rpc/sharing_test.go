@@ -14,10 +14,10 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/grpc/test/bufconn"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auth"
-	sharingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/sharing/v1"
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/sharelink"
+	sharingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/sharing/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
 
 type fakeShareLinks struct {

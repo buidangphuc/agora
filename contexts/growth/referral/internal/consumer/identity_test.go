@@ -6,9 +6,9 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
 
-	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/events"
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
+	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
 )
 
 func aliceCode(t *testing.T, e *env) string {

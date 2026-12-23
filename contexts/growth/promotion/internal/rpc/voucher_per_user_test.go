@@ -5,8 +5,8 @@ import (
 
 	"google.golang.org/grpc/codes"
 
-	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
+	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 )
 
 func shopVoucher(code string, perUser int32, newUserOnly bool) *promotionv1.CreateVoucherRequest {

@@ -24,7 +24,6 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/otelx"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 
-	evalv1 "github.com/buidangphuc/agora/packages/go/gen/platform/eval/v1"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/analytics"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/config"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/consent"
@@ -39,6 +38,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/snapshot"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/store"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/writeback"
+	evalv1 "github.com/buidangphuc/agora/packages/go/gen/platform/eval/v1"
 )
 
 const serviceName = "team-eval"

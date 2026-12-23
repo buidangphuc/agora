@@ -27,11 +27,11 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
+	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/app"
+	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/ga4relay"
 	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
-	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/app"
-	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/ga4relay"
 )
 
 const (

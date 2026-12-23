@@ -14,15 +14,15 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
-	"github.com/buidangphuc/agora/packages/go/pkg/flags"
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
-	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
-	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
-	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/flashsale"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
+	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
+	"github.com/buidangphuc/agora/packages/go/pkg/flags"
+	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 type campaignRig struct {

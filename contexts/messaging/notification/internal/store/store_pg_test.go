@@ -19,8 +19,8 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
-	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/store"
+	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 )
 
 var _ store.Querier = (*pgxpool.Pool)(nil)

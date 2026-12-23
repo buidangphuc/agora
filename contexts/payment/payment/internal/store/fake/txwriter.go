@@ -5,8 +5,8 @@ import (
 	"errors"
 	"sync"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 // InMemoryTxWriter is a deterministic fake for tests. It writes through to an

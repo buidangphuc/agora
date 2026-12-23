@@ -3,6 +3,7 @@
 !go.sum
 !packages/go
 !contexts
+!edge
 **/.*
 **/node_modules
 **/__pycache__

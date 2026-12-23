@@ -6,8 +6,8 @@ import (
 
 	"google.golang.org/grpc/metadata"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	sharingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/sharing/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
 
 var createReq = &sharingv1.CreateShareLinkRequest{TargetType: "listing", TargetId: "l1"}

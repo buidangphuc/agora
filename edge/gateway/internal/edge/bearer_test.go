@@ -19,13 +19,13 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
 
+	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
+	"github.com/buidangphuc/agora/edge/gateway/internal/revocation"
+	"github.com/buidangphuc/agora/edge/gateway/internal/token"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/order/v1/orderv1connect"
 	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/search/v1/searchv1connect"
-	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
-	"github.com/buidangphuc/agora/edge/gateway/internal/revocation"
-	"github.com/buidangphuc/agora/edge/gateway/internal/token"
 )
 
 // Bearer handling at the edge (RFC 6750 §3.1, ADR-0003): no token is anonymous;

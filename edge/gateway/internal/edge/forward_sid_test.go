@@ -18,14 +18,14 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
 
+	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
+	"github.com/buidangphuc/agora/edge/gateway/internal/token"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1/identityv1connect"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/order/v1/orderv1connect"
 	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/search/v1/searchv1connect"
-	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
-	"github.com/buidangphuc/agora/edge/gateway/internal/token"
 )
 
 type mdRecorder struct {

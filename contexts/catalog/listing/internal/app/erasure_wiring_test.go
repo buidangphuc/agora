@@ -13,9 +13,9 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/config"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
@@ -105,7 +105,7 @@ func TestErasurePoisonEventDoesNotBlockSellerHold(t *testing.T) {
 
 func TestErasureComposeWiring(t *testing.T) {
 	// scenario: Malformed event goes to the DLQ (DLQ topic created by topic init)
-	raw, err := os.ReadFile(filepath.Join(serviceRoot(t), "..", "platform-core", "infra", "topics.txt"))
+	raw, err := os.ReadFile(filepath.Join(serviceRoot(t), "..", "..", "..", "platform-core", "infra", "topics.txt"))
 	if err != nil {
 		t.Fatal(err)
 	}

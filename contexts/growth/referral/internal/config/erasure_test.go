@@ -121,9 +121,10 @@ func TestErasureComposeConsumerEnv(t *testing.T) {
 		"team-payment":  {"PAYMENT_ERASURE_CONSUMER_GROUP=team-payment.erasure", "PAYMENT_ERASURE_DLQ_TOPIC=identity.events.payment.dlq"},
 		"team-referral": {"REFERRAL_ERASURE_CONSUMER_GROUP=team-referral-erasure", "REFERRAL_ERASURE_DLQ_TOPIC=identity.events.referral.dlq"},
 	}
+	places := map[string]string{"order": "ordering/order", "team-payment": "payment/payment", "team-referral": "growth/referral"}
 	for svc, lines := range want {
 		block := composeService(t, svc)
-		code := readFile(t, filepath.Join("..", "..", "..", svc, "internal", "config", "config.go"))
+		code := readFile(t, filepath.Join("..", "..", "..", "..", places[svc], "internal", "config", "config.go"))
 		for _, l := range lines {
 			key, value, _ := strings.Cut(l, "=")
 			if got, ok := composeValue(block, key); ok && got != value {

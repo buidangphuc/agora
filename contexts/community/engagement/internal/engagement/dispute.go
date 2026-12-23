@@ -10,8 +10,8 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 )

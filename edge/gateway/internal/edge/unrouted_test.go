@@ -19,14 +19,14 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/reflect/protoregistry"
 
+	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
+	"github.com/buidangphuc/agora/edge/gateway/internal/token"
+	"github.com/buidangphuc/agora/edge/gateway/internal/upstream"
 	aiv1 "github.com/buidangphuc/agora/packages/go/gen/platform/ai/v1"
 	auditv1 "github.com/buidangphuc/agora/packages/go/gen/platform/audit/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
-	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
-	"github.com/buidangphuc/agora/edge/gateway/internal/token"
-	"github.com/buidangphuc/agora/edge/gateway/internal/upstream"
 )
 
 var upstreamHits atomic.Int64

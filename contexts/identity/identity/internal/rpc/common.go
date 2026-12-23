@@ -5,9 +5,9 @@ import (
 
 	"google.golang.org/grpc/metadata"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auth"
-	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/identity"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 )
 
 func ClientFromContext(ctx context.Context) identity.ClientInfo {

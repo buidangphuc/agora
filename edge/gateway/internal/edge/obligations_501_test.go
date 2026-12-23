@@ -12,10 +12,10 @@ import (
 
 	"google.golang.org/grpc"
 
-	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
-	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
 	"github.com/buidangphuc/agora/edge/gateway/internal/upstream"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
 )
 
 type obligationsOrder struct {

@@ -17,9 +17,9 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
 	"github.com/buidangphuc/agora/packages/go/pkg/kafkax"
 
+	"github.com/buidangphuc/agora/contexts/catalog/search/internal/events"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
-	"github.com/buidangphuc/agora/contexts/catalog/search/internal/events"
 )
 
 const (

@@ -27,15 +27,15 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/logx"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
+	"github.com/buidangphuc/agora/contexts/catalog/search/internal/config"
+	"github.com/buidangphuc/agora/contexts/catalog/search/internal/events"
+	"github.com/buidangphuc/agora/contexts/catalog/search/internal/index"
+	"github.com/buidangphuc/agora/contexts/catalog/search/internal/taxonomy"
 	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
-	"github.com/buidangphuc/agora/contexts/catalog/search/internal/config"
-	"github.com/buidangphuc/agora/contexts/catalog/search/internal/events"
-	"github.com/buidangphuc/agora/contexts/catalog/search/internal/index"
-	"github.com/buidangphuc/agora/contexts/catalog/search/internal/taxonomy"
 )
 
 const (

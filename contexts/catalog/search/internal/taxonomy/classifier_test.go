@@ -12,9 +12,9 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/upstream"
-	aiv1 "github.com/buidangphuc/agora/packages/go/gen/platform/ai/v1"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/taxonomy"
+	aiv1 "github.com/buidangphuc/agora/packages/go/gen/platform/ai/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/upstream"
 )
 
 type fakeAI struct {

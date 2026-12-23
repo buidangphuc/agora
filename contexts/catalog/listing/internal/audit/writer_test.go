@@ -12,11 +12,11 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/audit"
+	auditv1 "github.com/buidangphuc/agora/packages/go/gen/platform/audit/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/config"
-	auditv1 "github.com/buidangphuc/agora/packages/go/gen/platform/audit/v1"
-	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/audit"
 )
 
 var _ auditx.Writer = (*audit.Writer)(nil)

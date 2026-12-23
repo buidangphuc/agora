@@ -12,10 +12,10 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
+	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/kafkax"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
-	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
-	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
 )
 
 const (

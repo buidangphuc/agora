@@ -15,13 +15,13 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/reflect/protoregistry"
 
+	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
+	"github.com/buidangphuc/agora/edge/gateway/internal/token"
+	"github.com/buidangphuc/agora/edge/gateway/internal/upstream"
 	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1/chatv1connect"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1/identityv1connect"
-	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
-	"github.com/buidangphuc/agora/edge/gateway/internal/token"
-	"github.com/buidangphuc/agora/edge/gateway/internal/upstream"
 )
 
 const unaryReadCap = 4194304

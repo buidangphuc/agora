@@ -9,8 +9,8 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
 )

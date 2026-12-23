@@ -102,7 +102,7 @@ func TestD9InventoryNamesNoUnknownTest_TestInventory(t *testing.T) {
 	root := strings.TrimSpace(git(t, "rev-parse", "--show-toplevel"))
 	d9 := d9Section(t, read(t, filepath.Join(root, "openspec", "changes", "archive", "2026-11-02-chat-go-sdk-v1", "design.md")))
 	old := oldTests(t)
-	cur, _ := exec.Command("git", "-C", root, "grep", "-hoE", "func (Test[A-Za-z0-9_]+)\\(", "--", "team-chat").Output()
+	cur, _ := exec.Command("git", "-C", root, "grep", "-hoE", "func (Test[A-Za-z0-9_]+)\\(", "--", "contexts/messaging/chat").Output()
 	known := map[string]bool{}
 	for n := range old {
 		known[n] = true

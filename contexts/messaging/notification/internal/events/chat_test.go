@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/events"
 	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
 	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
-	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/events"
 )
 
 const chatMessageType = "platform.chat.v1.ChatMessage"

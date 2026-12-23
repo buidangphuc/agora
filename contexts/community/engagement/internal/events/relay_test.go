@@ -11,14 +11,14 @@ import (
 	"github.com/twmb/franz-go/pkg/kgo"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/buidangphuc/agora/contexts/community/engagement/internal/events"
+	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/kafkax"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
-	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
-	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
-	"github.com/buidangphuc/agora/contexts/community/engagement/internal/events"
-	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
 )
 
 func newRelayer(t *testing.T, ob *outbox.Store, pub outbox.Publisher, cfg config.Outbox) *outbox.Relayer {

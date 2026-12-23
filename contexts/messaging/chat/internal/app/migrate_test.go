@@ -21,8 +21,8 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
-	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
 	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/app"
+	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
 )
 
 const closedDatabaseURL = "postgres://u:p@127.0.0.1:1/db?sslmode=disable"

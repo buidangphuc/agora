@@ -11,14 +11,14 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/consume"
-	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
-	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
+	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/consumer"
+	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
-	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/consumer"
-	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/consume"
+	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 var t0 = time.Date(2026, 11, 6, 3, 0, 0, 0, time.UTC)

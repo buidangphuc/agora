@@ -6,13 +6,10 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strconv"
 	"strings"
 	"testing"
 )
-
-const sdkModule = "github.com/buidangphuc/agora/platform-core/packages/go-sdk"
 
 func serviceRoot(t *testing.T) string {
 	t.Helper()
@@ -21,32 +18,6 @@ func serviceRoot(t *testing.T) string {
 		t.Fatalf("resolve service root: %v", err)
 	}
 	return root
-}
-
-func TestModuleRequiresSDKTag(t *testing.T) {
-	root := serviceRoot(t)
-	raw, err := os.ReadFile(filepath.Join(root, "go.mod"))
-	if err != nil {
-		t.Fatalf("read go.mod: %v", err)
-	}
-
-	requireRe := regexp.MustCompile(`(?m)^\s*(?:require\s+)?` + regexp.QuoteMeta(sdkModule) + `\s+(\S+)`)
-	matches := requireRe.FindAllSubmatch(raw, -1)
-	if len(matches) != 1 {
-		t.Errorf("go.mod has %d requires of %s, want exactly 1", len(matches), sdkModule)
-	} else if got := string(matches[0][1]); !regexp.MustCompile(`^v\d+\.\d+\.\d+$`).MatchString(got) {
-		t.Errorf("go.mod requires %s %s, want a tagged release vX.Y.Z", sdkModule, got)
-	}
-	if n := len(regexp.MustCompile(`(?m)^\s*replace\b`).FindAll(raw, -1)); n != 0 {
-		t.Errorf("go.mod has %d replace directives, want 0", n)
-	}
-	toolRe := regexp.MustCompile(`(?m)^\s*tool\s+github\.com/golangci/golangci-lint/v2/cmd/golangci-lint\s*$`)
-	if !toolRe.Match(raw) {
-		t.Errorf("go.mod does not pin golangci-lint with a tool directive")
-	}
-	if _, err := os.Stat(filepath.Join(root, "third_party")); !os.IsNotExist(err) {
-		t.Errorf("third_party must not exist (stat err: %v)", err)
-	}
 }
 
 func TestLayoutFollowsADR0016(t *testing.T) {

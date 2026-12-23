@@ -16,11 +16,11 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
+	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/app"
 	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
-	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/app"
 )
 
 func chatEvent(t *testing.T, eventID string) []byte {

@@ -10,10 +10,10 @@ import (
 	"sync"
 	"testing"
 
-	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/alerts"
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/prefs"
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/store"
+	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 )
 
 type fakeRepo struct {

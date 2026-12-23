@@ -10,9 +10,9 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/authz"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
 var labelerUsernamePattern = regexp.MustCompile(`^[a-z0-9._-]{3,64}$`)

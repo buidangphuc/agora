@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
 type CancelCampaignResult struct {

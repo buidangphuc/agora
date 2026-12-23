@@ -13,10 +13,10 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 	sdkupstream "github.com/buidangphuc/agora/packages/go/pkg/upstream"
 
-	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/config"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/upstream"
+	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 )
 
 const (

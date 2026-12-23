@@ -11,10 +11,10 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
 
-	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/alerts"
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/inbox"
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/prefs"
+	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
 )
 
 const (

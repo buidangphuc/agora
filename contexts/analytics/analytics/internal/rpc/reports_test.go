@@ -15,10 +15,10 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/query"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
+	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 )
 
 // Wednesday; its UTC Monday is 2026-11-09.

@@ -63,7 +63,7 @@ func (j JWT) ResolveFor(rt sdkconfig.Runtime) error {
 
 const (
 	MinRefreshTokenSecretLen = 32
-	devRefreshTokenSecret    = "local-dev-refresh-token-hmac-secret"
+	devRefreshTokenSecret    = "local-dev-refresh-token-hmac-secret" //nolint:gosec // refused outside local
 )
 
 type RefreshToken struct {

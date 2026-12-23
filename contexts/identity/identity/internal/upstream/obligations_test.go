@@ -22,10 +22,10 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	sdkup "github.com/buidangphuc/agora/packages/go/pkg/upstream"
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/upstream"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
-	"github.com/buidangphuc/agora/contexts/identity/identity/internal/upstream"
+	sdkup "github.com/buidangphuc/agora/packages/go/pkg/upstream"
 )
 
 type obRec struct {

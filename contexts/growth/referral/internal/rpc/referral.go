@@ -8,11 +8,11 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auth"
-	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
+	"github.com/buidangphuc/agora/contexts/growth/referral/internal/referral"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
-	"github.com/buidangphuc/agora/contexts/growth/referral/internal/referral"
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
 )
 
 type Handler struct {

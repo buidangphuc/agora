@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/app"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 func schemaVersion(t *testing.T, url string) (int, bool) {

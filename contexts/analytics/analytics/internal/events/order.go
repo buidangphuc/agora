@@ -6,9 +6,9 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
+	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
-	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
 )
 
 // OrderPaidEventType is the EventEnvelope.Type discriminator for order settlement events.

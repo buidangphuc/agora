@@ -11,10 +11,10 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
 
+	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
 	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
-	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
 )
 
 // mappingTTL is how long a buyer -> GA client id mapping lives after the last

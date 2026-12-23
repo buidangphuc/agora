@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
-	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/referral"
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store/fake"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	referralv1 "github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1"
 )
 
 var t0 = time.Date(2026, 11, 6, 3, 0, 0, 0, time.UTC)

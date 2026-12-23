@@ -12,13 +12,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/buidangphuc/agora/contexts/community/engagement/internal/events"
+	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store/storetest"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
 	"github.com/buidangphuc/agora/packages/go/pkg/kafkax"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
-	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
-	"github.com/buidangphuc/agora/contexts/community/engagement/internal/events"
-	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store/storetest"
 )
 
 const (

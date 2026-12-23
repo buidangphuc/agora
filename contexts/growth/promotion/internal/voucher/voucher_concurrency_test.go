@@ -10,12 +10,12 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
+	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/voucher"
 	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
-	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
-	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/voucher"
 )
 
 type discardAudit struct{}

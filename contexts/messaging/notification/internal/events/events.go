@@ -11,9 +11,9 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
 
+	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/store"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	notificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/notification/v1"
-	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/store"
 )
 
 type TxBeginner interface {

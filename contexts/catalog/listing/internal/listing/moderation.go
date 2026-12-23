@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
 // ModerationDecision is an admin decision on a listing.

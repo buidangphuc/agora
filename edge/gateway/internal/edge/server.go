@@ -7,6 +7,8 @@ import (
 	"connectrpc.com/connect"
 	"connectrpc.com/grpcreflect"
 
+	"github.com/buidangphuc/agora/edge/gateway/internal/events"
+	"github.com/buidangphuc/agora/edge/gateway/internal/upstream"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/ai/v1/aiv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1/analyticsv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/audit/v1/auditv1connect"
@@ -24,8 +26,6 @@ import (
 	"github.com/buidangphuc/agora/packages/go/gen/platform/search/v1/searchv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/sharing/v1/sharingv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1/verificationv1connect"
-	"github.com/buidangphuc/agora/edge/gateway/internal/events"
-	"github.com/buidangphuc/agora/edge/gateway/internal/upstream"
 )
 
 const defaultReadMaxBytes = 4 << 20

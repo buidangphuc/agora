@@ -8,9 +8,9 @@ import (
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/metadata"
 
-	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
-	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/query/querytest"
+	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
+	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
 )
 
 // TestHealthServesOnEphemeralPort is the in-process health check: the worker's

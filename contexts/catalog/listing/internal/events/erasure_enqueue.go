@@ -3,9 +3,9 @@ package events
 import (
 	"github.com/google/uuid"
 
+	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
-	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/store"
 )
 
 // EnqueueDeleted builds the ListingChanged(DELETED) outbox row for a listing

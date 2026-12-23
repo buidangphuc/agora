@@ -16,11 +16,11 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 
-	evalv1 "github.com/buidangphuc/agora/packages/go/gen/platform/eval/v1"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/langfuse"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/metrics"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/reliability"
 	"github.com/buidangphuc/agora/contexts/ai/eval/internal/store"
+	evalv1 "github.com/buidangphuc/agora/packages/go/gen/platform/eval/v1"
 )
 
 const (

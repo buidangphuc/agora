@@ -15,8 +15,8 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 
-	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/listing"
+	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 )
 
 type recordingListings struct {

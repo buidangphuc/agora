@@ -7,8 +7,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 // InMemoryVoucherRepository is the DB-less backend used when DATABASE_ENABLED=false

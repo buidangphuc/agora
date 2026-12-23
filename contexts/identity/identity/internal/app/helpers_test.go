@@ -33,9 +33,9 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
-	auditv1 "github.com/buidangphuc/agora/packages/go/gen/platform/audit/v1"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/config"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
+	auditv1 "github.com/buidangphuc/agora/packages/go/gen/platform/audit/v1"
 )
 
 const (

@@ -114,19 +114,19 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	}
 
 	handlerCfg := consumer.Config{RewardXU: cfg.RewardXU, LifetimeCap: cfg.LifetimeCap, Logger: logger}
-	identity, err := newConsumer(s, &stack, producer, fp, logger,
+	identity, err := newConsumer(ctx, s, &stack, producer, fp, logger,
 		s.Referral.IdentityGroup, s.Referral.IdentityTopic, s.Referral.IdentityDLQTopic,
 		consumer.NewIdentityHandler(repo, handlerCfg))
 	if err != nil {
 		return err
 	}
-	orders, err := newConsumer(s, &stack, producer, fp, logger,
+	orders, err := newConsumer(ctx, s, &stack, producer, fp, logger,
 		s.Referral.OrderGroup, s.Referral.OrderTopic, s.Referral.OrderDLQTopic,
 		consumer.NewOrderHandler(repo, handlerCfg))
 	if err != nil {
 		return err
 	}
-	erasure, err := newConsumer(s, &stack, producer, fp, logger,
+	erasure, err := newConsumer(ctx, s, &stack, producer, fp, logger,
 		s.Referral.ErasureGroup, s.Referral.IdentityTopic, s.Referral.ErasureDLQTopic,
 		consumer.NewErasureHandler(repo, handlerCfg))
 	if err != nil {
@@ -151,8 +151,8 @@ func consumerOptions(dlqTopic string, fp *kafkax.Fingerprinter, logger *slog.Log
 	return consume.Options{DLQTopic: dlqTopic, RetryBudget: consumeRetryBudget, MaxPollRecords: 1, Logger: logger, KeyFP: fp}
 }
 
-func newConsumer(s config.Settings, stack *lifecycle.Stack, dlq consume.DLQProducer, fp *kafkax.Fingerprinter, logger *slog.Logger, group, topic, dlqTopic string, handler consume.Handler) (*consume.Consumer, error) {
-	client, err := newConsumerClient(s, stack, group, topic)
+func newConsumer(ctx context.Context, s config.Settings, stack *lifecycle.Stack, dlq consume.DLQProducer, fp *kafkax.Fingerprinter, logger *slog.Logger, group, topic, dlqTopic string, handler consume.Handler) (*consume.Consumer, error) {
+	client, err := newConsumerClient(ctx, s, stack, group, topic)
 	if err != nil {
 		return nil, err
 	}
@@ -163,8 +163,8 @@ func newConsumer(s config.Settings, stack *lifecycle.Stack, dlq consume.DLQProdu
 	return c, nil
 }
 
-func newConsumerClient(s config.Settings, stack *lifecycle.Stack, group, topic string) (*kgo.Client, error) {
-	clientCtx, cancel := context.WithCancel(context.Background())
+func newConsumerClient(ctx context.Context, s config.Settings, stack *lifecycle.Stack, group, topic string) (*kgo.Client, error) {
+	clientCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
 	client, err := kafkax.NewConsumerClient(s.Kafka, group, []string{topic}, kgo.AllowAutoTopicCreation(), kgo.WithContext(clientCtx))
 	if err != nil {
 		cancel()

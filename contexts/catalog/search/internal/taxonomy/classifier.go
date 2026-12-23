@@ -14,8 +14,8 @@ import (
 
 	"google.golang.org/grpc"
 
-	aiv1 "github.com/buidangphuc/agora/packages/go/gen/platform/ai/v1"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/index"
+	aiv1 "github.com/buidangphuc/agora/packages/go/gen/platform/ai/v1"
 )
 
 // Variant is the listing variant fields the classifier reads.

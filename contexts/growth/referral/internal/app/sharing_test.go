@@ -29,9 +29,9 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/migrate"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
-	sharingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/sharing/v1"
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/config"
 	"github.com/buidangphuc/agora/contexts/growth/referral/internal/store"
+	sharingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/sharing/v1"
 )
 
 func migratedSchema(t *testing.T) string {

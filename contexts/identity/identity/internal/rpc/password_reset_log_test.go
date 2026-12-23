@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/identity"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/rpc"
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 )
 
 func TestRequestPasswordReset_LogsIssuanceWithFingerprintNotToken(t *testing.T) {

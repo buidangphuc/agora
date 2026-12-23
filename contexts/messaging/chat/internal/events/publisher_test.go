@@ -13,11 +13,11 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/reqctx"
 
+	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/events"
+	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/store"
 	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
 	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
-	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/events"
-	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/store"
 )
 
 func sampleMessage() store.ChatMessage {

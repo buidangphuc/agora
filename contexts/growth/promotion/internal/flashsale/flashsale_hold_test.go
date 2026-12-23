@@ -10,9 +10,9 @@ import (
 
 	"github.com/open-feature/go-sdk/openfeature"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store/storefake"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
 var svcT0 = time.Date(2026, 9, 3, 12, 0, 0, 0, time.UTC)

@@ -19,11 +19,11 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
-	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
-	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/events"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
+	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
+	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
 )
 
 type failingGetVouchers struct {

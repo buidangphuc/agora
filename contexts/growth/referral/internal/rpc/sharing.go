@@ -8,10 +8,10 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 
+	"github.com/buidangphuc/agora/contexts/growth/referral/internal/sharelink"
+	sharingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/sharing/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/auth"
 	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
-	sharingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/sharing/v1"
-	"github.com/buidangphuc/agora/contexts/growth/referral/internal/sharelink"
 )
 
 type SharingHandler struct {

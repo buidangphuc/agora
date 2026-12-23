@@ -11,12 +11,12 @@ import (
 
 	"google.golang.org/grpc/codes"
 
-	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
-	verificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1"
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/objects"
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/rpc"
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store/storetest"
 	"github.com/buidangphuc/agora/contexts/identity/verification/internal/verification"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	verificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1"
 )
 
 const (

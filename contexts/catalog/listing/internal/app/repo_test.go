@@ -3,7 +3,6 @@ package app_test
 import (
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 )
@@ -23,26 +22,6 @@ func TestMakefileUsesSharedBuildFiles(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(root, gone)); !os.IsNotExist(err) {
 			t.Errorf("contexts/catalog/listing/%s must not exist (stat err: %v)", gone, err)
 		}
-	}
-}
-
-func TestDockerfileFollowsServiceTemplate(t *testing.T) {
-	df := readServiceFile(t, "Dockerfile")
-
-	if !regexp.MustCompile(`(?m)^ARG BIN=server\s*$`).MatchString(df) {
-		t.Errorf("Dockerfile does not declare ARG BIN=server")
-	}
-	if !regexp.MustCompile(`(?m)^ENTRYPOINT\s*\[\s*"/app"\s*\]\s*$`).MatchString(df) {
-		t.Errorf("Dockerfile entrypoint is not /app")
-	}
-	if !strings.Contains(df, "/cmd/${BIN}") && !strings.Contains(df, "./cmd/$BIN") && !strings.Contains(df, "./cmd/${BIN}") {
-		t.Errorf("Dockerfile does not build ./cmd/${BIN}")
-	}
-	if strings.Contains(df, "third_party") {
-		t.Errorf("Dockerfile references third_party")
-	}
-	if strings.Contains(df, `"/server"`) {
-		t.Errorf("Dockerfile still uses the /server entrypoint")
 	}
 }
 

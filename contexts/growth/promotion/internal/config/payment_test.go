@@ -83,8 +83,8 @@ func TestPaymentSettingsDefaults(t *testing.T) {
 
 func TestPaymentSettingsDocumented(t *testing.T) {
 	// Scenario: Blank payment address is rejected at startup
-	env := repoFile(t, "team-promotion", ".env.example")
-	readme := repoFile(t, "team-promotion", "README.md")
+	env := repoFile(t, "contexts", "growth", "promotion", ".env.example")
+	readme := repoFile(t, "contexts", "growth", "promotion", "README.md")
 	for _, k := range []string{"UPSTREAM_PAYMENT_ADDR", "UPSTREAM_PAYMENT_TIMEOUT", "SUBSCRIPTION_RENEWAL_RETRY_WINDOW"} {
 		if !regexp.MustCompile(`(?m)^` + k + `=`).MatchString(env) {
 			t.Errorf(".env.example lacks %s", k)

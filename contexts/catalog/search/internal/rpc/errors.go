@@ -5,8 +5,8 @@ import (
 
 	"google.golang.org/grpc/codes"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
 	"github.com/buidangphuc/agora/contexts/catalog/search/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
 )
 
 func newErrorTable() (grpcx.ErrorTable, error) {

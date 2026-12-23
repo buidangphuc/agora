@@ -2,7 +2,7 @@ package events
 
 import (
 	"time"
-	_ "time/tzdata"
+	_ "time/tzdata" //nolint:revive // the image has no time zone database
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 )

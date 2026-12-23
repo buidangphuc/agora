@@ -17,14 +17,14 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/grpc"
 
-	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
-	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
-	"github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1/chatv1connect"
-	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
 	"github.com/buidangphuc/agora/edge/gateway/internal/revocation"
 	"github.com/buidangphuc/agora/edge/gateway/internal/token"
 	"github.com/buidangphuc/agora/edge/gateway/internal/upstream"
+	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
+	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
+	"github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1/chatv1connect"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 )
 
 // authz-residuals-2: a stream ends when its token expires or its session is revoked.

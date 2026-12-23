@@ -14,9 +14,9 @@ import (
 
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 
+	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
 	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/search/v1/searchv1connect"
-	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
 )
 
 const idempotencyRefusal = "invalid Idempotency-Key header: must be a single printable-ASCII value of at most 255 characters"

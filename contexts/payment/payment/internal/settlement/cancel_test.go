@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 func (f fixture) status(t *testing.T, txID string) store.PaymentTransaction {

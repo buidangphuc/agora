@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/identity"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
 var testRefreshKey = []byte("test-refresh-token-hmac-secret-0001")

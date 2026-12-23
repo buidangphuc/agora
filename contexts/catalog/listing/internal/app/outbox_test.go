@@ -6,8 +6,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 	"github.com/buidangphuc/agora/contexts/catalog/listing/internal/app"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 func insertPendingRow(t *testing.T, pool *pgxpool.Pool, id, aggregate string, createdAt time.Time) {

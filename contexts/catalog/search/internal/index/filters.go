@@ -4,8 +4,8 @@ import (
 	searchv1 "github.com/buidangphuc/agora/packages/go/gen/platform/search/v1"
 )
 
-func ratingClause(min int32) map[string]any {
-	return map[string]any{"range": map[string]any{"rating_avg": map[string]any{"gte": min}}}
+func ratingClause(floor int32) map[string]any {
+	return map[string]any{"range": map[string]any{"rating_avg": map[string]any{"gte": floor}}}
 }
 
 // Listing status filter key and the only status served when the caller names none.

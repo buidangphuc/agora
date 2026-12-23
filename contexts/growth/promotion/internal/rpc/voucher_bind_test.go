@@ -8,8 +8,8 @@ import (
 
 	"google.golang.org/grpc/codes"
 
-	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 	"github.com/buidangphuc/agora/contexts/growth/promotion/internal/store"
+	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 )
 
 func seedHold(t *testing.T, r *rig, code, reservationID string, quota int64) {

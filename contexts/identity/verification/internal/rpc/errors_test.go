@@ -17,14 +17,14 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/grpc/test/bufconn"
 
+	"github.com/buidangphuc/agora/contexts/identity/verification/internal/rpc"
+	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store"
+	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store/storetest"
+	verificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1"
 	"github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
 	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
 	"github.com/buidangphuc/agora/packages/go/pkg/logx"
-	verificationv1 "github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1"
-	"github.com/buidangphuc/agora/contexts/identity/verification/internal/rpc"
-	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store"
-	"github.com/buidangphuc/agora/contexts/identity/verification/internal/store/storetest"
 )
 
 type faultRepo struct {

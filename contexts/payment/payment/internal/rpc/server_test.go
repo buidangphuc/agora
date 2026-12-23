@@ -9,9 +9,9 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
+	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 	paymentv1 "github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1"
-	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
 )
 
 func clientCtx(t *testing.T, userID string) (context.Context, context.CancelFunc) {

@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/consume"
-	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/events"
 	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store/storetest"
+	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/consume"
 )
 
 func listingSetup(t *testing.T) (*storetest.FakeRepository, consume.Handler) {

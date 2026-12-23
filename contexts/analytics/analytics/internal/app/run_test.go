@@ -25,14 +25,14 @@ import (
 
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
 
-	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/app"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/config"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/events"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
+	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 )
 
-const modulePath = "github.com/buidangphuc/team-analytics"
+const modulePath = "github.com/buidangphuc/agora/contexts/analytics/analytics"
 
 var errDuckDBDown = errors.New("duckdb down")
 

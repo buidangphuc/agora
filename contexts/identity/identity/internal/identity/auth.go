@@ -17,12 +17,12 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
-	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/authz"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/events"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
 	"github.com/buidangphuc/agora/contexts/identity/identity/internal/token"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	"github.com/buidangphuc/agora/packages/go/pkg/auditx"
 )
 
 var (
