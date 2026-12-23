@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The `specs` gate, shared by .github/workflows/asdlc-gates.yml and tools/asdlc/ci_local.sh.
+# The `specs` job of tools/asdlc/ci_local.sh.
 #   spec_job.sh <base-ref-or-sha>        env: INCLUDE_UNTRACKED=1 (local: also scan untracked files)
 # For every OpenSpec change touched vs base: openspec validate, spec_lint, spec_sync. spec_sync runs
 # with --strict only when the change is finished: every task in tasks.md is checked, or the change dir

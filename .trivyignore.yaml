@@ -1,4 +1,4 @@
-# Trivy ignore list (passed explicitly: CI env TRIVY_IGNOREFILE, ci_local --ignorefile).
+# Trivy ignore list (passed explicitly by ci_local.sh).
 # Every entry needs a statement saying why it is not a real finding.
 secrets:
   - id: private-key

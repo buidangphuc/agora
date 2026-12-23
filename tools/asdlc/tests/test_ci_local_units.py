@@ -95,3 +95,36 @@ def test_the_shared_go_packages_are_tested_when_the_root_module_changes(ci, tmp_
     out, log = ci("changed", "go")
     assert summary(out)["go"] == ("PASS" if tested else "SKIP (no unit selected)"), out.stdout + out.stderr
     assert (f"{Path(REAL.path('go-sdk')).name}: go test -p 2 ./..." in log) is tested
+
+
+def test_the_real_redis_tests_get_a_throwaway_container(ci):
+    out, log = ci("ai", "python", REAL_REDIS_URL="")
+    assert summary(out) == {"python": "PASS"}, out.stdout + out.stderr
+    lines = [line.partition(": ")[2] for line in log.splitlines()]
+    started = next(i for i, line in enumerate(lines) if line.startswith("docker run -d --rm -p 127.0.0.1::6379 redis:"))
+    tested = next(i for i, line in enumerate(lines) if "tests.plugins.real_redis" in line)
+    assert started < tested < next(i for i, line in enumerate(lines) if line.startswith("docker stop"))
+
+
+def test_a_redis_that_never_answers_fails_the_unit_and_does_not_hang(ci, tmp_path):
+    (tmp_path / "bin/docker").write_text('#!/bin/sh\n[ "$1" != exec ]\n')
+    (tmp_path / "bin/sleep").write_text("#!/bin/sh\n")
+    (tmp_path / "bin/sleep").chmod(0o755)
+    out, log = ci("ai", "python", REAL_REDIS_URL="")
+    assert summary(out) == {"python": "FAIL"}, out.stdout + out.stderr
+    assert "the throwaway Redis did not answer after 50 pings" in out.stdout
+    assert "tests.plugins.real_redis" not in log
+
+
+def test_a_given_redis_is_used_as_it_is(ci):
+    out, log = ci("ai", "python", REAL_REDIS_URL="redis://localhost:1/15")
+    assert summary(out) == {"python": "PASS"}, out.stdout + out.stderr
+    assert "tests.plugins.real_redis" in log and "docker run" not in log
+
+
+def test_mutation_is_advisory_and_not_a_default_job(ci):
+    out, log = ci("order", "mutation")
+    assert summary(out) == {"mutation": "PASS"}, out.stdout + out.stderr
+    assert f"{Path(REAL.path('order')).name}: go run github.com/go-gremlins/gremlins" in log
+    default = next(line for line in (ROOT / "tools/asdlc/ci_local.sh").read_text().splitlines() if "-eq 0 ] && JOBS=(" in line)
+    assert "mutation" not in default and "security-review" not in default

@@ -181,7 +181,7 @@ class RedpandaPolicy(unittest.TestCase):
 REPO = ROOT.parents[1]
 COMPOSE = REPO / "infra/compose/services.yaml"
 TOPICS = REPO / "infra/compose/topics.txt"
-GATES = REPO / ".github/workflows/asdlc-gates.yml"
+GATE = REPO / "tools/asdlc/ci_local.sh"
 
 
 class Ga4RelayHardening(unittest.TestCase):
@@ -201,11 +201,11 @@ class Ga4RelayHardening(unittest.TestCase):
             self.assertIs((c.get("securityContext") or {}).get("allowPrivilegeEscalation"), False)
 
 
-class AsdlcGatesRunsGitopsTests(unittest.TestCase):
-    def test_scenario_ops_gates_workflow_runs_gitops_unittest_discover(self):
-        self.assertTrue(GATES.exists())
-        live = [l for l in GATES.read_text().splitlines() if not l.lstrip().startswith("#")]
-        self.assertTrue(any(re.search(r"python3 -m unittest discover -s infra/gitops/tests", l) for l in live))
+class TheGateRunsGitopsTests(unittest.TestCase):
+    def test_scenario_ops_the_repo_job_runs_gitops_unittest_discover(self):
+        job = GATE.read_text().split("job_repo() {", 1)[1].split("\n}", 1)[0]
+        live = [l for l in job.splitlines() if not l.lstrip().startswith("#")]
+        self.assertTrue(any(re.search(r"-m unittest discover -s .*--path gitops.*/tests", l) for l in live))
 
 
 def _env_map(svc):

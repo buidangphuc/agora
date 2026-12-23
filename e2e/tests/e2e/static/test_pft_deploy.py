@@ -1,4 +1,4 @@
-"""Static compose, manifest and workflow checks for finetune (add-platform-finetune).
+"""Static compose, manifest and gate checks for finetune (add-platform-finetune).
 
 Requirements covered: "The training image and compose job run the pipeline against agora infra",
 "The weekly CronJob trains unattended on the GPU pool" and "CI runs the offline tests without a GPU
@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import re
 import shutil
 
 import pytest
@@ -18,7 +19,7 @@ import yaml
 from tests.e2e.static.pft_support import FINETUNE, GITOPS, ROOT, run
 
 MANIFEST_DIR = "platform/finetune"
-WORKFLOW = ROOT / ".github" / "workflows" / "services-ci.yml"
+GATE = ROOT / "tools/asdlc/ci_local.sh"
 
 
 # --- helpers -----------------------------------------------------------------------------------
@@ -176,26 +177,11 @@ def test_networkpolicy_egress_and_no_service(rendered):
 
 
 def test_ci_job_offline():
-    wf = yaml.safe_load(WORKFLOW.read_text("utf-8"))
-    job = (wf.get("jobs") or {}).get("finetune")
-    assert job, "job finetune is not defined in services-ci.yml"
-    assert job.get("timeout-minutes") == 10
-    runs_on = str(job.get("runs-on", "")).lower()
-    assert "gpu" not in runs_on and runs_on.startswith("ubuntu"), f"runs-on {runs_on!r}"
-    default_wd = ((job.get("defaults") or {}).get("run") or {}).get("working-directory")
-    steps = job.get("steps") or []
-    pytest_steps = [s for s in steps if "pytest" in str(s.get("run", ""))]
-    assert pytest_steps, "no step runs pytest"
-    for s in pytest_steps:
-        assert (s.get("working-directory") or default_wd) == "contexts/ai/finetune"
-        assert "tests" in s["run"]
+    gate = GATE.read_text("utf-8")
+    case = re.search(r"(?ms)^    finetune\)\n(.*?);;$", gate)
+    assert case, "ci_local.sh has no check of the unit finetune"
+    steps = [line.strip() for line in case[1].splitlines() if line.strip()]
     # a missing dependency must fail the job: nothing may swallow pytest's exit status or skip tests
-    assert not job.get("continue-on-error")
-    for s in steps:
-        assert not s.get("continue-on-error"), f"step {s.get('name')} continues on error"
-        cmd = str(s.get("run", ""))
-        assert "|| true" not in cmd and "--continue-on-collection-errors" not in cmd
-    installs = [str(s["run"]) for s in steps if "uv sync" in str(s.get("run", ""))]
-    assert len(installs) == 1, f"expected one uv sync step, got {installs}"
-    for flag in ("--frozen", "--extra dev", "--extra cpu"):
-        assert flag in installs[0], f"{flag} missing from {installs[0]!r}"
+    assert steps == ["py_env 3.11 --extra dev --extra cpu", "python -m pytest tests -q"]
+    installer = re.search(r"(?ms)^py_env\(\) \{.*?^\}", gate)
+    assert installer and "uv sync -q --frozen" in installer[0]

@@ -45,11 +45,11 @@ def test_an_unknown_base_fails_before_any_job(repo: Path) -> None:
 
 
 def test_the_default_base_is_origin_main(repo: Path) -> None:
-    missing = run(repo, "mutation")
+    missing = run(repo, "security")
     assert missing.returncode == 2, missing.stdout
     assert "unknown base ref: origin/main" in missing.stderr
     git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
-    found = run(repo, "mutation")
+    found = run(repo, "security")
     assert found.returncode == 0, found.stderr
     assert "summary (base=origin/main)" in found.stdout
 

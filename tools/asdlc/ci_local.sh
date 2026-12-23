@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Run the asdlc-gates jobs locally, without act (mirrors .github/workflows/asdlc-gates.yml).
+# The gate: every check of a change, on this machine. There is no hosted CI. Job list: docs/asdlc/ci.md.
 #   ci_local.sh [--docker-tools] [job...]      jobs: specs features repo proto tests-asdlc tdd security go python web
 #   go, python and web run the suites of the units of units.yaml that changed vs BASE, one after another.
 #   UNITS="order search" names units instead (map key, final id or shared id), UNITS=all takes every one;
 #   a named unit that no selected job tests is a FAIL. --docker-tools also builds the web images.
-# Default: all jobs except mutation/security-review (CI-only, advisory/optional).
+# Default: all jobs except mutation and security-review, which are advisory and never fail the gate.
 # env: BASE (default origin/main; PR base ref, an unknown ref fails), ALLOW_DIRTY=1 (let the tdd job ignore uncommitted changes). --docker-tools runs gitleaks/trivy/semgrep via official images.
 set -uo pipefail
 ROOT=$(git rev-parse --show-toplevel) || exit 2
@@ -42,7 +42,7 @@ skip() { echo "SKIP $1: $2"; record "$1" "SKIP ($2)"; }
 changed() { git diff --name-only "$BASE_SHA" 2>/dev/null; git ls-files --others --exclude-standard; }
 
 job_specs() {
-  # shared with CI: tools/asdlc/spec_job.sh (strict spec_sync only for finished/archived changes)
+  # strict spec_sync only for finished and archived changes
   PY="$PY" INCLUDE_UNTRACKED=1 bash tools/asdlc/spec_job.sh "$BASE_SHA"
 }
 job_features() { make -C e2e features-check; }
@@ -56,6 +56,7 @@ job_repo() {
   done
   $PY tools/asdlc/asdlc_config.py --check
   $PY tools/asdlc/check_gates.py
+  $PY -m unittest discover -s "$($PY tools/asdlc/units.py --path gitops)/tests"
 }
 job_proto() {
   local dir=contracts base_dir
@@ -90,7 +91,7 @@ job_security() {
   elif [ "$DOCKER_TOOLS" -eq 1 ] && have docker; then
     docker run --rm -v "$ROOT:/repo" aquasec/trivy:latest fs --severity HIGH,CRITICAL --ignore-unfixed --ignorefile /repo/.trivyignore.yaml --exit-code 1 /repo || rc=1
   fi
-  # semgrep is advisory in CI (continue-on-error): never fails the local job either
+  # semgrep is advisory: its rule pack has no clean baseline yet
   if have semgrep; then semgrep scan --config p/default --metrics=off || echo "semgrep: findings (advisory)"
   elif [ "$DOCKER_TOOLS" -eq 1 ] && have docker; then
     docker run --rm -v "$ROOT:/src" semgrep/semgrep semgrep scan --config p/default --metrics=off || echo "semgrep: findings (advisory)"
@@ -198,6 +199,22 @@ py_env() { # py_env VERSION [ARGS...] : a throwaway venv first on PATH, filled f
   uv venv -q --allow-existing "$VENV_DIR"
   uv sync -q --frozen "$@"
 }
+real_redis_tests() { # against REAL_REDIS_URL, else a throwaway container
+  if [ -z "${REAL_REDIS_URL:-}" ]; then
+    have docker || { echo "SKIP real Redis tests: REAL_REDIS_URL is not set and docker is missing"; return 0; }
+    REDIS_ID=$(docker run -d --rm -p 127.0.0.1::6379 redis:7.4.11-alpine)
+    trap 'docker stop "$REDIS_ID" >/dev/null 2>&1 || true' EXIT
+    local tries=0
+    until docker exec "$REDIS_ID" redis-cli ping >/dev/null 2>&1; do
+      tries=$((tries + 1))
+      [ "$tries" -lt 50 ] || { echo "the throwaway Redis did not answer after $tries pings"; return 1; }
+      sleep 0.2
+    done
+    REAL_REDIS_URL="redis://$(docker port "$REDIS_ID" 6379/tcp | head -1)/15"
+    export REAL_REDIS_URL
+  fi
+  uv run --all-extras pytest -q -p tests.plugins.real_redis tests/unit/modules/test_rate_limit.py tests/unit/modules/test_quota.py
+}
 check_python() {
   cd "$2"
   case "$1" in
@@ -209,9 +226,7 @@ check_python() {
       uv run --all-extras pyright --project pyproject.toml
       uv run --all-extras python -m scripts.check_env_example
       uv run --all-extras pytest -q --cov=app --cov-report=term-missing --cov-fail-under=80
-      if [ -n "${REAL_REDIS_URL:-}" ]; then
-        uv run --all-extras pytest -q -p tests.plugins.real_redis tests/unit/modules/test_rate_limit.py tests/unit/modules/test_quota.py
-      else echo "SKIP real Redis tests: REAL_REDIS_URL is not set"; fi
+      ( real_redis_tests )
       uv run --env-file .env.example --all-extras python -m scripts.run_eval --min-score 0.8
       py_env 3.12 --no-dev
       uv run --no-dev --env-file .env.example python -c "import main; print('boots on core dependencies only')" ;;
@@ -262,6 +277,38 @@ job_web() {
   return $UNIT_RC
 }
 
+changed_sources() { # changed_sources PATH SUFFIX_RE : changed non-test files under PATH, relative to it
+  changed | sort -u | sed -n "s#^$1/##p" | grep -E "$2" | grep -vE '(^|/)tests?/|_test\.go$|\.test\.tsx?$|(^|/)test_[^/]*\.py$' || true
+}
+mutate() { # mutate ID PATH : mutation testing of the changed files of one unit
+  local files
+  cd "$2"
+  case "$1" in
+    ai)
+      files=$(cd "$ROOT" && changed_sources "$2" '\.py$' | paste -sd, -)
+      [ -n "$files" ] || { echo "no changed module"; return 0; }
+      uv sync -q --frozen --dev --all-extras
+      uv run --all-extras python -m scripts.gen_proto
+      uv run --all-extras --with mutmut mutmut run --paths-to-mutate "$files"
+      uv run --all-extras --with mutmut mutmut results ;;
+    buyer)
+      files=$(cd "$ROOT" && changed_sources "$2" '\.tsx?$' | paste -sd, -)
+      [ -n "$files" ] || { echo "no changed module"; return 0; }
+      npx --yes @stryker-mutator/core@8 run --inPlace --mutate "$files" ;;
+    *) go run github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0 unleash . ;;
+  esac
+}
+job_mutation() { # advisory: read the scores, a weak score is not a failure
+  local id path
+  { units_of go; units_of python | grep '^ai ' || true; units_of web | grep '^buyer ' || true; } |
+    while read -r id path; do
+      echo "--- $id ($path)"
+      echo "$path" >> "$UNITS_RUN"
+      ( mutate "$id" "$path" < /dev/null ) || echo "$id: mutation run failed (advisory)"
+    done
+}
+job_security_review() { claude -p "/security-review" || echo "security-review: failed (advisory)"; }
+
 for j in "${JOBS[@]}"; do
   case "$j" in
     specs) run_job specs job_specs ;;
@@ -277,7 +324,8 @@ for j in "${JOBS[@]}"; do
     go) run_unit_job go job_go ;;
     python) run_unit_job python job_python ;;
     web) run_unit_job web job_web ;;
-    mutation|security-review) skip "$j" "CI-only (advisory/optional)" ;;
+    mutation) run_job mutation job_mutation ;;
+    security-review) have claude && run_job security-review job_security_review || skip security-review "claude not installed" ;;
     *) echo "unknown job: $j" >&2; record "$j" "FAIL (unknown)" ;;
   esac
 done
