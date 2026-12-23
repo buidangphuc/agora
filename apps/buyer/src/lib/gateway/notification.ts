@@ -87,6 +87,14 @@ export async function listNotifications(
   };
 }
 
+export async function markNotificationRead(id: string): Promise<void> {
+  await notification().markAsRead({ id });
+}
+
+export async function markAllNotificationsRead(): Promise<void> {
+  await notification().markAsRead({ id: "" });
+}
+
 // ── Price-drop / back-in-stock alert subscriptions ──────────────────────────
 
 export async function subscribeAlert(

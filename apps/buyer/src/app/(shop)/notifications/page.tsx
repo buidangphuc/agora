@@ -31,7 +31,7 @@ export default async function NotificationsPage(props: {
   const searchParams = await props.searchParams;
   if (!getPrincipal()) redirectGuestToLogin("/notifications", searchParams);
 
-  const [{ notifications }, subs, prefs] = await Promise.all([
+  const [{ notifications, totalUnread }, subs, prefs] = await Promise.all([
     listNotifications(WINDOW),
     listAlertSubscriptions(),
     getNotificationPrefs(),
@@ -68,6 +68,7 @@ export default async function NotificationsPage(props: {
       </header>
       <NotificationsView
         notifications={notifications}
+        totalUnread={totalUnread}
         subscriptions={subscriptions}
         prefs={prefs}
         tab={parseTab(searchParams?.tab)}

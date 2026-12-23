@@ -11,10 +11,35 @@ import {
 import {
   type AlertType,
   type DigestFrequency,
+  markAllNotificationsRead,
+  markNotificationRead,
   subscribeAlert,
   unsubscribeAlert,
   updateNotificationPrefs,
 } from "@/lib/gateway/notification";
+
+export async function markNotificationReadAction(
+  id: string,
+): Promise<ActionResult> {
+  if (!id) return fail(GENERIC_ERROR_MESSAGE);
+  try {
+    await markNotificationRead(id);
+    revalidatePath("/notifications");
+    return ok();
+  } catch {
+    return fail(GENERIC_ERROR_MESSAGE);
+  }
+}
+
+export async function markAllNotificationsReadAction(): Promise<ActionResult> {
+  try {
+    await markAllNotificationsRead();
+    revalidatePath("/notifications");
+    return ok();
+  } catch {
+    return fail(GENERIC_ERROR_MESSAGE);
+  }
+}
 
 export async function subscribeAlertAction(
   listingId: string,
