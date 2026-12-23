@@ -31,7 +31,7 @@ spec:
           args:
             - >-
               mlflow db upgrade "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres-mlflow.marketplace.svc:5432/mlflow" &&
-              exec mlflow server --host 0.0.0.0 --port 5050
+              exec mlflow server --host 0.0.0.0 --port 5050 --workers 1
               --backend-store-uri "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres-mlflow.marketplace.svc:5432/mlflow"
               --artifacts-destination s3://mlflow-artifacts
               --serve-artifacts
@@ -41,6 +41,8 @@ spec:
               value: "/tmp"
             - name: MLFLOW_S3_ENDPOINT_URL
               value: "http://minio.marketplace.svc:9000"
+            - name: MLFLOW_SERVER_ENABLE_JOB_EXECUTION
+              value: "false"
             - name: POSTGRES_USER
               valueFrom: { secretKeyRef: { name: mlflow-env, key: POSTGRES_USER } }
             - name: POSTGRES_PASSWORD

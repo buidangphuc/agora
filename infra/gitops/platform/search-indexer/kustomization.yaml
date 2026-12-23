@@ -6,4 +6,4 @@ resources:
   - indexer.yaml
 images:
   - name: localhost:5001/agora-search-indexer
-    newTag: sha-c54d65acc3d9
+    newTag: sha-24ecc1f2e4ae

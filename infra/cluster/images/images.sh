@@ -43,6 +43,7 @@ set_kustomize_tag() {
   local f
   for f in "${GITOPS}"/platform/*/kustomization.yaml; do
     [ -f "${f}" ] || continue
+    [ "$(name="${REG}/$1" yq '[(.images // [])[] | select(.name == env(name))] | length' "${f}")" -gt 0 ] || continue
     name="${REG}/$1" tag="$2" yq -i '(.images[] | select(.name == env(name))).newTag = strenv(tag)' "${f}"
   done
 }

@@ -4,4 +4,4 @@ resources:
   - forecast.yaml
 images:
   - name: localhost:5001/agora-forecast
-    newTag: latest
+    newTag: sha-afcc8af2387b

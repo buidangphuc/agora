@@ -30,7 +30,10 @@ repo**: it is `infra/cluster/argocd/root-app.yaml`. Gitea (`gitea.localtest.me`,
 
 Sync waves: 0 infra, 1 operators (vault, external-secrets, keda, argo-rollouts), 2 vault-config
 / prometheus / postgres backup, 4 services, 5 the staging pair. The wave of the services is on the
-ApplicationSet, because the root app orders only its direct children.
+ApplicationSet, because the root app orders only its direct children. The waves do not wait for the operators to be ready, so every
+Application that uses their resources has `syncPolicy.retry` (30 attempts, at most one minute apart).
+`refresh: true` makes each attempt use the newest git revision; without it a retrying Application stays on the
+revision it started with and ignores a later `gitops-push`. ArgoCD v3.6.7 has the field.
 
 | Group | Applications |
 |---|---|
@@ -136,7 +139,10 @@ See `infra/cluster/README.md`. Flow: `make -C infra/cluster images` bumps `envs/
 
 ## Known gaps
 
-- No cluster ran these manifests since the settings moved to one file per service: renders and tests only.
+- Last cluster run: 2026-12-23, every application Synced and Healthy except `gateway-staging`, which has no `LOG_KEY_FP_SECRET` (required when `ENV` is staging) and stays Degraded.
+- `make -C infra/cluster smoke` has three scenarios that cannot pass on the cluster: the full buyer funnel logs in as the seeded admin (seeding is off here), and the home recommendations and the seller forecast connect to the compose data stores on localhost.
+- `ga4-relay` runs disabled until an operator puts `GA4_API_SECRET` and `GA4_MEASUREMENT_ID` in `svc/ga4-relay/config`; `vault-config` seeds them empty and keeps values already set. Vault runs in memory, so they are lost when its pod restarts.
+- `agora-finetune` is not built for the cluster: its weekly CronJob is Synced, but a run cannot pull the image.
 - `modelserve` runs the tei-fake stand-in for TEI (no real embeddings), so semantic quality on the cluster is fake by design.
 - `eval` is not deployed, so `UPSTREAM_EVAL_ADDR` of the gateway names a Service that does not exist and eval routes fail.
 - `payment` has no payment provider in the cluster: `MOCK_DATA` stays out of manifests.
