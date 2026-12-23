@@ -240,6 +240,32 @@ class Rollouts(unittest.TestCase):
 
 
 class Applications(unittest.TestCase):
+    def test_an_application_that_needs_an_operator_retries_until_the_operator_is_up(self):
+        operator_groups = ("external-secrets.io", "keda.sh", "argoproj.io")
+        waiting = {}
+        for path in sorted((ROOT / "apps").glob("*.yaml")):
+            for doc in docs_of(path):
+                if doc["kind"] == "ApplicationSet":
+                    waiting[doc["metadata"]["name"]] = doc["spec"]["template"]["spec"]
+                    continue
+                source = doc["spec"].get("source", {}).get("path", "")
+                if not source.startswith("platform/"):
+                    continue
+                groups = {
+                    d["apiVersion"].split("/")[0]
+                    for f in (ROOT / source).glob("*.yaml")
+                    if f.name not in ("kustomization.yaml", "values.yaml")
+                    for d in docs_of(f)
+                }
+                if groups & set(operator_groups):
+                    waiting[doc["metadata"]["name"]] = doc["spec"]
+        self.assertLessEqual({"marketplace-services", "marketplace-staging-kind", "analytics", "mlflow", "finetune"}, set(waiting))
+        for name, spec in waiting.items():
+            with self.subTest(application=name):
+                retry = spec["syncPolicy"].get("retry") or {}
+                self.assertGreaterEqual(retry.get("limit", 0), 30)
+                self.assertEqual(retry.get("backoff"), {"duration": "10s", "factor": 2, "maxDuration": "1m"})
+
     def test_no_two_applications_sync_the_same_path(self):
         apps = [
             (
