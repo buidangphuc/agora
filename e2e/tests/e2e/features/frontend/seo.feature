@@ -37,7 +37,7 @@ Feature: Search-engine metadata, crawl files and indexing policy (frontend-seo)
     And the sitemap does not list the held listing
     And the sitemap lists no private prefix
 
-  @slow
+  @slow @destructive
   Scenario: SEO-36 A cold sitemap with 5000 listings is measured
     Given 5000 published listings are seeded
     When the crawler fetches "/sitemap.xml" once 5000 listing URLs appear

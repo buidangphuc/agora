@@ -41,8 +41,8 @@ fails collection). Select with `pytest -m <marker>`.
 | With overlays | `tools/devenv/agora_env.py e2e <env> --with-overlays tests/e2e` | Brings up the overlay of every `@overlay_<name>` scenario, then restores the services (`compose/README.md`) |
 
 `destructive` scenarios stop a real stack service, flip a stack-wide switch
-(`checkout-enabled`) or need an idle stack; they restore state in teardown and must never run in
-parallel. They live in `auth/session_revocation`, `notification/delivery_hardening`,
+(`checkout-enabled`) or need an idle stack (`frontend/seo` posts 5000 listings, which keeps the search indexer busy
+for minutes); they restore state in teardown and must never run in parallel. They live in `auth/session_revocation`, `notification/delivery_hardening`,
 `feature_flags/checkout_kill_switch`, `frontend/search_facets` and `ops/cockpit_metrics`.
 Headed mode: `HEADLESS=false make smoke`.
 
