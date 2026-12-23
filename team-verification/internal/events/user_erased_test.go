@@ -22,7 +22,7 @@ import (
 	identityv1 "github.com/buidangphuc/team-verification/generated/platform/identity/v1"
 	"github.com/buidangphuc/team-verification/internal/events"
 	"github.com/buidangphuc/team-verification/internal/objects"
-	"github.com/buidangphuc/team-verification/migrations"
+	"github.com/buidangphuc/team-verification/internal/store"
 )
 
 var t0 = time.Date(2026, 11, 13, 12, 0, 0, 0, time.UTC)
@@ -32,7 +32,7 @@ const userErasedType = "platform.identity.v1.UserErased"
 func migratedPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, migrations.Files); err != nil {
+	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
 		t.Fatalf("migrate up: %v", err)
 	}
 	pool, err := postgres.Open(context.Background(), config.Postgres{URL: url, MaxConns: 5})

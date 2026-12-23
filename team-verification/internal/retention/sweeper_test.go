@@ -16,7 +16,7 @@ import (
 
 	"github.com/buidangphuc/team-verification/internal/objects"
 	"github.com/buidangphuc/team-verification/internal/retention"
-	"github.com/buidangphuc/team-verification/migrations"
+	"github.com/buidangphuc/team-verification/internal/store"
 )
 
 var now = time.Date(2026, 11, 13, 12, 0, 0, 0, time.UTC)
@@ -26,7 +26,7 @@ const day = 24 * time.Hour
 func migratedPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, migrations.Files); err != nil {
+	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
 		t.Fatalf("migrate up: %v", err)
 	}
 	pool, err := postgres.Open(context.Background(), config.Postgres{URL: url, MaxConns: 5})

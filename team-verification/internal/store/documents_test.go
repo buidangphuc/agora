@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"sync"
 	"testing"
 	"time"
@@ -11,7 +12,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/team-verification/internal/store"
-	"github.com/buidangphuc/team-verification/migrations"
 )
 
 var _ store.DocumentRepository = (*store.PostgresKycRepo)(nil)
@@ -42,8 +42,8 @@ func countSubmissions(ctx context.Context, t *testing.T, pool *pgxpool.Pool, use
 	return n
 }
 
-func TestMigration002CreatesAndDropsKycDocuments(t *testing.T) {
-	const sc = "scenario Concurrent submits cannot share a key: migration 002 up and down"
+func TestInitialMigrationCreatesAndDropsKycTables(t *testing.T) {
+	const sc = "scenario Concurrent submits cannot share a key: initial migration up and down"
 	ctx := context.Background()
 	pool := migratedPool(t)
 
@@ -62,29 +62,29 @@ func TestMigration002CreatesAndDropsKycDocuments(t *testing.T) {
 		}
 		return ok
 	}
-	if !exists("kyc_upload_grants") || !exists("kyc_documents") || !hasCol("reason_code") || !hasCol("superseded_at") {
+	if !exists("kyc_submissions") || !exists("kyc_upload_grants") || !exists("kyc_documents") || !hasCol("reason_code") || !hasCol("superseded_at") {
 		t.Fatalf("%s: up did not create the objects", sc)
 	}
 
-	down, err := migrations.Files.ReadFile("002_kyc_documents.down.sql")
+	down, err := fs.ReadFile(store.Migrations(), "0001_init.down.sql")
 	if err != nil {
 		t.Fatalf("%s: read down: %v", sc, err)
 	}
 	if _, err := pool.Exec(ctx, string(down)); err != nil {
 		t.Fatalf("%s: down: %v", sc, err)
 	}
-	if exists("kyc_upload_grants") || exists("kyc_documents") || hasCol("reason_code") || hasCol("superseded_at") {
+	if exists("kyc_submissions") || exists("kyc_upload_grants") || exists("kyc_documents") {
 		t.Errorf("%s: down left objects behind", sc)
 	}
-	if !exists("kyc_submissions") {
-		t.Errorf("%s: down dropped kyc_submissions", sc)
-	}
-	up, err := migrations.Files.ReadFile("002_kyc_documents.up.sql")
+	up, err := fs.ReadFile(store.Migrations(), "0001_init.up.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, string(up)); err != nil {
 		t.Errorf("%s: up after down: %v", sc, err)
+	}
+	if !exists("kyc_submissions") || !exists("kyc_upload_grants") || !exists("kyc_documents") || !hasCol("reason_code") || !hasCol("superseded_at") {
+		t.Errorf("%s: up after down did not create the objects", sc)
 	}
 }
 

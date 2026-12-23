@@ -33,7 +33,7 @@ import (
 	identityv1 "github.com/buidangphuc/team-verification/generated/platform/identity/v1"
 	"github.com/buidangphuc/team-verification/internal/app"
 	"github.com/buidangphuc/team-verification/internal/config"
-	"github.com/buidangphuc/team-verification/migrations"
+	"github.com/buidangphuc/team-verification/internal/store"
 )
 
 const closedDatabaseURL = "postgres://u:p@127.0.0.1:1/db?sslmode=disable"
@@ -224,7 +224,7 @@ func TestRunDoesNotMigrate(t *testing.T) {
 func TestRunAfterMigrateServes(t *testing.T) {
 	// scenario: Migrate up subcommand applies schema (library path used by the subcommand)
 	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, migrations.Files); err != nil {
+	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	r := startApp(t, settings(t, testkit.FreePort(t), url))
@@ -386,7 +386,7 @@ func userErased(t *testing.T, eventID, user string) []byte {
 
 func TestRunAppliesDuplicateUserErasedWithoutDeadLettering(t *testing.T) {
 	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, migrations.Files); err != nil {
+	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	ctx := context.Background()

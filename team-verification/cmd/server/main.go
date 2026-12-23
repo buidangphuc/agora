@@ -11,7 +11,7 @@ import (
 
 	"github.com/buidangphuc/team-verification/internal/app"
 	"github.com/buidangphuc/team-verification/internal/config"
-	"github.com/buidangphuc/team-verification/migrations"
+	"github.com/buidangphuc/team-verification/internal/store"
 )
 
 func main() {
@@ -23,7 +23,7 @@ func main() {
 		if url == "" {
 			log.Fatal("DATABASE_URL is required")
 		}
-		if err := migrate.Up(ctx, url, migrations.Files); err != nil {
+		if err := migrate.Up(ctx, url, store.Migrations()); err != nil {
 			log.Fatal(err)
 		}
 		return
