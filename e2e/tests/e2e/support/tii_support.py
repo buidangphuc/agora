@@ -70,10 +70,16 @@ def view(marker_session: str, **extra: Any) -> dict[str, Any]:
     return body
 
 
-def post_track(body: Any, token: str | None = None) -> httpx.Response:
+def post_track(
+    body: Any, token: str | None = None, *, personalised: bool | None = None
+) -> httpx.Response:
+    """Post beacons as a browser whose visitor agreed to or refused personalisation (None: no choice yet)."""
     headers = {"Content-Type": "application/json"}
     if token:
         headers["Authorization"] = f"bearer {token}"
+    if personalised is not None:
+        choice = f"v=1&a=1&m=0&p={int(personalised)}&ts={int(time.time())}"
+        headers["Cookie"] = f"agora_consent={choice}"
     return httpx.post(f"{gateway_url()}{ep.TRACK}", json=body, headers=headers, timeout=15)
 
 

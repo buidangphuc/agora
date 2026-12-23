@@ -5,13 +5,14 @@ import subprocess
 import pytest
 
 from src.api import recsys_job
+from tests.e2e.flows import feature_views as fv
 
 EMPTY = (
-    "row count refused view=user_activity@v2 rows=0 previous=none reason=required_view_empty\n"
-    "row count refused view=item_popularity@v1 rows=0 previous=none reason=required_view_empty\n"
+    f"row count refused view={fv.label('item_popularity')} rows=0 previous=none "
+    "reason=required_view_empty\n"
 )
 DROPPED = (
-    "row count refused view=user_preferences@v1 rows=1 previous=9 "
+    "row count refused view=item_attributes@v2 rows=1 previous=9 "
     "reason=dropped_more_than_50_percent\n"
 )
 MISMATCH = "parity mismatch view=user_activity entity=u feature=views_7d online=1 offline=2\n"

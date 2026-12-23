@@ -25,6 +25,7 @@ from pathlib import Path
 import pytest
 from pytest_bdd import given, parsers, then, when
 
+from tests.e2e.flows import feature_views as fv
 from tests.e2e.flows import fsd_job_flow as fsd
 from tests.e2e.flows.recsys_job_flow import run_recsys_job
 from tests.e2e.support import efe_support as e
@@ -34,7 +35,7 @@ from tests.e2e.support.oic_order_support import Actor, OicWorld, register
 EXPORT_WAIT_S = float(os.getenv("FSD_EXPORT_WAIT_S", "390"))
 POLL_S = 10.0
 DATASET_NAME = "als_interactions"
-DATASET_VERSION = 1
+DATASET_VERSION = fv.VERSIONS[DATASET_NAME]
 
 
 def _iso(dt: datetime) -> str:
@@ -75,7 +76,9 @@ def _cleanup() -> None:
 
 
 def _post_view(listing: str, token: str | None = None, **extra) -> None:
-    resp = tii.post_track([tii.view(f"e2e-fsd-{tii.run_id()}", listingId=listing, **extra)], token)
+    resp = tii.post_track(
+        [tii.view(f"e2e-fsd-{tii.run_id()}", listingId=listing, **extra)], token, personalised=True
+    )
     assert resp.status_code == 202 and resp.json().get("accepted") == 1, (
         resp.status_code,
         resp.text[:300],
@@ -202,7 +205,7 @@ def recsys_on_dataset(fsd_ctx):
 
 
 @then(
-    "the model the job registered records als_interactions, version 1, the dataset's as_of and "
+    f"the model the job registered records als_interactions, version {DATASET_VERSION}, the dataset's as_of and "
     "the file SHA-256 from its manifest"
 )
 def model_names_dataset(fsd_ctx):

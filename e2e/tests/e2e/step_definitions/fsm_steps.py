@@ -25,6 +25,7 @@ from datetime import datetime, timezone
 import pytest
 from pytest_bdd import given, parsers, then, when
 
+from tests.e2e.flows import feature_views as fv
 from tests.e2e.flows import fsm_job_flow as job
 from tests.e2e.support import efe_support as e
 from tests.e2e.support import tii_support as tii
@@ -63,7 +64,9 @@ _SHARED: Shared | None = None
 
 
 def _post_view(listing: str, token: str | None = None, **extra) -> None:
-    resp = tii.post_track([tii.view(f"e2e-fsm-{tii.run_id()}", listingId=listing, **extra)], token)
+    resp = tii.post_track(
+        [tii.view(f"e2e-fsm-{tii.run_id()}", listingId=listing, **extra)], token, personalised=True
+    )
     assert resp.status_code == 202 and resp.json().get("accepted") == 1, (
         resp.status_code,
         resp.text[:300],
@@ -192,13 +195,15 @@ def buyer_activity_job(fsm, name, listing):
 
 @then(
     parsers.parse(
-        'the online features of "{name}" under user_activity@v2 have 3 views in the last 7 days '
+        'the online features of "{name}" under '
+        + fv.label("user_activity")
+        + " have 3 views in the last 7 days "
         "and 1 current favourite"
     )
 )
 def user_features(fsm, name):
     uid = fsm.data["shared"].buyer.user_id
-    key = f"fs:user_activity:v2:{uid}"
+    key = fv.online_key("user_activity", uid)
     f = _features(_online(key), key)
     assert f[USER_VIEWS] == 3, f
     assert f[USER_FAVOURITES] == 1, f
@@ -206,12 +211,14 @@ def user_features(fsm, name):
 
 @then(
     parsers.parse(
-        'the item_popularity@v1 features of "{listing}" have at least 3 views and at least 1 '
+        "the "
+        + fv.label("item_popularity")
+        + ' features of "{listing}" have at least 3 views and at least 1 '
         "current favourite"
     )
 )
 def item_features(fsm, listing):
-    key = f"fs:item_popularity:v1:{fsm.data['shared'].listing_id}"
+    key = fv.online_key("item_popularity", fsm.data["shared"].listing_id)
     f = _features(_online(key), key)
     assert f[ITEM_VIEWS] >= 3, f
     assert f[ITEM_FAVOURITES] >= 1, f

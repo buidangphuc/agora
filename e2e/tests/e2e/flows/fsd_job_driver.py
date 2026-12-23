@@ -18,6 +18,7 @@ import os
 import sys
 
 import duckdb
+import feature_views as fv
 
 PLAN = json.load(open("/work/plan.json"))  # noqa: SIM115
 DATA = "/data"
@@ -58,7 +59,7 @@ def _sha256(path: str) -> str:
 
 def datasets() -> dict:
     out: dict = {"files": []}
-    pattern = f"{FEATURES}/datasets/als_interactions/v1/as_of=*.parquet"
+    pattern = f"{FEATURES}/{fv.directory('als_interactions')}/as_of=*.parquet"
     for path in sorted(glob.glob(pattern)):
         manifest_path = path[: -len(".parquet")] + ".manifest.json"
         rel = f"read_parquet('{path}')"
