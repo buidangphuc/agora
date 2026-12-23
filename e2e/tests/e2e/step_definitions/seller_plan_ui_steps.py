@@ -71,7 +71,7 @@ def upgrade_to_pro(world: World) -> None:
     _confirm(world).click()
     expect(
         world.page.get_by_role("status")
-        .filter(has_text="Đã đăng ký gói")
+        .filter(has_text="Đã đăng ký gói Pro")
         .or_(world.page.get_by_text(INSUFFICIENT))
         .first
     ).to_be_visible(timeout=timeouts.NAVIGATION)

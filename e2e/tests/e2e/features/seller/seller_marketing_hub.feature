@@ -14,6 +14,13 @@ Feature: Seller marketing hub (seller-marketing-hub)
     Then a row for the new voucher with label Sắp diễn ra appears in the list
     And the seller's stored vouchers hold exactly one shop-scope voucher with that code and quota 100
 
+  Scenario: Voucher times typed in another time zone are Vietnam time
+    Given a seller is signed in the seller app from a browser in "America/Los_Angeles"
+    When the seller opens the marketing hub
+    And the seller submits a new voucher that starts tomorrow at 08:00
+    Then the row of the new voucher shows the typed start time
+    And the seller's stored voucher starts at 08:00 Vietnam time of that day
+
   Scenario: Another seller's voucher id is denied
     Given a seller is signed in the seller app
     And another seller owns a shop voucher and a platform voucher exists

@@ -9,6 +9,7 @@ the spec stay with the unit tests; here the observable outcome is asserted.
 from __future__ import annotations
 
 import re
+from datetime import datetime, timedelta
 
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
@@ -73,6 +74,12 @@ _SCHEDULED = {"starts_in_s": 86400 * 2, "ends_in_s": 86400 * 4}
 def seller_signed_in(world: World) -> None:
     _seller(world)
     sh.sign_in(world, _s(world)["token"])
+
+
+@given(parsers.parse('a seller is signed in the seller app from a browser in "{zone}"'))
+def seller_signed_in_from_zone(world: World, zone: str) -> None:
+    sh.use_time_zone(world, zone)
+    seller_signed_in(world)
 
 
 @given("an anonymous visitor")
@@ -163,6 +170,23 @@ def submits_voucher(world: World) -> None:
     page.submit_voucher()
 
 
+@when("the seller submits a new voucher that starts tomorrow at 08:00")
+def submits_voucher_at_eight(world: World) -> None:
+    st = _s(world)
+    st["new_code"] = av.fresh_code("GIO")
+    st["starts"] = (datetime.now(sh.VIETNAM) + timedelta(days=1)).replace(
+        hour=8, minute=0, second=0, microsecond=0
+    )
+    page = _page(world)
+    page.fill_voucher_form(
+        st["new_code"],
+        100,
+        st["starts"].strftime("%Y-%m-%dT%H:%M"),
+        (st["starts"] + timedelta(days=7)).strftime("%Y-%m-%dT%H:%M"),
+    )
+    page.submit_voucher()
+
+
 @when("the seller deactivates the other seller's voucher id through the gateway")
 def deactivates_foreign(world: World) -> None:
     st = _s(world)
@@ -243,6 +267,23 @@ def stored_new_voucher(world: World) -> None:
     assert len(mine) == 1, mine
     assert mine[0].get("scope") == av.SHOP and str(mine[0].get("quota")) == "100", mine
     assert mine[0].get("sellerId") == st["id"], mine
+
+
+@then("the row of the new voucher shows the typed start time")
+def row_shows_typed_time(world: World) -> None:
+    st = _s(world)
+    starts = st["starts"]
+    row = _page(world).row(st["new_code"])
+    expect(row).to_have_count(1, timeout=timeouts.NAVIGATION)
+    expect(row).to_contain_text(f"08:00:00 {starts.day}/{starts.month}/{starts.year}")
+
+
+@then("the seller's stored voucher starts at 08:00 Vietnam time of that day")
+def stored_voucher_start(world: World) -> None:
+    st = _s(world)
+    mine = [v for v in sh.my_vouchers(st["token"]) if v.get("code") == st["new_code"]]
+    assert len(mine) == 1, mine
+    assert datetime.fromisoformat(mine[0]["startsAt"]) == st["starts"], mine
 
 
 @then(parsers.parse('the gateway answers "{code}"'))
