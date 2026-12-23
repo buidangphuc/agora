@@ -94,11 +94,11 @@ def lines_with(run: subprocess.CompletedProcess[str], *words: str) -> list[str]:
 def test_readme_env_var_that_no_code_reads_fails_the_doctor(tmp_path):
     copy_shared_files(tmp_path)
     shutil.copytree(
-        ROOT / "team-referral", tmp_path / "team-referral", ignore=shutil.ignore_patterns("generated"), dirs_exist_ok=True
+        ROOT / "contexts/growth/referral", tmp_path / "contexts/growth/referral", ignore=shutil.ignore_patterns("generated"), dirs_exist_ok=True
     )
     clean = doctor(tmp_path)
     assert clean.returncode == 0, clean.stdout
-    readme = tmp_path / "team-referral/README.md"
+    readme = tmp_path / "contexts/growth/referral/README.md"
     lines = readme.read_text(encoding="utf-8").splitlines()
     header = next(i for i, line in enumerate(lines) if line.startswith("| Variable"))
     lines.insert(header + 2, f"| `{GHOST}` | `unset` |")
@@ -307,15 +307,15 @@ def test_proto_file_outside_the_source_fails_the_doctor(workspace):
 @pytest.mark.parametrize("name", ["buf.gen.yaml", "buf.gen.local.yaml"])
 def test_codegen_input_that_is_not_the_source_fails_the_doctor(workspace, name):
     source = "version: v2\ninputs:\n  - directory: ../platform-core/packages/proto\n"
-    add_unit_file(workspace, "team-referral/generated/keep", "")
-    add_unit_file(workspace, f"team-referral/{name}", source)
+    add_unit_file(workspace, "contexts/growth/referral/generated/keep", "")
+    add_unit_file(workspace, f"contexts/growth/referral/{name}", source)
     clean = doctor(workspace)
     assert clean.returncode == 0, clean.stdout
     for other in (source.replace("../platform-core/packages/proto", "proto"), "version: v2\n"):
-        add_unit_file(workspace, f"team-referral/{name}", other)
+        add_unit_file(workspace, f"contexts/growth/referral/{name}", other)
         run = doctor(workspace)
         assert run.returncode != 0, run.stdout
-        assert lines_with(run, "❌", f"team-referral/{name}", "platform-core/packages/proto")
+        assert lines_with(run, "❌", f"contexts/growth/referral/{name}", "platform-core/packages/proto")
 
 
 def test_real_workspace_has_one_proto_source():

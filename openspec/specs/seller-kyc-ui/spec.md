@@ -163,7 +163,7 @@ other verification state.
 #### Scenario: Non-verified shops show no badge and no status
 - **WHEN** anyone opens the shop page of a seller who is `PENDING`, `REJECTED` or `NOT_SUBMITTED`
 - **THEN** the page contains 0 badges and none of the words "Đang chờ duyệt", "Bị từ chối" or "Chưa gửi hồ sơ"
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/shop/[id]/page.test.tsx` `[Non-verified shops show no badge and no status] renders no badge and no status words`, `team-verification/internal/rpc/kyc_documents_test.go` `TestGetPublicBadgesVerifiedSellerShowsBadge`
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/shop/[id]/page.test.tsx` `[Non-verified shops show no badge and no status] renders no badge and no status words`, `contexts/identity/verification/internal/rpc/kyc_documents_test.go` `TestGetPublicBadgesVerifiedSellerShowsBadge`
 
 #### Scenario: Badge lookup failure does not break the page
 - **WHEN** `GetPublicBadges` fails or times out

@@ -10,8 +10,8 @@ import yaml
 ROOT = Path(__file__).resolve().parents[3]
 KEY = "LOG_KEY_FP_SECRET"
 COMPOSE = ROOT / "docker-compose.services.yaml"
-ENV_EXAMPLE = ROOT / "team-gateway" / ".env.example"
-README = ROOT / "team-gateway" / "README.md"
+ENV_EXAMPLE = ROOT / "edge/gateway" / ".env.example"
+README = ROOT / "edge/gateway" / "README.md"
 VAULT = ROOT / "platform-gitops" / "platform" / "vault-config" / "vault-config.yaml"
 ENV_VALUES = ROOT / "platform-gitops" / "services" / "team-gateway.yaml"
 

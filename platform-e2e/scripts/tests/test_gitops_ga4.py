@@ -96,7 +96,7 @@ def test_trigger_not_exposed__no_ingress_or_public_service_for_team_analytics():
 
 def test_trigger_not_exposed__no_gateway_route_maps_internal_ga4import():
     hits = []
-    for p in (ROOT / "team-gateway").rglob("*"):
+    for p in (ROOT / "edge/gateway").rglob("*"):
         if p.suffix in (".go", ".yaml", ".yml", ".json") and p.is_file() and "_test.go" not in p.name:
             if "/internal/ga4import" in p.read_text(errors="ignore"):
                 hits.append(str(p.relative_to(ROOT)))

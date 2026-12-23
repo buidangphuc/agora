@@ -1,0 +1,2344 @@
+# Feature manifest for team-referral.
+# Schema: platform-e2e/schemas/features.schema.json
+repo: team-referral
+owner: referral-team
+features:
+- id: referral-runtime.missing-database-url-fails-the-load
+  title: Missing database URL fails the load
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Missing database URL fails the load
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/config` `TestLoadRequiresDatabaseURL`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.missing-env-or-port-fails-the-load
+  title: Missing ENV or port fails the load
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Missing ENV or port fails the load
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/config` `TestLoadRequiresEnvAndPort`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-removed-enable-flag-is-ignored-not-honoured
+  title: A removed enable flag is ignored, not honoured
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A removed enable flag is ignored, not honoured
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/config` `TestLoadIgnoresRemovedEnableFlags`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.no-enable-flag-is-declared
+  title: No enable flag is declared
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - No enable flag is declared
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/config` `TestNoEnableFlagsDeclared`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.the-env-example-matches-the-settings
+  title: The env example matches the settings
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - The env example matches the settings
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/config` `TestEnvExampleInSync`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.unreachable-database-refuses-to-boot-in-the-local-environment
+  title: Unreachable database refuses to boot in the local environment
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Unreachable database refuses to boot in the local environment
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/app` `TestBootFailsWhenDatabaseUnreachableEvenLocally`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.unreachable-database-refuses-to-boot-outside-local
+  title: Unreachable database refuses to boot outside local
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Unreachable database refuses to boot outside local
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/app` `TestBootFailsWhenDatabaseUnreachableOutsideLocal`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-reachable-database-serves-from-postgres
+  title: A reachable database serves from Postgres
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A reachable database serves from Postgres
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/app` `TestServesFromPostgresAcrossRestart`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.health-turns-not-serving-when-the-database-is-lost
+  title: Health turns NOT_SERVING when the database is lost
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Health turns NOT_SERVING when the database is lost
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/app` `TestHealthReportsDatabaseDown`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.production-code-cannot-reach-the-in-memory-repository
+  title: Production code cannot reach the in-memory repository
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Production code cannot reach the in-memory repository
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/app` `TestProductionCodeDoesNotImportFake`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.compose-and-gitops-carry-no-removed-flag
+  title: Compose and gitops carry no removed flag
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Compose and gitops carry no removed flag
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/config` `TestDeployFilesCarryNoRemovedFlag`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-call-without-a-principal-is-rejected
+  title: A call without a principal is rejected
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A call without a principal is rejected
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/rpc` `TestHandlerRejectsAnonymous`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.the-gateway-s-anonymous-principal-is-rejected
+  title: The gateway's anonymous principal is rejected
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - The gateway's anonymous principal is rejected
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/rpc` `TestGatewayAnonymousIsUnauthenticated`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral.a-buyer-reaches-the-service-through-the-gateway
+  title: A buyer reaches the service through the gateway
+  persona: buyer
+  priority: P1
+  summary: A buyer reaches the service through the gateway (change referral-go-sdk-v1).
+  entry_route: /account/referral
+  services:
+  - team-referral
+  - team-gateway
+  acceptance:
+  - Given an authenticated buyer
+  - When the buyer creates a referral code
+  - Then GetMyReferral returns that same code
+  - And listing referral rewards succeeds
+  - And GetMyReferral without a token is refused as unauthenticated with "authentication required"
+  tags:
+  - referral-service
+  status: automated
+  covered_by: services/new_services.feature::A buyer reaches the service through the gateway
+- id: referral-runtime.the-service-answers-on-its-port-after-the-migration
+  title: The service answers on its port after the migration
+  persona: buyer
+  priority: P1
+  summary: The migrated service answers a buyer through the gateway.
+  entry_route: /account/referral
+  services:
+  - team-referral
+  - team-gateway
+  acceptance:
+  - Given the stack runs with the migrated image
+  - When a buyer creates a referral code through the gateway
+  - Then the call succeeds
+  tags:
+  - referral-service
+  status: automated
+  covered_by: services/new_services.feature::A buyer reaches the service through the gateway
+- id: referral-runtime.one-user-cannot-see-another-user-s-data
+  title: One user cannot see another user's data
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - One user cannot see another user's data
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/rpc` `TestHandlerScopesToPrincipal`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.creating-a-code-twice-returns-the-same-code
+  title: Creating a code twice returns the same code
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Creating a code twice returns the same code
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestCreateThenGetRoundtrip`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.an-empty-code-is-rejected
+  title: An empty code is rejected
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - An empty code is rejected
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/rpc` `TestRedeemEmptyCodeIsInvalidArgument`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral.an-unknown-code-is-not-found
+  title: An unknown code is not found
+  persona: buyer
+  priority: P1
+  summary: An unknown code is not found (change referral-go-sdk-v1).
+  entry_route: /account/referral
+  services:
+  - team-referral
+  - team-gateway
+  acceptance:
+  - Given a signed-in buyer on the referral page
+  - When the buyer redeems the code "NOT-A-REAL-CODE"
+  - Then the error toast and the redeem field show "Mã giới thiệu không tồn tại." and the field is invalid
+  tags:
+  - referral-service
+  status: not-testable
+  tests:
+    unit:
+      - "team-frontend/src/features/account/referral/actions.test.ts::tells the buyer that an unknown code does not exist, by code and not by message"
+      - "team-frontend/src/features/account/referral/RedeemReferralForm.test.tsx::S23 shows the refusal in the error toast and under the field"
+      - "contexts/growth/referral/internal/rpc/referral_test.go::TestHandlerScopesToPrincipal"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: referral-runtime.self-referral-and-a-second-redeem-are-refused
+  title: Self-referral and a second redeem are refused
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward; re-asserted without any reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Self-referral and a second redeem are refused
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestRedeemRejectsSelfAndUnknown` and `contexts/growth/referral/internal/referral` `TestRedeemRejectsSecondRedeem`, both asserting no reward and one referral. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.the-second-redeem-is-refused-by-the-database-too
+  title: The second redeem is refused by the database too
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - The second redeem is refused by the database too
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/store` `TestPostgresRedeemTwiceIsAlreadyRedeemed`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.an-anonymous-caller-cannot-redeem
+  title: An anonymous caller cannot redeem
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - An anonymous caller cannot redeem
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/rpc` `TestAnonymousRedeemWritesNothing`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.users-are-isolated-in-the-ledger
+  title: Users are isolated in the ledger
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Users are isolated in the ledger
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestCrossUserIsolation`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.pages-walk-the-ledger
+  title: Pages walk the ledger
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Pages walk the ledger
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestListRewardsPagination`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.page-size-is-clamped
+  title: Page size is clamped
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Page size is clamped
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestListRewardsPageSizeClamp`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-malformed-cursor-restarts-at-the-first-page
+  title: A malformed cursor restarts at the first page
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A malformed cursor restarts at the first page
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestMalformedCursorStartsAtZero`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.the-page-total-is-the-page-length
+  title: The page total is the page length
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - The page total is the page length
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/rpc` `TestPageTotalIsPageLength`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-storage-failure-does-not-leak-its-cause
+  title: A storage failure does not leak its cause
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A storage failure does not leak its cause
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/rpc` `TestMapErrHidesInternalCause`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral.a-new-user-sees-an-empty-ledger
+  title: A new user sees an empty ledger
+  persona: buyer
+  priority: P1
+  summary: A new user sees an empty ledger (change referral-go-sdk-v1).
+  entry_route: /account/referral
+  services:
+  - team-referral
+  - team-gateway
+  acceptance:
+  - Given a signed-in buyer on the referral page
+  - Then the rewards area shows Empty "Chưa có phần thưởng nào."
+  tags:
+  - referral-service
+  status: not-testable
+  tests:
+    unit:
+      - "team-frontend/src/app/(shop)/account/referral/page.test.tsx::S19 shows Empty when there are no rewards"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: referral-runtime.a-unique-violation-is-alreadyexists
+  title: A unique violation is AlreadyExists
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A unique violation is AlreadyExists
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/rpc` `TestUniqueViolationIsAlreadyExists`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-cancelled-request-is-canceled
+  title: A cancelled request is Canceled
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A cancelled request is Canceled
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/rpc` `TestCancelledRequestIsCanceled`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.the-redeem-race-keeps-failedprecondition
+  title: The redeem race keeps FailedPrecondition
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - The redeem race keeps FailedPrecondition
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/rpc` `TestRedeemRaceIsFailedPrecondition`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.the-module-requires-the-tag-without-a-replace
+  title: The module requires the tag without a replace
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - The module requires the tag without a replace
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/config` `TestModuleRequiresSDKTagWithoutReplace`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.the-makefile-uses-the-shared-files
+  title: The Makefile uses the shared files
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - The Makefile uses the shared files
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/config` `TestMakefileUsesSharedFiles`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-failed-start-releases-what-was-opened
+  title: A failed start releases what was opened
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A failed start releases what was opened
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/app` `TestEarlyFailureClosesPool`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.context-cancellation-stops-the-server-within-the-grace-period
+  title: Context cancellation stops the server within the grace period
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Context cancellation stops the server within the grace period
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/app` `TestShutdownWithinGrace`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.referral-settings-default-to-the-locked-values
+  title: Referral settings default to the locked values
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Referral settings default to the locked values
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/config` `TestReferralSettingsDefaults`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-non-positive-cap-or-an-unknown-timezone-fails-the-load
+  title: A non-positive cap or an unknown timezone fails the load
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A non-positive cap or an unknown timezone fails the load
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/config` `TestReferralSettingsRejectInvalid`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.referral-settings-can-be-overridden-from-the-environment
+  title: Referral settings can be overridden from the environment
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Referral settings can be overridden from the environment
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/config` `TestReferralSettingsOverride`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.redeeming-attributes-the-referee-and-credits-nothing
+  title: Redeeming attributes the referee and credits nothing
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Redeeming attributes the referee and credits nothing
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestRedeemAttributesWithoutCredit`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.an-account-older-than-the-limit-cannot-redeem
+  title: An account older than the limit cannot redeem
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - An account older than the limit cannot redeem
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestRedeemRefusesOldAccount`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.an-account-exactly-at-the-age-limit-is-refused-and-one-just-under-is-accepted
+  title: An account exactly at the age limit is refused and one just under is accepted
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - An account exactly at the age limit is refused and one just under is accepted
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestRedeemAgeBoundary`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.an-account-with-a-completed-order-cannot-redeem
+  title: An account with a completed order cannot redeem
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - An account with a completed order cannot redeem
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestRedeemRefusesAfterCompletedOrder`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.an-account-with-no-stored-registration-cannot-redeem
+  title: An account with no stored registration cannot redeem
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - An account with no stored registration cannot redeem
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestRedeemRefusesUnknownRegistration`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-code-owner-at-the-lifetime-cap-refuses-a-manual-redeem
+  title: A code owner at the lifetime cap refuses a manual redeem
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A code owner at the lifetime cap refuses a manual redeem
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestRedeemRefusesCappedReferrer`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-valid-code-creates-an-attributed-referral
+  title: A valid code creates an attributed referral
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A valid code creates an attributed referral
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestUserRegisteredAttributes`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.an-unknown-code-is-rejected-with-a-verdict-event
+  title: An unknown code is rejected with a verdict event
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - An unknown code is rejected with a verdict event
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestUserRegisteredUnknownCode`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-self-referral-is-rejected-with-a-verdict-event
+  title: A self-referral is rejected with a verdict event
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A self-referral is rejected with a verdict event
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestUserRegisteredSelfReferral`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-capped-inviter-is-rejected-with-a-verdict-event
+  title: A capped inviter is rejected with a verdict event
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A capped inviter is rejected with a verdict event
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestUserRegisteredCappedReferrer`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-signup-without-a-code-stores-the-registration-and-emits-nothing
+  title: A signup without a code stores the registration and emits nothing
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A signup without a code stores the registration and emits nothing
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestUserRegisteredWithoutCode`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-redelivered-signup-creates-nothing-twice
+  title: A redelivered signup creates nothing twice
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A redelivered signup creates nothing twice
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestUserRegisteredRedelivery`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-signup-for-a-referee-who-already-has-a-referral-changes-nothing
+  title: A signup for a referee who already has a referral changes nothing
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A signup for a referee who already has a referral changes nothing
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestUserRegisteredForAlreadyReferredUser`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-malformed-event-is-dead-lettered
+  title: A malformed event is dead-lettered
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A malformed event is dead-lettered
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestMalformedUserRegisteredIsDeadLettered`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.referral-rows-are-committed-atomically-with-the-event
+  title: Referral rows are committed atomically with the event
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Referral rows are committed atomically with the event
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/store` `TestAttributionRollsBackWithOutbox`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.the-first-order-creates-a-pending-reward
+  title: The first order creates a pending reward
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - The first order creates a pending reward
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestOrderCompletedCreatesPendingReward`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-buyer-with-no-referral-is-ignored
+  title: A buyer with no referral is ignored
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A buyer with no referral is ignored
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestOrderCompletedWithoutReferral`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-second-order-of-a-qualified-invitee-creates-nothing
+  title: A second order of a qualified invitee creates nothing
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A second order of a qualified invitee creates nothing
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestSecondOrderDoesNotCreateSecondReward`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-redelivered-order-event-creates-one-reward
+  title: A redelivered order event creates one reward
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A redelivered order event creates one reward
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestOrderCompletedRedelivery`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-capped-inviter-gets-no-pending-reward
+  title: A capped inviter gets no pending reward
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A capped inviter gets no pending reward
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestOrderCompletedAtLifetimeCap`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.concurrent-completions-cannot-exceed-the-lifetime-cap
+  title: Concurrent completions cannot exceed the lifetime cap
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Concurrent completions cannot exceed the lifetime cap
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/store` `TestLifetimeCapHoldsUnderConcurrency`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-return-voids-a-pending-reward
+  title: A return voids a pending reward
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A return voids a pending reward
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestReturnRequestedVoidsPendingReward`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.the-next-order-qualifies-again-after-a-void
+  title: The next order qualifies again after a void
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - The next order qualifies again after a void
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestRequalifyAfterVoid`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-return-after-release-changes-nothing
+  title: A return after release changes nothing
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A return after release changes nothing
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestReturnAfterReleaseIgnored`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-return-for-an-unrelated-order-is-ignored
+  title: A return for an unrelated order is ignored
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A return for an unrelated order is ignored
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestReturnRequestedUnknownOrder`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-release-and-a-void-racing-on-one-reward-end-in-exactly-one-state
+  title: A release and a void racing on one reward end in exactly one state
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A release and a void racing on one reward end in exactly one state
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/store` `TestReleaseAndVoidAreMutuallyExclusive`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-due-reward-is-released-and-announced
+  title: A due reward is released and announced
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A due reward is released and announced
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestSweepReleasesDueReward`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-reward-whose-window-has-not-ended-stays-pending
+  title: A reward whose window has not ended stays pending
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A reward whose window has not ended stays pending
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestSweepKeepsFutureReward`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.the-daily-cap-defers-the-sixth-release-to-the-next-day
+  title: The daily cap defers the sixth release to the next day
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - The daily cap defers the sixth release to the next day
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestSweepDailyCapDefersToNextDay`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.the-day-boundary-follows-the-configured-timezone
+  title: The day boundary follows the configured timezone
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - The day boundary follows the configured timezone
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestDailyCapUsesConfiguredTimezone`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-lowered-lifetime-cap-stops-releases
+  title: A lowered lifetime cap stops releases
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A lowered lifetime cap stops releases
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestSweepLifetimeCap`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.two-sweepers-release-a-reward-once
+  title: Two sweepers release a reward once
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Two sweepers release a reward once
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/store` `TestConcurrentSweepReleasesOnce`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-failed-release-leaves-the-reward-pending
+  title: A failed release leaves the reward pending
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A failed release leaves the reward pending
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/store` `TestReleaseRollsBackWithOutbox`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.pending-and-released-totals-are-separate
+  title: Pending and released totals are separate
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Pending and released totals are separate
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestSummarySplitsPendingAndReleased`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.a-void-reward-is-not-listed
+  title: A void reward is not listed
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A void reward is not listed
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/referral` `TestListRewardsOmitsVoid`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.another-user-s-rewards-never-appear-in-the-summary
+  title: Another user's rewards never appear in the summary
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Another user's rewards never appear in the summary
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/rpc` `TestSummaryScopedToPrincipal`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.an-outbox-row-is-published-to-referral-events
+  title: An outbox row is published to referral.events
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - An outbox row is published to referral.events
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/events` `TestRelayerPublishesReferralEvents`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.shutdown-stops-consumers-and-the-sweeper
+  title: Shutdown stops consumers and the sweeper
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Shutdown stops consumers and the sweeper
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/app` `TestShutdownStopsWorkers`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.an-unreachable-broker-does-not-lose-events
+  title: An unreachable broker does not lose events
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - An unreachable broker does not lose events
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/events` `TestOutboxSurvivesBrokerOutage`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.logs-carry-no-raw-ids-or-codes
+  title: Logs carry no raw ids or codes
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Logs carry no raw ids or codes
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestLogsContainNoRawIdentifiers`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral-runtime.the-deploy-files-carry-the-kafka-and-referral-settings
+  title: The deploy files carry the Kafka and referral settings
+  persona: buyer
+  priority: P2
+  summary: Unit-verified scenario of change referral-attribution-reward.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - The deploy files carry the Kafka and referral settings
+  tags:
+  - referral-service
+  - unit
+  status: not-testable
+  notes: VERIFIED BY `contexts/growth/referral/internal/config` `TestDeployFilesCarryKafkaSettings`. Not producible end to end through the gateway (unit, database, log or boot level).
+- id: referral.invite-attribution-works-end-to-end-through-the-chain
+  title: Invite attribution works end to end through the chain
+  persona: buyer
+  priority: P1
+  summary: Invite attribution works end to end through the chain (change referral-attribution-reward).
+  entry_route: /account/referral
+  services:
+  - team-referral
+  - team-identity
+  - order
+  - team-gateway
+  acceptance:
+  - Given an inviter with a referral code
+  - When a visitor registers through the gateway with that code
+  - Then ReferralAttributed is observed on referral.events within 10 seconds
+  - And after the invitee completes a first order the inviter's GetMyReferral shows pending_xu 10000 and released_xu 0
+  - And the reward is listed as PENDING
+  tags:
+  - referral-service
+  status: automated
+  covered_by: "referral/referral_reward.feature::Invite attribution works end to end through the chain"
+- id: referral.a-sweep-releases-within-twice-the-interval
+  title: A sweep releases within twice the interval
+  persona: buyer
+  priority: P1
+  summary: A sweep releases within twice the interval (change referral-attribution-reward).
+  entry_route: /account/referral
+  services:
+  - team-referral
+  - team-identity
+  - order
+  - team-gateway
+  acceptance:
+  - Given the stack runs with REFERRAL_RELEASE_SWEEP_INTERVAL=1s and RETURN_WINDOW=3s
+  - When the invitee's first order completes
+  - Then released_xu is 10000 within the return window plus 2 seconds
+  - And pending_xu is 0, rewards_total is 10000 and the list row is RELEASED
+  - And one ReferralRewardReleased of 10000 xu is on referral.events
+  tags:
+  - referral-service
+  status: automated
+  covered_by: "referral/referral_reward.feature::A sweep releases within twice the interval"
+- id: referral.a-return-before-release-voids-the-reward-and-the-next-order-qualifies
+  title: A return before release voids the reward and the next order qualifies
+  persona: buyer
+  priority: P1
+  summary: A return before release voids the reward and the next order qualifies (change referral-attribution-reward).
+  entry_route: /account/referral
+  services:
+  - team-referral
+  - team-identity
+  - order
+  - team-gateway
+  acceptance:
+  - Given an invitee whose first order created a pending reward
+  - When the invitee requests a return on that order
+  - Then the inviter's pending_xu is 0 and no reward is listed
+  - And when the invitee completes a new order a new PENDING reward of 10000 xu exists
+  tags:
+  - referral-service
+  status: automated
+  covered_by: "referral/referral_reward.feature::A return before release voids the reward and the next order qualifies"
+- id: referral.manual-redeem-is-accepted-for-a-new-account-and-credits-nothing
+  title: Manual redeem is accepted for a new account and credits nothing
+  persona: buyer
+  priority: P1
+  summary: Manual redeem is accepted for a new account and credits nothing (change referral-attribution-reward).
+  entry_route: /account/referral
+  services:
+  - team-referral
+  - team-identity
+  - team-gateway
+  acceptance:
+  - Given a freshly registered buyer with no completed order
+  - When the buyer redeems the code of an inviter
+  - Then the redeem is accepted
+  - And the inviter's invited_count is 1, pending_xu and released_xu are 0 and the reward list is empty
+  tags:
+  - referral-service
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/referral/referral_test.go::TestRedeemAttributesWithoutCredit"
+    integration:
+      - "contexts/growth/referral/internal/store/store_test.go::TestPostgresRedeemTwiceIsAlreadyRedeemed"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: referral.manual-redeem-is-refused-for-a-buyer-with-a-completed-order
+  title: Manual redeem is refused for a buyer with a completed order
+  persona: buyer
+  priority: P1
+  summary: Manual redeem is refused for a buyer with a completed order (change referral-attribution-reward).
+  entry_route: /account/referral
+  services:
+  - team-referral
+  - team-identity
+  - order
+  - team-gateway
+  acceptance:
+  - Given a buyer with a completed order
+  - When the buyer redeems the code of an inviter
+  - Then the call is refused with FAILED_PRECONDITION and a message
+  - And the inviter's invited_count stays 0 and no ReferralAttributed is published for the buyer
+  tags:
+  - referral-service
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/attribution_pg_test.go::TestPostgresRedeemAfterACompletedOrderIsRefusedAndWritesNothing"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: referral.the-daily-cap-defers-rewards
+  title: The daily cap defers rewards
+  persona: buyer
+  priority: P1
+  summary: The daily cap defers rewards (change referral-attribution-reward).
+  entry_route: /account/referral
+  services:
+  - team-referral
+  - team-identity
+  - order
+  - team-gateway
+  acceptance:
+  - Given the stack runs with REFERRAL_DAILY_CAP=2, REFERRAL_RELEASE_SWEEP_INTERVAL=1s and RETURN_WINDOW=3s
+  - When three invitees of one inviter each complete a first order
+  - Then two rewards are RELEASED and one stays PENDING after the release sweeps
+  tags:
+  - referral-service
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/attribution_pg_test.go::TestPostgresDailyCapDefersARewardAndVoidedRewardsAreNotListed"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: referral.ref-1-code-account-and-first-order-rows-are-deleted-and-the-ledger-is-kept
+  title: "REF-1 Code, account and first-order rows are deleted and the ledger is kept"
+  persona: buyer
+  priority: P1
+  summary: "Scenario of change commerce-user-erasure: REF-1 Code, account and first-order rows are deleted and the ledger is kept"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "Given user U has a referral code, a `referral_accounts` row, a `referral_buyer_orders` row, 2 referral attributions as referrer and 3 reward rows totalling 150 coins"
+    - "When a `UserErased` event for U is consumed"
+    - "Then U's code, account and first-order rows are gone, the 2 attributions are unchanged, a `PENDING` reward becomes `VOID`, and the 3 reward rows keep their ids and amounts"
+  tags: [order, user-erasure]
+  status: automated
+  covered_by: "referral/user_erasure.feature::REF-1 Code, account and first-order rows are deleted and the ledger is kept"
+  notes: "commerce-user-erasure: e2e in referral/user_erasure.feature (green: test_referral_user_erasure.py::test_ref1_code_account_and_firstorder_rows_are_deleted_and_the_ledger_is_kept)."
+
+- id: referral.ref-2-a-deleted-code-no-longer-resolves
+  title: "REF-2 A deleted code no longer resolves"
+  persona: buyer
+  priority: P1
+  summary: "Scenario of change commerce-user-erasure: REF-2 A deleted code no longer resolves"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "Given U's referral code was `ABC123` before erasure"
+    - "When a new user registers with code `ABC123` after U's erasure is consumed"
+    - "Then the referral is not attributed to U and no `referrals` row is added for that code"
+  tags: [order, user-erasure]
+  status: automated
+  covered_by: "referral/user_erasure.feature::REF-1 Code, account and first-order rows are deleted and the ledger is kept"
+  notes: "commerce-user-erasure: e2e in referral/user_erasure.feature (green: test_referral_user_erasure.py::test_ref2_a_deleted_code_no_longer_resolves)."
+
+- id: referral.ref-3-another-user-s-referral-data-is-untouched
+  title: "REF-3 Another user's referral data is untouched"
+  persona: buyer
+  priority: P1
+  summary: "Scenario of change commerce-user-erasure: REF-3 Another user's referral data is untouched"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "Given user W has a referral code, account row and first-order row"
+    - "When a `UserErased` event for U is consumed"
+    - "Then W's three rows are unchanged"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  notes: "VERIFIED BY contexts/growth/referral/internal/store TestEraseUser. Not producible black box: needs injected store faults, a database, captured logs or Kafka records the public edge cannot reach."
+
+- id: referral.ref-4-a-redelivered-event-changes-nothing
+  title: "REF-4 A redelivered event changes nothing"
+  persona: buyer
+  priority: P1
+  summary: "Scenario of change commerce-user-erasure: REF-4 A redelivered event changes nothing"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "Given a `UserErased` event for U was consumed"
+    - "When the same event, and then a second event with a new event id for U, are consumed"
+    - "Then both complete without error, no row differs from after the first handling, and the DLQ stays empty"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  notes: "VERIFIED BY contexts/growth/referral/internal/store TestEraseUserIdempotent. Not producible black box: needs injected store faults, a database, captured logs or Kafka records the public edge cannot reach."
+
+- id: referral.ref-5-a-user-with-no-referral-data-is-a-no-op
+  title: "REF-5 A user with no referral data is a no-op"
+  persona: buyer
+  priority: P1
+  summary: "Scenario of change commerce-user-erasure: REF-5 A user with no referral data is a no-op"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "When a `UserErased` event for a user with no referral rows is consumed"
+    - "Then the handler completes OK and no row changes"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  notes: "VERIFIED BY contexts/growth/referral/internal/store TestEraseUser. Not producible black box: needs injected store faults, a database, captured logs or Kafka records the public edge cannot reach."
+
+- id: referral.ref-6-a-malformed-event-is-parked-not-applied
+  title: "REF-6 A malformed event is parked, not applied"
+  persona: buyer
+  priority: P1
+  summary: "Scenario of change commerce-user-erasure: REF-6 A malformed event is parked, not applied"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "When a `UserErased` event with an empty `user_id`, or an envelope that does not decode, is consumed"
+    - "Then no row changes and the record is written to `identity.events.referral.dlq`"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  notes: "VERIFIED BY contexts/growth/referral/internal/consumer TestErasureConsumerParksMalformed. Not producible black box: needs injected store faults, a database, captured logs or Kafka records the public edge cannot reach."
+
+- id: referral.ref-7-a-store-error-is-retried-and-leaves-no-partial-erasure
+  title: "REF-7 A store error is retried and leaves no partial erasure"
+  persona: buyer
+  priority: P1
+  summary: "Scenario of change commerce-user-erasure: REF-7 A store error is retried and leaves no partial erasure"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "Given the referral database fails after the code delete but before the commit"
+    - "When a `UserErased` event for U is consumed"
+    - "Then the transaction rolls back (code still present), the record is retried, and after recovery all three rows are deleted and the DLQ is empty"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  notes: "VERIFIED BY contexts/growth/referral/internal/store TestEraseUserRollsBack. Not producible black box: needs injected store faults, a database, captured logs or Kafka records the public edge cannot reach."
+
+- id: referral.ref-8-the-existing-consumers-ignore-the-new-event
+  title: "REF-8 The existing consumers ignore the new event"
+  persona: buyer
+  priority: P1
+  summary: "Scenario of change commerce-user-erasure: REF-8 The existing consumers ignore the new event"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "When a `UserErased` event reaches the existing `UserRegistered` identity consumer group"
+    - "Then it is skipped without error and without writing a `referral_accounts` row"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  notes: "VERIFIED BY contexts/growth/referral/internal/consumer TestIdentityConsumerSkipsUserErased. Not producible black box: needs injected store faults, a database, captured logs or Kafka records the public edge cannot reach."
+
+- id: referral.user-erasure.ref-9-the-void-and-the-code-delete-are-one-transaction
+  title: "REF-9 The void and the code delete are one transaction"
+  persona: buyer
+  priority: P1
+  summary: "REF-9 The void and the code delete are one transaction (change engagement-side-integrity)"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "REF-9 The void and the code delete are one transaction (unit-verified)"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  notes: "engagement-side-integrity: VERIFIED BY contexts/growth/referral/internal/store TestEraseUserVoidRollsBackWithCodeDelete. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+- id: referral.user-erasure.ref-10-a-released-reward-is-never-changed-by-erasure
+  title: "REF-10 A released reward is never changed by erasure"
+  persona: buyer
+  priority: P1
+  summary: "REF-10 A released reward is never changed by erasure (change engagement-side-integrity)"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "REF-10 A released reward is never changed by erasure (unit-verified)"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  notes: "engagement-side-integrity: VERIFIED BY contexts/growth/referral/internal/store TestEraseUserKeepsReleasedReward. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+- id: referral.user-erasure.ref-11-another-referrer-s-pending-reward-is-untouched
+  title: "REF-11 Another referrer's pending reward is untouched"
+  persona: buyer
+  priority: P1
+  summary: "REF-11 Another referrer's pending reward is untouched (change engagement-side-integrity)"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "REF-11 Another referrer's pending reward is untouched (unit-verified)"
+  tags: [referral, user-erasure, unit]
+  status: not-testable
+  notes: "engagement-side-integrity: VERIFIED BY contexts/growth/referral/internal/store TestEraseUserLeavesOtherPendingRewards. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+- id: referral.rewards.an-order-of-an-erased-referrer-s-referee-creates-no-reward-and-no-retry
+  title: "An order of an erased referrer's referee creates no reward and no retry"
+  persona: buyer
+  priority: P1
+  summary: "An order of an erased referrer's referee creates no reward and no retry (change engagement-side-integrity)"
+  entry_route: /
+  services: [team-referral, team-gateway]
+  acceptance:
+    - "Given the referrer of an `ATTRIBUTED` referral was erased (no code row)"
+    - "When `OrderCompleted` for the referee is consumed"
+    - "Then no reward is created, the referral stays `ATTRIBUTED`, the buyer's completed-order fact is stored, the handler returns success, and nothing is written to the DLQ"
+  tags: [referral, rewards, e2e]
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/growth/referral/internal/store/erased_referrer_pg_test.go::TestPostgresOrderCompletedForErasedReferrerIsNoOp"
+      - "contexts/growth/referral/internal/store/erasure_test.go::TestEraseUserVoidsPendingRewardsAndKeepsLedger"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: referral.rewards.a-return-for-an-erased-referrer-s-reward-is-a-no-op
+  title: "A return for an erased referrer's reward is a no-op"
+  persona: buyer
+  priority: P1
+  summary: "A return for an erased referrer's reward is a no-op (change engagement-side-integrity)"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "A return for an erased referrer's reward is a no-op (unit-verified)"
+  tags: [referral, rewards, unit]
+  status: not-testable
+  notes: "engagement-side-integrity: VERIFIED BY contexts/growth/referral/internal/consumer TestReturnRequestedForErasedReferrerIsNoOp. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+- id: referral.rewards.the-sweeper-voids-a-legacy-pending-reward-of-an-erased-referrer
+  title: "The sweeper voids a legacy pending reward of an erased referrer"
+  persona: buyer
+  priority: P1
+  summary: "The sweeper voids a legacy pending reward of an erased referrer (change engagement-side-integrity)"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "The sweeper voids a legacy pending reward of an erased referrer (unit-verified)"
+  tags: [referral, rewards, unit]
+  status: not-testable
+  notes: "engagement-side-integrity: VERIFIED BY contexts/growth/referral/internal/referral TestSweepVoidsRewardOfErasedReferrer. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+- id: referral.rewards.a-sweep-of-an-erased-referrer-s-reward-does-not-repeat
+  title: "A sweep of an erased referrer's reward does not repeat"
+  persona: buyer
+  priority: P1
+  summary: "A sweep of an erased referrer's reward does not repeat (change engagement-side-integrity)"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "A sweep of an erased referrer's reward does not repeat (unit-verified)"
+  tags: [referral, rewards, unit]
+  status: not-testable
+  notes: "engagement-side-integrity: VERIFIED BY contexts/growth/referral/internal/store TestVoidedRewardOfErasedReferrerIsNotReselected. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+- id: referral.rewards.a-referrer-with-a-code-row-is-processed-as-before
+  title: "A referrer with a code row is processed as before"
+  persona: buyer
+  priority: P1
+  summary: "A referrer with a code row is processed as before (change engagement-side-integrity)"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "A referrer with a code row is processed as before (unit-verified)"
+  tags: [referral, rewards, unit]
+  status: not-testable
+  notes: "engagement-side-integrity: VERIFIED BY contexts/growth/referral/internal/referral TestSweepReleasesDueReward. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+- id: sharing.create-and-resolve-link
+  title: A created share link resolves back to its target with OG meta
+  persona: seller
+  priority: P1
+  summary: A seller creates a share link through the gateway and resolving the short code returns the target, OG meta defaults and click_count 1 (change sharing-go-sdk-v1).
+  entry_route: /
+  services:
+  - team-referral
+  - team-gateway
+  preconditions:
+    login: seller
+  api:
+    exercised:
+    - sharing.v1.CreateShareLink
+    - sharing.v1.ResolveShareLink
+  acceptance:
+  - Given an authenticated seller
+  - When the seller creates a share link for target "listing" "listing_001"
+  - Then resolving the short code returns target "listing" "listing_001"
+  - And the resolved link carries OG meta
+  - And the resolved link has click count 1
+  tags:
+  - sharing
+  status: automated
+  covered_by: services/new_services.feature::A created share link resolves back to its target with OG meta
+- id: sharing-runtime.handler-round-trip-returns-the-stored-link
+  title: Handler round trip returns the stored link
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Handler round trip returns the stored link
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/rpc` `TestSharingHandlerCreateThenResolve_HandlerRoundTrip`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.unknown-short-code-is-notfound
+  title: Unknown short code is NotFound
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Unknown short code is NotFound
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/rpc` `TestSharingHandlerResolveUnknownIsNotFound`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.empty-target-or-empty-code-is-invalidargument
+  title: Empty target or empty code is InvalidArgument
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Empty target or empty code is InvalidArgument
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/rpc` `TestSharingHandlerCreateInvalidArgument`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.each-resolve-increments-click-count-by-exactly-one
+  title: Each resolve increments click_count by exactly one
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Each resolve increments click_count by exactly one
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/sharelink` `TestResolveIncrementsClickCount`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.a-nil-utm-map-is-stored-as-an-empty-object
+  title: A nil UTM map is stored as an empty object
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A nil UTM map is stored as an empty object
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/sharelink` `TestCreateWithNilUTM`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.mint-retries-on-collision-and-then-gives-up
+  title: Mint retries on collision and then gives up
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Mint retries on collision and then gives up
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/sharelink` `TestCreateGivesUpAfterFiveCollisions`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.a-non-domain-error-hides-its-cause
+  title: A non-domain error hides its cause
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A non-domain error hides its cause
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/rpc` `TestSharingErrorHidesInternalCause`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.an-authenticated-creator-is-recorded
+  title: An authenticated creator is recorded
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - An authenticated creator is recorded
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/rpc` `TestSharingHandlerCreateAttributesPrincipal`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.anonymous-creator-is-accepted-and-stored-as-empty
+  title: Anonymous creator is accepted and stored as empty
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Anonymous creator is accepted and stored as empty
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/rpc` `TestCreateAnonymousStoresEmptyCreator`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.the-legacy-user-id-header-identifies-nobody
+  title: The legacy user id header identifies nobody
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - The legacy user id header identifies nobody
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/rpc` `TestLegacyUserIDHeaderIgnored`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.resolve-needs-no-principal-and-no-scope
+  title: Resolve needs no principal and no scope
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Resolve needs no principal and no scope
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/rpc` `TestResolveRequiresNoPrincipal`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.missing-database-url-is-refused-in-every-env
+  title: Missing DATABASE_URL is refused in every ENV
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Missing DATABASE_URL is refused in every ENV
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/config` `TestLoadRequiresDatabaseURLInEveryEnv`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.no-default-dsn-is-compiled-in
+  title: No default DSN is compiled in
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - No default DSN is compiled in
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/config` `TestLoadHasNoDefaultDSN`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.unreachable-database-fails-boot-locally
+  title: Unreachable database fails boot locally
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Unreachable database fails boot locally
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/app` `TestBootFailsWhenDatabaseUnreachableEvenLocally`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.unreachable-database-fails-boot-outside-local
+  title: Unreachable database fails boot outside local
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Unreachable database fails boot outside local
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/app` `TestBootFailsWhenDatabaseUnreachableOutsideLocal`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.the-removed-enable-flag-is-ignored
+  title: The removed enable flag is ignored
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - The removed enable flag is ignored
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/config` `TestDatabaseEnabledFlagIsIgnored`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.production-source-has-no-in-memory-store-or-local-fallback
+  title: Production source has no in-memory store or local fallback
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Production source has no in-memory store or local fallback
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/app` `TestNoInMemoryStoreOrFallbackInProductionSource`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.a-running-service-persists-links-in-postgres
+  title: A running service persists links in Postgres
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A running service persists links in Postgres
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/store` `TestPostgresCreateResolveAcrossInstances`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.valid-settings-load-with-the-documented-defaults
+  title: Valid settings load with the documented defaults
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Valid settings load with the documented defaults
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/config` `TestConfigLoad`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.missing-env-or-grpc-port-is-refused
+  title: Missing ENV or GRPC_PORT is refused
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Missing ENV or GRPC_PORT is refused
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/config` `TestConfigLoadRequiresEnvAndPort`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.a-malformed-duration-is-refused
+  title: A malformed duration is refused
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A malformed duration is refused
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/config` `TestConfigLoadRejectsBadDuration`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.env-example-is-in-sync-with-settings
+  title: '`.env.example` is in sync with Settings'
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - '`.env.example` is in sync with Settings'
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/config` `TestEnvExampleInSync`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.database-loss-flips-health-to-not-serving
+  title: Database loss flips health to NOT_SERVING
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Database loss flips health to NOT_SERVING
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/app` `TestHealthReportsDatabaseDown`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.health-recovers-when-the-database-returns
+  title: Health recovers when the database returns
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Health recovers when the database returns
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/app` `TestHealthRecoversWhenDatabaseReturns`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.boot-does-not-apply-migrations
+  title: Boot does not apply migrations
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Boot does not apply migrations
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/app` `TestBootBinaryNeverMigrates`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.shutdown-stops-the-server-within-the-grace-period
+  title: Shutdown stops the server within the grace period
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Shutdown stops the server within the grace period
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/app` `TestShutdownWithinGrace`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.migrations-apply-cleanly-to-an-empty-database
+  title: Migrations apply cleanly to an empty database
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Migrations apply cleanly to an empty database
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/store` `TestMigrationsApply`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.go-mod-requires-the-tag-without-replace
+  title: go.mod requires the tag without replace
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - go.mod requires the tag without replace
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/config` `TestModuleRequiresSDKTagWithoutReplace`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.no-vendored-or-copied-build-files
+  title: No vendored or copied build files
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - No vendored or copied build files
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/config` `TestMakefileUsesSharedFiles`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.the-image-builds-from-the-module-cache
+  title: The image builds from the module cache
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - The image builds from the module cache
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `docker build -t team-referral:local team-referral` (`make docker UNIT=contexts/growth/referral`). Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.a-panicking-handler-returns-internal-and-the-server-keeps-serving
+  title: A panicking handler returns Internal and the server keeps serving
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - A panicking handler returns Internal and the server keeps serving
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/rpc` `TestSharingPanicIsContained`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.call-logs-carry-no-link-data
+  title: Call logs carry no link data
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Call logs carry no link data
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/app` `TestCallLogsCarryNoLinkData`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.an-anonymous-call-is-logged-without-a-principal-id
+  title: An anonymous call is logged without a principal id
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - An anonymous call is logged without a principal id
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/app` `TestAnonymousCallIsLoggedAndServed`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.reflection-is-off-by-default
+  title: Reflection is off by default
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Reflection is off by default
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/app` `TestReflectionOffByDefault`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.reflection-works-when-enabled-locally
+  title: Reflection works when enabled locally
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Reflection works when enabled locally
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/app` `TestReflectionEnabledLocally`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.strict-env-refuses-reflection
+  title: Strict ENV refuses reflection
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Strict ENV refuses reflection
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/config` `TestLoadRefusesReflectionInStrictEnv`. Not producible end to end through the gateway (unit, database, log or boot level)."
+- id: sharing-runtime.boot-with-telemetry-off-and-no-collector
+  title: Boot with telemetry off and no collector
+  persona: seller
+  priority: P2
+  summary: Unit-verified scenario of change sharing-go-sdk-v1.
+  entry_route: /
+  services:
+  - team-referral
+  acceptance:
+  - Boot with telemetry off and no collector
+  tags:
+  - sharing
+  - unit
+  status: not-testable
+  notes: "VERIFIED BY `contexts/growth/referral/internal/app` `TestBootWithoutCollectorWhenOTelOff`. Not producible end to end through the gateway (unit, database, log or boot level)."
+
+- id: sharing.share-links.a-target-type-outside-the-allow-list-is-refused
+  title: "A target type outside the allow-list is refused"
+  persona: buyer
+  priority: P1
+  summary: "A target type outside the allow-list is refused (change engagement-side-integrity)"
+  entry_route: /
+  services: [team-referral, team-gateway]
+  acceptance:
+    - "When `CreateShareLink` is called with `target_type` `evil`, then `Listing`, then `listing ` (trailing space)"
+    - "Then each call returns `InvalidArgument` naming `target_type`, and no row is stored"
+  tags: [sharing, share-links, e2e]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/sharelink/sharelink_test.go::TestCreateRejectsTargetTypeOutsideAllowList"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: sharing.share-links.each-allowed-target-type-is-accepted
+  title: "Each allowed target type is accepted"
+  persona: buyer
+  priority: P1
+  summary: "Each allowed target type is accepted (change engagement-side-integrity)"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "Each allowed target type is accepted (unit-verified)"
+  tags: [sharing, share-links, unit]
+  status: not-testable
+  notes: "engagement-side-integrity: VERIFIED BY `contexts/growth/referral/internal/sharelink` `TestCreateAcceptsEveryAllowedTargetType`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+- id: sharing.share-links.a-target-id-is-capped-at-128-runes
+  title: "A target id is capped at 128 runes"
+  persona: buyer
+  priority: P1
+  summary: "A target id is capped at 128 runes (change engagement-side-integrity)"
+  entry_route: /
+  services: [team-referral, team-gateway]
+  acceptance:
+    - "When `CreateShareLink` is called with a `target_id` of 128 runes, then of 129 runes"
+    - "Then the first succeeds and the second returns `InvalidArgument` naming `target_id`, and the second stores no row"
+  tags: [sharing, share-links, e2e]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/sharelink/sharelink_test.go::TestCreateTargetIDCapBoundary"
+    integration:
+      - "contexts/growth/referral/internal/store/sharelinks_pg_test.go::TestPostgresCreateResolveAcrossInstances"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: sharing.share-links.the-utm-map-is-bounded
+  title: "The UTM map is bounded"
+  persona: buyer
+  priority: P1
+  summary: "The UTM map is bounded (change engagement-side-integrity)"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "The UTM map is bounded (unit-verified)"
+  tags: [sharing, share-links, unit]
+  status: not-testable
+  notes: "engagement-side-integrity: VERIFIED BY `contexts/growth/referral/internal/sharelink` `TestCreateUTMBounds`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+- id: sharing.user-erasure.the-creator-is-blanked-and-the-link-keeps-working
+  title: "The creator is blanked and the link keeps working"
+  persona: buyer
+  priority: P1
+  summary: "The creator is blanked and the link keeps working (change engagement-side-integrity)"
+  entry_route: /
+  services: [team-referral, team-gateway]
+  acceptance:
+    - "When user U created 3 links, user W created 1, and a `UserErased` for U is consumed"
+    - "Then the 3 links of U have `created_by` `''` and still resolve with their original targets and `click_count`, and the link of W keeps `created_by` `W`"
+  tags: [sharing, user-erasure, e2e]
+  status: automated
+  covered_by: "services/share_link_user_erasure.feature::The creator is blanked and the link keeps working"
+  notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: `contexts/growth/referral/internal/store` `TestEraseUserBlanksTheCreatorAndKeepsTheLinks` (Postgres)"
+
+- id: sharing.user-erasure.a-user-with-no-links-is-a-no-op
+  title: "A user with no links is a no-op"
+  persona: buyer
+  priority: P1
+  summary: "A user with no links is a no-op (change engagement-side-integrity)"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "A user with no links is a no-op (unit-verified)"
+  tags: [sharing, user-erasure, unit]
+  status: not-testable
+  notes: "engagement-side-integrity: VERIFIED BY `contexts/growth/referral/internal/store` `TestEraseUserBlanksTheCreatorAndKeepsTheLinks`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+- id: sharing.user-erasure.a-store-failure-is-retried
+  title: "A store failure is retried"
+  persona: buyer
+  priority: P1
+  summary: "A store failure is retried (change engagement-side-integrity)"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "A store failure is retried (unit-verified)"
+  tags: [sharing, user-erasure, unit]
+  status: not-testable
+  notes: "engagement-side-integrity: VERIFIED BY `contexts/growth/referral/internal/store` `TestEraseUserRollsBackBothWhenTheShareLinksFail`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+- id: sharing.user-erasure.anonymous-links-are-never-matched
+  title: "Anonymous links are never matched"
+  persona: buyer
+  priority: P1
+  summary: "Anonymous links are never matched (change engagement-side-integrity)"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "Anonymous links are never matched (unit-verified)"
+  tags: [sharing, user-erasure, unit]
+  status: not-testable
+  notes: "engagement-side-integrity: VERIFIED BY `contexts/growth/referral/internal/store` `TestEraseUserBlanksTheCreatorAndKeepsTheLinks`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+- id: sharing.user-erasure.poison-records-go-to-the-dlq
+  title: "Poison records go to the DLQ"
+  persona: buyer
+  priority: P1
+  summary: "Poison records go to the DLQ (change engagement-side-integrity)"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "Poison records go to the DLQ (unit-verified)"
+  tags: [sharing, user-erasure, unit]
+  status: not-testable
+  notes: "engagement-side-integrity: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestErasureConsumerParksMalformed`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+- id: sharing.user-erasure.a-strict-env-without-brokers-refuses-to-load
+  title: "A strict ENV without brokers refuses to load"
+  persona: buyer
+  priority: P1
+  summary: "A strict ENV without brokers refuses to load (change engagement-side-integrity)"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "A strict ENV without brokers refuses to load (unit-verified)"
+  tags: [sharing, user-erasure, unit]
+  status: not-testable
+  notes: "engagement-side-integrity: VERIFIED BY `contexts/growth/referral/internal/config` `TestStrictEnvRequiresKafkaBrokers`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+- id: sharing-runtime.scopes-and-principal-type-never-decide-access
+  title: "Scopes and principal type never decide access"
+  persona: buyer
+  priority: P2
+  summary: "Scopes and principal type never decide access (change merge-sharing-into-referral)"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "Scopes and principal type never decide access (unit-verified)"
+  tags: [sharing, unit]
+  status: not-testable
+  notes: "VERIFIED BY contexts/growth/referral/internal/app TestShareLinkAccessPerForwardedPrincipal. Not producible end to end through the gateway (database, log or metadata level)."
+
+- id: sharing.user-erasure.one-event-erases-the-referral-rows-and-the-share-link-creator
+  title: "One event erases the referral rows and the share link creator"
+  persona: buyer
+  priority: P2
+  summary: "One event erases the referral rows and the share link creator (change merge-sharing-into-referral)"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "One event erases the referral rows and the share link creator (unit-verified)"
+  tags: [sharing, erasure, unit]
+  status: not-testable
+  notes: "VERIFIED BY contexts/growth/referral/internal/app TestErasureConsumerWiredOnIdentityTopic. Not producible end to end through the gateway (database, log or metadata level)."
+
+- id: referral-runtime.the-initial-migration-sets-defaults-checks-and-indexes
+  title: "The initial migration sets defaults, checks and indexes"
+  persona: buyer
+  priority: P2
+  summary: "The initial migration sets defaults, checks and indexes (change merge-sharing-into-referral)"
+  entry_route: /
+  services: [team-referral]
+  acceptance:
+    - "The initial migration sets defaults, checks and indexes (unit-verified)"
+  tags: [referral-service, unit]
+  status: not-testable
+  notes: "VERIFIED BY contexts/growth/referral/internal/store TestInitialMigrationSetsDefaultsChecksAndIndexes. Not producible end to end through the gateway (database, log or metadata level)."

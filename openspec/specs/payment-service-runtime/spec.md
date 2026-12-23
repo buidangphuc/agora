@@ -7,7 +7,7 @@ TBD - created by archiving change payment-go-sdk-v1. Update Purpose after archiv
 
 ### Requirement: team-payment is built on the tagged go-sdk with the ADR-0016 layout
 
-team-payment SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once in `go.mod`, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), with no `replace` directive and no `third_party` directory. The root `Makefile` SHALL run its gate with `UNIT=team-payment` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `golangci-lint` SHALL be pinned with a `tool` directive in `go.mod`. The binary SHALL be `cmd/server/main.go`, which loads settings and calls `internal/app.Run(ctx, settings)`. The packages `internal/bootstrap`, `internal/interceptor` and `internal/grpcserver` SHALL NOT exist.
+team-payment SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once in `go.mod`, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), with no `replace` directive and no `third_party` directory. The root `Makefile` SHALL run its gate with `UNIT=contexts/payment/payment` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `golangci-lint` SHALL be pinned with a `tool` directive in `go.mod`. The binary SHALL be `cmd/server/main.go`, which loads settings and calls `internal/app.Run(ctx, settings)`. The packages `internal/bootstrap`, `internal/interceptor` and `internal/grpcserver` SHALL NOT exist.
 
 #### Scenario: go.mod requires the tag and nothing local
 - **WHEN** the module file of team-payment is parsed
@@ -25,7 +25,7 @@ team-payment SHALL require `github.com/buidangphuc/agora/platform-core/packages/
 - **VERIFIED BY**: team-payment `internal/app` `TestLayoutChecksRejectCopiesAndReplace`
 
 #### Scenario: Hand-rolled infrastructure packages are gone
-- **WHEN** the directories under `team-payment/internal` are listed
+- **WHEN** the directories under `contexts/payment/payment/internal` are listed
 - **THEN** `bootstrap`, `interceptor` and `grpcserver` are absent, and `internal/app`, `internal/config`, `internal/rpc`, `internal/payment`, `internal/settlement` and `internal/store` are present
 - **VERIFIED BY**: team-payment `internal/app` `TestLayoutHasNoLegacyPackages`
 
@@ -172,7 +172,7 @@ The gRPC health service SHALL report the overall status `""` from the registered
 
 ### Requirement: Migrations run only through the migrate subcommand
 
-The `server` binary SHALL accept the subcommand `migrate up`, which applies the embedded migrations of `team-payment/internal/store/migrations` (one initial migration, `0001_init`) with the SDK `migrate.Up` against `DATABASE_URL` and exits 0 on success, non-zero on failure. `app.Run` SHALL NOT apply, create or alter any schema. The compose stack SHALL run a `team-payment-migrate` service from the service image with `migrate up`, and the gitops chart SHALL run the same command in an Argo PreSync Job (deploy track).
+The `server` binary SHALL accept the subcommand `migrate up`, which applies the embedded migrations of `contexts/payment/payment/internal/store/migrations` (one initial migration, `0001_init`) with the SDK `migrate.Up` against `DATABASE_URL` and exits 0 on success, non-zero on failure. `app.Run` SHALL NOT apply, create or alter any schema. The compose stack SHALL run a `team-payment-migrate` service from the service image with `migrate up`, and the gitops chart SHALL run the same command in an Argo PreSync Job (deploy track).
 
 #### Scenario: The migrate subcommand applies every embedded migration
 - **WHEN** `server migrate up` runs against an empty Postgres

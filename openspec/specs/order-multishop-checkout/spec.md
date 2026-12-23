@@ -130,7 +130,7 @@ For each entry of `shop_vouchers`, the system SHALL call `ValidateAndReserve` on
 #### Scenario: Multishop checkout: A shop voucher on another shop's group is refused
 - **WHEN** a buyer sends shop A's voucher code in a shop_vouchers entry for shop B's seller_id
 - **THEN** the preview reports that voucher valid=false with promotion's reason and the totals carry no shop discount for either group
-- **VERIFIED BY**: `contexts/ordering/order/internal/order/preview_test.go` `TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout`, `team-promotion/internal/voucher/voucher_test.go` `TestValidateAndReserveWrongSellerReportsOwnerScope`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/preview_test.go` `TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout`, `contexts/growth/promotion/internal/voucher/voucher_test.go` `TestValidateAndReserveWrongSellerReportsOwnerScope`
 
 #### Scenario: Multishop checkout: CreateOrder aborts on a refused shop voucher and holds nothing
 - **WHEN** a buyer places a two-shop checkout with shop A's voucher in shop B's slot
@@ -169,7 +169,7 @@ The system SHALL validate a platform voucher with one `ValidateAndReserve` call 
 #### Scenario: Multishop checkout: Platform voucher below min spend is refused
 - **WHEN** a buyer applies a platform voucher with min_spend 700000 to a selection of 600000
 - **THEN** the preview reports valid=false with promotion's reason and the totals carry no platform discount
-- **VERIFIED BY**: `contexts/ordering/order/internal/order/preview_test.go` `TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout`, `team-promotion/internal/voucher/voucher_test.go` `TestValidateAndReservePlatformMinSpendBoundary`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/preview_test.go` `TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout`, `contexts/growth/promotion/internal/voucher/voucher_test.go` `TestValidateAndReservePlatformMinSpendBoundary`
 
 #### Scenario: Multishop checkout: A shop code in the platform slot is refused
 - **WHEN** a buyer sends a shop voucher code as platform_voucher_code

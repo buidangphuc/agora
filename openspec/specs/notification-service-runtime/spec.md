@@ -7,7 +7,7 @@ TBD - created by archiving change notification-go-sdk-v1. Update Purpose after a
 
 ### Requirement: team-notification depends on the tagged SDK and follows the Go service layout
 
-`team-notification` SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once in `go.mod`, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), SHALL pin golangci-lint as a `tool` directive, and SHALL NOT contain a `replace` directive or a `third_party/` directory. The root `Makefile` SHALL run its gate with `UNIT=team-notification` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `cmd/server/main.go` SHALL only create the signal context, call `config.Load` and `app.Run`, and exit non-zero on error. The packages `internal/bootstrap`, `internal/grpcserver`, `internal/interceptor`, `internal/handler`, `internal/repository`, `internal/service`, `internal/consumer` and `internal/upstream` SHALL NOT exist.
+`team-notification` SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once in `go.mod`, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), SHALL pin golangci-lint as a `tool` directive, and SHALL NOT contain a `replace` directive or a `third_party/` directory. The root `Makefile` SHALL run its gate with `UNIT=contexts/messaging/notification` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `cmd/server/main.go` SHALL only create the signal context, call `config.Load` and `app.Run`, and exit non-zero on error. The packages `internal/bootstrap`, `internal/grpcserver`, `internal/interceptor`, `internal/handler`, `internal/repository`, `internal/service`, `internal/consumer` and `internal/upstream` SHALL NOT exist.
 
 #### Scenario: The module requires the SDK tag without a replace
 - **WHEN** `go.mod` and the service tree are inspected
@@ -44,7 +44,7 @@ TBD - created by archiving change notification-go-sdk-v1. Update Purpose after a
 - **VERIFIED BY**: team-notification `internal/config` `TestLoadRequiresUpstreamAddrsInEveryEnv`
 
 #### Scenario: No dependency enable flag exists
-- **WHEN** the `Settings` struct tags, `.env.example`, `README.md` and the Go sources under `cmd/` and `internal/` (all inside `team-notification/`) are scanned for `_ENABLED`, `DATABASE_ENABLED`, `KAFKA_ENABLED` and `SHUTDOWN_GRACE_SECONDS`
+- **WHEN** the `Settings` struct tags, `.env.example`, `README.md` and the Go sources under `cmd/` and `internal/` (all inside `contexts/messaging/notification/`) are scanned for `_ENABLED`, `DATABASE_ENABLED`, `KAFKA_ENABLED` and `SHUTDOWN_GRACE_SECONDS`
 - **THEN** the only `_ENABLED` matches are `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED`, and the other two names match nowhere; compose and gitops are outside the service directory and are covered by the Deploy track
 - **VERIFIED BY**: team-notification `internal/config` `TestNoDependencyEnableFlags`
 

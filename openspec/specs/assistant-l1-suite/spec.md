@@ -144,8 +144,8 @@ rejected, THE SYSTEM SHALL log a warning naming the cause and SHALL leave the ex
 - **WHEN** a user principal (buyer or admin) calls `RecordEvalRun`, or a service principal other than `service-team-ai` does
 - **THEN** team-eval SHALL answer `PERMISSION_DENIED`
 - **AND** the stored history SHALL stay unchanged
-- **VERIFIED BY**: `team-eval/internal/rpc/evalrun_test.go::TestOnlyServiceTeamAIRecordsRuns_EO04` and
-  `team-eval/internal/rpc/evalrun_test.go::TestOnlyServiceTeamAIRecordsRuns_L1Reject` (another service principal)
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/evalrun_test.go::TestOnlyServiceTeamAIRecordsRuns_EO04` and
+  `contexts/ai/eval/internal/rpc/evalrun_test.go::TestOnlyServiceTeamAIRecordsRuns_L1Reject` (another service principal)
 
 #### Scenario: L1-POST-7 an empty TEAM_EVAL_ADDR skips the post
 - **WHEN** `TEAM_EVAL_ADDR` is empty or unset and every threshold holds

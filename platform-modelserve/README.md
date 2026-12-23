@@ -153,7 +153,7 @@ shapes), `test_env_drift`, `test_router` (mock upstreams).
 - No streaming for `/generate` or chat completions.
 - The vLLM proxy is e2e-tested against the TEI fake's stand-in, not a real vLLM; the rerank and chat paths have no real runtime.
 - `.env.example` drift gate only checks one direction.
-- Stale docs elsewhere: `team-search/README.md` documents `MODELSERVE_URL` (code reads
+- Stale docs elsewhere: `contexts/catalog/search/README.md` documents `MODELSERVE_URL` (code reads
   `MODEL_SERVER_URL`); root `AGENTS.md` lists TEI/vLLM ports `:8101`-`:8103` as if provisioned.
 
 ## 10. Links

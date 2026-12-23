@@ -14,17 +14,17 @@ SHALL carry `eval.label` and no other scope.
 #### Scenario: Register with role labeler yields a buyer
 - **WHEN** a visitor calls `Register` with `role = "labeler"` and the current legal versions
 - **THEN** the created account has the roles `["buyer"]` only and a token from `Login` carries no `eval.label` scope
-- **VERIFIED BY**: `team-identity/internal/identity/labeler_register_test.go` `TestRegisterWithLabelerRoleYieldsBuyer`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/labeler_register_test.go` `TestRegisterWithLabelerRoleYieldsBuyer`
 
 #### Scenario: A labeler token carries exactly one scope
 - **WHEN** a labeler created by `CreateLabeler` has replaced the one-time password and logs in through `AuthService.Login`
 - **THEN** the token scopes equal `["eval.label"]` and contain none of `ai:use`, `listing.read`, `search:read`, `admin`
-- **VERIFIED BY**: `team-identity/internal/rpc/forced_password_change_test.go` `TestForcedChange_AfterChangeLabelerGetsLabelerScope`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/forced_password_change_test.go` `TestForcedChange_AfterChangeLabelerGetsLabelerScope`
 
 #### Scenario: Unknown and admin role inputs still fall back to buyer
 - **WHEN** `NormalizeRole` is called with `admin`, `labeler`, `LABELER`, an empty string or `moderator`
 - **THEN** it returns `buyer` for each of the five inputs
-- **VERIFIED BY**: `team-identity/internal/authz/labeler_role_test.go` `TestNormalizeRoleFallsBackToBuyer`, `team-identity/internal/identity/labeler_register_test.go` `TestRegisterWithLabelerRoleYieldsBuyer`
+- **VERIFIED BY**: `contexts/identity/identity/internal/authz/labeler_role_test.go` `TestNormalizeRoleFallsBackToBuyer`, `contexts/identity/identity/internal/identity/labeler_register_test.go` `TestRegisterWithLabelerRoleYieldsBuyer`
 
 ### Requirement: The admin role gains eval.label and eval.admin
 
@@ -35,17 +35,17 @@ service `team-eval`.
 #### Scenario: An admin token carries the eval scopes
 - **WHEN** a seeded admin logs in
 - **THEN** the token scopes include `eval.label` and `eval.admin` and keep every previously granted admin scope
-- **VERIFIED BY**: `team-identity/internal/authz/labeler_role_test.go` `TestAdminTokenCarriesEvalScopes`
+- **VERIFIED BY**: `contexts/identity/identity/internal/authz/labeler_role_test.go` `TestAdminTokenCarriesEvalScopes`
 
 #### Scenario: Buyer and seller tokens carry no eval scope
 - **WHEN** a buyer and a seller each log in
 - **THEN** neither token contains `eval.label` or `eval.admin`
-- **VERIFIED BY**: `team-identity/internal/authz/labeler_role_test.go` `TestBuyerAndSellerCarryNoEvalScope`
+- **VERIFIED BY**: `contexts/identity/identity/internal/authz/labeler_role_test.go` `TestBuyerAndSellerCarryNoEvalScope`
 
 #### Scenario: A deleted admin loses every scope including the eval scopes
 - **WHEN** an admin account has status `deleted` and its scopes are resolved
 - **THEN** the scope list is empty and contains neither `eval.label` nor `eval.admin`
-- **VERIFIED BY**: `team-identity/internal/identity/deleted_account_test.go` `TestRefreshDeletedAccountFailsLikeUnknownToken`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/deleted_account_test.go` `TestRefreshDeletedAccountFailsLikeUnknownToken`
 
 ### Requirement: An admin creates a labeler account with CreateLabeler
 
@@ -64,67 +64,67 @@ acceptance or consent row and SHALL NOT emit `UserRegistered`.
 #### Scenario: The one-time password has the pinned shape
 - **WHEN** an admin creates a labeler
 - **THEN** `one_time_password` matches `^[A-Za-z0-9_-]{22}$`, and two consecutive calls return different values
-- **VERIFIED BY**: `team-identity/internal/identity/create_labeler_test.go` `TestCreateLabelerOneTimePasswordShapeAndUniqueness`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/create_labeler_test.go` `TestCreateLabelerOneTimePasswordShapeAndUniqueness`
 
 #### Scenario: The one-time password is shown once and not stored in clear
 - **WHEN** an admin has created a labeler and then reads that user through `ListUsers` and the database row
 - **THEN** no response or column other than the `CreateLabeler` response contains the one-time password, and the stored credential is a password hash
-- **VERIFIED BY**: `team-identity/internal/identity/create_labeler_test.go` `TestCreateLabelerSuccessWritesOneAuditEntry`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/create_labeler_test.go` `TestCreateLabelerSuccessWritesOneAuditEntry`
 
 #### Scenario: The one-time password is not logged
 - **WHEN** `CreateLabeler` succeeds and the team-identity logs of that call are collected
 - **THEN** 0 log lines contain the returned `one_time_password`
-- **VERIFIED BY**: `team-identity/internal/rpc/create_labeler_wire_test.go` `TestCreateLabelerRPC_ServerLogsOmitOneTimePassword`, `team-identity/internal/identity/create_labeler_test.go` `TestCreateLabelerDoesNotLogOneTimePassword`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/create_labeler_wire_test.go` `TestCreateLabelerRPC_ServerLogsOmitOneTimePassword`, `contexts/identity/identity/internal/identity/create_labeler_test.go` `TestCreateLabelerDoesNotLogOneTimePassword`
 
 #### Scenario: Buyer is denied
 - **WHEN** a principal with the buyer scopes calls `CreateLabeler`
 - **THEN** the call fails `PERMISSION_DENIED` and 0 accounts and 0 audit entries are created
-- **VERIFIED BY**: `team-identity/internal/rpc/create_labeler_wire_test.go` `TestCreateLabelerRPC_BuyerSellerLabelerDenied`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/create_labeler_wire_test.go` `TestCreateLabelerRPC_BuyerSellerLabelerDenied`
 
 #### Scenario: Seller is denied
 - **WHEN** a principal with the seller scopes calls `CreateLabeler`
 - **THEN** the call fails `PERMISSION_DENIED` and 0 accounts and 0 audit entries are created
-- **VERIFIED BY**: `team-identity/internal/rpc/create_labeler_wire_test.go` `TestCreateLabelerRPC_BuyerSellerLabelerDenied`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/create_labeler_wire_test.go` `TestCreateLabelerRPC_BuyerSellerLabelerDenied`
 
 #### Scenario: Labeler is denied
 - **WHEN** a principal holding only `eval.label` calls `CreateLabeler`
 - **THEN** the call fails `PERMISSION_DENIED` and 0 accounts and 0 audit entries are created
-- **VERIFIED BY**: `team-identity/internal/rpc/create_labeler_wire_test.go` `TestCreateLabelerRPC_BuyerSellerLabelerDenied`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/create_labeler_wire_test.go` `TestCreateLabelerRPC_BuyerSellerLabelerDenied`
 
 #### Scenario: A user principal is denied
 - **WHEN** a user principal without scope `admin` (buyer, seller or labeler) calls `CreateLabeler` and a non-admin gateway client calls the same route
 - **THEN** every call fails `PERMISSION_DENIED` and `ListUsers` by the requested username returns 0 users
-- **VERIFIED BY**: `team-identity/internal/rpc/create_labeler_wire_test.go` `TestCreateLabelerRPC_UserPrincipalWithoutAdminDenied`, `team-gateway/internal/edge/accountadmin_labeler_test.go` `TestCreateLabelerNeedsAdminScope`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/create_labeler_wire_test.go` `TestCreateLabelerRPC_UserPrincipalWithoutAdminDenied`, `edge/gateway/internal/edge/accountadmin_labeler_test.go` `TestCreateLabelerNeedsAdminScope`
 
 #### Scenario: Anonymous CreateLabeler is unauthenticated
 - **WHEN** a caller without a principal calls `CreateLabeler`
 - **THEN** the call fails `UNAUTHENTICATED` and no account is created
-- **VERIFIED BY**: `team-gateway/internal/edge/accountadmin_labeler_test.go` `TestCreateLabelerAnonymousUnauthenticated`
+- **VERIFIED BY**: `edge/gateway/internal/edge/accountadmin_labeler_test.go` `TestCreateLabelerAnonymousUnauthenticated`
 
 #### Scenario: Duplicate username is rejected
 - **WHEN** an admin calls `CreateLabeler` with a username that already exists
 - **THEN** the call fails `ALREADY_EXISTS`, no `one_time_password` is returned and the existing account keeps its roles and password unchanged
-- **VERIFIED BY**: `team-identity/internal/identity/create_labeler_test.go` `TestCreateLabelerDuplicateWritesNoNewAuditEntry`, `team-identity/internal/rpc/create_labeler_wire_test.go` `TestCreateLabelerRPC_DuplicateUsernameAlreadyExists`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/create_labeler_test.go` `TestCreateLabelerDuplicateWritesNoNewAuditEntry`, `contexts/identity/identity/internal/rpc/create_labeler_wire_test.go` `TestCreateLabelerRPC_DuplicateUsernameAlreadyExists`
 
 #### Scenario: Invalid input is rejected
 - **WHEN** an admin calls `CreateLabeler` with an empty username, then with `Bad Name` (uppercase and a space), then with `ab`
 - **THEN** each call fails `INVALID_ARGUMENT` and no account is created
-- **VERIFIED BY**: `team-identity/internal/identity/create_labeler_test.go` `TestCreateLabelerInvalidInputWritesNoAuditAndNoAccount`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/create_labeler_test.go` `TestCreateLabelerInvalidInputWritesNoAuditAndNoAccount`
 
 #### Scenario: Boundary username length
 - **WHEN** an admin calls `CreateLabeler` with a username of exactly 3 characters, then exactly 64 characters, then 65 characters
 - **THEN** the first two calls succeed and the third fails `INVALID_ARGUMENT` with no account created
-- **VERIFIED BY**: `team-identity/internal/identity/create_labeler_test.go` `TestCreateLabelerBoundaryUsernameLengths`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/create_labeler_test.go` `TestCreateLabelerBoundaryUsernameLengths`
 
 #### Scenario: No terms or consent rows and no UserRegistered event
 - **WHEN** an admin creates a labeler
 - **THEN** the new user has 0 legal-acceptance rows and 0 consent rows, and 0 `UserRegistered` events for that user id appear on the identity topic within 10 seconds
-- **VERIFIED BY**: `team-identity/internal/identity/create_labeler_test.go` `TestCreateLabelerWritesNoConsentRowsAndNoUserRegistered`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/create_labeler_test.go` `TestCreateLabelerWritesNoConsentRowsAndNoUserRegistered`
 
 #### Scenario: The labeler holds no seller or buyer role
 - **WHEN** a labeler (after the password change) calls `AuthService.BecomeSeller`
 - **THEN** the call fails with a non-OK status and the account roles stay `["labeler"]`
-- **VERIFIED BY**: `team-identity/internal/store/users_grantseller_pg_test.go` `TestGrantSellerRefusesLabeler`
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/users_grantseller_pg_test.go` `TestGrantSellerRefusesLabeler`
 
 ### Requirement: A labeler must change the one-time password at first login
 
@@ -133,7 +133,7 @@ token SHALL carry an EMPTY scope list, and every RPC other than `AuthService.Cha
 `PERMISSION_DENIED` until `ChangePassword` succeeds. `ChangePassword` SHALL accept such a token only when the request
 `user_id` equals the caller's own id (`PERMISSION_DENIED` otherwise). `AuthService.RefreshSession` SHALL re-read
 `must_change_password` from the user row, so a refreshed token stays restricted with an EMPTY scope list until the change
-succeeds. This only narrows the "scopes follow current roles" rule of `session-refresh`; it does not conflict with it. The new password SHALL follow the existing password policy (minimum length 4, `team-identity/internal/identity/auth.go`) and SHALL
+succeeds. This only narrows the "scopes follow current roles" rule of `session-refresh`; it does not conflict with it. The new password SHALL follow the existing password policy (minimum length 4, `contexts/identity/identity/internal/identity/auth.go`) and SHALL
 differ from the one-time password, else `INVALID_ARGUMENT`. A successful `ChangePassword` SHALL clear the flag.
 
 #### Scenario: Login with the one-time password signals a forced change
@@ -143,17 +143,17 @@ differ from the one-time password, else `INVALID_ARGUMENT`. A successful `Change
 #### Scenario: Every other call is denied until the password is changed
 - **WHEN** the labeler holding that token calls any RPC other than `AuthService.ChangePassword` (for example `LabelingService.NextTask`)
 - **THEN** each call fails `PERMISSION_DENIED` until `ChangePassword` succeeds
-- **VERIFIED BY**: `team-identity/internal/rpc/forced_password_change_wire_test.go` `TestForcedChangeWire_EveryOtherCallDeniedUntilPasswordChanged`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/forced_password_change_wire_test.go` `TestForcedChangeWire_EveryOtherCallDeniedUntilPasswordChanged`
 
 #### Scenario: Refresh does not lift the forced change
 - **WHEN** the labeler holding the restricted token calls `AuthService.RefreshSession` with the refresh token from that `Login`, then calls `LabelingService.NextTask` with the refreshed access token
 - **THEN** the refreshed token carries an empty scope list and `NextTask` still fails `PERMISSION_DENIED`; after `ChangePassword` succeeds a new `RefreshSession` yields scopes `["eval.label"]`
-- **VERIFIED BY**: `team-identity/internal/rpc/forced_password_change_test.go` `TestForcedChange_RefreshDoesNotLiftForcedChange`, `team-identity/internal/rpc/forced_password_change_wire_test.go` `TestForcedChangeWire_EveryOtherCallDeniedUntilPasswordChanged`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/forced_password_change_test.go` `TestForcedChange_RefreshDoesNotLiftForcedChange`, `contexts/identity/identity/internal/rpc/forced_password_change_wire_test.go` `TestForcedChangeWire_EveryOtherCallDeniedUntilPasswordChanged`
 
 #### Scenario: ChangePassword for another user is denied
 - **WHEN** the labeler holding the restricted token calls `ChangePassword` with another user's `user_id` and that user's correct password
 - **THEN** the call fails `PERMISSION_DENIED`, the other user's password is unchanged and the labeler's flag stays set
-- **VERIFIED BY**: `team-identity/internal/rpc/forced_password_change_test.go` `TestForcedChange_ChangePasswordForAnotherUserDenied`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/forced_password_change_test.go` `TestForcedChange_ChangePasswordForAnotherUserDenied`
 
 #### Scenario: ChangePassword is allowed while a change is forced
 - **WHEN** the labeler holding that token calls `AuthService.ChangePassword` with the one-time password as old password and a new valid password
@@ -162,12 +162,12 @@ differ from the one-time password, else `INVALID_ARGUMENT`. A successful `Change
 #### Scenario: The new password must differ from the one-time password
 - **WHEN** the labeler calls `ChangePassword` with the one-time password as both old and new password
 - **THEN** the call fails `INVALID_ARGUMENT`, the flag stays set and the one-time password still only allows `ChangePassword`
-- **VERIFIED BY**: `team-identity/internal/rpc/forced_password_change_test.go` `TestForcedChange_NewPasswordMustDifferFromOneTimePassword`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/forced_password_change_test.go` `TestForcedChange_NewPasswordMustDifferFromOneTimePassword`
 
 #### Scenario: The new password follows the existing password policy
 - **WHEN** the labeler calls `ChangePassword` with the 3-character new password `abc` (minimum length is 4)
 - **THEN** the call fails `INVALID_ARGUMENT` and the flag stays set
-- **VERIFIED BY**: `team-identity/internal/rpc/forced_password_change_test.go` `TestForcedChange_PasswordPolicyRejectsThreeChars`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/forced_password_change_test.go` `TestForcedChange_PasswordPolicyRejectsThreeChars`
 
 #### Scenario: After the change the labeler gets the labeler scope
 - **WHEN** the labeler has changed the password and calls `Login` with the new password
@@ -176,7 +176,7 @@ differ from the one-time password, else `INVALID_ARGUMENT`. A successful `Change
 #### Scenario: Normal accounts never get the flag
 - **WHEN** a buyer, a seller and an admin each log in
 - **THEN** each `AuthResult` has `must_change_password = false`
-- **VERIFIED BY**: `team-identity/internal/rpc/forced_password_change_test.go` `TestForcedChange_NormalAccountsNeverGetFlag`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/forced_password_change_test.go` `TestForcedChange_NormalAccountsNeverGetFlag`
 
 ### Requirement: CreateLabeler is audited before the account exists
 
@@ -192,7 +192,7 @@ is unavailable the call SHALL fail `UNAVAILABLE` and no account SHALL exist.
 #### Scenario: The audit entry holds no secret
 - **WHEN** the audit entry of a `CreateLabeler` call is read back
 - **THEN** its metadata has no key or value equal to the one-time password or its hash
-- **VERIFIED BY**: `team-identity/internal/identity/create_labeler_test.go` `TestCreateLabelerAuditHoldsNoSecret`, `team-identity/internal/identity/create_labeler_test.go` `TestCreateLabelerSuccessWritesOneAuditEntry`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/create_labeler_test.go` `TestCreateLabelerAuditHoldsNoSecret`, `contexts/identity/identity/internal/identity/create_labeler_test.go` `TestCreateLabelerSuccessWritesOneAuditEntry`
 
 #### Scenario: Audit store down refuses the creation
 - **WHEN** an admin calls `CreateLabeler` while the audit store is unavailable
@@ -201,12 +201,12 @@ is unavailable the call SHALL fail `UNAVAILABLE` and no account SHALL exist.
 #### Scenario: A non-admin call is denied and writes no audit entry
 - **WHEN** a buyer, a seller or a labeler calls `CreateLabeler`
 - **THEN** each call fails `PERMISSION_DENIED` and no `labeler.create` event exists
-- **VERIFIED BY**: `team-identity/internal/rpc/create_labeler_wire_test.go` `TestCreateLabelerRPC_BuyerSellerLabelerDenied`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/create_labeler_wire_test.go` `TestCreateLabelerRPC_BuyerSellerLabelerDenied`
 
 #### Scenario: A rejected call writes no audit entry
 - **WHEN** a duplicate username is submitted to `CreateLabeler`
 - **THEN** the call fails `ALREADY_EXISTS` and no new `labeler.create` event exists
-- **VERIFIED BY**: `team-identity/internal/identity/create_labeler_test.go` `TestCreateLabelerDuplicateWritesNoNewAuditEntry`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/create_labeler_test.go` `TestCreateLabelerDuplicateWritesNoNewAuditEntry`
 
 ### Requirement: Service-only consent read held by service-team-eval
 
@@ -221,52 +221,52 @@ granted to no role. A user principal SHALL get `PERMISSION_DENIED`, a service pr
 #### Scenario: Granted analytics consent is reported
 - **WHEN** `service-team-eval` reads the consent of a user for purpose ANALYTICS whose latest record is `granted=true`
 - **THEN** the response is `granted = true`
-- **VERIFIED BY**: `team-identity/internal/store/consent_lookup_pg_test.go` `TestLatestConsentGranted_Granted`, `team-identity/internal/rpc/consent_lookup_test.go` `TestGetUserConsentRPC_GrantedReported`
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/consent_lookup_pg_test.go` `TestLatestConsentGranted_Granted`, `contexts/identity/identity/internal/rpc/consent_lookup_test.go` `TestGetUserConsentRPC_GrantedReported`
 
 #### Scenario: Withdrawn consent is reported
 - **WHEN** a user records ANALYTICS `granted=false` after an earlier `granted=true` and `service-team-eval` reads it
 - **THEN** the response is `granted = false`
-- **VERIFIED BY**: `team-identity/internal/store/consent_lookup_pg_test.go` `TestLatestConsentGranted_WithdrawnAfterGrant`, `team-identity/internal/rpc/consent_lookup_test.go` `TestGetUserConsentRPC_WithdrawnOrNoRecordOrUnknownIsFalse`
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/consent_lookup_pg_test.go` `TestLatestConsentGranted_WithdrawnAfterGrant`, `contexts/identity/identity/internal/rpc/consent_lookup_test.go` `TestGetUserConsentRPC_WithdrawnOrNoRecordOrUnknownIsFalse`
 
 #### Scenario: Records with the same timestamp resolve by highest record id
 - **WHEN** a user has two ANALYTICS records with an identical timestamp, `granted=true` with the lower id and `granted=false` with the higher id, and `service-team-eval` reads it
 - **THEN** the response is `granted = false`
-- **VERIFIED BY**: `team-identity/internal/store/consent_lookup_pg_test.go` `TestLatestConsentGranted_SameTimestampHighestIDWins`
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/consent_lookup_pg_test.go` `TestLatestConsentGranted_SameTimestampHighestIDWins`
 
 #### Scenario: Unspecified purpose is invalid
 - **WHEN** `service-team-eval` calls `GetUserConsent` with `CONSENT_PURPOSE_UNSPECIFIED`
 - **THEN** the call fails `INVALID_ARGUMENT`
-- **VERIFIED BY**: `team-identity/internal/rpc/consent_lookup_test.go` `TestGetUserConsentRPC_UnspecifiedPurposeInvalid`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/consent_lookup_test.go` `TestGetUserConsentRPC_UnspecifiedPurposeInvalid`
 
 #### Scenario: No record means no consent
 - **WHEN** `service-team-eval` reads the consent of a user who never recorded the requested purpose
 - **THEN** the response is `granted = false`
-- **VERIFIED BY**: `team-identity/internal/store/consent_lookup_pg_test.go` `TestLatestConsentGranted_NoRecord`, `team-identity/internal/rpc/consent_lookup_test.go` `TestGetUserConsentRPC_WithdrawnOrNoRecordOrUnknownIsFalse`
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/consent_lookup_pg_test.go` `TestLatestConsentGranted_NoRecord`, `contexts/identity/identity/internal/rpc/consent_lookup_test.go` `TestGetUserConsentRPC_WithdrawnOrNoRecordOrUnknownIsFalse`
 
 #### Scenario: Unknown or deleted user returns false
 - **WHEN** `service-team-eval` reads the consent of an unknown user id and of a DELETED user
 - **THEN** both calls succeed with `granted = false`
-- **VERIFIED BY**: `team-identity/internal/store/consent_lookup_pg_test.go` `TestLatestConsentGranted_DeletedUserFalseEvenWithGrantedRow`, `team-identity/internal/store/consent_lookup_pg_test.go` `TestLatestConsentGranted_UnknownUser`
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/consent_lookup_pg_test.go` `TestLatestConsentGranted_DeletedUserFalseEvenWithGrantedRow`, `contexts/identity/identity/internal/store/consent_lookup_pg_test.go` `TestLatestConsentGranted_UnknownUser`
 
 #### Scenario: A user principal is denied
 - **WHEN** a buyer, a seller or an admin principal calls `GetUserConsent` for any user id
 - **THEN** each call fails `PERMISSION_DENIED`
-- **VERIFIED BY**: `team-identity/internal/rpc/consent_lookup_test.go` `TestGetUserConsentRPC_UserPrincipalsDenied`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/consent_lookup_test.go` `TestGetUserConsentRPC_UserPrincipalsDenied`
 
 #### Scenario: A service without the scope is denied
 - **WHEN** a service principal that lacks `consent.read` (for example `service-team-notification`) calls `GetUserConsent`
 - **THEN** the call fails `PERMISSION_DENIED`
-- **VERIFIED BY**: `team-identity/internal/rpc/consent_lookup_test.go` `TestGetUserConsentRPC_ServiceWithoutScopeDenied`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/consent_lookup_test.go` `TestGetUserConsentRPC_ServiceWithoutScopeDenied`
 
 #### Scenario: Anonymous GetUserConsent is unauthenticated
 - **WHEN** a caller without a principal calls `GetUserConsent`
 - **THEN** the call fails `UNAUTHENTICATED`
-- **VERIFIED BY**: `team-identity/internal/rpc/consent_lookup_test.go` `TestGetUserConsentRPC_AnonymousUnauthenticated`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/consent_lookup_test.go` `TestGetUserConsentRPC_AnonymousUnauthenticated`
 
 #### Scenario: A client-supplied service principal is ignored at the gateway
 - **WHEN** an external client sends principal metadata claiming `service-team-eval` through the gateway to `GetUserConsent`
 - **THEN** the gateway does not route the call, without a token and with a buyer token alike, answering HTTP 404 or `UNIMPLEMENTED` because `ConsentLookupService` is internal-only, and neither response carries a `granted` value
-- **VERIFIED BY**: `team-identity/internal/rpc/consent_lookup_test.go::TestGetUserConsentRPC_UserPrincipalsDenied` (a user principal claiming `consent.read` is denied when the call reaches team-identity)
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/consent_lookup_test.go::TestGetUserConsentRPC_UserPrincipalsDenied` (a user principal claiming `consent.read` is denied when the call reaches team-identity)
 
 ### Requirement: Service-only scopes consent.read and eval.run are granted to no role
 
@@ -278,14 +278,14 @@ Both SHALL appear in `serviceOnlyScopes` of `coverage_test.go` and SHALL be held
 #### Scenario: The service-only scopes are granted to no role
 - **WHEN** the role table is checked by `TestServiceOnlyScopesGrantedToNoRole`
 - **THEN** `consent.read` and `eval.run` appear in `serviceOnlyScopes` and are held by none of `admin`, `seller`, `buyer`, `labeler`
-- **VERIFIED BY**: `team-identity/internal/authz/coverage_test.go` `TestServiceOnlyScopesGrantedToNoRole`
+- **VERIFIED BY**: `contexts/identity/identity/internal/authz/coverage_test.go` `TestServiceOnlyScopesGrantedToNoRole`
 
 #### Scenario: eval.run is held only by service-team-ai
 - **WHEN** the service-principal scope table is read for `service-team-ai`, `service-team-eval` and `service-team-notification`
 - **THEN** only `service-team-ai` holds `eval.run` and only `service-team-eval` holds `consent.read`
-- **VERIFIED BY**: `team-identity/internal/authz/service_principals_test.go` `TestEvalRunHeldOnlyByServiceTeamAI`
+- **VERIFIED BY**: `contexts/identity/identity/internal/authz/service_principals_test.go` `TestEvalRunHeldOnlyByServiceTeamAI`
 
 #### Scenario: A service principal is recognised from metadata without a token
 - **WHEN** an internal gRPC call arrives with service-principal metadata `service-team-eval` and no bearer token
 - **THEN** the principal resolves to `service-team-eval` with exactly its configured scopes and no token is issued
-- **VERIFIED BY**: `team-identity/internal/authz/service_principals_test.go` `TestServicePrincipalRecognisedFromMetadataWithoutToken`, `team-identity/internal/rpc/consent_lookup_test.go` `TestGetUserConsentRPC_GrantedReported`
+- **VERIFIED BY**: `contexts/identity/identity/internal/authz/service_principals_test.go` `TestServicePrincipalRecognisedFromMetadataWithoutToken`, `contexts/identity/identity/internal/rpc/consent_lookup_test.go` `TestGetUserConsentRPC_GrantedReported`

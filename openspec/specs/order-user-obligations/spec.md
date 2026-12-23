@@ -63,7 +63,7 @@ SERVICE principal with scope `order.internal.read` and SHALL NOT be routed at th
 #### Scenario: OBL-10 The gateway does not route the RPC
 - **WHEN** a browser client calls `OrderService/GetUserObligations` through the gateway, with or without a token
 - **THEN** the gateway answers HTTP 501 and `order` receives no request
-- **VERIFIED BY**: `team-gateway/internal/edge/obligations_501_test.go` `TestObligationRPCsAreNotRoutedAtTheGateway`
+- **VERIFIED BY**: `edge/gateway/internal/edge/obligations_501_test.go` `TestObligationRPCsAreNotRoutedAtTheGateway`
 
 #### Scenario: OBL-11 A store failure never reads as zero obligations
 - **GIVEN** the order database is unreachable

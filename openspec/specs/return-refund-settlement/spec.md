@@ -104,7 +104,7 @@ the credited seller exactly as `seller-refund-deduction` requires. This SHALL ho
 - **THEN** after a sentinel order of the same seller is credited, the payment still lists one refund for the return
   and has the same refunded amount
 - **AND** the seller still has exactly one `REFUND_DEDUCTION` for the return
-- **VERIFIED BY**: `team-payment/internal/settlement/return_test.go` `TestReturnRefunded_RefundsOnceAndRedeliveryIsNoop`
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/return_test.go` `TestReturnRefunded_RefundsOnceAndRedeliveryIsNoop`
 
 #### Scenario: Two returns on one order refund cumulatively
 
@@ -113,7 +113,7 @@ the credited seller exactly as `seller-refund-deduction` requires. This SHALL ho
 - **THEN** after the first the payment reads `PARTIALLY_REFUNDED` with 200000 refunded
 - **AND** after the second it reads `REFUNDED` with 500000 refunded and two `RETURN` refunds
 - **AND** the seller has two `REFUND_DEDUCTION` entries, -200000 and -300000, each referencing its return
-- **VERIFIED BY**: `team-payment/internal/settlement/return_test.go` `TestReturnRefunded_TwoReturnsRefundCumulatively`
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/return_test.go` `TestReturnRefunded_TwoReturnsRefundCumulatively`
 
 #### Scenario: A return refund and a cancel of the same paid order refund the payment once in total
 
@@ -166,7 +166,7 @@ be recorded with an applied amount of 0 and no deduction. Such a fact SHALL NOT 
 - **THEN** within the settle window the payment reads `REFUNDED` with a refunded amount of 500000
 - **AND** the return's refund lists requested 300000 and applied 100000
 - **AND** the seller's deductions for the order are -400000 and -100000
-- **VERIFIED BY**: `team-payment/internal/settlement/return_test.go` `TestReturnRefunded_ClampsAfterADirectRefund`
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/return_test.go` `TestReturnRefunded_ClampsAfterADirectRefund`
 
 #### Scenario: An RMA refund after the payment was fully refunded records nothing to refund
 
@@ -176,7 +176,7 @@ be recorded with an applied amount of 0 and no deduction. Such a fact SHALL NOT 
 - **AND** it lists the return's refund with requested 200000 and applied 0
 - **AND** the seller has no `REFUND_DEDUCTION` for the return
 - **AND** `order.events.payment-settlement.dlq` has no record for it
-- **VERIFIED BY**: `team-payment/internal/settlement/return_test.go` `TestReturnRefunded_ClampsAfterADirectRefund`
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/return_test.go` `TestReturnRefunded_ClampsAfterADirectRefund`
 
 ### Requirement: A ReturnRefunded that cannot be applied is parked
 
@@ -191,7 +191,7 @@ or has a non-positive amount. Later records SHALL still be applied.
   followed by a paid order
 - **THEN** the record appears on `order.events.payment-settlement.dlq` and no refund is written
 - **AND** the paid order's seller is credited once
-- **VERIFIED BY**: `team-payment/internal/settlement/return_test.go` `TestReturnRefunded_UnapplicableFactsAreDeadLettered`
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/return_test.go` `TestReturnRefunded_UnapplicableFactsAreDeadLettered`
 
 ### Requirement: An order's returns are listed to the order's parties
 

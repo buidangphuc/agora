@@ -299,7 +299,7 @@ features:
     tests:
       unit:
         - "team-frontend-seller/src/features/listing/DeleteListingModal.test.tsx::keeps the Modal open with an Alert and error toast on failure"
-        - "team-domain/internal/listing/listing_test.go::TestDeleteWithEventNotFoundNoAudit"
+        - "contexts/catalog/listing/internal/listing/listing_test.go::TestDeleteWithEventNotFoundNoAudit"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.required-field-error-is-announced
@@ -2177,7 +2177,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerRefusesNonActiveStatuses"
+        - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerRefusesNonActiveStatuses"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-onboarding-ui.a-restricted-seller-sees-the-inline-403-in-the-browser
@@ -2195,7 +2195,7 @@ features:
     tests:
       unit:
         - "team-frontend-seller/src/app/seller/layout.test.tsx::[Users UI: Seller layout shows the restricted notice] shows the restricted notice in place for a restricted seller"
-        - "team-identity/internal/identity/status_claim_test.go::TestLoginTokenCarriesRestrictedStatus"
+        - "contexts/identity/identity/internal/identity/status_claim_test.go::TestLoginTokenCarriesRestrictedStatus"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-onboarding-ui.a-buyer-restricted-after-page-load-is-refused
@@ -2212,8 +2212,8 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-identity/internal/identity/become_seller_test.go::TestBecomeSellerNonActiveDenied"
-        - "team-identity/internal/identity/become_seller_test.go::TestBecomeSellerRevokedSession"
+        - "contexts/identity/identity/internal/identity/become_seller_test.go::TestBecomeSellerNonActiveDenied"
+        - "contexts/identity/identity/internal/identity/become_seller_test.go::TestBecomeSellerRevokedSession"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-seo.seo-37-a-seller-page-is-noindex-and-titled-with-one-agora-suffix
@@ -2321,7 +2321,7 @@ features:
     tests:
       unit:
         - "team-frontend-seller/src/features/seller/OrderSettlementCard.test.tsx::Unsettled order shows the not-settled state: message and no amount rows"
-        - "team-payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_UnsettledOrderIsNotFound"
+        - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_UnsettledOrderIsNotFound"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-fee-breakdown-ui.another-sellers-order-is-not-found-and-nothing-is-fetched
@@ -2343,7 +2343,7 @@ features:
     tests:
       unit:
         - "team-frontend-seller/src/app/seller/orders/[id]/page.test.tsx::another seller's order is not found and nothing is fetched"
-        - "team-payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_AnotherSellerAndABuyerGetNotFound"
+        - "contexts/payment/payment/internal/rpc/get_order_settlement_test.go::TestGetOrderSettlement_AnotherSellerAndABuyerGetNotFound"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-fee-breakdown-ui.guest-cannot-see-the-breakdown
@@ -2646,8 +2646,8 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-promotion/internal/subscription/billing_test.go::TestSubscribeInsufficientBalanceChangesNothing"
-        - "team-payment/internal/rpc/seller_fee_test.go::TestChargeSellerFeeWithdrawable"
+        - "contexts/growth/promotion/internal/subscription/billing_test.go::TestSubscribeInsufficientBalanceChangesNothing"
+        - "contexts/payment/payment/internal/rpc/seller_fee_test.go::TestChargeSellerFeeWithdrawable"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.seller-plan-ui-paying-subscription-end-to-end
@@ -2747,7 +2747,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-promotion/internal/subscription/billing_test.go::TestCancelStopsAutoRenewKeepsPlan"
+        - "contexts/growth/promotion/internal/subscription/billing_test.go::TestCancelStopsAutoRenewKeepsPlan"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.seller-plan-ui-cap-refusal-shows-the-upgrade-link
@@ -2847,7 +2847,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-domain/internal/listing/plan_cap_test.go::TestCreateAllowedBelowPlanCap"
+        - "contexts/catalog/listing/internal/listing/plan_cap_test.go::TestCreateAllowedBelowPlanCap"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-ads-ui.campaigns-persist-after-reload
@@ -3068,8 +3068,8 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-promotion/internal/rpc/sponsored_campaign_mgmt_test.go::TestPauseAdCampaignOtherSellerNotFound"
-        - "team-promotion/internal/rpc/sponsored_campaign_mgmt_test.go::TestResumeAdCampaignOtherSellerNotFound"
+        - "contexts/growth/promotion/internal/rpc/sponsored_campaign_mgmt_test.go::TestPauseAdCampaignOtherSellerNotFound"
+        - "contexts/growth/promotion/internal/rpc/sponsored_campaign_mgmt_test.go::TestResumeAdCampaignOtherSellerNotFound"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-ads-ui.bid-below-minimum-is-rejected
@@ -3448,7 +3448,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-domain/internal/listing/storefront_test.go::TestUpsertFeaturedForeignListingRejected"
+        - "contexts/catalog/listing/internal/listing/storefront_test.go::TestUpsertFeaturedForeignListingRejected"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.seller-opens-the-hub-from-the-navigation
@@ -3574,7 +3574,7 @@ features:
       unit:
         - "team-frontend-seller/src/lib/gateway/promotion.test.ts::Vouchers of every state are listed with used and quota: labels active/scheduled/ended/deactivated"
       integration:
-        - "team-promotion/internal/store/voucher_seller_test.go::TestListMyShopVouchersStore_SellerSeesOwnVouchersOfEveryState"
+        - "contexts/growth/promotion/internal/store/voucher_seller_test.go::TestListMyShopVouchersStore_SellerSeesOwnVouchersOfEveryState"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.other-sellers-vouchers-are-never-shown
@@ -3628,7 +3628,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-promotion/internal/store/voucher_seller_test.go::TestListMyShopVouchersStore_SecondPageHoldsTheTwentyFirst"
+        - "contexts/growth/promotion/internal/store/voucher_seller_test.go::TestListMyShopVouchersStore_SecondPageHoldsTheTwentyFirst"
       unit:
         - "team-frontend-seller/src/app/seller/marketing/page.test.tsx::Paging boundary at 21 vouchers: 20 rows with a next link, then 1 row without one"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -3764,9 +3764,9 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-promotion/internal/voucher/voucher_seller_test.go::TestDeactivateMyShopVoucher_SellerDeactivatesTheirVoucher"
+        - "contexts/growth/promotion/internal/voucher/voucher_seller_test.go::TestDeactivateMyShopVoucher_SellerDeactivatesTheirVoucher"
       integration:
-        - "team-promotion/internal/store/voucher_admin_test.go::TestPostgresVoucherDeactivate_V1"
+        - "contexts/growth/promotion/internal/store/voucher_admin_test.go::TestPostgresVoucherDeactivate_V1"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.cancelling-the-confirmation-changes-nothing
@@ -4031,9 +4031,9 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-promotion/internal/flashsale/flashsale_seller_test.go::TestCancelMyCampaign_SellerCancelsTheirScheduledCampaign"
+        - "contexts/growth/promotion/internal/flashsale/flashsale_seller_test.go::TestCancelMyCampaign_SellerCancelsTheirScheduledCampaign"
       integration:
-        - "team-promotion/internal/store/campaign_seller_test.go::TestCancelIfScheduledOwnedCancels_SellerCancelsTheirScheduledCampaign"
+        - "contexts/growth/promotion/internal/store/campaign_seller_test.go::TestCancelIfScheduledOwnedCancels_SellerCancelsTheirScheduledCampaign"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.active-and-ended-campaigns-offer-no-cancel-control
@@ -4072,7 +4072,7 @@ features:
     tests:
       unit:
         - "team-frontend-seller/src/features/seller/actions.test.ts::Cancelling a campaign that started meanwhile is refused: shows Flash sale đã bắt đầu, không thể huỷ and still revalidates"
-        - "team-promotion/internal/flashsale/flashsale_seller_test.go::TestCancelMyCampaignRefusals_ActiveForeignAndUnknown"
+        - "contexts/growth/promotion/internal/flashsale/flashsale_seller_test.go::TestCancelMyCampaignRefusals_ActiveForeignAndUnknown"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-marketing-hub.another-seller-s-campaign-id-is-denied
@@ -5943,7 +5943,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-analytics/internal/rpc/forecast_test.go::TestGetDemandForecastDeniedWithoutRedisRead"
+        - "contexts/analytics/analytics/internal/rpc/forecast_test.go::TestGetDemandForecastDeniedWithoutRedisRead"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller.forecast-card.shown-beacon-carries-provenance

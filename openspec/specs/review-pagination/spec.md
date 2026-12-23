@@ -17,19 +17,19 @@ empty on the last page. A malformed cursor SHALL be rejected with `InvalidArgume
 - **WHEN** a listing has 105 reviews and a client requests pages of 10 following `next_cursor` from the start
 - **THEN** every review appears exactly once, in newest-first order, `total` is 105 on every page and the
   eleventh page holds the 5 oldest reviews with an empty `next_cursor`
-- **VERIFIED BY**: `team-engagement/internal/store/pgtest_review_test.go` `TestPGListReviewsPagesNewestFirst`
+- **VERIFIED BY**: `contexts/community/engagement/internal/store/pgtest_review_test.go` `TestPGListReviewsPagesNewestFirst`
 
 #### Scenario: Page size is bounded
 
 - **WHEN** a client requests `page_size` 500 for that listing
 - **THEN** at most 100 reviews are returned and `next_cursor` is set
-- **VERIFIED BY**: `team-engagement/internal/rpc/reviews_page_test.go` `TestListReviewsPageSizeBoundsAndOffsetPastEnd`, `team-engagement/internal/rpc/reviews_page_test.go` `TestListReviewsWalksEveryReviewOnceNewestFirst`
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/reviews_page_test.go` `TestListReviewsPageSizeBoundsAndOffsetPastEnd`, `contexts/community/engagement/internal/rpc/reviews_page_test.go` `TestListReviewsWalksEveryReviewOnceNewestFirst`
 
 #### Scenario: A malformed cursor is rejected
 
 - **WHEN** a client sends `cursor` "abc" or "-5"
 - **THEN** the call fails with `InvalidArgument`
-- **VERIFIED BY**: `team-engagement/internal/rpc/reviews_page_test.go` `TestListReviewsRejectsMalformedCursor`
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/reviews_page_test.go` `TestListReviewsRejectsMalformedCursor`
 
 ### Requirement: The product page requests the review page from the server
 

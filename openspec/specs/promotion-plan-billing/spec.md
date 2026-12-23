@@ -201,12 +201,12 @@ The stack SHALL charge a real wallet through team-payment for a plan subscribed 
 #### Scenario: Cancelled plan lapses at period end
 - **WHEN** a PRO seller cancels and the period end is brought forward by the test hook of the stack and the sweep runs
 - **THEN** `GetEntitlements` returns FREE and no second SUBSCRIPTION_FEE exists
-- **VERIFIED BY**: `team-promotion/internal/app/run_test.go` `TestRunLapsesACancelledPlanAtPeriodEnd`, `team-promotion/internal/consumer/renewal_test.go` `TestSweepCancelledLapsesToFree`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/app/run_test.go` `TestRunLapsesACancelledPlanAtPeriodEnd`, `contexts/growth/promotion/internal/consumer/renewal_test.go` `TestSweepCancelledLapsesToFree`
 
 #### Scenario: Another seller cannot cancel my plan
 - **WHEN** seller B calls `CancelSubscription` through the gateway while seller A holds PRO
 - **THEN** A's `GetMySubscription` still shows `auto_renew` true
-- **VERIFIED BY**: `team-promotion/internal/rpc/subscription_billing_test.go` `TestSubscriptionRPCsIgnoreOtherSellers`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/subscription_billing_test.go` `TestSubscriptionRPCsIgnoreOtherSellers`
 
 ### Requirement: Erasing a seller ends their subscription without a charge
 
@@ -246,7 +246,7 @@ On `identity.events/UserErased` team-promotion SHALL, in the same transaction as
 - **GIVEN** a funded seller subscribed to `plan_pro` through the gateway
 - **WHEN** a `UserErased` event for that seller is consumed, the old period end is brought forward and the sweep runs
 - **THEN** the seller's `GetMySubscription` is empty, `GetEntitlements` returns FREE and the seller's ledger holds exactly one SUBSCRIPTION_FEE of -199000
-- **VERIFIED BY**: `team-promotion/internal/store/erasure_monetization_test.go` `TestEraseUserSubscriptionNotDueForRenewal`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/erasure_monetization_test.go` `TestEraseUserSubscriptionNotDueForRenewal`
 
 ### Requirement: A plan charge is recorded before it is sent
 

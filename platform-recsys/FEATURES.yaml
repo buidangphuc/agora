@@ -1403,7 +1403,7 @@ features:
       - "Unmatched event has empty session context (unit-verified)"
     tags: [recsys, unit, consent]
     status: not-testable
-    notes: "recsys-consent-and-context: unit-verified: team-analytics/internal/export/export_test.go TestExport_UnmatchedEventHasEmptySessionContext. Not producible end to end."
+    notes: "recsys-consent-and-context: unit-verified: contexts/analytics/analytics/internal/export/export_test.go TestExport_UnmatchedEventHasEmptySessionContext. Not producible end to end."
 
   - id: recsys.rcc-failed-export-keeps-the-previous-file
     title: "Failed export keeps the previous file"
@@ -1418,7 +1418,7 @@ features:
       - "Failed export keeps the previous file (unit-verified)"
     tags: [recsys, unit, consent]
     status: not-testable
-    notes: "recsys-consent-and-context: unit-verified: team-analytics/internal/export/export_test.go TestExport_FailedExportKeepsPreviousFile. Not producible end to end."
+    notes: "recsys-consent-and-context: unit-verified: contexts/analytics/analytics/internal/export/export_test.go TestExport_FailedExportKeepsPreviousFile. Not producible end to end."
 
   - id: recsys.rcc-export-never-reads-ga4-as-an-interaction-source
     title: "Export never reads GA4 as an interaction source"
@@ -1433,7 +1433,7 @@ features:
       - "Export never reads GA4 as an interaction source (unit-verified)"
     tags: [recsys, unit, consent]
     status: not-testable
-    notes: "recsys-consent-and-context: unit-verified: team-analytics/internal/export/export_test.go TestExport_NeverReadsGA4AsInteractionSource. Not producible end to end."
+    notes: "recsys-consent-and-context: unit-verified: contexts/analytics/analytics/internal/export/export_test.go TestExport_NeverReadsGA4AsInteractionSource. Not producible end to end."
 
   - id: recsys.rcc-list-specific-propensity-replaces-the-position-only-weight
     title: "List-specific propensity replaces the position-only weight"

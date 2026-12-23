@@ -74,49 +74,49 @@ the offsets of the live group. It SHALL be safe to run more than once.
 
 - **WHEN** a warehouse holds rows for listings `L1..L3` with null `status`, `listing.events` holds a status-bearing `ListingChanged` for each, `listing-replay` runs to completion and the next export cycle completes
 - **THEN** `listing_sellers.parquet` has exactly one row per listing and each `status` equals the enum name of that listing's newest event
-- **VERIFIED BY**: `team-analytics/internal/app/listing_replay_test.go` `TestListingReplay_FillsStatusForAllListings`, `platform-e2e/tests/e2e/features/featurestore/item_attributes.feature` "After replay every listing with a status event has its status in the export"
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_test.go` `TestListingReplay_FillsStatusForAllListings`, `platform-e2e/tests/e2e/features/featurestore/item_attributes.feature` "After replay every listing with a status event has its status in the export"
 
 #### Scenario: Replay does not touch the live consumer group
 
 - **WHEN** `listing-replay` runs
 - **THEN** the committed offsets of `KAFKA_LISTING_CONSUMER_GROUP` are identical before and after, and the replay group differs from it
-- **VERIFIED BY**: `team-analytics/internal/app/listing_replay_test.go` `TestListingReplay_UsesOwnGroup`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_test.go` `TestListingReplay_UsesOwnGroup`
 
 #### Scenario: Replay twice is idempotent
 
 - **WHEN** `listing-replay` runs a second time over the same topic
 - **THEN** the table has the same rows with the same values and the command exits 0
-- **VERIFIED BY**: `team-analytics/internal/app/listing_replay_test.go` `TestListingReplay_Idempotent`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_test.go` `TestListingReplay_Idempotent`
 
 #### Scenario: Replay does not regress a newer live status
 
 - **WHEN** a row has `LISTING_STATUS_BANNED` at T2 and replay consumes an older event `LISTING_STATUS_PUBLISHED` at T1 < T2
 - **THEN** the stored `status` remains `LISTING_STATUS_BANNED`
-- **VERIFIED BY**: `team-analytics/internal/app/listing_replay_test.go` `TestListingReplay_DoesNotRegressNewerRow`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_test.go` `TestListingReplay_DoesNotRegressNewerRow`
 
 #### Scenario: Replay fails when the broker is unreachable
 
 - **WHEN** `listing-replay` cannot reach the broker or the warehouse
 - **THEN** it exits non-zero with an error and leaves the table unchanged
-- **VERIFIED BY**: `team-analytics/internal/app/listing_replay_test.go` `TestListingReplay_BrokerDownExitsNonZero`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_test.go` `TestListingReplay_BrokerDownExitsNonZero`
 
 #### Scenario: Replay skips a malformed record and continues
 
 - **WHEN** the topic holds an undecodable record between two valid events
 - **THEN** both valid events are applied, the bad record is logged without ids and counted, and the command exits 0
-- **VERIFIED BY**: `team-analytics/internal/app/listing_replay_test.go` `TestListingReplay_SkipsMalformedRecord`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_test.go` `TestListingReplay_SkipsMalformedRecord`
 
 #### Scenario: Replay re-derives DELETED for a listing deleted earlier
 
 - **WHEN** a warehouse holds a row for `L1` with null `status` (seeded by a test fixture that upserts through the warehouse writer, or in e2e by running the pre-change team-analytics decoder, see task 4.1; written as the previous decoder wrote it from a `CHANGE_TYPE_DELETED` event at T2), `listing.events` holds `L1`'s `CREATED` event at T1 and `DELETED` event at T2, `listing-replay` runs to completion and the next export cycle completes
 - **THEN** `listing_sellers.parquet` has exactly one row for `L1` with `status = LISTING_STATUS_DELETED` and `updated_at = T2`
-- **VERIFIED BY**: `team-analytics/internal/app/listing_replay_test.go` `TestListingReplay_RederivesDeletedStatus`, `team-analytics/internal/app/listing_replay_test.go` `TestListingReplay_RederivesDeletedStatus`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_test.go` `TestListingReplay_RederivesDeletedStatus`, `contexts/analytics/analytics/internal/app/listing_replay_test.go` `TestListingReplay_RederivesDeletedStatus`
 
 #### Scenario: Replay of a listing whose delete event is no longer on the topic leaves it unchanged
 
 - **WHEN** a row for `L2` has null `status` and `listing.events` holds no event for `L2` (retention expired) and replay runs
 - **THEN** the row of `L2` is unchanged (status still null) and the command exits 0
-- **VERIFIED BY**: `team-analytics/internal/app/listing_replay_test.go` `TestListingReplay_ExpiredDeleteEventLeavesRowUnchanged`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_test.go` `TestListingReplay_ExpiredDeleteEventLeavesRowUnchanged`
 
 ### Requirement: item_attributes@v2 carries the listing status
 
@@ -207,112 +207,112 @@ A change of `status` SHALL be visible in the parquet within 2 x `PARQUET_EXPORT_
 
 - **WHEN** the seller changes that listing's price and the next export cycle completes
 - **THEN** `listing_sellers.parquet` holds the new price for that listing and exactly one row for it
-- **VERIFIED BY**: `team-analytics/internal/export/export_test.go` `TestListingSellersParquetHasStatusColumn`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/export/export_test.go` `TestListingSellersParquetHasStatusColumn`
 
 #### Scenario: Published status reaches the export
 
 - **WHEN** a `ListingChanged` event for listing `L1` with `Listing.status = LISTING_STATUS_PUBLISHED` is consumed and the next export cycle completes
 - **THEN** `listing_sellers.parquet` has exactly one row for `L1` whose `status` equals the string `LISTING_STATUS_PUBLISHED`
-- **VERIFIED BY**: `team-analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_StatusIsEnumName`, `team-analytics/internal/warehouse/duckdb/duckdb_test.go` `TestUpsertListingSellers_StoresStatus`, `team-analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_StatusIsEnumName`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_StatusIsEnumName`, `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestUpsertListingSellers_StoresStatus`, `contexts/analytics/analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_StatusIsEnumName`
 
 #### Scenario: Every non-published status is exported by name
 
 - **WHEN** events for listings with each of `LISTING_STATUS_DRAFT`, `_REJECTED`, `_PENDING_REVIEW`, `_BANNED` and `_HELD` are consumed and the export completes
 - **THEN** each listing's `status` in `listing_sellers.parquet` equals its own enum name and none equals `LISTING_STATUS_PUBLISHED`
-- **VERIFIED BY**: `team-analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_AllStatuses`, `team-analytics/internal/export/export_test.go` `TestListingSellersParquetHasStatusColumn`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_AllStatuses`, `contexts/analytics/analytics/internal/export/export_test.go` `TestListingSellersParquetHasStatusColumn`
 
 #### Scenario: A newer status replaces the older one
 
 - **WHEN** listing `L1` is PUBLISHED at time T1 and a `ListingChanged` with `LISTING_STATUS_BANNED` at T2 > T1 is consumed and the export completes
 - **THEN** the parquet has exactly one row for `L1` with `status = LISTING_STATUS_BANNED` and `updated_at = T2`
-- **VERIFIED BY**: `team-analytics/internal/warehouse/duckdb/duckdb_test.go` `TestUpsertListingSellers_NewerStatusWins`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestUpsertListingSellers_NewerStatusWins`
 
 #### Scenario: An older event does not regress the status
 
 - **WHEN** an event for `L1` with `LISTING_STATUS_PUBLISHED` and `occurred_at` T1 arrives after the stored row has `LISTING_STATUS_BANNED` at T2 > T1
 - **THEN** the stored and exported `status` for `L1` remains `LISTING_STATUS_BANNED`
-- **VERIFIED BY**: `team-analytics/internal/warehouse/duckdb/duckdb_test.go` `TestUpsertListingSellers_OlderStatusIgnored`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestUpsertListingSellers_OlderStatusIgnored`
 
 #### Scenario: A deleted listing is exported as DELETED
 
 - **WHEN** a `ListingChanged` with `change_type = CHANGE_TYPE_DELETED` and `Listing.status = LISTING_STATUS_PUBLISHED` is consumed for `L1` and the next export cycle completes
 - **THEN** `listing_sellers.parquet` has exactly one row for `L1`, with its `seller_id` and `status` equal to the string `LISTING_STATUS_DELETED`
-- **VERIFIED BY**: `team-analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_DeletedIsDeletedStatus`, `team-analytics/internal/warehouse/duckdb/duckdb_test.go` `TestUpsertListingSellers_DeletedKeepsRowWithDeletedStatus`, `team-analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_DeletedIsDeletedStatus`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_DeletedIsDeletedStatus`, `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestUpsertListingSellers_DeletedKeepsRowWithDeletedStatus`, `contexts/analytics/analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_DeletedIsDeletedStatus`
 
 #### Scenario: DELETED wins over every carried status
 
 - **WHEN** a `CHANGE_TYPE_DELETED` event is consumed whose `Listing.status` is, in turn, `LISTING_STATUS_UNSPECIFIED`, `LISTING_STATUS_BANNED` and the undefined number 99
 - **THEN** each stored row has `status = LISTING_STATUS_DELETED`
-- **VERIFIED BY**: `team-analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_DeletedOverridesCarriedStatus`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_DeletedOverridesCarriedStatus`
 
 #### Scenario: A change type other than DELETED never produces DELETED
 
 - **WHEN** a `CREATED` or `UPDATED` event whose `Listing.status` is `LISTING_STATUS_PUBLISHED` is consumed
 - **THEN** the stored `status` is `LISTING_STATUS_PUBLISHED`, not `LISTING_STATUS_DELETED`
-- **VERIFIED BY**: `team-analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_OnlyDeletedChangeTypeIsDeleted`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_OnlyDeletedChangeTypeIsDeleted`
 
 #### Scenario: Equal timestamp: a non-DELETED event consumed after DELETED does not undo it
 
 - **WHEN** the stored row of `L1` is `LISTING_STATUS_DELETED` at T2 and an event for `L1` with `LISTING_STATUS_PUBLISHED` and `occurred_at` equal to T2 is consumed afterwards
 - **THEN** the stored and exported `status` of `L1` remains `LISTING_STATUS_DELETED`
-- **VERIFIED BY**: `team-analytics/internal/warehouse/duckdb/duckdb_test.go` `TestUpsertListingSellers_EqualTimestampDoesNotUndoDeleted`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestUpsertListingSellers_EqualTimestampDoesNotUndoDeleted`
 
 #### Scenario: A newer non-DELETED event does not undo DELETED
 
 - **WHEN** the stored row of `L1` is `LISTING_STATUS_DELETED` at T2 and an event for `L1` with `LISTING_STATUS_PUBLISHED` and `occurred_at` T3 > T2 is consumed
 - **THEN** the stored and exported `status` of `L1` remains `LISTING_STATUS_DELETED`
-- **VERIFIED BY**: `team-analytics/internal/warehouse/duckdb/duckdb_test.go` `TestUpsertListingSellers_NewerNonDeletedEventDoesNotUndoDeleted`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestUpsertListingSellers_NewerNonDeletedEventDoesNotUndoDeleted`
 
 #### Scenario: An older event does not undo DELETED
 
 - **WHEN** the stored row of `L1` is `LISTING_STATUS_DELETED` at T2 and an event for `L1` with `LISTING_STATUS_PUBLISHED` and `occurred_at` T1 < T2 is consumed
 - **THEN** the stored and exported `status` of `L1` remains `LISTING_STATUS_DELETED`
-- **VERIFIED BY**: `team-analytics/internal/warehouse/duckdb/duckdb_test.go` `TestUpsertListingSellers_OlderEventDoesNotUndoDeleted`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestUpsertListingSellers_OlderEventDoesNotUndoDeleted`
 
 #### Scenario: Equal timestamps let the later-consumed event win
 
 - **WHEN** two events for `L1` with the same `occurred_at` and statuses `LISTING_STATUS_PUBLISHED` then `LISTING_STATUS_HELD` are consumed in that order
 - **THEN** the stored `status` for `L1` is `LISTING_STATUS_HELD`
-- **VERIFIED BY**: `team-analytics/internal/warehouse/duckdb/duckdb_test.go` `TestUpsertListingSellers_EqualTimestampLaterWins`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestUpsertListingSellers_EqualTimestampLaterWins`
 
 #### Scenario: Unspecified status is exported as null
 
 - **WHEN** a `ListingChanged` with `Listing.status = LISTING_STATUS_UNSPECIFIED` is consumed for `L2` and the export completes
 - **THEN** the row for `L2` has `status` null and is not an empty string
-- **VERIFIED BY**: `team-analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_UnspecifiedIsNull`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_UnspecifiedIsNull`
 
 #### Scenario: An unknown enum number is never written as a name or a number
 
 - **WHEN** a `ListingChanged` carries a `Listing.status` number that is not defined in the proto enum (for example 99)
 - **THEN** the row for that listing has `status` null
-- **VERIFIED BY**: `team-analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_UnknownEnumIsNull`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_UnknownEnumIsNull`
 
 #### Scenario: Existing rows get a null status after migration
 
 - **WHEN** team-analytics starts against a warehouse whose `listing_sellers` table has no `status` column and holds 3 rows
 - **THEN** the column exists, the 3 rows are kept with `status` null, and a second start exits without error and changes nothing
-- **VERIFIED BY**: `team-analytics/internal/warehouse/duckdb/duckdb_test.go` `TestEnsureSchema_AddsListingStatusColumnIdempotently`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestEnsureSchema_AddsListingStatusColumnIdempotently`
 
 #### Scenario: Replaying the latest event backfills an existing row
 
 - **WHEN** the latest `ListingChanged` of a listing with a null `status` (same `occurred_at` as the stored row) is consumed again and the export completes
 - **THEN** the row's `status` equals that event's status name and the table still has one row for the listing
-- **VERIFIED BY**: `team-analytics/internal/warehouse/duckdb/duckdb_test.go` `TestUpsertListingSellers_ReplayBackfillsStatus`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestUpsertListingSellers_ReplayBackfillsStatus`
 
 #### Scenario: The export file has the status column last
 
 - **WHEN** an export cycle completes
 - **THEN** the columns of `listing_sellers.parquet` are exactly `listing_id, seller_id, updated_at, category_id, price, status` in that order and the file is replaced atomically
-- **VERIFIED BY**: `team-analytics/internal/export/export_test.go` `TestListingSellersParquetHasStatusColumn`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/export/export_test.go` `TestListingSellersParquetHasStatusColumn`
 
 #### Scenario: Enum names come from the shared proto
 
 - **WHEN** the unit test enumerates `listingv1.ListingStatus_name` from the generated code of `platform/listing/v1`
 - **THEN** every value other than 0 is exported as the generated name when carried by a non-DELETED event and the set equals the names in `listing.proto`, including `LISTING_STATUS_DELETED`
-- **VERIFIED BY**: `team-analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_AllStatuses`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_AllStatuses`
 
 #### Scenario: A malformed event writes nothing
 
 - **WHEN** a `listing.events` record is not a decodable envelope or `ListingChanged`
 - **THEN** no row is written or changed and the record is handled by the existing error path (DLQ)
-- **VERIFIED BY**: `team-analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_MalformedEvent`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/listing_test.go` `TestListingSellerFromEnvelope_MalformedEvent`

@@ -485,7 +485,7 @@ prefetch or any GET request.
 
 - **WHEN** the buyer returns to the same results page without reloading and clicks the same slot again
 - **THEN** C's spent is still 1 000 and the navigation to `/listing/<L>` still works
-- **VERIFIED BY**: `team-promotion/internal/store/sponsored_click_test.go` `TestConcurrentClicksSameTokenChargeOnce`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/sponsored_click_test.go` `TestConcurrentClicksSameTokenChargeOnce`
 
 #### Scenario: Rendering the page charges nothing
 
@@ -497,7 +497,7 @@ prefetch or any GET request.
 
 - **WHEN** the seller who owns C is logged in, opens `/search?category=<c>` and clicks the sponsored slot
 - **THEN** the navigation to `/listing/<L>` works and C's spent stays 0
-- **VERIFIED BY**: `team-promotion/internal/sponsored/sponsored_click_test.go` `TestRecordClickOwnSellerNotCharged`, `team-gateway/internal/edge/promotion_sponsored_click_test.go` `TestRecordAdClickForwardsPrincipal`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/sponsored/sponsored_click_test.go` `TestRecordClickOwnSellerNotCharged`, `edge/gateway/internal/edge/promotion_sponsored_click_test.go` `TestRecordAdClickForwardsPrincipal`
 
 #### Scenario: Click beacon fires once per gesture and does not prevent navigation
 

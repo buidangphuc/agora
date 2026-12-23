@@ -15,7 +15,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 COMPOSE = ROOT / "docker-compose.services.yaml"
 TOPICS = ROOT / "platform-core/infra/topics.txt"
-ANALYTICS_CONFIG = ROOT / "team-analytics/internal/config/config.go"
+ANALYTICS_CONFIG = ROOT / "contexts/analytics/analytics/internal/config/config.go"
 DLQS = ["identity.events.analytics.dlq", "identity.events.recsys.dlq", "identity.events.team-ai.dlq"]
 
 

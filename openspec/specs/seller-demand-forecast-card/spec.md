@@ -118,4 +118,4 @@ The page SHALL read forecasts only for the session principal's own id and for li
 #### Scenario: Gateway rejects a foreign seller id
 - **WHEN** a seller session calls `GetDemandForecast` through the gateway with another seller's id
 - **THEN** the call is denied with `PermissionDenied` and no forecast is returned
-- **VERIFIED BY**: `team-analytics/internal/rpc/forecast_test.go` `TestGetDemandForecastDeniedWithoutRedisRead`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/forecast_test.go` `TestGetDemandForecastDeniedWithoutRedisRead`

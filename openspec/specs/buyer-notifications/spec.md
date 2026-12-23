@@ -80,7 +80,7 @@ notification preferences.
 
 - **WHEN** the buyer has disabled `NOTIFICATION_TYPE_CHAT` and the seller replies
 - **THEN** no chat notification is created for the buyer
-- **VERIFIED BY**: `team-notification/internal/events/chat_test.go` `TestChat_DisabledPreferenceSkips`, `team-notification/internal/store/store_pg_test.go` `TestPrefsRoundtripAndIsolation`
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/chat_test.go` `TestChat_DisabledPreferenceSkips`, `contexts/messaging/notification/internal/store/store_pg_test.go` `TestPrefsRoundtripAndIsolation`
 
 ### Requirement: Shipping an order notifies the buyer
 
@@ -108,4 +108,4 @@ SHALL be skipped when the buyer has disabled `NOTIFICATION_TYPE_ORDER`. Existing
 
 - **WHEN** an `OrderShipped` event is published to `order.events`
 - **THEN** team-analytics' order-facts consumer skips it and its offset advances
-- **VERIFIED BY**: `team-analytics/internal/events/order_test.go` `TestOrderFactsSkipsOrderShipped`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/order_test.go` `TestOrderFactsSkipsOrderShipped`

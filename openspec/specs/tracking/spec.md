@@ -245,27 +245,27 @@ The gateway SHALL accept a single beacon or an array of at most 100 beacons, SHA
 #### Scenario: GA4 alias accepted
 - **WHEN** a beacon with type `view_item_list` and ecommerce fields is posted
 - **THEN** the gateway publishes a `TrackingEvent` with the canonical impression type and the same `item_list_id`, `currency`, `value`
-- **VERIFIED BY**: `team-gateway/internal/edge/collector_test.go` TestHandleTrackEcommerceBatchAndGA4Aliases
+- **VERIFIED BY**: `edge/gateway/internal/edge/collector_test.go` TestHandleTrackEcommerceBatchAndGA4Aliases
 
 #### Scenario: Batch of 101 rejected
 - **WHEN** an array of 101 beacons is posted to `/api/track`
 - **THEN** the gateway responds 400 and publishes 0 messages
-- **VERIFIED BY**: `team-gateway/internal/edge/collector_test.go` TestHandleTrackExceedsBatchLimit
+- **VERIFIED BY**: `edge/gateway/internal/edge/collector_test.go` TestHandleTrackExceedsBatchLimit
 
 #### Scenario: Batch of exactly 100 accepted
 - **WHEN** an array of 100 valid beacons is posted
 - **THEN** the gateway responds 2xx and publishes 100 messages
-- **VERIFIED BY**: `team-gateway/internal/edge/collector_boundary_test.go` TestBoundaryExactly100BatchAccepted
+- **VERIFIED BY**: `edge/gateway/internal/edge/collector_boundary_test.go` TestBoundaryExactly100BatchAccepted
 
 #### Scenario: Malformed event does not drop its siblings
 - **WHEN** a batch of 10 contains 1 beacon with an unknown event type
 - **THEN** the gateway publishes 9 messages and drops the invalid one
-- **VERIFIED BY**: `team-gateway/internal/edge/collector_integrity_test.go` TestTrackMixedBatchDropsOnlyInvalid
+- **VERIFIED BY**: `edge/gateway/internal/edge/collector_integrity_test.go` TestTrackMixedBatchDropsOnlyInvalid
 
 #### Scenario: Anonymous caller allowed
 - **WHEN** a request without a bearer token posts a valid beacon
 - **THEN** the gateway publishes the event with a principal of type PRINCIPAL_TYPE_ANONYMOUS (no authenticated identity) and responds 2xx
-- **VERIFIED BY**: `team-gateway/internal/edge/collector_boundary_test.go` TestBoundaryAnonymousCallerAllowed
+- **VERIFIED BY**: `edge/gateway/internal/edge/collector_boundary_test.go` TestBoundaryAnonymousCallerAllowed
 
 ### Requirement: Edge handler latency
 The `/api/track` handler SHALL process a 100-event batch with p99 latency below 50 ms, excluding the broker path.
@@ -273,12 +273,12 @@ The `/api/track` handler SHALL process a 100-event batch with p99 latency below 
 #### Scenario: Handler p99 under budget
 - **WHEN** a Go benchmark posts 1000 requests of 100 valid events each to the handler with a fake publisher
 - **THEN** the measured p99 latency is below 50 ms
-- **VERIFIED BY**: `team-gateway/internal/edge/collector_boundary_test.go` TestBoundaryHandlerP99UnderBudget
+- **VERIFIED BY**: `edge/gateway/internal/edge/collector_boundary_test.go` TestBoundaryHandlerP99UnderBudget
 
 #### Scenario: Oversized body rejected without publishing
 - **WHEN** a request body larger than 64 KiB is posted
 - **THEN** the handler responds with a 4xx status and publishes 0 messages
-- **VERIFIED BY**: `team-gateway/internal/edge/collector_boundary_test.go` TestBoundaryOversizedBodyRejectedWithoutPublishing
+- **VERIFIED BY**: `edge/gateway/internal/edge/collector_boundary_test.go` TestBoundaryOversizedBodyRejectedWithoutPublishing
 
 ### Requirement: Idempotent warehouse evolution and GA4 view
 The warehouse adapters (DuckDB and BigQuery) SHALL add the new tracking columns with `ADD COLUMN IF NOT EXISTS` on startup and SHALL expose a `ga4_events` view with identical column names in both engines.
@@ -286,32 +286,32 @@ The warehouse adapters (DuckDB and BigQuery) SHALL add the new tracking columns 
 #### Scenario: DuckDB migrates a legacy database
 - **WHEN** the worker opens a database whose `tracking_events` lacks the new columns, twice in a row
 - **THEN** both opens succeed, every new column exists once, and prior rows are preserved with NULL in the new columns
-- **VERIFIED BY**: `team-analytics/internal/warehouse/duckdb/duckdb_test.go` TestOpenMigratesLegacyTrackingColumns_DuckDBMigratesALegacyDatabase
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` TestOpenMigratesLegacyTrackingColumns_DuckDBMigratesALegacyDatabase
 
 #### Scenario: BigQuery migration is idempotent
 - **WHEN** the BigQuery adapter runs its startup migration on a table that already has the new columns
 - **THEN** the migration issues `ADD COLUMN IF NOT EXISTS` statements, returns no error, and changes no schema
-- **VERIFIED BY**: `team-analytics/internal/warehouse/bigquery/migrate_test.go` TestBigQueryMigrationIsIdempotent_IssuesAddColumnIfNotExists
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/bigquery/migrate_test.go` TestBigQueryMigrationIsIdempotent_IssuesAddColumnIfNotExists
 
 #### Scenario: BigQuery migration failure is surfaced
 - **WHEN** the BigQuery `ALTER TABLE` call returns an error
 - **THEN** startup fails with an error naming the table and no ingest begins
-- **VERIFIED BY**: `team-analytics/internal/warehouse/bigquery/migrate_test.go` TestBigQueryMigrationFailureIsSurfaced_NamesTable
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/bigquery/migrate_test.go` TestBigQueryMigrationFailureIsSurfaced_NamesTable
 
 #### Scenario: Schema parity
 - **WHEN** `warehouse.Schema` is compared with the DuckDB and BigQuery column lists
 - **THEN** the three lists have the same names in the same order, and the `ga4_events` view exposes the same projected column names in both engines
-- **VERIFIED BY**: `team-analytics/internal/warehouse/bigquery/migrate_test.go` TestSchemaParity_BigQueryColumnsMatchWarehouseSchema and TestSchemaParity_GA4EventsViewColumnsMatchDuckDB; `team-analytics/internal/warehouse/warehouse_test.go` TestSchemaParity
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/bigquery/migrate_test.go` TestSchemaParity_BigQueryColumnsMatchWarehouseSchema and TestSchemaParity_GA4EventsViewColumnsMatchDuckDB; `contexts/analytics/analytics/internal/warehouse/warehouse_test.go` TestSchemaParity
 
 #### Scenario: Funnel purchases count distinct transaction ids
 - **WHEN** `GetSellerFunnel` runs for a seller with 3 `purchase` events sharing `transaction_id=o-1` and 1 `purchase` with `transaction_id=o-2`
 - **THEN** the response has `purchases=2`
-- **VERIFIED BY**: `team-analytics/internal/rpc/service_test.go` TestGetSellerFunnel_CheckoutPurchase (case "Funnel purchases count distinct transaction ids")
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/service_test.go` TestGetSellerFunnel_CheckoutPurchase (case "Funnel purchases count distinct transaction ids")
 
 #### Scenario: Funnel projects checkout and purchase
 - **WHEN** `GetSellerFunnel` runs for a seller with 2 `begin_checkout` and 1 `purchase` events
 - **THEN** the response has `begin_checkouts=2` and `purchases=1`
-- **VERIFIED BY**: `team-analytics/internal/rpc/service_test.go` TestGetSellerFunnel_CheckoutPurchase (case "Funnel projects checkout and purchase")
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/service_test.go` TestGetSellerFunnel_CheckoutPurchase (case "Funnel projects checkout and purchase")
 
 ### Requirement: Ecommerce columns in Parquet export
 The export job SHALL write `item_list_id`, `position`, `event_group_id`, `transaction_id`, `currency`, and `value` to the tracking Parquet file.
@@ -319,12 +319,12 @@ The export job SHALL write `item_list_id`, `position`, `event_group_id`, `transa
 #### Scenario: Exported file has ecommerce columns
 - **WHEN** an export cycle completes after a purchase event with `transaction_id=o-1`, `currency=VND`, `value=500000` is stored
 - **THEN** the Parquet file has the 6 columns and the row holds those values
-- **VERIFIED BY**: `team-analytics/internal/export/export_test.go` TestExport_ExportedFileHasEcommerceColumns
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/export/export_test.go` TestExport_ExportedFileHasEcommerceColumns
 
 #### Scenario: Failed export keeps previous file
 - **WHEN** the export query fails
 - **THEN** the previous Parquet file remains unchanged and readable
-- **VERIFIED BY**: `team-analytics/internal/export/export_test.go` TestExport_FailedExportKeepsPreviousFile
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/export/export_test.go` TestExport_FailedExportKeepsPreviousFile
 
 ### Requirement: Tolerant consumers and purchase dedupe
 Featurestore and recsys SHALL read the ecommerce columns only when present, SHALL read legacy Parquet without them, and SHALL count at most one purchase interaction per (buyer, listing, `transaction_id`); a multi-item order counts each listing once.
@@ -355,12 +355,12 @@ The system SHALL NOT derive revenue from `tracking_events`; `order_facts` SHALL 
 #### Scenario: Tracking value excluded from revenue
 - **WHEN** a `purchase` tracking event carries `value=999999` and the order's `order_facts` total is 500000
 - **THEN** every revenue query reports 500000 for that order
-- **VERIFIED BY**: `team-analytics/internal/query/revenue_guard_test.go` TestRevenueGuard (subtests "Tracking value excluded from revenue/*")
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/query/revenue_guard_test.go` TestRevenueGuard (subtests "Tracking value excluded from revenue/*")
 
 #### Scenario: Tracking purchase without order not counted as revenue
 - **WHEN** a `purchase` tracking event exists for a `transaction_id` with no `order_facts` row
 - **THEN** revenue for that transaction is 0
-- **VERIFIED BY**: `team-analytics/internal/query/revenue_guard_test.go` TestRevenueGuard (subtest "Tracking purchase without order not counted as revenue")
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/query/revenue_guard_test.go` TestRevenueGuard (subtest "Tracking purchase without order not counted as revenue")
 
 ### Requirement: No personal data in telemetry
 Telemetry payloads SHALL NOT contain email, phone, name, or address.
@@ -373,7 +373,7 @@ Telemetry payloads SHALL NOT contain email, phone, name, or address.
 #### Scenario: Oversized properties rejected
 - **WHEN** a beacon has more than 20 property keys
 - **THEN** the gateway drops that event and does not publish it
-- **VERIFIED BY**: `team-gateway/internal/edge/collector_integrity_test.go` TestTrackBounds (cases "20 props" accepted, "21 props" dropped)
+- **VERIFIED BY**: `edge/gateway/internal/edge/collector_integrity_test.go` TestTrackBounds (cases "20 props" accepted, "21 props" dropped)
 
 ### Requirement: The edge stamps consent from the cookie and never from the body
 `POST /api/track` SHALL parse the `agora_consent` cookie of the request and SHALL set `TrackingEvent.consent` on every published event to a `ConsentState{analytics, marketing, personalization, version}` derived only from that cookie; SHALL NOT read consent from the beacon body or any other header. A missing, malformed (including missing or non-numeric `ts`, non-0/1 flag, oversized over 256 bytes), duplicate-keyed, or unknown-version cookie SHALL yield `version=0` and all flags false, and SHALL NOT cause the request to fail.
@@ -381,67 +381,67 @@ Telemetry payloads SHALL NOT contain email, phone, name, or address.
 #### Scenario: Valid cookie is stamped on each event
 - **WHEN** a batch of 3 beacons arrives with `Cookie: agora_consent=v=1&a=1&m=0&p=1&ts=1760000000`
 - **THEN** the 3 published events each carry `consent` with analytics true, marketing false, personalization true, version 1
-- **VERIFIED BY**: `team-gateway/internal/edge/consent_cookie_test.go` "TestConsentStamp_ValidCookieIsStampedOnEachEvent"
+- **VERIFIED BY**: `edge/gateway/internal/edge/consent_cookie_test.go` "TestConsentStamp_ValidCookieIsStampedOnEachEvent"
 
 #### Scenario: Rejected buyer is flagged personalization-denied
 - **WHEN** a beacon arrives with `Cookie: agora_consent=v=1&a=0&m=0&p=0&ts=1760000000`
 - **THEN** the response is 202, the event is published and carries `consent.personalization=false` and `consent.version=1`
-- **VERIFIED BY**: `team-gateway/internal/edge/consent_cookie_test.go` `TestConsentStamp_RejectedBuyerIsFlaggedPersonalizationDenied`, `team-frontend/src/features/consent/ConsentBanner.test.tsx` `Reject all writes v=1&a=0&m=0&p=0`
+- **VERIFIED BY**: `edge/gateway/internal/edge/consent_cookie_test.go` `TestConsentStamp_RejectedBuyerIsFlaggedPersonalizationDenied`, `team-frontend/src/features/consent/ConsentBanner.test.tsx` `Reject all writes v=1&a=0&m=0&p=0`
 
 #### Scenario: Body consent is ignored
 - **WHEN** a beacon body contains `"consent":{"personalization":true}` and the cookie has `p=0`
 - **THEN** the published event has `consent.personalization=false`
-- **VERIFIED BY**: `team-gateway/internal/edge/consent_cookie_test.go` `TestConsentStamp_BodyConsentIsIgnored`
+- **VERIFIED BY**: `edge/gateway/internal/edge/consent_cookie_test.go` `TestConsentStamp_BodyConsentIsIgnored`
 
 #### Scenario: No cookie stamps version 0
 - **WHEN** a beacon arrives with no `agora_consent` cookie
 - **THEN** the response is 202 and the event carries `consent.version=0` with analytics, marketing and personalization false
-- **VERIFIED BY**: `team-gateway/internal/edge/consent_cookie_test.go` `TestConsentStamp_NoCookieStampsVersion0`
+- **VERIFIED BY**: `edge/gateway/internal/edge/consent_cookie_test.go` `TestConsentStamp_NoCookieStampsVersion0`
 
 #### Scenario: Non-0/1 flag degrades to denied
 - **WHEN** a beacon arrives with `Cookie: agora_consent=v=1&a=1&m=1&p=7&ts=1760000000`
 - **THEN** the event is published with `consent.version=0` and all flags false and the response is 202
-- **VERIFIED BY**: `team-gateway/internal/edge/consent_cookie_test.go` "TestConsentStamp_Non01FlagDegradesToDenied"
+- **VERIFIED BY**: `edge/gateway/internal/edge/consent_cookie_test.go` "TestConsentStamp_Non01FlagDegradesToDenied"
 
 #### Scenario: Unknown version degrades to denied
 - **WHEN** a beacon arrives with `Cookie: agora_consent=v=9&a=1&m=1&p=1&ts=1760000000`
 - **THEN** the event is published with `consent.version=0` and all flags false and the response is 202
-- **VERIFIED BY**: `team-gateway/internal/edge/consent_cookie_test.go` "TestConsentStamp_UnknownVersionDegradesToDenied"
+- **VERIFIED BY**: `edge/gateway/internal/edge/consent_cookie_test.go` "TestConsentStamp_UnknownVersionDegradesToDenied"
 
 #### Scenario: Duplicate key degrades to denied
 - **WHEN** a beacon arrives with `Cookie: agora_consent=a=1&a=0&v=1&m=0&p=0&ts=1760000000`
 - **THEN** the event is published with `consent.version=0` and all flags false and the response is 202
-- **VERIFIED BY**: `team-gateway/internal/edge/consent_cookie_test.go` "TestConsentStamp_DuplicateKeyDegradesToDenied"
+- **VERIFIED BY**: `edge/gateway/internal/edge/consent_cookie_test.go` "TestConsentStamp_DuplicateKeyDegradesToDenied"
 
 #### Scenario: Non-numeric ts degrades to denied
 - **WHEN** a beacon arrives with `Cookie: agora_consent=v=1&a=1&m=1&p=1&ts=x`
 - **THEN** the event is published with `consent.version=0` and all flags false and the response is 202
-- **VERIFIED BY**: `team-gateway/internal/edge/consent_cookie_test.go` "TestConsentStamp_NonNumericTsDegradesToDenied"
+- **VERIFIED BY**: `edge/gateway/internal/edge/consent_cookie_test.go` "TestConsentStamp_NonNumericTsDegradesToDenied"
 
 #### Scenario: Missing ts degrades to denied
 - **WHEN** a beacon arrives with `Cookie: agora_consent=v=1&a=1&m=1&p=1`
 - **THEN** the event is published with `consent.version=0` and all flags false and the response is 202
-- **VERIFIED BY**: `team-gateway/internal/edge/consent_cookie_test.go` "TestConsentStamp_MissingTsDegradesToDenied"
+- **VERIFIED BY**: `edge/gateway/internal/edge/consent_cookie_test.go` "TestConsentStamp_MissingTsDegradesToDenied"
 
 #### Scenario: Oversized cookie degrades to denied
 - **WHEN** the `agora_consent` value is 257 bytes (otherwise valid)
 - **THEN** the event is published with `consent.version=0` and all flags false and the response is 202
-- **VERIFIED BY**: `team-gateway/internal/edge/consent_cookie_test.go` "TestConsentStamp_OversizedCookieDegradesToDenied"
+- **VERIFIED BY**: `edge/gateway/internal/edge/consent_cookie_test.go` "TestConsentStamp_OversizedCookieDegradesToDenied"
 
 #### Scenario: Cookie of exactly 256 bytes is accepted
 - **WHEN** the `agora_consent` value is a valid `v=1` cookie padded with an extra unknown key to exactly 256 bytes
 - **THEN** the event carries the flags from the cookie with `consent.version=1`
-- **VERIFIED BY**: `team-gateway/internal/edge/consent_cookie_test.go` "TestConsentStamp_CookieOfExactly256BytesIsAccepted"
+- **VERIFIED BY**: `edge/gateway/internal/edge/consent_cookie_test.go` "TestConsentStamp_CookieOfExactly256BytesIsAccepted"
 
 #### Scenario: Consent header does not stand in for the cookie
 - **WHEN** the request has header `X-Consent: v=1&a=1&m=1&p=1&ts=1` and no cookie
 - **THEN** the event carries `consent.version=0` with all flags false
-- **VERIFIED BY**: `team-gateway/internal/edge/consent_cookie_test.go` "TestConsentStamp_ConsentHeaderDoesNotStandInForCookie"
+- **VERIFIED BY**: `edge/gateway/internal/edge/consent_cookie_test.go` "TestConsentStamp_ConsentHeaderDoesNotStandInForCookie"
 
 #### Scenario: Stamping adds no latency beyond budget
 - **WHEN** the existing handler benchmark (N=1000 batches of 100 events) runs with a valid consent cookie
 - **THEN** p99 stays under 50 ms
-- **VERIFIED BY**: `team-gateway/internal/edge/collector_boundary_test.go` "TestConsentStamp_StampingAddsNoLatencyBeyondBudget"
+- **VERIFIED BY**: `edge/gateway/internal/edge/collector_boundary_test.go` "TestConsentStamp_StampingAddsNoLatencyBeyondBudget"
 
 ### Requirement: The edge copies the GA client id only under analytics consent
 The edge SHALL copy the beacon's `gaClientId` into `TrackingEvent.ga_client_id` (client-id part only, no `GA1.1.` prefix) only WHEN the stamped consent has `analytics=true` and the value is at most 64 characters, and SHALL otherwise leave `ga_client_id` empty and still publish the event and return 202.
@@ -449,14 +449,14 @@ The edge SHALL copy the beacon's `gaClientId` into `TrackingEvent.ga_client_id` 
 #### Scenario: Client id is copied under analytics consent
 - **WHEN** a beacon with body `"gaClientId":"123.456"` arrives with `Cookie: agora_consent=v=1&a=1&m=0&p=0&ts=1760000000`
 - **THEN** the published event has `ga_client_id="123.456"` and the response is 202
-- **VERIFIED BY**: `team-gateway/internal/edge/consent_cookie_test.go`
+- **VERIFIED BY**: `edge/gateway/internal/edge/consent_cookie_test.go`
 
 #### Scenario: Client id is blank without analytics consent
 - **WHEN** a beacon with body `"gaClientId":"123.456"` arrives with `a=0` in the cookie, or with no `agora_consent` cookie
 - **THEN** the published event has `ga_client_id=""`, is still published and the response is 202
-- **VERIFIED BY**: `team-gateway/internal/edge/consent_cookie_test.go`
+- **VERIFIED BY**: `edge/gateway/internal/edge/consent_cookie_test.go`
 
 #### Scenario: Over-long client id is blanked
 - **WHEN** a beacon with a 65-character `gaClientId` arrives with `a=1` in the cookie (a 64-character value is copied unchanged)
 - **THEN** the published event has `ga_client_id=""`, is still published and the response is 202
-- **VERIFIED BY**: `team-gateway/internal/edge/consent_cookie_test.go`
+- **VERIFIED BY**: `edge/gateway/internal/edge/consent_cookie_test.go`

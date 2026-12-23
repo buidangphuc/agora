@@ -82,7 +82,7 @@ of Industry and Trade registration notice, each "[DO BỘ PHẬN PHÁP CHẾ CUN
 #### Scenario: A stale version is reported to the user
 - **WHEN** the build-time terms version differs from the identity current version and a visitor submits the form with both boxes checked
 - **THEN** the identity response `INVALID_ARGUMENT` is shown as "Điều khoản đã được cập nhật. Vui lòng tải lại trang và đồng ý lại." and no account is created
-- **VERIFIED BY**: `team-frontend/src/features/auth/actions.test.ts` `[A stale version is reported to the user] INVALID_ARGUMENT on %s shows the reload message and creates no session`, `team-identity/internal/rpc/register_consent_test.go` `TestRegisterWithStaleVersionIsRejectedAndNamesField`
+- **VERIFIED BY**: `team-frontend/src/features/auth/actions.test.ts` `[A stale version is reported to the user] INVALID_ARGUMENT on %s shows the reload message and creates no session`, `contexts/identity/identity/internal/rpc/register_consent_test.go` `TestRegisterWithStaleVersionIsRejectedAndNamesField`
 
 #### Scenario: Boundary version length
 - **WHEN** the unit suite builds the register request with the configured versions

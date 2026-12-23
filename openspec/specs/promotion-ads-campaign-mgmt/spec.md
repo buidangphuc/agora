@@ -155,12 +155,12 @@ Defines how a seller lists, pauses and resumes only their own ad campaigns in te
 #### Scenario: Resume without budget is refused through the gateway
 - **WHEN** seller S resumes a paused campaign whose remaining budget is below its bid through the gateway
 - **THEN** the gateway returns a failed-precondition error and the campaign list still shows PAUSED
-- **VERIFIED BY**: `team-promotion/internal/rpc/sponsored_campaign_mgmt_test.go` `TestResumeAdCampaignWithoutBudgetIsFailedPrecondition`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/sponsored_campaign_mgmt_test.go` `TestResumeAdCampaignWithoutBudgetIsFailedPrecondition`
 
 #### Scenario: Another seller cannot manage a campaign through the gateway
 - **WHEN** seller T pauses or resumes seller S's campaign through the gateway
 - **THEN** the gateway returns not-found and S's campaign status is unchanged
-- **VERIFIED BY**: `team-promotion/internal/rpc/sponsored_campaign_mgmt_test.go` `TestPauseAdCampaignOtherSellerNotFound`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/sponsored_campaign_mgmt_test.go` `TestPauseAdCampaignOtherSellerNotFound`
 
 ### Requirement: The gateway forwards campaign management to team-promotion with the caller identity
 

@@ -59,7 +59,7 @@ root default metadata instead of throwing.
 
 - **WHEN** an anonymous crawler fetches `/listing/<id>` of a listing whose status is held, banned or draft
 - **THEN** the response status is 404, the HTML contains no `og:*` meta tag and no `link rel=canonical`
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/listing/[id]/metadata.test.ts` `SEO-5 a missing listing carries no Open Graph tag and no canonical`, `team-domain/internal/rpc/listing_visibility_test.go` `TestGetListingVisibility`
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/listing/[id]/metadata.test.ts` `SEO-5 a missing listing carries no Open Graph tag and no canonical`, `contexts/catalog/listing/internal/rpc/listing_visibility_test.go` `TestGetListingVisibility`
 
 #### Scenario: SEO-6 A long description is cut at 160 characters
 

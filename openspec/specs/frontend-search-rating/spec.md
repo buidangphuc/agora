@@ -35,7 +35,7 @@ while a rating is selected.
 - **GIVEN** published listings, some with verified reviews, are indexed
 - **WHEN** a buyer opens the search results for those listings
 - **THEN** the filter sidebar shows a `facet-ratings` group with "Từ 4 sao" and "Từ 3 sao" and their counts, and no link on the page contains `rating=`
-- **VERIFIED BY**: `team-search/internal/index/projection_integration_test.go` `TestIT_BR18_RatingsFacetCountsCumulativeFloors`, `team-frontend/src/features/search/FilterSidebar.test.tsx` `Từ 4 sao and Từ 3 sao with their counts`
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/projection_integration_test.go` `TestIT_BR18_RatingsFacetCountsCumulativeFloors`, `team-frontend/src/features/search/FilterSidebar.test.tsx` `Từ 4 sao and Từ 3 sao with their counts`
 
 #### Scenario: Choosing a rating filters the results by URL
 
@@ -48,7 +48,7 @@ while a rating is selected.
 - **GIVEN** listings with `rating_avg` 4.5, 3.5 and 2 match the keyword
 - **WHEN** a buyer opens `/search?q=<keyword>&minRating=4`
 - **THEN** the `facet-ratings` group still shows both "Từ 4 sao" and "Từ 3 sao", with the "Từ 3 sao" count equal to 2 (the count ignores the selected rating)
-- **VERIFIED BY**: `team-search/internal/index/projection_integration_test.go` `TestIT_BR18a_RatingsFacetIgnoresItsOwnFilterOthersStillApply`, `team-frontend/src/features/search/FilterSidebar.test.tsx` `keeps both options while one is selected`
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/projection_integration_test.go` `TestIT_BR18a_RatingsFacetIgnoresItsOwnFilterOthersStillApply`, `team-frontend/src/features/search/FilterSidebar.test.tsx` `keeps both options while one is selected`
 
 #### Scenario: The rating chip removes the filter
 

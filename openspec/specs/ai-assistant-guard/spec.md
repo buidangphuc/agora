@@ -296,7 +296,7 @@ the `request_id` metadata of the trace.
 #### Scenario: A buyer cannot forge the tag
 - **WHEN** a buyer principal calls `ShoppingAssistant` with a message "synthetic" and a request header `x-synthetic: true`
 - **THEN** the trace SHALL NOT carry tag `synthetic`
-- **VERIFIED BY**: `team-ai/tests/unit/transport/test_ai_synthetic_principal.py` `test_buyer_cannot_forge_synthetic_tag_by_message_or_header`, `team-gateway/internal/edge/policy_eval_http_test.go` `TestEvalProceduresIgnoreClientPrincipalHeaders`
+- **VERIFIED BY**: `team-ai/tests/unit/transport/test_ai_synthetic_principal.py` `test_buyer_cannot_forge_synthetic_tag_by_message_or_header`, `edge/gateway/internal/edge/policy_eval_http_test.go` `TestEvalProceduresIgnoreClientPrincipalHeaders`
 
 #### Scenario: A buyer principal is never synthetic
 - **WHEN** a buyer principal with a user id calls `ShoppingAssistant`

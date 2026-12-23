@@ -35,7 +35,7 @@ features:
       login: admin
       data: "None: runs scripts/repo_doctor.py on a temp copy of the workspace (repo-coherence)."
     acceptance:
-      - "When `repo_doctor` runs on a copy of the workspace whose `team-referral/README.md` env table gains the row `E2E_GHOST_SETTING`"
+      - "When `repo_doctor` runs on a copy of the workspace whose `contexts/growth/referral/README.md` env table gains the row `E2E_GHOST_SETTING`"
       - "Then it exits non-zero and names `team-referral` and `E2E_GHOST_SETTING`"
     tags: [ops]
     status: not-testable
@@ -1056,7 +1056,7 @@ features:
       - "Reflection is refused in every strict environment (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `team-chat/internal/config` `TestStrictEnvRefusesReflectionFirst`; `team-verification/internal/config` `TestStrictEnvRefusesReflection`; `team-search/internal/config` `TestLoadRefusesReflectionInStrictEnv`; `contexts/audit/audit/internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`; `team-notification/internal/config` `TestLoadRefusesReflectionInStrictEnv`; `team-promotion/internal/config` `TestReflectionDefaultOffAndRefusedInStrictEnv`; `team-payment/internal/config` `TestReflectionRefusedInStrictEnv`; `team-engagement/internal/config` `TestStrictEnvRefusesReflection`; `team-domain/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `contexts/ordering/order/internal/config` `TestReflectionRefusedInStrictEnv`; `team-identity/internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `contexts/messaging/chat/internal/config` `TestStrictEnvRefusesReflectionFirst`; `contexts/identity/verification/internal/config` `TestStrictEnvRefusesReflection`; `contexts/catalog/search/internal/config` `TestLoadRefusesReflectionInStrictEnv`; `contexts/audit/audit/internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`; `contexts/messaging/notification/internal/config` `TestLoadRefusesReflectionInStrictEnv`; `contexts/growth/promotion/internal/config` `TestReflectionDefaultOffAndRefusedInStrictEnv`; `contexts/payment/payment/internal/config` `TestReflectionRefusedInStrictEnv`; `contexts/community/engagement/internal/config` `TestStrictEnvRefusesReflection`; `contexts/catalog/listing/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `contexts/ordering/order/internal/config` `TestReflectionRefusedInStrictEnv`; `contexts/identity/identity/internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`. Not producible end to end."
 
   - id: gitops.dgsv1-an-unrecognised-environment-refuses-reflection-only
     title: "An unrecognised environment fails at load"
@@ -1071,7 +1071,7 @@ features:
       - "An unrecognised environment fails at load (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `team-gateway/internal/config` `TestEnvOutsideBothSetsFailsAtLoad`; `team-engagement/internal/config` `TestUnrecognisedEnvFailsAtLoad`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `edge/gateway/internal/config` `TestEnvOutsideBothSetsFailsAtLoad`; `contexts/community/engagement/internal/config` `TestUnrecognisedEnvFailsAtLoad`. Not producible end to end."
 
   - id: gitops.dgsv1-local-and-test-environments-allow-reflection
     title: "Local and test environments allow reflection"
@@ -1086,7 +1086,7 @@ features:
       - "Local and test environments allow reflection (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `team-engagement/internal/config` `TestLocalAndTestAllowReflection`; `team-domain/internal/config` `TestLocalEnvAcceptsDefaultsAndReflection`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `contexts/community/engagement/internal/config` `TestLocalAndTestAllowReflection`; `contexts/catalog/listing/internal/config` `TestLocalEnvAcceptsDefaultsAndReflection`. Not producible end to end."
 
   - id: gitops.dgsv1-team-gateway-refuses-mock-data-in-staging
     title: "team-gateway refuses mock data in staging"
@@ -1101,7 +1101,7 @@ features:
       - "team-gateway refuses mock data in staging (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `team-gateway/internal/config` `TestStrictEnvRefusesMockDataFirst`; `team-verification/internal/config` `TestStrictEnvRefusesMockDataFirst`; `team-analytics/internal/config` `TestStrictEnvRefusesMockDataBeforeValidation`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `edge/gateway/internal/config` `TestStrictEnvRefusesMockDataFirst`; `contexts/identity/verification/internal/config` `TestStrictEnvRefusesMockDataFirst`; `contexts/analytics/analytics/internal/config` `TestStrictEnvRefusesMockDataBeforeValidation`. Not producible end to end."
 
   - id: gitops.dgsv1-strict-environments-refuse-missing-brokers-and-log-key-secret
     title: "Strict environments refuse missing brokers and log key secret"
@@ -1116,7 +1116,7 @@ features:
       - "Strict environments refuse missing brokers and log key secret (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `team-chat/internal/config` `TestStrictEnvRequiresKafkaBrokers`; `team-notification/internal/config` `TestLoadRequiresKafkaBrokersAndKeyFPSecretInStrictEnv`; `team-payment/internal/config` `TestStrictEnvRequiresBrokersAuditAndKeySecret`; `team-engagement/internal/config` `TestStrictEnvRequiresBrokersAuditAndSecret`; `team-domain/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `contexts/ordering/order/internal/config` `TestStrictEnvRequiresBrokersAndKeySecret`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `contexts/messaging/chat/internal/config` `TestStrictEnvRequiresKafkaBrokers`; `contexts/messaging/notification/internal/config` `TestLoadRequiresKafkaBrokersAndKeyFPSecretInStrictEnv`; `contexts/payment/payment/internal/config` `TestStrictEnvRequiresBrokersAuditAndKeySecret`; `contexts/community/engagement/internal/config` `TestStrictEnvRequiresBrokersAuditAndSecret`; `contexts/catalog/listing/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `contexts/ordering/order/internal/config` `TestStrictEnvRequiresBrokersAndKeySecret`. Not producible end to end."
 
   - id: gitops.dgsv1-team-promotion-and-team-identity-refuse-an-empty-broker-list-in-a-stri
     title: "team-promotion and team-identity refuse an empty broker list in a strict environment"
@@ -1131,7 +1131,7 @@ features:
       - "team-promotion and team-identity refuse an empty broker list in a strict environment (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `team-promotion/internal/config` `TestStrictEnvRequiresKafkaBrokers`; `team-identity/internal/config` `TestStrictEnvReportsAllRefusals`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `contexts/growth/promotion/internal/config` `TestStrictEnvRequiresKafkaBrokers`; `contexts/identity/identity/internal/config` `TestStrictEnvReportsAllRefusals`. Not producible end to end."
 
   - id: gitops.dgsv1-team-domain-refuses-default-storage-keys-in-a-strict-environment
     title: "team-domain refuses default storage keys in a strict environment"
@@ -1146,7 +1146,7 @@ features:
       - "team-domain refuses default storage keys in a strict environment (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `team-domain/internal/config` `TestStrictEnvRefusesUnsafeSettings`, `TestLocalEnvAcceptsDefaultsAndReflection`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `contexts/catalog/listing/internal/config` `TestStrictEnvRefusesUnsafeSettings`, `TestLocalEnvAcceptsDefaultsAndReflection`. Not producible end to end."
 
   - id: gitops.dgsv1-strict-environment-spellings-match-in-any-case
     title: "Strict environment spellings match in any case"
@@ -1161,7 +1161,7 @@ features:
       - "Strict environment spellings match in any case (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `team-domain/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `team-engagement/internal/config` `TestLocalAndTestAllowReflection`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `contexts/catalog/listing/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `contexts/community/engagement/internal/config` `TestLocalAndTestAllowReflection`. Not producible end to end."
 
   - id: gitops.dgsv1-env-and-grpc-port-have-no-default
     title: "ENV and GRPC_PORT have no default"
@@ -1176,7 +1176,7 @@ features:
       - "ENV and GRPC_PORT have no default (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `team-gateway/internal/config` `TestLoadRequiresEnv`; `contexts/audit/audit/internal/config` `TestLoadRequiresGRPCPort`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `edge/gateway/internal/config` `TestLoadRequiresEnv`; `contexts/audit/audit/internal/config` `TestLoadRequiresGRPCPort`. Not producible end to end."
 
   - id: gitops.dgsv1-team-analytics-refuses-missing-ga4-credentials-in-a-strict-environment
     title: "team-analytics refuses missing GA4 credentials in a strict environment"
@@ -1191,7 +1191,7 @@ features:
       - "team-analytics refuses missing GA4 credentials in a strict environment (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `team-analytics/internal/config` `TestStrictEnvRequiresGA4Credentials`, `TestStrictEnvRequiresGA4ExportDataset`, `TestStrictEnvRequiresLogKeyFPSecret`, `TestStrictEnvRequiresKafkaBrokers`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `contexts/analytics/analytics/internal/config` `TestStrictEnvRequiresGA4Credentials`, `TestStrictEnvRequiresGA4ExportDataset`, `TestStrictEnvRequiresLogKeyFPSecret`, `TestStrictEnvRequiresKafkaBrokers`. Not producible end to end."
 
   - id: gitops.dgsv1-a-required-upstream-address-is-refused-when-empty-in-every-environment
     title: "A required upstream address is refused when empty in every environment"
@@ -1206,7 +1206,7 @@ features:
       - "A required upstream address is refused when empty in every environment (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `team-engagement/internal/config` `TestLoadRefusesEmptyOrderAddr`, `TestLoadRefusesEmptyAuditAddr`; `team-verification/internal/app` `TestRunRefusesEmptyAuditAddr`; `team-identity/internal/config` `TestStrictEnvRequiresDependencyAddresses`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `contexts/community/engagement/internal/config` `TestLoadRefusesEmptyOrderAddr`, `TestLoadRefusesEmptyAuditAddr`; `contexts/identity/verification/internal/app` `TestRunRefusesEmptyAuditAddr`; `contexts/identity/identity/internal/config` `TestStrictEnvRequiresDependencyAddresses`. Not producible end to end."
 
   - id: gitops.dgsv1-deployed-manifests-never-enable-reflection-or-mock-data
     title: "Deployed manifests never enable reflection or mock data"
@@ -1515,7 +1515,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-analytics/internal/app/relay_test.go::TestRelaySecretUnsetIsDisabledAndServing"
+        - "contexts/analytics/analytics/internal/app/relay_test.go::TestRelaySecretUnsetIsDisabledAndServing"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gitops.dgsv1-the-analytics-consumer-reads-its-secret-through-an-externalsecret
@@ -1655,7 +1655,7 @@ features:
       - "team-referral migrate up applies the embedded migrations (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `team-referral/internal/app` `TestMigrateUpAppliesEmbeddedMigrations`, `TestMigrateUpIsIdempotent`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `contexts/growth/referral/internal/app` `TestMigrateUpAppliesEmbeddedMigrations`, `TestMigrateUpIsIdempotent`. Not producible end to end."
 
   - id: gitops.dgsv1-migrate-up-fails-on-an-unreachable-database-or-an-empty-database-url
     title: "migrate up fails on an unreachable database or an empty DATABASE_URL"
@@ -1670,7 +1670,7 @@ features:
       - "migrate up fails on an unreachable database or an empty DATABASE_URL (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `team-referral/internal/app` `TestMigrateUpRefusesEmptyDatabaseURL`, `TestMigrateUpFailsOnUnreachableDatabase`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `contexts/growth/referral/internal/app` `TestMigrateUpRefusesEmptyDatabaseURL`, `TestMigrateUpFailsOnUnreachableDatabase`. Not producible end to end."
 
   - id: gitops.dgsv1-server-boot-never-migrates
     title: "Server boot never migrates"
@@ -1685,7 +1685,7 @@ features:
       - "Server boot never migrates (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `team-referral/internal/app` `TestBootBinaryNeverMigrates`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `contexts/growth/referral/internal/app` `TestBootBinaryNeverMigrates`. Not producible end to end."
 
   - id: gitops.dgsv1-the-migrate-job-and-compose-job-run-the-service-image
     title: "The migrate Job and compose job run the service image"

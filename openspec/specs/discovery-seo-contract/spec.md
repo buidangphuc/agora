@@ -179,12 +179,12 @@ The analytics proto SHALL add `rpc GetSearchPerformance(GetSearchPerformanceRequ
 #### Scenario: Non-admin caller is denied at the gateway
 - **WHEN** an anonymous client, a logged-in buyer without the admin scope, and an admin caller each call `GetSearchPerformance` through the gateway policy check
 - **THEN** the anonymous call is rejected as unauthenticated, the buyer call as permission denied, and the admin caller passes the policy check (scope admin)
-- **VERIFIED BY**: `team-gateway/internal/edge/policy_test.go` "TestPolicy_GetSearchPerformanceAdminOnly"
+- **VERIFIED BY**: `edge/gateway/internal/edge/policy_test.go` "TestPolicy_GetSearchPerformanceAdminOnly"
 
 #### Scenario: Admin procedure set includes the new RPC
 - **WHEN** the pinned set of admin procedures in the gateway policy test is read
 - **THEN** it lists `AnalyticsQueryServiceGetSearchPerformanceProcedure`, and the test fails if the procedure is absent from the policy map
-- **VERIFIED BY**: `team-gateway/internal/edge/policy_test.go` "TestAdminProceduresPinnedSet"
+- **VERIFIED BY**: `edge/gateway/internal/edge/policy_test.go` "TestAdminProceduresPinnedSet"
 
 #### Scenario: Response semantics are documented
 - **WHEN** the comments on `GetSearchPerformanceResponse.rows` and `attribution_window_hours` are read

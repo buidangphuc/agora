@@ -17,22 +17,22 @@ The team-analytics worker SHALL consume `identity.events` (`IDENTITY_EVENTS_TOPI
 #### Scenario: AUE-2 Another identity event type is skipped
 - **WHEN** a `UserStatusChanged` envelope is produced to `identity.events`
 - **THEN** no table changes, the DLQ topic receives no record and the offset advances
-- **VERIFIED BY**: `team-analytics/internal/app/erasure_kafka_test.go` `TestErasureConsumerSkipsOtherTypesAndDeadLettersPoison`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/erasure_kafka_test.go` `TestErasureConsumerSkipsOtherTypesAndDeadLettersPoison`
 
 #### Scenario: AUE-3 Poison record goes to the DLQ
 - **WHEN** a record with bytes that are not a valid `EventEnvelope`, and a `UserErased` with an empty `user_id`, are produced
 - **THEN** each is published to `identity.events.analytics.dlq` with an `error` header, no table changes, and the offset advances past both
-- **VERIFIED BY**: `team-analytics/internal/app/erasure_kafka_test.go` `TestErasureConsumerSkipsOtherTypesAndDeadLettersPoison`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/erasure_kafka_test.go` `TestErasureConsumerSkipsOtherTypesAndDeadLettersPoison`
 
 #### Scenario: AUE-4 A failed purge is retried and commits nothing
 - **WHEN** the DuckDB transaction fails while purging user U
 - **THEN** the offset is not committed, the transaction leaves no partial change (all U rows keep their original id), and the redelivery succeeds once the database accepts writes
-- **VERIFIED BY**: `team-analytics/internal/events/erasure_test.go` `TestErasureConsumerPurgeFailureRetriesWithoutCommit`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/erasure_test.go` `TestErasureConsumerPurgeFailureRetriesWithoutCommit`
 
 #### Scenario: AUE-5 Redelivery is a no-op
 - **WHEN** the same `UserErased` for U is delivered a second time after a successful purge
 - **THEN** no row changes, the tombstone count for U stays 1, no DLQ record is written and the offset advances
-- **VERIFIED BY**: `team-analytics/internal/warehouse/duckdb/erase_test.go` `TestErasureRedeliveryIsIdempotent`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/erase_test.go` `TestErasureRedeliveryIsIdempotent`
 
 ### Requirement: Tracking rows of the erased user are re-keyed to a random pseudonym
 
@@ -41,22 +41,22 @@ For every `tracking_events` row with `principal_type = 'user'` and `principal_id
 #### Scenario: AUE-6 Re-key keeps aggregates and removes identifiers
 - **WHEN** U (50 rows, two anonymous ids A1 and A2, each also used by 10 pre-login anonymous rows) is erased
 - **THEN** `tracking_events` still has the same total row count, zero rows contain U's id, A1 or A2 in any column, all 70 rows carry the same single `erased:` pseudonym, and `GetSellerFunnel` counts for the affected listings are unchanged
-- **VERIFIED BY**: `team-analytics/internal/warehouse/duckdb/erase_test.go` `TestErasureRekeysTrackingAndStitchedAnonymousRows`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/erase_test.go` `TestErasureRekeysTrackingAndStitchedAnonymousRows`
 
 #### Scenario: AUE-7 Rows of other users are untouched
 - **WHEN** user U is erased and user V has 20 tracking rows
 - **THEN** V's 20 rows are byte-identical before and after, including `principal_id`
-- **VERIFIED BY**: `team-analytics/internal/warehouse/duckdb/erase_test.go` `TestErasureLeavesOtherUsersRowsUntouched`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/erase_test.go` `TestErasureLeavesOtherUsersRowsUntouched`
 
 #### Scenario: AUE-40 A service principal row with the same id is not re-keyed
 - **WHEN** U is erased and a `tracking_events` row has `principal_type = 'service'` with `principal_id` equal to U's id
 - **THEN** that row is not changed, because only rows of type `user` are re-keyed, and the purge still commits
-- **VERIFIED BY**: `team-analytics/internal/warehouse/duckdb/erase_test.go` `TestErasureLeavesServicePrincipalRows`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/erase_test.go` `TestErasureLeavesServicePrincipalRows`
 
 #### Scenario: AUE-8 Boundary of a user with no rows
 - **WHEN** a `UserErased` arrives for a user with zero rows in every table
 - **THEN** the consumer commits the offset, writes one tombstone, changes no other row and writes no DLQ record
-- **VERIFIED BY**: `team-analytics/internal/warehouse/duckdb/erase_test.go` `TestErasureBoundaryUserWithNoRows`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/erase_test.go` `TestErasureBoundaryUserWithNoRows`
 
 ### Requirement: Order, engagement and listing rows are pseudonymised or deleted
 
@@ -65,22 +65,22 @@ The purge SHALL re-key `order_facts.buyer_id`, `order_facts.seller_id`, `engagem
 #### Scenario: AUE-9 Orders are kept with a pseudonymous buyer
 - **WHEN** buyer U with 3 PAID `order_facts` lines is erased
 - **THEN** the 3 lines remain with identical `order_id`, `quantity`, `unit_price` and `occurred_at`, `buyer_id` is the pseudonym, and `GetPlatformOrderSummary` GMV over the same window is unchanged
-- **VERIFIED BY**: `team-analytics/internal/warehouse/duckdb/erase_test.go` `TestErasureKeepsOrdersWithPseudonymousBuyer`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/erase_test.go` `TestErasureKeepsOrdersWithPseudonymousBuyer`
 
 #### Scenario: AUE-10 Favourites and follows are deleted
 - **WHEN** U with 4 favourite facts and 2 follow facts is erased
 - **THEN** `engagement_facts` has no row with `user_id` = U for those facts, `favorites_current` and `follows_current` have no row for U, and V's facts are unchanged
-- **VERIFIED BY**: `team-analytics/internal/warehouse/duckdb/erase_test.go` `TestErasureDeletesFavouritesAndFollows`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/erase_test.go` `TestErasureDeletesFavouritesAndFollows`
 
 #### Scenario: AUE-11 An erased seller is re-keyed everywhere
 - **WHEN** seller U whose `roles` include `seller`, and whose listings are recorded in `listing_sellers` just before the erasure, is erased
 - **THEN** no row in `order_facts`, `engagement_facts` or `listing_sellers` has `seller_id` = U, each recorded listing has the same `listing_id` and the same `status` after the erasure as before it (a listing that is `LISTING_STATUS_DELETED` before stays `LISTING_STATUS_DELETED`), and `GetSellerFunnel` for U returns zero counts
-- **VERIFIED BY**: `team-analytics/internal/warehouse/duckdb/erase_test.go` `TestErasureRekeysSellerAndReviewRowsEverywhere`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/erase_test.go` `TestErasureRekeysSellerAndReviewRowsEverywhere`
 
 #### Scenario: AUE-35 A failed order or engagement re-key rolls back as a whole
 - **WHEN** the re-key of `engagement_facts` fails after `order_facts` was re-keyed within U's purge
 - **THEN** the transaction is rolled back, U's `order_facts` rows keep the original `buyer_id`, no tombstone exists and the record is retried without a DLQ record
-- **VERIFIED BY**: `team-analytics/internal/warehouse/duckdb/erase_test.go` `TestErasureRollsBackWhenEngagementRekeyFails`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/erase_test.go` `TestErasureRollsBackWhenEngagementRekeyFails`
 
 #### Scenario: AUE-36 A forged event for another user does not touch unrelated rows
 - **WHEN** a `UserErased` names a user id that is a strict prefix or suffix of V's id
@@ -94,22 +94,22 @@ The purge SHALL write a tombstone `erased_users(user_hmac, pseudonym, erased_at)
 #### Scenario: AUE-12 A buffered event flushed after the purge is re-keyed
 - **WHEN** a tracking event for U is in the writer's in-memory batch when U's purge commits, and the batch flushes afterwards
 - **THEN** the stored row carries U's pseudonym, and no table contains U's id
-- **VERIFIED BY**: `team-analytics/internal/warehouse/duckdb/erase_test.go` `TestErasureWritersRekeyTombstonedUserOnIngest`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/erase_test.go` `TestErasureWritersRekeyTombstonedUserOnIngest`
 
 #### Scenario: AUE-13 The tombstone holds no clear id
 - **WHEN** an operator reads every column of `erased_users` after U's erasure
 - **THEN** none equals U's id and `user_hmac` is 64 hex characters that differ when `ERASURE_TOMBSTONE_SECRET` differs
-- **VERIFIED BY**: `team-analytics/internal/warehouse/duckdb/erase_test.go` `TestErasureTombstoneHoldsNoClearID`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/erase_test.go` `TestErasureTombstoneHoldsNoClearID`
 
 #### Scenario: AUE-37 A late event for a non-erased user is stored as is
 - **WHEN** a tracking event for V, whose HMAC is not in `erased_users`, is written
 - **THEN** the row keeps V's id and the tombstone table is unchanged
-- **VERIFIED BY**: `team-analytics/internal/warehouse/duckdb/erase_test.go` `TestErasureWriterStoresNonErasedUserAsIs`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/erase_test.go` `TestErasureWriterStoresNonErasedUserAsIs`
 
 #### Scenario: AUE-38 Tombstone lookup failure rejects the batch
 - **WHEN** the tombstone lookup fails inside the insert transaction
 - **THEN** the batch is rolled back with no rows written, offsets are not committed and the batch is retried
-- **VERIFIED BY**: `team-analytics/internal/warehouse/duckdb/erase_test.go` `TestErasureWriterTombstoneLookupFailureRollsBackBatch`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/erase_test.go` `TestErasureWriterTombstoneLookupFailureRollsBackBatch`
 
 ### Requirement: Parquet exports and logs carry no erased id
 
@@ -123,12 +123,12 @@ The Parquet export SHALL contain no erased user id in any of its files within on
 #### Scenario: AUE-15 Logs carry no raw id
 - **WHEN** U's erasure is processed with `LOG_LEVEL=debug`
 - **THEN** the captured log output contains zero occurrences of U's id and includes the fingerprint and per-table counts
-- **VERIFIED BY**: `team-analytics/internal/events/erasure_test.go` `TestErasureLogsCarryNoRawID`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/erasure_test.go` `TestErasureLogsCarryNoRawID`
 
 #### Scenario: AUE-39 A failed export keeps the previous clean file and never exposes a partial one
 - **WHEN** an export of one file fails after U's purge
 - **THEN** the other files are still rewritten without U's id, the failed file is reported in logs and the next successful cycle replaces it without U's id
-- **VERIFIED BY**: `team-analytics/internal/export/export_test.go` `TestExportFailedFileKeepsPreviousCleanFile`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/export/export_test.go` `TestExportFailedFileKeepsPreviousCleanFile`
 
 ### Requirement: Erasure configuration is validated at boot
 
@@ -137,17 +137,17 @@ The service SHALL read `IDENTITY_EVENTS_TOPIC`, `ERASURE_CONSUMER_GROUP`, `ERASU
 #### Scenario: AUE-16 Empty erasure setting refuses boot
 - **WHEN** the worker boots and `ERASURE_CONSUMER_GROUP` is empty
 - **THEN** config loading fails with an error naming `ERASURE_CONSUMER_GROUP` and the process exits non-zero
-- **VERIFIED BY**: `team-analytics/internal/config/config_test.go` `TestLoadRejectsEmptyErasureSettings`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/config/config_test.go` `TestLoadRejectsEmptyErasureSettings`
 
 #### Scenario: AUE-17 Strict env needs the tombstone secret
 - **WHEN** the worker boots with ENV `prod` and `ERASURE_TOMBSTONE_SECRET` unset
 - **THEN** config loading fails naming `ERASURE_TOMBSTONE_SECRET`
-- **VERIFIED BY**: `team-analytics/internal/config/config_test.go` `TestLoadStrictEnvRequiresTombstoneSecret`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/config/config_test.go` `TestLoadStrictEnvRequiresTombstoneSecret`
 
 #### Scenario: AUE-18 Env example stays in sync
 - **WHEN** `make check-env` runs after the four keys are added to config and `.env.example`
 - **THEN** `TestEnvExampleInSync` passes
-- **VERIFIED BY**: `team-analytics/internal/config/config_test.go` `TestErasureEnvExampleListsTheFourKeys`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/config/config_test.go` `TestErasureEnvExampleListsTheFourKeys`
 
 ### Requirement: The GA4 relay identity map loses the erased user
 

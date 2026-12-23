@@ -7,28 +7,28 @@ The indexer SHALL consume `KAFKA_LISTING_TOPIC` (default `listing.events`) in gr
 #### Scenario: A malformed stock event is parked without retry
 - **WHEN** the indexer consumes a `ListingStockChanged` with a negative `stock` keyed `listing-1`
 - **THEN** the handler runs exactly once and `search-indexer.listing.events.dlq` receives one record with key `listing-1` and the original value
-- **VERIFIED BY**: `team-search/internal/app` `TestIndexerParksMalformedStockEvent`
+- **VERIFIED BY**: `contexts/catalog/search/internal/app` `TestIndexerParksMalformedStockEvent`
 
 #### Scenario: An undecodable record is parked without retry
 - **WHEN** the indexer consumes a record whose value is not an `EventEnvelope`, and a `ListingStockChanged` with an empty `listing_id`
 - **THEN** the handler runs exactly once for each and `search-indexer.listing.events.dlq` receives both records unchanged
-- **VERIFIED BY**: `team-search/internal/app` `TestIndexerParksUndecodableRecordWithoutRetry`
+- **VERIFIED BY**: `contexts/catalog/search/internal/app` `TestIndexerParksUndecodableRecordWithoutRetry`
 
 #### Scenario: A listing event updates the read-model
 - **WHEN** the indexer consumes a valid `ListingChanged` for a published listing
 - **THEN** the read-model fake holds the document with the event's version
-- **VERIFIED BY**: `team-search/internal/events` `TestListingEventHandler_VectorizesPublishedListing`
+- **VERIFIED BY**: `contexts/catalog/search/internal/events` `TestListingEventHandler_VectorizesPublishedListing`
 
 #### Scenario: A failing DLQ publish does not advance the offset
 - **GIVEN** a handler that always fails and a DLQ producer that always fails
 - **WHEN** the indexer consumes one record and then a new consumer starts in the same group
 - **THEN** the first run returns an error and the new consumer receives the same record again
-- **VERIFIED BY**: `team-search/internal/app` `TestIndexerDLQFailureDoesNotAdvanceOffset`
+- **VERIFIED BY**: `contexts/catalog/search/internal/app` `TestIndexerDLQFailureDoesNotAdvanceOffset`
 
 #### Scenario: A recoverable handler error does not park the record
 - **WHEN** the handler fails twice for a record and then succeeds
 - **THEN** `search-indexer.listing.events.dlq` receives no record and the offset is committed
-- **VERIFIED BY**: `team-search/internal/app` `TestIndexerRecoversBeforeDLQ`
+- **VERIFIED BY**: `contexts/catalog/search/internal/app` `TestIndexerRecoversBeforeDLQ`
 
 ## REMOVED Requirements
 

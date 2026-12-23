@@ -39,7 +39,7 @@ A background relayer in `order` MUST read pending outbox events, produce them to
 - Given multiple order lines in `order_facts` for a seller across several dates
 - When `GetRevenueBreakdown` is queried for that seller
 - Then top SKUs report accurate `revenue` and `units_sold` calculated as `SUM(quantity * unit_price)` and `SUM(quantity)`
-- **VERIFIED BY**: `team-analytics/internal/query/duckdb_test.go` `TestDuckDBRepository_OrderFactsAndFunnel`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/query/duckdb_test.go` `TestDuckDBRepository_OrderFactsAndFunnel`
 
 ### Requirement: Order facts record the buyer
 

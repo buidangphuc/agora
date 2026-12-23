@@ -82,4 +82,4 @@ The seller listing views SHALL map `PENDING_REVIEW`, `BANNED` and `HELD` to the 
 #### Scenario: Moderation UI: The seller never sees the screen flags
 - **WHEN** a seller opens the edit page of a flagged pending listing in the browser
 - **THEN** the page text does not contain "keyword:" or "ai:"
-- **VERIFIED BY**: `team-domain/internal/rpc/listing_moderation_view_test.go` `TestGetListingOwnerSeesReasonNotFlags`, `team-domain/internal/rpc/listing_moderation_view_test.go` `TestGetListingOwnerSeesServerOnlyStatuses`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/listing_moderation_view_test.go` `TestGetListingOwnerSeesReasonNotFlags`, `contexts/catalog/listing/internal/rpc/listing_moderation_view_test.go` `TestGetListingOwnerSeesServerOnlyStatuses`

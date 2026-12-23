@@ -134,4 +134,4 @@ The picker SHALL search the seller's own listings through `ListMyListings` with 
 #### Scenario: Seller shop UI: a featured listing of another seller is rejected by the server
 - **WHEN** the action sends a featured id that belongs to another seller and `UpsertStorefront` answers INVALID_ARGUMENT
 - **THEN** the form shows the error alert, the storefront returned by the next `GetStorefront` is unchanged, and the buyer shop page shows no listing of the other seller
-- **VERIFIED BY**: `team-domain/internal/listing/storefront_test.go` `TestUpsertFeaturedForeignListingRejected`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/listing/storefront_test.go` `TestUpsertFeaturedForeignListingRejected`

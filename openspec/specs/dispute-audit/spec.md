@@ -124,7 +124,7 @@ With the e2e stack running `audit` and `UPSTREAM_AUDIT_ADDR` set for team-engage
 #### Scenario: Dispute audit: Resolved dispute leaves one audit event end to end
 - **WHEN** a buyer opens a dispute and an admin resolves it through the gateway with resolution "refund buyer"
 - **THEN** QueryAuditLog as admin for target_type `dispute` and the dispute id returns exactly one event with action `dispute.resolve`, the admin's user id as actor, and metadata `resolution`="refund buyer", `order_id` and `status`="resolved"
-- **VERIFIED BY**: `team-engagement/internal/rpc/disputes_audit_test.go` `TestResolveDisputeWritesAuditEvent` (uses `assert_one_event`)
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/disputes_audit_test.go` `TestResolveDisputeWritesAuditEvent` (uses `assert_one_event`)
 
 #### Scenario: Dispute audit: Resolution is refused while audit is down end to end
 - **WHEN** `audit` is stopped and an admin resolves an open dispute through the gateway
@@ -139,4 +139,4 @@ With the e2e stack running `audit` and `UPSTREAM_AUDIT_ADDR` set for team-engage
 #### Scenario: Dispute audit: Resolving a closed dispute writes no second event end to end
 - **WHEN** an admin resolves a dispute and then resolves the same dispute again
 - **THEN** the second call returns `FailedPrecondition` and QueryAuditLog for the dispute still returns exactly one event
-- **VERIFIED BY**: `team-engagement/internal/rpc/disputes_audit_test.go` `TestResolveDisputeClosedNoAudit`, `team-engagement/internal/rpc/disputes_audit_test.go` `TestResolveDisputeWritesAuditEvent`
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/disputes_audit_test.go` `TestResolveDisputeClosedNoAudit`, `contexts/community/engagement/internal/rpc/disputes_audit_test.go` `TestResolveDisputeWritesAuditEvent`

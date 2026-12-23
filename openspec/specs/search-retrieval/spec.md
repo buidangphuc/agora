@@ -20,7 +20,7 @@ The system SHALL support concurrent candidate retrieval across multiple independ
 #### Scenario: Multi-strategy retrieval executes strategies concurrently
 - **WHEN** a hybrid query executes against the retrieval engine
 - **THEN** both lexical and semantic retrieval stages run concurrently within configured deadlines
-- **VERIFIED BY**: team-search/internal/retrieval/spec_hybrid_test.go › TestEngine_StrategiesRunConcurrently (two legs of 250 ms finish in under 500 ms). Not verifiable end to end: overlap in time is not observable through the gateway (see design.md, E2E verification).
+- **VERIFIED BY**: contexts/catalog/search/internal/retrieval/spec_hybrid_test.go › TestEngine_StrategiesRunConcurrently (two legs of 250 ms finish in under 500 ms). Not verifiable end to end: overlap in time is not observable through the gateway (see design.md, E2E verification).
 
 ### Requirement: In-process Reciprocal Rank Fusion
 
@@ -29,17 +29,17 @@ The system SHALL combine ranked candidate lists using in-process Reciprocal Rank
 #### Scenario: Items present in multiple candidate lists are boosted
 - **WHEN** an item appears in both lexical and semantic candidate lists
 - **THEN** its fused RRF score is strictly greater than if it appeared in only one list
-- **VERIFIED BY**: team-search/internal/retrieval/fusion_test.go › TestRRF_BoostsItemsAppearingInMultipleLists. Not verifiable end to end: the fused score is not on the wire, only an order that depends on the whole index (see design.md, E2E verification).
+- **VERIFIED BY**: contexts/catalog/search/internal/retrieval/fusion_test.go › TestRRF_BoostsItemsAppearingInMultipleLists. Not verifiable end to end: the fused score is not on the wire, only an order that depends on the whole index (see design.md, E2E verification).
 
 #### Scenario: RRF constant k stabilizes rank position weights
 - **WHEN** candidates are merged using RRF with parameter $k=60$
 - **THEN** rank scores decrease smoothly without outlier score dominance
-- **VERIFIED BY**: team-search/internal/retrieval/spec_hybrid_test.go › TestRRF_ConstantKFlattensRankScores. Not verifiable end to end: `HYBRID_RRF_K` is deployment configuration and the scores are not on the wire (see design.md, E2E verification).
+- **VERIFIED BY**: contexts/catalog/search/internal/retrieval/spec_hybrid_test.go › TestRRF_ConstantKFlattensRankScores. Not verifiable end to end: `HYBRID_RRF_K` is deployment configuration and the scores are not on the wire (see design.md, E2E verification).
 
 #### Scenario: Strategy weights scale individual strategy influence
 - **WHEN** strategy weights are adjusted
 - **THEN** the higher-weighted strategy exerts proportional influence on the final candidate ordering
-- **VERIFIED BY**: team-search/internal/retrieval/fusion_test.go › TestRRF_WeightsScaleStrategyInfluence. Not verifiable end to end: the weights are deployment configuration (`HYBRID_LEXICAL_WEIGHT`, `HYBRID_SEMANTIC_WEIGHT`), not a request field (see design.md, E2E verification).
+- **VERIFIED BY**: contexts/catalog/search/internal/retrieval/fusion_test.go › TestRRF_WeightsScaleStrategyInfluence. Not verifiable end to end: the weights are deployment configuration (`HYBRID_LEXICAL_WEIGHT`, `HYBRID_SEMANTIC_WEIGHT`), not a request field (see design.md, E2E verification).
 
 ### Requirement: Strategy Fail-Open Resiliency
 
@@ -48,7 +48,7 @@ The system SHALL fail open cleanly when an individual retrieval strategy encount
 #### Scenario: Semantic strategy timeout degrades to lexical results
 - **WHEN** the semantic embedding or vector query exceeds its deadline
 - **THEN** the engine completes the search using lexical candidates without failing the request
-- **VERIFIED BY**: `team-search/internal/retrieval/engine_test.go` `TestEngine_SlowEmbeddingDegradesToLexical`
+- **VERIFIED BY**: `contexts/catalog/search/internal/retrieval/engine_test.go` `TestEngine_SlowEmbeddingDegradesToLexical`
 
 #### Scenario: Model server unavailability fails open
 - **WHEN** the embedding model server is unreachable
@@ -57,7 +57,7 @@ The system SHALL fail open cleanly when an individual retrieval strategy encount
 #### Scenario: Degraded search responses maintain facet aggregations
 - **WHEN** hybrid search degrades to lexical
 - **THEN** facet counts (category, price range, rating, seller) are accurately returned
-- **VERIFIED BY**: `team-search/internal/retrieval/hybrid_filters_test.go` `TestEngine_DegradedResponseKeepsLexicalFacets`
+- **VERIFIED BY**: `contexts/catalog/search/internal/retrieval/hybrid_filters_test.go` `TestEngine_DegradedResponseKeepsLexicalFacets`
 
 ### Requirement: Structured filters constrain every retrieval leg
 
@@ -66,41 +66,41 @@ The system SHALL apply every structured filter of a request (status, `in_stock`,
 #### Scenario: In-stock filter excludes a sold-out listing from semantic candidates
 - **WHEN** a buyer searches in HYBRID mode with `in_stock=true` for a word that only the semantic leg matches, and a sold-out listing is semantically identical to an in-stock one
 - **THEN** the in-stock listing is among the hits and the sold-out listing is not
-- **VERIFIED BY**: `team-search/internal/index/hybrid_filters_integration_test.go` `TestIT_Knn_FiltersConstrainNeighboursAndScoreScale`
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/hybrid_filters_integration_test.go` `TestIT_Knn_FiltersConstrainNeighboursAndScoreScale`
 
 #### Scenario: Price range filter constrains semantic candidates
 - **WHEN** a buyer searches in HYBRID mode with a price range for a word that only the semantic leg matches, and one listing is inside the range and one outside
 - **THEN** only the listing inside the range is among the hits
-- **VERIFIED BY**: `team-search/internal/index/opensearch_test.go` `TestFilters_SameClausesInBothLegs`, `team-search/internal/index/hybrid_filters_integration_test.go` `TestIT_Knn_FiltersConstrainNeighboursAndScoreScale`
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/opensearch_test.go` `TestFilters_SameClausesInBothLegs`, `contexts/catalog/search/internal/index/hybrid_filters_integration_test.go` `TestIT_Knn_FiltersConstrainNeighboursAndScoreScale`
 
 #### Scenario: Hybrid facets and total describe the fused candidate set
 - **WHEN** a buyer searches in HYBRID mode and the semantic leg contributes a listing the lexical leg does not match
 - **THEN** the category facet counts sum to the response total and count that semantic-only listing
-- **VERIFIED BY**: `team-search/internal/retrieval/hybrid_filters_test.go` `TestEngine_TotalAndFacetsFollowFusedSet`, `team-search/internal/index/hybrid_filters_integration_test.go` `TestIT_FacetsForIDs`
+- **VERIFIED BY**: `contexts/catalog/search/internal/retrieval/hybrid_filters_test.go` `TestEngine_TotalAndFacetsFollowFusedSet`, `contexts/catalog/search/internal/index/hybrid_filters_integration_test.go` `TestIT_FacetsForIDs`
 
 ### Requirement: Semantic similarity floor
 
-The system SHALL drop a semantic candidate whose cosine similarity to the query is below `HYBRID_SEMANTIC_MIN_SCORE` (default 0.65, calibrated for bge-small-en-v1.5 by `team-search/scripts/semantic_floor_probe.py`; a value of -1 or less disables it), in HYBRID and SEMANTIC mode, because k-NN has no natural cutoff and would otherwise return the k nearest listings for any text. A query whose lexical leg is empty and whose semantic candidates are all below the floor SHALL return zero hits and a zero total. OpenSearch reports `(1 + cosine) / 2` for a `cosinesimil` k-NN query on the Lucene engine; the floor is configured as a cosine and converted.
+The system SHALL drop a semantic candidate whose cosine similarity to the query is below `HYBRID_SEMANTIC_MIN_SCORE` (default 0.65, calibrated for bge-small-en-v1.5 by `contexts/catalog/search/scripts/semantic_floor_probe.py`; a value of -1 or less disables it), in HYBRID and SEMANTIC mode, because k-NN has no natural cutoff and would otherwise return the k nearest listings for any text. A query whose lexical leg is empty and whose semantic candidates are all below the floor SHALL return zero hits and a zero total. OpenSearch reports `(1 + cosine) / 2` for a `cosinesimil` k-NN query on the Lucene engine; the floor is configured as a cosine and converted.
 
 #### Scenario: Unrelated text returns no semantic candidates
 - **WHEN** a buyer searches in HYBRID mode for a term that matches no listing lexically and is semantically unrelated to every listing
 - **THEN** the answer is 200 with no hits and a total of zero
-- **VERIFIED BY**: `team-search/internal/retrieval/hybrid_floor_test.go` `TestEngine_SemanticFloorDropsUnrelatedCandidates`, `team-search/internal/config/config_test.go` `TestSemanticMinScoreDefault`
+- **VERIFIED BY**: `contexts/catalog/search/internal/retrieval/hybrid_floor_test.go` `TestEngine_SemanticFloorDropsUnrelatedCandidates`, `contexts/catalog/search/internal/config/config_test.go` `TestSemanticMinScoreDefault`
 
 #### Scenario: A related listing survives the similarity floor
 - **WHEN** a buyer searches in HYBRID mode for a term that matches no listing lexically but is a semantic alias of a listing's title
 - **THEN** that listing is among the hits and an unrelated listing is not
-- **VERIFIED BY**: `team-search/internal/retrieval/hybrid_floor_test.go` `TestEngine_SemanticFloorKeepsRelatedAndPartiallyDrops`
+- **VERIFIED BY**: `contexts/catalog/search/internal/retrieval/hybrid_floor_test.go` `TestEngine_SemanticFloorKeepsRelatedAndPartiallyDrops`
 
 #### Scenario: The default floor is calibrated
 - **WHEN** team-search starts without `HYBRID_SEMANTIC_MIN_SCORE`
 - **THEN** the floor is a cosine of 0.65
-- **VERIFIED BY**: team-search/internal/config/config_test.go › TestSemanticMinScoreDefault. Not verifiable end to end: the e2e overlay sets its own floor for the fake TEI, so a black-box run cannot observe the default.
+- **VERIFIED BY**: contexts/catalog/search/internal/config/config_test.go › TestSemanticMinScoreDefault. Not verifiable end to end: the e2e overlay sets its own floor for the fake TEI, so a black-box run cannot observe the default.
 
 #### Scenario: Unrelated neighbours do not inflate total or paging
 - **WHEN** a buyer searches in HYBRID mode for a keyword shared by three listings in an index holding many unrelated listings
 - **THEN** the total is three and there is no next page
-- **VERIFIED BY**: `team-search/internal/retrieval/hybrid_floor_test.go` `TestEngine_SemanticFloorDropsUnrelatedCandidates`, `team-search/internal/retrieval/hybrid_filters_test.go` `TestEngine_TotalAndFacetsFollowFusedSet`
+- **VERIFIED BY**: `contexts/catalog/search/internal/retrieval/hybrid_floor_test.go` `TestEngine_SemanticFloorDropsUnrelatedCandidates`, `contexts/catalog/search/internal/retrieval/hybrid_filters_test.go` `TestEngine_TotalAndFacetsFollowFusedSet`
 
 ### Requirement: Additive SearchMode Contract
 
@@ -109,17 +109,17 @@ The system SHALL support explicit search mode selection (`HYBRID`, `LEXICAL`, `S
 #### Scenario: Unspecified search mode defaults to hybrid
 - **WHEN** `search_mode` is `SEARCH_MODE_UNSPECIFIED`
 - **THEN** the engine defaults to hybrid retrieval
-- **VERIFIED BY**: `team-search/internal/retrieval/attribution_test.go` `TestSearchAttributionEngineReportsEffectiveMode`
+- **VERIFIED BY**: `contexts/catalog/search/internal/retrieval/attribution_test.go` `TestSearchAttributionEngineReportsEffectiveMode`
 
 #### Scenario: Explicit lexical mode skips vector embedding
 - **WHEN** `search_mode` is `SEARCH_MODE_LEXICAL`
 - **THEN** only lexical search is executed and no embedding call is made
-- **VERIFIED BY**: `team-search/internal/retrieval/engine_test.go` `TestEngine_ExplicitLexicalMode`
+- **VERIFIED BY**: `contexts/catalog/search/internal/retrieval/engine_test.go` `TestEngine_ExplicitLexicalMode`
 
 #### Scenario: Explicit semantic mode queries vector index
 - **WHEN** `search_mode` is `SEARCH_MODE_SEMANTIC`
 - **THEN** dense vector retrieval is performed
-- **VERIFIED BY**: `team-search/internal/rpc/attribution_test.go` `TestSearchAttributionSemanticRequestReportsSemanticWithItsHits`
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/attribution_test.go` `TestSearchAttributionSemanticRequestReportsSemanticWithItsHits`
 
 ### Requirement: Optional Cross-Encoder Re-ranking Stage
 
@@ -132,7 +132,7 @@ The system SHALL support an optional re-ranking stage on top fused candidates wh
 #### Scenario: Reranker failure falls back to RRF order
 - **WHEN** the reranker endpoint fails or times out
 - **THEN** results are returned in their original RRF fused order
-- **VERIFIED BY**: `team-search/internal/retrieval/engine_test.go` `TestEngine_RerankFailureKeepsRRFOrder`
+- **VERIFIED BY**: `contexts/catalog/search/internal/retrieval/engine_test.go` `TestEngine_RerankFailureKeepsRRFOrder`
 
 ### Requirement: Index-time Vector Embedding with Fail-Open
 
@@ -145,12 +145,12 @@ The system SHALL vectorize listings upon ingestion and fail open without blockin
 #### Scenario: Embedding failure marks vector_pending without DLQ
 - **WHEN** model server vectorization fails during indexing
 - **THEN** the listing document is indexed with `vector_pending = true` and no error is raised to DLQ
-- **VERIFIED BY**: `team-search/internal/events/listing_test.go` `TestListingEventHandler_EmbeddingFailureMarksVectorPending`
+- **VERIFIED BY**: `contexts/catalog/search/internal/events/listing_test.go` `TestListingEventHandler_EmbeddingFailureMarksVectorPending`
 
 #### Scenario: Fine-grained price or status update preserves existing embedding
 - **WHEN** a `ListingPricingChanged` event occurs
 - **THEN** the document price is partially updated without overwriting or clearing the existing embedding
-- **VERIFIED BY**: `team-search/internal/events/listing_test.go` `TestListingEventHandler_PricingChangePreservesEmbedding`, `team-search/internal/index/opensearch_test.go` `TestPartialUpdate_NoUpsertUsesVersionGuardScript`
+- **VERIFIED BY**: `contexts/catalog/search/internal/events/listing_test.go` `TestListingEventHandler_PricingChangePreservesEmbedding`, `contexts/catalog/search/internal/index/opensearch_test.go` `TestPartialUpdate_NoUpsertUsesVersionGuardScript`
 
 ### Requirement: Rebuild Read-Model by Kafka Event Replay
 
@@ -163,7 +163,7 @@ The system SHALL support full index rebuilds including vector embeddings by repl
 #### Scenario: Version guard prevents stale events during re-indexing
 - **WHEN** an out-of-order event arrives during replay
 - **THEN** the external version guard rejects the stale version
-- **VERIFIED BY**: `team-search/internal/index/tombstone_integration_test.go` `TestIT_Upsert_PlainStaleUpsertOnLiveDocIsNoop`
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/tombstone_integration_test.go` `TestIT_Upsert_PlainStaleUpsertOnLiveDocIsNoop`
 
 ### Requirement: Independent Scalability & Fusion Windowing
 
@@ -176,4 +176,4 @@ The system SHALL decouple query-time fusion resources from deep pagination offse
 #### Scenario: Deep pagination beyond fusion window falls back to BM25
 - **WHEN** `from > HYBRID_FUSION_WINDOW`
 - **THEN** pagination is served directly by lexical offset query
-- **VERIFIED BY**: `team-search/internal/retrieval/engine_test.go` `TestEngine_DeepPaginationFallsBackToBM25`
+- **VERIFIED BY**: `contexts/catalog/search/internal/retrieval/engine_test.go` `TestEngine_DeepPaginationFallsBackToBM25`

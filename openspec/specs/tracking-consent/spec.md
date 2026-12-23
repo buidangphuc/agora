@@ -16,7 +16,7 @@ The analytics proto SHALL define `message ConsentState` with `bool analytics = 1
 #### Scenario: Missing consent reads as denied
 - **WHEN** a `TrackingEvent` is decoded with no `consent` set
 - **THEN** reading `consent.analytics`, `consent.marketing`, `consent.personalization` and `consent.version` yields false, false, false and 0
-- **VERIFIED BY**: `team-gateway/internal/edge/consent_cookie_test.go` `TestConsentStamp_NoCookieStampsVersion0`
+- **VERIFIED BY**: `edge/gateway/internal/edge/consent_cookie_test.go` `TestConsentStamp_NoCookieStampsVersion0`
 
 #### Scenario: Version zero with granted flags is not trusted
 - **WHEN** the comment on `ConsentState.version` in analytics.proto is read
@@ -39,7 +39,7 @@ The analytics proto SHALL define `message ConsentState` with `bool analytics = 1
 #### Scenario: Old payload stays readable
 - **WHEN** bytes serialised by the previous `TrackingEvent` (fields 1-24 only) are parsed with the new schema
 - **THEN** parsing succeeds, `ga_client_id` is empty, `consent` is unset and fields 1-24 are unchanged
-- **VERIFIED BY**: `team-analytics/internal/events/tracking_test.go` `TestTrackingEnvelopeMapsToRecord`, `team-analytics/internal/warehouse/warehouse_test.go` `TestColumnNamesMatchSchemaOrder`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/tracking_test.go` `TestTrackingEnvelopeMapsToRecord`, `contexts/analytics/analytics/internal/warehouse/warehouse_test.go` `TestColumnNamesMatchSchemaOrder`
 
 #### Scenario: New payload readable by old schema
 - **WHEN** an event with fields 25 and 26 set is parsed with the previous schema
@@ -82,22 +82,22 @@ The analytics proto SHALL define `message ConsentState` with `bool analytics = 1
 #### Scenario: Non-admin is rejected
 - **WHEN** a caller without scope `admin` (a seller or buyer, even with its own `seller_id`) calls `GetChannelFunnel` on a service implementing it
 - **THEN** the call returns PERMISSION_DENIED and no rows
-- **VERIFIED BY**: `team-analytics/internal/rpc/channel_funnel_test.go` `TestChannelFunnel_OnlyAdminsCanReadTheChannelFunnel`, `team-gateway/internal/edge/policy_edge_test.go` `TestOnlyAdminsCanReadTheChannelFunnel_EdgeRejects`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/channel_funnel_test.go` `TestChannelFunnel_OnlyAdminsCanReadTheChannelFunnel`, `edge/gateway/internal/edge/policy_edge_test.go` `TestOnlyAdminsCanReadTheChannelFunnel_EdgeRejects`
 
 #### Scenario: Empty seller means all sellers
 - **WHEN** an admin calls `GetChannelFunnel` with empty `seller_id`
 - **THEN** rows aggregate over every seller; with `seller_id` set they cover only that seller
-- **VERIFIED BY**: `team-analytics/internal/rpc/channel_funnel_test.go` `TestChannelFunnel_ASellerFilterNarrowsTheFunnel`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/channel_funnel_test.go` `TestChannelFunnel_ASellerFilterNarrowsTheFunnel`
 
 #### Scenario: Invalid date range
 - **WHEN** an admin calls `GetChannelFunnel` with `from` after `to`
 - **THEN** the call returns INVALID_ARGUMENT
-- **VERIFIED BY**: `team-analytics/internal/rpc/channel_funnel_test.go` `TestChannelFunnel_AnInvalidWindowIsRejected`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/channel_funnel_test.go` `TestChannelFunnel_AnInvalidWindowIsRejected`
 
 #### Scenario: Empty range returns no rows
 - **WHEN** an admin calls `GetChannelFunnel` over a range with no events
 - **THEN** the response has zero rows and no error
-- **VERIFIED BY**: `team-analytics/internal/rpc/channel_funnel_test.go` `TestChannelFunnel_AWindowWithNoEventsReturnsNoRows`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/channel_funnel_test.go` `TestChannelFunnel_AWindowWithNoEventsReturnsNoRows`
 
 #### Scenario: Buf checks pass with new RPC
 - **WHEN** `buf lint` and `buf breaking --against main` run

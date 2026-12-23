@@ -31,7 +31,7 @@ admin calls, returns, cancellation).
 - **WHEN** 200000 of a paid order of 500000 has been refunded and the seller refunds 300001 with a fresh refund id
 - **THEN** the call fails with `FAILED_PRECONDITION` and message `refund amount exceeds the refundable remainder`
 - **AND** the payment still reads `PARTIALLY_REFUNDED` with a refunded amount of 200000 and one refund
-- **VERIFIED BY**: `team-payment/internal/store/refund_test.go` `TestApplyRefund_AboveRemainderWritesNothing`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/refund_test.go` `TestApplyRefund_AboveRemainderWritesNothing`
 
 #### Scenario: Two partial refunds racing near the cap cannot over-refund
 
@@ -40,7 +40,7 @@ admin calls, returns, cancellation).
 - **THEN** exactly one succeeds and the other fails with `FAILED_PRECONDITION`
 - **AND** the payment reads `PARTIALLY_REFUNDED` with a refunded amount of 450000
 - **AND** the seller has exactly two `REFUND_DEDUCTION` entries for the payment, -300000 and -150000
-- **VERIFIED BY**: `team-payment/internal/store/refund_test.go` `TestApplyRefund_ConcurrentNearTheCap`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/refund_test.go` `TestApplyRefund_ConcurrentNearTheCap`
 
 #### Scenario: Concurrent refunds with their own ids refund at most the payment amount
 
@@ -50,7 +50,7 @@ admin calls, returns, cancellation).
 - **AND** the payment reads `REFUNDED` with a refunded amount of 500000 and four refunds
 - **AND** the seller has exactly four `REFUND_DEDUCTION` entries of -125000, each referencing one of the successful
   refunds
-- **VERIFIED BY**: `team-payment/internal/store/refund_test.go` `TestApplyRefund_ConcurrentDistinctKeysCapAtAmount`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/refund_test.go` `TestApplyRefund_ConcurrentDistinctKeysCapAtAmount`
 
 ### Requirement: A refunded payment can never be paid again
 
@@ -90,7 +90,7 @@ the same refund:
 - **THEN** both calls succeed
 - **AND** the payment reads `PARTIALLY_REFUNDED` with a refunded amount of 200000 and one refund
 - **AND** the seller has exactly one `REFUND_DEDUCTION` of -200000
-- **VERIFIED BY**: `team-payment/internal/store/refund_test.go` `TestApplyRefund_ReplayAndConflict`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/refund_test.go` `TestApplyRefund_ReplayAndConflict`
 
 #### Scenario: Reusing a refund id for a different amount is refused
 
@@ -98,14 +98,14 @@ the same refund:
   refund id R
 - **THEN** the call fails with `ALREADY_EXISTS`
 - **AND** the payment's refunded amount stays 200000
-- **VERIFIED BY**: `team-payment/internal/rpc/refund_rpc_test.go` `TestRefundPayment_ErrorCodes`
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/refund_rpc_test.go` `TestRefundPayment_ErrorCodes`
 
 #### Scenario: A refund without a refund id is refused
 
 - **WHEN** the seller of a paid order refunds 100000 without a refund id
 - **THEN** the call fails with `INVALID_ARGUMENT`
 - **AND** the payment reads `PAID` with no refund
-- **VERIFIED BY**: `team-payment/internal/rpc/refund_rpc_test.go` `TestRefundPayment_ErrorCodes`
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/refund_rpc_test.go` `TestRefundPayment_ErrorCodes`
 
 ### Requirement: The payment reports what was refunded and by which refund
 
@@ -151,10 +151,10 @@ Every other caller SHALL get `PERMISSION_DENIED`.
 
 - **WHEN** the seller of a paid order calls `GetPayment` with the order id through the gateway
 - **THEN** the call returns the order's payment with its status, refunded amount and refunds
-- **VERIFIED BY**: `team-payment/internal/rpc/refund_rpc_test.go` `TestGetPayment_ReadersAndWireRefunds`
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/refund_rpc_test.go` `TestGetPayment_ReadersAndWireRefunds`
 
 #### Scenario: Another seller cannot read the payment of an order
 
 - **WHEN** a seller who does not sell the order calls `GetPayment` with that order's id through the gateway
 - **THEN** the call fails with `PERMISSION_DENIED`
-- **VERIFIED BY**: `team-payment/internal/rpc/refund_rpc_test.go` `TestGetPayment_ReadersAndWireRefunds`
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/refund_rpc_test.go` `TestGetPayment_ReadersAndWireRefunds`

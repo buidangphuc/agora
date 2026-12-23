@@ -45,7 +45,7 @@ PRIVACY_POLICY or SELLER_TERMS records.
 - **WHEN** a user with 25 consent records opens `/account/privacy`
 - **THEN** the history shows 20 rows ordered newest first, the first row is the newest record and a pagination link to page 2 shows 5 more rows
 - **VERIFIED BY**: `team-frontend/src/app/(shop)/account/privacy/page.test.tsx` `lists consents newest first, 20 per page`
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/account/privacy/page.test.tsx` `PV4 lists consents newest first, 20 per page`, `team-identity/internal/store/consents_pg_test.go` `TestConsentListPagesTenTenFiveNewestFirst`
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/account/privacy/page.test.tsx` `PV4 lists consents newest first, 20 per page`, `contexts/identity/identity/internal/store/consents_pg_test.go` `TestConsentListPagesTenTenFiveNewestFirst`
 
 #### Scenario: PV5 Saving a change records one row per changed purpose
 - **WHEN** a user with analytics granted switches analytics off and marketing on and saves

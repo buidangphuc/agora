@@ -32,7 +32,7 @@ gateway within 30 seconds of the event being written to `listing.events`.
 - **GIVEN** a buyer has saved a search whose query matches a listing with stock 10
 - **WHEN** another buyer checks out quantity 3 of that listing and the first buyer then runs the saved search through the gateway
 - **THEN** within 30 seconds `RunSavedSearch` returns that listing with `stock` 7
-- **VERIFIED BY**: `team-search/internal/rpc/stock_hits_test.go` `TestSearchHitStock_PresentZeroAbsent`
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/stock_hits_test.go` `TestSearchHitStock_PresentZeroAbsent`
 
 ### Requirement: Stock never regresses under out-of-order or redelivered events
 
@@ -48,20 +48,20 @@ parked on the dead-letter topic (`listing.events.dlq`) at once without retries; 
 - **GIVEN** a listing whose search stock is 8 after a real checkout
 - **WHEN** a `ListingStockChanged` with stock 10 and an `occurred_at` earlier than that checkout's event is published to `listing.events`
 - **THEN** after the search indexer has consumed past that event, `SearchListings` still returns that listing with `stock` 8
-- **VERIFIED BY**: `team-search/internal/index/stock_integration_test.go` `TestIT_Stock_InOrderAndReversedEndAtNewest`
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/stock_integration_test.go` `TestIT_Stock_InOrderAndReversedEndAtNewest`
 
 #### Scenario: A stock event for an unknown listing creates nothing
 
 - **WHEN** a valid `ListingStockChanged` with stock 5 for a listing id that was never created is published to `listing.events`
 - **THEN** after the search indexer has consumed past that event, the read-model holds no document for that id and no search returns it
-- **VERIFIED BY**: `team-search/internal/index/stock_integration_test.go` `TestIT_Stock_EventForMissingDocCreatesNothing`
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/stock_integration_test.go` `TestIT_Stock_EventForMissingDocCreatesNothing`
 
 #### Scenario: A malformed stock event is parked, not applied
 
 - **GIVEN** a listing whose search stock is 10
 - **WHEN** a `ListingStockChanged` for that listing with stock -1 is published to `listing.events`
 - **THEN** within 60 seconds that record appears on `listing.events.dlq` and `SearchListings` still returns the listing with `stock` 10
-- **VERIFIED BY**: `team-search/internal/app/indexer_test.go` `TestIndexerParksMalformedStockEvent`
+- **VERIFIED BY**: `contexts/catalog/search/internal/app/indexer_test.go` `TestIndexerParksMalformedStockEvent`
 
 #### Scenario: A stock event with no listing id is parked at once
 
@@ -80,7 +80,7 @@ under the document's own version guard.
 - **GIVEN** a listing created with stock 10 whose search stock is 8 after a real checkout
 - **WHEN** a `ListingChanged` (UPDATED) for that listing with a new title, stock 10 and an `occurred_at` between its creation and that checkout is published to `listing.events`
 - **THEN** within 30 seconds a search for the new title returns that listing with `stock` 8
-- **VERIFIED BY**: `team-search/internal/index/stock_integration_test.go` `TestIT_Stock_OlderListingChangedKeepsNewerStockButAppliesTitle`, `team-search/internal/events/listing_test.go` `TestListingEventHandler_ListingChangedCarriesStock`
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/stock_integration_test.go` `TestIT_Stock_OlderListingChangedKeepsNewerStockButAppliesTitle`, `contexts/catalog/search/internal/events/listing_test.go` `TestListingEventHandler_ListingChangedCarriesStock`
 
 #### Scenario: A seller's stock edit is reflected in search
 
@@ -108,20 +108,20 @@ SHALL NOT match. Without the filter, stock SHALL NOT affect which listings match
 - **GIVEN** a sold-out listing and an in-stock listing that both match a query
 - **WHEN** a buyer runs that query with `filters["in_stock"]="true"` in `SEARCH_MODE_SEMANTIC`, then in `SEARCH_MODE_HYBRID`
 - **THEN** both responses return the in-stock listing and neither returns the sold-out one
-- **VERIFIED BY**: `team-search/internal/index/hybrid_filters_integration_test.go` `TestIT_Knn_FiltersConstrainNeighboursAndScoreScale`, `team-search/internal/retrieval/hybrid_filters_test.go` `TestEngine_FiltersReachBothLegs`
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/hybrid_filters_integration_test.go` `TestIT_Knn_FiltersConstrainNeighboursAndScoreScale`, `contexts/catalog/search/internal/retrieval/hybrid_filters_test.go` `TestEngine_FiltersReachBothLegs`
 
 #### Scenario: A saved in-stock search excludes sold-out listings
 
 - **GIVEN** a buyer has saved a search with `filters_json` `{"in_stock":"true"}` and a query matching one sold-out and one in-stock listing
 - **WHEN** the buyer runs the saved search through the gateway
 - **THEN** the response returns the in-stock listing with its `stock` and not the sold-out one
-- **VERIFIED BY**: `team-search/internal/rpc/in_stock_test.go` `TestInStockFilter_Validation`
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/in_stock_test.go` `TestInStockFilter_Validation`
 
 #### Scenario: An invalid in_stock value is rejected
 
 - **WHEN** a buyer calls `SearchListings` with `filters["in_stock"]="maybe"`, then `SaveSearch` with `filters_json` `{"in_stock":"yes"}`
 - **THEN** both calls fail with `invalid_argument` and no saved search is created
-- **VERIFIED BY**: `team-search/internal/rpc/in_stock_test.go` `TestInStockFilter_Validation`
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/in_stock_test.go` `TestInStockFilter_Validation`
 
 ### Requirement: Services can read live stock by listing id
 
@@ -142,7 +142,7 @@ call SHALL complete within 20 ms at p95 on the reference stack (`mainx` with the
 - **GIVEN** published listings A with stock 5, B with stock 0 and C with stock 12 in the read-model
 - **WHEN** a service calls `GetListingStock` with `[C, A, B]`
 - **THEN** the response has exactly three entries `[C: 12, A: 5, B: 0]`, with B's `stock` present as `0`
-- **VERIFIED BY**: `team-search/internal/rpc/listing_stock_test.go` `TestGetListingStockRequestOrder`
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/listing_stock_test.go` `TestGetListingStockRequestOrder`
 
 #### Scenario: A checkout is visible in the lookup
 
@@ -155,46 +155,46 @@ call SHALL complete within 20 ms at p95 on the reference stack (`mainx` with the
 - **GIVEN** listing A with stock 5 and an id U that was never indexed
 - **WHEN** a service calls `GetListingStock` with `[A, U]`
 - **THEN** the response has two entries, A with `stock` 5 and U with `stock` absent
-- **VERIFIED BY**: `team-search/internal/rpc/listing_stock_test.go` `TestGetListingStockUnknownListing`
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/listing_stock_test.go` `TestGetListingStockUnknownListing`
 
 #### Scenario: A repeated id yields a repeated entry
 
 - **GIVEN** listing A with stock 5
 - **WHEN** a service calls `GetListingStock` with `[A, A]`
 - **THEN** the response has two entries, both for A with `stock` 5
-- **VERIFIED BY**: `team-search/internal/rpc/listing_stock_test.go` `TestGetListingStockRepeatedID`
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/listing_stock_test.go` `TestGetListingStockRepeatedID`
 
 #### Scenario: A deleted listing has no stock
 
 - **GIVEN** a listing that was indexed with stock 5 and then deleted (tombstone in the read-model)
 - **WHEN** a service calls `GetListingStock` with its id
 - **THEN** the response has one entry for it with `stock` absent
-- **VERIFIED BY**: `team-search/internal/index/listing_stock_integration_test.go` `TestOpenSearchGetListingStockBatch`
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/listing_stock_integration_test.go` `TestOpenSearchGetListingStockBatch`
 
 #### Scenario: A document without projected stock has no stock
 
 - **GIVEN** a document indexed before stock was projected and not replayed
 - **WHEN** a service calls `GetListingStock` with its id
 - **THEN** the entry's `stock` is absent, not `0`
-- **VERIFIED BY**: `team-search/internal/rpc/listing_stock_test.go` `TestGetListingStockNoProjectedStock`, `team-search/internal/index/listing_stock_integration_test.go` `TestOpenSearchGetListingStockBatch`
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/listing_stock_test.go` `TestGetListingStockNoProjectedStock`, `contexts/catalog/search/internal/index/listing_stock_integration_test.go` `TestOpenSearchGetListingStockBatch`
 
 #### Scenario: Ten ids is accepted, eleven is rejected
 
 - **WHEN** a service calls `GetListingStock` with exactly 10 ids, then with 11 ids
 - **THEN** the first call returns 10 entries and the second fails with `invalid_argument` without reading the index
-- **VERIFIED BY**: `team-search/internal/rpc/listing_stock_test.go` `TestGetListingStockIDLimit`
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/listing_stock_test.go` `TestGetListingStockIDLimit`
 
 #### Scenario: An empty or malformed request is rejected
 
 - **WHEN** a service calls `GetListingStock` with no ids, then with `["A", ""]`
 - **THEN** both calls fail with `invalid_argument`
-- **VERIFIED BY**: `team-search/internal/rpc/listing_stock_test.go` `TestGetListingStockInvalidRequest`
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/listing_stock_test.go` `TestGetListingStockInvalidRequest`
 
 #### Scenario: A user or anonymous caller is refused
 
 - **WHEN** an anonymous caller, then a user principal with `search:read`, then a service principal without `search:read`, calls `GetListingStock` with one valid id
 - **THEN** the first fails with `unauthenticated`, the second and third with `permission_denied`, and no response carries stock
-- **VERIFIED BY**: `team-search/internal/rpc/listing_stock_test.go` `TestGetListingStockPrincipals`
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/listing_stock_test.go` `TestGetListingStockPrincipals`
 
 #### Scenario: The gateway does not expose the lookup
 
@@ -206,20 +206,20 @@ call SHALL complete within 20 ms at p95 on the reference stack (`mainx` with the
 - **GIVEN** the search index is unreachable
 - **WHEN** a service calls `GetListingStock` with one valid id
 - **THEN** the call fails with `unavailable` and returns no entries
-- **VERIFIED BY**: `team-search/internal/rpc/listing_stock_test.go` `TestGetListingStockIndexUnavailable`
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/listing_stock_test.go` `TestGetListingStockIndexUnavailable`
 
 #### Scenario: A slow index fails the call within the deadline
 
 - **GIVEN** the search index answers slower than 200 ms
 - **WHEN** a service calls `GetListingStock` with one valid id
 - **THEN** the call fails with `unavailable` within 400 ms and returns no entries
-- **VERIFIED BY**: `team-search/internal/rpc/listing_stock_test.go` `TestGetListingStockDeadline`
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/listing_stock_test.go` `TestGetListingStockDeadline`
 
 #### Scenario: Requested ids are not logged
 
 - **WHEN** a service calls `GetListingStock` with ids `[A, B]`
 - **THEN** the captured `team-search` log lines for that call contain the id count 2 and neither id value
-- **VERIFIED BY**: `team-search/internal/rpc/listing_stock_test.go` `TestGetListingStockLogsCountOnly`
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/listing_stock_test.go` `TestGetListingStockLogsCountOnly`
 
 #### Scenario: A 10-id lookup is fast
 

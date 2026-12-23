@@ -1,0 +1,193 @@
+package rpc_test
+
+import (
+	"bytes"
+	"context"
+	"log/slog"
+	"regexp"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
+
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
+
+	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/rpc"
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store/storetest"
+)
+
+var otpShape = regexp.MustCompile(`^[A-Za-z0-9_-]{22}$`)
+
+func labelerCtxWith(principalType, scopes string) (context.Context, context.CancelFunc) {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	return metadata.NewOutgoingContext(ctx, metadata.Pairs(
+		"x-principal-id", "caller-1", "x-principal-type", principalType, "x-principal-scopes", scopes,
+	)), cancel
+}
+
+func countUsers(t *testing.T, c identityv1.AccountAdminServiceClient, username string) int {
+	t.Helper()
+	ctx, cancel := mdCtx("admin")
+	defer cancel()
+	resp, err := c.ListUsers(ctx, &identityv1.ListUsersRequest{Query: username})
+	if err != nil {
+		t.Fatalf("ListUsers: %v", err)
+	}
+	n := 0
+	for _, u := range resp.GetUsers() {
+		if u.GetUsername() == username {
+			n++
+		}
+	}
+	return n
+}
+
+// Admin creates a labeler (over gRPC with scope admin)
+func TestCreateLabelerRPC_AdminCreatesLabeler(t *testing.T) {
+	c := startAdminServer(t)
+	ctx, cancel := mdCtx("admin")
+	defer cancel()
+	resp, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Username: "labeler.one"})
+	if err != nil {
+		t.Fatalf("CreateLabeler: %v", err)
+	}
+	if resp.GetUserId() == "" {
+		t.Fatal("empty user_id")
+	}
+	if !otpShape.MatchString(resp.GetOneTimePassword()) {
+		t.Fatalf("one_time_password %q does not match the pinned shape", resp.GetOneTimePassword())
+	}
+	if n := countUsers(t, c, "labeler.one"); n != 1 {
+		t.Fatalf("users = %d, want 1", n)
+	}
+}
+
+// Buyer, Seller, Labeler is denied
+func TestCreateLabelerRPC_BuyerSellerLabelerDenied(t *testing.T) {
+	cases := map[string]string{
+		"buyer":   "listing.read,order.write",
+		"seller":  "listing.write,listing.read",
+		"labeler": "eval.label",
+	}
+	for name, scopes := range cases {
+		t.Run(name, func(t *testing.T) {
+			c := startAdminServer(t)
+			ctx, cancel := mdCtx(scopes)
+			defer cancel()
+			_, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Username: "denied.user"})
+			if status.Code(err) != codes.PermissionDenied {
+				t.Fatalf("code = %v (%v), want PermissionDenied", status.Code(err), err)
+			}
+			if n := countUsers(t, c, "denied.user"); n != 0 {
+				t.Fatalf("users = %d, want 0", n)
+			}
+		})
+	}
+}
+
+// A user principal is denied
+func TestCreateLabelerRPC_UserPrincipalWithoutAdminDenied(t *testing.T) {
+	c := startAdminServer(t)
+	ctx, cancel := labelerCtxWith("user", "")
+	defer cancel()
+	_, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Username: "nouser.admin"})
+	if status.Code(err) != codes.PermissionDenied {
+		t.Fatalf("code = %v (%v), want PermissionDenied", status.Code(err), err)
+	}
+	if n := countUsers(t, c, "nouser.admin"); n != 0 {
+		t.Fatalf("users = %d, want 0", n)
+	}
+}
+
+// Anonymous caller is unauthenticated
+func TestCreateLabelerRPC_AnonymousUnauthenticated(t *testing.T) {
+	c := startAdminServer(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	_, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Username: "anon.user"})
+	if status.Code(err) != codes.Unauthenticated {
+		t.Fatalf("code = %v (%v), want Unauthenticated", status.Code(err), err)
+	}
+	if n := countUsers(t, c, "anon.user"); n != 0 {
+		t.Fatalf("users = %d, want 0", n)
+	}
+}
+
+// Duplicate username is rejected
+func TestCreateLabelerRPC_DuplicateUsernameAlreadyExists(t *testing.T) {
+	c := startAdminServer(t)
+	ctx, cancel := mdCtx("admin")
+	defer cancel()
+	if _, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Username: "dup.user"}); err != nil {
+		t.Fatalf("first CreateLabeler: %v", err)
+	}
+	resp, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Username: "dup.user"})
+	if status.Code(err) != codes.AlreadyExists {
+		t.Fatalf("code = %v (%v), want AlreadyExists", status.Code(err), err)
+	}
+	if resp.GetOneTimePassword() != "" {
+		t.Fatal("one_time_password returned on duplicate")
+	}
+	if n := countUsers(t, c, "dup.user"); n != 1 {
+		t.Fatalf("users = %d, want 1", n)
+	}
+}
+
+// Invalid input is rejected
+func TestCreateLabelerRPC_InvalidInputInvalidArgument(t *testing.T) {
+	c := startAdminServer(t)
+	ctx, cancel := mdCtx("admin")
+	defer cancel()
+	for _, name := range []string{"", "Bad Name", "ab"} {
+		_, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Username: name})
+		if status.Code(err) != codes.InvalidArgument {
+			t.Fatalf("username %q: code = %v (%v), want InvalidArgument", name, status.Code(err), err)
+		}
+	}
+}
+
+func TestCreateLabelerRPC_ServerLogsOmitOneTimePassword(t *testing.T) {
+	out := &lockedBuffer{}
+	logger := slog.New(slog.NewJSONHandler(out, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	prev := slog.Default()
+	slog.SetDefault(logger)
+	t.Cleanup(func() { slog.SetDefault(prev) })
+	users := storetest.NewInMemoryUserRepository()
+	sess := storetest.NewInMemorySessionRepository()
+	users.AttachSessions(sess)
+	svc := newSvc(t, users, sess)
+	c := identityv1.NewAccountAdminServiceClient(startWire(t, rpc.Handlers{Admin: rpc.NewAccountAdminHandler(svc, users, logger)}, logger))
+
+	ctx, cancel := mdCtx("admin")
+	defer cancel()
+	resp, err := c.CreateLabeler(ctx, &identityv1.CreateLabelerRequest{Username: "quiet.labeler"})
+	if err != nil {
+		t.Fatalf("CreateLabeler: %v", err)
+	}
+	testkit.Eventually(t, 5*time.Second, func() bool { return strings.Contains(out.String(), "CreateLabeler") })
+	if strings.Contains(out.String(), resp.GetOneTimePassword()) {
+		t.Fatal("a server log line carries the one-time password")
+	}
+}
+
+type lockedBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *lockedBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *lockedBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
+}

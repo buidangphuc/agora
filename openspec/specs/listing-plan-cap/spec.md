@@ -192,4 +192,4 @@ On the running stack, a seller on each plan SHALL be limited by that plan's `max
 - **GIVEN** the running stack with seller A at the cap and seller B owning 3 listings
 - **WHEN** seller A lists their listings and seller B's token is not used
 - **THEN** only A's listings are returned and none of B's listings is included
-- **VERIFIED BY**: `team-domain/internal/rpc/listing_plan_cap_test.go` `TestOverCapListingsStillOwnerOnly`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/listing_plan_cap_test.go` `TestOverCapListingsStillOwnerOnly`

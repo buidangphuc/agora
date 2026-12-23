@@ -21,7 +21,7 @@ anyone else. `ResolveDispute` SHALL require an admin.
 
 - **WHEN** the buyer of an order opens a dispute naming a user who is not the order's seller
 - **THEN** the gateway answers HTTP 403
-- **VERIFIED BY**: `team-engagement/internal/rpc/authz_test.go` `TestCreateDisputeVerifiesTheOrder`
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/authz_test.go` `TestCreateDisputeVerifiesTheOrder`
 
 #### Scenario: A stranger cannot open a dispute on someone else's order
 
@@ -32,7 +32,7 @@ anyone else. `ResolveDispute` SHALL require an admin.
 
 - **WHEN** a logged-in user who is neither party nor admin calls `GetDispute` for an existing dispute
 - **THEN** the gateway answers HTTP 404
-- **VERIFIED BY**: `team-engagement/internal/rpc/authz_test.go` `TestGetDisputeOnlyForPartiesAndAdmin`
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/authz_test.go` `TestGetDisputeOnlyForPartiesAndAdmin`
 
 ### Requirement: Shop replies are attributed only to the listing owner
 
@@ -43,4 +43,4 @@ An answer SHALL be stored as a shop reply only when the caller owns the question
 
 - **WHEN** a buyer answers a question on another seller's listing with `is_shop_reply` set
 - **THEN** the stored answer is not marked as a shop reply
-- **VERIFIED BY**: `team-engagement/internal/rpc/authz_test.go` `TestIsShopReplyDerivedFromListingOwnership`
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/authz_test.go` `TestIsShopReplyDerivedFromListingOwnership`

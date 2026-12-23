@@ -164,8 +164,10 @@ services:
 
   team-identity:
     build:
-      context: ./team-identity
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/identity/identity
     image: team-identity:local
     container_name: team-identity-svc
     restart: on-failure:5
@@ -202,8 +204,10 @@ services:
 
   team-domain:
     build:
-      context: ./team-domain
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/catalog/listing
     image: team-domain:local
     container_name: team-domain-svc
     restart: on-failure:5
@@ -226,8 +230,10 @@ services:
 
   team-search:
     build:
-      context: ./team-search
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/catalog/search
     image: team-search:local
     container_name: team-search-svc
     # it ensures the OpenSearch index at boot and exits if OpenSearch is not up yet
@@ -270,8 +276,10 @@ services:
 
   team-engagement:
     build:
-      context: ./team-engagement
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/community/engagement
     image: team-engagement:local
     container_name: team-engagement-svc
     restart: on-failure:5
@@ -317,8 +325,10 @@ services:
 
   team-promotion:
     build:
-      context: ./team-promotion
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/growth/promotion
     image: team-promotion:local
     container_name: team-promotion-svc
     restart: on-failure:5
@@ -343,8 +353,10 @@ services:
 
   team-payment:
     build:
-      context: ./team-payment
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/payment/payment
     image: team-payment:local
     container_name: team-payment-svc
     restart: on-failure:5
@@ -368,8 +380,10 @@ services:
 
   team-chat:
     build:
-      context: ./team-chat
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/messaging/chat
     image: team-chat:local
     container_name: team-chat-svc
     restart: on-failure:5
@@ -391,8 +405,10 @@ services:
 
   team-notification:
     build:
-      context: ./team-notification
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/messaging/notification
     image: team-notification:local
     container_name: team-notification-svc
     restart: on-failure:5
@@ -413,8 +429,10 @@ services:
   # ── gRPC services that mirror the team-notification wiring ─────────────────────
   team-referral:
     build:
-      context: ./team-referral
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/growth/referral
     image: team-referral:local
     container_name: team-referral-svc
     restart: on-failure:5
@@ -431,8 +449,10 @@ services:
 
   team-verification:
     build:
-      context: ./team-verification
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/identity/verification
     image: team-verification:local
     container_name: team-verification-svc
     restart: on-failure:5
@@ -473,8 +493,10 @@ services:
 
   team-eval:
     build:
-      context: ./team-eval
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/ai/eval
     image: team-eval:local
     container_name: team-eval-svc
     restart: on-failure:5
@@ -499,8 +521,10 @@ services:
 
   team-gateway:
     build:
-      context: ./team-gateway
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: edge/gateway
     image: team-gateway:local
     container_name: team-gateway-svc
     restart: on-failure:5
@@ -846,8 +870,8 @@ services:
 
   team-analytics:
     build:
-      context: ./team-analytics
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: contexts/analytics/analytics/Dockerfile
     image: team-analytics:local
     container_name: team-analytics-svc
     restart: on-failure:5
@@ -868,8 +892,8 @@ services:
   # GA4 purchase relay worker (cmd/ga4-relay). No GA4_API_SECRET / GA4_MEASUREMENT_ID: runs disabled.
   ga4-relay:
     build:
-      context: ./team-analytics
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: contexts/analytics/analytics/Dockerfile
     image: team-analytics:local
     container_name: ga4-relay-svc
     entrypoint: ["/ga4-relay"]

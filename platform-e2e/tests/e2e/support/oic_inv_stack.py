@@ -123,7 +123,7 @@ def require_wait_within_budget() -> float:
     if wait > max_wait_s():
         raise AssertionError(
             f"the reservation sweep wait is {wait:.0f}s (> OIC_INV_MAX_WAIT_S={max_wait_s():.0f}s): "
-            f"the short-TTL overlay is not active on team-domain/order; start the stack with "
+            f"the short-TTL overlay is not active on contexts/catalog/listing/order; start the stack with "
             f"`docker compose -f docker-compose.yaml -f {OVERLAY} up -d` "
             f"(or raise OIC_INV_MAX_WAIT_S to wait out the default 15m TTL)"
         )

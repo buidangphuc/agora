@@ -24,7 +24,7 @@ exceed the payment amount.
 - **THEN** the payment reads `PARTIALLY_REFUNDED` with a refunded amount of 200000
 - **AND** the seller's ledger has exactly one `REFUND_DEDUCTION` of -200000, whose reference is that refund's id
 - **AND** `GetWalletBalance` is 300000
-- **VERIFIED BY**: `team-payment/internal/store/settlement_test.go` `TestCreditThenRefund_OneCreditOneDeduction`, `team-payment/internal/store/commission_settlement_test.go` `TestReversal_PartialRefundReturnsProportionOfCommission`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/settlement_test.go` `TestCreditThenRefund_OneCreditOneDeduction`, `contexts/payment/payment/internal/store/commission_settlement_test.go` `TestReversal_PartialRefundReturnsProportionOfCommission`
 
 #### Scenario: A second refund of the same payment deducts its own amount
 
@@ -40,7 +40,7 @@ exceed the payment amount.
   fresh refund id
 - **THEN** the call fails with `FAILED_PRECONDITION`
 - **AND** the seller still has exactly one `REFUND_DEDUCTION` for the payment, of -500000, and the same balance
-- **VERIFIED BY**: `team-payment/internal/store/refund_test.go` `TestApplyRefund_TwoPartialRefunds`, `team-payment/internal/store/commission_settlement_test.go` `TestReversal_FullRefundReturnsExactlyTheCommission`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/refund_test.go` `TestApplyRefund_TwoPartialRefunds`, `contexts/payment/payment/internal/store/commission_settlement_test.go` `TestReversal_FullRefundReturnsExactlyTheCommission`
 
 #### Scenario: Concurrent refunds of one payment deduct once
 
@@ -49,7 +49,7 @@ exceed the payment amount.
 - **THEN** every call succeeds
 - **AND** the payment reads `PARTIALLY_REFUNDED` with a refunded amount of 100000
 - **AND** the seller has exactly one `REFUND_DEDUCTION` of -100000
-- **VERIFIED BY**: `team-payment/internal/store/settlement_test.go` `TestConcurrentRefunds_SameKeyWritesOnce`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/settlement_test.go` `TestConcurrentRefunds_SameKeyWritesOnce`
 
 ### Requirement: A refund deducts only money that was credited, in either arrival order
 
@@ -64,7 +64,7 @@ deduction per refund that had a positive applied amount, once the credit is writ
 - **THEN** the refund fails with `failed_precondition` and the payment reads `CANCELLED`
 - **AND** after a sentinel order of the same seller is credited, the seller's ledger has no entry for the cancelled
   order and the balance equals the sentinel's amount
-- **VERIFIED BY**: `team-payment/internal/store/refund_test.go` `TestApplyRefund_OnACancelledPaymentIsRefused`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/refund_test.go` `TestApplyRefund_OnACancelledPaymentIsRefused`
 
 #### Scenario: A refund issued right after payment ends with one credit and one deduction
 
@@ -73,7 +73,7 @@ deduction per refund that had a positive applied amount, once the credit is writ
 - **THEN** once the order's credit is written, the seller has exactly one `ORDER_SETTLEMENT` entry of +500000 and one
   `REFUND_DEDUCTION` entry of -500000 for it
 - **AND** the balance contribution of that order is 0
-- **VERIFIED BY**: `team-payment/internal/store/settlement_test.go` `TestRefundThenCredit_OneCreditOneDeduction`, `team-payment/internal/store/commission_settlement_test.go` `TestReversal_RefundBeforeCreditStillGetsItsReversal`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/settlement_test.go` `TestRefundThenCredit_OneCreditOneDeduction`, `contexts/payment/payment/internal/store/commission_settlement_test.go` `TestReversal_RefundBeforeCreditStillGetsItsReversal`
 
 #### Scenario: Two refunds issued before the credit end with one deduction each
 
@@ -83,7 +83,7 @@ deduction per refund that had a positive applied amount, once the credit is writ
   250000
 - **AND** the seller has exactly one `ORDER_SETTLEMENT` of +500000 and two `REFUND_DEDUCTION` entries, -100000 and
   -150000, each referencing its own refund
-- **VERIFIED BY**: `team-payment/internal/store/refund_test.go` `TestApplyRefund_TwoRefundsBeforeTheCredit`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/refund_test.go` `TestApplyRefund_TwoRefundsBeforeTheCredit`
 
 ### Requirement: Refunds are never blocked by the seller's balance or hold
 
@@ -96,7 +96,7 @@ paid out) or when the proceeds are inside the hold window.
   200000 of that payment
 - **THEN** the refund succeeds, the seller's ledger has one `REFUND_DEDUCTION` of -200000, and `GetWalletBalance` is
   -200000
-- **VERIFIED BY**: `team-payment/internal/store/refund_test.go` `TestApplyRefund_AfterThePayoutTakesTheBalanceNegative`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/refund_test.go` `TestApplyRefund_AfterThePayoutTakesTheBalanceNegative`
 
 ### Requirement: Cancelling a paid order refunds the buyer and deducts the seller exactly once
 
@@ -126,7 +126,7 @@ cancelled from `Pending` SHALL trigger no refund.
   is observed
 - **THEN** once both are applied the payment reads `REFUNDED`
 - **AND** the seller has exactly one `ORDER_SETTLEMENT` of +500000 and one `REFUND_DEDUCTION` of -500000 for the order
-- **VERIFIED BY**: `team-payment/internal/settlement/cancel_test.go` `TestCancel_BeforeCreditEndsWithOneCreditOneDeduction`
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/cancel_test.go` `TestCancel_BeforeCreditEndsWithOneCreditOneDeduction`
 
 #### Scenario: A cancel while team-payment is stopped is refunded when it restarts
 
@@ -142,7 +142,7 @@ cancelled from `Pending` SHALL trigger no refund.
 - **THEN** after a sentinel order of the same seller is credited, the seller still has exactly one `REFUND_DEDUCTION`
   for the cancelled order
 - **AND** the payment lists exactly one refund with source `ORDER_CANCEL`
-- **VERIFIED BY**: `team-payment/internal/settlement/cancel_test.go` `TestCancel_RedeliveredIsNoop`, `team-payment/internal/payment/refund_test.go` `TestRefundCancelledOrder_RemainderMode`
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/cancel_test.go` `TestCancel_RedeliveredIsNoop`, `contexts/payment/payment/internal/payment/refund_test.go` `TestRefundCancelledOrder_RemainderMode`
 
 #### Scenario: Cancelling a partially refunded order refunds the remainder
 
@@ -150,7 +150,7 @@ cancelled from `Pending` SHALL trigger no refund.
 - **THEN** within the settle window the payment reads `REFUNDED` with a refunded amount of 500000
 - **AND** the payment lists two refunds, 200000 from the seller and 300000 with source `ORDER_CANCEL`
 - **AND** the seller has exactly two `REFUND_DEDUCTION` entries for the order, -200000 and -300000
-- **VERIFIED BY**: `team-payment/internal/settlement/cancel_test.go` `TestCancel_AfterSellerPartialRefundRefundsTheRemainder`, `team-payment/internal/payment/refund_test.go` `TestRefundCancelledOrder_RemainderMode`
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/cancel_test.go` `TestCancel_AfterSellerPartialRefundRefundsTheRemainder`, `contexts/payment/payment/internal/payment/refund_test.go` `TestRefundCancelledOrder_RemainderMode`
 
 #### Scenario: Cancelling an order its seller already refunded deducts nothing more
 
@@ -158,7 +158,7 @@ cancelled from `Pending` SHALL trigger no refund.
 - **THEN** the payment stays `REFUNDED` with one refund
 - **AND** after a sentinel order of the same seller is credited, the seller has exactly one `REFUND_DEDUCTION` of
   -500000 for the order
-- **VERIFIED BY**: `team-payment/internal/settlement/cancel_test.go` `TestCancel_AfterSellerFullRefundDeductsNothingMore`
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/cancel_test.go` `TestCancel_AfterSellerFullRefundDeductsNothingMore`
 
 ### Requirement: A refund claws back the platform voucher share in proportion
 

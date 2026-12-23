@@ -45,7 +45,7 @@ none
 
 ## Impact
 
-- New: `team-eval/**`; `docker-compose.services.yaml` (shared with eval-gateway-routes); `platform-core/infra`
+- New: `contexts/ai/eval/**`; `docker-compose.services.yaml` (shared with eval-gateway-routes); `platform-core/infra`
   (database and role provisioning); `platform-e2e/tests/e2e/features/eval/*.feature` and steps.
 - Consumes: Langfuse public API (tags `assistant`, `synthetic`, `guard_fail`, `guard_error`, `feature:<id>`, `scenario:<id>`, `arm:<id>`; metadata `request_id`, `feature`, `arm`, `guard_verdict`, `gold_verdict`) (traces read, scores write/delete), identity `ConsentLookupService.GetUserConsent` (service-only), Kafka
   `identity.events/UserErased`, team-analytics Parquet export directory, `platform/eval/v1` generated stubs.

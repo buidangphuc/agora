@@ -69,13 +69,13 @@ the identity endpoint answer 204 (Clarifications R1 Q1).
 
 - **WHEN** a caller with `a=1` presents a `session` cookie holding a well-formed JWT with a future `exp`, a `sub` naming another user and an invalid signature, and calls `GET /api/analytics/identity`
 - **THEN** the response is 204 with an empty body
-- **VERIFIED BY**: `team-frontend/src/app/api/analytics/identity/route.test.ts` `[Forged session cookie yields no user_id] forged sub is never HMACed when gateway rejects`, `team-gateway/internal/edge/session_principal_test.go` `TestSessionPrincipal_OnlyVerifiedTokens`
+- **VERIFIED BY**: `team-frontend/src/app/api/analytics/identity/route.test.ts` `[Forged session cookie yields no user_id] forged sub is never HMACed when gateway rejects`, `edge/gateway/internal/edge/session_principal_test.go` `TestSessionPrincipal_OnlyVerifiedTokens`
 
 #### Scenario: Gateway principal endpoint accepts only verified tokens
 
 - **WHEN** `GET /api/session/principal` is called with no bearer, a bad signature, an expired token or a revoked token, and then with a valid token
 - **THEN** the first four answer 401 with an empty body, and the valid token answers 200 `{"principalId"}` equal to its `sub` with `Cache-Control: no-store`
-- **VERIFIED BY**: `team-gateway/internal/edge/session_principal_test.go` "TestSessionPrincipal_OnlyVerifiedTokens" (Clarifications R1 Q1)
+- **VERIFIED BY**: `edge/gateway/internal/edge/session_principal_test.go` "TestSessionPrincipal_OnlyVerifiedTokens" (Clarifications R1 Q1)
 
 #### Scenario: Missing key disables the feature
 

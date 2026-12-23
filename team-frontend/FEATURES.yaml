@@ -634,7 +634,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-identity/internal/store/address_pg_test.go::TestSetDefaultOnDeletedAddressKeepsCurrentDefault"
+        - "contexts/identity/identity/internal/store/address_pg_test.go::TestSetDefaultOnDeletedAddressKeepsCurrentDefault"
       unit:
         - "team-frontend/src/features/address/address.test.tsx::a failed set-default shows an error toast and re-enables the button"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -860,7 +860,7 @@ features:
       unit:
         - "team-frontend/src/app/(shop)/favorites/page.test.tsx::an active collection filters by id and shows its name"
       integration:
-        - "team-engagement/internal/store/paging_test.go::TestDefaultPageSizesPerList"
+        - "contexts/community/engagement/internal/store/paging_test.go::TestDefaultPageSizesPerList"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: account.collection-management-gives-feedback
@@ -2361,7 +2361,7 @@ features:
       unit:
         - "team-frontend/src/features/review/ReviewList.test.tsx::renders the served page of 23 reviews: page 3 lists 3 and marks page 3 current"
       integration:
-        - "team-engagement/internal/store/pgtest_review_test.go::TestPostgresListReviewsStableOrderOnTimestampTies"
+        - "contexts/community/engagement/internal/store/pgtest_review_test.go::TestPostgresListReviewsStableOrderOnTimestampTies"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.marking-helpful-is-single-use-and-reports-failure
@@ -2381,7 +2381,7 @@ features:
     tests:
       unit:
         - "team-frontend/src/features/review/ReviewHelpfulButton.test.tsx::bumps the count at once, takes the authoritative count and cannot be voted again"
-        - "team-engagement/internal/engagement/review_test.go::TestMarkHelpfulIdempotentPerUser"
+        - "contexts/community/engagement/internal/engagement/review_test.go::TestMarkHelpfulIdempotentPerUser"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.a-successful-mutation-revalidates-the-page
@@ -5991,7 +5991,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-search/internal/index/projection_integration_test.go::TestIT_BR18_RatingsFacetCountsCumulativeFloors"
+        - "contexts/catalog/search/internal/index/projection_integration_test.go::TestIT_BR18_RatingsFacetCountsCumulativeFloors"
       unit:
         - "team-frontend/src/features/search/FilterSidebar.test.tsx::Từ 4 sao and Từ 3 sao with their counts"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -6037,7 +6037,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-search/internal/index/projection_integration_test.go::TestIT_BR18a_RatingsFacetIgnoresItsOwnFilterOthersStillApply"
+        - "contexts/catalog/search/internal/index/projection_integration_test.go::TestIT_BR18a_RatingsFacetIgnoresItsOwnFilterOthersStillApply"
       unit:
         - "team-frontend/src/features/search/FilterSidebar.test.tsx::keeps both options while one is selected"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -6907,7 +6907,7 @@ features:
     tests:
       unit:
         - "team-frontend/src/app/api/analytics/identity/route.test.ts::[Forged session cookie yields no user_id] forged sub is never HMACed when gateway rejects"
-        - "team-gateway/internal/edge/session_principal_test.go::TestSessionPrincipal_OnlyVerifiedTokens"
+        - "edge/gateway/internal/edge/session_principal_test.go::TestSessionPrincipal_OnlyVerifiedTokens"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-destination.gateway-principal-endpoint-accepts-only-verified-tokens
@@ -6923,7 +6923,7 @@ features:
       - "Only verified tokens get a principal (unit-verified)"
     tags: [tracking, analytics, unit]
     status: not-testable
-    notes: "add-ga4-destination: unit-verified: team-gateway/internal/edge/session_principal_test.go TestSessionPrincipal_OnlyVerifiedTokens. Not producible end to end."
+    notes: "add-ga4-destination: unit-verified: edge/gateway/internal/edge/session_principal_test.go TestSessionPrincipal_OnlyVerifiedTokens. Not producible end to end."
 
   - id: ga4-destination.missing-key-disables-the-feature
     title: "Missing key disables the feature"
@@ -8342,7 +8342,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-engagement/internal/store/pgtest_review_test.go::TestPGRatingSummaryVerifiedOnly"
+        - "contexts/community/engagement/internal/store/pgtest_review_test.go::TestPGRatingSummaryVerifiedOnly"
       unit:
         - "team-frontend/src/features/review/ReviewSection.test.tsx::labels the count as verified purchases"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -8536,7 +8536,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-engagement/internal/engagement/review_test.go::TestCreateReviewVerifiedStoresVerified"
+        - "contexts/community/engagement/internal/engagement/review_test.go::TestCreateReviewVerifiedStoresVerified"
         - "team-frontend/src/features/review/ReviewList.test.tsx::badges verified and unverified reviews"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -9545,7 +9545,7 @@ features:
       - "Advertised price: the gateway forwards the shipping fee quote"
     tags: [buyer, pricing, unit]
     status: not-testable
-    notes: "VERIFIED BY team-gateway/internal/edge/order_test.go TestOrderForwarderCalculateShippingFee. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY edge/gateway/internal/edge/order_test.go TestOrderForwarderCalculateShippingFee. Not producible end to end through the browser (unit level)."
 
   - id: frontend.adv-gw-fee-quote-error-is-passed-through
     title: "Advertised price: an order-service error on the fee quote is passed through"
@@ -9558,7 +9558,7 @@ features:
       - "Advertised price: an order-service error on the fee quote is passed through"
     tags: [buyer, pricing, unit]
     status: not-testable
-    notes: "VERIFIED BY team-gateway/internal/edge/order_test.go TestOrderForwarderCalculateShippingFeeError. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY edge/gateway/internal/edge/order_test.go TestOrderForwarderCalculateShippingFeeError. Not producible end to end through the browser (unit level)."
 
   - id: frontend.adv-gw-the-fee-quote-needs-no-buyer-scope
     title: "Advertised price: the fee quote needs no buyer scope"
@@ -9571,7 +9571,7 @@ features:
       - "Advertised price: the fee quote needs no buyer scope"
     tags: [buyer, pricing, unit]
     status: not-testable
-    notes: "VERIFIED BY team-gateway/internal/edge/order_test.go TestOrderForwarderCalculateShippingFeeAnonymous. Not producible end to end through the browser (unit level)."
+    notes: "VERIFIED BY edge/gateway/internal/edge/order_test.go TestOrderForwarderCalculateShippingFeeAnonymous. Not producible end to end through the browser (unit level)."
 
   # --- change frontend-user-enforcement ---
 
@@ -9687,7 +9687,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-identity/internal/identity/enforcement_test.go::TestLoginWrongPasswordNoStatusOracle"
+        - "contexts/identity/identity/internal/identity/enforcement_test.go::TestLoginWrongPasswordNoStatusOracle"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # ---- frontend-order-lifecycle (initiative q10-order-lifecycle)
@@ -10280,7 +10280,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-notification/internal/events/order_test.go::TestPaymentReminderNotifiesBuyer"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestPaymentReminderNotifiesBuyer"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # ── frontend-cookie-secure (openspec/changes/archive/2026-10-22-frontend-cookie-secure) ──
@@ -12079,7 +12079,7 @@ features:
       unit:
         - "team-frontend/src/app/(shop)/account/referral/page.test.tsx::S17 renders pending and released totals in xu with no currency amount"
       integration:
-        - "team-referral/internal/store/store_test.go::TestMigrationsApplyAndPostgresRoundtrip"
+        - "contexts/growth/referral/internal/store/store_test.go::TestMigrationsApplyAndPostgresRoundtrip"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-referral-invite.s18-reward-timeline-statuses
@@ -12097,7 +12097,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-referral/internal/store/attribution_pg_test.go::TestPostgresDailyCapDefersARewardAndVoidedRewardsAreNotListed"
+        - "contexts/growth/referral/internal/store/attribution_pg_test.go::TestPostgresDailyCapDefersARewardAndVoidedRewardsAreNotListed"
       unit:
         - "team-frontend/src/app/(shop)/account/referral/page.test.tsx::S18 shows one status badge per listed reward with release date and no VOID row"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -12150,9 +12150,9 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-referral/internal/rpc/summary_test.go::TestSummaryScopedToPrincipal"
+        - "contexts/growth/referral/internal/rpc/summary_test.go::TestSummaryScopedToPrincipal"
       integration:
-        - "team-referral/internal/store/store_test.go::TestMigrationsApplyAndPostgresRoundtrip"
+        - "contexts/growth/referral/internal/store/store_test.go::TestMigrationsApplyAndPostgresRoundtrip"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-referral-invite.s22-rule-text-shown
@@ -12189,7 +12189,7 @@ features:
     tests:
       unit:
         - "team-frontend/src/features/account/referral/RedeemReferralForm.test.tsx::S23 shows the refusal in the error toast and under the field"
-        - "team-referral/internal/rpc/summary_test.go::TestRedeemRefusalsAreFailedPreconditionWithVietnameseMessages"
+        - "contexts/growth/referral/internal/rpc/summary_test.go::TestRedeemRefusalsAreFailedPreconditionWithVietnameseMessages"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-referral-invite.s24-redeem-accepted
@@ -12285,7 +12285,7 @@ features:
     tests:
       unit:
         - "team-frontend/src/app/(shop)/vouchers/page.test.tsx::W4 an anonymous visitor sees the platform list and no Voucher của bạn section"
-        - "team-promotion/internal/rpc/voucher_my_test.go::TestListVouchersHidesOwnedAndOwnerIDs"
+        - "contexts/growth/promotion/internal/rpc/voucher_my_test.go::TestListVouchersHidesOwnedAndOwnerIDs"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-welcome-checklist.w5-another-buyer-s-voucher-is-never-shown-permission
@@ -12303,9 +12303,9 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-promotion/internal/rpc/voucher_my_test.go::TestListMyVouchersOwnerOnly"
+        - "contexts/growth/promotion/internal/rpc/voucher_my_test.go::TestListMyVouchersOwnerOnly"
       integration:
-        - "team-promotion/internal/store/voucher_my_test.go::TestListByOwnerFilters"
+        - "contexts/growth/promotion/internal/store/voucher_my_test.go::TestListByOwnerFilters"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-welcome-checklist.w6-own-voucher-offered-and-applied
@@ -12372,7 +12372,7 @@ features:
     tests:
       unit:
         - "team-frontend/src/features/order/VoucherModal.test.tsx::W8 an own voucher refused by the quote shows the quote reason in the platform slot"
-        - "team-promotion/internal/voucher/voucher_user_test.go::TestNewUserMinSpendBoundary"
+        - "contexts/growth/promotion/internal/voucher/voucher_user_test.go::TestNewUserMinSpendBoundary"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-welcome-checklist.w9-banner-shows-the-voucher
@@ -13239,7 +13239,7 @@ features:
     tests:
       unit:
         - "team-frontend/src/app/(shop)/listing/[id]/metadata.test.ts::SEO-5 a missing listing carries no Open Graph tag and no canonical"
-        - "team-domain/internal/rpc/listing_visibility_test.go::TestGetListingVisibility"
+        - "contexts/catalog/listing/internal/rpc/listing_visibility_test.go::TestGetListingVisibility"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-seo.seo-45-a-hit-without-seller-id-adds-no-shop-url
@@ -13321,7 +13321,7 @@ features:
     tests:
       unit:
         - "team-frontend/src/features/search/SearchBlocks.attribution.test.tsx::[Search page beacons carry the response identity] an empty request id omits impressionId but keeps modelVersion and placement"
-        - "team-search/internal/rpc/attribution_test.go::TestSearchAttributionModelVersionPerPath"
+        - "contexts/catalog/search/internal/rpc/attribution_test.go::TestSearchAttributionModelVersionPerPath"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.sa-a-failed-search-sends-no-beacons
@@ -13644,7 +13644,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-promotion/internal/store/sponsored_click_test.go::TestConcurrentClicksSameTokenChargeOnce"
+        - "contexts/growth/promotion/internal/store/sponsored_click_test.go::TestConcurrentClicksSameTokenChargeOnce"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.bss-rendering-the-page-charges-nothing
@@ -13676,8 +13676,8 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-promotion/internal/sponsored/sponsored_click_test.go::TestRecordClickOwnSellerNotCharged"
-        - "team-gateway/internal/edge/promotion_sponsored_click_test.go::TestRecordAdClickForwardsPrincipal"
+        - "contexts/growth/promotion/internal/sponsored/sponsored_click_test.go::TestRecordClickOwnSellerNotCharged"
+        - "edge/gateway/internal/edge/promotion_sponsored_click_test.go::TestRecordAdClickForwardsPrincipal"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.bss-click-beacon-fires-once-per-gesture-and-does-not-prevent-navigation
@@ -14400,7 +14400,7 @@ features:
     tests:
       unit:
         - "team-frontend/src/features/auth/actions.test.ts::[A stale version is reported to the user] INVALID_ARGUMENT on %s shows the reload message and creates no session"
-        - "team-identity/internal/rpc/register_consent_test.go::TestRegisterWithStaleVersionIsRejectedAndNamesField"
+        - "contexts/identity/identity/internal/rpc/register_consent_test.go::TestRegisterWithStaleVersionIsRejectedAndNamesField"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: legal.reacceptance.legacy-user-prompted-and-accepts
@@ -14714,7 +14714,7 @@ features:
       unit:
         - "team-frontend/src/app/(shop)/account/privacy/page.test.tsx::PV4 lists consents newest first, 20 per page"
       integration:
-        - "team-identity/internal/store/consents_pg_test.go::TestConsentListPagesTenTenFiveNewestFirst"
+        - "contexts/identity/identity/internal/store/consents_pg_test.go::TestConsentListPagesTenTenFiveNewestFirst"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: privacy.ui.saving-a-change-records-one-row-per-changed-purpos
@@ -15207,7 +15207,7 @@ features:
     tests:
       unit:
         - "team-frontend/src/app/(shop)/shop/[id]/page.test.tsx::[Non-verified shops show no badge and no status] renders no badge and no status words"
-        - "team-verification/internal/rpc/kyc_documents_test.go::TestGetPublicBadgesVerifiedSellerShowsBadge"
+        - "contexts/identity/verification/internal/rpc/kyc_documents_test.go::TestGetPublicBadgesVerifiedSellerShowsBadge"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-kyc-ui.badge-lookup-failure-does-not-break-the-page
@@ -15447,7 +15447,7 @@ features:
     tests:
       unit:
         - "team-frontend/src/lib/analytics/ai.test.ts::sends provenance in wire fields only"
-        - "team-gateway/internal/edge/collector_test.go::TestHandleTrackAIInteractionAccepted"
+        - "edge/gateway/internal/edge/collector_test.go::TestHandleTrackAIInteractionAccepted"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: buyer-ai-surfaces-ui.the-shown-event-carries-the-reply-provenance-in-wire-fields-only
@@ -15758,8 +15758,8 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-eval/internal/app/wiring_test.go::TestRunningAppServesEveryRPCAndRunsWorkers"
-        - "team-eval/internal/rpc/feedback_test.go::TestEarlyVoteStoredPendingThenAttached_ER34"
+        - "contexts/ai/eval/internal/app/wiring_test.go::TestRunningAppServesEveryRPCAndRunsWorkers"
+        - "contexts/ai/eval/internal/rpc/feedback_test.go::TestEarlyVoteStoredPendingThenAttached_ER34"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-buyer-feedback.changing-the-vote-sends-the-opposite-value-once

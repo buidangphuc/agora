@@ -351,6 +351,6 @@ The packages `internal/service`, `internal/handler`, `internal/repository`, `int
 - **VERIFIED BY**: team-promotion `internal/docs` `TestSpecCitedTestsExist`
 
 #### Scenario: Removed packages are gone
-- **WHEN** the directory list of `team-promotion/internal` is read
+- **WHEN** the directory list of `contexts/growth/promotion/internal` is read
 - **THEN** none of the removed package names is present
 - **VERIFIED BY**: team-promotion `internal/docs` `TestRemovedPackagesAreGone`

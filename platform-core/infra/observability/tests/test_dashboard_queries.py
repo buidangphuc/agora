@@ -13,7 +13,7 @@ import pytest
 from test_llm_eval_dashboards_files import DASH_DIR, panels
 
 REPO = Path(__file__).resolve().parents[4]
-MIGRATIONS = REPO / "team-eval" / "internal" / "store" / "migrations"
+MIGRATIONS = REPO / "contexts/ai/eval" / "internal" / "store" / "migrations"
 DATASOURCES = DASH_DIR.parents[1] / "datasources"
 POSTGRES_IMAGE = "postgres:16-alpine"
 PROMETHEUS_IMAGE = "prom/prometheus:v2.55.1"

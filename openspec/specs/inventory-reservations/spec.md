@@ -48,7 +48,7 @@ and a release of an unknown id SHALL succeed without changing stock. A release w
 - **WHEN** a buyer's two-seller checkout fails because the second seller's item is out of stock, and more than the
   configured reservation TTL plus two sweep intervals then pass
 - **THEN** the first seller's listing stock read through the gateway equals its stock before the checkout
-- **VERIFIED BY**: `team-domain/internal/listing/reservation_test.go` `TestSweepOnlyRestoresActiveReservations`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/listing/reservation_test.go` `TestSweepOnlyRestoresActiveReservations`
 
 #### Scenario: A cancelled order's stock is returned once even after the TTL sweep
 
@@ -67,7 +67,7 @@ service from starting.
 
 - **WHEN** the `team-domain` image is started with `RESERVATION_TTL=banana` and `RESERVATION_SWEEP_INTERVAL=0s`
 - **THEN** it starts, logs a warning naming each variable, and logs the effective TTL `15m0s` and interval `1m0s`
-- **VERIFIED BY**: `team-domain/internal/config/config_test.go` `TestReservationInvalidFallsBackWithWarning`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/config/config_test.go` `TestReservationInvalidFallsBackWithWarning`
 
 #### Scenario: The e2e stack runs the sweeper on the configured short cadence
 

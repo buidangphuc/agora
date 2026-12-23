@@ -57,7 +57,7 @@ The search indexer SHALL classify every created or updated listing through team-
 - **GIVEN** team-ai's tag classifier is unreachable or answers an error
 - **WHEN** a listing event is indexed
 - **THEN** the listing is searchable by its title, its document carries `tags_pending`, and the tags it had before stay stored.
-- **VERIFIED BY**: Go test `team-search/internal/consumer/listing_test.go` › `TestListingEventHandler_ClassifierOutageDoesNotFailIngestion` and `team-search/internal/index/attributes_integration_test.go` › `TestIT_Attr_TagsPendingKeepsStoredTags`. Not verifiable end to end: it needs team-ai stopped, which no scenario may do to the shared stack.
+- **VERIFIED BY**: Go test `contexts/catalog/search/internal/consumer/listing_test.go` › `TestListingEventHandler_ClassifierOutageDoesNotFailIngestion` and `contexts/catalog/search/internal/index/attributes_integration_test.go` › `TestIT_Attr_TagsPendingKeepsStoredTags`. Not verifiable end to end: it needs team-ai stopped, which no scenario may do to the shared stack.
 
 ### Requirement: SKU Filters Match One In-Stock Variant
 
@@ -68,20 +68,20 @@ A request filter `sku.<group>` (comma-separated slugs: OR inside a group, AND ac
 - **GIVEN** a published listing with variants "Titan Tự Nhiên / 256GB" and "Xanh Navy / 512GB" in stock, and a second listing with variants "Xanh Navy / 256GB" and "Titan Tự Nhiên / 512GB"
 - **WHEN** a buyer searches with `sku.color` = `xanh-navy` and `sku.capacity` = `512gb`
 - **THEN** only the first listing is returned (the second has both values, but on different variants).
-- **VERIFIED BY**: `team-search/internal/index/attributes_integration_test.go` `TestIT_Attr_SkuFiltersDoNotMatchAcrossVariants`
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/attributes_integration_test.go` `TestIT_Attr_SkuFiltersDoNotMatchAcrossVariants`
 
 #### Scenario: Sold-Out Variants Do Not Satisfy SKU Filters
 
 - **GIVEN** a published listing whose only "Xanh Navy / 512GB" variant has stock 0, and another with that variant in stock
 - **WHEN** a buyer searches with `sku.color` = `xanh-navy` and `sku.capacity` = `512gb`
 - **THEN** only the listing whose matching variant is in stock is returned.
-- **VERIFIED BY**: `team-search/internal/index/attributes_integration_test.go` `TestIT_Attr_VariantStockEventUpdatesNestedInStock`, `team-search/internal/index/attributes_integration_test.go` `TestIT_Attr_SkuFiltersDoNotMatchAcrossVariants`
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/attributes_integration_test.go` `TestIT_Attr_VariantStockEventUpdatesNestedInStock`, `contexts/catalog/search/internal/index/attributes_integration_test.go` `TestIT_Attr_SkuFiltersDoNotMatchAcrossVariants`
 
 #### Scenario: Malformed Facet Filters Are Rejected
 
 - **WHEN** a buyer calls `SearchListings` with the filter `sku.Colour Name` = `x` or `tag.color` = `den:other`
 - **THEN** the call fails with `invalid_argument` and no search is run.
-- **VERIFIED BY**: `team-search/internal/rpc/visibility_test.go` `TestEffectiveFilters`, `team-search/internal/rpc/visibility_handler_test.go` `TestSearchListings_VisibilityPolicy`
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/visibility_test.go` `TestEffectiveFilters`, `contexts/catalog/search/internal/rpc/visibility_handler_test.go` `TestSearchListings_VisibilityPolicy`
 
 ### Requirement: Search Responses Carry Dynamic Facets
 
@@ -92,7 +92,7 @@ A request filter `sku.<group>` (comma-separated slugs: OR inside a group, AND ac
 - **GIVEN** published listings with classified SPU tags and variants
 - **WHEN** a buyer searches for their keyword through the gateway
 - **THEN** `facets.tags` lists a `connectivity` group with the `bluetooth-5-3` bucket and `facets.skus` lists `color` and `capacity` groups, each bucket counting listings.
-- **VERIFIED BY**: `team-search/internal/rpc/search_test.go` `TestSearchHandler`
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc/search_test.go` `TestSearchHandler`
 
 ### Requirement: Search Page Offers Dynamic Facets
 

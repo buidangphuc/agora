@@ -19,12 +19,12 @@ that holds the change, before the pre-commit-ci skill.
 
    | change in the diff | doc section to update |
    |---|---|
-   | `rpc` added/removed/renamed in a `.proto` | owner `<repo>/README.md` RPC table; `platform-core/README.md` contract table; `team-gateway/README.md` if the gateway forwards or gates it (`internal/edge/server.go`, `policy.go`) |
+   | `rpc` added/removed/renamed in a `.proto` | owner `<repo>/README.md` RPC table; `platform-core/README.md` contract table; `edge/gateway/README.md` if the gateway forwards or gates it (`internal/edge/server.go`, `policy.go`) |
    | `migrations/NNNN_*.up.sql` | owner README Data/Migrations table |
    | env var read in config (`config.go` env tags, `settings`/`config/*.py`) | owner README Config table **and** `<repo>/.env.example` (CI `check-env`) |
    | Kafka topic, event type produced/consumed, DLQ | owner README Events; `platform-core/docs/DATA_ARCHITECTURE.md` topic catalog |
    | gRPC/HTTP/host port, new service | `AGENTS.md` §2 ports + service table; `docker-compose*.yaml` is the source of truth |
-   | gateway route, admin procedure | `team-gateway/README.md` route/gate tables |
+   | gateway route, admin procedure | `edge/gateway/README.md` route/gate tables |
    | frontend page or API route | README of the app that owns the route (`team-frontend`, `team-frontend-seller`, `team-frontend-admin`): pages/surface tables |
    | Make target, script, flag | the README that lists targets/scripts |
    | `platform-e2e/compose/*.yaml` | `platform-e2e/compose/README.md` overlay table |

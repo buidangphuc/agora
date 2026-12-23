@@ -111,14 +111,14 @@ A principal whose token carries `status: "restricted"` SHALL see the restricted 
 #### Scenario: Seller onboarding UI: a banned buyer is sent to login in the browser
 - **WHEN** a buyer is signed in on the seller app, an admin sets the buyer to "banned" (sessions revoked), and the buyer clicks "Đồng ý và trở thành Người Bán"
 - **THEN** `BecomeSeller` answers UNAUTHENTICATED, the browser lands on the seller `/login`, never reaches `/seller/new`, and the `seller_session` cookie does not carry `listing.write`
-- **VERIFIED BY**: `team-identity/internal/store/users_grantseller_pg_test.go` `TestGrantSellerRefusesNonActiveStatuses`
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/users_grantseller_pg_test.go` `TestGrantSellerRefusesNonActiveStatuses`
 
 #### Scenario: Seller onboarding UI: a restricted seller sees the inline 403 in the browser
 - **WHEN** an admin has restricted a buyer, and that buyer logs in on the seller app and opens `/seller/new`
 - **THEN** the browser stays on `/seller/new`, the page shows "Tài khoản Người Bán đang bị hạn chế", and no button "Đồng ý và trở thành Người Bán" is present
-- **VERIFIED BY**: `team-frontend-seller/src/app/seller/layout.test.tsx` `[Users UI: Seller layout shows the restricted notice] shows the restricted notice in place for a restricted seller`, `team-identity/internal/identity/status_claim_test.go` `TestLoginTokenCarriesRestrictedStatus`
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/layout.test.tsx` `[Users UI: Seller layout shows the restricted notice] shows the restricted notice in place for a restricted seller`, `contexts/identity/identity/internal/identity/status_claim_test.go` `TestLoginTokenCarriesRestrictedStatus`
 
 #### Scenario: Seller onboarding UI: a buyer restricted after page load is refused
 - **WHEN** a buyer sees onboarding, an admin sets the buyer to "restricted", and the buyer clicks the button
 - **THEN** the page shows "Không thể trở thành Người Bán" and the `seller_session` cookie does not carry `listing.write`
-- **VERIFIED BY**: `team-identity/internal/identity/become_seller_test.go` `TestBecomeSellerNonActiveDenied`, `team-identity/internal/identity/become_seller_test.go` `TestBecomeSellerRevokedSession`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/become_seller_test.go` `TestBecomeSellerNonActiveDenied`, `contexts/identity/identity/internal/identity/become_seller_test.go` `TestBecomeSellerRevokedSession`

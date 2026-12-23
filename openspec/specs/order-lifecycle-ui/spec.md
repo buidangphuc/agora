@@ -277,7 +277,7 @@ The notification shown to a seller for a new order SHALL open `/seller/orders/{i
 #### Scenario: Order lifecycle: the payment reminder opens the pay page
 - **WHEN** the stack runs with the short reminder lead of the lifecycle overlay and a buyer's online order nears its deadline
 - **THEN** the buyer's notifications page shows one payment reminder whose link opens `/checkout/pay/{id}` with the payment simulator visible
-- **VERIFIED BY**: `team-notification/internal/events/order_test.go` `TestPaymentReminderNotifiesBuyer`
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/order_test.go` `TestPaymentReminderNotifiesBuyer`
 
 #### Scenario: A link that only looks like a seller path stays on the buyer app
 - **WHEN** a notification's `link_url` is `/sellers/x`, `/checkout/pay/{id}` or empty

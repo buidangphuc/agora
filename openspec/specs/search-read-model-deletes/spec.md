@@ -19,14 +19,14 @@ domain can produce, for example a re-approved listing) SHALL replace it.
 - **GIVEN** a seller's published listing that appears in search
 - **WHEN** the seller deletes it through the gateway and a `ListingChanged` (UPDATED, status published) for it with an `occurred_at` before the delete is then published to `listing.events`
 - **THEN** after the search indexer has consumed past that event, neither `SearchListings` for its title nor `Suggest` for its title prefix returns it
-- **VERIFIED BY**: `team-search/internal/index/tombstone_integration_test.go` `TestIT_Tombstone_StaleEqualOrUnversionedUpsertIsNoop`
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/tombstone_integration_test.go` `TestIT_Tombstone_StaleEqualOrUnversionedUpsertIsNoop`
 
 #### Scenario: A redelivered create after delete does not bring it back
 
 - **GIVEN** a listing that was created and then deleted through the gateway
 - **WHEN** the original `ListingChanged` (CREATED) record for it is read from `listing.events` and published again unchanged
 - **THEN** after the search indexer has consumed past the copy, `SearchListings` for its title does not return it
-- **VERIFIED BY**: `team-search/internal/index/tombstone_integration_test.go` `TestIT_Tombstone_StaleEqualOrUnversionedUpsertIsNoop`
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/tombstone_integration_test.go` `TestIT_Tombstone_StaleEqualOrUnversionedUpsertIsNoop`
 
 ### Requirement: Partial and stock updates never revive a deleted listing
 
@@ -38,14 +38,14 @@ While a tombstone exists, `ListingBaseInfoChanged`, `ListingPricingChanged`, `Li
 - **GIVEN** a listing deleted through the gateway
 - **WHEN** a `ListingStatusChanged` with status PUBLISHED and an `occurred_at` after the delete is published to `listing.events`
 - **THEN** after the search indexer has consumed past that event, `SearchListings` for its title does not return it
-- **VERIFIED BY**: `team-search/internal/index/tombstone_integration_test.go` `TestIT_Tombstone_PartialUpdateIsNoopAtAnyVersion`
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/tombstone_integration_test.go` `TestIT_Tombstone_PartialUpdateIsNoopAtAnyVersion`
 
 #### Scenario: A stock event for a deleted listing is ignored
 
 - **GIVEN** a listing deleted through the gateway
 - **WHEN** a valid `ListingStockChanged` with stock 5 and an `occurred_at` after the delete is published to `listing.events`
 - **THEN** after the search indexer has consumed past that event, `SearchListings` for its title with `filters["in_stock"]="true"` does not return it and the record is not on `listing.events.dlq`
-- **VERIFIED BY**: `team-search/internal/index/stock_integration_test.go` `TestIT_Stock_EventOnTombstoneIsNoop`
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/stock_integration_test.go` `TestIT_Stock_EventOnTombstoneIsNoop`
 
 ### Requirement: Deleted listings are invisible to every read path
 
@@ -64,7 +64,7 @@ status SHALL NOT be requestable as a `status` filter.
 - **GIVEN** a seller's draft listing that appears when the seller searches with `status=draft` and their own `seller_id`
 - **WHEN** the seller deletes the draft through the gateway
 - **THEN** within 30 seconds that owner search no longer returns it, and a search with `filters["status"]="deleted"` fails with `invalid_argument`
-- **VERIFIED BY**: `team-search/internal/index/tombstone_integration_test.go` `TestIT_Tombstone_InvisibleToSearchAndSuggest`, `team-search/internal/rpc/visibility_test.go` `TestEffectiveFilters`
+- **VERIFIED BY**: `contexts/catalog/search/internal/index/tombstone_integration_test.go` `TestIT_Tombstone_InvisibleToSearchAndSuggest`, `contexts/catalog/search/internal/rpc/visibility_test.go` `TestEffectiveFilters`
 
 ### Requirement: Tombstones are retained for a configurable time, then purged
 
@@ -78,19 +78,19 @@ SHALL take the default. Purging SHALL remove only tombstones, never a live docum
 - **GIVEN** the e2e stack runs the search indexer with a short `TOMBSTONE_TTL` and `TOMBSTONE_PURGE_INTERVAL`
 - **WHEN** a seller deletes one of two published listings through the gateway
 - **THEN** the read-model holds a tombstone for the deleted listing right after the delete is consumed, holds no document for it once the TTL plus one purge interval has passed, and the other listing still appears in `SearchListings`
-- **VERIFIED BY**: `platform-e2e` `team-search/internal/app/indexer_test.go` `TestRunIndexerPurgesExpiredDocumentsOnItsInterval`, and `team-search/internal/tombstone` `TestPurge_UsesTTLCutoff` and `team-search/internal/index` `TestIT_PurgeTombstones_RemovesOnlyExpiredTombstones`
+- **VERIFIED BY**: `platform-e2e` `contexts/catalog/search/internal/app/indexer_test.go` `TestRunIndexerPurgesExpiredDocumentsOnItsInterval`, and `contexts/catalog/search/internal/tombstone` `TestPurge_UsesTTLCutoff` and `contexts/catalog/search/internal/index` `TestIT_PurgeTombstones_RemovesOnlyExpiredTombstones`
 
 #### Scenario: An invalid tombstone duration refuses boot
 
 - **WHEN** the indexer settings are loaded with `TOMBSTONE_TTL=soon` or `TOMBSTONE_PURGE_INTERVAL=0s`
 - **THEN** `LoadIndexer` returns an error that names the offending key
-- **VERIFIED BY**: `team-search/internal/config` `TestTombstoneDurationsRefuseInvalid`
+- **VERIFIED BY**: `contexts/catalog/search/internal/config` `TestTombstoneDurationsRefuseInvalid`
 
 #### Scenario: Unset tombstone durations take the defaults
 
 - **WHEN** the indexer settings are loaded with neither `TOMBSTONE_TTL` nor `TOMBSTONE_PURGE_INTERVAL` set
 - **THEN** the TTL is 336h and the purge interval is 1h
-- **VERIFIED BY**: `team-search/internal/config` `TestTombstoneDefaults`
+- **VERIFIED BY**: `contexts/catalog/search/internal/config` `TestTombstoneDefaults`
 
 ### Requirement: Pending projection documents are invisible and purged after the tombstone TTL
 
@@ -104,25 +104,25 @@ indexer sweep SHALL remove pending documents older than `TOMBSTONE_TTL`, measure
 - **GIVEN** a listing id L with no listing document
 - **WHEN** `ListingSalesChanged{sold_count: 3}` for L is published and a buyer searches for a keyword in L's future title
 - **THEN** no hit is returned for L, `total` and every facet bucket count exclude L, and a stock event for L still creates no listing document
-- **VERIFIED BY**: `team-search/internal/index` integration test "pending doc is invisible" and `platform-e2e` `team-search/internal/app/indexer_test.go` `TestRunIndexerAppliesRatingEventsFromTheEngagementTopic`, `team-search/internal/index/projection_integration_test.go` `TestIT_BR5_MergeOnUpsertKeepsPendingValuesAndClearsPendingAt`
+- **VERIFIED BY**: `contexts/catalog/search/internal/index` integration test "pending doc is invisible" and `platform-e2e` `contexts/catalog/search/internal/app/indexer_test.go` `TestRunIndexerAppliesRatingEventsFromTheEngagementTopic`, `contexts/catalog/search/internal/index/projection_integration_test.go` `TestIT_BR5_MergeOnUpsertKeepsPendingValuesAndClearsPendingAt`
 
 #### Scenario: An expired pending document is purged
 
 - **GIVEN** the e2e stack runs the indexer with a short `TOMBSTONE_TTL` and `TOMBSTONE_PURGE_INTERVAL`, and a pending document exists for L
 - **WHEN** the TTL plus one purge interval has passed without a listing event for L
 - **THEN** the index holds no pending document for L, and a listing upserted before the TTL elapsed still has its `sold_count`
-- **VERIFIED BY**: `team-search/internal/index` integration test "expired pending docs are purged" and `platform-e2e` `team-search/internal/app/indexer_test.go` `TestRunIndexerPurgesExpiredDocumentsOnItsInterval`, `team-search/internal/index/projection_integration_test.go` `TestIT_Purge_ExpiredPendingDocsAreRemovedFreshOnesAndLiveKept`
+- **VERIFIED BY**: `contexts/catalog/search/internal/index` integration test "expired pending docs are purged" and `platform-e2e` `contexts/catalog/search/internal/app/indexer_test.go` `TestRunIndexerPurgesExpiredDocumentsOnItsInterval`, `contexts/catalog/search/internal/index/projection_integration_test.go` `TestIT_Purge_ExpiredPendingDocsAreRemovedFreshOnesAndLiveKept`
 
 #### Scenario: A listing document is never purged as pending
 
 - **GIVEN** a published listing with projected `sold_count` older than `TOMBSTONE_TTL`
 - **WHEN** the sweep runs
 - **THEN** the listing is still returned by `SearchListings` with its `sold_count`
-- **VERIFIED BY**: `team-search/internal/index` integration test "purge keeps live documents with projected values"
+- **VERIFIED BY**: `contexts/catalog/search/internal/index` integration test "purge keeps live documents with projected values"
 
 #### Scenario: Pending values on an expired tombstone go with it
 
 - **GIVEN** the e2e stack runs the indexer with a short `TOMBSTONE_TTL` and `TOMBSTONE_PURGE_INTERVAL`, listing L is tombstoned, and a `ListingSalesChanged` for L with `changed_at` later than the delete is held as pending on the tombstone
 - **WHEN** the TTL plus one purge interval has passed and then a `ListingChanged` CREATED for L is published
 - **THEN** the hit of L carries `sold_count` 0, because the pending values were purged with the tombstone
-- **VERIFIED BY**: `team-search/internal/index` integration test "pending values on an expired tombstone go with it"
+- **VERIFIED BY**: `contexts/catalog/search/internal/index` integration test "pending values on an expired tombstone go with it"

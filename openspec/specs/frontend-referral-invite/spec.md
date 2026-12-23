@@ -119,13 +119,13 @@ It SHALL show `pending_xu` as "Xu đang chờ", `released_xu` as "Xu đã nhận
 #### Scenario: S17 Totals in xu
 - **WHEN** `GetMyReferral` returns `pending_xu=10000` and `released_xu=20000`
 - **THEN** the system SHALL render "Xu đang chờ" as `10.000 xu` and "Xu đã nhận" as `20.000 xu`, and the page SHALL contain no "đ" currency amount
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/account/referral/page.test.tsx` `S17 renders pending and released totals in xu with no currency amount`, `team-referral/internal/store/store_test.go` `TestMigrationsApplyAndPostgresRoundtrip`
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/account/referral/page.test.tsx` `S17 renders pending and released totals in xu with no currency amount`, `contexts/growth/referral/internal/store/store_test.go` `TestMigrationsApplyAndPostgresRoundtrip`
 
 #### Scenario: S18 Reward timeline statuses
 - **WHEN** `ListReferralRewards` returns PENDING rewards (release_at set) and RELEASED rewards, and the inviter also has a VOID reward that the service omits from the list
 - **THEN** the system SHALL show one row per listed reward: "Đang chờ" with "Dự kiến nhận: <release_at>" formatted dd/MM/yyyy in vi-VN and Asia/Ho_Chi_Minh for each PENDING reward, and "Đã nhận" for each RELEASED reward
 - **AND** the VOID reward SHALL appear neither in the timeline nor in any total
-- **VERIFIED BY**: `team-referral/internal/store/attribution_pg_test.go` `TestPostgresDailyCapDefersARewardAndVoidedRewardsAreNotListed`, `team-frontend/src/app/(shop)/account/referral/page.test.tsx` `S18 shows one status badge per listed reward with release date and no VOID row`
+- **VERIFIED BY**: `contexts/growth/referral/internal/store/attribution_pg_test.go` `TestPostgresDailyCapDefersARewardAndVoidedRewardsAreNotListed`, `team-frontend/src/app/(shop)/account/referral/page.test.tsx` `S18 shows one status badge per listed reward with release date and no VOID row`
 
 #### Scenario: S19 No rewards (boundary)
 - **WHEN** `GetMyReferral` returns zero for both totals and the list is empty
@@ -140,7 +140,7 @@ It SHALL show `pending_xu` as "Xu đang chờ", `released_xu` as "Xu đã nhận
 #### Scenario: S21 Totals are the caller's own (permission)
 - **WHEN** buyer A is signed in
 - **THEN** the system SHALL show only the totals and rewards returned for A's own session and call no RPC with another user id
-- **VERIFIED BY**: `team-referral/internal/rpc/summary_test.go` `TestSummaryScopedToPrincipal`, `team-referral/internal/store/store_test.go` `TestMigrationsApplyAndPostgresRoundtrip`
+- **VERIFIED BY**: `contexts/growth/referral/internal/rpc/summary_test.go` `TestSummaryScopedToPrincipal`, `contexts/growth/referral/internal/store/store_test.go` `TestMigrationsApplyAndPostgresRoundtrip`
 
 ### Requirement: The manual redeem form explains the 7-day rule
 
@@ -155,7 +155,7 @@ The redeem form on `/account/referral` SHALL state the rule and SHALL surface a 
 - **WHEN** `RedeemReferral` fails with `FAILED_PRECONDITION` (account older than 7 days, completed order, second redeem or own code)
 - **THEN** the system SHALL show the server's Vietnamese message in the error toast and under the field
 - **AND** when that message is empty the system SHALL show "Không thể nhập mã: tài khoản đã quá 7 ngày, đã có đơn hoàn thành, đã nhập mã hoặc mã là của chính bạn."
-- **VERIFIED BY**: `team-frontend/src/features/account/referral/RedeemReferralForm.test.tsx` `S23 shows the refusal in the error toast and under the field`, `team-referral/internal/rpc/summary_test.go` `TestRedeemRefusalsAreFailedPreconditionWithVietnameseMessages`
+- **VERIFIED BY**: `team-frontend/src/features/account/referral/RedeemReferralForm.test.tsx` `S23 shows the refusal in the error toast and under the field`, `contexts/growth/referral/internal/rpc/summary_test.go` `TestRedeemRefusalsAreFailedPreconditionWithVietnameseMessages`
 
 #### Scenario: S24 Redeem accepted
 - **WHEN** `RedeemReferral` succeeds

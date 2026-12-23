@@ -241,7 +241,7 @@ In `docker-compose.services.yaml`, every `<svc>-migrate` service of a Go service
 #### Scenario: The analytics consumer reads its secret through an ExternalSecret
 
 - **WHEN** `platform/team-analytics` is built with kustomize
-- **THEN** an `ExternalSecret` `team-analytics` reading `team-analytics/config` into Secret `team-analytics-env` is present and the consumer container takes `LOG_KEY_FP_SECRET` from it
+- **THEN** an `ExternalSecret` `team-analytics` reading `contexts/analytics/analytics/config` into Secret `team-analytics-env` is present and the consumer container takes `LOG_KEY_FP_SECRET` from it
 - **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_analytics_consumer_has_external_secret`
 
 #### Scenario: No literal secret is committed for a deployed environment
@@ -314,79 +314,79 @@ Deployed configuration SHALL never enable the refused settings: no values file, 
 
 - **WHEN** each Go service's config loads with `ENV` set to `staging`, `stage`, `prod` and `production` in turn and `GRPC_REFLECTION_ENABLED=true`
 - **THEN** each load returns an error naming `GRPC_REFLECTION_ENABLED` and the service does not start
-- **VERIFIED BY**: `team-chat/internal/config` `TestStrictEnvRefusesReflectionFirst`; `team-verification/internal/config` `TestStrictEnvRefusesReflection`; `team-search/internal/config` `TestLoadRefusesReflectionInStrictEnv`; `contexts/audit/audit/internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`; `team-notification/internal/config` `TestLoadRefusesReflectionInStrictEnv`; `team-promotion/internal/config` `TestReflectionDefaultOffAndRefusedInStrictEnv`; `team-payment/internal/config` `TestReflectionRefusedInStrictEnv`; `team-engagement/internal/config` `TestStrictEnvRefusesReflection`; `team-domain/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `contexts/ordering/order/internal/config` `TestReflectionRefusedInStrictEnv`; `team-identity/internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestStrictEnvRefusesReflectionFirst`; `contexts/identity/verification/internal/config` `TestStrictEnvRefusesReflection`; `contexts/catalog/search/internal/config` `TestLoadRefusesReflectionInStrictEnv`; `contexts/audit/audit/internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`; `contexts/messaging/notification/internal/config` `TestLoadRefusesReflectionInStrictEnv`; `contexts/growth/promotion/internal/config` `TestReflectionDefaultOffAndRefusedInStrictEnv`; `contexts/payment/payment/internal/config` `TestReflectionRefusedInStrictEnv`; `contexts/community/engagement/internal/config` `TestStrictEnvRefusesReflection`; `contexts/catalog/listing/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `contexts/ordering/order/internal/config` `TestReflectionRefusedInStrictEnv`; `contexts/identity/identity/internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`
 
 #### Scenario: An unrecognised environment fails at load
 
 - **WHEN** team-gateway and team-engagement load with `ENV=dev`, once with `GRPC_REFLECTION_ENABLED=true` and once with `GRPC_REFLECTION_ENABLED=false`
 - **THEN** every load is refused with an error naming `ENV`
-- **VERIFIED BY**: `team-gateway/internal/config` `TestEnvOutsideBothSetsFailsAtLoad`; `team-engagement/internal/config` `TestUnrecognisedEnvFailsAtLoad`
+- **VERIFIED BY**: `edge/gateway/internal/config` `TestEnvOutsideBothSetsFailsAtLoad`; `contexts/community/engagement/internal/config` `TestUnrecognisedEnvFailsAtLoad`
 
 #### Scenario: Local and test environments allow reflection
 
 - **WHEN** team-engagement loads with `ENV=local` and again with `ENV=test`, each with `GRPC_REFLECTION_ENABLED=true`
 - **THEN** both loads succeed and reflection is enabled
-- **VERIFIED BY**: `team-engagement/internal/config` `TestLocalAndTestAllowReflection`; `team-domain/internal/config` `TestLocalEnvAcceptsDefaultsAndReflection`
+- **VERIFIED BY**: `contexts/community/engagement/internal/config` `TestLocalAndTestAllowReflection`; `contexts/catalog/listing/internal/config` `TestLocalEnvAcceptsDefaultsAndReflection`
 
 #### Scenario: team-payment refuses mock payments in production
 
 - **WHEN** the team-payment image is started with `ENV=production` and `MOCK_DATA=payment-provider`
 - **THEN** the process exits non-zero and its log names `MOCK_DATA`
-- **VERIFIED BY**: `team-payment/internal/config` `TestMockDataRefusedBeforeValidation`; `platform-e2e` `features/ops/boot_guard_payment.feature` "team-payment refuses mock payments in production"
+- **VERIFIED BY**: `contexts/payment/payment/internal/config` `TestMockDataRefusedBeforeValidation`; `platform-e2e` `features/ops/boot_guard_payment.feature` "team-payment refuses mock payments in production"
 
 #### Scenario: team-gateway refuses mock data in staging
 
 - **WHEN** team-gateway loads with `ENV=staging` and a non-empty `MOCK_DATA`
 - **THEN** the load is refused naming `MOCK_DATA` before any other validation
-- **VERIFIED BY**: `team-gateway/internal/config` `TestStrictEnvRefusesMockDataFirst`; `team-verification/internal/config` `TestStrictEnvRefusesMockDataFirst`; `team-analytics/internal/config` `TestStrictEnvRefusesMockDataBeforeValidation`
+- **VERIFIED BY**: `edge/gateway/internal/config` `TestStrictEnvRefusesMockDataFirst`; `contexts/identity/verification/internal/config` `TestStrictEnvRefusesMockDataFirst`; `contexts/analytics/analytics/internal/config` `TestStrictEnvRefusesMockDataBeforeValidation`
 
 #### Scenario: team-identity refuses the development signing key in production
 
 - **WHEN** the team-identity image is started with `ENV=production` and the development signing key from the local compose file
 - **THEN** the process exits non-zero and its log names the signing key
-- **VERIFIED BY**: `team-identity/internal/config` `TestStrictEnvRefusesDevSigningKey`; `team-identity/internal/app` `TestRunRefusesDevSigningKeyBeforeConnecting`; `platform-e2e` `features/ops/boot_guard_identity.feature` "team-identity refuses the development signing key in production"
+- **VERIFIED BY**: `contexts/identity/identity/internal/config` `TestStrictEnvRefusesDevSigningKey`; `contexts/identity/identity/internal/app` `TestRunRefusesDevSigningKeyBeforeConnecting`; `platform-e2e` `features/ops/boot_guard_identity.feature` "team-identity refuses the development signing key in production"
 
 #### Scenario: team-identity refuses an exposed reset token in staging
 
 - **WHEN** the team-identity image is started with `ENV=staging`, its own non-development signing key and `PASSWORD_RESET_EXPOSE_TOKEN=true`
 - **THEN** the process exits non-zero and its log names `PASSWORD_RESET_EXPOSE_TOKEN`
-- **VERIFIED BY**: `team-identity/internal/config` `TestPasswordResetExposeTokenDefaultsOffAndRefusedInProd`; `platform-e2e` `team-identity/internal/config/config_test.go` `TestPasswordResetExposeTokenDefaultsOffAndRefusedInProd`
+- **VERIFIED BY**: `contexts/identity/identity/internal/config` `TestPasswordResetExposeTokenDefaultsOffAndRefusedInProd`; `platform-e2e` `contexts/identity/identity/internal/config/config_test.go` `TestPasswordResetExposeTokenDefaultsOffAndRefusedInProd`
 
 #### Scenario: Strict environments refuse missing brokers and log key secret
 
 - **WHEN** team-chat, team-notification, team-payment, team-engagement, team-domain and `order` each load with a strict `ENV` and once with an empty `KAFKA_BROKERS` and once with an empty `LOG_KEY_FP_SECRET`
 - **THEN** each of the twelve loads is refused naming the empty variable
-- **VERIFIED BY**: `team-chat/internal/config` `TestStrictEnvRequiresKafkaBrokers`; `team-notification/internal/config` `TestLoadRequiresKafkaBrokersAndKeyFPSecretInStrictEnv`; `team-payment/internal/config` `TestStrictEnvRequiresBrokersAuditAndKeySecret`; `team-engagement/internal/config` `TestStrictEnvRequiresBrokersAuditAndSecret`; `team-domain/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `contexts/ordering/order/internal/config` `TestStrictEnvRequiresBrokersAndKeySecret`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestStrictEnvRequiresKafkaBrokers`; `contexts/messaging/notification/internal/config` `TestLoadRequiresKafkaBrokersAndKeyFPSecretInStrictEnv`; `contexts/payment/payment/internal/config` `TestStrictEnvRequiresBrokersAuditAndKeySecret`; `contexts/community/engagement/internal/config` `TestStrictEnvRequiresBrokersAuditAndSecret`; `contexts/catalog/listing/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `contexts/ordering/order/internal/config` `TestStrictEnvRequiresBrokersAndKeySecret`
 
 #### Scenario: team-promotion and team-identity refuse an empty broker list in a strict environment
 
 - **WHEN** team-promotion loads with a strict `ENV` and an empty `KAFKA_BROKERS`, and team-identity loads with a strict `ENV`, an empty `KAFKA_BROKERS` and an empty `LOG_KEY_FP_SECRET`
 - **THEN** the team-promotion load is refused naming `KAFKA_BROKERS` and does not mention `LOG_KEY_FP_SECRET`, and the team-identity load is refused naming both variables in one error
-- **VERIFIED BY**: `team-promotion/internal/config` `TestStrictEnvRequiresKafkaBrokers`; `team-identity/internal/config` `TestStrictEnvReportsAllRefusals`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/config` `TestStrictEnvRequiresKafkaBrokers`; `contexts/identity/identity/internal/config` `TestStrictEnvReportsAllRefusals`
 
 #### Scenario: team-domain refuses default storage keys in a strict environment
 
 - **WHEN** team-domain loads with a strict `ENV` and `STORAGE_ACCESS_KEY=minioadmin`, and again with `STORAGE_SECRET_KEY=minioadmin`
 - **THEN** each load is refused naming the offending key, and the same values load with `ENV=local`
-- **VERIFIED BY**: `team-domain/internal/config` `TestStrictEnvRefusesUnsafeSettings`, `TestLocalEnvAcceptsDefaultsAndReflection`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/config` `TestStrictEnvRefusesUnsafeSettings`, `TestLocalEnvAcceptsDefaultsAndReflection`
 
 #### Scenario: Strict environment spellings match in any case
 
 - **WHEN** team-domain loads with `ENV` set to `STAGING`, `Prod` and ` Production ` (surrounding spaces) in turn, each with `GRPC_REFLECTION_ENABLED=true`, and once more with `ENV=Local` and the same flag
 - **THEN** the three strict loads are refused naming `GRPC_REFLECTION_ENABLED`, and the `Local` load is accepted
-- **VERIFIED BY**: `team-domain/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `team-engagement/internal/config` `TestLocalAndTestAllowReflection`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `contexts/community/engagement/internal/config` `TestLocalAndTestAllowReflection`
 
 #### Scenario: ENV and GRPC_PORT have no default
 
 - **WHEN** team-gateway loads with `ENV` unset and `audit` loads with `GRPC_PORT` unset, every other variable valid
 - **THEN** the first load is refused naming `ENV` and the second naming `GRPC_PORT`, in `ENV=local` as well as in a strict `ENV` for the second
-- **VERIFIED BY**: `team-gateway/internal/config` `TestLoadRequiresEnv`; `contexts/audit/audit/internal/config` `TestLoadRequiresGRPCPort`
+- **VERIFIED BY**: `edge/gateway/internal/config` `TestLoadRequiresEnv`; `contexts/audit/audit/internal/config` `TestLoadRequiresGRPCPort`
 
 #### Scenario: team-analytics refuses missing GA4 credentials in a strict environment
 
 - **WHEN** the team-analytics consumer loads with a strict `ENV` and an empty `GA4_API_SECRET`, then an empty `GA4_MEASUREMENT_ID`, then an empty `GA4_EXPORT_DATASET`
 - **THEN** each load is refused naming the empty variable
-- **VERIFIED BY**: `team-analytics/internal/config` `TestStrictEnvRequiresGA4Credentials`, `TestStrictEnvRequiresGA4ExportDataset`, `TestStrictEnvRequiresLogKeyFPSecret`, `TestStrictEnvRequiresKafkaBrokers`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/config` `TestStrictEnvRequiresGA4Credentials`, `TestStrictEnvRequiresGA4ExportDataset`, `TestStrictEnvRequiresLogKeyFPSecret`, `TestStrictEnvRequiresKafkaBrokers`
 
 #### Scenario: order refuses to start without a database in production
 
@@ -398,19 +398,19 @@ Deployed configuration SHALL never enable the refused settings: no values file, 
 
 - **WHEN** the team-search image is started with `ENV=production` and `DATABASE_URL` empty
 - **THEN** the process exits non-zero and its log names `DATABASE_URL`, because team-search has no durable-storage switch and no in-memory mode
-- **VERIFIED BY**: `team-search/internal/config` `TestServerLoadRequiresDatabaseURL`; `platform-e2e` `team-search/internal/config/config_test.go` `TestServerLoadRequiresDatabaseURL`
+- **VERIFIED BY**: `contexts/catalog/search/internal/config` `TestServerLoadRequiresDatabaseURL`; `platform-e2e` `contexts/catalog/search/internal/config/config_test.go` `TestServerLoadRequiresDatabaseURL`
 
 #### Scenario: team-search refuses to boot without a reachable database
 
 - **WHEN** the team-search image is started with `ENV=production` and an unreachable `DATABASE_URL`
 - **THEN** the process exits non-zero within the 5 s database open bound and its log names the database setting
-- **VERIFIED BY**: `team-search/internal/app` `TestRunFailsOnUnreachableDatabase` (subtest `production`); `platform-e2e` `features/ops/boot_guard_search.feature` "team-search refuses to boot without a reachable database in production"
+- **VERIFIED BY**: `contexts/catalog/search/internal/app` `TestRunFailsOnUnreachableDatabase` (subtest `production`); `platform-e2e` `features/ops/boot_guard_search.feature` "team-search refuses to boot without a reachable database in production"
 
 #### Scenario: A required upstream address is refused when empty in every environment
 
 - **WHEN** team-engagement loads with `ENV=local`, and again with `ENV=production`, each with `UPSTREAM_ORDER_ADDR` empty and then with `UPSTREAM_AUDIT_ADDR` empty
 - **THEN** all four loads are refused naming the empty address; team-identity and team-verification are covered for `UPSTREAM_AUDIT_ADDR` only
-- **VERIFIED BY**: `team-engagement/internal/config` `TestLoadRefusesEmptyOrderAddr`, `TestLoadRefusesEmptyAuditAddr`; `team-verification/internal/app` `TestRunRefusesEmptyAuditAddr`; `team-identity/internal/config` `TestStrictEnvRequiresDependencyAddresses`
+- **VERIFIED BY**: `contexts/community/engagement/internal/config` `TestLoadRefusesEmptyOrderAddr`, `TestLoadRefusesEmptyAuditAddr`; `contexts/identity/verification/internal/app` `TestRunRefusesEmptyAuditAddr`; `contexts/identity/identity/internal/config` `TestStrictEnvRequiresDependencyAddresses`
 
 #### Scenario: Deployed manifests never enable reflection or mock data
 
@@ -426,19 +426,19 @@ The `team-referral` binary SHALL accept the subcommand `migrate up`, which appli
 
 - **WHEN** `team-referral migrate up` runs against an empty Postgres database
 - **THEN** the process exits 0, the referral tables and `share_links` exist, and a second run exits 0 and changes nothing
-- **VERIFIED BY**: `team-referral/internal/app` `TestMigrateUpAppliesEmbeddedMigrations`, `TestMigrateUpIsIdempotent`
+- **VERIFIED BY**: `contexts/growth/referral/internal/app` `TestMigrateUpAppliesEmbeddedMigrations`, `TestMigrateUpIsIdempotent`
 
 #### Scenario: migrate up fails on an unreachable database or an empty DATABASE_URL
 
 - **WHEN** `team-referral migrate up` runs with an empty `DATABASE_URL`, and again with a `DATABASE_URL` naming a database that does not accept a connection within 5 s
 - **THEN** both runs exit non-zero within 10 s and name `DATABASE_URL` in the message
-- **VERIFIED BY**: `team-referral/internal/app` `TestMigrateUpRefusesEmptyDatabaseURL`, `TestMigrateUpFailsOnUnreachableDatabase`
+- **VERIFIED BY**: `contexts/growth/referral/internal/app` `TestMigrateUpRefusesEmptyDatabaseURL`, `TestMigrateUpFailsOnUnreachableDatabase`
 
 #### Scenario: Server boot never migrates
 
 - **WHEN** the team-referral server starts against an empty Postgres database with no prior `migrate up`
 - **THEN** it creates no table, so the database schema stays empty until `migrate up` runs
-- **VERIFIED BY**: `team-referral/internal/app` `TestBootBinaryNeverMigrates`
+- **VERIFIED BY**: `contexts/growth/referral/internal/app` `TestBootBinaryNeverMigrates`
 
 #### Scenario: The migrate Job and compose job run the service image
 

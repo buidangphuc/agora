@@ -28,12 +28,12 @@ SHALL NOT render and `ListMyVouchers` SHALL NOT be called for an anonymous visit
 #### Scenario: W4 Anonymous visitor
 - **WHEN** an anonymous visitor opens `/vouchers`
 - **THEN** the system SHALL render the platform list, no "Voucher của bạn" section, and issue no `ListMyVouchers` call
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/vouchers/page.test.tsx` `W4 an anonymous visitor sees the platform list and no Voucher của bạn section`, `team-promotion/internal/rpc/voucher_my_test.go` `TestListVouchersHidesOwnedAndOwnerIDs`
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/vouchers/page.test.tsx` `W4 an anonymous visitor sees the platform list and no Voucher của bạn section`, `contexts/growth/promotion/internal/rpc/voucher_my_test.go` `TestListVouchersHidesOwnedAndOwnerIDs`
 
 #### Scenario: W5 Another buyer's voucher is never shown (permission)
 - **WHEN** buyer A, who holds a user-bound voucher, and buyer B each open `/vouchers`
 - **THEN** the system SHALL render A's voucher code only in A's page and never in B's page
-- **VERIFIED BY**: `team-promotion/internal/rpc/voucher_my_test.go` `TestListMyVouchersOwnerOnly`, `team-promotion/internal/store/voucher_my_test.go` `TestListByOwnerFilters`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/voucher_my_test.go` `TestListMyVouchersOwnerOnly`, `contexts/growth/promotion/internal/store/voucher_my_test.go` `TestListByOwnerFilters`
 
 ### Requirement: Checkout voucher picker offers the buyer's own vouchers
 
@@ -57,7 +57,7 @@ In the payment step the platform voucher slot of `VoucherModal` SHALL list the b
 #### Scenario: W8 Ineligible voucher is refused by the quote
 - **WHEN** the buyer applies their own voucher while the cart total is below its minimum spend
 - **THEN** the system SHALL show the quote's invalid-voucher state returned by the order service and not mark the code as applied
-- **VERIFIED BY**: `team-frontend/src/features/order/VoucherModal.test.tsx` `W8 an own voucher refused by the quote shows the quote reason in the platform slot`, `team-promotion/internal/voucher/voucher_user_test.go` `TestNewUserMinSpendBoundary`
+- **VERIFIED BY**: `team-frontend/src/features/order/VoucherModal.test.tsx` `W8 an own voucher refused by the quote shows the quote reason in the platform slot`, `contexts/growth/promotion/internal/voucher/voucher_user_test.go` `TestNewUserMinSpendBoundary`
 
 ### Requirement: Welcome banner for accounts under 14 days old
 

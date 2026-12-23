@@ -62,7 +62,7 @@ facts: `occurred_at` at or before `AS_OF`).
 
 - **WHEN** a user has paid orders 31 days, 29 days and 1 day before `AS_OF` and one after `AS_OF`, and the job runs
 - **THEN** the user's `paid_orders_30d` is 2
-- **VERIFIED BY**: `platform-featurestore/tests/test_materialize.py` `test_paid_orders_30d_window_edges_and_future`, `team-analytics/internal/warehouse/duckdb/duckdb_test.go` `TestOrderFactsParquetExportHasBuyerColumn`
+- **VERIFIED BY**: `platform-featurestore/tests/test_materialize.py` `test_paid_orders_30d_window_edges_and_future`, `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestOrderFactsParquetExportHasBuyerColumn`
 
 #### Scenario: A multi-line order counts once
 

@@ -1585,7 +1585,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-gateway/internal/edge/unrouted_test.go::TestUnroutedScreenListing"
+        - "edge/gateway/internal/edge/unrouted_test.go::TestUnroutedScreenListing"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.listing-screen-unit.mock-backend-flags-a-listing-containing-the-marker
@@ -4449,7 +4449,7 @@ features:
     tests:
       unit:
         - "team-ai/tests/unit/transport/test_ai_synthetic_principal.py::test_buyer_cannot_forge_synthetic_tag_by_message_or_header"
-        - "team-gateway/internal/edge/policy_eval_http_test.go::TestEvalProceduresIgnoreClientPrincipalHeaders"
+        - "edge/gateway/internal/edge/policy_eval_http_test.go::TestEvalProceduresIgnoreClientPrincipalHeaders"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.igd-a-buyer-principal-is-never-synthetic
@@ -5125,7 +5125,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-eval/internal/rpc/evalrun_test.go::TestOnlyServiceTeamAIRecordsRuns_EO04"
+        - "contexts/ai/eval/internal/rpc/evalrun_test.go::TestOnlyServiceTeamAIRecordsRuns_EO04"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.l1s-generator-fills-datasets

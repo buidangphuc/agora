@@ -103,7 +103,7 @@ its button, and finish with a success or error toast.
 - **WHEN** set-default fails because the gateway returns an error
 - **THEN** an error toast is shown, the previous default keeps its "Mặc định" `Tag`, and the button is enabled
   again
-- **VERIFIED BY**: `team-identity/internal/store/address_pg_test.go` `TestSetDefaultOnDeletedAddressKeepsCurrentDefault`, `team-frontend/src/features/address/address.test.tsx` `a failed set-default shows an error toast and re-enables the button`
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/address_pg_test.go` `TestSetDefaultOnDeletedAddressKeepsCurrentDefault`, `team-frontend/src/features/address/address.test.tsx` `a failed set-default shows an error toast and re-enables the button`
 
 #### Scenario: Empty address book
 
@@ -206,7 +206,7 @@ unknown collection id SHALL render a `Result status="404"` with a link back to `
 - **WHEN** a buyer selects a collection
 - **THEN** the URL becomes `/favorites?collection=<id>`, the header shows the collection name, and reloading
   the page shows the same items
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/favorites/page.test.tsx` `an active collection filters by id and shows its name`, `team-engagement/internal/store/paging_test.go` `TestDefaultPageSizesPerList`
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/favorites/page.test.tsx` `an active collection filters by id and shows its name`, `contexts/community/engagement/internal/store/paging_test.go` `TestDefaultPageSizesPerList`
 
 #### Scenario: Unknown collection
 

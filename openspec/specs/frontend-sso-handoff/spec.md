@@ -17,12 +17,12 @@ redirect (303) to `next` without the code. GET and HEAD SHALL NOT consume the co
 #### Scenario: GET shows the confirmation page and consumes nothing
 - **WHEN** the seller app receives `GET /auth/handoff?code=C&next=/seller/orders` for a valid code of user "alice"
 - **THEN** the response is 200 containing "Tiếp tục với tài khoản alice?" and a POST form, sets no cookie, and a later redeem of C still succeeds
-- **VERIFIED BY**: `fe-platform/packages/session/src/handoff.test.ts` `GET shows the confirmation page and consumes nothing`, `team-identity/internal/identity/handoff_test.go` `TestPeekReturnsUsername`
+- **VERIFIED BY**: `fe-platform/packages/session/src/handoff.test.ts` `GET shows the confirmation page and consumes nothing`, `contexts/identity/identity/internal/identity/handoff_test.go` `TestPeekReturnsUsername`
 
 #### Scenario: HEAD and prefetch never consume
 - **WHEN** `HEAD /auth/handoff?code=C` and a request with `Purpose: prefetch` are sent
 - **THEN** neither calls the gateway redeem, and C is still redeemable
-- **VERIFIED BY**: `fe-platform/packages/session/src/handoff.test.ts` `HEAD and prefetch never consume`, `team-identity/internal/identity/handoff_test.go` `TestPeekReturnsUsername`
+- **VERIFIED BY**: `fe-platform/packages/session/src/handoff.test.ts` `HEAD and prefetch never consume`, `contexts/identity/identity/internal/identity/handoff_test.go` `TestPeekReturnsUsername`
 
 #### Scenario: POST redeems and redirects without the code
 - **WHEN** the confirmation form is submitted and redemption succeeds
@@ -96,7 +96,7 @@ redirect (303) to `next` without the code. GET and HEAD SHALL NOT consume the co
 #### Scenario: Invalid code on GET falls back to login
 - **WHEN** GET `/auth/handoff` carries a reused, expired, wrong-target or revoked-source code
 - **THEN** the response is 303 to `/login?next=<safe next>` with no session cookie and `Referrer-Policy: no-referrer`
-- **VERIFIED BY**: `fe-platform/packages/session/src/handoff.test.ts` `invalid code on GET falls back to login`, `team-identity/internal/identity/handoff_test.go` `TestPeekFailuresIndistinguishable`
+- **VERIFIED BY**: `fe-platform/packages/session/src/handoff.test.ts` `invalid code on GET falls back to login`, `contexts/identity/identity/internal/identity/handoff_test.go` `TestPeekFailuresIndistinguishable`
 
 #### Scenario: Failed redemption on POST falls back to login
 - **WHEN** the POST redeem fails with `UNAUTHENTICATED`
@@ -122,7 +122,7 @@ redirect (303) to `next` without the code. GET and HEAD SHALL NOT consume the co
 #### Scenario: Code minted on click, never at render
 - **WHEN** a page with a cross-app link is server-rendered and then the link is clicked
 - **THEN** the gateway receives no `CreateHandoffCode` during render, one call on click, and the rendered HTML contains no code
-- **VERIFIED BY**: `team-frontend/src/features/handoff/SellerChannelLink.test.tsx` `[Code minted on click, never at render] renders the login URL and never calls startHandoff before a click`, `team-identity/internal/identity/handoff_test.go` `TestMintAuditMetadataHasNoSecret`
+- **VERIFIED BY**: `team-frontend/src/features/handoff/SellerChannelLink.test.tsx` `[Code minted on click, never at render] renders the login URL and never calls startHandoff before a click`, `contexts/identity/identity/internal/identity/handoff_test.go` `TestMintAuditMetadataHasNoSecret`
 
 #### Scenario: Handler never mints for an anonymous visitor
 - **WHEN** `startHandoff` runs with no session cookie
@@ -184,17 +184,17 @@ team-frontend (buyer) and team-frontend-seller SHALL start every cross-app navig
 #### Scenario: Expired link shows the login form
 - **WHEN** a hand-off URL is opened 61 s after it was built
 - **THEN** the seller app shows its login form
-- **VERIFIED BY**: `team-identity/internal/identity/handoff_test.go` `TestPeekFailuresIndistinguishable`, `fe-platform/packages/session/src/handoff.test.ts` `invalid code on GET falls back to login`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/handoff_test.go` `TestPeekFailuresIndistinguishable`, `fe-platform/packages/session/src/handoff.test.ts` `invalid code on GET falls back to login`
 
 #### Scenario: Code for the other app shows the login form
 - **WHEN** a buyer-target code is opened on the seller app's `/auth/handoff`
 - **THEN** the seller app shows its login form
-- **VERIFIED BY**: `team-identity/internal/identity/handoff_test.go` `TestPeekFailuresIndistinguishable`, `team-identity/internal/identity/handoff_test.go` `TestRedeemWrongTarget`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/handoff_test.go` `TestPeekFailuresIndistinguishable`, `contexts/identity/identity/internal/identity/handoff_test.go` `TestRedeemWrongTarget`
 
 #### Scenario: Source logged out before click
 - **WHEN** the buyer logs out in another tab and then opens the already-built hand-off URL
 - **THEN** the seller app shows its login form
-- **VERIFIED BY**: `team-identity/internal/identity/handoff_test.go` `TestPeekFailuresIndistinguishable`, `fe-platform/packages/session/src/handoff.test.ts` `invalid code on GET falls back to login`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/handoff_test.go` `TestPeekFailuresIndistinguishable`, `fe-platform/packages/session/src/handoff.test.ts` `invalid code on GET falls back to login`
 
 #### Scenario: Mint failure still navigates
 - **IF** minting fails
@@ -206,7 +206,7 @@ team-frontend (buyer) and team-frontend-seller SHALL start every cross-app navig
 - **IF** the user already holds 10 live codes
 - **WHEN** the buyer clicks "Kênh người bán"
 - **THEN** the browser opens the seller app's `/login?next=<path>`
-- **VERIFIED BY**: `team-frontend/src/features/handoff/SellerChannelLink.test.tsx` `[Cap reached still navigates] cap reached falls back to login link`, `team-identity/internal/identity/handoff_test.go` `TestMintCapExceeded`
+- **VERIFIED BY**: `team-frontend/src/features/handoff/SellerChannelLink.test.tsx` `[Cap reached still navigates] cap reached falls back to login link`, `contexts/identity/identity/internal/identity/handoff_test.go` `TestMintCapExceeded`
 
 #### Scenario: Logout stays per app
 - **WHEN** the user logs out of the seller app after a hand-off

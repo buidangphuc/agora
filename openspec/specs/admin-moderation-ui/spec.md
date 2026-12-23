@@ -145,7 +145,7 @@ Each queue row SHALL offer "Duyệt", "Từ chối" and "Khóa". "Duyệt" SHALL
 #### Scenario: Moderation UI: Moderation fails closed when audit is down
 - **WHEN** `audit` is stopped and an admin approves a flagged listing in the browser
 - **THEN** the dialog or banner shows the audit message and, after `audit` restarts, the listing is still in the queue
-- **VERIFIED BY**: `team-domain/internal/listing/moderation_test.go` `TestModerateAuditErrorUnavailableNoChange`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/listing/moderation_test.go` `TestModerateAuditErrorUnavailableNoChange`
 
 ### Requirement: The cases inbox has tabs and a report list
 
@@ -238,7 +238,7 @@ A report row SHALL offer "Xử lý tin đăng" (the reject / ban dialog of the q
 #### Scenario: Moderation UI: Admin dismisses a report
 - **WHEN** an admin closes an open report as "Bác bỏ" with a note
 - **THEN** the report moves from "Đang mở" to "Đã bác bỏ" and the listing stays visible to an anonymous visitor
-- **VERIFIED BY**: `team-frontend-admin/src/features/admin/CloseReportDialog.test.tsx` `dismiss outcome is sent as dismissed (Moderation UI: Dismiss a report)`, `team-engagement/internal/rpc/reports_test.go` `TestResolveReportDismissed`
+- **VERIFIED BY**: `team-frontend-admin/src/features/admin/CloseReportDialog.test.tsx` `dismiss outcome is sent as dismissed (Moderation UI: Dismiss a report)`, `contexts/community/engagement/internal/rpc/reports_test.go` `TestResolveReportDismissed`
 
 #### Scenario: Moderation UI: Closing a report fails closed when audit is down
 - **WHEN** `audit` is stopped and an admin closes a report in the browser

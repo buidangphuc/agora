@@ -12,12 +12,12 @@ Voucher scope (shop or platform) and owning shop reported by voucher validation 
 #### Scenario: Shop voucher reports SHOP scope and its seller
 - **WHEN** the order service reserves a valid shop voucher owned by seller S1 with `seller_id` S1 and a `cart_subtotal` at or above its `min_spend`
 - **THEN** the response has `valid=true`, `scope=VOUCHER_SCOPE_SHOP` and `seller_id=S1`
-- **VERIFIED BY**: team-promotion `internal/service` `TestValidateAndReserveReportsShopScope`; `team-promotion/internal/voucher/voucher_test.go` `TestValidateAndReserveReportsShopScope`, `team-promotion/internal/rpc/voucher_scope_test.go` `TestValidateAndReserveHandlerEchoesScope`
+- **VERIFIED BY**: team-promotion `internal/service` `TestValidateAndReserveReportsShopScope`; `contexts/growth/promotion/internal/voucher/voucher_test.go` `TestValidateAndReserveReportsShopScope`, `contexts/growth/promotion/internal/rpc/voucher_scope_test.go` `TestValidateAndReserveHandlerEchoesScope`
 
 #### Scenario: Platform voucher reports PLATFORM scope and no seller
 - **WHEN** the order service reserves a valid platform voucher with an empty `seller_id`
 - **THEN** the response has `valid=true`, `scope=VOUCHER_SCOPE_PLATFORM` and an empty `seller_id`
-- **VERIFIED BY**: team-promotion `internal/service` `TestValidateAndReservePlatformScopeNoSeller`; `team-promotion/internal/voucher/voucher_test.go` `TestValidateAndReservePlatformScopeNoSeller`
+- **VERIFIED BY**: team-promotion `internal/service` `TestValidateAndReservePlatformScopeNoSeller`; `contexts/growth/promotion/internal/voucher/voucher_test.go` `TestValidateAndReservePlatformScopeNoSeller`
 
 #### Scenario: Platform voucher ignores the seller id of the request
 - **WHEN** the order service reserves a valid platform voucher with `seller_id` S9 in the request
@@ -27,12 +27,12 @@ Voucher scope (shop or platform) and owning shop reported by voucher validation 
 #### Scenario: Platform voucher min spend is checked on the subtotal sent
 - **WHEN** the order service reserves a platform voucher with `min_spend` 500000 and `cart_subtotal` 500000, then another platform voucher reservation id for the same code with `cart_subtotal` 499999
 - **THEN** the first response is `valid=true` and the second is `valid=false` with reason "order subtotal below minimum spend", and both report `scope=VOUCHER_SCOPE_PLATFORM`
-- **VERIFIED BY**: team-promotion `internal/service` `TestValidateAndReservePlatformMinSpendBoundary`; `team-promotion/internal/voucher/voucher_test.go` `TestValidateAndReservePlatformMinSpendBoundary`
+- **VERIFIED BY**: team-promotion `internal/service` `TestValidateAndReservePlatformMinSpendBoundary`; `contexts/growth/promotion/internal/voucher/voucher_test.go` `TestValidateAndReservePlatformMinSpendBoundary`
 
 #### Scenario: A shop voucher for another seller is refused and still reports its shop
 - **WHEN** the order service reserves a shop voucher owned by seller S1 with `seller_id` S2
 - **THEN** the response has `valid=false`, reason "voucher not valid for this seller", `scope=VOUCHER_SCOPE_SHOP`, `seller_id=S1`, and no hold exists
-- **VERIFIED BY**: team-promotion `internal/service` `TestValidateAndReserveWrongSellerReportsOwnerScope`; `team-promotion/internal/voucher/voucher_test.go` `TestValidateAndReserveWrongSellerReportsOwnerScope`, `team-promotion/internal/rpc/voucher_scope_test.go` `TestValidateAndReserveHandlerEchoesScopeOnRejection`
+- **VERIFIED BY**: team-promotion `internal/service` `TestValidateAndReserveWrongSellerReportsOwnerScope`; `contexts/growth/promotion/internal/voucher/voucher_test.go` `TestValidateAndReserveWrongSellerReportsOwnerScope`, `contexts/growth/promotion/internal/rpc/voucher_scope_test.go` `TestValidateAndReserveHandlerEchoesScopeOnRejection`
 
 #### Scenario: A shop voucher without a seller id is refused
 - **WHEN** the order service reserves a shop voucher owned by seller S1 with an empty `seller_id`
@@ -47,7 +47,7 @@ Voucher scope (shop or platform) and owning shop reported by voucher validation 
 #### Scenario: An unknown code reports no scope
 - **WHEN** the order service reserves a code that does not exist, then an empty code
 - **THEN** both responses have `valid=false` ("voucher code not found", "voucher code is required"), `scope=VOUCHER_SCOPE_UNSPECIFIED` and an empty `seller_id`
-- **VERIFIED BY**: team-promotion `internal/service` `TestValidateAndReserveUnknownCodeNoScope`; `team-promotion/internal/voucher/voucher_test.go` `TestValidateAndReserveUnknownCodeNoScope`
+- **VERIFIED BY**: team-promotion `internal/service` `TestValidateAndReserveUnknownCodeNoScope`; `contexts/growth/promotion/internal/voucher/voucher_test.go` `TestValidateAndReserveUnknownCodeNoScope`
 
 #### Scenario: Replay reports the stored voucher's scope
 - **WHEN** a hold exists for reservation id "r1" on shop voucher V of seller S1, and the order service reserves "r1" again with a different code, `seller_id` and `cart_subtotal`
@@ -81,7 +81,7 @@ The `ValidateAndReserve` handler SHALL copy the service result's scope and shop 
 #### Scenario: The order service receives the scope
 - **WHEN** the order service principal (scope `promotion.reserve`) reserves a valid shop voucher through the gRPC handler
 - **THEN** the response carries `scope=VOUCHER_SCOPE_SHOP` and the voucher's `seller_id`
-- **VERIFIED BY**: team-promotion `internal/rpc` `TestValidateAndReserveHandlerEchoesScope`; `team-promotion/internal/voucher/voucher_test.go` `TestValidateAndReserveReportsShopScope`, `team-promotion/internal/rpc/voucher_scope_test.go` `TestValidateAndReserveHandlerEchoesScope`
+- **VERIFIED BY**: team-promotion `internal/rpc` `TestValidateAndReserveHandlerEchoesScope`; `contexts/growth/promotion/internal/voucher/voucher_test.go` `TestValidateAndReserveReportsShopScope`, `contexts/growth/promotion/internal/rpc/voucher_scope_test.go` `TestValidateAndReserveHandlerEchoesScope`
 
 #### Scenario: A buyer preview receives the scope
 - **WHEN** a buyer reserves a valid platform voucher with reservation id `preview:<buyer id>:abc`
@@ -91,7 +91,7 @@ The `ValidateAndReserve` handler SHALL copy the service result's scope and shop 
 #### Scenario: A buyer outside the preview namespace is denied
 - **WHEN** a buyer reserves with reservation id `preview:<another user id>:abc`, or with an id that has no `preview:` prefix
 - **THEN** the call fails `PERMISSION_DENIED` and no hold exists
-- **VERIFIED BY**: team-promotion `internal/rpc` `TestValidateAndReservePreviewNamespaceDenied`; `team-promotion/internal/rpc/voucher_scope_test.go` `TestValidateAndReservePreviewNamespaceDenied`
+- **VERIFIED BY**: team-promotion `internal/rpc` `TestValidateAndReservePreviewNamespaceDenied`; `contexts/growth/promotion/internal/rpc/voucher_scope_test.go` `TestValidateAndReservePreviewNamespaceDenied`
 
 #### Scenario: A service without the reserve scope is denied
 - **WHEN** a service principal without scope `promotion.reserve` calls `ValidateAndReserve`

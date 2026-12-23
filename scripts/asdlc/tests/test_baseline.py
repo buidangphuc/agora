@@ -77,10 +77,10 @@ def test_build_row_measured_with_fixes_and_window():
     commits = [
         start, end,
         C("w1", T(2), "feat(team-ai): a", [("M", "team-ai/a.py")]),
-        C("w2", T(2, 5), "feat(team-gateway): b", [("M", "team-gateway/a.py")]),   # other repo
+        C("w2", T(2, 5), "feat(team-gateway): b", [("M", "edge/gateway/a.py")]),   # other repo
         C("w3", T(2, 6), "merge: m", [], parents=2),                                # merge ignored
         C("f1", T(4), "fix(team-ai): bug", [("M", "team-ai/a.py")]),                # counted
-        C("f2", T(5), "fix(team-gateway): bug", [("M", "team-gateway/a.py")]),      # other repo
+        C("f2", T(5), "fix(team-gateway): bug", [("M", "edge/gateway/a.py")]),      # other repo
         C("f3", T(6), "chore(team-ai): n", [("M", "team-ai/a.py")]),                # not fix
         C("f4", T(30), "fix(team-ai): late", [("M", "team-ai/a.py")]),              # outside 14d
         C("f0", T(2), "fix(team-ai): before", [("M", "team-ai/a.py")]),             # before end

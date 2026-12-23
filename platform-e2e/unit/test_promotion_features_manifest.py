@@ -1,4 +1,4 @@
-"""Unit tests (no stack): team-promotion/FEATURES.yaml after promotion-go-sdk-v1 task 2.1."""
+"""Unit tests (no stack): contexts/growth/promotion/FEATURES.yaml after promotion-go-sdk-v1 task 2.1."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-MANIFEST = ROOT / "team-promotion" / "FEATURES.yaml"
+MANIFEST = ROOT / "contexts/growth/promotion" / "FEATURES.yaml"
 SCHEMA = ROOT / "platform-e2e" / "schemas" / "features.schema.json"
 OLD_PACKAGE = re.compile(r"internal/(service|handler|repository)\b")
 CITATION = re.compile(
@@ -73,11 +73,11 @@ def test_concurrent_cap_entry_cites_new_packages_scenario_concurrent_reserves_ar
     f = by_id["promotion.flash-stock-hold-concurrent-reserves-are-capped"]
     assert f["status"] == "not-testable"
     assert f["tests"]["unit"] == [
-        "team-promotion/internal/flashsale/flashsale_hold_test.go"
+        "contexts/growth/promotion/internal/flashsale/flashsale_hold_test.go"
         "::TestReserveFlashSaleStockConcurrentCap"
     ]
     assert f["tests"]["integration"] == [
-        "team-promotion/internal/store/flashsale_hold_test.go::TestPostgresFlashHoldConcurrentCap"
+        "contexts/growth/promotion/internal/store/flashsale_hold_test.go::TestPostgresFlashHoldConcurrentCap"
     ]
 
 
@@ -99,17 +99,17 @@ def _cited_in(note: str) -> list[tuple[str, str]]:
 @pytest.mark.parametrize(
     ("note", "expected"),
     [
-        ("`internal/store` `TestA`", [("team-promotion/internal/store", "TestA")]),
-        ("team-gateway `internal/edge` TestA.", [("team-gateway/internal/edge", "TestA")]),
-        ("team-gateway/internal/edge TestA.", [("team-gateway/internal/edge", "TestA")]),
+        ("`internal/store` `TestA`", [("contexts/growth/promotion/internal/store", "TestA")]),
+        ("team-gateway `internal/edge` TestA.", [("edge/gateway/internal/edge", "TestA")]),
+        ("edge/gateway/internal/edge TestA.", [("edge/gateway/internal/edge", "TestA")]),
         (
-            "`team-gateway/internal/edge/a_test.go` `TestA`, `TestB` and `TestC`; "
+            "`edge/gateway/internal/edge/a_test.go` `TestA`, `TestB` and `TestC`; "
             "Postgres `internal/store` TestD",
             [
-                ("team-gateway/internal/edge/a_test.go", "TestA"),
-                ("team-gateway/internal/edge/a_test.go", "TestB"),
-                ("team-gateway/internal/edge/a_test.go", "TestC"),
-                ("team-promotion/internal/store", "TestD"),
+                ("edge/gateway/internal/edge/a_test.go", "TestA"),
+                ("edge/gateway/internal/edge/a_test.go", "TestB"),
+                ("edge/gateway/internal/edge/a_test.go", "TestC"),
+                ("contexts/growth/promotion/internal/store", "TestD"),
             ],
         ),
         ("TestA without a location", [("", "TestA")]),

@@ -12,72 +12,72 @@ After the existing checks, `ValidateAndReserve` SHALL apply, in this order: (1) 
 #### Scenario: Another buyer cannot use a user-bound voucher
 - **WHEN** buyer B calls `ValidateAndReserve` with the code of a VOUCHER_KIND_NEW_USER voucher owned by A, subtotal 200000
 - **THEN** the call returns `valid=false` with reason `VOUCHER_NOT_ELIGIBLE` and no gRPC error, and no `voucher_reservations` row exists for that reservation id
-- **VERIFIED BY**: `team-promotion/internal/voucher/voucher_user_test.go` `TestOwnerMismatchRefused`; unit `team-promotion/internal/voucher` `TestOwnerMismatchRefused`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/voucher/voucher_user_test.go` `TestOwnerMismatchRefused`; unit `contexts/growth/promotion/internal/voucher` `TestOwnerMismatchRefused`
 
 #### Scenario: The owner uses the voucher once
 - **WHEN** owner A reserves the voucher with subtotal 200000, the hold is committed, and A reserves it again with a new reservation id
 - **THEN** the first call returns valid with discount 20000 (30000 for the invited voucher); the second returns `valid=false` with reason `VOUCHER_PER_USER_LIMIT`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promotion/voucher_per_user.feature` `The owner uses the voucher once`; unit `team-promotion/internal/voucher` `TestSingleUseOwnerVoucher`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promotion/voucher_per_user.feature` `The owner uses the voucher once`; unit `contexts/growth/promotion/internal/voucher` `TestSingleUseOwnerVoucher`
 
 #### Scenario: Subtotal below the minimum spend is refused for a VOUCHER_KIND_NEW_USER voucher
 - **WHEN** the owner reserves with subtotal 99999 and then with subtotal 100000
 - **THEN** the first returns `valid=false` with reason "order subtotal below minimum spend" and creates no hold; the second returns valid with the full discount
-- **VERIFIED BY**: unit `team-promotion/internal/voucher` `TestNewUserMinSpendBoundary`
+- **VERIFIED BY**: unit `contexts/growth/promotion/internal/voucher` `TestNewUserMinSpendBoundary`
 
 #### Scenario: Per-user limit counts live and committed holds, not released or expired ones
 - **WHEN** a platform voucher has `per_user_limit = 2`, buyer B reserves twice (reservation ids r1, r2), releases r1, then reserves with r3, then reserves with r4
 - **THEN** r3 is valid (count was 1) and r4 returns `valid=false` with reason `VOUCHER_PER_USER_LIMIT` (count 2)
-- **VERIFIED BY**: unit `team-promotion/internal/voucher` `TestPerUserLimitCountsLiveHolds`
+- **VERIFIED BY**: unit `contexts/growth/promotion/internal/voucher` `TestPerUserLimitCountsLiveHolds`
 
 #### Scenario: An expired hold stops counting at its expiry
 - **WHEN** buyer B holds an unbound r1 on a `per_user_limit = 1` voucher and the clock is 1 s before `expires_at`, then 0 s after
 - **THEN** a reserve with r2 returns `valid=false` reason `VOUCHER_PER_USER_LIMIT` before the expiry and is valid at or after it; a committed r1 keeps counting after `expires_at`, and so does an order-bound r1 until it is committed or released
-- **VERIFIED BY**: unit `team-promotion/internal/voucher` `TestExpiredHoldNotCounted`, `TestCommittedHoldCountsPastExpiry`, `TestBoundHoldCountsPastExpiry`; Postgres `team-promotion/internal/store/migration_test.go` `TestReservationExpiresAtColumn`
+- **VERIFIED BY**: unit `contexts/growth/promotion/internal/voucher` `TestExpiredHoldNotCounted`, `TestCommittedHoldCountsPastExpiry`, `TestBoundHoldCountsPastExpiry`; Postgres `contexts/growth/promotion/internal/store/migration_test.go` `TestReservationExpiresAtColumn`
 
 #### Scenario: per_user_limit of zero keeps the global quota behaviour
 - **WHEN** a voucher with `per_user_limit = 0` and quota 5 is reserved 3 times by the same buyer with distinct reservation ids
 - **THEN** all 3 calls are valid and no per-user count query runs
-- **VERIFIED BY**: unit `team-promotion/internal/voucher` `TestZeroPerUserLimitUnchanged`
+- **VERIFIED BY**: unit `contexts/growth/promotion/internal/voucher` `TestZeroPerUserLimitUnchanged`
 
 #### Scenario: Parallel reservations cannot exceed the per-user limit
 - **WHEN** 10 concurrent `ValidateAndReserve` calls with distinct reservation ids run for the same buyer on a voucher with `per_user_limit = 1`
 - **THEN** exactly 1 call is valid and 9 return `valid=false` with reason `VOUCHER_PER_USER_LIMIT`
-- **VERIFIED BY**: Postgres `team-promotion/internal/voucher/voucher_concurrency_test.go` `TestPerUserLimitRace`
+- **VERIFIED BY**: Postgres `contexts/growth/promotion/internal/voucher/voucher_concurrency_test.go` `TestPerUserLimitRace`
 
 #### Scenario: new_user_only refuses a buyer with a completed order
 - **WHEN** a voucher has `new_user_only = true` and `HasCompletedOrder` answers true for buyer B
 - **THEN** `ValidateAndReserve` returns `valid=false` with reason `VOUCHER_NOT_ELIGIBLE` and creates no hold
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promotion/voucher_per_user.feature` `new_user_only refuses a buyer with a completed order`; unit `team-promotion/internal/voucher` `TestNewUserOnlyRefusesExistingCustomer`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promotion/voucher_per_user.feature` `new_user_only refuses a buyer with a completed order`; unit `contexts/growth/promotion/internal/voucher` `TestNewUserOnlyRefusesExistingCustomer`
 
 #### Scenario: new_user_only accepts a buyer with no completed order
 - **WHEN** `HasCompletedOrder` answers false for buyer B on a `new_user_only` voucher, subtotal above min spend
 - **THEN** the call is valid with the voucher discount and `HasCompletedOrder` was called exactly once
-- **VERIFIED BY**: unit `team-promotion/internal/voucher` `TestNewUserOnlyAcceptsNewBuyer`
+- **VERIFIED BY**: unit `contexts/growth/promotion/internal/voucher` `TestNewUserOnlyAcceptsNewBuyer`
 
 #### Scenario: Order service failure fails closed
 - **WHEN** a `new_user_only` voucher is reserved and `HasCompletedOrder` returns an error, returns `PERMISSION_DENIED` (token without `order.read`), exceeds 500 ms, or `UPSTREAM_ORDER_ADDR` is unset
 - **THEN** the call fails with gRPC `UNAVAILABLE` and no `voucher_reservations` row exists
-- **VERIFIED BY**: unit `team-promotion/internal/voucher` `TestNewUserOnlyFailsClosed`
+- **VERIFIED BY**: unit `contexts/growth/promotion/internal/voucher` `TestNewUserOnlyFailsClosed`
 
 #### Scenario: The order service is not asked for vouchers without new_user_only
 - **WHEN** a voucher with `new_user_only = false` is reserved while the order client is unavailable
 - **THEN** the call succeeds and the order client records zero calls
-- **VERIFIED BY**: unit `team-promotion/internal/voucher` `TestOrderNotCalledWithoutFlag`
+- **VERIFIED BY**: unit `contexts/growth/promotion/internal/voucher` `TestOrderNotCalledWithoutFlag`
 
 #### Scenario: Idempotent replay returns the original result before the new checks
 - **WHEN** a reservation id that already holds a voucher is replayed after the buyer reached the per-user limit
 - **THEN** the replay returns the original discount and the same voucher id with no error
-- **VERIFIED BY**: unit `team-promotion/internal/voucher` `TestReplayBeforePerUserChecks`
+- **VERIFIED BY**: unit `contexts/growth/promotion/internal/voucher` `TestReplayBeforePerUserChecks`
 
 #### Scenario: An order-bound hold keeps counting toward the per-user limit
 - **WHEN** buyer B holds r1 on a `per_user_limit = 1` voucher, the order service binds r1, the clock passes `expires_at`, and B reserves with r2
 - **THEN** r2 returns `valid=false` with reason `VOUCHER_PER_USER_LIMIT`; after `ReleaseReservation` of r1, a reserve with r3 is valid
-- **VERIFIED BY**: unit `team-promotion/internal/voucher` `TestBoundHoldCountsPastExpiry`
+- **VERIFIED BY**: unit `contexts/growth/promotion/internal/voucher` `TestBoundHoldCountsPastExpiry`
 
 #### Scenario: A preview never counts toward the per-user limit
 - **WHEN** buyer B previews a `per_user_limit = 1` voucher twice under `preview:<B>:<code>` and then reserves it as the order service with a new reservation id
 - **THEN** the previews return the discount, and the reserve is valid
-- **VERIFIED BY**: unit `team-promotion/internal/voucher` `TestPreviewDoesNotCountTowardPerUserLimit`
+- **VERIFIED BY**: unit `contexts/growth/promotion/internal/voucher` `TestPreviewDoesNotCountTowardPerUserLimit`
 
 ### Requirement: Create and update accept per_user_limit and new_user_only
 
@@ -86,24 +86,24 @@ After the existing checks, `ValidateAndReserve` SHALL apply, in this order: (1) 
 #### Scenario: Seller creates a shop voucher with a per-user limit
 - **WHEN** a seller with `listing.write` calls `CreateVoucher` with SHOP scope, `per_user_limit = 1`, `new_user_only = true`
 - **THEN** the response voucher has `per_user_limit` 1, `new_user_only` true, kind VOUCHER_KIND_STANDARD, empty `owner_user_id`
-- **VERIFIED BY**: unit `team-promotion/internal/rpc/voucher_per_user_test.go` `TestCreateAcceptsPerUserFields`
+- **VERIFIED BY**: unit `contexts/growth/promotion/internal/rpc/voucher_per_user_test.go` `TestCreateAcceptsPerUserFields`
 
 #### Scenario: Out-of-range per_user_limit is refused
 - **WHEN** `CreateVoucher` is called with `per_user_limit = -1`, and again with 1001
 - **THEN** both fail `INVALID_ARGUMENT` and no voucher row is created; with 0 and with 1000 the voucher is created
-- **VERIFIED BY**: unit `team-promotion/internal/rpc/voucher_per_user_test.go` `TestPerUserLimitBounds`
+- **VERIFIED BY**: unit `contexts/growth/promotion/internal/rpc/voucher_per_user_test.go` `TestPerUserLimitBounds`
 
 #### Scenario: A buyer cannot create vouchers
 - **WHEN** a principal with neither `listing.write` nor an admin scope calls `CreateVoucher` with `per_user_limit = 1`
 - **THEN** the call fails `PERMISSION_DENIED` and no voucher row is created
-- **VERIFIED BY**: unit `team-promotion/internal/rpc/voucher_per_user_test.go` `TestPerUserFieldsKeepAuthz`
+- **VERIFIED BY**: unit `contexts/growth/promotion/internal/rpc/voucher_per_user_test.go` `TestPerUserFieldsKeepAuthz`
 
 #### Scenario: A seller cannot update vouchers
 - **WHEN** a principal with `listing.write` and no admin scope calls `UpdateVoucher` with `per_user_limit = 3`
 - **THEN** the call fails `PERMISSION_DENIED` and the stored row is unchanged
-- **VERIFIED BY**: unit `team-promotion/internal/rpc/voucher_per_user_test.go` `TestPerUserFieldsKeepAuthz`
+- **VERIFIED BY**: unit `contexts/growth/promotion/internal/rpc/voucher_per_user_test.go` `TestPerUserFieldsKeepAuthz`
 
 #### Scenario: Update changes the new fields but not owner or kind
 - **WHEN** an admin calls `UpdateVoucher` with `per_user_limit = 3` on a STANDARD voucher, and again on a VOUCHER_KIND_NEW_USER voucher
 - **THEN** the first returns `per_user_limit` 3 with an unchanged kind; the second fails `INVALID_ARGUMENT` and the stored row is unchanged
-- **VERIFIED BY**: unit `team-promotion/internal/rpc/voucher_per_user_test.go` `TestUpdatePerUserFields`
+- **VERIFIED BY**: unit `contexts/growth/promotion/internal/rpc/voucher_per_user_test.go` `TestUpdatePerUserFields`

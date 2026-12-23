@@ -56,19 +56,19 @@ placement, the share of impressions served by the fallback. A window outside 1â€
 
 - **WHEN** a logged-in buyer purchases a listing they never clicked from a recommendation row
 - **THEN** no report row's purchase count includes that purchase
-- **VERIFIED BY**: `team-analytics/internal/rpc/performance_test.go` `TestDuckDBRecommendationPerformance`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/performance_test.go` `TestDuckDBRecommendationPerformance`
 
 #### Scenario: A purchase beacon without an order is not counted
 
 - **WHEN** a logged-in buyer clicks a recommended listing and posts a `purchase` tracking event for it, but pays no order
 - **THEN** the report row for that placement and model counts the click and 0 purchases
-- **VERIFIED BY**: `team-analytics/internal/rpc/performance_test.go` `TestDuckDBRecommendationPerformance_PurchasesComeFromOrderFacts`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/performance_test.go` `TestDuckDBRecommendationPerformance_PurchasesComeFromOrderFacts`
 
 #### Scenario: A click on a listing the impression did not show is not counted
 
 - **WHEN** a visitor posts an impression of listing A and a click on listing B with the same `impressionId`
 - **THEN** the report row for that placement and model counts the impression and 0 clicks
-- **VERIFIED BY**: `team-analytics/internal/rpc/performance_test.go` `TestDuckDBRecommendationPerformance_ClickMustMatchTheImpressionsListing`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/performance_test.go` `TestDuckDBRecommendationPerformance_ClickMustMatchTheImpressionsListing`
 
 #### Scenario: A reused impression id keeps its placements and models apart
 
@@ -76,24 +76,24 @@ placement, the share of impressions served by the fallback. A window outside 1â€
   M4 and under placement P5 with model M5, and one click on that listing carrying that `impressionId`, P4 and M4
 - **THEN** the report has a row for P4 and M4 and a row for P5 and M5, each with at least 1 impression, and only the
   P4 and M4 row counts the click
-- **VERIFIED BY**: `team-analytics/internal/rpc/performance_test.go` `TestDuckDBRecommendationPerformance_ReusedImpressionIDKeepsRowsApart`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/performance_test.go` `TestDuckDBRecommendationPerformance_ReusedImpressionIDKeepsRowsApart`
 
 #### Scenario: A conversion on a still-open attribution window is left out of the rate
 
 - **WHEN** a logged-in buyer clicks a recommended listing and pays an order for it within the attribution window, and
   the report is read right away
 - **THEN** the report row for that placement and model counts 1 click and 1 purchase, and its conversion rate is 0
-- **VERIFIED BY**: `team-analytics/internal/rpc/performance_test.go` `TestDuckDBRecommendationPerformance_MatureClicks`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/performance_test.go` `TestDuckDBRecommendationPerformance_MatureClicks`
 
 #### Scenario: The fallback share is reported
 
 - **WHEN** a visitor posts impressions for a placement P3 used by no other traffic, 1 with model version
   "serving-fallback" and 1 with a real model version
 - **THEN** the report gives P3 a fallback share above 0 and below 1
-- **VERIFIED BY**: `team-analytics/internal/rpc/performance_test.go` `TestGetRecommendationPerformance`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/performance_test.go` `TestGetRecommendationPerformance`
 
 #### Scenario: Only admins read recommendation performance
 
 - **WHEN** an anonymous client and then a logged-in buyer call `GetRecommendationPerformance` through the gateway
 - **THEN** the gateway answers HTTP 401 and then HTTP 403
-- **VERIFIED BY**: `team-gateway/internal/edge/policy_test.go` `TestAdminProceduresPinnedSet`, `team-gateway/internal/edge/analytics_test.go` `TestExperimentReportForwarder_EdgeRefusesNonAdmins`
+- **VERIFIED BY**: `edge/gateway/internal/edge/policy_test.go` `TestAdminProceduresPinnedSet`, `edge/gateway/internal/edge/analytics_test.go` `TestExperimentReportForwarder_EdgeRefusesNonAdmins`

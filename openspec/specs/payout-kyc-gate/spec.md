@@ -51,12 +51,12 @@ team-payment SHALL call team-verification with service principal `service-team-p
 #### Scenario: Verification call exceeds the deadline
 - **WHEN** team-verification answers `GetVerificationStatus` after 5 seconds
 - **THEN** the payout call fails `UNAVAILABLE` after at most 2.5 seconds and the call is attempted exactly once
-- **VERIFIED BY**: team-payment/internal/upstream/verification_test.go :: TestPayoutGateSlowServerUnavailableOneAttempt
+- **VERIFIED BY**: contexts/payment/payment/internal/upstream/verification_test.go :: TestPayoutGateSlowServerUnavailableOneAttempt
 
 #### Scenario: Verification rejects the service principal
 - **WHEN** team-verification answers `PermissionDenied` to the status call
 - **THEN** the payout call fails `UNAVAILABLE` with message "verification unavailable" and not `FAILED_PRECONDITION`
-- **VERIFIED BY**: team-payment/internal/upstream/verification_test.go :: TestPayoutGatePermissionDeniedIsUnavailable
+- **VERIFIED BY**: contexts/payment/payment/internal/upstream/verification_test.go :: TestPayoutGatePermissionDeniedIsUnavailable
 
 #### Scenario: Gate recovers after the outage
 - **WHEN** team-verification is started again and the `VERIFIED` seller repeats the payout

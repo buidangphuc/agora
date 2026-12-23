@@ -706,13 +706,13 @@ failure SHALL NOT stop event consumption.
 
 - **WHEN** an export runs while a previous export file exists
 - **THEN** the new data is written to a temporary file and renamed over the old one
-- **VERIFIED BY**: `team-analytics/internal/export/export_test.go` `TestOnce_ReplacesAtomicallyViaTempFile`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/export/export_test.go` `TestOnce_ReplacesAtomicallyViaTempFile`
 
 #### Scenario: Export disabled by default
 
 - **WHEN** `PARQUET_EXPORT_INTERVAL_SECONDS` is 0 or unset
 - **THEN** no export runs
-- **VERIFIED BY**: `team-analytics/internal/config/config_test.go` `TestDefaultsOfNewKeys_ALocalENVFillsTheDefaults`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/config/config_test.go` `TestDefaultsOfNewKeys_ALocalENVFillsTheDefaults`
 
 ### Requirement: team-ai reads the trained item vectors by listing id
 
@@ -966,16 +966,16 @@ The export SHALL remain atomic, and a failed export SHALL keep the previous file
 
 - **WHEN** an event has an empty `ga_client_id` or no matching session
 - **THEN** its three session columns are empty strings and the row is still exported
-- **VERIFIED BY**: `team-analytics/internal/export/export_test.go` "TestExport_UnmatchedEventHasEmptySessionContext" (Clarifications R1 Q1)
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/export/export_test.go` "TestExport_UnmatchedEventHasEmptySessionContext" (Clarifications R1 Q1)
 
 #### Scenario: Failed export keeps the previous file
 
 - **WHEN** an export fails while a previous file exists
 - **THEN** the previous file is byte-identical and the error is logged
-- **VERIFIED BY**: `team-analytics/internal/export/export_test.go` "TestExport_FailedExportKeepsPreviousFile" (Clarifications R1 Q1)
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/export/export_test.go` "TestExport_FailedExportKeepsPreviousFile" (Clarifications R1 Q1)
 
 #### Scenario: Export never reads GA4 as an interaction source
 
 - **WHEN** only `ga4_sessions` rows exist and no first-party events
 - **THEN** the exported file has 0 rows
-- **VERIFIED BY**: `team-analytics/internal/export/export_test.go` "TestExport_NeverReadsGA4AsInteractionSource" (Clarifications R1 Q1)
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/export/export_test.go` "TestExport_NeverReadsGA4AsInteractionSource" (Clarifications R1 Q1)

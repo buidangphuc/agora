@@ -56,7 +56,7 @@ When an admin calls `PaymentService.RefundPayment`, the `payment.admin_refund` a
 #### Scenario: Refund audit id: Replayed refund_id is traceable end to end
 - **WHEN** an admin refunds with refund_id "rf-e2e-2", repeats the same call, then refunds again with refund_id "rf-e2e-3", and queries the audit log for that payment
 - **THEN** every returned `payment.admin_refund` event has a `refund_id` in {"rf-e2e-2","rf-e2e-3"}, the payment's refunded total counts "rf-e2e-2" once, and no event lacks `refund_id`
-- **VERIFIED BY**: `team-payment/internal/rpc/refund_audit_test.go` `TestAdminRefundRetryKeepsRefundID`
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/refund_audit_test.go` `TestAdminRefundRetryKeepsRefundID`
 
 #### Scenario: Refund audit id: Non-admin cannot read the refund audit row end to end
 - **WHEN** a buyer calls QueryAuditLog for the payment's target

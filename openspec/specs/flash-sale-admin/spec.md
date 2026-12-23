@@ -32,7 +32,7 @@ TBD - created by archiving change promotion-admin-campaigns. Update Purpose afte
 #### Scenario: Kill-switch off is reported
 - **WHEN** the flash-sale kill-switch is OFF and an admin calls ListCampaigns, and anyone calls ListActiveCampaigns
 - **THEN** ListCampaigns returns the campaigns with `flash_sale_disabled=true` and ListActiveCampaigns returns zero campaigns with `flash_sale_disabled=true`
-- **VERIFIED BY**: `team-promotion/internal/rpc/campaign_admin_test.go` `TestListCampaignsReportsTheKillSwitch` by both list calls"
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/campaign_admin_test.go` `TestListCampaignsReportsTheKillSwitch` by both list calls"
 
 #### Scenario: Non-admin cannot list all campaigns
 - **WHEN** a seller or an anonymous caller calls ListCampaigns through the gateway
@@ -169,7 +169,7 @@ TBD - created by archiving change promotion-admin-campaigns. Update Purpose afte
 #### Scenario: Unknown listing
 - **WHEN** an admin creates a campaign for a listing id that does not exist
 - **THEN** the call returns INVALID_ARGUMENT naming `listing_id`
-- **VERIFIED BY**: `team-promotion/internal/rpc/campaign_admin_test.go` `TestCreateCampaignInvalidListingOrPriceNamesTheFieldAndCreatesNothing` is refused"
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/campaign_admin_test.go` `TestCreateCampaignInvalidListingOrPriceNamesTheFieldAndCreatesNothing` is refused"
 
 #### Scenario: Listing service down
 - **WHEN** team-listing is stopped and an admin creates a campaign
@@ -291,7 +291,7 @@ Every active-campaign read SHALL exclude a campaign whose `cancelled_at` is set:
 #### Scenario: Cancelled campaigns are not listed as active
 - **WHEN** one active and one cancelled campaign are in window and `ListActiveCampaigns` is called
 - **THEN** only the active campaign is returned
-- **VERIFIED BY**: team-promotion `internal/flashsale` `TestListActiveExcludesCancelled`; Postgres `team-promotion/internal/store` `TestActiveQueriesExcludeCancelled`
+- **VERIFIED BY**: team-promotion `internal/flashsale` `TestListActiveExcludesCancelled`; Postgres `contexts/growth/promotion/internal/store` `TestActiveQueriesExcludeCancelled`
 
 #### Scenario: A non-cancelled campaign on the same listing is still returned
 - **WHEN** a listing has a cancelled and an active campaign in window

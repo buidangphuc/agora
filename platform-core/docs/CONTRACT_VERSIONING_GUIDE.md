@@ -51,7 +51,7 @@ service ListingService {
 ```
 
 ### Bước 2: Server Triển Khai Cả 2 Interface (Dual-Stack gRPC Registration)
-Trong `team-domain/cmd/server/main.go`:
+Trong `contexts/catalog/listing/cmd/server/main.go`:
 ```go
 // Đăng ký phục vụ cả v1 và v2 trên cùng 1 gRPC port
 listingv1.RegisterListingServiceServer(grpcServer, v1Handler)

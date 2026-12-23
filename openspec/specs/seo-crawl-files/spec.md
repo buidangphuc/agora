@@ -34,7 +34,7 @@ TBD - created by archiving change frontend-seo. Update Purpose after archive.
 `GET /sitemap.xml` SHALL answer 200 `application/xml` listing the home URL, every category URL
 (`/search?category=<id>`), the `published` listings as `/listing/<id>` ordered newest first up to 5,000, and the shop
 `/shop/<sellerId>` of each listed listing once, with `sellerId` taken from `SearchHit.seller_id` and no per-hit `getListing` call.
-The listings SHALL be read with `page_size` 50, the server maximum (`team-search/internal/rpc/search.go:24`), so 5,000
+The listings SHALL be read with `page_size` 50, the server maximum (`contexts/catalog/search/internal/rpc/search.go:24`), so 5,000
 listings take 100 requests. Every `<loc>` SHALL be absolute on `NEXT_PUBLIC_SITE_URL`. The sitemap
 SHALL NOT list a listing whose status is not `published`, and SHALL NOT list any private prefix. It SHALL render in
 A cold render of 5,000 listings SHALL be measured and its duration reported; the 2 s figure is a target, not a pass condition. A hit with an empty `seller_id` SHALL contribute its listing URL and no shop URL. When the gateway fails, it SHALL answer 200 with the entries it already has, home at minimum.

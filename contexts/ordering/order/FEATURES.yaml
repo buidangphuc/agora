@@ -393,7 +393,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-payment/internal/settlement/return_test.go::TestReturnRefunded_RefundsOnceAndRedeliveryIsNoop"
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_RefundsOnceAndRedeliveryIsNoop"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rrs-two-returns-on-one-order-refund-cumulatively
@@ -424,7 +424,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-payment/internal/settlement/return_test.go::TestReturnRefunded_TwoReturnsRefundCumulatively"
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_TwoReturnsRefundCumulatively"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rrs-a-return-refund-and-a-seller-refund-of-the-same-paid-order-refund-t
@@ -542,7 +542,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-payment/internal/settlement/return_test.go::TestReturnRefunded_ClampsAfterADirectRefund"
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_ClampsAfterADirectRefund"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rrs-an-rma-refund-after-the-payment-was-fully-refunded-records-n
@@ -569,7 +569,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-payment/internal/settlement/return_test.go::TestReturnRefunded_ClampsAfterADirectRefund"
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_ClampsAfterADirectRefund"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rrs-a-returnrefunded-for-an-order-without-a-paid-payment-is-dead
@@ -593,7 +593,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-payment/internal/settlement/return_test.go::TestReturnRefunded_UnapplicableFactsAreDeadLettered"
+        - "contexts/payment/payment/internal/settlement/return_test.go::TestReturnRefunded_UnapplicableFactsAreDeadLettered"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.rrs-the-seller-lists-the-returns-of-their-order
@@ -2645,7 +2645,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-promotion/internal/store/flashsale_hold_test.go::TestPostgresFlashHoldConcurrentCap"
+        - "contexts/growth/promotion/internal/store/flashsale_hold_test.go::TestPostgresFlashHoldConcurrentCap"
       unit:
         - "contexts/ordering/order/internal/order/flashprice_test.go::TestCheckoutRefusedFlashHoldPriceChangedReleasesAll"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -2927,7 +2927,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-promotion/internal/rpc/flashsale_hold_test.go::TestFlashHoldRPCsAreServiceOnly"
+        - "contexts/growth/promotion/internal/rpc/flashsale_hold_test.go::TestFlashHoldRPCsAreServiceOnly"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.expiry-online-pay-order-gets-a-24-hour-deadline
@@ -4549,7 +4549,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-identity/internal/rpc/address_test.go::TestListAddressesReturnsOnlyTheCallersOwn"
+        - "contexts/identity/identity/internal/rpc/address_test.go::TestListAddressesReturnsOnlyTheCallersOwn"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.address-eta-an-identity-outage-never-places-an-order
@@ -4980,7 +4980,7 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/order/preview_test.go::TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout"
-        - "team-promotion/internal/voucher/voucher_test.go::TestValidateAndReserveWrongSellerReportsOwnerScope"
+        - "contexts/growth/promotion/internal/voucher/voucher_test.go::TestValidateAndReserveWrongSellerReportsOwnerScope"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.omc-createorder-aborts-on-a-refused-shop-voucher-and
     title: "Multishop checkout: CreateOrder aborts on a refused shop voucher and holds nothing"
@@ -5074,7 +5074,7 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/order/preview_test.go::TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout"
-        - "team-promotion/internal/voucher/voucher_test.go::TestValidateAndReservePlatformMinSpendBoundary"
+        - "contexts/growth/promotion/internal/voucher/voucher_test.go::TestValidateAndReservePlatformMinSpendBoundary"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: order.omc-a-shop-code-in-the-platform-slot-is-refused
     title: "Multishop checkout: A shop code in the platform slot is refused"
@@ -7053,7 +7053,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-gateway/internal/edge/q7_order_unrouted_test.go::TestQ7HasCompletedOrderIsNotRoutedAtTheGateway"
+        - "edge/gateway/internal/edge/q7_order_unrouted_test.go::TestQ7HasCompletedOrderIsNotRoutedAtTheGateway"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.has-completed-order-store-failure-is-not-reported-as-false
@@ -8867,7 +8867,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-gateway/internal/edge/obligations_501_test.go::TestObligationRPCsAreNotRoutedAtTheGateway"
+        - "edge/gateway/internal/edge/obligations_501_test.go::TestObligationRPCsAreNotRoutedAtTheGateway"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.obl-11-a-store-failure-never-reads-as-zero-obligations

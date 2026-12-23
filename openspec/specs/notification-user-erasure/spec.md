@@ -26,13 +26,13 @@ preference row of the user and no row of another user.
 
 - **WHEN** a `UserErased` event is consumed for a user who has no rows
 - **THEN** the handler returns no error and nothing is published to the DLQ
-- **VERIFIED BY**: `team-notification/internal/store/erase_pg_test.go` `TestEraseUnknownUserIsNoOp`
+- **VERIFIED BY**: `contexts/messaging/notification/internal/store/erase_pg_test.go` `TestEraseUnknownUserIsNoOp`
 
 #### Scenario: Erasure is reachable only through the identity topic
 
 - **WHEN** a `UserErased` record is produced to a topic other than `identity.events`, or a user principal calls any team-notification RPC naming another user
 - **THEN** no notification of the named user is deleted
-- **VERIFIED BY**: `team-notification/internal/app/run_test.go` `TestUserErasedIsAppliedOnlyFromTheIdentityTopicAndBadOnesAreDeadLettered`
+- **VERIFIED BY**: `contexts/messaging/notification/internal/app/run_test.go` `TestUserErasedIsAppliedOnlyFromTheIdentityTopicAndBadOnesAreDeadLettered`
 
 ### Requirement: The notification erasure consumer is idempotent and fail-visible
 
@@ -44,28 +44,28 @@ state on replay.
 
 - **WHEN** the same `UserErased` event is delivered twice
 - **THEN** the second delivery returns no error and no row of the user exists
-- **VERIFIED BY**: `team-notification/internal/store/erase_pg_test.go` `TestEraseReplayChangesNothing`, `team-notification/internal/events/identity_test.go` `TestIdentityReplayedUserErasedReturnsNoError`
+- **VERIFIED BY**: `contexts/messaging/notification/internal/store/erase_pg_test.go` `TestEraseReplayChangesNothing`, `contexts/messaging/notification/internal/events/identity_test.go` `TestIdentityReplayedUserErasedReturnsNoError`
 
 #### Scenario: A malformed event goes to the DLQ
 
 - **WHEN** a record on `identity.events` is not a valid `EventEnvelope`, or a `UserErased` payload has an empty `user_id`
 - **THEN** the record is published to `identity.events.notification.dlq` without retry and no row changes
-- **VERIFIED BY**: `team-notification/internal/app/run_test.go` `TestUserErasedIsAppliedOnlyFromTheIdentityTopicAndBadOnesAreDeadLettered`
+- **VERIFIED BY**: `contexts/messaging/notification/internal/app/run_test.go` `TestUserErasedIsAppliedOnlyFromTheIdentityTopicAndBadOnesAreDeadLettered`
 
 #### Scenario: A store failure rolls back and is retried
 
 - **WHEN** the erase transaction fails half-way because Postgres is unavailable
 - **THEN** no table keeps a partial deletion, the record is retried up to 5 times, and the erasure completes after the database returns with the DLQ empty
-- **VERIFIED BY**: `team-notification/internal/store/erase_pg_test.go` `TestEraseRollsBackOnFailure`
+- **VERIFIED BY**: `contexts/messaging/notification/internal/store/erase_pg_test.go` `TestEraseRollsBackOnFailure`
 
 #### Scenario: Other identity events are ignored
 
 - **WHEN** a `UserStatusChanged` event for a user is consumed
 - **THEN** no notification of that user is deleted and nothing is published to the DLQ
-- **VERIFIED BY**: `team-notification/internal/events/identity_test.go` `TestIdentityIgnoresOtherEventTypes`
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/identity_test.go` `TestIdentityIgnoresOtherEventTypes`
 
 #### Scenario: The erased id is not logged
 
 - **WHEN** the consumer handles a `UserErased` event
 - **THEN** the service log holds a count and a hashed id and no line contains the raw user id
-- **VERIFIED BY**: `team-notification/internal/events/identity_test.go` `TestIdentityErasureLogsNoRawUserID`
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/identity_test.go` `TestIdentityErasureLogsNoRawUserID`

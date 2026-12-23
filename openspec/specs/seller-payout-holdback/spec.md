@@ -36,7 +36,7 @@ included.
   500000
 - **THEN** the payout is accepted with a `PENDING` `PAYOUT` entry of -500000
 - **AND** the balance becomes 0
-- **VERIFIED BY**: `team-payment/internal/store/holdback_test.go` `TestHold_ProceedsPastWindowCanBePaidOut`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/holdback_test.go` `TestHold_ProceedsPastWindowCanBePaidOut`
 
 #### Scenario: Only the proceeds inside the window are held
 
@@ -44,7 +44,7 @@ included.
   requests a wallet payout of 300000 and then one of 1
 - **THEN** the first payout is accepted
 - **AND** the second fails with `FAILED_PRECONDITION` as held
-- **VERIFIED BY**: `team-payment/internal/store/holdback_test.go` `TestHold_OnlyInWindowProceedsAreHeld`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/holdback_test.go` `TestHold_OnlyInWindowProceedsAreHeld`
 
 #### Scenario: A held sale is held net of its commission
 
@@ -52,14 +52,14 @@ included.
   14000 `COMMISSION` entry, and requests a wallet payout of 300000 and then one of 1
 - **THEN** the first payout is accepted
 - **AND** the second fails with `FAILED_PRECONDITION` as held, because 296000 is held and the balance is 296000
-- **VERIFIED BY**: `team-payment/internal/store/commission_holdback_test.go` `TestHeldNet_HeldSaleIsHeldNetOfItsCommission`, `team-payment/internal/store/commission_holdback_test.go` `TestHeldNet_RefundedCommissionedSaleIsHeldNetOfDeductionAndReversal`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/commission_holdback_test.go` `TestHeldNet_HeldSaleIsHeldNetOfItsCommission`, `contexts/payment/payment/internal/store/commission_holdback_test.go` `TestHeldNet_RefundedCommissionedSaleIsHeldNetOfDeductionAndReversal`
 
 #### Scenario: A bank payout of held proceeds is refused and records nothing
 
 - **WHEN** a seller whose only proceeds are inside the hold window requests a bank payout through `RequestPayout`
 - **THEN** the call fails with `FAILED_PRECONDITION` as held
 - **AND** `ListPayoutHistory` has no new payout and the ledger has no `PAYOUT` entry
-- **VERIFIED BY**: `team-payment/internal/store/holdback_test.go` `TestHold_FreshProceedsCannotBePaidOut`, `team-payment/internal/rpc/ledger_integrity_test.go` `TestPayoutRefusalsHeldVsInsufficient`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/holdback_test.go` `TestHold_FreshProceedsCannotBePaidOut`, `contexts/payment/payment/internal/rpc/ledger_integrity_test.go` `TestPayoutRefusalsHeldVsInsufficient`
 
 #### Scenario: Concurrent payouts cannot overdraw the withdrawable amount
 
@@ -67,7 +67,7 @@ included.
   40000
 - **THEN** exactly two succeed and the others fail with `FAILED_PRECONDITION`
 - **AND** the balance is 520000
-- **VERIFIED BY**: `team-payment/internal/store/holdback_test.go` `TestHold_ConcurrentPayoutsCannotOverdraw`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/holdback_test.go` `TestHold_ConcurrentPayoutsCannotOverdraw`
 
 #### Scenario: Two partial refunds of a held sale both reduce its held amount
 
@@ -76,7 +76,7 @@ included.
   then one of 1
 - **THEN** the first payout is accepted
 - **AND** the second fails with `FAILED_PRECONDITION` as held, because 200000 of the recent sale is still held
-- **VERIFIED BY**: `team-payment/internal/store/refund_test.go` `TestHold_TwoPartialRefundsOfAHeldSale`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/refund_test.go` `TestHold_TwoPartialRefundsOfAHeldSale`
 
 #### Scenario: A refund of a held voucher sale also reduces its held amount by the clawback
 
@@ -95,14 +95,14 @@ withdrawable money; a refund of a sale past the window SHALL reduce the withdraw
 - **WHEN** a seller has a 300000 credit older than the hold window and a 500000 credit written moments ago, and the
   recent sale is refunded in full
 - **THEN** a wallet payout of 300000 is accepted
-- **VERIFIED BY**: `team-payment/internal/store/holdback_test.go` `TestHold_RefundOfHeldSaleLeavesOlderProceedsWithdrawable`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/holdback_test.go` `TestHold_RefundOfHeldSaleLeavesOlderProceedsWithdrawable`
 
 #### Scenario: A refund of a sale past the window reduces what can be paid out
 
 - **WHEN** a seller's only credit is a 500000 sale older than the hold window and 200000 of it is refunded
 - **THEN** a wallet payout of 300001 fails with `FAILED_PRECONDITION` `insufficient wallet balance` and a payout of
   300000 is accepted
-- **VERIFIED BY**: `team-payment/internal/store/holdback_test.go` `TestHold_RefundPastWindowReducesWithdrawable`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/holdback_test.go` `TestHold_RefundPastWindowReducesWithdrawable`
 
 ### Requirement: Payout refusals say why without revealing amounts
 
@@ -115,7 +115,7 @@ credits (oldest first) leave the window to cover the amount. Neither message SHA
 
 - **WHEN** a seller with a balance of 500000 requests a wallet payout of 500001
 - **THEN** the call fails with `FAILED_PRECONDITION` and message `insufficient wallet balance`
-- **VERIFIED BY**: `team-payment/internal/rpc/ledger_integrity_test.go` `TestPayoutRefusalsHeldVsInsufficient`
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/ledger_integrity_test.go` `TestPayoutRefusalsHeldVsInsufficient`
 
 #### Scenario: A held payout names when the amount is released
 
@@ -123,7 +123,7 @@ credits (oldest first) leave the window to cover the amount. Neither message SHA
   100000
 - **THEN** the message starts with `amount is held until `, ends with ` (refund window)`, carries an RFC3339 timestamp
   within a few seconds of T + W, and contains neither 100000 nor 500000
-- **VERIFIED BY**: `team-payment/internal/store/holdback_test.go` `TestHold_MessageNamesReleaseInstantWithoutAmounts`, `team-payment/internal/rpc/ledger_integrity_test.go` `TestPayoutRefusalsHeldVsInsufficient`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/holdback_test.go` `TestHold_MessageNamesReleaseInstantWithoutAmounts`, `contexts/payment/payment/internal/rpc/ledger_integrity_test.go` `TestPayoutRefusalsHeldVsInsufficient`
 
 ### Requirement: The hold window is configured and validated at startup
 

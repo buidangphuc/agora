@@ -73,7 +73,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-gateway/internal/edge/cockpit_test.go::TestCockpitSourcedFromPrometheus"
+        - "edge/gateway/internal/edge/cockpit_test.go::TestCockpitSourcedFromPrometheus"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.cockpit-idle-trends-zero
@@ -95,7 +95,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-gateway/internal/edge/cockpit_test.go::TestCockpitEmptyPrometheusIsNoDataNotZero"
+        - "edge/gateway/internal/edge/cockpit_test.go::TestCockpitEmptyPrometheusIsNoDataNotZero"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.cockpit-no-raw-prometheus
@@ -117,7 +117,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-gateway/internal/edge/cockpit_test.go::TestCockpitExposesNoRawPrometheusQuery"
+        - "edge/gateway/internal/edge/cockpit_test.go::TestCockpitExposesNoRawPrometheusQuery"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.cockpit-prometheus-degrades
@@ -140,7 +140,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-gateway/internal/edge/cockpit_test.go::TestCockpitDegradedNoPrometheus"
+        - "edge/gateway/internal/edge/cockpit_test.go::TestCockpitDegradedNoPrometheus"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.cockpit-orders-revenue-derived
@@ -163,7 +163,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-gateway/internal/edge/cockpit_test.go::TestCockpitNeverFabricatesBusinessNumbersOrTraces"
+        - "edge/gateway/internal/edge/cockpit_test.go::TestCockpitNeverFabricatesBusinessNumbersOrTraces"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.cockpit-anonymous-401
@@ -186,7 +186,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-gateway/internal/edge/cockpit_test.go::TestCockpitAdminGate"
+        - "edge/gateway/internal/edge/cockpit_test.go::TestCockpitAdminGate"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.cockpit-buyer-403
@@ -213,7 +213,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-gateway/internal/edge/cockpit_test.go::TestCockpitAdminGate"
+        - "edge/gateway/internal/edge/cockpit_test.go::TestCockpitAdminGate"
         - "team-frontend-admin/src/app/admin/cockpit/page.test.tsx::renders a 403 result for a signed-in non-admin"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -326,7 +326,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-gateway/internal/edge/cockpit_test.go::TestCockpitAnalyticsUnavailable"
+        - "edge/gateway/internal/edge/cockpit_test.go::TestCockpitAnalyticsUnavailable"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.cockpit-jaeger-unavailable
@@ -349,7 +349,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-gateway/internal/edge/cockpit_test.go::TestCockpitJaegerUnavailable"
+        - "edge/gateway/internal/edge/cockpit_test.go::TestCockpitJaegerUnavailable"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.adq-cockpit-tracking-quality-panel
@@ -385,7 +385,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-gateway/internal/edge/cockpit_test.go::TestCockpitTrackingQualityNull"
+        - "edge/gateway/internal/edge/cockpit_test.go::TestCockpitTrackingQualityNull"
         - "team-frontend-admin/src/features/admin/TrackingQualityPanel.test.tsx::says unavailable and shows no counts"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -1863,7 +1863,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-domain/internal/listing/moderation_test.go::TestModerateAuditErrorUnavailableNoChange"
+        - "contexts/catalog/listing/internal/listing/moderation_test.go::TestModerateAuditErrorUnavailableNoChange"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.listing-moderation-default-tab-is-reports-with-status-open
@@ -2162,7 +2162,7 @@ features:
     tests:
       unit:
         - "team-frontend-admin/src/features/admin/CloseReportDialog.test.tsx::dismiss outcome is sent as dismissed (Moderation UI: Dismiss a report)"
-        - "team-engagement/internal/rpc/reports_test.go::TestResolveReportDismissed"
+        - "contexts/community/engagement/internal/rpc/reports_test.go::TestResolveReportDismissed"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.listing-moderation-closing-a-report-fails-closed-when-audit-is-down
@@ -2613,8 +2613,8 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-domain/internal/rpc/listing_moderation_view_test.go::TestGetListingOwnerSeesReasonNotFlags"
-        - "team-domain/internal/rpc/listing_moderation_view_test.go::TestGetListingOwnerSeesServerOnlyStatuses"
+        - "contexts/catalog/listing/internal/rpc/listing_moderation_view_test.go::TestGetListingOwnerSeesReasonNotFlags"
+        - "contexts/catalog/listing/internal/rpc/listing_moderation_view_test.go::TestGetListingOwnerSeesServerOnlyStatuses"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.referrer-hygiene.admin-audit-page-declares-no-referrer
@@ -3555,7 +3555,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-verification/internal/store/kyc_list_paging_test.go::TestPendingQueueDefaultPageEndsAtTwentyRows"
+        - "contexts/identity/verification/internal/store/kyc_list_paging_test.go::TestPendingQueueDefaultPageEndsAtTwentyRows"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.kyc-queue-unit-unknown-status-or-oversized-cursor-falls-back
@@ -3708,7 +3708,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-verification/internal/rpc/kyc_documents_test.go::TestGetKycDocumentUrlAuditOutageBlocksDocument"
+        - "contexts/identity/verification/internal/rpc/kyc_documents_test.go::TestGetKycDocumentUrlAuditOutageBlocksDocument"
         - "team-frontend-admin/src/features/admin/kycActions.test.ts::Audit store down fails closed"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -3730,7 +3730,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-verification/internal/store/documents_test.go::TestListSubmissionsCountsEachSubmissionsDocuments"
+        - "contexts/identity/verification/internal/store/documents_test.go::TestListSubmissionsCountsEachSubmissionsDocuments"
       unit:
         - "team-frontend-admin/src/features/admin/KycQueueView.test.tsx::shows exactly documentCount view buttons"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -3858,7 +3858,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-verification/internal/rpc/verification_test.go::TestAdminCannotReviewOwnSubmission"
+        - "contexts/identity/verification/internal/rpc/verification_test.go::TestAdminCannotReviewOwnSubmission"
         - "team-frontend-admin/src/features/admin/kycActions.test.ts::Reviewing your own submission is refused"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -3896,7 +3896,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-verification/internal/rpc/verification_test.go::TestReviewIsFinal"
+        - "contexts/identity/verification/internal/rpc/verification_test.go::TestReviewIsFinal"
         - "team-frontend-admin/src/features/admin/kycActions.test.ts::Second decision on the same submission fails"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -3918,7 +3918,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-verification/internal/rpc/verification_audit_test.go::TestReviewKycAuditErrorUnavailableNoChange"
+        - "contexts/identity/verification/internal/rpc/verification_audit_test.go::TestReviewKycAuditErrorUnavailableNoChange"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin.insights-placements
@@ -4140,8 +4140,8 @@ features:
     tests:
       unit:
         - "team-frontend-admin/src/features/admin/insights/ExperimentsPanel.test.tsx::renders variant rows with rate and interval"
-        - "team-analytics/internal/rpc/reports_test.go::TestWilson_KnownValues"
-        - "team-gateway/internal/edge/collector_test.go::TestHandleTrackLoopEventPrincipalFromCookie"
+        - "contexts/analytics/analytics/internal/rpc/reports_test.go::TestWilson_KnownValues"
+        - "edge/gateway/internal/edge/collector_test.go::TestHandleTrackLoopEventPrincipalFromCookie"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: admin-insights.conversion-window-is-stated

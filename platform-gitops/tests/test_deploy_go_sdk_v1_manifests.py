@@ -431,7 +431,7 @@ class RawManifests(unittest.TestCase):
         self.assertEqual(es[0]["spec"]["target"]["name"], "team-analytics-env")
         keys = [x["extract"]["key"] for x in es[0]["spec"].get("dataFrom", [])]
         keys += [x["remoteRef"]["key"] for x in es[0]["spec"].get("data", [])]
-        self.assertIn("team-analytics/config", keys)
+        self.assertIn("contexts/analytics/analytics/config", keys)
         consumer = container(
             [d for d in of_kind(docs, "Deployment") if d["metadata"]["name"] == "team-analytics"][0], "consumer")
         ref = env_entry(consumer, "LOG_KEY_FP_SECRET")["valueFrom"]["secretKeyRef"]

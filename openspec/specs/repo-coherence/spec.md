@@ -14,7 +14,7 @@ and SHALL exit non-zero when it finds one. Generated, vendored and dependency di
 
 #### Scenario: An undocumented-in-code env var fails the doctor
 
-- **WHEN** `repo_doctor` runs on a copy of the workspace whose `team-referral/README.md` env table gains the row
+- **WHEN** `repo_doctor` runs on a copy of the workspace whose `contexts/growth/referral/README.md` env table gains the row
   `E2E_GHOST_SETTING`
 - **THEN** it exits non-zero and names `team-referral` and `E2E_GHOST_SETTING`
 - **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_readme_env_var_that_no_code_reads_fails_the_doctor`

@@ -144,7 +144,7 @@ def test_ownership_scenario_in_two_manifests(tree):
     add_unit(tree, "order", "contexts/ordering/order")
     (other / "FEATURES.yaml").write_text(
         "repo: order\nfeatures:\n  - {id: o.x, title: Hold payout on dispute, status: todo}\n")
-    (tree / "team-payment/FEATURES.yaml").write_text(
+    (tree / "contexts/payment/payment/FEATURES.yaml").write_text(
         "repo: team-payment\nfeatures:\n  - {id: p.x, title: 'Hold payout on dispute', capability: payout-holdback}\n")
     v, _ = run(tree)
     assert any(r == "ownership" and "exactly one" in m for r, m in v)

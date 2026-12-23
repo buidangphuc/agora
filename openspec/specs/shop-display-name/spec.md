@@ -25,21 +25,21 @@ SHALL return it. An empty value means "unset". The contract change SHALL be addi
   "Tiem Hoa Lon"
 - **THEN** the next `GetStorefront` and `BatchGetStorefronts` for S return "Tiem Hoa Lon", and the
   buyer's `/shop/<S>` page shows "Tiem Hoa Lon" without a cache purge
-- **VERIFIED BY**: `team-domain/internal/store/storefront_pg_test.go` `TestPostgresStorefrontUpsertReplacesDisplayName`, `team-domain/internal/rpc/storefront_test.go` `TestDisplayNameValidation`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/store/storefront_pg_test.go` `TestPostgresStorefrontUpsertReplacesDisplayName`, `contexts/catalog/listing/internal/rpc/storefront_test.go` `TestDisplayNameValidation`
 
 #### Scenario: Invalid names are rejected
 
 - **WHEN** a seller upserts a storefront with a `display_name` longer than 80 characters or containing a
   control character
 - **THEN** the call fails with `InvalidArgument` and the stored name is unchanged
-- **VERIFIED BY**: `team-domain/internal/rpc/storefront_test.go` `TestDisplayNameValidation`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/storefront_test.go` `TestDisplayNameValidation`
 
 #### Scenario: A seller cannot set another seller's name
 
 - **WHEN** seller A sends an `UpsertStorefront` whose body names `seller_id` of seller B with a
   `display_name`
 - **THEN** the name is stored on A's own storefront and B's name is unchanged
-- **VERIFIED BY**: `team-domain/internal/rpc/storefront_test.go` `TestUpsertStorefrontIgnoresBodySellerID`, `team-domain/internal/rpc/storefront_test.go` `TestDisplayNameValidation`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/storefront_test.go` `TestUpsertStorefrontIgnoresBodySellerID`, `contexts/catalog/listing/internal/rpc/storefront_test.go` `TestDisplayNameValidation`
 
 ### Requirement: Batch lookup of shop display names
 
@@ -60,13 +60,13 @@ gateway SHALL only forward the call (no composition, no business logic).
 - **WHEN** `BatchGetStorefronts` is called with seller ids A (has a name) and Z (no storefront row)
 - **THEN** the response contains an entry for A only, the call succeeds, and the wrapper maps Z to an empty
   `displayName`
-- **VERIFIED BY**: `team-domain/internal/rpc/storefront_test.go` `TestBatchGetStorefronts`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/storefront_test.go` `TestBatchGetStorefronts`
 
 #### Scenario: Duplicates and oversize requests
 
 - **WHEN** `BatchGetStorefronts` is called with the same seller id three times, or with 101 distinct ids
 - **THEN** the first returns a single entry for that seller and the second fails with `InvalidArgument`
-- **VERIFIED BY**: `team-domain/internal/rpc/storefront_test.go` `TestBatchGetStorefronts`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/storefront_test.go` `TestBatchGetStorefronts`
 
 #### Scenario: Following list resolves names in one batch
 

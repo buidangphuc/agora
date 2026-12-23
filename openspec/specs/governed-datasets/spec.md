@@ -33,7 +33,7 @@ Rows with a weight of 0 or less SHALL be dropped.
 - **WHEN** a visitor views a listing anonymously, logs in as a new buyer and views it again with the same anonymous id,
   the export cycle completes, and the dataset is built
 - **THEN** the dataset has one row for that buyer and listing, with weight 2
-- **VERIFIED BY**: `team-analytics/internal/warehouse/duckdb/duckdb_test.go` `TestStitchingViews`, `platform-featurestore/tests/test_dataset.py` `test_stitched_user_key_merges_pre_login`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestStitchingViews`, `platform-featurestore/tests/test_dataset.py` `test_stitched_user_key_merges_pre_login`
 
 #### Scenario: Events after AS_OF are not in the dataset
 

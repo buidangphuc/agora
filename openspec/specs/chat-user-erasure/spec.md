@@ -21,13 +21,13 @@ counterparty's messages, and replace `last_message_text` of a thread whose last 
 
 - **WHEN** a `UserErased` event is consumed for a user who sent an image message with a non-empty payload
 - **THEN** that message's payload is empty and its text is "Tin nhắn đã bị xóa"
-- **VERIFIED BY**: `team-chat/internal/store/erase_pg_test.go` `TestEraseEmptiesRichPayload`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/store/erase_pg_test.go` `TestEraseEmptiesRichPayload`
 
 #### Scenario: The thread preview no longer shows erased text
 
 - **WHEN** a `UserErased` event is consumed for the sender of the last message of a thread
 - **THEN** the thread's `last_message_text` is "Tin nhắn đã bị xóa" and, where the counterparty sent the last message, `last_message_text` is unchanged
-- **VERIFIED BY**: `team-chat/internal/store/erase_pg_test.go` `TestEraseReplacesThreadPreviewOnlyWhereUserSentLast`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/store/erase_pg_test.go` `TestEraseReplacesThreadPreviewOnlyWhereUserSentLast`
 
 #### Scenario: Other users' messages are untouched
 
@@ -39,7 +39,7 @@ counterparty's messages, and replace `last_message_text` of a thread whose last 
 
 - **WHEN** a `UserErased` record is produced to a topic other than `identity.events`, or a user principal calls any team-chat RPC naming another user
 - **THEN** no message of the named user is replaced or changed
-- **VERIFIED BY**: `team-chat/internal/app/run_test.go` `TestUserErasedIsAppliedOnlyFromTheIdentityTopic`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/app/run_test.go` `TestUserErasedIsAppliedOnlyFromTheIdentityTopic`
 
 ### Requirement: The chat erasure consumer is idempotent and fail-visible
 
@@ -50,28 +50,28 @@ event in one transaction, SHALL skip event types other than `UserErased`, and SH
 
 - **WHEN** the same `UserErased` event is delivered twice
 - **THEN** the second delivery returns no error and the messages equal the state after the first delivery
-- **VERIFIED BY**: `team-chat/internal/store/erase_pg_test.go` `TestEraseReplayChangesNothing`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/store/erase_pg_test.go` `TestEraseReplayChangesNothing`
 
 #### Scenario: A malformed event goes to the DLQ
 
 - **WHEN** a record on `identity.events` is not a valid `EventEnvelope`, or a `UserErased` payload has an empty `user_id`
 - **THEN** the record is published to `identity.events.chat.dlq` without retry and no message changes
-- **VERIFIED BY**: `team-chat/internal/events/identity_test.go` `TestIdentityEmptyUserIDIsPermanentAndErasesNothing`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/events/identity_test.go` `TestIdentityEmptyUserIDIsPermanentAndErasesNothing`
 
 #### Scenario: A store failure rolls back and is retried
 
 - **WHEN** the erase transaction fails half-way because Postgres is unavailable
 - **THEN** no message or thread keeps a partial change, the record is retried up to 5 times, and the erasure completes after the database returns with the DLQ empty
-- **VERIFIED BY**: `team-chat/internal/store/erase_pg_test.go` `TestEraseRollsBackOnFailure`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/store/erase_pg_test.go` `TestEraseRollsBackOnFailure`
 
 #### Scenario: Other identity events are ignored
 
 - **WHEN** a `UserStatusChanged` event for a user is consumed
 - **THEN** no message of that user changes and nothing is published to the DLQ
-- **VERIFIED BY**: `team-chat/internal/events/identity_test.go` `TestIdentityIgnoresOtherEventTypes`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/events/identity_test.go` `TestIdentityIgnoresOtherEventTypes`
 
 #### Scenario: Message text and the erased id are not logged
 
 - **WHEN** the consumer handles a `UserErased` event
 - **THEN** the service log holds a count and a hashed id and no line contains the raw user id or any message text
-- **VERIFIED BY**: `team-chat/internal/events/identity_test.go` `TestIdentityErasureLogsNoRawUserIDOrText`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/events/identity_test.go` `TestIdentityErasureLogsNoRawUserIDOrText`

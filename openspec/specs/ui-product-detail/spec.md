@@ -251,13 +251,13 @@ toast and the new review after `revalidatePath`, or an inline `Alert` on error.
 - **WHEN** the buyer clicks `review-helpful` on a review and the action succeeds
 - **THEN** the count increases by one and the button is disabled; if the action fails the count reverts and an
   error toast is shown
-- **VERIFIED BY**: `team-frontend/src/features/review/ReviewHelpfulButton.test.tsx` `bumps the count at once, takes the authoritative count and cannot be voted again`, `team-engagement/internal/engagement/review_test.go` `TestMarkHelpfulIdempotentPerUser`
+- **VERIFIED BY**: `team-frontend/src/features/review/ReviewHelpfulButton.test.tsx` `bumps the count at once, takes the authoritative count and cannot be voted again`, `contexts/community/engagement/internal/engagement/review_test.go` `TestMarkHelpfulIdempotentPerUser`
 
 #### Scenario: Reviews paginate at 10
 
 - **WHEN** a listing has 23 reviews and the buyer opens `?rpage=3`
 - **THEN** 3 reviews are listed and the `Pagination` marks page 3 as current
-- **VERIFIED BY**: `team-frontend/src/features/review/ReviewList.test.tsx` `renders the served page of 23 reviews: page 3 lists 3 and marks page 3 current`, `team-engagement/internal/store/pgtest_review_test.go` `TestPostgresListReviewsStableOrderOnTimestampTies`
+- **VERIFIED BY**: `team-frontend/src/features/review/ReviewList.test.tsx` `renders the served page of 23 reviews: page 3 lists 3 and marks page 3 current`, `contexts/community/engagement/internal/store/pgtest_review_test.go` `TestPostgresListReviewsStableOrderOnTimestampTies`
 
 #### Scenario: Submitting a review shows pending then success
 

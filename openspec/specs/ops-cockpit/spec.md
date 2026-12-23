@@ -21,14 +21,14 @@ response SHALL keep the exact JSON shape the existing `CockpitView` consumes
   the gateway to a service (e.g. search reads)
 - **THEN** the HUD shows a non-zero, Prometheus-sourced RPS and latency for that
   service, reflecting the real activity rather than a fixed or random baseline
-- **VERIFIED BY**: `team-gateway/internal/edge/cockpit_test.go` `TestCockpitSourcedFromPrometheus`
+- **VERIFIED BY**: `edge/gateway/internal/edge/cockpit_test.go` `TestCockpitSourcedFromPrometheus`
 
 #### Scenario: Idle stack trends toward zero, not a random baseline
 
 - **WHEN** no traffic is flowing through the gateway
 - **THEN** the exercised service's RPS trends toward zero (as Prometheus reports),
   rather than the previous `~124 + rand()` stub baseline
-- **VERIFIED BY**: `team-gateway/internal/edge/cockpit_test.go` `TestCockpitEmptyPrometheusIsNoDataNotZero`
+- **VERIFIED BY**: `edge/gateway/internal/edge/cockpit_test.go` `TestCockpitEmptyPrometheusIsNoDataNotZero`
 
 ### Requirement: The gateway is a thin read-only proxy over Prometheus
 
@@ -46,7 +46,7 @@ return the expected shape.
 - **WHEN** the cockpit endpoint is called
 - **THEN** the gateway returns only the shaped `CockpitMetricsResponse` JSON, and
   no endpoint forwards arbitrary PromQL or raw Prometheus responses to the browser
-- **VERIFIED BY**: `team-gateway/internal/edge/cockpit_test.go` `TestCockpitExposesNoRawPrometheusQuery`
+- **VERIFIED BY**: `edge/gateway/internal/edge/cockpit_test.go` `TestCockpitExposesNoRawPrometheusQuery`
 
 #### Scenario: Prometheus unavailable degrades gracefully
 
@@ -54,7 +54,7 @@ return the expected shape.
 - **THEN** `GET /api/admin/metrics` returns a valid response with
   `prometheus_available: false`, `null` latencies and error rates and `UNKNOWN`
   statuses, and no fabricated value
-- **VERIFIED BY**: `team-gateway/internal/edge/cockpit_test.go` `TestCockpitDegradedNoPrometheus`
+- **VERIFIED BY**: `edge/gateway/internal/edge/cockpit_test.go` `TestCockpitDegradedNoPrometheus`
 
 ### Requirement: The cockpit never shows fabricated data
 
@@ -91,7 +91,7 @@ token).
 - **WHEN** a signed-in buyer (no `admin` scope) opens `/admin/cockpit` or calls
   `/api/admin/metrics`
 - **THEN** the page renders a 403 result and the endpoint returns 403
-- **VERIFIED BY**: `team-gateway/internal/edge/cockpit_test.go` `TestCockpitAdminGate`, `team-frontend-admin/src/app/admin/cockpit/page.test.tsx` `renders a 403 result for a signed-in non-admin`
+- **VERIFIED BY**: `edge/gateway/internal/edge/cockpit_test.go` `TestCockpitAdminGate`, `team-frontend-admin/src/app/admin/cockpit/page.test.tsx` `renders a 403 result for a signed-in non-admin`
 
 #### Scenario: An admin sees the cockpit
 
@@ -119,7 +119,7 @@ total, paid_at; no buyer PII). The gateway cockpit handler SHALL call them with 
 - **WHEN** team-analytics is unreachable
 - **THEN** `total_orders_24h` and `total_revenue_24h` are `null`, `recent_orders` is
   empty, and the rest of the response is still returned
-- **VERIFIED BY**: `team-gateway/internal/edge/cockpit_test.go` `TestCockpitAnalyticsUnavailable`
+- **VERIFIED BY**: `edge/gateway/internal/edge/cockpit_test.go` `TestCockpitAnalyticsUnavailable`
 
 ### Requirement: Recent traces come from Jaeger
 
@@ -137,4 +137,4 @@ Jaeger UI. It SHALL NOT accept a query from the browser.
 
 - **WHEN** `JAEGER_QUERY_URL` is unset or Jaeger is unreachable
 - **THEN** `recent_traces` is empty and the HUD shows "Chưa có dữ liệu"
-- **VERIFIED BY**: `team-gateway/internal/edge/cockpit_test.go` `TestCockpitJaegerUnavailable`
+- **VERIFIED BY**: `edge/gateway/internal/edge/cockpit_test.go` `TestCockpitJaegerUnavailable`

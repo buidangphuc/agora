@@ -7,22 +7,22 @@ TBD - created by archiving change chat-go-sdk-v1. Update Purpose after archive.
 
 ### Requirement: The service binary applies migrations through a migrate up subcommand and never at boot
 
-`team-chat/cmd/server` SHALL accept the subcommand `migrate up`, which SHALL apply the embedded migrations (`internal/store/migrations`) to `DATABASE_URL` with `migrate.Up`, exit 0 when applied or when nothing is pending, and exit non-zero with the cause when it fails. `app.Run` SHALL NOT call `migrate.Up` or run any DDL; a service started against an unmigrated database SHALL make `SendMessage` fail with `Internal` and SHALL NOT create any table. The `migrate up` subcommand SHALL be configured by `ENV` and `DATABASE_URL` only (a separate `config.LoadMigrate`), and SHALL NOT require Kafka, `GRPC_PORT` or any other variable.
+`contexts/messaging/chat/cmd/server` SHALL accept the subcommand `migrate up`, which SHALL apply the embedded migrations (`internal/store/migrations`) to `DATABASE_URL` with `migrate.Up`, exit 0 when applied or when nothing is pending, and exit non-zero with the cause when it fails. `app.Run` SHALL NOT call `migrate.Up` or run any DDL; a service started against an unmigrated database SHALL make `SendMessage` fail with `Internal` and SHALL NOT create any table. The `migrate up` subcommand SHALL be configured by `ENV` and `DATABASE_URL` only (a separate `config.LoadMigrate`), and SHALL NOT require Kafka, `GRPC_PORT` or any other variable.
 
 #### Scenario: migrate up applies all migrations and is idempotent
 - **WHEN** the `migrate up` subcommand runs twice against an empty database with only `ENV=local` and `DATABASE_URL` set
 - **THEN** both runs exit 0, and after the first the table `chat_outbox_events` matches `outbox.SchemaSQL` and `schema_migrations` holds version 1
-- **VERIFIED BY**: `team-chat/internal/app` `TestMigrateUpAppliesAndIsIdempotent` (Postgres)
+- **VERIFIED BY**: `contexts/messaging/chat/internal/app` `TestMigrateUpAppliesAndIsIdempotent` (Postgres)
 
 #### Scenario: migrate up fails loudly on an unreachable database
 - **WHEN** `migrate up` runs with a `DATABASE_URL` that refuses connections
 - **THEN** it returns a non-zero exit code and an error naming the database, within 10 seconds
-- **VERIFIED BY**: `team-chat/internal/app` `TestMigrateUpFailsOnUnreachableDatabase`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/app` `TestMigrateUpFailsOnUnreachableDatabase`
 
 #### Scenario: Service boot never migrates
 - **WHEN** `app.Run` starts against an empty database with no tables
 - **THEN** no table is created (`schema_migrations` and `chat_outbox_events` do not exist after boot) and a `SendMessage` returns `Internal` with the text `internal error`
-- **VERIFIED BY**: `team-chat/internal/app` `TestBootDoesNotMigrate` (Postgres)
+- **VERIFIED BY**: `contexts/messaging/chat/internal/app` `TestBootDoesNotMigrate` (Postgres)
 
 ### Requirement: Chat RPCs act only for an authenticated thread participant
 
@@ -31,42 +31,42 @@ Every `chat.v1.ChatService` RPC SHALL read the caller from the gateway principal
 #### Scenario: A participant sends and reads a message
 - **WHEN** the buyer calls `GetOrCreateThread` for a seller and `SendMessage` with content `hello`, and the seller then calls `GetThreadMessages`
 - **THEN** the seller's response contains one message with content `hello` and sender id equal to the buyer id
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestChatLifecycleOverGRPC`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestChatLifecycleOverGRPC`
 
 #### Scenario: An anonymous caller is rejected
 - **WHEN** `ListThreads` is called with principal metadata id `anonymous` and type `anonymous`, and again with no principal metadata
 - **THEN** both calls return `Unauthenticated`
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestAnonymousAndMissingPrincipalAreUnauthenticated`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestAnonymousAndMissingPrincipalAreUnauthenticated`
 
 #### Scenario: A non-participant cannot read, send or mark read
 - **WHEN** a third user calls `GetThreadMessages`, `SendMessage` and `MarkThreadRead` on another pair's thread
 - **THEN** each call returns `PermissionDenied` and no message or outbox row is stored
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestNonParticipantIsDeniedOnEveryThreadRPC`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestNonParticipantIsDeniedOnEveryThreadRPC`
 
 #### Scenario: Search is limited to the caller's threads
 - **WHEN** two threads of different pairs hold the text `needle` and a participant of the first searches for `needle`
 - **THEN** the result contains only the message of the first thread
-- **VERIFIED BY**: `team-chat/internal/store` `TestSearchMessagesScopedToParticipant` (Postgres)
+- **VERIFIED BY**: `contexts/messaging/chat/internal/store` `TestSearchMessagesScopedToParticipant` (Postgres)
 
 #### Scenario: A blank search returns nothing
 - **WHEN** `SearchMessages` is called with query `   `
 - **THEN** the response has zero messages and zero total, and the repository received no search call
-- **VERIFIED BY**: `team-chat/internal/chat` `TestSearchMessagesBlankQueryIsEmpty`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/chat` `TestSearchMessagesBlankQueryIsEmpty`
 
 #### Scenario: A thread with oneself or without a seller is rejected
 - **WHEN** `GetOrCreateThread` is called with an empty seller id, and again with the caller's own id as seller id
 - **THEN** both calls return `InvalidArgument`
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestGetOrCreateThreadRejectsEmptyAndSelfSeller`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestGetOrCreateThreadRejectsEmptyAndSelfSeller`
 
 #### Scenario: A thread without a listing is rejected
 - **WHEN** `GetOrCreateThread` is called with a valid seller id and an empty listing id
 - **THEN** the call returns `InvalidArgument`, the domain client receives no call, and no thread is stored
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestGetOrCreateThreadRequiresListingId`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestGetOrCreateThreadRequiresListingId`
 
 #### Scenario: An empty message is rejected
 - **WHEN** `SendMessage` is called with content `` or with an empty thread id
 - **THEN** the call returns `InvalidArgument` and nothing is stored
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestSendMessageRejectsEmptyContentAndThread`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestSendMessageRejectsEmptyContentAndThread`
 
 ### Requirement: Page sizes keep their defaults and maximum
 
@@ -75,42 +75,42 @@ The rpc layer SHALL resolve the page parameters of `ListThreads`, `GetThreadMess
 #### Scenario: Page size defaults apply
 - **WHEN** `ListThreads`, `GetThreadMessages` and `SearchMessages` are called with page size 0 over 120 rows each
 - **THEN** `ListThreads` returns 20 rows and the other two return 50 rows each, and all three report the total 120
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestPageSizeDefaults`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestPageSizeDefaults`
 
 #### Scenario: A page size that exceeds the maximum is rejected in favour of the default
 - **WHEN** `GetThreadMessages` is called with page size 101 and page 0 over 120 rows
 - **THEN** it returns 50 rows from offset 0 and does not honour the value 101
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestPageSizeAboveMaximumUsesDefault`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestPageSizeAboveMaximumUsesDefault`
 
 #### Scenario: Next cursor uses the effective page size
 - **WHEN** `GetThreadMessages` is called with page size 101 and cursor `2` over 120 rows
 - **THEN** it returns 50 rows from offset 50 and `next_cursor` is `3`, because 2 * 50 is below 120
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestNextCursorUsesEffectivePageSize`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestNextCursorUsesEffectivePageSize`
 
 #### Scenario: The page size boundaries are 1 and 100
 - **WHEN** `GetThreadMessages` is called with page size 100, then 1, then 0 over 120 rows
 - **THEN** the responses hold 100 rows, 1 row and 50 rows, and the first `next_cursor` is `2`
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestPageSizeBoundaries`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestPageSizeBoundaries`
 
 #### Scenario: ListThreads paginates with its own default
 - **WHEN** `ListThreads` is called with page size 101 and cursor `2` over 50 threads, and again with page size 0 and cursor `3`
 - **THEN** the first returns 20 rows from offset 20 with `next_cursor` `3`, and the second returns 10 rows with an empty `next_cursor`
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestListThreadsPagination`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestListThreadsPagination`
 
 #### Scenario: SearchMessages paginates with its own default
 - **WHEN** `SearchMessages` is called with page size 101 and cursor `2` over 120 matches, and again with cursor `abc` and page size -1
 - **THEN** the first returns 50 rows from offset 50 with `next_cursor` `3`, and the second returns the first 50 rows with `next_cursor` `2`
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestSearchMessagesPagination`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestSearchMessagesPagination`
 
 #### Scenario: The cursor is the next page number
 - **WHEN** `GetThreadMessages` is called with page size 50 and no cursor over 120 rows, then with the returned cursor
 - **THEN** the first `next_cursor` is `2`, the second is `3`, and the third response has an empty `next_cursor`
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestNextCursorIsNextPageNumber`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestNextCursorIsNextPageNumber`
 
 #### Scenario: Bad cursor and negative page size fall back
 - **WHEN** `GetThreadMessages` is called with cursor `abc`, and again with cursor `0`, each with page size -1 over 120 rows
 - **THEN** both return page 1 (offset 0) with 50 rows, the default size, and `next_cursor` is `2`
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestBadCursorAndNegativePageSizeFallBack`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestBadCursorAndNegativePageSizeFallBack`
 
 ### Requirement: Thread, message and quick-reply behaviour is unchanged
 
@@ -119,52 +119,52 @@ The port SHALL keep today's thread, message and quick-reply behaviour. `ListQuic
 #### Scenario: Quick replies default to the caller and to seeded defaults
 - **WHEN** `ListQuickReplies` is called with an empty `seller_id` by a seller who configured none, and again by a seller who configured one reply
 - **THEN** the first returns the seeded default replies for the caller's own id and the second returns exactly its configured reply
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestChatHandler_ListQuickReplies`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestChatHandler_ListQuickReplies`
 
 #### Scenario: Listing card and quick reply messages round-trip
 - **WHEN** a message is sent with message type LISTING_CARD, a listing id and a payload, then one with QUICK_REPLY, and the thread is read
 - **THEN** both messages come back with the same type, listing id and payload
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestChatHandler_SendListingCardRoundtrip`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestChatHandler_SendListingCardRoundtrip`
 
 #### Scenario: A plain text message keeps working
 - **WHEN** `SendMessage` is called with only a thread id and content
 - **THEN** the stored message has type TEXT, an empty listing id and an empty payload
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestChatHandler_SendPlainTextBackCompat`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestChatHandler_SendPlainTextBackCompat`
 
 #### Scenario: Marking read clears the unread count
 - **WHEN** the buyer sends two messages, the seller calls `ListThreads`, then `MarkThreadRead`, then `ListThreads` again
 - **THEN** the seller's unread count is 2 and then 0, and the buyer's own count stays 0
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestChatHandler_GetThreadMessagesAndMarkRead`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestChatHandler_GetThreadMessagesAndMarkRead`
 
 #### Scenario: Thread list reports last message and unread
 - **WHEN** a thread holds messages `a` then `b` and `ListThreads` is called by the seller
 - **THEN** the row has `last_message_text` `b`, a non-empty `last_message_at` and unread count 2
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestChatHandler_ListThreads`; `team-chat/internal/store` `TestUnreadCounts`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestChatHandler_ListThreads`; `contexts/messaging/chat/internal/store` `TestUnreadCounts`
 
 #### Scenario: The same thread is returned for the same triple
 - **WHEN** the buyer calls `GetOrCreateThread` twice with the same seller and listing, and once with another listing
 - **THEN** the first two return the same thread id and the third a different one
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestChatHandler_GetOrCreateThread`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestChatHandler_GetOrCreateThread`
 
 #### Scenario: An unknown thread is NotFound for send and mark read
 - **WHEN** `SendMessage` and `MarkThreadRead` are called with a thread id that does not exist
 - **THEN** both return `NotFound` and no outbox row is written
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestUnknownThreadIsNotFoundForSendAndMarkRead`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestUnknownThreadIsNotFoundForSendAndMarkRead`
 
 #### Scenario: The sender name is derived from the id
 - **WHEN** the user with id `abcdef123456` sends a message
 - **THEN** the stored message has `sender_name` `User abcdef`
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestSenderNameIsDerivedFromID`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestSenderNameIsDerivedFromID`
 
 #### Scenario: A short id gets the fallback sender name
 - **WHEN** a user with id `abcdef` (6 characters) sends a message, and a user with id `abcdefg` (7 characters) sends another
 - **THEN** the first stored message has `sender_name` `Người dùng` and the second `User abcdef`
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestSenderNameIsDerivedFromID`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestSenderNameIsDerivedFromID`
 
 #### Scenario: A non-participant cannot change another pair's unread count
 - **WHEN** a third user calls `MarkThreadRead` on a thread whose buyer and seller are other users
 - **THEN** the call returns `PermissionDenied` (forbidden, 403 equivalent) and the thread's unread count is unchanged
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestNonParticipantIsDeniedOnEveryThreadRPC`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestNonParticipantIsDeniedOnEveryThreadRPC`
 
 ### Requirement: Every stored message yields exactly one chat.events record, delivered in thread order
 
@@ -173,42 +173,42 @@ The port SHALL keep today's thread, message and quick-reply behaviour. `ListQuic
 #### Scenario: A message and its event commit together
 - **WHEN** the buyer sends a message with recipient the seller
 - **THEN** one message row and one outbox row exist, and the envelope's payload decodes to a `ChatMessage` with that recipient id and the thread's seller id
-- **VERIFIED BY**: `team-chat/internal/store` `TestSaveMessageIsAtomicWithOutbox` (Postgres)
+- **VERIFIED BY**: `contexts/messaging/chat/internal/store` `TestSaveMessageIsAtomicWithOutbox` (Postgres)
 
 #### Scenario: A failed outbox insert stores nothing
 - **WHEN** the outbox row builder returns an error while a message is saved
 - **THEN** the call returns an error and neither the message nor an outbox row exists
-- **VERIFIED BY**: `team-chat/internal/store` `TestSaveMessageRollsBackWhenOutboxFails` (Postgres)
+- **VERIFIED BY**: `contexts/messaging/chat/internal/store` `TestSaveMessageRollsBackWhenOutboxFails` (Postgres)
 
 #### Scenario: A message sent while Kafka is down is delivered after recovery
 - **WHEN** a message is stored while the publisher fails 25 consecutive attempts, and then the publisher succeeds
 - **THEN** the row is published once, still pending after the 10th failure (relayer backoff set to base 10 ms and cap 50 ms in the test, so the run is bounded at 5 s; the SDK default cap is 5 minutes), never parked, and the record key equals the thread id
-- **VERIFIED BY**: `team-chat/internal/app` `TestRelayerHasNoAttemptLimit` (Postgres, `testkit.Recorder`)
+- **VERIFIED BY**: `contexts/messaging/chat/internal/app` `TestRelayerHasNoAttemptLimit` (Postgres, `testkit.Recorder`)
 
 #### Scenario: A permanent record error parks the row only
 - **WHEN** the publisher returns an `outbox.Permanent` error for one row while another thread has a pending row
 - **THEN** the first row's status is `failed`, and the other thread's row is published
-- **VERIFIED BY**: `team-chat/internal/app` `TestPermanentErrorParksOneRowOnly` (Postgres, `testkit.Recorder`)
+- **VERIFIED BY**: `contexts/messaging/chat/internal/app` `TestPermanentErrorParksOneRowOnly` (Postgres, `testkit.Recorder`)
 
 #### Scenario: Messages of one thread publish in send order
 - **WHEN** five messages of one thread are sent, the first publish attempt fails and later ones succeed
 - **THEN** the records arrive in the order the messages were stored
-- **VERIFIED BY**: `team-chat/internal/app` `TestThreadEventsPublishInSendOrder` (Postgres, `testkit.Recorder`)
+- **VERIFIED BY**: `contexts/messaging/chat/internal/app` `TestThreadEventsPublishInSendOrder` (Postgres, `testkit.Recorder`)
 
 #### Scenario: A denied sender writes no event
 - **WHEN** a user who is not a participant calls `SendMessage` and receives `PermissionDenied` (unauthorized)
 - **THEN** the outbox table holds no row for that call
-- **VERIFIED BY**: `team-chat/internal/chat` `TestDeniedSenderEnqueuesNoEvent`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/chat` `TestDeniedSenderEnqueuesNoEvent`
 
 #### Scenario: The event id is stable per message
 - **WHEN** `BuildMessageOutboxRow` runs twice for the same message id
 - **THEN** both rows have the same `EventID` and the second insert is a no-op
-- **VERIFIED BY**: `team-chat/internal/events` `TestEventIDIsDeterministicPerMessage`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/events` `TestEventIDIsDeterministicPerMessage`
 
 #### Scenario: The event carries the caller and request id
 - **WHEN** `BuildMessageOutboxRow` runs with a context holding principal `u1` and request id `r1`
 - **THEN** the envelope has principal id `u1`, `request_id` `r1`, and the row's `RequestID` is `r1`
-- **VERIFIED BY**: `team-chat/internal/events` `TestEnvelopeCarriesPrincipalAndRequestID`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/events` `TestEnvelopeCarriesPrincipalAndRequestID`
 
 ### Requirement: The outbox table has the SDK v1 schema
 
@@ -217,22 +217,22 @@ The initial migration `0001_init` SHALL create `chat_outbox_events` in the shape
 #### Scenario: The outbox table matches the SDK schema
 - **WHEN** all migrations are applied to an empty database
 - **THEN** every column and index named in `outbox.SchemaSQL("chat_outbox_events")` exists, `seq` is NOT NULL and the v0 claim index does not exist
-- **VERIFIED BY**: `team-chat/internal/store` `TestOutboxSchemaMatchesSDK` (Postgres)
+- **VERIFIED BY**: `contexts/messaging/chat/internal/store` `TestOutboxSchemaMatchesSDK` (Postgres)
 
 #### Scenario: Every up migration has a down migration
 - **WHEN** the embedded migration files are listed
 - **THEN** they are `0001_init.up.sql` and `0001_init.down.sql`, and `migrate.Up` followed by the down file leaves no table, index or sequence of the service
-- **VERIFIED BY**: `team-chat/internal/store` `TestEveryUpHasDown` (Postgres)
+- **VERIFIED BY**: `contexts/messaging/chat/internal/store` `TestEveryUpHasDown` (Postgres)
 
 #### Scenario: Published rows older than 7 days are purged on a schedule
 - **WHEN** the service runs with the purge interval set to 100 ms in the test, and the table holds a published row aged 8 days, a published row aged 6 days and a pending row aged 8 days
 - **THEN** within 2 s the 8-day published row is deleted by `outbox.Store.Purge(ctx, 7*24h)`, and the 6-day published row and the pending row remain
-- **VERIFIED BY**: `team-chat/internal/app` `TestPublishedRowsOlderThanSevenDaysArePurged` (Postgres)
+- **VERIFIED BY**: `contexts/messaging/chat/internal/app` `TestPublishedRowsOlderThanSevenDaysArePurged` (Postgres)
 
 #### Scenario: A purge failure does not stop the service
 - **WHEN** the purge call returns an error while a message is sent
 - **THEN** the error is logged without message content, the send succeeds and the next scheduled purge runs
-- **VERIFIED BY**: `team-chat/internal/app` `TestPurgeFailureDoesNotStopService`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/app` `TestPurgeFailureDoesNotStopService`
 
 This requirement refines `buyer-notifications` "Chat message events are written through an outbox": creation order within a claimed batch stays true and is strengthened to per-thread `seq` order across batches and retries; the other clauses are unchanged, so no MODIFIED delta is needed.
 
@@ -243,22 +243,22 @@ team-chat SHALL NOT read `DATABASE_ENABLED`, `KAFKA_ENABLED`, `OUTBOX_ENABLED` o
 #### Scenario: An unreachable database fails boot in a local ENV
 - **WHEN** `app.Run` starts with `ENV=local` and a `DATABASE_URL` that refuses connections
 - **THEN** it returns an error containing `open database` within 10 seconds and nothing listens on the gRPC port
-- **VERIFIED BY**: `team-chat/internal/app` `TestRunFailsWhenDatabaseUnreachable`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/app` `TestRunFailsWhenDatabaseUnreachable`
 
 #### Scenario: A Kafka client that cannot be built fails boot
 - **WHEN** `app.Run` starts with a publisher factory that returns an error
 - **THEN** it returns an error containing `kafka publisher`, the pool is closed and nothing listens on the gRPC port
-- **VERIFIED BY**: `team-chat/internal/app` `TestRunFailsWhenPublisherCannotBeBuilt`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/app` `TestRunFailsWhenPublisherCannotBeBuilt`
 
 #### Scenario: Removed enable flags are ignored
 - **WHEN** settings load with `DATABASE_ENABLED=false`, `KAFKA_ENABLED=false`, `OUTBOX_ENABLED=false` and no `DATABASE_URL`
 - **THEN** `config.Load` returns an error naming `DATABASE_URL`
-- **VERIFIED BY**: `team-chat/internal/config` `TestRemovedEnableFlagsAreIgnored`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestRemovedEnableFlagsAreIgnored`
 
 #### Scenario: No source reads an enable flag or builds a fallback
 - **WHEN** the string literals and identifiers of every non-test `.go` file under `team-chat` are scanned
 - **THEN** the only name ending in `_ENABLED` is `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED`, and no `NewInMemory`, `Noop` or `RequireDurableStorage` identifier exists
-- **VERIFIED BY**: `team-chat/internal/config` `TestNoEnableFlagOrFallbackInSource`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestNoEnableFlagOrFallbackInSource`
 
 ### Requirement: Configuration uses the SDK variables and refuses unsafe values
 
@@ -267,47 +267,47 @@ team-chat settings SHALL load with `sdkconfig.Load` into the groups `Runtime`, `
 #### Scenario: Required variables are enforced
 - **WHEN** settings load with `ENV=local` and no `GRPC_PORT`, and again with no `ENV`
 - **THEN** each `Load` returns an error naming the missing variable, and `GRPC_PORT` has no default
-- **VERIFIED BY**: `team-chat/internal/config` `TestRequiredVariables`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestRequiredVariables`
 
 #### Scenario: A missing domain address is refused
 - **WHEN** settings load with `ENV=local`, `GRPC_PORT` and `DATABASE_URL` set and `UPSTREAM_DOMAIN_ADDR` unset
 - **THEN** `Load` returns an error naming `UPSTREAM_DOMAIN_ADDR`
-- **VERIFIED BY**: `team-chat/internal/config` `TestRequiresUpstreamDomainAddr`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestRequiresUpstreamDomainAddr`
 
 #### Scenario: Defaults match the documented values
 - **WHEN** settings load with only `ENV=local`, `GRPC_PORT=50057`, `DATABASE_URL` and `UPSTREAM_DOMAIN_ADDR` set
 - **THEN** the chat topic is `chat.events`, outbox poll interval 1s, batch size 100, claim lock 60s, reflection is false, `DB_MAX_CONNS` is 10, shutdown grace is 10s, `LOG_JSON` is true and OTel is disabled even when `OTEL_EXPORTER_OTLP_ENDPOINT` is set
-- **VERIFIED BY**: `team-chat/internal/config` `TestDefaults`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestDefaults`
 
 #### Scenario: Strict ENV refuses reflection before other validation
 - **WHEN** settings load with `ENV=prod`, `GRPC_REFLECTION_ENABLED=true` and no `DATABASE_URL`
 - **THEN** `Load` returns an error naming `GRPC_REFLECTION_ENABLED` that does not name `DATABASE_URL`
-- **VERIFIED BY**: `team-chat/internal/config` `TestStrictEnvRefusesReflectionFirst`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestStrictEnvRefusesReflectionFirst`
 
 #### Scenario: Strict ENV requires Kafka brokers
 - **WHEN** settings load with `ENV=staging`, `UPSTREAM_DOMAIN_ADDR` set and `KAFKA_BROKERS` unset
 - **THEN** `Load` returns an error naming `KAFKA_BROKERS`
-- **VERIFIED BY**: `team-chat/internal/config` `TestStrictEnvRequiresKafkaBrokers`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestStrictEnvRequiresKafkaBrokers`
 
 #### Scenario: A local ENV without brokers uses the SDK default broker
 - **WHEN** settings load with `ENV=local`, `GRPC_PORT`, `DATABASE_URL` and `UPSTREAM_DOMAIN_ADDR` set and `KAFKA_BROKERS` unset
 - **THEN** `Load` succeeds with `KAFKA_BROKERS` resolved to `localhost:9092` by the SDK, and there is no switch that boots without a Kafka client
-- **VERIFIED BY**: `team-chat/internal/config` `TestLocalEnvDefaultsKafkaBrokers`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestLocalEnvDefaultsKafkaBrokers`
 
 #### Scenario: OTel names keep their variables and the service name default
 - **WHEN** settings load with `OTEL_SERVICE_NAME` unset, and again with it set to `chat-x`, and `OTEL_EXPORTER_OTLP_ENDPOINT` set to `http://otel:4317` in both
 - **THEN** the OTel service name is `team-chat` and then `chat-x`, the endpoint is `http://otel:4317`, and OTel stays disabled because `OTEL_ENABLED` is unset
-- **VERIFIED BY**: `team-chat/internal/config` `TestOTelNamesAndServiceNameDefault`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestOTelNamesAndServiceNameDefault`
 
 #### Scenario: Reflection is not served by default
 - **WHEN** the gRPC server is built with default settings and a reflection client lists services
 - **THEN** the call returns `Unimplemented`
-- **VERIFIED BY**: `team-chat/internal/app` `TestReflectionOffByDefault`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/app` `TestReflectionOffByDefault`
 
 #### Scenario: .env.example is in sync
 - **WHEN** the `env` tags of `Settings` and the keys of `.env.example` are compared
 - **THEN** both sets are equal and none of the removed names (`SERVER_PORT`, `RUNTIME_LOG_LEVEL`, `POSTGRES_HOST`, `KAFKA_ENABLED`, `OUTBOX_ENABLED`, `OUTBOX_MAX_ATTEMPTS`, `UPSTREAM_LISTING_ADDR`) appears
-- **VERIFIED BY**: `team-chat/internal/config` `TestEnvExampleInSync`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestEnvExampleInSync`
 
 ### Requirement: Readiness depends on Postgres only and liveness on nothing
 
@@ -316,17 +316,17 @@ The service SHALL register one readiness check, `postgres.Checker(pool)`, and no
 #### Scenario: A Kafka outage keeps the service ready
 - **WHEN** the publisher fails every attempt and `SendMessage` is called
 - **THEN** the call succeeds and the overall health status stays SERVING
-- **VERIFIED BY**: `team-chat/internal/app` `TestKafkaOutageKeepsReadiness` (Postgres)
+- **VERIFIED BY**: `contexts/messaging/chat/internal/app` `TestKafkaOutageKeepsReadiness` (Postgres)
 
 #### Scenario: A Postgres outage flips readiness but not liveness
 - **WHEN** the pool is closed while the service runs
 - **THEN** within 2 s (health interval 1 s) the overall status is NOT_SERVING and the `liveness` status is SERVING
-- **VERIFIED BY**: `team-chat/internal/app` `TestPostgresOutageFlipsReadinessNotLiveness` (Postgres)
+- **VERIFIED BY**: `contexts/messaging/chat/internal/app` `TestPostgresOutageFlipsReadinessNotLiveness` (Postgres)
 
 #### Scenario: Shutdown drains health before stopping gRPC
 - **WHEN** the context ends while a `SendMessage` is in flight and `SHUTDOWN_DRAIN_DELAY` is 200ms
 - **THEN** the overall and `liveness` status become NOT_SERVING before the gRPC server stops, the in-flight call completes, and the relayer stops after the server
-- **VERIFIED BY**: `team-chat/internal/app` `TestShutdownOrder` (Postgres)
+- **VERIFIED BY**: `contexts/messaging/chat/internal/app` `TestShutdownOrder` (Postgres)
 
 ### Requirement: Errors reach callers without internal detail
 
@@ -335,27 +335,27 @@ An error that is not a gRPC status or a known domain error SHALL be logged serve
 #### Scenario: A database error is masked
 - **WHEN** the repository returns an error containing `pq: relation "chat_messages" does not exist`
 - **THEN** the caller receives `Internal` with message `internal error` and the text `chat_messages` appears only in the server log
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestInternalErrorIsMasked`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestInternalErrorIsMasked`
 
 #### Scenario: Cancellation and deadline are not Internal
 - **WHEN** the repository returns `context.Canceled`, and again `context.DeadlineExceeded`
 - **THEN** the codes are `Canceled` and `DeadlineExceeded`
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestContextErrorsKeepTheirCodes`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestContextErrorsKeepTheirCodes`
 
 #### Scenario: A unique violation is AlreadyExists
 - **WHEN** the repository returns a `pgconn.PgError` with code `23505`
 - **THEN** the code is `AlreadyExists`
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestUniqueViolationIsAlreadyExists`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestUniqueViolationIsAlreadyExists`
 
 #### Scenario: A non-participant gets PermissionDenied without thread detail
 - **WHEN** a non-participant calls `GetThreadMessages` on an existing thread
 - **THEN** the code is `PermissionDenied` (forbidden) and the message does not contain the buyer id or the seller id
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestPermissionDeniedLeaksNoParticipantIDs`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestPermissionDeniedLeaksNoParticipantIDs`
 
 #### Scenario: An unknown thread is NotFound
 - **WHEN** `GetThreadMessages` is called with a thread id that does not exist
 - **THEN** the code is `NotFound`
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestUnknownThreadIsNotFound`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestUnknownThreadIsNotFound`
 
 ### Requirement: Message content never reaches logs
 
@@ -364,26 +364,26 @@ team-chat SHALL NOT write message `content`, `payload` or `sender_name`, or the 
 #### Scenario: A sent message leaves no content in the logs
 - **WHEN** a message with content `s3cret-needle` and sender name `Ana Nguyen` is sent, relayed, and one repository call fails
 - **THEN** the captured log output contains neither `s3cret-needle` nor `Ana Nguyen`
-- **VERIFIED BY**: `team-chat/internal/app` `TestLogsNeverContainMessageContent` (Postgres)
+- **VERIFIED BY**: `contexts/messaging/chat/internal/app` `TestLogsNeverContainMessageContent` (Postgres)
 
 ### Requirement: team-chat requires a tagged SDK and shares make and lint files by reference
 
-`team-chat/go.mod` SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), SHALL NOT contain a `replace` directive and SHALL pin `golangci-lint` as a `tool`. The repository SHALL NOT contain `team-chat/third_party`, `team-chat/.golangci.yml` or `team-chat/make/`. The root `Makefile` SHALL run its gate with `UNIT=team-chat` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `cmd/server/main.go` SHALL only load settings and call `internal/app.Run`, or `internal/app.Migrate` for the arguments `migrate up`.
+`contexts/messaging/chat/go.mod` SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), SHALL NOT contain a `replace` directive and SHALL pin `golangci-lint` as a `tool`. The repository SHALL NOT contain `contexts/messaging/chat/third_party`, `contexts/messaging/chat/.golangci.yml` or `contexts/messaging/chat/make/`. The root `Makefile` SHALL run its gate with `UNIT=contexts/messaging/chat` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `cmd/server/main.go` SHALL only load settings and call `internal/app.Run`, or `internal/app.Migrate` for the arguments `migrate up`.
 
 #### Scenario: go.mod requires the tag without replace
-- **WHEN** `team-chat/go.mod` is parsed
+- **WHEN** `contexts/messaging/chat/go.mod` is parsed
 - **THEN** it requires the SDK exactly once, at a version matching `^v\d+\.\d+\.\d+$`, has no `replace` line, and lists `github.com/golangci/golangci-lint` under `tool`
-- **VERIFIED BY**: `team-chat/internal/config` `TestGoModRequiresTagWithoutReplace`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestGoModRequiresTagWithoutReplace`
 
 #### Scenario: Make and lint files are referenced, not copied
 - **WHEN** the files of `team-chat` are listed
 - **THEN** no `Makefile`, `make/`, `go-service.mk`, `third_party` or `.golangci.yml` exists there, otherwise the test fails and names the file
-- **VERIFIED BY**: `team-chat/internal/config` `TestSharedMakeAndLintAreReferenced`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestSharedMakeAndLintAreReferenced`
 
 #### Scenario: main stays a thin entry point
 - **WHEN** `cmd/server/main.go` is read
 - **THEN** it imports `internal/app` and `internal/config`, calls `app.Migrate` for the arguments `migrate up` and `app.Run` otherwise, and defines no other function than `main` and `run`
-- **VERIFIED BY**: `team-chat/internal/config` `TestMainOnlyCallsAppRun`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestMainOnlyCallsAppRun`
 
 ### Requirement: Personal data handling is unchanged
 
@@ -392,12 +392,12 @@ Message content, `payload`, `sender_name` and the thread participant ids are per
 #### Scenario: The event envelope carries no more than today
 - **WHEN** `BuildMessageOutboxRow` builds a row for a message with content `s3cret-needle`
 - **THEN** the envelope payload decodes to a `ChatMessage` holding exactly the fields it holds on main and its bytes do not contain `s3cret-needle` unless `ChatMessage` already carries content on main
-- **VERIFIED BY**: `team-chat/internal/events` `TestEnvelopeCarriesNoMoreThanToday`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/events` `TestEnvelopeCarriesNoMoreThanToday`
 
 #### Scenario: A non-participant cannot obtain message content
 - **WHEN** a third user calls `GetThreadMessages` on a thread holding `s3cret-needle`
 - **THEN** the call returns `PermissionDenied` (forbidden, not a participant) and the response carries no message
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestPermissionDeniedLeaksNoParticipantIDs`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestPermissionDeniedLeaksNoParticipantIDs`
 
 ### Requirement: A thread's seller is the owner of its listing
 
@@ -406,33 +406,33 @@ Message content, `payload`, `sender_name` and the thread participant ids are per
 #### Scenario: The owner of the listing is accepted as seller
 - **WHEN** the buyer calls `GetOrCreateThread` with listing `L1` owned by `S1` and `seller_id` `S1`, twice
 - **THEN** both calls return the same thread whose `seller_id` is `S1`, and the domain received `GetListing` for `L1` with the buyer's principal
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestChatHandler_GetOrCreateThread`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestChatHandler_GetOrCreateThread`
 
 #### Scenario: Another user cannot be named as seller
 - **WHEN** the buyer calls `GetOrCreateThread` with listing `L1` owned by `S1` and `seller_id` `S2`
 - **THEN** the call returns `InvalidArgument`, no thread row and no outbox row exist, and the message does not contain `S1`
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestGetOrCreateThreadRefusesSellerThatDoesNotOwnListing`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestGetOrCreateThreadRefusesSellerThatDoesNotOwnListing`
 
 #### Scenario: An unknown or unpublished listing is NotFound
 - **WHEN** the domain answers `NotFound` for the listing id
 - **THEN** `GetOrCreateThread` returns `NotFound` and no thread is stored
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestGetOrCreateThreadListingNotFound`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestGetOrCreateThreadListingNotFound`
 
 #### Scenario: A domain outage fails only thread creation
 - **WHEN** the domain is unreachable, then a participant calls `SendMessage` on an existing thread and `GetThreadMessages`
 - **THEN** `GetOrCreateThread` returns `Unavailable` and the other two calls succeed
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestGetOrCreateThreadDomainUnavailable`
-- **VERIFIED BY**: `team-chat/internal/app` `TestDomainOutageKeepsReadiness`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestGetOrCreateThreadDomainUnavailable`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/app` `TestDomainOutageKeepsReadiness`
 
 #### Scenario: An existing thread without a listing stays usable
 - **WHEN** a thread stored with an empty `listing_id` exists and its buyer calls `SendMessage` and `GetThreadMessages`
 - **THEN** both succeed and no domain call is made
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestThreadWithoutListingStaysUsable`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestThreadWithoutListingStaysUsable`
 
 #### Scenario: An anonymous caller is refused before the domain is asked
 - **WHEN** `GetOrCreateThread` is called with the anonymous principal
 - **THEN** the call returns `Unauthenticated` and the domain received no call
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestGetOrCreateThreadAnonymousSkipsDomain`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestGetOrCreateThreadAnonymousSkipsDomain`
 
 ### Requirement: A message is capped at 4000 characters
 
@@ -441,14 +441,14 @@ Message content, `payload`, `sender_name` and the thread participant ids are per
 #### Scenario: Content above the cap is refused
 - **WHEN** a participant calls `SendMessage` with 4001 runes of content
 - **THEN** the call returns `InvalidArgument` `content too long`, and no message row and no outbox row exist
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestSendMessageRejectsContentOverCap`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestSendMessageRejectsContentOverCap`
 
 #### Scenario: Content at the cap is accepted
 - **WHEN** a participant calls `SendMessage` with exactly 4000 runes, each a 3-byte Vietnamese character
 - **THEN** the call succeeds and the stored content equals the sent content
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestSendMessageAcceptsContentAtCap`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestSendMessageAcceptsContentAtCap`
 
 #### Scenario: The cap counts after the participant check
 - **WHEN** a non-participant calls `SendMessage` with 4001 runes
 - **THEN** the call returns `PermissionDenied`
-- **VERIFIED BY**: `team-chat/internal/rpc` `TestSendMessageOverCapNonParticipantDenied`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestSendMessageOverCapNonParticipantDenied`

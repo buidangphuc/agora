@@ -32,7 +32,7 @@ their own wallet. A caller without it SHALL get `PERMISSION_DENIED` and no payou
 - **WHEN** a logged-in buyer, who holds no `listing.write`, calls `RequestWalletPayout` for their own id through the
   gateway
 - **THEN** the call fails with `permission_denied` and the buyer's wallet ledger has no `PAYOUT` entry
-- **VERIFIED BY**: `team-payment/internal/rpc/wallet_access_test.go` `TestPayoutRequiresListingWrite`
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/wallet_access_test.go` `TestPayoutRequiresListingWrite`
 
 #### Scenario: A seller can still request a payout
 

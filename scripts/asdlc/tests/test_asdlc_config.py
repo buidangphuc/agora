@@ -58,9 +58,9 @@ def test_gate_without_reviewers(raw):
 
 
 def test_route_hits():
-    assert c.route(["team-payment/svc/pay.go"]) == {"payment"}
+    assert c.route(["contexts/payment/payment/svc/pay.go"]) == {"payment"}
     assert c.route(["platform-core/packages/proto/a/v1/a.proto"]) == {"proto"}
-    assert {"auth", "pii"} <= c.route(["team-identity/main.go"])
+    assert {"auth", "pii"} <= c.route(["contexts/identity/identity/main.go"])
     assert "auth" in c.route(["team-x/internal/interceptor/jwt.go"])
     assert "pii" in c.route(["web/src/address_form.ts"])
     assert c.route(["README.md", "team-listing/main.go"]) == set()
@@ -82,9 +82,9 @@ def test_route_strips_only_literal_leading_dot_slash():
 
 
 def test_route_gateway_admin_policy_and_wiring_is_auth():
-    assert "auth" in c.route(["team-gateway/internal/edge/policy.go"])
-    assert "auth" in c.route(["team-gateway/internal/edge/server.go"])
-    assert "auth" not in c.route(["team-gateway/internal/edge/listing.go"])
+    assert "auth" in c.route(["edge/gateway/internal/edge/policy.go"])
+    assert "auth" in c.route(["edge/gateway/internal/edge/server.go"])
+    assert "auth" not in c.route(["edge/gateway/internal/edge/listing.go"])
 
 
 def test_route_frontend_api_routes_and_session_are_auth():

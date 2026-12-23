@@ -158,7 +158,7 @@ NOT be used.
 - **WHEN** `deleteListingAction` returns `{ ok: false, error }`
 - **THEN** the Modal stays open, shows the error in an `Alert`, an error toast appears and the confirm button
   is enabled again
-- **VERIFIED BY**: `team-frontend-seller/src/features/listing/DeleteListingModal.test.tsx` `keeps the Modal open with an Alert and error toast on failure`, `team-domain/internal/listing/listing_test.go` `TestDeleteWithEventNotFoundNoAudit`
+- **VERIFIED BY**: `team-frontend-seller/src/features/listing/DeleteListingModal.test.tsx` `keeps the Modal open with an Alert and error toast on failure`, `contexts/catalog/listing/internal/listing/listing_test.go` `TestDeleteWithEventNotFoundNoAudit`
 
 ### Requirement: The listing studio is a validated, pending-aware form
 
@@ -560,7 +560,7 @@ UI reports "Không tìm thấy chiến dịch.".
 
 - **WHEN** seller B submits Pause or Resume with the id of seller A's campaign
 - **THEN** the action returns `ok: false` with "Không tìm thấy chiến dịch.", A's campaign is unchanged, and B's list does not contain it
-- **VERIFIED BY**: `team-promotion/internal/rpc/sponsored_campaign_mgmt_test.go` `TestPauseAdCampaignOtherSellerNotFound`, `team-promotion/internal/rpc/sponsored_campaign_mgmt_test.go` `TestResumeAdCampaignOtherSellerNotFound`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/sponsored_campaign_mgmt_test.go` `TestPauseAdCampaignOtherSellerNotFound`, `contexts/growth/promotion/internal/rpc/sponsored_campaign_mgmt_test.go` `TestResumeAdCampaignOtherSellerNotFound`
 
 ### Requirement: The campaign form enforces the minimum bid
 
@@ -620,7 +620,7 @@ the card SHALL say so, and a failed settlement call SHALL affect only the card.
 
 - **WHEN** the owning seller opens the page of a cash-on-delivery order, whose `GetOrderSettlement` returns NOT_FOUND
 - **THEN** the card shows "Đơn chưa được đối soát vào ví" and no amount rows, and the rest of the order page renders
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/OrderSettlementCard.test.tsx` `Unsettled order shows the not-settled state: message and no amount rows`, `team-payment/internal/rpc/get_order_settlement_test.go` `TestGetOrderSettlement_UnsettledOrderIsNotFound`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/OrderSettlementCard.test.tsx` `Unsettled order shows the not-settled state: message and no amount rows`, `contexts/payment/payment/internal/rpc/get_order_settlement_test.go` `TestGetOrderSettlement_UnsettledOrderIsNotFound`
 
 #### Scenario: Settlement service failure degrades only the card
 
@@ -633,7 +633,7 @@ the card SHALL say so, and a failed settlement call SHALL affect only the card.
 
 - **WHEN** a seller opens `/seller/orders/[id]` of an order that belongs to a different seller
 - **THEN** the response is the not-found page and no `GetOrderSettlement` call is made
-- **VERIFIED BY**: `team-frontend-seller/src/app/seller/orders/[id]/page.test.tsx` `another seller's order is not found and nothing is fetched`, `team-payment/internal/rpc/get_order_settlement_test.go` `TestGetOrderSettlement_AnotherSellerAndABuyerGetNotFound`
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/orders/[id]/page.test.tsx` `another seller's order is not found and nothing is fetched`, `contexts/payment/payment/internal/rpc/get_order_settlement_test.go` `TestGetOrderSettlement_AnotherSellerAndABuyerGetNotFound`
 
 #### Scenario: Guest cannot see the breakdown
 

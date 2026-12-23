@@ -22,7 +22,7 @@ review item keeps the trace's timestamp and HMAC user id so retention and erasur
 #### Scenario: ER-02 Polling twice does not duplicate
 - **WHEN** the same guard_fail trace is seen by three consecutive polls
 - **THEN** exactly one review item exists for it
-- **VERIFIED BY**: `team-eval/internal/review/poll_test.go` `TestPollIdempotent`
+- **VERIFIED BY**: `contexts/ai/eval/internal/review/poll_test.go` `TestPollIdempotent`
 
 #### Scenario: ER-03 Approve and reject map to pass and fail
 - **WHEN** an admin resolves one item with VERDICT_PASS and another with VERDICT_FAIL and reason "wrong price"
@@ -62,17 +62,17 @@ review item keeps the trace's timestamp and HMAC user id so retention and erasur
 #### Scenario: ER-07 The sample rate is honoured
 - **WHEN** 1000 untagged assistant traces are polled at sample rate 0.05 with the random source seeded
 - **THEN** between 30 and 70 review items are created, and a second run with the same seed creates the same count
-- **VERIFIED BY**: `team-eval/internal/review/poll_test.go` `TestSampleRate`
+- **VERIFIED BY**: `contexts/ai/eval/internal/review/poll_test.go` `TestSampleRate`
 
 #### Scenario: ER-45 A trace past retention is not copied for review
 - **WHEN** retention is 90 days and the review selector sees a guard_fail trace 91 days old and one 89 days old
 - **THEN** only the 89-day trace becomes a review item, stored with its trace time, and Langfuse is listed from the retention cutoff
-- **VERIFIED BY**: `team-eval/internal/review/poll_test.go` `TestTraceOlderThanRetentionNotCopied`, `TestReviewScanAsksLangfuseFromRetentionCutoff`
+- **VERIFIED BY**: `contexts/ai/eval/internal/review/poll_test.go` `TestTraceOlderThanRetentionNotCopied`, `TestReviewScanAsksLangfuseFromRetentionCutoff`
 
 #### Scenario: ER-08 A Langfuse poll failure is counted and survived
 - **WHEN** a poll cycle gets an error from Langfuse
 - **THEN** counter `eval_langfuse_poll_errors_total` increases by 1 and the next cycle runs
-- **VERIFIED BY**: `team-eval/internal/review/poll_test.go` `TestPollErrorSurvived`
+- **VERIFIED BY**: `contexts/ai/eval/internal/review/poll_test.go` `TestPollErrorSurvived`
 
 ### Requirement: Buyer thumbs are stored only with consent
 
@@ -114,52 +114,52 @@ request_id in the same transaction as its upsert.
 #### Scenario: ER-12 A buyer cannot rate another buyer's reply
 - **WHEN** a buyer sends a thumb for a request_id whose snapshot belongs to another buyer
 - **THEN** the call fails NOT_FOUND and no label row and no pending vote exists
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/buyer_feedback.feature` `Cannot rate another buyer's reply`; `team-eval/internal/rpc/feedback_test.go` `TestForeignRequestIdNotFound_ER12`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/buyer_feedback.feature` `Cannot rate another buyer's reply`; `contexts/ai/eval/internal/rpc/feedback_test.go` `TestForeignRequestIdNotFound_ER12`
 
 #### Scenario: ER-34 An early vote is stored and attached when the reply is snapshotted
 - **WHEN** a consenting buyer sends a thumb for its own reply before any poll has snapshotted the trace, and the next poll then snapshots it
 - **THEN** the call succeeds with `stored` true and no label exists yet, and after the snapshot exactly one `buyer_thumb` label with the buyer's verdict exists for that trace and no pending vote remains
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/buyer_feedback.feature` `Early vote is attached after the snapshot`; `team-eval/internal/rpc/feedback_test.go` `TestEarlyVoteStoredPendingThenAttached_ER34`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/buyer_feedback.feature` `Early vote is attached after the snapshot`; `contexts/ai/eval/internal/rpc/feedback_test.go` `TestEarlyVoteStoredPendingThenAttached_ER34`
 
 #### Scenario: ER-39 An early vote for another buyer's reply is dropped
 - **WHEN** a consenting buyer sends a thumb for a request_id with no snapshot, and the snapshot that arrives for it belongs to another buyer
 - **THEN** the call succeeded with `stored` true, and after the snapshot no label exists for that trace and the pending vote is gone
-- **VERIFIED BY**: `team-eval/internal/rpc/feedback_test.go` `TestEarlyVoteWithMismatchedOwnerDropped`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/feedback_test.go` `TestEarlyVoteWithMismatchedOwnerDropped`
 
 #### Scenario: ER-40 An expired pending vote is swept
 - **WHEN** a pending vote is older than `EVAL_PENDING_FEEDBACK_TTL` when the pending votes are resolved, and its snapshot arrives afterwards
 - **THEN** the pending vote is deleted and no label is created for that trace
-- **VERIFIED BY**: `team-eval/internal/rpc/feedback_test.go` `TestExpiredPendingVoteSwept`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/feedback_test.go` `TestExpiredPendingVoteSwept`
 
 #### Scenario: ER-41 An early vote needs consent
 - **WHEN** a buyer without analytics consent sends a thumb for a request_id with no snapshot, or identity is unavailable
 - **THEN** the call answers OK with `stored` false, or fails UNAVAILABLE, respectively, and no pending vote exists
-- **VERIFIED BY**: `team-eval/internal/rpc/feedback_test.go` `TestEarlyVoteWithoutConsentNotKept`, `TestEarlyVoteConsentUnavailableFailsClosed`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/feedback_test.go` `TestEarlyVoteWithoutConsentNotKept`, `TestEarlyVoteConsentUnavailableFailsClosed`
 
 #### Scenario: ER-42 Erasure and consent withdrawal remove pending votes
 - **WHEN** UserErased arrives for a buyer with a pending vote, or the consent sweep finds a buyer with a pending vote whose consent is withdrawn
 - **THEN** that buyer's pending votes are deleted and other buyers' pending votes are kept
-- **VERIFIED BY**: `team-eval/internal/erasure/consumer_test.go` `TestBuyerErasureDeletesPendingVotes`; `team-eval/internal/consent/sweep_test.go` `TestWithdrawnConsentDeletesPendingVotes`
+- **VERIFIED BY**: `contexts/ai/eval/internal/erasure/consumer_test.go` `TestBuyerErasureDeletesPendingVotes`; `contexts/ai/eval/internal/consent/sweep_test.go` `TestWithdrawnConsentDeletesPendingVotes`
 
 #### Scenario: ER-43 A snapshot arriving during resolution does not lose the vote
 - **WHEN** a pending vote is being resolved and the reply's snapshot commits after the resolver read the snapshots but before it finished
 - **THEN** the vote is still pending (or attached) afterwards, and the next resolution leaves exactly one `buyer_thumb` label with that verdict and no pending vote; owner-mismatched and expired pending votes are still dropped without a label
-- **VERIFIED BY**: `team-eval/internal/store/pending_test.go` `TestResolveKeepsVoteWhenSnapshotLandsMidResolve`, `TestResolveStillDropsMismatchedAndExpired`
+- **VERIFIED BY**: `contexts/ai/eval/internal/store/pending_test.go` `TestResolveKeepsVoteWhenSnapshotLandsMidResolve`, `TestResolveStillDropsMismatchedAndExpired`
 
 #### Scenario: ER-44 An older pending vote never overwrites a newer vote
 - **WHEN** a buyer's thumbs-up is stored pending, the snapshot arrives, the buyer then sends thumbs-down for the same request_id, and pending votes are resolved
 - **THEN** the label is FAIL and no pending vote remains; a pending vote attached later never replaces a newer stored thumb, and an attached label carries the pending vote's submit time
-- **VERIFIED BY**: `team-eval/internal/rpc/feedback_test.go` `TestDirectVoteSupersedesOlderPendingVote`; `team-eval/internal/store/pending_test.go` `TestResolveNeverOverwritesNewerVote`, `TestResolvedLabelCarriesVoteTime`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/feedback_test.go` `TestDirectVoteSupersedesOlderPendingVote`; `contexts/ai/eval/internal/store/pending_test.go` `TestResolveNeverOverwritesNewerVote`, `TestResolvedLabelCarriesVoteTime`
 
 #### Scenario: ER-35 Ownership is checked before consent
 - **WHEN** a buyer without analytics consent sends a thumb for another buyer's request_id
 - **THEN** the call fails NOT_FOUND (not `stored` false) and zero `GetUserConsent` calls are recorded
-- **VERIFIED BY**: `team-eval/internal/rpc/feedback_test.go` `TestOwnershipBeforeConsent`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/feedback_test.go` `TestOwnershipBeforeConsent`
 
 #### Scenario: ER-38 A caller with an empty user id is not found
 - **WHEN** a caller holding `ai:use` with an empty user id calls RecordAssistantFeedback for any request_id
 - **THEN** the call fails NOT_FOUND with the same message as a foreign request_id, no pending vote is stored, no HMAC match is attempted against synthetic traces (whose HMAC user id is empty) and zero `GetUserConsent` calls are recorded
-- **VERIFIED BY**: `team-eval/internal/rpc/feedback_test.go` `TestEmptyUserIDNotFound`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/feedback_test.go` `TestEmptyUserIDNotFound`
 
 #### Scenario: ER-13 A repeat thumb replaces the earlier one
 - **WHEN** a buyer sends helpful=true and then helpful=false for the same request_id
@@ -191,12 +191,12 @@ affected users, increases `eval_consent_sweep_errors_total` and retries on the n
 #### Scenario: ER-28 Moderator labels survive the sweep
 - **WHEN** consent is withdrawn by a buyer whose trace has a moderator_review label and the sweep runs
 - **THEN** the moderator_review label remains
-- **VERIFIED BY**: `team-eval/internal/consent/sweep_test.go` `TestModeratorLabelsKept`
+- **VERIFIED BY**: `contexts/ai/eval/internal/consent/sweep_test.go` `TestModeratorLabelsKept`
 
 #### Scenario: ER-29 An identity outage deletes nothing and is counted
 - **WHEN** `GetUserConsent` is unavailable during a sweep
 - **THEN** no row is deleted, `eval_consent_sweep_errors_total` increases by 1 and the next cycle runs
-- **VERIFIED BY**: `team-eval/internal/consent/sweep_test.go` `TestSweepIdentityOutage`
+- **VERIFIED BY**: `contexts/ai/eval/internal/consent/sweep_test.go` `TestSweepIdentityOutage`
 
 ### Requirement: Behaviour labels and A/B aggregates come from the Parquet export
 
@@ -217,17 +217,17 @@ Label rows keep the identity user id for consent re-verification. Pulls SHALL be
 #### Scenario: ER-31 The repeat window is 30 minutes
 - **WHEN** a user's snapshotted trace has the same `question_hash` as their earlier trace exactly 30 minutes later, and another such trace 31 minutes after the earlier one
 - **THEN** the first yields a FAIL label on the earlier reply and the second yields no label
-- **VERIFIED BY**: `team-eval/internal/analytics/behaviour_test.go` `TestRepeatWindowBoundary`
+- **VERIFIED BY**: `contexts/ai/eval/internal/analytics/behaviour_test.go` `TestRepeatWindowBoundary`
 
 #### Scenario: ER-32 A different question or another user is not a repeat
 - **WHEN** a user's trace is followed by a trace with a different `question_hash` from the same user, and by a trace with the same `question_hash` from another HMAC user, within 30 minutes
 - **THEN** no label is created for either
-- **VERIFIED BY**: `team-eval/internal/analytics/behaviour_test.go` `TestRepeatNeedsSameHashAndUser`
+- **VERIFIED BY**: `contexts/ai/eval/internal/analytics/behaviour_test.go` `TestRepeatNeedsSameHashAndUser`
 
 #### Scenario: ER-33 A click wins over a repeat
 - **WHEN** a reply is clicked and its question is asked again within 30 minutes
 - **THEN** exactly one behaviour label exists for that request_id and it is PASS
-- **VERIFIED BY**: `team-eval/internal/analytics/behaviour_test.go` `TestClickBeatsRepeat`
+- **VERIFIED BY**: `contexts/ai/eval/internal/analytics/behaviour_test.go` `TestClickBeatsRepeat`
 
 #### Scenario: ER-17 Rows without consent are dropped
 - **WHEN** the export holds a click for a user without analytics consent
@@ -237,7 +237,7 @@ Label rows keep the identity user id for consent re-verification. Pulls SHALL be
 #### Scenario: ER-18 A pull run twice stores the same rows
 - **WHEN** the same export is pulled twice
 - **THEN** label and aggregate row counts are identical after both pulls
-- **VERIFIED BY**: `team-eval/internal/analytics/pull_test.go` `TestPullIdempotent`
+- **VERIFIED BY**: `contexts/ai/eval/internal/analytics/pull_test.go` `TestPullIdempotent`
 
 #### Scenario: ER-19 Arm aggregates are computed
 - **WHEN** arm A has 100 consented impressions with 20 card clicks and 10 add-to-carts and arm B has 100 with 30 and 15
@@ -247,29 +247,29 @@ Label rows keep the identity user id for consent re-verification. Pulls SHALL be
 #### Scenario: ER-30 Aggregates ignore unconsented events
 - **WHEN** arm A has 100 impressions with 20 clicks from consenting users and 50 further impressions with 50 clicks from users without consent
 - **THEN** the aggregate for A counts 100 impressions and card click rate 0.2
-- **VERIFIED BY**: `team-eval/internal/analytics/pull_test.go` `TestAggregatesConsentedOnly`
+- **VERIFIED BY**: `contexts/ai/eval/internal/analytics/pull_test.go` `TestAggregatesConsentedOnly`
 
 #### Scenario: ER-26 Arm guardrails are computed
 - **WHEN** arm A has 100 real traces for a day, 5 tagged guard_error, latencies 1..100 ms and a token cost of 0.002 each, and 20 synthetic traces with latency 5000 ms
 - **THEN** the aggregates show replies 100, error rate 0.05, p95 latency 95 ms and mean token cost 0.002 for A
-- **VERIFIED BY**: `team-eval/internal/analytics/guardrails_test.go` `TestArmGuardrails`
+- **VERIFIED BY**: `contexts/ai/eval/internal/analytics/guardrails_test.go` `TestArmGuardrails`
 
 #### Scenario: ER-37 The aggregate day is the trace timestamp in UTC
 - **WHEN** arm A has one trace at 2026-11-29T23:59:59Z and one at 2026-11-30T00:00:00Z
 - **THEN** `eval_ab_daily` holds one row for each of the days 2026-11-29 and 2026-11-30 with replies 1
-- **VERIFIED BY**: `team-eval/internal/analytics/guardrails_test.go` `TestDayBucketUTC`
+- **VERIFIED BY**: `contexts/ai/eval/internal/analytics/guardrails_test.go` `TestDayBucketUTC`
 
 #### Scenario: ER-20 An absent or malformed export is survived
 - **WHEN** the export directory is missing or a file is corrupt
 - **THEN** the pull logs an error, `eval_analytics_pull_errors_total` increases by 1 and the service keeps serving RPCs
-- **VERIFIED BY**: `team-eval/internal/analytics/pull_test.go` `TestPullErrorSurvived`
+- **VERIFIED BY**: `contexts/ai/eval/internal/analytics/pull_test.go` `TestPullErrorSurvived`
 
 #### Scenario: ER-21 An impression without a trace is skipped
 - **WHEN** an export row has an impressionId that matches no snapshotted trace
 - **THEN** the row creates no label and no aggregate contribution
-- **VERIFIED BY**: `team-eval/internal/analytics/pull_test.go` `TestUnknownImpressionSkipped`
+- **VERIFIED BY**: `contexts/ai/eval/internal/analytics/pull_test.go` `TestUnknownImpressionSkipped`
 
 #### Scenario: ER-36 A late snapshot is labelled by a later pull
 - **WHEN** an export click matches a trace snapshotted only after the first pull, and a second pull runs
 - **THEN** the first pull creates no label and the second creates one PASS label
-- **VERIFIED BY**: `team-eval/internal/analytics/pull_test.go` `TestLateSnapshotLabelledLater`
+- **VERIFIED BY**: `contexts/ai/eval/internal/analytics/pull_test.go` `TestLateSnapshotLabelledLater`

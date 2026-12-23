@@ -13,7 +13,7 @@ Usage:
 Import:
   from asdlc_config import load, route
   cfg = load()                       # dict, active profile merged
-  route(["team-payment/x.go"])       # -> {"payment"}
+  route(["contexts/payment/payment/x.go"])       # -> {"payment"}
 """
 import argparse
 import json

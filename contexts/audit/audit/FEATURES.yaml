@@ -31,7 +31,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-gateway/internal/edge/unrouted_test.go::TestInternalRPCsAreNotRoutedAtTheEdge"
+        - "edge/gateway/internal/edge/unrouted_test.go::TestInternalRPCsAreNotRoutedAtTheEdge"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: audit.qf-target-id-and-target-type-narrow-to-one-target
     title: Target id and target type narrow to one target
@@ -338,7 +338,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-gateway/internal/edge/policy_edge_test.go::TestQueryAuditLogAnonymousRejectedAtEdge"
+        - "edge/gateway/internal/edge/policy_edge_test.go::TestQueryAuditLogAnonymousRejectedAtEdge"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: audit.qf-handler-refuses-a-missing-principal-with-any-filter
     title: Handler refuses a missing principal with any filter

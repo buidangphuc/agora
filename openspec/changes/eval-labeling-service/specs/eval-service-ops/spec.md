@@ -10,27 +10,27 @@ and granted to no role; scope `eval.admin` SHALL NOT authorise it. Storage is id
 #### Scenario: EO-01 A run summary is stored
 - **WHEN** principal `service-team-ai` with scope `eval.run` records run "r1", commit "abc123", suite "l1" with feature price passed 18 of total 20
 - **THEN** the run history shows pass rate 0.9 for price under r1 and metric `eval_l1_pass_rate{feature="price"}` is 0.9
-- **VERIFIED BY**: `team-eval/internal/rpc/evalrun_test.go` `TestRecordEvalRunStoresSummary_EO01`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/evalrun_test.go` `TestRecordEvalRunStoresSummary_EO01`
 
 #### Scenario: EO-02 A repeated run id does not duplicate
 - **WHEN** the same run id and feature are recorded twice with different counts
 - **THEN** one row exists and it holds the second counts
-- **VERIFIED BY**: `team-eval/internal/rpc/evalrun_test.go` `TestRepeatedRunIDDoesNotDuplicate_EO02`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/evalrun_test.go` `TestRepeatedRunIDDoesNotDuplicate_EO02`
 
 #### Scenario: EO-03 Impossible counts are rejected
 - **WHEN** passed exceeds total, a count is negative, tolerated_failure_rate is outside 0..1, or the run id, commit sha or feature is empty
 - **THEN** the call fails INVALID_ARGUMENT and nothing is stored
-- **VERIFIED BY**: `team-eval/internal/rpc/evalrun_test.go` `TestImpossibleCountsRejected_EO03`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/evalrun_test.go` `TestImpossibleCountsRejected_EO03`
 
 #### Scenario: EO-04 Only service-team-ai records runs
 - **WHEN** a principal with only `ai:use`, only `eval.label`, or an admin holding `eval.admin` but not `eval.run` calls RecordEvalRun
 - **THEN** the call fails PERMISSION_DENIED and nothing is stored
-- **VERIFIED BY**: `team-eval/internal/rpc/evalrun_test.go` `TestOnlyServiceTeamAIRecordsRuns_EO04`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/evalrun_test.go` `TestOnlyServiceTeamAIRecordsRuns_EO04`
 
 #### Scenario: EO-18 A run with zero total is stored without a rate
 - **WHEN** `service-team-ai` records a feature with passed 0 and total 0
 - **THEN** the call succeeds and the feature's pass rate is unset, not 0 or NaN
-- **VERIFIED BY**: `team-eval/internal/rpc/evalrun_test.go` `TestZeroTotalHasNoRate_EO18`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/evalrun_test.go` `TestZeroTotalHasNoRate_EO18`
 
 ### Requirement: Metrics
 
@@ -42,17 +42,17 @@ The service SHALL expose Prometheus metrics `eval_next_task_seconds` (histogram)
 #### Scenario: EO-05 Metrics reflect activity
 - **WHEN** a labeler submits one label
 - **THEN** `eval_labels_total{mode="blind",source="batch"}` increases by 1 on /metrics
-- **VERIFIED BY**: `team-eval/internal/app/wiring_test.go` `TestRunningAppServesEveryRPCAndRunsWorkers`, `team-eval/internal/rpc/evalrun_test.go` `TestMetricsReflectLabelSubmission_EO05`
+- **VERIFIED BY**: `contexts/ai/eval/internal/app/wiring_test.go` `TestRunningAppServesEveryRPCAndRunsWorkers`, `contexts/ai/eval/internal/rpc/evalrun_test.go` `TestMetricsReflectLabelSubmission_EO05`
 
 #### Scenario: EO-06 Metrics hold no personal data
 - **WHEN** /metrics is scraped after labelling and feedback
 - **THEN** no label value equals an identity user id, HMAC user id, trace id or request_id
-- **VERIFIED BY**: `team-eval/internal/rpc/evalrun_test.go` `TestMetricsHoldNoIdentifiers_EO06`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/evalrun_test.go` `TestMetricsHoldNoIdentifiers_EO06`
 
 #### Scenario: EO-25 A rejected run does not change metrics
 - **WHEN** RecordEvalRun is rejected (INVALID_ARGUMENT or PERMISSION_DENIED) after a stored run gave `eval_l1_pass_rate{feature="price"}` 0.9
 - **THEN** the metric still reads 0.9 and no run row was added
-- **VERIFIED BY**: `team-eval/internal/app/wiring_test.go` `TestRunningAppServesEveryRPCAndRunsWorkers`, `team-eval/internal/rpc/evalrun_test.go` `TestRejectedRunLeavesMetricsUnchanged_EO25`
+- **VERIFIED BY**: `contexts/ai/eval/internal/app/wiring_test.go` `TestRunningAppServesEveryRPCAndRunsWorkers`, `contexts/ai/eval/internal/rpc/evalrun_test.go` `TestRejectedRunLeavesMetricsUnchanged_EO25`
 
 ### Requirement: Dashboards read a view-only contract
 
@@ -77,57 +77,57 @@ and `GRAFANA_EVAL_DB_PASSWORD` (compose default `${EVAL_RO_PASSWORD:-eval_ro_loc
 #### Scenario: EO-07 The read-only role cannot read base tables
 - **WHEN** role eval_ro runs SELECT on `eval_labels`, `eval_items`, `eval_tasks` or `eval_review_items` in the service schema
 - **THEN** Postgres rejects each with permission denied, while SELECT on each of the five `eval_dash` views succeeds
-- **VERIFIED BY**: `team-eval/internal/store/grants_test.go` `TestReadOnlyRoleGrants`
+- **VERIFIED BY**: `contexts/ai/eval/internal/store/grants_test.go` `TestReadOnlyRoleGrants`
 
 #### Scenario: EO-19 The read-only role cannot write
 - **WHEN** role eval_ro runs INSERT, UPDATE, DELETE, TRUNCATE or CREATE TABLE against `eval_dash` views or the service schema
 - **THEN** Postgres rejects each with permission denied and no row changes
-- **VERIFIED BY**: `team-eval/internal/store/grants_test.go` `TestReadOnlyRoleCannotWrite`
+- **VERIFIED BY**: `contexts/ai/eval/internal/store/grants_test.go` `TestReadOnlyRoleCannotWrite`
 
 #### Scenario: EO-20 The migrations create the contract
 - **WHEN** `team-eval-migrate` runs on an empty `eval_db`
 - **THEN** schema `eval_dash` holds exactly the five named views, role `eval_ro` exists, and re-running the migration succeeds without change
-- **VERIFIED BY**: `team-eval/internal/store/grants_test.go` `TestMigrationsCreateContract_EO20`
+- **VERIFIED BY**: `contexts/ai/eval/internal/store/grants_test.go` `TestMigrationsCreateContract_EO20`
 
 #### Scenario: EO-21 The reliability view exposes the pseudonym only
 - **WHEN** role eval_ro selects from `eval_dash.labeler_reliability` after a labeller with a known identity user id has answered controls, and again after UserErased for that labeller
 - **THEN** the first read shows `labeler_pseudonym` equal to the 16-hex-char pseudonym and no column or row value equals the identity user id; the second read shows `labeler_pseudonym` `erased` and HMAC(`EVAL_PSEUDONYM_KEY`, user id) appears in no value of the view; when two labellers are erased the view holds two separate rows, each with `labeler_pseudonym` `erased` and its own figures (they are never merged)
-- **VERIFIED BY**: `team-eval/internal/store/labeler_stats_test.go` `TestLabelerStatsFeedTheReliabilityView_EO21`
+- **VERIFIED BY**: `contexts/ai/eval/internal/store/labeler_stats_test.go` `TestLabelerStatsFeedTheReliabilityView_EO21`
 
 #### Scenario: EO-23 The read-only role logs in with the configured password
 - **WHEN** migrations run with EVAL_RO_PASSWORD unset, then with EVAL_RO_PASSWORD=s3cret
 - **THEN** eval_ro logs in with "eval_ro_local" in the first case and with "s3cret" in the second, and wrong passwords are rejected
-- **VERIFIED BY**: `team-eval/internal/store/grants_test.go` `TestReadOnlyRolePassword`
+- **VERIFIED BY**: `contexts/ai/eval/internal/store/grants_test.go` `TestReadOnlyRolePassword`
 
 #### Scenario: EO-24 The arm view carries exactly the pinned columns
 - **WHEN** arm A has 100 replies, card click rate 0.2, add-to-cart rate 0.1, error rate 0.05, p95 latency 95 ms and mean token cost 0.002 for a day and eval_ro selects from `ab_arm_metrics`
 - **THEN** the column list equals exactly `arm, day, replies, card_click_rate, add_to_cart_rate, error_rate, p95_latency_ms, token_cost` and the A row holds 100, 0.2, 0.1, 0.05, 95 and 0.002 in them
-- **VERIFIED BY**: `team-eval/internal/app/wiring_test.go` `TestRunningAppServesEveryRPCAndRunsWorkers`, `team-eval/internal/analytics/guardrails_test.go` `TestArmGuardrails`
+- **VERIFIED BY**: `contexts/ai/eval/internal/app/wiring_test.go` `TestRunningAppServesEveryRPCAndRunsWorkers`, `contexts/ai/eval/internal/analytics/guardrails_test.go` `TestArmGuardrails`
 
 #### Scenario: EO-26 The other views carry exactly the pinned columns
 - **WHEN** eval_ro lists the columns of `l1_pass_rate`, `judge_pass_rate`, `judge_human_agreement` and `labeler_reliability`
 - **THEN** the column lists equal exactly `ts, feature, scenario, passed, total`; `ts, judge, criterion, passed, total`; `ts, judge, fail_precision, fail_recall, n_traces`; and `ts, labeler_pseudonym, gold_accuracy, self_consistency, kappa, n_labels, weight`, with `ts` of type timestamptz
-- **VERIFIED BY**: `team-eval/internal/store/grants_test.go` `TestViewColumnsExact`
+- **VERIFIED BY**: `contexts/ai/eval/internal/store/grants_test.go` `TestViewColumnsExact`
 
 #### Scenario: EO-27 The agreement view ignores a weight-0 label like the API
 - **WHEN** a judge marked a trace FAIL, a weight-1 labeller labelled it PASS and a weight-0 labeller labelled it FAIL (source `batch`), and the labeller figures are refreshed
 - **THEN** `judge_human_agreement` shows for that judge fail_precision 0, fail_recall NULL and n_traces 1 at the trace's UTC day, equal to GetJudgeAgreement's precision_fail and compared
-- **VERIFIED BY**: `team-eval/internal/app/wiring_test.go` `TestRunningAppServesEveryRPCAndRunsWorkers`, `team-eval/internal/store/agreement_view_test.go` `TestAgreementViewUsesWeightedConsensus`; `team-eval/internal/store/agreement_view_test.go` `TestAgreementViewUsesWeightedConsensus`
+- **VERIFIED BY**: `contexts/ai/eval/internal/app/wiring_test.go` `TestRunningAppServesEveryRPCAndRunsWorkers`, `contexts/ai/eval/internal/store/agreement_view_test.go` `TestAgreementViewUsesWeightedConsensus`; `contexts/ai/eval/internal/store/agreement_view_test.go` `TestAgreementViewUsesWeightedConsensus`
 
 #### Scenario: EO-28 The agreement view tallies one consensus per trace
 - **WHEN** three traces each carry three weight-1 labels whose majority differs from some single labels
 - **THEN** `judge_human_agreement` fail_precision, fail_recall and n_traces equal GetJudgeAgreement's precision_fail, recall_fail and compared for the same day
-- **VERIFIED BY**: `team-eval/internal/store/agreement_view_test.go` `TestAgreementViewMatchesAPIWithoutReliabilityStats`
+- **VERIFIED BY**: `contexts/ai/eval/internal/store/agreement_view_test.go` `TestAgreementViewMatchesAPIWithoutReliabilityStats`
 
 #### Scenario: EO-29 An erased labeller's weight loses attribution
 - **WHEN** UserErased arrives for a labeller who has a stored weight
 - **THEN** no weight row holds the labeller's id and one tombstoned row keeps the weight
-- **VERIFIED BY**: `team-eval/internal/erasure/consumer_test.go` `TestErasedLabellerWeightLosesAttribution`
+- **VERIFIED BY**: `contexts/ai/eval/internal/erasure/consumer_test.go` `TestErasedLabellerWeightLosesAttribution`
 
 #### Scenario: EO-22 The views reflect stored data
 - **WHEN** run r1 records price 18 of 20, the next snapshot poll has completed, and arm A has 100 impressions with 20 card clicks
 - **THEN** `l1_pass_rate` shows 0.9 for price, `judge_human_agreement` shows fail_precision and fail_recall per judge with n_traces, `judge_pass_rate` shows each judge's pass share per day, and `ab_arm_metrics` shows card click rate 0.2 for A
-- **VERIFIED BY**: `team-eval/internal/store/dash_views_test.go` `TestDashViewsReflectStoredRunsAndJudgeScores`
+- **VERIFIED BY**: `contexts/ai/eval/internal/store/dash_views_test.go` `TestDashViewsReflectStoredRunsAndJudgeScores`
 
 ### Requirement: Real-trace labels expire with the trace
 
@@ -139,27 +139,27 @@ The sweeper is an internal worker: it has no RPC.
 #### Scenario: EO-08 An expired real label is deleted
 - **WHEN** retention is 90 days and a real trace is 91 days old with a label, critique and edited answer
 - **THEN** after the next sweep those rows, the text copy and the trace snapshot row are gone and the Langfuse score is deleted
-- **VERIFIED BY**: `team-eval/internal/retention/sweep_test.go` `TestExpiredRealLabelDeleted_EO08`, `team-eval/internal/app/wiring_test.go` `TestRunningAppServesEveryRPCAndRunsWorkers`
+- **VERIFIED BY**: `contexts/ai/eval/internal/retention/sweep_test.go` `TestExpiredRealLabelDeleted_EO08`, `contexts/ai/eval/internal/app/wiring_test.go` `TestRunningAppServesEveryRPCAndRunsWorkers`
 
 #### Scenario: EO-09 A trace at the boundary is kept
 - **WHEN** a real trace is 89 days old at retention 90
 - **THEN** its rows remain after the sweep
-- **VERIFIED BY**: `team-eval/internal/retention/sweep_test.go` `TestRetentionBoundary`
+- **VERIFIED BY**: `contexts/ai/eval/internal/retention/sweep_test.go` `TestRetentionBoundary`
 
 #### Scenario: EO-10 Synthetic labels are never swept
 - **WHEN** a synthetic trace is 400 days old with labels
 - **THEN** its rows remain after the sweep
-- **VERIFIED BY**: `team-eval/internal/retention/sweep_test.go` `TestSyntheticKept`
+- **VERIFIED BY**: `contexts/ai/eval/internal/retention/sweep_test.go` `TestSyntheticKept`
 
 #### Scenario: EO-11 A failed Langfuse delete is retried, not forgotten
 - **WHEN** the Langfuse score delete fails during a sweep
 - **THEN** the local rows are deleted and the score delete stays queued until it succeeds
-- **VERIFIED BY**: `team-eval/internal/retention/sweep_test.go` `TestScoreDeleteRetried`
+- **VERIFIED BY**: `contexts/ai/eval/internal/retention/sweep_test.go` `TestScoreDeleteRetried`
 
 #### Scenario: EO-30 An orphan review item past retention is deleted
 - **WHEN** retention is 90 days and review items without a snapshot have trace times 91 and 89 days ago, the older one with a moderator label and a Langfuse `human_*` score
 - **THEN** after the next sweep the 91-day review item, its label and its score are gone and the 89-day review item remains
-- **VERIFIED BY**: `team-eval/internal/retention/sweep_test.go` `TestOrphanReviewRowPastRetentionDeleted`
+- **VERIFIED BY**: `contexts/ai/eval/internal/retention/sweep_test.go` `TestOrphanReviewRowPastRetentionDeleted`
 
 ### Requirement: UserErased deletes the user's eval data
 
@@ -179,12 +179,12 @@ shared with the erasure, so an ingest in flight when the erasure commits cannot 
 #### Scenario: EO-13 A replayed event changes nothing
 - **WHEN** the same event id is delivered twice
 - **THEN** the second delivery deletes nothing more and no error is logged
-- **VERIFIED BY**: `team-eval/internal/erasure/consumer_test.go` `TestErasureIdempotent`
+- **VERIFIED BY**: `contexts/ai/eval/internal/erasure/consumer_test.go` `TestErasureIdempotent`
 
 #### Scenario: EO-14 A malformed event is rejected without blocking
 - **WHEN** an event cannot be decoded, or a `UserErased` has an empty user_id or event id
 - **THEN** it is parked on `identity.events.team-eval.dlq` without retry, counter `eval_erasure_malformed_total` increases by 1 and the next event is processed
-- **VERIFIED BY**: `team-eval/internal/erasure/consumer_test.go` `TestMalformedEventIsPermanent_EO14`, `TestUnreadableEventIsPermanentAndCounted_EO14`
+- **VERIFIED BY**: `contexts/ai/eval/internal/erasure/consumer_test.go` `TestMalformedEventIsPermanent_EO14`, `TestUnreadableEventIsPermanentAndCounted_EO14`
 
 #### Scenario: EO-15 An erased labeller loses attribution
 - **WHEN** UserErased arrives for a labeller with labels on synthetic traces
@@ -194,12 +194,12 @@ shared with the erasure, so an ingest in flight when the erasure commits cannot 
 #### Scenario: EO-31 An erased buyer's traces are not ingested again
 - **WHEN** UserErased arrives for a buyer whose assistant traces stay in Langfuse, and the snapshot poller and review selector run again
 - **THEN** a tombstone with the buyer's HMAC user id (not the raw id) exists, and neither a snapshot row nor a review item exists for those traces, while another buyer's traces are still ingested
-- **VERIFIED BY**: `team-eval/internal/erasure/ingest_test.go` `TestErasureWritesHMACTombstone`, `TestErasedBuyerTracesNotReingested`
+- **VERIFIED BY**: `contexts/ai/eval/internal/erasure/ingest_test.go` `TestErasureWritesHMACTombstone`, `TestErasedBuyerTracesNotReingested`
 
 #### Scenario: EO-32 An ingest in flight cannot recreate erased data
 - **WHEN** the snapshot poller or the review selector is inserting a trace of a buyer while UserErased for that buyer is handled
 - **THEN** after both finish no snapshot row or review item exists for that trace
-- **VERIFIED BY**: `team-eval/internal/erasure/ingest_test.go` `TestInflightIngestCannotRecreateErasedData`
+- **VERIFIED BY**: `contexts/ai/eval/internal/erasure/ingest_test.go` `TestInflightIngestCannotRecreateErasedData`
 
 ### Requirement: The service is deployable and healthy
 
@@ -209,9 +209,9 @@ The service SHALL run as `team-eval-svc` on gRPC port 50067 (gateway upstream ke
 #### Scenario: EO-16 The service starts after migration
 - **WHEN** the compose stack starts team-eval-migrate then team-eval-svc
 - **THEN** the health endpoint reports serving and `eval_db` holds the migrated tables
-- **VERIFIED BY**: `team-eval/internal/app/app_test.go` `TestServiceStartsAfterMigration_EO16`
+- **VERIFIED BY**: `contexts/ai/eval/internal/app/app_test.go` `TestServiceStartsAfterMigration_EO16`
 
 #### Scenario: EO-17 A missing database fails startup
 - **WHEN** DATABASE_URL is unset or the database is unreachable
 - **THEN** the process exits non-zero with an error and does not serve
-- **VERIFIED BY**: `team-eval/internal/app/app_test.go` `TestStartFailsWithoutDatabase`
+- **VERIFIED BY**: `contexts/ai/eval/internal/app/app_test.go` `TestStartFailsWithoutDatabase`

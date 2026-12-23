@@ -55,13 +55,13 @@ The gateway `RecommendationForwarder.Recommend` SHALL forward `context_listing_i
 
 - **WHEN** a client calls `RecommendationService.Recommend` on the gateway with 51 `context_listing_ids`
 - **THEN** the response is `INVALID_ARGUMENT` and team-ai receives no call
-- **VERIFIED BY**: `team-gateway/internal/edge/recommendation_context_test.go` `TestRecommendRejects51ContextIdsWithoutUpstreamCall_GatewayRejects51Ids`
+- **VERIFIED BY**: `edge/gateway/internal/edge/recommendation_context_test.go` `TestRecommendRejects51ContextIdsWithoutUpstreamCall_GatewayRejects51Ids`
 
 #### Scenario: Gateway forwards context ids
 
 - **WHEN** a client calls the gateway with `context=RECOMMENDATION_CONTEXT_CART` (the response placement is `cart_cross_sell`) and `context_listing_ids=[A,B]`
 - **THEN** the items are neighbours of A or B and contain neither A nor B
-- **VERIFIED BY**: `team-gateway/internal/edge/recommendation_context_test.go` `TestRecommendForwardsContextIdsToUpstreamRequest_GatewayForwardsContextIds`
+- **VERIFIED BY**: `edge/gateway/internal/edge/recommendation_context_test.go` `TestRecommendForwardsContextIdsToUpstreamRequest_GatewayForwardsContextIds`
 
 ### Requirement: Category-popular returns popular listings of the relevant categories
 

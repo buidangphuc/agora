@@ -18,62 +18,62 @@ the batch (doubles excluded), `ordinary_done` and `controls_done` count answered
 #### Scenario: EB-01 A batch draws the requested strata
 - **WHEN** an admin calls CreateBatch with size 40, audience AUDIENCE_SYNTHETIC, criterion `relevance` and features `price` and `stock` (8 feature x scenario strata), over a pool of 200 synthetic traces per stratum
 - **THEN** the response carries a batch_id, GetBatchReport shows size 40, and the batch holds 5 items in each of the 8 strata, all with distinct trace ids
-- **VERIFIED BY**: `team-eval/internal/sampling/stratify_test.go` `TestBatchDrawsEqualQuotaPerStratum`
+- **VERIFIED BY**: `contexts/ai/eval/internal/sampling/stratify_test.go` `TestBatchDrawsEqualQuotaPerStratum`
 
 #### Scenario: EB-27 A size remainder goes to randomly chosen strata
 - **WHEN** an admin creates a batch of size 10 over 4 strata with ample pools, 20 times
 - **THEN** every batch holds 10 items with 2 or 3 per stratum (two strata with 3, two with 2) and the strata holding 3 are not the same two in all 20 batches
-- **VERIFIED BY**: `team-eval/internal/sampling/stratify_test.go` `TestRemainderRandomStrata`
+- **VERIFIED BY**: `contexts/ai/eval/internal/sampling/stratify_test.go` `TestRemainderRandomStrata`
 
 #### Scenario: EB-28 Both-audience quota spans synthetic and real strata
 - **WHEN** an admin creates a batch of size 100 with AUDIENCE_BOTH over a pool of 50 synthetic traces (one feature, one scenario) and 50 real traces of that feature, with ample supply
 - **THEN** the union holds 2 strata, the batch holds 50 synthetic and 50 real items and GetBatchReport shows size 100
-- **VERIFIED BY**: `team-eval/internal/sampling/stratify_test.go` `TestAudienceBothQuotaOverUnion`
+- **VERIFIED BY**: `contexts/ai/eval/internal/sampling/stratify_test.go` `TestAudienceBothQuotaOverUnion`
 
 #### Scenario: EB-02 Same request twice draws different samples
 - **WHEN** an admin creates two batches with identical parameters over a pool of 200 traces for size 20
 - **THEN** the two item sets differ in at least one trace id
-- **VERIFIED BY**: `team-eval/internal/rpc/createbatch_test.go` `TestCreateBatchTwiceDrawsDifferentSamples_EB02`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/createbatch_test.go` `TestCreateBatchTwiceDrawsDifferentSamples_EB02`
 
 #### Scenario: EB-03 A stratum smaller than its quota is reported short
 - **WHEN** an admin requests size 160 over 8 strata (quota 20 each) and one stratum holds 8 traces
 - **THEN** the batch holds 8 items for that stratum and GetBatchReport shows size 148
-- **VERIFIED BY**: `team-eval/internal/rpc/createbatch_test.go` `TestCreateBatchShortStratumReportedShort_EB03`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/createbatch_test.go` `TestCreateBatchShortStratumReportedShort_EB03`
 
 #### Scenario: EB-04 Invalid batch parameters are rejected
 - **WHEN** an admin calls CreateBatch with size 0, size 501, a gold, repeat or double ratio above 0.5 or below 0, audience AUDIENCE_UNSPECIFIED or an unknown value, an empty or unknown criterion, or an unknown feature id
 - **THEN** the call fails INVALID_ARGUMENT and no batch row exists
-- **VERIFIED BY**: `team-eval/internal/rpc/createbatch_test.go` `TestCreateBatchRejectsInvalidParameters_EB04`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/createbatch_test.go` `TestCreateBatchRejectsInvalidParameters_EB04`
 
 #### Scenario: EB-17 Boundary batch parameters are accepted
 - **WHEN** an admin calls CreateBatch with size 1, then size 500, each with all three ratios exactly 0.5
 - **THEN** both calls succeed and each batch row holds the requested size and ratios
-- **VERIFIED BY**: `team-eval/internal/rpc/createbatch_test.go` `TestCreateBatchBoundaryParametersAccepted_EB17`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/createbatch_test.go` `TestCreateBatchBoundaryParametersAccepted_EB17`
 
 #### Scenario: EB-05 Only an admin can create a batch or set control ratios
 - **WHEN** a principal with role labeler and scope `eval.label` only, or a buyer with `ai:use` only, calls CreateBatch, once with all ratios 0 and once with ratios 0.1
 - **THEN** each of the four calls fails PERMISSION_DENIED and no batch row exists
-- **VERIFIED BY**: `team-eval/internal/rpc/createbatch_test.go` `TestCreateBatchRequiresAdmin_EB05`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/createbatch_test.go` `TestCreateBatchRequiresAdmin_EB05`
 
 #### Scenario: EB-06 Langfuse unavailable fails the build
 - **WHEN** Langfuse does not answer within the read timeout while CreateBatch copies the text of the drawn traces
 - **THEN** the call fails UNAVAILABLE and no partial batch is stored
-- **VERIFIED BY**: `team-eval/internal/rpc/createbatch_test.go` `TestCreateBatchLangfuseUnavailable_EB06`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/createbatch_test.go` `TestCreateBatchLangfuseUnavailable_EB06`
 
 #### Scenario: EB-23 A trace not yet snapshotted is not eligible
 - **WHEN** Langfuse holds an assistant trace that no poll has snapshotted and an admin creates a batch whose pool would otherwise include it
 - **THEN** the trace is not among the batch items; after the next poll a new batch can include it
-- **VERIFIED BY**: `team-eval/internal/rpc/createbatch_test.go` `TestUnsnapshottedTraceIneligible_EB23`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/createbatch_test.go` `TestUnsnapshottedTraceIneligible_EB23`
 
 #### Scenario: EB-24 A 500-item batch builds within the limit
 - **WHEN** an admin creates a batch of size 500 over a pool of 5000 snapshotted traces
 - **THEN** the call returns within 30 s
-- **VERIFIED BY**: `team-eval/internal/rpc/createbatch_bench_test.go` `TestCreateBatch500Within30s`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/createbatch_bench_test.go` `TestCreateBatch500Within30s`
 
 #### Scenario: EB-21 GetBatchReport needs eval.admin and a known batch
 - **WHEN** a labeler calls GetBatchReport, and an admin calls it with an unknown batch_id
 - **THEN** the first call fails PERMISSION_DENIED and the second fails NOT_FOUND
-- **VERIFIED BY**: `team-eval/internal/rpc/createbatch_test.go` `TestGetBatchReportAuthzAndUnknownBatch_EB21`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/createbatch_test.go` `TestGetBatchReportAuthzAndUnknownBatch_EB21`
 
 ### Requirement: Each labeller gets an individually shuffled queue
 
@@ -85,42 +85,42 @@ first unanswered task of that queue as `NextTaskResponse { optional BlindTask ta
 #### Scenario: EB-07 Two labellers see different orders
 - **WHEN** two labelers each fetch and submit all 20 tasks of the same batch
 - **THEN** the sequences of trace ids differ between the two labelers (orders are not identical)
-- **VERIFIED BY**: `team-eval/internal/rpc/nexttask_test.go` `TestTwoLabelersSeeDifferentOrders_EB07`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/nexttask_test.go` `TestTwoLabelersSeeDifferentOrders_EB07`
 
 #### Scenario: EB-08 NextTask returns the same task until it is answered
 - **WHEN** a labeler calls NextTask twice without submitting
 - **THEN** both responses carry the same task_id
-- **VERIFIED BY**: `team-eval/internal/rpc/nexttask_test.go` `TestNextTaskStableUntilAnswered_EB08`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/nexttask_test.go` `TestNextTaskStableUntilAnswered_EB08`
 
 #### Scenario: EB-09 An exhausted queue returns no task
 - **WHEN** a labeler has answered every task of the queue and calls NextTask
 - **THEN** the response is OK, `task` is absent and `remaining` is 0
-- **VERIFIED BY**: `team-eval/internal/rpc/nexttask_test.go` `TestExhaustedQueueReturnsNoTask_EB09`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/nexttask_test.go` `TestExhaustedQueueReturnsNoTask_EB09`
 
 #### Scenario: EB-18 Remaining counts down
 - **WHEN** a labeler with a 20-task queue calls NextTask, submits, and calls NextTask again
 - **THEN** the first response has `remaining` 20 and the second 19
-- **VERIFIED BY**: `team-eval/internal/rpc/nexttask_test.go` `TestRemainingCountsDown_EB18`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/nexttask_test.go` `TestRemainingCountsDown_EB18`
 
 #### Scenario: EB-10 NextTask without scope is denied
 - **WHEN** a principal without scope `eval.label` calls NextTask
 - **THEN** the call fails PERMISSION_DENIED
-- **VERIFIED BY**: `team-eval/internal/rpc/nexttask_test.go` `TestNextTaskRequiresLabelScope_EB10`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/nexttask_test.go` `TestNextTaskRequiresLabelScope_EB10`
 
 #### Scenario: EB-25 The oldest batch drains first
 - **WHEN** a labeler has unanswered tasks in batch A (10 tasks, created first) and batch B (6 tasks, created later) and calls NextTask repeatedly, submitting each task
 - **THEN** the first 10 tasks all come from batch A with `remaining` counting down 10 to 1 (B not included), the 11th call builds B's queue and returns `remaining` 6, and after 16 submits NextTask returns OK, no task, `remaining` 0
-- **VERIFIED BY**: `team-eval/internal/rpc/nexttask_test.go` `TestOldestBatchDrainsFirst_EB25`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/nexttask_test.go` `TestOldestBatchDrainsFirst_EB25`
 
 #### Scenario: EB-26 An empty user id is not found
 - **WHEN** NextTask is called by a principal that holds `eval.label` but has an empty user id
 - **THEN** the call fails NOT_FOUND and no queue is built
-- **VERIFIED BY**: `team-eval/internal/rpc/nexttask_test.go` `TestEmptyUserIDNotFound`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/nexttask_test.go` `TestEmptyUserIDNotFound`
 
 #### Scenario: EB-11 NextTask latency
 - **WHEN** 50 labelers call NextTask concurrently against a 1000-item queue
 - **THEN** the measured p95 latency is at most 200 ms
-- **VERIFIED BY**: `team-eval/internal/rpc/submitlabel_test.go` `TestNextTaskP95_EB11`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/submitlabel_test.go` `TestNextTaskP95_EB11`
 
 ### Requirement: A label records one verdict per task
 
@@ -137,7 +137,7 @@ tasks and the labeller's weight resolved at read time.
 #### Scenario: EB-20 The stored label holds the submitted fields
 - **WHEN** a labeler submits FAIL with critique "wrong price" and an edited answer for a batch task
 - **THEN** `eval_labels` holds one row with verdict FAIL, that critique, that edited answer, mode `blind` and source `batch`
-- **VERIFIED BY**: `team-eval/internal/rpc/submitlabel_test.go` `TestSubmitStoresFields_EB20`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/submitlabel_test.go` `TestSubmitStoresFields_EB20`
 
 #### Scenario: EB-13 Unspecified verdict or oversize text is rejected
 - **WHEN** a labeler submits VERDICT_UNSPECIFIED, FAIL with an empty critique, a critique of 2001 code points or an edited answer of 8001 code points
@@ -167,4 +167,4 @@ tasks and the labeller's weight resolved at read time.
 #### Scenario: EB-22 SubmitLabel latency
 - **WHEN** 50 labelers submit concurrently with Langfuse unavailable
 - **THEN** the measured p95 latency is at most 300 ms
-- **VERIFIED BY**: `team-eval/internal/rpc/submitlabel_test.go` `TestSubmitLabelP95_EB22`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/submitlabel_test.go` `TestSubmitLabelP95_EB22`

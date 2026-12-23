@@ -58,7 +58,7 @@ seller's orders matching `statuses`/`status_filter` and `query`. The seller SHAL
 
 - **WHEN** a caller without a principal calls `ListSellerOrders`
 - **THEN** the call fails with UNAUTHENTICATED and no order is returned
-- **VERIFIED BY**: `team-analytics/internal/rpc/search_performance_test.go` `TestGetSearchPerformance_AdminOnlyGateRunsBeforeTheRepository`, `team-gateway/internal/edge/policy_test.go` `TestAdminProceduresPinnedSet`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/search_performance_test.go` `TestGetSearchPerformance_AdminOnlyGateRunsBeforeTheRepository`, `edge/gateway/internal/edge/policy_test.go` `TestAdminProceduresPinnedSet`
 
 #### Scenario: Paged latency at 5,000 orders
 

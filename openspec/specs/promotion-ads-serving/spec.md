@@ -189,7 +189,7 @@ For each slot returned, `ListSponsoredSlots` SHALL persist one `ad_impressions` 
 #### Scenario: Budget exhaustion stops serving end to end
 - **WHEN** clicks burn a campaign's budget below its bid (e2e, real stack)
 - **THEN** the next ListSponsoredSlots for its category no longer contains the listing
-- **VERIFIED BY**: `team-promotion/internal/store/sponsored_click_test.go` `TestConcurrentClicksNeverOverspend`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/sponsored_click_test.go` `TestConcurrentClicksNeverOverspend`
 
 ### Requirement: The gateway exposes the anonymous click and slot calls without ad logic
 

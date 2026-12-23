@@ -87,7 +87,7 @@ The cockpit SHALL show an experiments panel from `GetExperimentReadout` for the 
 #### Scenario: Variant rows with interval
 - **WHEN** the admin opens `/admin/cockpit?flag=home_feed_ranker` and the readout returns variant `control` exposed 200 converted 20 rate 0.1 ci_low 0.066 ci_high 0.149
 - **THEN** `insights_experiments` shows a `control` row with 200, 20, "10.0%" and "6.6% – 14.9%"
-- **VERIFIED BY**: `team-frontend-admin/src/features/admin/insights/ExperimentsPanel.test.tsx` `renders variant rows with rate and interval`, `team-analytics/internal/rpc/reports_test.go` `TestWilson_KnownValues`, `team-gateway/internal/edge/collector_test.go` `TestHandleTrackLoopEventPrincipalFromCookie`
+- **VERIFIED BY**: `team-frontend-admin/src/features/admin/insights/ExperimentsPanel.test.tsx` `renders variant rows with rate and interval`, `contexts/analytics/analytics/internal/rpc/reports_test.go` `TestWilson_KnownValues`, `edge/gateway/internal/edge/collector_test.go` `TestHandleTrackLoopEventPrincipalFromCookie`
 
 #### Scenario: Conversion window is stated
 - **WHEN** the response has `window_days=7`

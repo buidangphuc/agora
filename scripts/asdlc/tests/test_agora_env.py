@@ -31,7 +31,7 @@ SERVICES = {
     "team-identity-migrate": {"image": "team-identity:local", "depends_on": {"postgres": {}}},
     "team-identity": {
         "image": "team-identity:local",
-        "build": {"context": "/r/team-identity"},
+        "build": {"context": "/r/contexts/identity/identity"},
         "container_name": "team-identity-svc",
         "depends_on": {"team-identity-migrate": {}},
         "environment": {"KAFKA_BROKERS": "redpanda:9092", "OTEL_EXPORTER_OTLP_ENDPOINT": "http://otel-collector:4317"},
@@ -41,10 +41,10 @@ SERVICES = {
         "build": {"context": "/r", "dockerfile": "infra/docker/go.Dockerfile", "args": {"UNIT": "contexts/ordering/order"}},
         "environment": {"UPSTREAM_IDENTITY_ADDR": "team-identity-svc:50053"},
     },
-    "team-referral": {"image": "team-referral:local", "build": {"context": "/r/team-referral"}, "container_name": "team-referral-svc"},
+    "team-referral": {"image": "team-referral:local", "build": {"context": "/r/contexts/growth/referral"}, "container_name": "team-referral-svc"},
     "team-gateway": {
         "image": "team-gateway:local",
-        "build": {"context": "/r/team-gateway"},
+        "build": {"context": "/r/edge/gateway"},
         "container_name": "team-gateway-svc",
         "ports": [{"published": "8080", "target": 8080}],
         "environment": {
@@ -236,13 +236,13 @@ def _promote_env(monkeypatch, tmp_path, running, migrate_rc=0, build_fails=False
     (tmp_path / "main").mkdir()
     (tmp_path / "main" / "state.json").write_text(json.dumps({"env": "main", "deployed": "a" * 40}))
     src = tmp_path / "src"
-    (src / "team-identity").mkdir(parents=True)
+    (src / "contexts/identity/identity").mkdir(parents=True)
     services = {
         "postgres": SERVICES["postgres"],
         "redpanda": SERVICES["redpanda"],
         "redis": {"image": "redis:7"},
         "team-identity-migrate": {"image": "team-identity:local"},
-        "team-identity": {"image": "team-identity:local", "build": {"context": str(src / "team-identity")}},
+        "team-identity": {"image": "team-identity:local", "build": {"context": str(src / "contexts/identity/identity")}},
     }
     existing = {"postgres", "redpanda", "redis", "team-identity-migrate", "team-identity"}
     calls = []
@@ -272,7 +272,7 @@ def _promote_env(monkeypatch, tmp_path, running, migrate_rc=0, build_fails=False
     monkeypatch.setattr(ae, "run", fake_run)
     monkeypatch.setattr(ae, "export_main", lambda sha: src)
     monkeypatch.setattr(ae, "config", lambda s, o: services)
-    monkeypatch.setattr(ae, "changed_files", lambda old, new: ["team-identity/main.go"])
+    monkeypatch.setattr(ae, "changed_files", lambda old, new: ["contexts/identity/identity/main.go"])
     monkeypatch.setattr(ae, "image_id", lambda ref: "sha256:x")
     monkeypatch.setattr(ae, "build", fake_build)
     monkeypatch.setattr(ae, "drop_unused", lambda ids: None)
@@ -319,7 +319,7 @@ def test_merge_overlays_keeps_recorded_and_appends_new():
 
 
 def test_changed_builders_maps_files_to_build_dirs():
-    files = ["team-referral/internal/x.go", "docs/readme.md", "team-gateway/go.mod"]
+    files = ["contexts/growth/referral/internal/x.go", "docs/readme.md", "edge/gateway/go.mod"]
     assert ae.changed_builders(SERVICES, "/r", files) == {"team-referral", "team-gateway"}
     assert ae.changed_builders(SERVICES, "/r", ["openspec/x.md"]) == set()
 
@@ -327,7 +327,7 @@ def test_changed_builders_maps_files_to_build_dirs():
 def test_changed_builders_never_picks_the_in_stack_e2e_runner():
     services = {**SERVICES, "platform-e2e": {"image": "platform-e2e:local", "build": {"context": "/r/platform-e2e"},
                                              "container_name": "platform-e2e-runner"}}
-    files = ["platform-e2e/tests/e2e/step_definitions/x_steps.py", "team-referral/main.go"]
+    files = ["platform-e2e/tests/e2e/step_definitions/x_steps.py", "contexts/growth/referral/main.go"]
     assert ae.changed_builders(services, "/r", files) == {"team-referral"}
 
 
@@ -346,11 +346,11 @@ def test_plan_never_runs_the_in_stack_e2e_runner(monkeypatch):
 def test_changed_builders_rebuilds_proto_consumers_on_contract_change(tmp_path):
     (tmp_path / "contexts/ordering/order").mkdir(parents=True)
     (tmp_path / "contexts/ordering/order" / "buf.gen.yaml").write_text("version: v2\n")
-    (tmp_path / "team-referral").mkdir()
+    (tmp_path / "contexts/growth/referral").mkdir()
     contract = str(tmp_path / "platform-core" / "packages" / "proto")
     services = {
         "order": {"image": "agora-order:local", "build": {"context": str(tmp_path / "contexts/ordering/order")}},
-        "team-referral": {"image": "team-referral:local", "build": {"context": str(tmp_path / "team-referral")}},
+        "team-referral": {"image": "team-referral:local", "build": {"context": str(tmp_path / "contexts/growth/referral")}},
         "team-ai": {
             "image": "team-ai:local",
             "build": {"context": str(tmp_path / "team-ai"), "additional_contexts": {"contract": contract}},
@@ -377,12 +377,12 @@ def _frontends(src):
     "fe-platform/scripts/patch-next.mjs",
 ])
 def test_changed_builders_rebuilds_every_frontend_on_a_shared_workspace_input(tmp_path, path):
-    services = {**_frontends(tmp_path), "team-referral": {"image": "team-referral:local", "build": {"context": str(tmp_path / "team-referral")}}}
+    services = {**_frontends(tmp_path), "team-referral": {"image": "team-referral:local", "build": {"context": str(tmp_path / "contexts/growth/referral")}}}
     assert ae.changed_builders(services, tmp_path, [path]) == set(_frontends(tmp_path))
 
 
 def test_changed_builders_rebuilds_every_frontend_on_a_contract_change(tmp_path):
-    services = {**_frontends(tmp_path), "team-referral": {"image": "team-referral:local", "build": {"context": str(tmp_path / "team-referral")}}}
+    services = {**_frontends(tmp_path), "team-referral": {"image": "team-referral:local", "build": {"context": str(tmp_path / "contexts/growth/referral")}}}
     got = ae.changed_builders(services, tmp_path, ["platform-core/packages/proto/platform/order/v1/order.proto"])
     assert got == {*_frontends(tmp_path), "team-referral"}
 
@@ -439,7 +439,7 @@ def _plan_args(**kw):
 
 def test_plan_builds_branch_changes_without_slices(monkeypatch):
     monkeypatch.setattr(ae, "config", lambda src, overlays: SERVICES)
-    monkeypatch.setattr(ae, "branch_changed_files", lambda src: ["team-referral/main.go"])
+    monkeypatch.setattr(ae, "branch_changed_files", lambda src: ["contexts/growth/referral/main.go"])
     _, _, owners, run_set = ae.cmd_plan(_plan_args())
     assert owners == ["team-referral"]
     assert {"team-referral", "team-gateway", "team-identity", "postgres"} <= set(run_set)
@@ -447,7 +447,7 @@ def test_plan_builds_branch_changes_without_slices(monkeypatch):
 
 def test_plan_adds_explicit_services_to_branch_changes(monkeypatch):
     monkeypatch.setattr(ae, "config", lambda src, overlays: SERVICES)
-    monkeypatch.setattr(ae, "branch_changed_files", lambda src: ["team-referral/main.go"])
+    monkeypatch.setattr(ae, "branch_changed_files", lambda src: ["contexts/growth/referral/main.go"])
     _, _, owners, _ = ae.cmd_plan(_plan_args(services=["order"]))
     assert owners == ["order", "team-referral"]
 
@@ -502,7 +502,7 @@ def _up_env(monkeypatch, tmp_path, prev, services=SERVICES, seed_ok=True):
         return "run1" if seed_ok else None
 
     monkeypatch.setattr(ae, "config", fake_config)
-    monkeypatch.setattr(ae, "branch_changed_files", lambda src: ["team-referral/main.go"])
+    monkeypatch.setattr(ae, "branch_changed_files", lambda src: ["contexts/growth/referral/main.go"])
     monkeypatch.setattr(ae, "out", lambda cmd, cwd=None: "feat\n")
     monkeypatch.setattr(ae, "listening_ports", lambda: set())
     monkeypatch.setattr(ae, "compose", lambda st, *a, **kw: types.SimpleNamespace(returncode=0, stdout=""))
@@ -779,7 +779,7 @@ def test_plan_runs_recsys_services_for_recsys_e2e_slices_and_keeps_with(monkeypa
     monkeypatch.setattr(ae, "branch_changed_files", lambda src: [])
     doc = "`platform-e2e/tests/e2e/step_definitions/test_rgp_generation_publish.py`\n"
     p = _slices(tmp_path, [{"id": "b", "owner": "team-referral"}], {"b": doc})
-    (tmp_path / "team-referral").mkdir()
+    (tmp_path / "contexts/growth/referral").mkdir()
     _, _, owners, run_set = ae.cmd_plan(_plan_args(src=str(tmp_path), slices=str(p), with_=["order"]))
     assert "platform-recsys" not in owners
     assert {"platform-recsys", "mlflow", "minio", "minio-init", "order"} <= set(run_set)

@@ -32,7 +32,7 @@ For each flash-priced line, `reserveGroup` SHALL call `ReserveFlashSaleStock` af
 #### Scenario: Advertised price: Concurrent buyers cannot exceed the campaign cap end to end
 - **WHEN** two buyers each check out quantity 3 of a listing whose campaign has stock_cap 4 and both calls overlap
 - **THEN** exactly one order is created at the flash price and the other call fails with `failed_precondition` "price changed"
-- **VERIFIED BY**: `team-promotion/internal/store/flashsale_hold_test.go` `TestPostgresFlashHoldConcurrentCap`, `contexts/ordering/order/internal/order/flashprice_test.go` `TestCheckoutRefusedFlashHoldPriceChangedReleasesAll`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/flashsale_hold_test.go` `TestPostgresFlashHoldConcurrentCap`, `contexts/ordering/order/internal/order/flashprice_test.go` `TestCheckoutRefusedFlashHoldPriceChangedReleasesAll`
 
 ### Requirement: Flash holds are committed in Phase B
 

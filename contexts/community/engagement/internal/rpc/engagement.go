@@ -1,0 +1,261 @@
+package rpc
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"github.com/buidangphuc/agora/packages/go/pkg/auth"
+	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
+	engagementv1 "github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
+	"github.com/buidangphuc/agora/contexts/community/engagement/internal/engagement"
+	"github.com/buidangphuc/agora/contexts/community/engagement/internal/store"
+	"github.com/buidangphuc/agora/contexts/community/engagement/internal/upstream"
+)
+
+type OrderPartiesReader interface {
+	GetOrderParties(ctx context.Context, orderID string) (buyerID, sellerID string, err error)
+}
+
+type ReturnReader interface {
+	GetReturn(ctx context.Context, returnID string) (orderID string, status orderv1.ReturnStatus, canEscalate bool, err error)
+}
+
+type Handler struct {
+	engagementv1.UnimplementedEngagementServiceServer
+	repo          store.Repository
+	reviewSvc     *engagement.ReviewService
+	qaSvc         *engagement.QAService
+	disputeSvc    *engagement.DisputeService
+	collectionSvc *engagement.CollectionService
+	reportSvc     *engagement.ReportService
+	orders        OrderPartiesReader
+	returns       ReturnReader
+	logger        *slog.Logger
+	errs          grpcx.ErrorTable
+}
+
+func NewHandler(
+	repo store.Repository,
+	reviewSvc *engagement.ReviewService,
+	qaSvc *engagement.QAService,
+	disputeSvc *engagement.DisputeService,
+	collectionSvc *engagement.CollectionService,
+	reportSvc *engagement.ReportService,
+	orders OrderPartiesReader,
+	returns ReturnReader,
+	logger *slog.Logger,
+) (*Handler, error) {
+	if repo == nil || reviewSvc == nil || qaSvc == nil || disputeSvc == nil || collectionSvc == nil ||
+		reportSvc == nil || orders == nil || returns == nil || logger == nil {
+		return nil, errors.New("rpc: every dependency is required")
+	}
+	errs, err := grpcx.NewErrorTable(errorRules()...)
+	if err != nil {
+		return nil, err
+	}
+	return &Handler{
+		repo:          repo,
+		reviewSvc:     reviewSvc,
+		qaSvc:         qaSvc,
+		disputeSvc:    disputeSvc,
+		collectionSvc: collectionSvc,
+		reportSvc:     reportSvc,
+		orders:        orders,
+		returns:       returns,
+		logger:        logger,
+		errs:          errs,
+	}, nil
+}
+
+func Register(srv *grpc.Server, h *Handler) {
+	engagementv1.RegisterEngagementServiceServer(srv, h)
+}
+
+func errorRules() []grpcx.Rule {
+	return []grpcx.Rule{
+		{Target: engagement.ErrOrderNotEligible, Code: codes.FailedPrecondition, Message: "order is not eligible for review"},
+		{Target: engagement.ErrOrderUnavailable, Code: codes.Unavailable, Message: "order verification unavailable"},
+		{Target: store.ErrDuplicateReview, Code: codes.AlreadyExists},
+		{Target: store.ErrOpenDisputeExists, Code: codes.AlreadyExists},
+		{Target: store.ErrInvalidCursor, Code: codes.InvalidArgument, Message: "invalid cursor"},
+		{Target: store.ErrReviewNotFound, Code: codes.NotFound},
+		{Target: store.ErrQuestionNotFound, Code: codes.NotFound},
+		{Target: store.ErrCollectionNotFound, Code: codes.NotFound},
+		{Target: store.ErrReportNotFound, Code: codes.NotFound},
+		{Target: store.ErrDisputeNotFound, Code: codes.NotFound},
+		{Target: upstream.ErrOrderNotFound, Code: codes.NotFound},
+		{Target: upstream.ErrReturnNotFound, Code: codes.NotFound},
+		{Target: engagement.ErrDisputeClosed, Code: codes.FailedPrecondition},
+		{Target: engagement.ErrInvalidTransition, Code: codes.FailedPrecondition},
+		{Target: store.ErrDisputeNotInState, Code: codes.FailedPrecondition},
+		{Target: engagement.ErrReportClosed, Code: codes.FailedPrecondition},
+		{Target: engagement.ErrOwnListing, Code: codes.FailedPrecondition},
+		{Target: engagement.ErrInvalidDisputeStatus, Code: codes.InvalidArgument},
+		{Target: engagement.ErrRulingRequired, Code: codes.InvalidArgument},
+		{Target: engagement.ErrRulingNotAllowed, Code: codes.InvalidArgument},
+		{Target: engagement.ErrSameClaimantAndDef, Code: codes.InvalidArgument},
+		{Target: engagement.ErrInvalidRating, Code: codes.InvalidArgument},
+		{Target: engagement.ErrEmptyListing, Code: codes.InvalidArgument},
+		{Target: engagement.ErrEmptyReviewID, Code: codes.InvalidArgument},
+		{Target: engagement.ErrEmptySeller, Code: codes.InvalidArgument},
+		{Target: engagement.ErrReasonTooLong, Code: codes.InvalidArgument},
+		{Target: engagement.ErrEmptyQuestionText, Code: codes.InvalidArgument},
+		{Target: engagement.ErrEmptyAnswerText, Code: codes.InvalidArgument},
+		{Target: engagement.ErrEmptyQuestionID, Code: codes.InvalidArgument},
+		{Target: engagement.ErrEmptyUserID, Code: codes.InvalidArgument},
+		{Target: engagement.ErrEmptyDisputeID, Code: codes.InvalidArgument},
+		{Target: engagement.ErrEmptyOrderID, Code: codes.InvalidArgument},
+		{Target: engagement.ErrEmptyClaimantID, Code: codes.InvalidArgument},
+		{Target: engagement.ErrEmptyDefendantID, Code: codes.InvalidArgument},
+		{Target: engagement.ErrEmptyReason, Code: codes.InvalidArgument},
+		{Target: engagement.ErrEmptyCollectionName, Code: codes.InvalidArgument},
+		{Target: engagement.ErrEmptyCollectionID, Code: codes.InvalidArgument},
+		{Target: engagement.ErrInvalidReportTarget, Code: codes.InvalidArgument},
+		{Target: engagement.ErrInvalidReportReason, Code: codes.InvalidArgument},
+		{Target: engagement.ErrReportNoteTooLong, Code: codes.InvalidArgument},
+		{Target: engagement.ErrEmptyReportID, Code: codes.InvalidArgument},
+		{Target: engagement.ErrInvalidReportStatus, Code: codes.InvalidArgument},
+		{Target: engagement.ErrResolutionNoteRequired, Code: codes.InvalidArgument},
+		{Target: engagement.ErrResolutionNoteTooLong, Code: codes.InvalidArgument},
+		{Target: engagement.ErrReportCapReached, Code: codes.ResourceExhausted},
+	}
+}
+
+func (h *Handler) fail(ctx context.Context, err error) error {
+	return grpcx.Status(ctx, h.logger, err, h.errs)
+}
+
+func requireScopes(ctx context.Context, scopes ...string) error {
+	_, err := auth.RequireScopes(ctx, scopes...)
+	return err
+}
+
+func isAdmin(ctx context.Context) bool {
+	p, err := auth.RequireScopes(ctx, "admin")
+	return err == nil && p.ID != ""
+}
+
+func userID(ctx context.Context) string {
+	if p, ok := auth.FromContext(ctx); ok {
+		return p.ID
+	}
+	return ""
+}
+
+func (h *Handler) AddFavorite(
+	ctx context.Context, req *engagementv1.AddFavoriteRequest,
+) (*engagementv1.AddFavoriteResponse, error) {
+	if err := requireScopes(ctx, "engagement:write"); err != nil {
+		return nil, err
+	}
+	if req.GetListingId() == "" {
+		return nil, status.Error(codes.InvalidArgument, "listing_id is required")
+	}
+	if _, err := h.repo.AddFavorite(ctx, userID(ctx), req.GetListingId()); err != nil {
+		return nil, h.fail(ctx, err)
+	}
+	return &engagementv1.AddFavoriteResponse{}, nil
+}
+
+func (h *Handler) RemoveFavorite(
+	ctx context.Context, req *engagementv1.RemoveFavoriteRequest,
+) (*engagementv1.RemoveFavoriteResponse, error) {
+	if err := requireScopes(ctx, "engagement:write"); err != nil {
+		return nil, err
+	}
+	if req.GetListingId() == "" {
+		return nil, status.Error(codes.InvalidArgument, "listing_id is required")
+	}
+	if _, err := h.repo.RemoveFavorite(ctx, userID(ctx), req.GetListingId()); err != nil {
+		return nil, h.fail(ctx, err)
+	}
+	return &engagementv1.RemoveFavoriteResponse{}, nil
+}
+
+func (h *Handler) IsFavorite(
+	ctx context.Context, req *engagementv1.IsFavoriteRequest,
+) (*engagementv1.IsFavoriteResponse, error) {
+	if err := requireScopes(ctx, "engagement:read"); err != nil {
+		return nil, err
+	}
+	fav, err := h.repo.IsFavorite(ctx, userID(ctx), req.GetListingId())
+	if err != nil {
+		return nil, h.fail(ctx, err)
+	}
+	return &engagementv1.IsFavoriteResponse{Favorite: fav}, nil
+}
+
+func (h *Handler) ListFavorites(
+	ctx context.Context, req *engagementv1.ListFavoritesRequest,
+) (*engagementv1.ListFavoritesResponse, error) {
+	if err := requireScopes(ctx, "engagement:read"); err != nil {
+		return nil, err
+	}
+	var cursor string
+	var pageSize int32
+	if p := req.GetPage(); p != nil {
+		cursor = p.GetCursor()
+		pageSize = p.GetPageSize()
+	}
+	ids, next, total, err := h.repo.ListFavorites(ctx, userID(ctx), cursor, pageSize)
+	if err != nil {
+		return nil, h.fail(ctx, err)
+	}
+	return &engagementv1.ListFavoritesResponse{
+		ListingIds: ids,
+		Page:       &commonv1.PageResponse{NextCursor: next, Total: total},
+	}, nil
+}
+
+func (h *Handler) RecordView(
+	ctx context.Context, req *engagementv1.RecordViewRequest,
+) (*engagementv1.RecordViewResponse, error) {
+	if req.GetListingId() == "" {
+		return nil, status.Error(codes.InvalidArgument, "listing_id is required")
+	}
+	count, err := h.repo.RecordView(ctx, userID(ctx), req.GetListingId())
+	if err != nil {
+		return nil, h.fail(ctx, err)
+	}
+	return &engagementv1.RecordViewResponse{ViewCount: count}, nil
+}
+
+func (h *Handler) GetRecentlyViewed(
+	ctx context.Context, req *engagementv1.GetRecentlyViewedRequest,
+) (*engagementv1.GetRecentlyViewedResponse, error) {
+	p, ok := auth.FromContext(ctx)
+	if !ok || p.Anonymous() {
+		return &engagementv1.GetRecentlyViewedResponse{Page: &commonv1.PageResponse{}}, nil
+	}
+	var cursor string
+	var pageSize int32
+	if p := req.GetPage(); p != nil {
+		cursor = p.GetCursor()
+		pageSize = p.GetPageSize()
+	}
+	ids, next, total, err := h.repo.GetRecentlyViewed(ctx, p.ID, cursor, pageSize)
+	if err != nil {
+		return nil, h.fail(ctx, err)
+	}
+	return &engagementv1.GetRecentlyViewedResponse{
+		ListingIds: ids,
+		Page:       &commonv1.PageResponse{NextCursor: next, Total: total},
+	}, nil
+}
+
+func (h *Handler) GetListingStats(
+	ctx context.Context, req *engagementv1.GetListingStatsRequest,
+) (*engagementv1.GetListingStatsResponse, error) {
+	s, err := h.repo.GetStats(ctx, req.GetListingId())
+	if err != nil {
+		return nil, h.fail(ctx, err)
+	}
+	return &engagementv1.GetListingStatsResponse{ViewCount: s.ViewCount, FavoriteCount: s.FavoriteCount}, nil
+}

@@ -25,9 +25,9 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-analytics/internal/events/tracking_test.go::TestTrackingEnvelopeMapsToRecord"
+        - "contexts/analytics/analytics/internal/events/tracking_test.go::TestTrackingEnvelopeMapsToRecord"
       unit:
-        - "team-analytics/internal/warehouse/warehouse_test.go::TestColumnNamesMatchSchemaOrder"
+        - "contexts/analytics/analytics/internal/warehouse/warehouse_test.go::TestColumnNamesMatchSchemaOrder"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking-consent.missing-consent-denied
@@ -50,7 +50,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-gateway/internal/edge/consent_cookie_test.go::TestConsentStamp_NoCookieStampsVersion0"
+        - "edge/gateway/internal/edge/consent_cookie_test.go::TestConsentStamp_NoCookieStampsVersion0"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking-consent.channel-funnel-non-admin-rejected
@@ -75,8 +75,8 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-analytics/internal/rpc/channel_funnel_test.go::TestChannelFunnel_OnlyAdminsCanReadTheChannelFunnel"
-        - "team-gateway/internal/edge/policy_edge_test.go::TestOnlyAdminsCanReadTheChannelFunnel_EdgeRejects"
+        - "contexts/analytics/analytics/internal/rpc/channel_funnel_test.go::TestChannelFunnel_OnlyAdminsCanReadTheChannelFunnel"
+        - "edge/gateway/internal/edge/policy_edge_test.go::TestOnlyAdminsCanReadTheChannelFunnel_EdgeRejects"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking-consent.channel-funnel-all-sellers
@@ -103,7 +103,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-analytics/internal/rpc/channel_funnel_test.go::TestChannelFunnel_ASellerFilterNarrowsTheFunnel"
+        - "contexts/analytics/analytics/internal/rpc/channel_funnel_test.go::TestChannelFunnel_ASellerFilterNarrowsTheFunnel"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking-consent.channel-funnel-invalid-range
@@ -127,7 +127,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-analytics/internal/rpc/channel_funnel_test.go::TestChannelFunnel_AnInvalidWindowIsRejected"
+        - "contexts/analytics/analytics/internal/rpc/channel_funnel_test.go::TestChannelFunnel_AnInvalidWindowIsRejected"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking-consent.channel-funnel-empty-range
@@ -151,7 +151,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-analytics/internal/rpc/channel_funnel_test.go::TestChannelFunnel_AWindowWithNoEventsReturnsNoRows"
+        - "contexts/analytics/analytics/internal/rpc/channel_funnel_test.go::TestChannelFunnel_AWindowWithNoEventsReturnsNoRows"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking-consent.unit-consentstate-fields-present-with-stable-numbers
@@ -9421,7 +9421,7 @@ features:
       - "Non-admin caller is denied at the gateway (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `team-gateway/internal/edge/policy_test.go` 'TestPolicy_GetSearchPerformanceAdminOnly' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `edge/gateway/internal/edge/policy_test.go` 'TestPolicy_GetSearchPerformanceAdminOnly' (tasks 2.1)"
 
   - id: discovery.contract-admin-procedure-set-includes-the-new-rpc
     title: "Admin procedure set includes the new RPC"
@@ -9436,7 +9436,7 @@ features:
       - "Admin procedure set includes the new RPC (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `team-gateway/internal/edge/policy_test.go` 'TestAdminProceduresPinnedSet' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `edge/gateway/internal/edge/policy_test.go` 'TestAdminProceduresPinnedSet' (tasks 2.1)"
 
   - id: discovery.contract-response-semantics-are-documented
     title: "Response semantics are documented"
@@ -12841,7 +12841,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-eval/internal/store/grants_test.go::TestReadOnlyRoleCannotWrite_EO19"
+        - "contexts/ai/eval/internal/store/grants_test.go::TestReadOnlyRoleCannotWrite_EO19"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.a-base-table-cannot-be-read
@@ -12860,7 +12860,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-eval/internal/store/grants_test.go::TestReadOnlyRoleHasNoBaseTablePrivilege_EO07"
+        - "contexts/ai/eval/internal/store/grants_test.go::TestReadOnlyRoleHasNoBaseTablePrivilege_EO07"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.the-datasource-cannot-reveal-the-internal-id
@@ -12879,7 +12879,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-eval/internal/store/grants_test.go::TestViewColumnsExact_EO26_EO24"
+        - "contexts/ai/eval/internal/store/grants_test.go::TestViewColumnsExact_EO26_EO24"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.the-password-reaches-the-datasource

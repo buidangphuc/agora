@@ -53,12 +53,12 @@ query only views of schema `eval_dash`. The role SHALL have no write privilege a
 #### Scenario: A write through the datasource is rejected
 - **WHEN** a SQL query `INSERT INTO eval_dash.l1_pass_rate DEFAULT VALUES` is run through `POST /api/ds/query` on `eval-db`
 - **THEN** the query SHALL fail with a permission or read-only error
-- **VERIFIED BY**: `team-eval/internal/store/grants_test.go` `TestReadOnlyRoleCannotWrite_EO19`
+- **VERIFIED BY**: `contexts/ai/eval/internal/store/grants_test.go` `TestReadOnlyRoleCannotWrite_EO19`
 
 #### Scenario: A base table cannot be read
 - **WHEN** a SQL query `SELECT * FROM public.eval_labels LIMIT 1` is run through `POST /api/ds/query` on `eval-db`
 - **THEN** the query SHALL fail with a permission denied error
-- **VERIFIED BY**: `team-eval/internal/store/grants_test.go` `TestReadOnlyRoleHasNoBaseTablePrivilege_EO07`
+- **VERIFIED BY**: `contexts/ai/eval/internal/store/grants_test.go` `TestReadOnlyRoleHasNoBaseTablePrivilege_EO07`
 
 #### Scenario: A panel query reads views only
 - **WHEN** `check_dashboards.py` scans every Postgres target
@@ -175,7 +175,7 @@ account name, an email, a label, a critique or a trace id.
 #### Scenario: The datasource cannot reveal the internal id
 - **WHEN** a SQL query `SELECT labeler_id FROM eval_dash.labeler_reliability` is run through `POST /api/ds/query` on `eval-db`
 - **THEN** the query SHALL fail with a column does not exist error
-- **VERIFIED BY**: `team-eval/internal/store/grants_test.go` `TestViewColumnsExact_EO26_EO24`
+- **VERIFIED BY**: `contexts/ai/eval/internal/store/grants_test.go` `TestViewColumnsExact_EO26_EO24`
 
 ### Requirement: The inline guard is shown against its latency budget
 

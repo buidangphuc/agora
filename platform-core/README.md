@@ -38,7 +38,7 @@ There are no RPCs served here. This repo defines them: 20 `.proto` files under
 | `ai` | `AIService` |
 | `analytics` | `AnalyticsQueryService` |
 | `recommendation` | `RecommendationService` |
-| `eval` | `LabelingService`, `EvalAdminService`, `FeedbackService` (served by `team-eval`; handlers exist in `team-eval/internal/rpc` but are not yet registered on the server, see team-eval README Known gaps) |
+| `eval` | `LabelingService`, `EvalAdminService`, `FeedbackService` (served by `team-eval`; handlers exist in `contexts/ai/eval/internal/rpc` but are not yet registered on the server, see team-eval README Known gaps) |
 
 Authorization is **not** declared in the proto. Each serving repo enforces scopes
 (`RequireScopes`) on the `Principal` forwarded as `x-principal-*` gRPC metadata

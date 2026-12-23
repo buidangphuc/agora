@@ -19,13 +19,13 @@ admin out of band, or enables it once with a secret).
 
 - **WHEN** team-identity starts with no `SEED_ADMIN_*` variables against an empty database
 - **THEN** no admin user exists and a login as `admin` / `admin123` fails
-- **VERIFIED BY**: `team-identity/internal/app/run_test.go` `TestRunSeedsNoAdminByDefault`, `team-identity/internal/config/config_test.go` `TestSeedAdminDefaultsOff`
+- **VERIFIED BY**: `contexts/identity/identity/internal/app/run_test.go` `TestRunSeedsNoAdminByDefault`, `contexts/identity/identity/internal/config/config_test.go` `TestSeedAdminDefaultsOff`
 
 #### Scenario: Enabled seeding without a password refuses to start
 
 - **WHEN** team-identity starts with `SEED_ADMIN_ENABLED=true` and no `SEED_ADMIN_PASSWORD`
 - **THEN** the process exits non-zero with an error naming `SEED_ADMIN_PASSWORD`
-- **VERIFIED BY**: `team-identity/internal/config/config_test.go` `TestSeedAdminLoadFailsFast`
+- **VERIFIED BY**: `contexts/identity/identity/internal/config/config_test.go` `TestSeedAdminLoadFailsFast`
 
 #### Scenario: Local stack seeds the dev admin from env
 

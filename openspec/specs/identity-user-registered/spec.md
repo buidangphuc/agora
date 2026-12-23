@@ -20,55 +20,55 @@ Register to fail and SHALL NOT change the Register response.
 
 - **WHEN** a visitor registers a new username with no `referral_code`
 - **THEN** Register succeeds and the `UserRegistered` payload carries an empty `referral_code`
-- **VERIFIED BY**: `team-identity/internal/identity/register_referral_test.go` `TestRegisterWithoutCodeStillEmitsEmptyCode`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/register_referral_test.go` `TestRegisterWithoutCodeStillEmitsEmptyCode`
 
 #### Scenario: A malformed code is dropped, not rejected
 
 - **WHEN** a visitor registers with `referral_code` `bad code;DROP TABLE` (space and punctuation outside the charset)
 - **THEN** Register succeeds with the same response shape and the `UserRegistered` payload carries an empty `referral_code`
-- **VERIFIED BY**: `team-identity/internal/identity/register_referral_test.go` `TestRegisterNormalisesReferralCode`, `team-identity/internal/rpc/register_referral_test.go` `TestHandlerRegisterResponseShapeIndependentOfCode`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/register_referral_test.go` `TestRegisterNormalisesReferralCode`, `contexts/identity/identity/internal/rpc/register_referral_test.go` `TestHandlerRegisterResponseShapeIndependentOfCode`
 
 #### Scenario: Surrounding whitespace is trimmed before validation
 
 - **WHEN** a visitor registers with `referral_code` ` AB12 ` (leading and trailing spaces)
 - **THEN** Register succeeds and the `UserRegistered` payload carries `AB12`
-- **VERIFIED BY**: `team-identity/internal/identity/register_referral_test.go` `TestRegisterNormalisesReferralCode`, `team-identity/internal/rpc/register_referral_test.go` `TestHandlerRegisterMapsReferralCode`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/register_referral_test.go` `TestRegisterNormalisesReferralCode`, `contexts/identity/identity/internal/rpc/register_referral_test.go` `TestHandlerRegisterMapsReferralCode`
 
 #### Scenario: A code that is empty after trimming becomes empty
 
 - **WHEN** a visitor registers with `referral_code` of three spaces
 - **THEN** Register succeeds and the `UserRegistered` payload carries an empty `referral_code`
-- **VERIFIED BY**: `team-identity/internal/identity/register_referral_test.go` `TestRegisterNormalisesReferralCode`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/register_referral_test.go` `TestRegisterNormalisesReferralCode`
 
 #### Scenario: A non-ASCII character is dropped
 
 - **WHEN** a visitor registers with `referral_code` `ABé12`
 - **THEN** Register succeeds and the `UserRegistered` payload carries an empty `referral_code`
-- **VERIFIED BY**: `team-identity/internal/identity/register_referral_test.go` `TestRegisterNormalisesReferralCode`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/register_referral_test.go` `TestRegisterNormalisesReferralCode`
 
 #### Scenario: Case is preserved
 
 - **WHEN** a visitor registers with `referral_code` `REFa1B2c3D4`
 - **THEN** the `UserRegistered` payload carries `REFa1B2c3D4` with its original case
-- **VERIFIED BY**: `team-identity/internal/identity/register_referral_test.go` `TestRegisterNormalisesReferralCode`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/register_referral_test.go` `TestRegisterNormalisesReferralCode`
 
 #### Scenario: A client-supplied user id or role escalation is ignored
 
 - **WHEN** a visitor calls Register with `role` `admin`
 - **THEN** the created account is a buyer, its user id is server-generated, and the `UserRegistered` `user_id` equals that generated id
-- **VERIFIED BY**: `team-identity/internal/identity/register_referral_test.go` `TestRegisterRoleAdminIgnored`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/register_referral_test.go` `TestRegisterRoleAdminIgnored`
 
 #### Scenario: Boundary length of 32 versus 33 characters
 
 - **WHEN** one visitor registers with a 32-character valid code and another registers with a 33-character valid-charset code
 - **THEN** the first payload carries the 32-character code and the second payload carries an empty `referral_code`, and both Register calls succeed
-- **VERIFIED BY**: `team-identity/internal/identity/register_referral_test.go` `TestRegisterNormalisesReferralCode`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/register_referral_test.go` `TestRegisterNormalisesReferralCode`
 
 #### Scenario: An unknown code never reveals itself
 
 - **WHEN** a visitor registers with a well-formed code that belongs to no user
 - **THEN** Register returns a success response with a status code and body shape identical to registering with a known code
-- **VERIFIED BY**: `team-identity/internal/rpc/register_referral_test.go` `TestHandlerRegisterResponseShapeIndependentOfCode`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/register_referral_test.go` `TestHandlerRegisterResponseShapeIndependentOfCode`
 
 ### Requirement: Register announces the new user atomically
 
@@ -86,19 +86,19 @@ same database transaction as the user insert, keyed by the new user id, with env
 
 - **WHEN** a visitor registers a username that already exists
 - **THEN** Register returns the existing conflict error and no `UserRegistered` row is added for that attempt
-- **VERIFIED BY**: `team-identity/internal/store/users_registered_pg_test.go` `TestCreateRegisteredDuplicateUsernameWritesNoEvent`
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/users_registered_pg_test.go` `TestCreateRegisteredDuplicateUsernameWritesNoEvent`
 
 #### Scenario: The user row and the event commit together
 
 - **WHEN** the outbox insert fails during Register (error injected at store level)
 - **THEN** Register returns an internal error that is not the conflict error, and no user row is written, so no account exists without its event
-- **VERIFIED BY**: `team-identity/internal/store` `TestCreateRegisteredOutboxInsertFailureRollsBackUser`; `team-identity/internal/store` `TestCreateRegisteredEnqueueFailureRollsBackUser`
+- **VERIFIED BY**: `contexts/identity/identity/internal/store` `TestCreateRegisteredOutboxInsertFailureRollsBackUser`; `contexts/identity/identity/internal/store` `TestCreateRegisteredEnqueueFailureRollsBackUser`
 
 #### Scenario: Redelivery carries a stable event id
 
 - **WHEN** the relay publishes the same outbox row twice
 - **THEN** both Kafka messages carry the same envelope `event_id`, equal to the outbox row id, and the same key (the user id)
-- **VERIFIED BY**: `team-identity/internal/events` `TestBuildUserRegisteredEnvelopeStableEventID`
+- **VERIFIED BY**: `contexts/identity/identity/internal/events` `TestBuildUserRegisteredEnvelopeStableEventID`
 
 #### Scenario: Register does not depend on downstream services
 
@@ -114,13 +114,13 @@ SHALL use `principal_fp` or `key_fp` fingerprints.
 
 - **WHEN** a visitor registers with a referral code and the captured service and relay logs are searched
 - **THEN** neither the new user id nor the referral code appears in any log line
-- **VERIFIED BY**: `team-identity/internal/app/logs_test.go` `TestRegisterLogsCarryNoRawIdentifiers`
+- **VERIFIED BY**: `contexts/identity/identity/internal/app/logs_test.go` `TestRegisterLogsCarryNoRawIdentifiers`
 
 #### Scenario: A failed Register logs no raw identifiers either
 
 - **WHEN** a visitor registers a duplicate username with a referral code and the error path logs
 - **THEN** the log lines contain no raw user id, referral code, only fingerprints
-- **VERIFIED BY**: `team-identity/internal/app/logs_test.go` `TestRegisterLogsCarryNoRawIdentifiers`
+- **VERIFIED BY**: `contexts/identity/identity/internal/app/logs_test.go` `TestRegisterLogsCarryNoRawIdentifiers`
 
 ### Requirement: The gateway passes the referral code through
 
@@ -136,7 +136,7 @@ SHALL keep Register public.
 
 - **WHEN** an anonymous client calls `Register` at the gateway with a referral code
 - **THEN** the gateway answers with the Register result and not 401 or 403
-- **VERIFIED BY**: `team-gateway/internal/edge/q7_identity_test.go` `TestQ7RegisterStaysPublicWithReferralCode`
+- **VERIFIED BY**: `edge/gateway/internal/edge/q7_identity_test.go` `TestQ7RegisterStaysPublicWithReferralCode`
 
 ### Requirement: GetMyAccount returns the caller's own account
 
@@ -153,22 +153,22 @@ signed-in user and SHALL refuse an anonymous call with 401.
 
 - **WHEN** a caller with no token calls `GetMyAccount` at the gateway, and a caller without a Principal calls it directly on team-identity
 - **THEN** the gateway answers 401 and team-identity answers `UNAUTHENTICATED`
-- **VERIFIED BY**: `team-gateway/internal/edge/q7_identity_test.go` `TestQ7GetMyAccountAnonymousIs401`
+- **VERIFIED BY**: `edge/gateway/internal/edge/q7_identity_test.go` `TestQ7GetMyAccountAnonymousIs401`
 
 #### Scenario: A caller can never read another user's account
 
 - **WHEN** buyer B calls `GetMyAccount` with a header or metadata value naming buyer A's id
 - **THEN** the response `user_id` is B's own id and nothing of A's account is returned
-- **VERIFIED BY**: `team-identity/internal/rpc/get_my_account_test.go` `TestGetMyAccountIgnoresOtherUserNamedInMetadata`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/get_my_account_test.go` `TestGetMyAccountIgnoresOtherUserNamedInMetadata`
 
 #### Scenario: A seller and a buyer are both allowed
 
 - **WHEN** a seller and a buyer each call `GetMyAccount` through the gateway
 - **THEN** each response carries that caller's own `user_id` and no role or scope beyond a valid token is required
-- **VERIFIED BY**: `team-identity/internal/rpc/get_my_account_test.go` `TestGetMyAccountAllowsSellerAndBuyer`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/get_my_account_test.go` `TestGetMyAccountAllowsSellerAndBuyer`
 
 #### Scenario: A principal whose account no longer exists
 
 - **WHEN** a valid token's subject has no user row and the caller invokes `GetMyAccount`
 - **THEN** team-identity answers `NOT_FOUND` and returns no account data
-- **VERIFIED BY**: `team-identity/internal/rpc/get_my_account_test.go` `TestGetMyAccountMissingRowIsNotFound`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/get_my_account_test.go` `TestGetMyAccountMissingRowIsNotFound`

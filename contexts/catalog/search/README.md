@@ -1,0 +1,288 @@
+# team-search
+
+Search and discovery read-model for the Agora marketplace (Go). It owns the OpenSearch index
+`listings`, a projection built by consuming `listing.events` (CQRS, ADR-0005), and the
+`platform.search.v1.SearchService` gRPC API: lexical, semantic and hybrid (RRF) listing search,
+facets, prefix suggest, and per-user saved searches. Saved searches live in this service's own
+Postgres database (`search_db`).
+
+Two binaries ship in one image (`Dockerfile`):
+
+| Binary | Entry | Role | Compose service |
+|---|---|---|---|
+| `/server` (default) | `cmd/server` | gRPC query API on `:50052` | `team-search` (container `team-search-svc`) |
+| `/indexer` | `cmd/indexer` | Kafka consumer that writes the index | `team-search-indexer` |
+
+The gateway reaches it through `UPSTREAM_SEARCH_ADDR=team-search-svc:50052`; team-ai calls
+`GetListingStock` directly at `RECS_SEARCH_ADDR=team-search-svc:50052`.
+
+## Contract
+
+Source: `platform-core/packages/proto/platform/search/v1/search.proto`. Authorization is read from the
+gateway-forwarded `x-principal-id` / `x-principal-type` / `x-principal-scopes` metadata
+(ADR-0003); this service does not verify JWTs. A missing principal gives `Unauthenticated`, a
+missing scope gives `PermissionDenied`.
+
+| RPC | Required scope | Notes |
+|---|---|---|
+| `SearchListings` | `search:read` | `search_mode` HYBRID / LEXICAL / SEMANTIC; filters (incl. `in_stock="true"`), category, price range, sort; `min_rating` 0..5 keeps listings with `rating_avg >= min_rating` (outside 0..5 is `InvalidArgument`); returns hits (with `stock`, `sold_count`, `rating_avg`, `review_count`) and facets |
+| `Suggest` | `search:read` | Prefix completion over titles; default limit 5, max 20 |
+| `SaveSearch` | `search:write` | Needs a non-empty `query` or at least one filter; `filters_json` must be a JSON object of string values |
+| `ListSavedSearches` | `search:read` | Caller's own searches, newest first |
+| `DeleteSavedSearch` | `search:write` | Owner-scoped; another user's id returns `NotFound` |
+| `RunSavedSearch` | `search:read` | Owner-scoped; re-runs the saved query and filters (first page, size 10) |
+| `GetListingStock` | principal type `service` + `search:read` | 1..10 ids; one entry per id in request order; `stock` set only for a live listing with projected stock (0 is present), absent for tombstoned, unprojected or unknown ids; `Unavailable` when the index fails or exceeds 200 ms; `InvalidArgument` outside 1..10 or an empty id; user and anonymous callers are refused |
+
+Behaviour of `SearchListings`:
+
+- Page size default 10, max 50; the cursor is an integer offset (a non-numeric or negative cursor means 0). `SearchListings` and `ListSavedSearches` fail `InvalidArgument` `page out of range` when `offset + page size` exceeds 10000, before OpenSearch is called.
+- Default mode is HYBRID when `ENABLE_HYBRID_SEARCH=true` and the query is non-empty, otherwise LEXICAL.
+- Lexical: `multi_match` over `title^2` and `description` plus term and price filters. Both legs
+  share `buildFilterClauses`: the published-only default, and `in_stock="true"` as `stock > 0`
+  (a listing with no projected stock does not match). Any other `in_stock` value is `InvalidArgument`.
+- Sort: `SORT_BY_NEWEST` is `created_at` desc (unknown last), ties by `id`. A HYBRID (or
+  defaulted) request with `NEWEST` / `PRICE_ASC` / `PRICE_DESC` is served by the lexical leg with
+  that sort and page; RRF only runs for relevance order.
+- `SORT_BY_BEST_SELLING` is `sold_count` desc (missing counts as 0), then `created_at` desc (unknown last), then `id` asc;
+  it runs only the lexical leg in every search mode. `SearchHit` carries `sold_count`, `rating_avg` and `review_count`
+  (0 when nothing is projected). `RunSavedSearch` reads `filters_json` key `min_rating` (a string, 0..5; outside is
+  `InvalidArgument`, absent is 0).
+- Attribution: every `SearchListingsResponse` and `RunSavedSearchResponse` carries a fresh random 32-hex `request_id` and a
+  `model_version` of `<mode>@<SEARCH_RANKER_VERSION>`, where mode is the leg that answered (`lexical`, `semantic`, `hybrid`, or
+  `hybrid+rerank` when the reranker reordered the fused list; a fail-open answer reports the leg that served it). `RunSavedSearch`
+  always reports `lexical`.
+- Semantic: embeds the query through modelserve `POST /embed`, then runs a `knn` query on `embedding`.
+- Hybrid: runs lexical and semantic concurrently (pool = `from + size`, at least 50, capped at
+  `HYBRID_FUSION_WINDOW`), then fuses by RRF: `sum(w_s / (k + rank_s))`, with `k = HYBRID_RRF_K`
+  and weights `HYBRID_LEXICAL_WEIGHT` / `HYBRID_SEMANTIC_WEIGHT`.
+- Fail-open: the query embed is bounded to 1.5 s. If it errors, times out, or semantic returns
+  zero hits, the lexical list is returned. If lexical errors or returns zero hits, the semantic
+  list is returned. Both failing returns an error. In SEMANTIC mode an embed or kNN failure
+  falls back to lexical.
+- Offsets at or beyond `HYBRID_FUSION_WINDOW` skip fusion and use plain lexical paging.
+- Optional reranker (`ENABLE_RERANKER=true`): reorders the top 20 fused candidates through
+  modelserve `/rerank`; on error the fused order is kept.
+- Semantic floor: a k-NN candidate is kept only if its cosine similarity is >= `HYBRID_SEMANTIC_MIN_SCORE`
+  (OpenSearch reports `(1 + cosine) / 2` for `cosinesimil` on Lucene; the engine converts). k-NN has no
+  natural cutoff, so without it a nonexistent term still returns its k nearest listings. The default 0.65
+  is calibrated for `bge-small-en-v1.5` with `scripts/semantic_floor_probe.py`: related query/title pairs
+  scored 0.697-0.892, unrelated pairs 0.363-0.666 with p90 0.600. The gap is narrow, so re-run the probe
+  against real queries before trusting it in production (openspec semantic-floor-calibration). No lexical match and no semantic candidate above the floor
+  returns zero hits, total 0.
+- Filters constrain every leg: the structured filters (status, `in_stock`, category, seller, price,
+  `tag.*`, `sku.*`) go into the k-NN query's own `filter` (Lucene engine, efficient filtering), so the k
+  neighbours are found among matching listings rather than post-filtered.
+- Facets (`categories`, `sellers`, `price_ranges`) are computed over the filtered lexical set (in hybrid,
+  over the fused candidate set when it differs from the lexical set, via `FacetsForIDs`; the hybrid
+  total is the fused count, not the k-NN leg's k);
+  see `facetAggs` in `internal/index/facets.go` for buckets. `ratings` holds the cumulative buckets `4` and `3`
+  (listings with `rating_avg` >= 4 and >= 3, zero counts included); it ignores `min_rating` but applies the other filters.
+  It is an empty list when the index returns no aggregation.
+  In semantic and hybrid modes the ratings buckets count the filtered corpus without the text query, because k-NN legs carry no text predicate; lexical applies the query.
+
+- Dynamic facets (change `add-tag-classifier-filter-enrichment`): the filters `tag.<group>` (SPU tags,
+  `facet_tags`) and `sku.<group>` (variants, nested `skus`) take tag slugs, comma-separated (OR inside a
+  group, AND across). All `sku.*` conditions must hold on ONE in-stock variant. A malformed group or slug
+  is `InvalidArgument` (also in saved searches). The index returns per-group buckets
+  (`index.Facets.Tags/SKUs`, counting listings); they reach the wire once `Facets.tags/skus` exist in
+  `search.proto` (see the change's `design.md` D4).
+
+Consumes: modelserve over HTTP (`MODEL_SERVER_URL`: `/embed`, and `/rerank` when enabled), and, in
+the indexer, team-ai's gRPC `AIService.ClassifyTags` (`UPSTREAM_AI_ADDR`, e.g. `team-ai-svc:50060`; service
+principal `service-team-search`, scope `ai.classify`, 2 s deadline; empty = no classification). No upstream gRPC calls.
+
+## Events
+
+| Direction | Topic | Type | Key |
+|---|---|---|---|
+| Consumes | `listing.events` (`KAFKA_LISTING_TOPIC`), group `team-search-indexer` | `platform.events.v1.EventEnvelope` wrapping `ListingChanged`, `ListingBaseInfoChanged`, `ListingPricingChanged`, `ListingStockChanged`, `ListingStatusChanged`; other types are ignored | not used by the handler |
+| Consumes | `order.events` (`KAFKA_ORDER_TOPIC`), same group | `EventEnvelope` wrapping `platform.order.v1.ListingSalesChanged` (absolute `sold_count`, version = `changed_at` in ns); a malformed event is parked on the DLQ at once | not used by the handler |
+| Consumes | `engagement.events` (`KAFKA_ENGAGEMENT_TOPIC`), same group | `EventEnvelope` wrapping `platform.engagement.v1.ListingRatingChanged` (absolute `average_rating` 0..5 and `review_count`, version = `changed_at` in ns); a malformed event is parked on the DLQ at once | not used by the handler |
+| Consumes | `identity.events` (`IDENTITY_EVENTS_TOPIC`), group `team-search-erasure` (`KAFKA_ERASURE_CONSUMER_GROUP`) | `EventEnvelope` wrapping `platform.identity.v1.UserErased`; deletes every `saved_searches` row of the user in one statement (a replay deletes nothing more); other types are ignored; an undecodable envelope or an empty `user_id` is parked at once; the user id is logged only as a keyed fingerprint | not used by the handler |
+| Produces | `identity.events.search.dlq` | the original erasure record, parked at once (malformed) or after the 25 s retry budget (store failure) | original key |
+| Produces | `search-indexer.order.events.dlq`, `search-indexer.engagement.events.dlq` | the original record, parked at once (malformed) or after the 25 s retry budget (index failure) | original key |
+| Produces | `search-indexer.listing.events.dlq` (`search-indexer.` + topic + `.dlq`) | the original record, parked at once (malformed) or after the 25 s retry budget (index failure) | original key |
+
+Handling (`internal/events/listing.go`):
+
+- Version guard: the document version is the envelope `occurred_at` in nanoseconds. Every
+  whole-document write (upsert and delete) is one `scripted_upsert` guarded on `_source.version`
+  (`writeScript`), so stale or redelivered events are no-ops.
+- Sales and rating projection: each field group (`sold_count` + `sales_version`, `rating_avg` + `review_count` +
+  `rating_version`) is applied only when its event version is strictly newer than the stored one, independent of the
+  listing `version`. An event for an unknown listing creates a pending document (no `status`, `pending_at` set) that
+  search never returns; the listing upsert merges its values and clears `pending_at`. An event not newer than a
+  tombstone is ignored; a newer one is kept on the tombstone as pending. The sweep also deletes documents with no
+  `status` and a `pending_at` older than `TOMBSTONE_TTL`, never a document that has a `status`.
+- Deletes (`ListingChanged` / `ListingBaseInfoChanged` DELETED, `ListingStatusChanged` REJECTED)
+  write a tombstone `{id, status: deleted, version, tombstoned_at}`. A `ListingChanged` at or
+  before the tombstone's version (or with no `occurred_at`) is ignored; a newer one replaces it.
+  Partial and stock updates never touch a tombstone. `status=deleted` is hidden by the
+  published-only default and rejected as a filter.
+- `ListingChanged`: upsert, or delete when `CHANGE_TYPE_DELETED`. Title and description are
+  embedded synchronously; on embed failure the document is indexed with `vector_pending=true`.
+  `Listing.stock` replaces the stored stock only if the event is newer than `stock_version`. A
+  CREATED event records `created_at` (its `occurred_at`; the earliest one wins, also when it
+  arrives after a newer update).
+- `ListingStockChanged`: sets `stock` / `stock_version` when newer than `stock_version`
+  (independent of the document version); never creates a document. An empty id, a negative stock
+  or a missing `occurred_at` is malformed.
+  Variants are ignored (base stock only).
+- A malformed event is `consume.Permanent` and parked on the DLQ at once without retries: a payload that cannot be
+  decoded, an empty listing id (listing, stock, sales and rating handlers), a negative `stock`, `sold_count` or
+  `review_count`, an `average_rating` outside 0..5, a stock event without `occurred_at`, or a sales or rating event
+  without `changed_at`.
+- `ListingBaseInfoChanged`: partial update of title, description, category, seller, status, and
+  re-embed; delete on `CHANGE_TYPE_DELETED`.
+- `ListingPricingChanged`: partial update of `price` (promotional price if on sale) and `currency`.
+- `ListingStatusChanged`: delete on `REJECTED`, otherwise partial update of `status`.
+- Offsets are committed only after a record is handled or parked. Each consumer polls one record
+  at a time and retries it with exponential backoff (100 ms base, 30 s cap) for at most 25 s
+  from its first failure (go-sdk `RetryBudget`), then the DLQ. If the DLQ write fails the
+  indexer exits without committing.
+
+## Data
+
+- OpenSearch index `listings` (`OPENSEARCH_INDEX`), owned by this service and rebuildable by
+  replaying the topic. `EnsureIndex` creates it at startup in both binaries; the mapping
+  (including the 384-dimension `knn_vector`, lucene HNSW, cosine) is in `internal/index/mapping.go`.
+- Postgres `search_db`, table `saved_searches` (`id`, `user_id`, `query`, `filters` JSONB,
+  `created_at`; index on `(user_id, created_at DESC)`), from `internal/store/migrations/0001_init.{up,down}.sql`.
+- Migrations are not applied by the service. In root compose, the `team-search-migrate`
+  one-shot (golang-migrate) runs them and `team-search` depends on it. Standalone, run
+  golang-migrate against `DATABASE_URL`.
+- The server always uses the Postgres store (the DB is pinged at startup and the server fails
+  to start if it is unreachable). There is no in-memory fallback.
+
+## Configuration
+
+Source of truth: `internal/config/config.go`. `make check-env UNIT=contexts/catalog/search` (`TestEnvExampleInSync`) fails
+if `.env.example` and the config structs drift in either direction.
+
+| Variable | Default | Notes |
+|---|---|---|
+| `ENV` | `local` | required; `prod`/`production` counts as prod |
+| `LOG_LEVEL` | `info` | |
+| `LOG_JSON` | `true` | |
+| `GRPC_HOST` | `0.0.0.0` | |
+| `GRPC_PORT` | `50052` | required |
+| `GRPC_REFLECTION_ENABLED` | `false` | refused in staging and prod |
+| `SHUTDOWN_GRACE` | `10s` | |
+| `OPENSEARCH_URL` | `http://localhost:9200` | required non-empty |
+| `OPENSEARCH_INDEX` | `listings` | |
+| `MODEL_SERVER_URL` | `http://localhost:8100` | modelserve base URL (embed, rerank); 2 s HTTP client timeout |
+| `EMBEDDING_DIM` | `384` | Declared but not read by any non-test code; the index mapping hardcodes 384 |
+| `ENABLE_HYBRID_SEARCH` | `true` | |
+| `ENABLE_RERANKER` | `false` | |
+| `HYBRID_FUSION_WINDOW` | `200` | |
+| `HYBRID_RRF_K` | `60` | |
+| `HYBRID_LEXICAL_WEIGHT` | `1.0` | values <= 0 fall back to 1.0 |
+| `HYBRID_SEMANTIC_WEIGHT` | `1.0` | values <= 0 fall back to 1.0 |
+| `HYBRID_SEMANTIC_MIN_SCORE` | `0.65` | minimum cosine similarity (-1..1) of a semantic candidate; <= -1 disables the floor |
+| `SEARCH_RANKER_VERSION` | `v1` | suffix of the `model_version` on search responses; an empty value keeps `v1` |
+| `KAFKA_BROKERS` | `localhost:9092` | comma-separated |
+| `KAFKA_CONSUMER_GROUP` | `team-search-indexer` | |
+| `KAFKA_LISTING_TOPIC` | `listing.events` | |
+| `KAFKA_ORDER_TOPIC` | `order.events` | indexer only; sales events; one consumer client per topic on `KAFKA_CONSUMER_GROUP`; a missing topic does not stop startup because the clients use `AllowAutoTopicCreation`, which only works when the broker allows auto-create |
+| `KAFKA_ENGAGEMENT_TOPIC` | `engagement.events` | indexer only; rating events; same as above |
+| `IDENTITY_EVENTS_TOPIC` | `identity.events` | indexer only; erasure consumer topic |
+| `KAFKA_ERASURE_CONSUMER_GROUP` | `team-search-erasure` | indexer only; erasure consumer group |
+| `UPSTREAM_AI_ADDR` | `""` | required by the indexer; team-ai gRPC address for tag classification (`team-ai-svc:50060` in compose) |
+| `TOMBSTONE_TTL` | `336h` | indexer only; tombstone retention from when the indexer applied the delete; must be a positive duration; invalid values fail startup |
+| `TOMBSTONE_PURGE_INTERVAL` | `1h` | indexer only; how often expired tombstones are purged; must be a positive duration; invalid values fail startup |
+| `DATABASE_URL` | `""` | required by the server; `.env.example` supplies a local value |
+| `LOG_KEY_FP_SECRET` | `""` | secret for log key fingerprints; `.env.example` supplies a local value |
+| `OTEL_ENABLED` | `false` | |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | `""` | `.env.example` sets `http://localhost:4317`; the code default is empty |
+| `OTEL_SERVICE_NAME` | `team-search` | |
+
+## Run locally
+
+Whole stack (root of the repo): `docker compose up -d --build`. This starts `team-search-migrate`,
+`team-search` and `team-search-indexer` OpenSearch and Redpanda.
+The root compose runs a `modelserve-router` (port 8100), but `MODEL_SERVER_URL` is not set
+for team-search there, so embeds fail and hybrid search degrades to lexical (new documents are
+indexed with `vector_pending=true`). To get semantic results, point
+`MODEL_SERVER_URL` at it (`platform-e2e/compose/standing.yaml` does).
+No `--profile jobs` is needed for this service.
+
+Standalone:
+
+```bash
+docker compose up -d opensearch redpanda
+cp contexts/catalog/search/.env.example contexts/catalog/search/.env
+make proto UNIT=contexts/catalog/search                                          # generated/ is gitignored
+make run UNIT=contexts/catalog/search BIN=indexer                     # Kafka -> OpenSearch
+make run UNIT=contexts/catalog/search                                            # gRPC on :50052
+```
+
+Smoke test (scopes are trusted metadata, so send them yourself):
+
+```bash
+grpcurl -plaintext -H 'x-principal-scopes: search:read' -d '{"query":"laptop"}' \
+  localhost:50052 platform.search.v1.SearchService/SearchListings
+grpcurl -plaintext localhost:50052 grpc.health.v1.Health/Check
+```
+
+## Build, test and lint
+
+| Command | What it does |
+|---|---|
+| `make proto UNIT=contexts/catalog/search` | `buf generate` into `generated/` (needs `buf`); then `go mod tidy` |
+| `make run UNIT=contexts/catalog/search` | `go run ./cmd/server` |
+| `make run UNIT=contexts/catalog/search BIN=indexer` | `go run ./cmd/indexer` |
+| `make build UNIT=contexts/catalog/search` | `go build ./...` |
+| `make lint UNIT=contexts/catalog/search` | golangci-lint with the shared config |
+| `make test UNIT=contexts/catalog/search` | tests with the race detector |
+| `make check-env UNIT=contexts/catalog/search` | `.env.example` vs config drift gate |
+| `make check UNIT=contexts/catalog/search` | merge gate: `go vet`, `make lint UNIT=contexts/catalog/search`, `make test UNIT=contexts/catalog/search` (Docker tests must run), `make check-env UNIT=contexts/catalog/search` |
+
+`go.mod` is Go 1.26; `franz-go` is pinned at v1.18.0; do not bump without running the tests. The
+Docker build uses `golang:1.26`.
+
+## Spec and verification
+
+- Feature manifest: `FEATURES.yaml` in this repo (204 features: 29 `automated`, 175 `not-testable`), with
+  `automated` entries mapped to feature files in `platform-e2e/tests/e2e/features/` (for example
+  `search/search_dynamic_facets.feature`, `search/hybrid_retrieval.feature`).
+- Verify coverage: `make -C platform-e2e features-check`; for an OpenSpec change,
+  `make -C platform-e2e spec-check CHANGE=<id>`.
+- Changes are proposed and archived through OpenSpec (`openspec/changes/<id>`) per the root
+  README lifecycle. Saved searches are covered by `search.saved-search-requires-auth` and the
+  `search.srm-*` saved-search stock scenarios.
+
+## Runbook: read-model fields after a deploy
+
+- `EnsureIndex` adds `stock`, `stock_version`, `created_at` and `tombstoned_at` to an existing
+  index (idempotent put-mapping); documents indexed before that have no stock (`SearchHit.stock`
+  absent, excluded by `in_stock`) and no creation time (sorted last by newest).
+- Backfill by replaying the topic after deploying server and indexer:
+  `rpk group seek team-search-indexer --to start` (stop the indexer first). The write guard makes
+  the replay idempotent.
+- Retention trade-off: an event older than a tombstone that is delivered after the tombstone was
+  purged (`TOMBSTONE_TTL`, default 14 days) can resurrect the listing. A replay from the start
+  processes events in order, so the delete is re-applied and re-arms the tombstone.
+
+## Gotchas
+
+- `generated/` is gitignored; run `make proto UNIT=contexts/catalog/search` before building or testing, or the packages do not compile.
+- The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
+  also goes in the `paths` of `buf.gen.yaml`.
+- The indexer opens Postgres (`DATABASE_URL`, `DB_MAX_CONNS`) for the erasure consumer only; it does not run migrations. The compose `team-search-indexer` service must receive `DATABASE_URL`.
+- The index mapping is created once; changing a field's type (for example the vector dimension) needs a new index and a replay of the topic. Adding fields does not: `EnsureIndex` puts `additiveMapping` onto an existing index at boot (`stock`, `created_at`, `facet_tags`, nested `skus`, `tags_pending`, ...), idempotently.
+- Tags and nested SKUs (`facet_tags`, `skus`) are written only from events indexed after the classifier was enabled. To backfill existing listings (or to pick up tags promoted in team-ai later), replay the topic: stop the indexer, move the consumer group `team-search-indexer` back to the earliest offset (for example `rpk group seek team-search-indexer --to start`), start it. The version guard makes the replay idempotent. `team-search-migrate` is golang-migrate for the saved-search Postgres only and plays no part.
+- A classifier failure does not fail the event: the document gets `tags_pending` and keeps its stored tags (`writeScript`); a replay fixes it once team-ai is back.
+- Hybrid search fails open quietly (plain `log.Printf`); a missing modelserve shows up as lexical-only results, not errors.
+
+## Known gaps
+
+- `EMBEDDING_DIM` is inert (the mapping and `.env.example` agree on 384 only by convention).
+- `RunSavedSearch` ignores `search_mode`, the engine and the reranker: it calls the lexical index search directly.
+- Root compose runs a `modelserve-router` but does not set `MODEL_SERVER_URL` for team-search (see Run locally).
+- In hybrid mode `Total` is the larger of the lexical total and the fused count (an estimate; `internal/retrieval/hybrid.go:177`).
+- `platform-gitops/platform/infra/redpanda.yaml:108` does not create `search-indexer.listing.events.dlq`, `search-indexer.order.events.dlq` or `search-indexer.engagement.events.dlq`; only compose `redpanda-init` does (`docker-compose.services.yaml:26`).
+
+## References
+
+- Repo rules and ports: [`../../../AGENTS.md`](../../../AGENTS.md); lifecycle: [`../../../README.md`](../../../README.md)
+- ADRs in `../../../platform-core/docs/ADR/`: 0001 proto distribution, 0002 async broker, 0003 auth model, 0004 observability, 0005 search read-model, 0011 model serving

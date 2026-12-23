@@ -132,7 +132,7 @@ spec:
     creationPolicy: Owner
   dataFrom:
     - extract:
-        key: team-verification/config
+        key: contexts/identity/verification/config
 
 ---
 # Source: service/templates/secrets.yaml
