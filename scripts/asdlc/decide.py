@@ -29,7 +29,7 @@ DEFAULT_ROUTES = {
     "payment": ["*payment*", "*billing*", "*checkout*"],
     "pii": ["*pii*", "*personal*", "*gdpr*"],
     "proto": ["*.proto"],
-    "release": ["platform-gitops/envs/prod/*", "deploy/images/*"],
+    "release": ["platform-gitops/envs/staging/*", "deploy/images/*"],
 }
 
 
