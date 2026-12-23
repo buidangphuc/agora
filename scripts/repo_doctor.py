@@ -3,8 +3,9 @@
 
 Catches the coherence gaps NO existing gate covers: a unit of units.yaml that
 drifted out of docker-compose, the cluster manifests, the database list or the
-AGENTS.md §2 port table, port collisions, and services missing the codegen/FEATURES wiring. Pure filesystem +
-text, no Go/buf/docker needed, so it runs anywhere with PyYAML and in CI.
+AGENTS.md §2 port table, port collisions, a host port that two compose services publish, and services
+missing the codegen/FEATURES wiring. Pure filesystem + text, no Go/buf/docker needed, so it runs anywhere
+with PyYAML and in CI.
 
 It also holds the workspace to units.yaml (ADR-0020): every unit has a place in the
 map and a directory, every directory is mapped, and every synchronous call between
@@ -283,6 +284,37 @@ def check_compose_matches_map(services: dict[str, dict], m: "units.UnitMap") -> 
             err(f"{CONTEXTS} gives {unit.id} database {unit.db}, but {COMPOSE} uses {sorted(used)}.")
 
 
+COMPOSE_VAR = re.compile(r"\$\{\w+(?::?-([^}]*))?\}")
+
+
+def published_ports(service: dict) -> set[tuple[int, str]]:
+    found = set()
+    for port in service.get("ports") or []:
+        if isinstance(port, dict):
+            published, protocol = str(port.get("published") or ""), str(port.get("protocol") or "tcp")
+        else:
+            mapping, _, protocol = COMPOSE_VAR.sub(lambda v: v[1] or "", str(port)).partition("/")
+            published = mapping.split(":")[-2] if ":" in mapping else ""
+        first, _, last = COMPOSE_VAR.sub(lambda v: v[1] or "", published).partition("-")
+        if first.isdigit():
+            found |= {(n, protocol or "tcp") for n in range(int(first), int(last or first) + 1)}
+    return found
+
+
+def check_host_ports(m: "units.UnitMap") -> None:
+    overlays = sorted((m.root / m.path("e2e") / "compose").glob("*.yaml"))
+    infra = sorted((m.root / m.path("compose")).glob("docker-compose*.yaml"))
+    owners: dict[tuple[int, str], dict[str, str]] = {}
+    for path in (*sorted(m.root.glob("docker-compose*.yaml")), *infra, *overlays):
+        services = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("services") or {}
+        for name, service in services.items():
+            for port in published_ports(service or {}):
+                owners.setdefault(port, {}).setdefault(name, path.relative_to(m.root).as_posix())
+    for (port, _), names in sorted(owners.items()):
+        if len(names) > 1:
+            err(f"host port {port} is published by {' and '.join(f'{n} ({f})' for n, f in sorted(names.items()))}.")
+
+
 def check_database_list(m: "units.UnitMap") -> None:
     listed = {
         f"{name}_db"
@@ -384,6 +416,7 @@ def main() -> int:
     if not errors and (m := load_map(root)):
         services = (yaml.safe_load(compose) or {}).get("services") or {}
         check_compose_matches_map(services, m)
+        check_host_ports(m)
         check_database_list(m)
         check_cluster_matches_map(m)
         check_agents_table(agents, m)
