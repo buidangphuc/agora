@@ -93,13 +93,16 @@ func (s *OrderService) UpdateReturnStatus(ctx context.Context, id string, newSta
 	// Only an order paid through the payment service can have its return refunded in the
 	// system (design D5). paid_at is written only by the Pending -> Paid CAS and
 	// never cleared, so checking it outside the transition cannot be raced.
-	if newStatus == store.ReturnStatusRefunded {
+	if newStatus == store.ReturnStatusRefunded || newStatus == store.ReturnStatusSettledOutside {
 		order, err := s.orderRepo.GetOrder(ctx, existing.OrderID)
 		if err != nil {
 			return store.OrderReturn{}, fmt.Errorf("get order %s of return %s: %w", existing.OrderID, id, err)
 		}
-		if order.PaidAt == nil {
+		if newStatus == store.ReturnStatusRefunded && order.PaidAt == nil {
 			return store.OrderReturn{}, ErrNotPaidOnline
+		}
+		if newStatus == store.ReturnStatusSettledOutside && order.PaidAt != nil {
+			return store.OrderReturn{}, fmt.Errorf("%w: an order paid online is refunded in the system", ErrInvalidReturnStatus)
 		}
 	}
 

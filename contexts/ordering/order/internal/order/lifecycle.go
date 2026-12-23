@@ -35,6 +35,9 @@ func (s *OrderService) SweepLifecycle(ctx context.Context, now time.Time) {
 	if _, err := s.AutoApproveReturns(ctx, now); err != nil {
 		s.logger.ErrorContext(ctx, "auto-approve returns", "error", err)
 	}
+	if _, err := s.AutoRefundReturns(ctx, now); err != nil {
+		s.logger.ErrorContext(ctx, "auto-refund returns", "error", err)
+	}
 	s.settleVouchers(ctx)
 }
 
@@ -66,24 +69,36 @@ func (s *OrderService) AutoCompleteShipped(ctx context.Context, now time.Time) (
 
 // AutoApproveReturns approves up to one batch of PENDING returns whose answer
 // window has passed. It returns how many it approved; a return the seller answered
-// first is skipped. Refund still goes through UpdateReturnStatus.
+// first is skipped.
 func (s *OrderService) AutoApproveReturns(ctx context.Context, now time.Time) (int, error) {
 	due, err := s.returnRepo.ListAutoApprovable(ctx, now, lifecycleBatch)
 	if err != nil {
 		return 0, err
 	}
+	return s.moveDueReturns(ctx, due, store.ReturnStatusPending, store.ReturnStatusApproved, "auto-approve return"), nil
+}
+
+func (s *OrderService) AutoRefundReturns(ctx context.Context, now time.Time) (int, error) {
+	due, err := s.returnRepo.ListAutoRefundable(ctx, now, lifecycleBatch)
+	if err != nil {
+		return 0, err
+	}
+	return s.moveDueReturns(ctx, due, store.ReturnStatusApproved, store.ReturnStatusRefunded, "auto-refund return"), nil
+}
+
+func (s *OrderService) moveDueReturns(ctx context.Context, due []store.OrderReturn, from, to store.ReturnStatus, what string) int {
 	done := 0
 	for _, ret := range due {
-		_, err := s.returnRepo.TransitionReturn(ctx, ret.ID, store.ReturnStatusPending, store.ReturnStatusApproved)
+		_, err := s.returnRepo.TransitionReturn(ctx, ret.ID, from, to)
 		switch {
 		case err == nil:
 			done++
 		case errors.Is(err, store.ErrReturnStatusConflict), errors.Is(err, store.ErrReturnNotFound):
 		default:
-			s.logger.ErrorContext(ctx, "auto-approve return", "return_id", ret.ID, "error", err)
+			s.logger.ErrorContext(ctx, what, "return_id", ret.ID, "error", err)
 		}
 	}
-	return done, nil
+	return done
 }
 
 func (s *OrderService) expireUnpaid(ctx context.Context, now time.Time) {
