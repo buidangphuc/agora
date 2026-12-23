@@ -42,7 +42,8 @@ def test_listing_changed_carries_change_type_status_and_stock():
 
 
 def test_status_and_base_info_events():
-    st = ev.decode(ev.status_changed("lst-3", ev.PUBLISHED, T))
+    payload = ev._str(1, "lst-3") + ev._int(2, ev.PUBLISHED)
+    st = ev.decode(ev.envelope(ev.STATUS_CHANGED, payload, T))
     assert (st["type"], st["listing_id"], st["status"]) == (
         ev.STATUS_CHANGED,
         "lst-3",
