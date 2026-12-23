@@ -17,7 +17,7 @@ version of this file have all been archived since. Open-change count vs WIP limi
   to `automated`.
 - **B. `go build`/`go test ./...` in Docker/CI** — Go isn't on this host; checked by the service Dockerfiles / CI.
 - **C. Live-cluster verification** — kind cluster + ArgoCD sync.
-- **D. `docker-compose.services.yaml`** — orchestrator-reserved (single-writer); batch edits in one integration pass.
+- **D. `infra/compose/services.yaml`** — orchestrator-reserved (single-writer); batch edits in one integration pass.
 - **E. Cross-change dependencies** — archive in dependency order (`plans/<id>/slices.yaml` `depends_on`).
 - **F. Final step** — every change's last task is `openspec archive <id>`; run it only after its A-E are green.
 

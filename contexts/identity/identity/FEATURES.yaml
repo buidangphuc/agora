@@ -449,7 +449,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "platform-gitops/tests/test_identity_seed.py::test_no_manifest_or_render_enables_the_admin_seed"
+        - "infra/gitops/tests/test_identity_seed.py::test_no_manifest_or_render_enables_the_admin_seed"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.buyer-token-ai-scopes
@@ -1231,7 +1231,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_vault_seed_generates_and_keeps_the_refresh_token_secret_for_identity_only"
+        - "infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_vault_seed_generates_and_keeps_the_refresh_token_secret_for_identity_only"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.session-refresh-prev-token-replay-within-grace-after-logout

@@ -2251,7 +2251,7 @@ features:
       - "Forged OrderPaidEvent from another principal is rejected (verified outside e2e)"
     tags: [tracking, analytics, ga4-purchase-relay, unit]
     status: not-testable
-    notes: "add-ga4-purchase-relay: verified by review of platform-gitops/platform/infra/redpanda.yaml ACL (order.events write only for the order service principal). Not testable on the local plaintext Redpanda."
+    notes: "add-ga4-purchase-relay: verified by review of infra/gitops/platform/infra/redpanda.yaml ACL (order.events write only for the order service principal). Not testable on the local plaintext Redpanda."
 
   - id: ga4-purchase-relay.purchase-with-missing-transaction-id-is-not-mapped-to-ga4
     title: "Purchase with missing transaction id is not mapped to GA4"
@@ -3864,7 +3864,7 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "WHEN `platform-gitops/platform/analytics/consumer.yaml` is parsed"
+      - "WHEN `infra/gitops/platform/analytics/consumer.yaml` is parsed"
       - "THEN no container env entry is named `MOCK_DATA` or `GA4_EXPORT_SOURCE`"
     tags: [analytics, unit]
     status: not-testable

@@ -200,7 +200,7 @@ def _identity_image() -> str:
     "from the local compose file"
 )
 def start_identity_in_production(world: World) -> None:
-    compose = yaml.safe_load((REPO_ROOT / "docker-compose.services.yaml").read_text())
+    compose = yaml.safe_load((REPO_ROOT / "infra/compose/services.yaml").read_text())
     env = dict(
         re.sub(r"\$\{\w+:-([^}]*)\}", r"\1", e).split("=", 1)
         for e in compose["services"]["identity"]["environment"]

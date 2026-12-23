@@ -8,7 +8,7 @@ Defines the self-hosted feature-flag server (Flipt), its GitOps deployment, the 
 ### Requirement: A self-hosted flag server runs in local infra
 
 The system SHALL run a Flipt flag server as part of the shared local infra stack
-(`platform-core/infra/docker-compose.yaml`), on the `platform-core_default` network,
+(`infra/compose/infra.yaml`), on the `platform-core_default` network,
 exposing a gRPC evaluation endpoint and an HTTP/UI endpoint, with a **persisted flag
 store** so flag definitions and toggle state survive a container restart.
 
@@ -28,7 +28,7 @@ store** so flag definitions and toggle state survive a container restart.
 ### Requirement: The flag server is deployed via GitOps
 
 The system SHALL deploy the Flipt flag server to the `marketplace` namespace through
-GitOps (a manifest under `platform-gitops/platform/infra/` reconciled by the existing
+GitOps (a manifest under `infra/gitops/platform/infra/` reconciled by the existing
 `infra-shared` ArgoCD Application), with a Kubernetes Service exposing its gRPC and HTTP
 ports and a persistent flag store, and it SHALL become ready before the services that
 will evaluate flags.

@@ -8,7 +8,7 @@ call the running ai container directly on the host port compose publishes (8001 
     AI_ADMIN_TOKEN    bearer of the admin key (scopes admin, ai.classify), for explore/promote
 
 Since change tag-routes-authz every tag route needs one of them. ai stores only sha256 digests
-(`AUTH_API_KEYS`); the defaults are the local tokens whose digests docker-compose.services.yaml gives
+(`AUTH_API_KEYS`); the defaults are the local tokens whose digests infra/compose/services.yaml gives
 ai as the default of `AI_AUTH_API_KEYS`. With other tokens, hash them
 (`contexts/ai/ai/scripts/hash_api_key.py`) and set the same pair on both sides.
 

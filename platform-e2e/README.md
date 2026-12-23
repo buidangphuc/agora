@@ -80,7 +80,7 @@ The timeout fields on `Settings` (`action_timeout_ms`, `navigation_timeout_ms`,
 
 ## Run locally
 
-Bring up the app under test from the repo root; `docker-compose.yaml` includes the infra and every
+Bring up the app under test from the repo root; `compose.yaml` includes the infra and every
 service. An isolated stack per change comes from `scripts/devenv/agora_env.py` (see
 `docs/agents/project.md`). Every `agora_env.py` environment runs `compose/standing.yaml`, the always-on
 e2e settings; add it as a second `-f` to run the suite against plain compose. Shopping-assistant RAG is
@@ -143,8 +143,8 @@ Scenarios that depend on a setting fail fast and name the file when it is missin
 workspace root (add `-p <project>` for another project):
 
 ```bash
-docker compose -f docker-compose.yaml -f platform-e2e/compose/standing.yaml up -d --build
-docker compose -f docker-compose.yaml -f platform-e2e/compose/standing.yaml config | grep RESERVATION   # check
+docker compose -f compose.yaml -f platform-e2e/compose/standing.yaml up -d --build
+docker compose -f compose.yaml -f platform-e2e/compose/standing.yaml config | grep RESERVATION   # check
 ```
 
 Deployed environments keep the code defaults. The other files in `compose/` serve one scenario group each

@@ -159,9 +159,9 @@ docker compose up -d --build                                # whole stack
 docker compose --profile jobs run --rm recsys      # trains from the Parquet export
 ```
 
-The `analytics` service in `docker-compose.services.yaml` sets `KAFKA_BROKERS=redpanda:9092`, `PARQUET_EXPORT_PATH=/data/tracking_events.parquet`, `PARQUET_EXPORT_INTERVAL_SECONDS=300`, `FORECAST_REDIS_URL=redis://redis:6379/3` and mounts the `analytics_data` volume at `/data`, where the default `DUCKDB_PATH` is. It publishes no host port; the gateway reaches it at `analytics:50059`. Topics, groups and dead-letter topics run on the code defaults.
+The `analytics` service in `infra/compose/services.yaml` sets `KAFKA_BROKERS=redpanda:9092`, `PARQUET_EXPORT_PATH=/data/tracking_events.parquet`, `PARQUET_EXPORT_INTERVAL_SECONDS=300`, `FORECAST_REDIS_URL=redis://redis:6379/3` and mounts the `analytics_data` volume at `/data`, where the default `DUCKDB_PATH` is. It publishes no host port; the gateway reaches it at `analytics:50059`. Topics, groups and dead-letter topics run on the code defaults.
 
-The `ga4-relay` service in `docker-compose.services.yaml` runs the GA4 purchase relay (`/ga4-relay`) with no `GA4_API_SECRET`, so it stays disabled; locally, `make run UNIT=contexts/analytics/analytics BIN=ga4-relay` runs it without Docker.
+The `ga4-relay` service in `infra/compose/services.yaml` runs the GA4 purchase relay (`/ga4-relay`) with no `GA4_API_SECRET`, so it stays disabled; locally, `make run UNIT=contexts/analytics/analytics BIN=ga4-relay` runs it without Docker.
 
 Without Docker: `cp contexts/analytics/analytics/.env.example contexts/analytics/analytics/.env`, `make proto`, then `make run UNIT=contexts/analytics/analytics` (needs CGO and a C toolchain for DuckDB, and a writable `DUCKDB_PATH`; the default `/data/...` usually is not).
 

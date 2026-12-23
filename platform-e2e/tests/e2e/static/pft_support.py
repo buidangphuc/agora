@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
 FINETUNE = ROOT / "contexts/ai/finetune"
-GITOPS = ROOT / "platform-gitops"
+GITOPS = ROOT / "infra/gitops"
 
 
 def run(cmd: list[str], cwd: Path = ROOT, timeout: int = 300) -> subprocess.CompletedProcess:

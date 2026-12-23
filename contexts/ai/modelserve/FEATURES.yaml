@@ -171,7 +171,7 @@ features:
     title: "NetworkPolicy admits only ai, search and prometheus"
     persona: guest
     priority: P1
-    summary: "Static: platform-gitops/platform/infra/modelserve.yaml allows ingress to app modelserve :8100 only from app ai, app search, app search-indexer and app prometheus."
+    summary: "Static: infra/gitops/platform/infra/modelserve.yaml allows ingress to app modelserve :8100 only from app ai, app search, app search-indexer and app prometheus."
     entry_route: /metrics
     services: [modelserve]
     preconditions:
@@ -186,6 +186,6 @@ features:
     status: not-testable
     tests:
       unit:
-        - "platform-gitops/tests/test_modelserve_manifests.py::test_network_policy_admits_only_its_clients_and_prometheus"
+        - "infra/gitops/tests/test_modelserve_manifests.py::test_network_policy_admits_only_its_clients_and_prometheus"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 

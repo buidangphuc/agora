@@ -81,7 +81,7 @@ Database `referral_db` (role `referral_svc`), one initial migration, `internal/s
 | `referral_outbox_events` | Outbox rows published to `referral.events`. |
 | `share_links` | One row per short code: `short_code` PK, `target_type`, `target_id`, `utm`, `og_title`, `og_description`, `og_image_url`, `click_count`, `created_at`, `created_by` (`''` = anonymous); index `idx_share_links_target` on the target. |
 
-Migrations are applied by the `referral-migrate` job in the root `docker-compose.services.yaml`
+Migrations are applied by the `referral-migrate` job in the root `infra/compose/services.yaml`
 (`server migrate up` against the shared `postgres` container). The service itself never migrates.
 
 ## Configuration

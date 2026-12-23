@@ -7,7 +7,7 @@ standing value; add it with an extra `-f` (or `agora_env.py up --overlay <file>`
 only (no `container_name`), so they work under any compose project. Without `agora_env.py`, run from the
 workspace root so that relative build contexts resolve:
 
-    docker compose -f docker-compose.yaml -f platform-e2e/compose/standing.yaml up -d --build
+    docker compose -f compose.yaml -f platform-e2e/compose/standing.yaml up -d --build
 
 ## `standing.yaml`
 
@@ -111,7 +111,7 @@ The steps read Langfuse at `LANGFUSE_URL` (default `http://localhost:3030`) with
 `POST /rerank` (token overlap), a canned vLLM (`/v1/chat/completions`, `/generate`) and a request log
 (`GET /_requests?contains=&kind=`). `[[fake status=500]]`, `[[fake delay=3000]]`, `[[fake rerank=reverse]]`,
 `[[fake rerank_status=500]]` in a text or query drive the failure scenarios. The base compose
-(`docker-compose.services.yaml`) builds `tei-fake` and `modelserve` (Redis DB 4 is set there). `standing.yaml`
+(`infra/compose/services.yaml`) builds `tei-fake` and `modelserve` (Redis DB 4 is set there). `standing.yaml`
 publishes them on host ports `${TEI_FAKE_HOST_PORT:-18110}` and `${MODELSERVE_HOST_PORT:-18100}`, sets
 `MAX_QUEUE_DEPTH=10` on the router so that the backpressure scenario can fill it, and sets `MODEL_SERVER_URL` on
 `search` and search-indexer. `HYBRID_SEMANTIC_MIN_SCORE=0.3` fits the fake: a one-concept query against a
@@ -121,7 +121,7 @@ document with N concepts scores about 1/sqrt(N), and the service default 0.6 is 
 
 Each row lists what a group needs on top of the base stack (infra plus the services, the buyer
 app on :3000 and the seller/admin apps on :3001/:3002) with `standing.yaml`. `DC` is the stack's compose wrapper
-(`docker compose -p <project> -f docker-compose.yaml -f platform-e2e/compose/standing.yaml`, run from the workspace root);
+(`docker compose -p <project> -f compose.yaml -f platform-e2e/compose/standing.yaml`, run from the workspace root);
 `EXTRA` is the group's overlay list, given to every `DC` call and exported as part of `DC_WRAPPER`
 so scenarios that recreate a service keep it. After recreating a service, `docker restart
 <gateway container>` and wait ~10 s. Restore each recreated service without the overlay afterwards

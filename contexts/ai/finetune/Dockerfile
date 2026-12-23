@@ -5,7 +5,7 @@
 # runtime, so the same image trains on the nvidia.com/gpu node and builds on a plain CPU host.
 #
 # Build context is this directory (docker build contexts/ai/finetune). modelregistry lives in the
-# monorepo (packages/python/modelregistry), outside that context, so docker-compose.services.yaml
+# monorepo (packages/python/modelregistry), outside that context, so infra/compose/services.yaml
 # passes it as the named build context `modelregistry`. Without it (plain `docker build`) the image
 # still builds but has no registry library, and `python main.py run` fails closed on import.
 FROM scratch AS modelregistry

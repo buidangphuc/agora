@@ -72,8 +72,8 @@ def test_same_wave_shared_pyproject_is_a_warning(tmp_path, capsys):
 
 def test_same_wave_other_shared_file_still_conflicts(tmp_path, capsys):
     _plan(tmp_path, "approved")
-    _packet(tmp_path, "wave1-task1-a.md", "- docker-compose.services.yaml\n")
-    _packet(tmp_path, "wave1-task2-b.md", "- docker-compose.services.yaml\n")
+    _packet(tmp_path, "wave1-task1-a.md", "- infra/compose/services.yaml\n")
+    _packet(tmp_path, "wave1-task2-b.md", "- infra/compose/services.yaml\n")
     assert validate_plan.validate(tmp_path) == 1
     assert "CONFLICT" in capsys.readouterr().out
 

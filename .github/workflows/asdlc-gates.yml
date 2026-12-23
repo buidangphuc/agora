@@ -61,7 +61,7 @@ jobs:
           done
       - run: python3 scripts/asdlc_config.py --check
       - run: python3 scripts/asdlc/check_gates.py
-      - run: python3 -m unittest discover -s platform-gitops/tests
+      - run: python3 -m unittest discover -s infra/gitops/tests
 
   proto:
     runs-on: ubuntu-latest
@@ -98,7 +98,7 @@ jobs:
           promtool --version
       - name: pytest
         run: |
-          dirs="scripts/asdlc/tests platform-e2e/scripts/tests platform-core/tools/tests platform-core/infra/observability/tests"
+          dirs="scripts/asdlc/tests platform-e2e/scripts/tests platform-core/tools/tests infra/observability/tests"
           [ -d scripts/asdlc/kev_eval/tests ] && dirs="$dirs scripts/asdlc/kev_eval/tests"
           python3 -m pytest -q --ignore-glob="*/fixtures/*" $dirs
       - name: guard hook test

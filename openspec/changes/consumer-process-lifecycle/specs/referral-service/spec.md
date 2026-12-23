@@ -25,7 +25,7 @@
 - **VERIFIED BY**: `contexts/growth/referral/internal/consumer` `TestLogsContainNoRawIdentifiers`
 
 #### Scenario: The deploy files carry the Kafka and referral settings
-- **WHEN** the `referral` service in `docker-compose.services.yaml` and `platform-gitops/services/referral.yaml` are read
+- **WHEN** the `referral` service in `infra/compose/services.yaml` and `infra/gitops/services/referral.yaml` are read
 - **THEN** compose sets `KAFKA_BROKERS`, any topic either file sets equals the code default, compose lists `redpanda-init` in `depends_on` and creates `referral.events` and both referral DLQ topics, and no file contains a removed `*_ENABLED` flag
 - **VERIFIED BY**: `contexts/growth/referral/internal/config` `TestDeployFilesCarryKafkaSettings`
 

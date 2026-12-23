@@ -79,7 +79,7 @@ func TestAccountDeletionInvalidRejected(t *testing.T) {
 
 // Scenario: Request: obligations unreachable (compose gives identity the new keys)
 func TestComposeIdentityCarriesAccountDeletionKeys(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "..", "docker-compose.services.yaml"))
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "..", "infra/compose/services.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}

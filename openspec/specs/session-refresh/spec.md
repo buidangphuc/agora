@@ -294,4 +294,4 @@ The schema SHALL have the table `session_used_refresh_tokens` (token hash as pri
 #### Scenario: The Vault seed generates the refresh token key once
 - **WHEN** the vault-config script is inspected
 - **THEN** it reads the existing `REFRESH_TOKEN_HMAC_SECRET` of `svc/identity/config`, generates a random one only when none exists, and writes it for no other service
-- **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_vault_seed_generates_and_keeps_the_refresh_token_secret_for_identity_only`
+- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_vault_seed_generates_and_keeps_the_refresh_token_secret_for_identity_only`

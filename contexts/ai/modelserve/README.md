@@ -6,7 +6,7 @@ an HTTP contract adapter, a Redis embedding cache and a global in-flight limit w
 
 - **Bounded context:** platform (ML inference plumbing). It owns no business data, no database and no
   proto contract. The only state is the Redis embedding cache.
-- **Status:** the router runs in the root `docker-compose.services.yaml` as `modelserve`
+- **Status:** the router runs in the root `infra/compose/services.yaml` as `modelserve`
   (no host port), with `tei-fake` (a deterministic TEI stand-in, dim 384) as the upstream for embed,
   rerank and generate. ai depends on it for RAG embeddings (`RAG_EMBED_SERVER_URL`). No real TEI
   or vLLM service is in the compose stack.
@@ -124,7 +124,7 @@ shapes), `test_env_drift`, `test_router` (mock upstreams).
 ## 7. Spec and verification
 
 - `FEATURES.yaml` is in this repo: one entry per scenario of `add-platform-modelserve` (8), all `automated`. The e2e
-  runs use the router and a deterministic TEI fake from the root `docker-compose.services.yaml` (Redis DB 4); the
+  runs use the router and a deterministic TEI fake from the root `infra/compose/services.yaml` (Redis DB 4); the
   overlay `platform-e2e/compose/standing.yaml` publishes host ports for the tests and points `search` at the router (how to bring it up:
   `platform-e2e/compose/README.md`). The e2e features are `platform-e2e/tests/e2e/features/modelserve/`.
   The unit, contract and router tests above remain the fast check.

@@ -215,7 +215,7 @@ features:
   status: not-testable
   tests:
     unit:
-      - "platform-gitops/tests/test_forecast_manifests.py::test_cronjob_runs_after_the_export_locked_down_on_a_read_only_volume"
+      - "infra/gitops/tests/test_forecast_manifests.py::test_cronjob_runs_after_the_export_locked_down_on_a_read_only_volume"
   notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: forecast.unit-only-paid-complete-days
   title: FNJ-1 Only paid lines before the as-of day are counted

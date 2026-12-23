@@ -36,7 +36,7 @@ none
 ## Impact
 
 - `packages/go/pkg/{healthx,kafkax,testkit}`, the composition roots of every service with a consumer, `edge/gateway`.
-- `docker-compose.services.yaml` and `platform-gitops/platform/search-indexer/indexer.yaml` set `GRPC_PORT` for the indexer.
+- `infra/compose/services.yaml` and `infra/gitops/platform/search-indexer/indexer.yaml` set `GRPC_PORT` for the indexer.
 
 ## Non-goals
 

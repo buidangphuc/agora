@@ -8,7 +8,7 @@ inline guard, and A/B arms, provisioned as code.
 
 ### Requirement: The LLM eval folder is provisioned as code
 
-THE SYSTEM SHALL provision, from files under `platform-core/infra/observability/grafana/provisioning`, a Grafana
+THE SYSTEM SHALL provision, from files under `infra/observability/grafana/provisioning`, a Grafana
 folder "LLM eval" holding exactly the dashboards `l1-pass-rate`, `judge-pass-rate`, `judge-human-alignment`,
 `labeler-reliability`, `inline-guard` and `ab-arms`. Dashboards SHALL NOT be editable from the UI and SHALL refer to
 datasources only by the uids `prometheus` and `eval-db`.
@@ -29,12 +29,12 @@ datasources only by the uids `prometheus` and `eval-db`.
 #### Scenario: A dashboard referring to an unknown datasource fails the gate
 - **WHEN** `check_dashboards.py` runs on a dashboard JSON whose panel uses datasource uid `unknown`
 - **THEN** it SHALL exit 1 and print the dashboard uid and the panel title
-- **VERIFIED BY**: `platform-core/infra/observability/tests/test_check_dashboards.py::test_unknown_datasource_fails_gate__scenario_unknown_datasource`
+- **VERIFIED BY**: `infra/observability/tests/test_check_dashboards.py::test_unknown_datasource_fails_gate__scenario_unknown_datasource`
 
 #### Scenario: A malformed dashboard file fails the gate
 - **WHEN** `check_dashboards.py` runs on a dashboard file with invalid JSON, or with no uid, or with a uid already used by another file
 - **THEN** it SHALL exit 1 naming the file
-- **VERIFIED BY**: `platform-core/infra/observability/tests/test_check_dashboards.py::test_invalid_json_fails_gate_naming_file__scenario_malformed_file`
+- **VERIFIED BY**: `infra/observability/tests/test_check_dashboards.py::test_invalid_json_fails_gate_naming_file__scenario_malformed_file`
 
 #### Scenario: Provisioning is idempotent
 - **WHEN** Grafana restarts on the same storage
@@ -63,7 +63,7 @@ query only views of schema `eval_dash`. The role SHALL have no write privilege a
 #### Scenario: A panel query reads views only
 - **WHEN** `check_dashboards.py` scans every Postgres target
 - **THEN** it SHALL exit 1 for any query that names a relation outside schema `eval_dash`, or that lacks a `$__timeFilter`
-- **VERIFIED BY**: `platform-core/infra/observability/tests/test_check_dashboards.py::test_relation_outside_eval_dash_fails_gate__scenario_views_only`
+- **VERIFIED BY**: `infra/observability/tests/test_check_dashboards.py::test_relation_outside_eval_dash_fails_gate__scenario_views_only`
 
 #### Scenario: A missing eval_db affects only its panels
 - **WHEN** Grafana starts while `eval_db` does not exist
@@ -81,17 +81,17 @@ no faster than once a minute.
 #### Scenario: Default ranges are set
 - **WHEN** `check_dashboards.py` scans the six dashboards
 - **THEN** it SHALL exit 1 unless `time.from` is `now-6h` for `inline-guard` and `now-30d` for the other five
-- **VERIFIED BY**: `platform-core/infra/observability/tests/test_inline_guard_file.py::test_default_range_is_six_hours__scenario_default_ranges_are_set`
+- **VERIFIED BY**: `infra/observability/tests/test_inline_guard_file.py::test_default_range_is_six_hours__scenario_default_ranges_are_set`
 
 #### Scenario: Refresh is at least one minute
 - **WHEN** `check_dashboards.py` scans a dashboard whose `refresh` is `30s`
 - **THEN** it SHALL exit 1 naming the dashboard uid
-- **VERIFIED BY**: `platform-core/infra/observability/tests/test_check_dashboards.py::test_refresh_below_one_minute_fails_gate__scenario_refresh`
+- **VERIFIED BY**: `infra/observability/tests/test_check_dashboards.py::test_refresh_below_one_minute_fails_gate__scenario_refresh`
 
 #### Scenario: A wrong default range fails the gate
 - **WHEN** `check_dashboards.py` scans `inline-guard` whose `time.from` is `now-30d`
 - **THEN** it SHALL exit 1 naming the dashboard uid
-- **VERIFIED BY**: `platform-core/infra/observability/tests/test_check_dashboards.py::test_inline_guard_wrong_range_fails_gate__scenario_default_ranges`
+- **VERIFIED BY**: `infra/observability/tests/test_check_dashboards.py::test_inline_guard_wrong_range_fails_gate__scenario_default_ranges`
 
 ### Requirement: L1 and judge quality is shown over time
 
@@ -102,22 +102,22 @@ Time filters use `$__timeFilter(ts)`.
 #### Scenario: L1 pass rate per feature
 - **WHEN** `eval_dash.l1_pass_rate` holds two runs for feature `price` with 9 of 10 and 10 of 10 passed in the window
 - **THEN** the panel query on `l1-pass-rate` SHALL return two points for `price` with values 0.9 and 1.0
-- **VERIFIED BY**: `platform-core/infra/observability/tests/test_dashboard_queries.py` `test_l1_pass_rate_is_one_point_per_feature_and_day`
+- **VERIFIED BY**: `infra/observability/tests/test_dashboard_queries.py` `test_l1_pass_rate_is_one_point_per_feature_and_day`
 
 #### Scenario: The L1 tooltip shows passed and total
 - **WHEN** `eval_dash.l1_pass_rate` holds 9 passed of 10 for feature `price` and the panel query is run through `POST /api/ds/query`
 - **THEN** the result frame SHALL carry the fields `passed` = 9 and `total` = 10 next to the rate
-- **VERIFIED BY**: `platform-core/infra/observability/tests/test_dashboard_queries.py` `test_l1_pass_rate_is_one_point_per_feature_and_day`
+- **VERIFIED BY**: `infra/observability/tests/test_dashboard_queries.py` `test_l1_pass_rate_is_one_point_per_feature_and_day`
 
 #### Scenario: The L1 tooltip lists passed and total
 - **WHEN** `check_dashboards.py` scans `l1-pass-rate`
 - **THEN** it SHALL exit 1 unless the panel tooltip configuration lists the fields `passed` and `total`
-- **VERIFIED BY**: `platform-core/infra/observability/tests/test_check_dashboards.py::test_l1_tooltip_without_passed_and_total_fails_gate__scenario_l1_tooltip_lists_fields`
+- **VERIFIED BY**: `infra/observability/tests/test_check_dashboards.py::test_l1_tooltip_without_passed_and_total_fails_gate__scenario_l1_tooltip_lists_fields`
 
 #### Scenario: Judge pass rate per criterion
 - **WHEN** `eval_dash.judge_pass_rate` holds 3 passed of 4 for judge `groundedness` and criterion `grounding`
 - **THEN** the panel on `judge-pass-rate` SHALL show 0.75 for series `grounding`
-- **VERIFIED BY**: `platform-core/infra/observability/tests/test_dashboard_queries.py` `test_judge_pass_rate_is_a_series_per_criterion`
+- **VERIFIED BY**: `infra/observability/tests/test_dashboard_queries.py` `test_judge_pass_rate_is_a_series_per_criterion`
 
 #### Scenario: An empty window shows no data
 - **WHEN** the selected range contains no L1 run
@@ -133,12 +133,12 @@ low-sample threshold is the dashboard constant 20 compared traces.
 #### Scenario: Precision and recall per judge
 - **WHEN** `eval_dash.judge_human_agreement` holds fail_precision 0.8, fail_recall 0.6 and n_traces 50 for judge `groundedness`
 - **THEN** the precision and recall panels SHALL show 0.8 and 0.6 for series `groundedness`
-- **VERIFIED BY**: `platform-core/infra/observability/tests/test_dashboard_queries.py` `test_judge_alignment_panels_show_precision_recall_and_trace_count`
+- **VERIFIED BY**: `infra/observability/tests/test_dashboard_queries.py` `test_judge_alignment_panels_show_precision_recall_and_trace_count`
 
 #### Scenario: Compared trace count is shown
 - **WHEN** `eval_dash.judge_human_agreement` holds n_traces 50 for judge `groundedness`
 - **THEN** the table SHALL show 50 in the n_traces column
-- **VERIFIED BY**: `platform-core/infra/observability/tests/test_dashboard_queries.py` `test_judge_alignment_panels_show_precision_recall_and_trace_count`
+- **VERIFIED BY**: `infra/observability/tests/test_dashboard_queries.py` `test_judge_alignment_panels_show_precision_recall_and_trace_count`
 
 #### Scenario: A judge without human labels is not drawn as zero
 - **WHEN** a judge has no row in `eval_dash.judge_human_agreement` in the window
@@ -157,7 +157,7 @@ account name, an email, a label, a critique or a trace id.
 #### Scenario: Reliability table
 - **WHEN** `eval_dash.labeler_reliability` holds pseudonym `lbl-7f3a` with gold_accuracy 0.95, self_consistency 0.9, kappa 0.71 and weight 1
 - **THEN** the table SHALL show one row for `lbl-7f3a` with those four values
-- **VERIFIED BY**: `platform-core/infra/observability/tests/test_dashboard_queries.py` `test_labeler_reliability_table_has_the_latest_row_per_pseudonym`
+- **VERIFIED BY**: `infra/observability/tests/test_dashboard_queries.py` `test_labeler_reliability_table_has_the_latest_row_per_pseudonym`
 
 #### Scenario: A labeller below threshold is highlighted
 - **WHEN** a labeller has weight 0
@@ -166,7 +166,7 @@ account name, an email, a label, a critique or a trace id.
 #### Scenario: Identity columns are absent from every query
 - **WHEN** `check_dashboards.py` scans `labeler-reliability`
 - **THEN** it SHALL exit 1 if a query or a column mapping names `labeler_id`, `user_id`, `email` or `trace_id`
-- **VERIFIED BY**: `platform-core/infra/observability/tests/test_check_dashboards.py::test_identity_column_in_query_fails_gate__scenario_identity_columns`
+- **VERIFIED BY**: `infra/observability/tests/test_check_dashboards.py::test_identity_column_in_query_fails_gate__scenario_identity_columns`
 
 #### Scenario: An unauthenticated query is refused
 - **WHEN** `POST /api/ds/query` on `eval-db` for `eval_dash.labeler_reliability` is called without credentials
@@ -186,7 +186,7 @@ The dashboard `inline-guard` SHALL show, per feature, the rates of outcomes `fai
 #### Scenario: Outcome rates
 - **WHEN** `eval_guard_decisions_total` rose by 100 for feature `price` in 5 minutes, of which 6 with outcome `fail`
 - **THEN** the `fail` rate panel SHALL show 0.06 for series `price`
-- **VERIFIED BY**: `platform-core/infra/observability/tests/test_dashboard_queries.py` `test_guard_outcome_panels_rate_each_feature_in_every_mode`
+- **VERIFIED BY**: `infra/observability/tests/test_dashboard_queries.py` `test_guard_outcome_panels_rate_each_feature_in_every_mode`
 
 #### Scenario: Guard p95 over budget turns red
 - **WHEN** the p95 of `eval_guard_duration_seconds` for a `hold` feature is 0.9 s
@@ -199,12 +199,12 @@ The dashboard `inline-guard` SHALL show, per feature, the rates of outcomes `fai
 #### Scenario: A flag feature appears in the outcome panels
 - **WHEN** `eval_guard_decisions_total{feature="general",mode="flag"}` rose by 50 in 5 minutes, of which 5 with outcome `fail` and 1 with outcome `guard_error`
 - **THEN** the `fail` rate panel SHALL show 0.1 for series `general`
-- **VERIFIED BY**: `platform-core/infra/observability/tests/test_dashboard_queries.py` `test_guard_outcome_panels_rate_each_feature_in_every_mode`
+- **VERIFIED BY**: `infra/observability/tests/test_dashboard_queries.py` `test_guard_outcome_panels_rate_each_feature_in_every_mode`
 
 #### Scenario: A flag feature has no safe_answer series
 - **WHEN** `eval_guard_decisions_total{feature="general",mode="flag"}` has no sample with outcome `safe_answer`
 - **THEN** the `safe_answer` rate panel SHALL show no series named `general`
-- **VERIFIED BY**: `platform-core/infra/observability/tests/test_dashboard_queries.py` `test_guard_outcome_panels_rate_each_feature_in_every_mode`
+- **VERIFIED BY**: `infra/observability/tests/test_dashboard_queries.py` `test_guard_outcome_panels_rate_each_feature_in_every_mode`
 
 #### Scenario: No guarded replies in the window
 - **WHEN** no decision was recorded in the window
@@ -224,12 +224,12 @@ arm's p95 line; the p95 lines keep their arm colours. The `breach` field is not 
 #### Scenario: Guardrails per arm come from the same view
 - **WHEN** `check_dashboards.py` scans `ab-arms`
 - **THEN** it SHALL exit 1 if any target of that dashboard uses datasource `prometheus`
-- **VERIFIED BY**: `platform-core/infra/observability/tests/test_ab_arms_file.py::test_every_panel_reads_its_column_from_the_view__scenario_guardrails_per_arm_come_from_the_same_view`
+- **VERIFIED BY**: `infra/observability/tests/test_ab_arms_file.py::test_every_panel_reads_its_column_from_the_view__scenario_guardrails_per_arm_come_from_the_same_view`
 
 #### Scenario: Two arms side by side
 - **WHEN** `eval_dash.ab_arm_metrics` holds arms `control` and `candidate` in the window
 - **THEN** every panel on `ab-arms` SHALL show exactly those two arm series, not counting the `breach` field of "P95 latency"
-- **VERIFIED BY**: `platform-core/infra/observability/tests/test_dashboard_queries.py` `test_ab_panels_show_exactly_the_arms_in_the_data`
+- **VERIFIED BY**: `infra/observability/tests/test_dashboard_queries.py` `test_ab_panels_show_exactly_the_arms_in_the_data`
 
 #### Scenario: Arm colours are shared
 - **WHEN** `eval_dash.ab_arm_metrics` holds arms `control` and `candidate` in the window
@@ -238,7 +238,7 @@ arm's p95 line; the p95 lines keep their arm colours. The `breach` field is not 
 #### Scenario: An arm missing from the data is not invented
 - **WHEN** `eval_dash.ab_arm_metrics` holds no row for arm `candidate` in the window
 - **THEN** no panel on `ab-arms` SHALL show a series named `candidate`
-- **VERIFIED BY**: `platform-core/infra/observability/tests/test_dashboard_queries.py` `test_ab_panels_show_exactly_the_arms_in_the_data`
+- **VERIFIED BY**: `infra/observability/tests/test_dashboard_queries.py` `test_ab_panels_show_exactly_the_arms_in_the_data`
 
 #### Scenario: A guardrail breach is visible next to a business gain
 - **WHEN** arm `candidate` has a higher card_click_rate and a p95 latency of 130 ms against 100 ms for `control` on the same day
@@ -247,17 +247,17 @@ arm's p95 line; the p95 lines keep their arm colours. The `breach` field is not 
 #### Scenario: The breach column is computed in SQL
 - **WHEN** arm `candidate` has a p95 latency of 130 ms against 100 ms for `control` on the same day and the "P95 latency" query is run through `POST /api/ds/query`
 - **THEN** the result SHALL hold `breach` = 1 for `candidate`
-- **VERIFIED BY**: `platform-core/infra/observability/tests/test_dashboard_queries.py` `test_p95_panel_flags_an_arm_more_than_a_fifth_slower_than_control`
+- **VERIFIED BY**: `infra/observability/tests/test_dashboard_queries.py` `test_p95_panel_flags_an_arm_more_than_a_fifth_slower_than_control`
 
 #### Scenario: A business gain stays visible beside a breach
 - **WHEN** arm `candidate` has a higher card_click_rate and a p95 latency of 130 ms against 100 ms for `control` on the same day
 - **THEN** the "Card click rate" panel SHALL show the higher value for `candidate`
-- **VERIFIED BY**: `platform-core/infra/observability/tests/test_dashboard_queries.py` `test_card_click_gain_is_shown_beside_a_latency_breach`
+- **VERIFIED BY**: `infra/observability/tests/test_dashboard_queries.py` `test_card_click_gain_is_shown_beside_a_latency_breach`
 
 #### Scenario: A small latency gap is not a breach
 - **WHEN** arm `candidate` has a p95 latency of 115 ms against 100 ms for `control` on the same day
 - **THEN** the "P95 latency" query SHALL return `breach` = 0 for `candidate`
-- **VERIFIED BY**: `platform-core/infra/observability/tests/test_dashboard_queries.py` `test_p95_panel_flags_an_arm_more_than_a_fifth_slower_than_control`
+- **VERIFIED BY**: `infra/observability/tests/test_dashboard_queries.py` `test_p95_panel_flags_an_arm_more_than_a_fifth_slower_than_control`
 
 #### Scenario: An arm with 0 replies
 - **WHEN** an arm has 0 replies in the window
@@ -265,7 +265,7 @@ arm's p95 line; the p95 lines keep their arm colours. The `breach` field is not 
 
 ### Requirement: The Grafana container receives the datasource password
 
-The `grafana` service in `platform-core/infra/docker-compose.yaml` SHALL receive `GRAFANA_EVAL_DB_PASSWORD` from the
+The `grafana` service in `infra/compose/infra.yaml` SHALL receive `GRAFANA_EVAL_DB_PASSWORD` from the
 environment with a local default, and SHALL NOT wait on `eval_db`. The role `eval_ro` and the `eval_dash` views are
 provided by `eval-labeling-service`.
 
@@ -280,17 +280,17 @@ provided by `eval-labeling-service`.
 #### Scenario: A wrong password is reported by the datasource health check
 - **WHEN** the stack runs with `GRAFANA_EVAL_DB_PASSWORD=wrong` and `GET /api/datasources/uid/eval-db/health` is called
 - **THEN** the response SHALL report an authentication error
-- **VERIFIED BY**: `platform-core/infra/observability/tests/test_dashboard_queries.py` `test_evaldb_health_check_reports_a_wrong_password`
+- **VERIFIED BY**: `infra/observability/tests/test_dashboard_queries.py` `test_evaldb_health_check_reports_a_wrong_password`
 
 #### Scenario: Datasource limits are set
 - **WHEN** `check_dashboards.py` scans `datasources.yml`
 - **THEN** it SHALL exit 1 unless the `eval-db` entry has `jsonData.maxOpenConns` 5 and `jsonData.timeout` 10
-- **VERIFIED BY**: `platform-core/infra/observability/tests/test_datasources_file.py::test_evaldb_limits_are_set__scenario_datasource_limits`
+- **VERIFIED BY**: `infra/observability/tests/test_datasources_file.py::test_evaldb_limits_are_set__scenario_datasource_limits`
 
 #### Scenario: The password is not in the repository
 - **WHEN** `check_dashboards.py` scans `datasources.yml`
 - **THEN** it SHALL exit 1 if the `eval-db` entry holds a literal password instead of `$__env{GRAFANA_EVAL_DB_PASSWORD}`
-- **VERIFIED BY**: `platform-core/infra/observability/tests/test_datasources_file.py::test_evaldb_password_comes_from_env_not_repository__scenario_password_not_in_repo`
+- **VERIFIED BY**: `infra/observability/tests/test_datasources_file.py::test_evaldb_password_comes_from_env_not_repository__scenario_password_not_in_repo`
 
 ### Requirement: Viewing the folder needs a Grafana login
 

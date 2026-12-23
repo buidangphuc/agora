@@ -2434,7 +2434,7 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "When the manifests under `platform-gitops/platform/recsys/` are rendered"
+      - "When the manifests under `infra/gitops/platform/recsys/` are rendered"
       - "Then the `recsys-config` ConfigMap has `ENABLE_GBDT=true`, `ENABLE_TWO_TOWER=true` and `MLFLOW_TRACKING_URI=http://mlflow:5050`, the NetworkPolicy has an egress rule to pods labelled `app: mlflow` on TCP 5050, the schedule is `0 3 * * *` and `activeDeadlineSeconds` is 3600"
     tags: [recsys, unit]
     status: not-testable

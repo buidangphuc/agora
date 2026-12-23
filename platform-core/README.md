@@ -59,21 +59,21 @@ proto name of the payload), `occurred_at`, `principal`, `traceparent`, `request_
 
 None owned. The local shared Postgres (`infra/`) is provisioned for the services:
 one instance (`postgres:16-alpine`, host port 5432, superuser `postgres`/`postgres`).
-`infra/postgres-init/10-create-service-databases.sh` runs once on first init of the
+`infra/compose/postgres-init/10-create-service-databases.sh` runs once on first init of the
 `pg_data` volume and creates, idempotently, one database and role per service:
 `<svc>_db`, owner `<svc>_svc`, password `<svc>_pass`, for `identity listing search
 engagement order payment chat notification promotion audit referral
 verification`. To add a service, append it to that script's `SERVICES` list, then
-`docker compose -f platform-core/infra/docker-compose.yaml down -v` and `up -d` again (init scripts do not re-run on an existing volume).
+`docker compose -f infra/compose/infra.yaml down -v` and `up -d` again (init scripts do not re-run on an existing volume).
 Table migrations live in each service repo, not here.
 
-`infra/topics.txt` lists every Kafka topic. `redpanda-init` mounts it and creates them;
-`platform-gitops/tests/test_config_agreement.py` fails when the topic job of the cluster differs.
+`infra/compose/topics.txt` lists every Kafka topic. `redpanda-init` mounts it and creates them;
+`infra/gitops/tests/test_config_agreement.py` fails when the topic job of the cluster differs.
 
 ## Configuration
 
 This repo reads no application env vars. Local infra
-defaults are fixed in `infra/docker-compose.yaml`:
+defaults are fixed in `infra/compose/infra.yaml`:
 
 | Service | Image | Host port(s) |
 |---|---|---|
@@ -84,7 +84,7 @@ defaults are fixed in `infra/docker-compose.yaml`:
 | redpanda (Kafka API) | `redpandadata/redpanda:v24.3.1` | 19092 (host), 9644 (admin); in-network `redpanda:9092` |
 | kafka-ui (profile `observability`, off by default) | `provectuslabs/kafka-ui:v0.7.2` | 8088 |
 | opensearch | `opensearchproject/opensearch:2.19.5` | 9200 |
-| minio | `cgr.dev/chainguard/minio` (pinned by digest, same as localinfra) | 9000 (S3), 9001 (console); `minio-init` creates public-read bucket `listing-images`; `kyc-minio-init` (`docker-compose.services.yaml`) creates private SSE-S3 bucket `kyc-documents`; root `minioadmin`/`minioadmin` |
+| minio | `cgr.dev/chainguard/minio` (pinned by digest, same as localinfra) | 9000 (S3), 9001 (console); `minio-init` creates public-read bucket `listing-images`; `kyc-minio-init` (`infra/compose/services.yaml`) creates private SSE-S3 bucket `kyc-documents`; root `minioadmin`/`minioadmin` |
 | mlflow | `ghcr.io/mlflow/mlflow:v3.18.2-full` | 5050 |
 | langfuse-web / langfuse-worker (profile `langfuse`, off by default) | `langfuse/langfuse:4.88.0`, `langfuse/langfuse-worker:4.88.0` with dedicated `postgres-langfuse`, `clickhouse`, `redis-langfuse` and MinIO bucket `langfuse-events` (ADR-0019) | 3030 (UI + API); worker and stores have no host port |
 | jaeger (profile `observability`) | `jaegertracing/all-in-one:1.57` | 16686 |
@@ -98,7 +98,7 @@ bump them together. There is no `.env.example` and no drift gate here.
 ## Run locally
 
 Whole stack from the monorepo root (project name `platform-core`; includes
-`platform-core/infra/docker-compose.yaml`):
+`infra/compose/infra.yaml`):
 
 ```bash
 docker compose up -d --build                        # infra + every service
@@ -109,9 +109,9 @@ docker compose --profile jobs run --rm recsys
 Infra only, from the repository root:
 
 ```bash
-docker compose -f platform-core/infra/docker-compose.yaml up -d
-docker compose -f platform-core/infra/docker-compose.yaml down      # keep volumes
-docker compose -f platform-core/infra/docker-compose.yaml down -v   # DESTROYS all local data
+docker compose -f infra/compose/infra.yaml up -d
+docker compose -f infra/compose/infra.yaml down      # keep volumes
+docker compose -f infra/compose/infra.yaml down -v   # DESTROYS all local data
 ```
 
 Both paths use the same compose project network, `platform-core_default`.
@@ -125,7 +125,7 @@ Requires `buf` (`brew install bufbuild/buf/buf`) and `docker`. The targets are i
 | `make contract-lint` | `buf lint` in `contracts` |
 | `make contract-breaking` | `buf breaking` against `HEAD` of the **monorepo git root**, `subdir=contracts` |
 | `make contract-check` | `contract-lint` + `contract-breaking` + `dashboards-check`. This is the merge gate |
-| `make dashboards-check` | `platform-core/infra/observability/check_dashboards.py`: Grafana dashboard and datasource rules (known datasource uids, `eval_dash` views only with `$__timeFilter`, no identity columns, ranges, refresh, `eval-db` limits and password reference); `PYTHON=` overrides `python3`. Unit tests: `cd platform-core/infra/observability && python3 -m pytest tests -q` |
+| `make dashboards-check` | `infra/observability/check_dashboards.py`: Grafana dashboard and datasource rules (known datasource uids, `eval_dash` views only with `$__timeFilter`, no identity columns, ranges, refresh, `eval-db` limits and password reference); `PYTHON=` overrides `python3`. Unit tests: `cd infra/observability && python3 -m pytest tests -q` |
 | `make contract-proto` | lint, breaking, then `buf generate`: Go into `packages/go/gen`, Python, JVM and TypeScript into `contracts/gen` (both gitignored) |
 | `make proto` | only the Go code, `packages/go/gen`, which every Go unit imports |
 

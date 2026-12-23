@@ -279,7 +279,7 @@ migrated; drop and recreate it.
 
 ## Run locally
 
-Root compose (from the repo root; `docker-compose.yaml` includes `docker-compose.services.yaml`):
+Root compose (from the repo root; `compose.yaml` includes `infra/compose/services.yaml`):
 
 ```bash
 docker compose up -d --build payment
@@ -293,7 +293,7 @@ its 7-day default; the e2e overlay `platform-e2e/compose/standing.yaml` sets
 `PAYOUT_HOLD_WINDOW=20s` so payout scenarios can wait the hold out:
 
 ```bash
-docker compose -f docker-compose.yaml -f platform-e2e/compose/standing.yaml up -d payment
+docker compose -f compose.yaml -f platform-e2e/compose/standing.yaml up -d payment
 ```
 
 Standalone (needs your own Postgres, Kafka, `order` and `audit`, and `packages/go/gen` present). `ProcessMockPayment` needs `MOCK_DATA=payment-provider`:

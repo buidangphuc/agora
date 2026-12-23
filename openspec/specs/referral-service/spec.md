@@ -79,7 +79,7 @@ TBD - created by archiving change referral-go-sdk-v1. Update Purpose after archi
 - **VERIFIED BY**: `contexts/growth/referral/internal/app` `TestProductionCodeDoesNotImportFake`
 
 #### Scenario: Compose and gitops carry no removed flag
-- **WHEN** the `referral` service in `docker-compose.services.yaml` and every `platform-gitops` values file for `referral` are read
+- **WHEN** the `referral` service in `infra/compose/services.yaml` and every `platform-gitops` values file for `referral` are read
 - **THEN** none contains `DATABASE_ENABLED`, and each sets `ENV` and `GRPC_PORT`, and the baseline values set `probes.livenessService` to `liveness`
 - **VERIFIED BY**: `contexts/growth/referral/internal/config` `TestDeployFilesCarryNoRemovedFlag`
 
@@ -410,7 +410,7 @@ Every `REFERRAL_RELEASE_SWEEP_INTERVAL` `referral` SHALL select `PENDING` reward
 - **VERIFIED BY**: `contexts/growth/referral/internal/consumer` `TestLogsContainNoRawIdentifiers`
 
 #### Scenario: The deploy files carry the Kafka and referral settings
-- **WHEN** the `referral` service in `docker-compose.services.yaml` and `platform-gitops/services/referral.yaml` are read
+- **WHEN** the `referral` service in `infra/compose/services.yaml` and `infra/gitops/services/referral.yaml` are read
 - **THEN** compose sets `KAFKA_BROKERS`, any topic either file sets equals the code default, compose lists `redpanda-init` in `depends_on` and creates `referral.events` and both referral DLQ topics, and no file contains a removed `*_ENABLED` flag
 - **VERIFIED BY**: `contexts/growth/referral/internal/config` `TestDeployFilesCarryKafkaSettings`
 

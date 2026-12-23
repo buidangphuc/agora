@@ -14,9 +14,9 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
-COMPOSE = ROOT / "docker-compose.services.yaml"
-BASE_COMPOSE = ROOT / "docker-compose.yaml"
-TOPICS = ROOT / "platform-core/infra/topics.txt"
+COMPOSE = ROOT / "infra/compose/services.yaml"
+BASE_COMPOSE = ROOT / "compose.yaml"
+TOPICS = ROOT / "infra/compose/topics.txt"
 
 DB_SERVICES = [
     "chat",

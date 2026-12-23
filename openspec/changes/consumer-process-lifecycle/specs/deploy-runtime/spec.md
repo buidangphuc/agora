@@ -8,15 +8,15 @@
 
 - **WHEN** `kustomize build` renders the base of `platform/analytics` and of `platform/search-indexer`
 - **THEN** the analytics consumer and the ga4-relay have `ENV` "local" and `GRPC_PORT` "50059", and the indexer has `ENV` "local" and `GRPC_PORT` "50052"; a missing value fails the check
-- **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_raw_manifest_bases_set_local_env_and_grpc_port`
+- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_raw_manifest_bases_set_local_env_and_grpc_port`
 
 #### Scenario: The relay is probed over gRPC
 
 - **WHEN** `ga4-relay.yaml` is parsed
 - **THEN** the relay container sets `GRPC_PORT` "50059", has gRPC readiness and liveness probes on 50059 with only liveness naming `liveness`, a `grpc` container port, and no `httpGet` probe, no port 8085 and no `GA4_RELAY_PROBE_PORT`
-- **VERIFIED BY**: `platform-gitops/tests/test_ga4_relay_manifests.py` `test_relay_probes_are_grpc`; `platform-e2e/scripts/tests/test_gitops_ga4.py`
+- **VERIFIED BY**: `infra/gitops/tests/test_ga4_relay_manifests.py` `test_relay_probes_are_grpc`; `platform-e2e/scripts/tests/test_gitops_ga4.py`
 
 #### Scenario: The indexer is probed over gRPC
 - **WHEN** `kustomize build` renders `platform/search-indexer`
 - **THEN** the indexer container has one port `grpc` 50052 and gRPC readiness and liveness probes on it, and only liveness names the service `liveness`
-- **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_the_indexer_is_probed_over_grpc`
+- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_the_indexer_is_probed_over_grpc`

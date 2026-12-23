@@ -7,7 +7,7 @@ from pydantic import ValidationError
 from scripts.check_env_example import ENV_EXAMPLE_PATH, parse_env_keys
 from tests.factories import build_test_settings
 
-_COMPOSE = Path(__file__).parents[6] / "docker-compose.services.yaml"
+_COMPOSE = Path(__file__).parents[6] / "infra/compose/services.yaml"
 
 ASSISTANT_KEYS = (
     "ASSISTANT_BACKEND",

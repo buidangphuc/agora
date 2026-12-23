@@ -114,7 +114,7 @@ Drift gate: `make check-env UNIT=contexts/community/engagement` (`TestEnvExample
 
 ## 5. Run locally
 
-Whole stack (root `docker-compose.yaml` includes `platform-core/infra` and `docker-compose.services.yaml`; one shared Postgres with a logical DB per service):
+Whole stack (root `compose.yaml` includes `infra/compose` and `infra/compose/services.yaml`; one shared Postgres with a logical DB per service):
 
 ```bash
 docker compose up -d --build        # from the repo root; migrate job runs first, then engagement

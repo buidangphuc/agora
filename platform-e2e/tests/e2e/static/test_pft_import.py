@@ -76,15 +76,15 @@ def test_serving_files_marked_not_ported():
             unmarked.append(rel)
     assert not unmarked, f"first lines lack a NOT PORTED notice: {unmarked}"
 
-    scanned = [ROOT / "docker-compose.services.yaml", *sorted(GITOPS.rglob("*.yaml"))]
+    scanned = [ROOT / "infra/compose/services.yaml", *sorted(GITOPS.rglob("*.yaml"))]
     hits = []
     for f in scanned:
         text = f.read_text("utf-8", errors="ignore")
-        if f.name == "docker-compose.services.yaml" or "finetune" in text or "finetune" in str(f):
+        if f.name == "infra/compose/services.yaml" or "finetune" in text or "finetune" in str(f):
             hits += [f"{f.relative_to(ROOT)}: {t}" for t in NOT_PORTED_TOKENS if t in text]
     assert not hits, f"compose/gitops reference not-ported files: {hits}"
     assert (GITOPS / "platform" / "finetune").is_dir(), (
-        "platform-gitops/platform/finetune does not exist yet, so 'no manifest references' "
+        "infra/gitops/platform/finetune does not exist yet, so 'no manifest references' "
         "cannot be shown on the real manifest"
     )
 

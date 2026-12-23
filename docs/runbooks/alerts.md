@@ -1,6 +1,6 @@
 # Runbook: alerts and the local alert channel
 
-Pipeline: Prometheus rules (`platform-gitops/platform/monitoring/alerts.yaml`) -> Alertmanager (`alertmanager.yaml`, one route) -> `webhook-logger` (`webhook-logger.yaml`, prints one JSON line per alert).
+Pipeline: Prometheus rules (`infra/gitops/platform/monitoring/alerts.yaml`) -> Alertmanager (`alertmanager.yaml`, one route) -> `webhook-logger` (`webhook-logger.yaml`, prints one JSON line per alert).
 
 | Alert | Fires when | Metric | Severity |
 |---|---|---|---|

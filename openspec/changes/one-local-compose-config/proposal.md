@@ -11,7 +11,7 @@ publishing the same host port.
 - YAML anchors carry the shared Go environment and the migrate job. Entries equal to the code default are gone, except
   `UPSTREAM_*`, the observability URLs of the gateway and entries that a host variable can override.
 - Kafka UI, Jaeger, Prometheus, Grafana and the OTel collector run only with the profile `observability`.
-- `platform-core/infra/topics.txt` is the topic list. `redpanda-init` mounts it.
+- `infra/compose/topics.txt` is the topic list. `redpanda-init` mounts it.
 - `platform-e2e/compose/standing.yaml` holds the always-on e2e settings and is the default of `agora_env.py`. The eight overlays it
   replaces are deleted. RAG is off in the e2e stack and stays on in plain compose.
 - `platform-e2e/compose/preview.yaml` holds the settings of the Kubernetes preview: the short timers of `standing.yaml` and RAG off,
@@ -29,7 +29,7 @@ none
 
 ## Impact
 
-- `docker-compose.services.yaml`, `platform-core/infra`, `platform-e2e/compose`, `scripts/repo_doctor.py`, `scripts/devenv/agora_env.py`.
+- `infra/compose/services.yaml`, `infra/compose`, `platform-e2e/compose`, `scripts/repo_doctor.py`, `scripts/devenv/agora_env.py`.
 - An e2e environment with ai needs the `llm-fake` image.
 
 ## Non-goals

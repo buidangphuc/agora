@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
-TOPICS = ROOT / "platform-core/infra/topics.txt"
+TOPICS = ROOT / "infra/compose/topics.txt"
 INDEXER_TOPICS = ["listing.events", "order.events", "engagement.events"]
 
 

@@ -192,6 +192,6 @@ The analytics consumer process SHALL run the GA4 import once per day for the pre
 - **VERIFIED BY**: `analytics` `internal/ga4import` `TestInvalidThresholdIsRejectedAtStartup`
 
 #### Scenario: The deployed manifest does not set mock data
-- **WHEN** `platform-gitops/platform/analytics/consumer.yaml` is parsed
+- **WHEN** `infra/gitops/platform/analytics/consumer.yaml` is parsed
 - **THEN** no container env entry is named `MOCK_DATA` or `GA4_EXPORT_SOURCE`
 - **VERIFIED BY**: platform-e2e/scripts/tests/test_gitops_ga4.py

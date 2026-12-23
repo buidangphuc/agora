@@ -11,7 +11,7 @@ differs. Tools read it through `scripts/units.py`. `scripts/repo_doctor.py` chec
 - fails when a directory is not in the map, when a unit of the map has no directory, or when a `FEATURES.yaml` lies
   outside the units;
 - fails when the port, database, image or cluster kind of a unit differs from compose, `postgres-init` or `platform-gitops`;
-- fails when `docker-compose.services.yaml` gives a unit the address of another unit and the call is not declared, or
+- fails when `infra/compose/services.yaml` gives a unit the address of another unit and the call is not declared, or
   sets an `UPSTREAM_*_ADDR` that names no unit;
 - fails when `ai` code reads an `*_ADDR` setting that no declared `ai` call names (a bind address such as
   `:9464` is ignored), or when the default of an `*_ADDR` or `*_URL` setting names a unit it has no declared call to;

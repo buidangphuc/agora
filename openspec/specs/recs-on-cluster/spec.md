@@ -16,20 +16,20 @@ NetworkPolicy SHALL allow ingress to it only from `ai` and `recsys`.
 
 - **WHEN** the Qdrant manifest and the compose infra file are read
 - **THEN** the Qdrant StatefulSet image tag equals the compose `qdrant` image tag and is not `latest`
-- **VERIFIED BY**: `platform-gitops/tests/test_recs_manifests.py` `test_qdrant_image_tag_equals_compose`
+- **VERIFIED BY**: `infra/gitops/tests/test_recs_manifests.py` `test_qdrant_image_tag_equals_compose`
 
 #### Scenario: Qdrant is persistent and hardened
 
 - **WHEN** the Qdrant manifest is rendered
 - **THEN** it has a volume claim template mounted at `/qdrant/storage`, resource requests and limits, and a non-root,
   read-only-root-filesystem security context with all capabilities dropped, and a Service `qdrant` exposes 6333 and 6334
-- **VERIFIED BY**: `platform-gitops/tests/test_recs_manifests.py` `test_qdrant_is_persistent_and_hardened`
+- **VERIFIED BY**: `infra/gitops/tests/test_recs_manifests.py` `test_qdrant_is_persistent_and_hardened`
 
 #### Scenario: Qdrant accepts only its recommendation clients
 
 - **WHEN** the Qdrant NetworkPolicy is rendered
 - **THEN** its only ingress sources are `app: ai` and `app: recsys`
-- **VERIFIED BY**: `platform-gitops/tests/test_recs_manifests.py` `test_qdrant_admits_only_its_recommendation_clients`
+- **VERIFIED BY**: `infra/gitops/tests/test_recs_manifests.py` `test_qdrant_admits_only_its_recommendation_clients`
 
 ### Requirement: ai serves recommendations from the cluster stores
 
@@ -39,17 +39,17 @@ signals on Redis DB 0. ai's ingress allow-list SHALL stay `gateway`, `search-ind
 
 #### Scenario: ai points at the cluster stores
 
-- **WHEN** `charts/service` is rendered for ai with its service values
+- **WHEN** `infra/gitops/chart` is rendered for ai with its service values
 - **THEN** the container env has `RECS_QDRANT_URL` naming Service `qdrant`
   and `RECS_QDRANT_COLLECTION` equal to the recsys item collection, `RECS_FEATURESTORE_REDIS_URL` on `valkey` DB 2,
   `RECS_NEARLINE_REDIS_URL` on `valkey` DB 0, and the cache prefix, schema and Redis host match the recsys job config
-- **VERIFIED BY**: `platform-gitops/tests/test_recs_manifests.py` `test_ai_env_points_at_the_cluster_stores_the_jobs_write`
+- **VERIFIED BY**: `infra/gitops/tests/test_recs_manifests.py` `test_ai_env_points_at_the_cluster_stores_the_jobs_write`
 
 #### Scenario: ai keeps its ingress allow-list
 
-- **WHEN** `charts/service` is rendered for ai with its service values
+- **WHEN** `infra/gitops/chart` is rendered for ai with its service values
 - **THEN** its NetworkPolicy ingress sources are exactly `gateway`, `search-indexer`, `listing` and `prometheus`
-- **VERIFIED BY**: `platform-gitops/tests/test_audit_wiring_manifests.py` `test_ai_renders_exactly_its_ingress_allow_list`
+- **VERIFIED BY**: `infra/gitops/tests/test_audit_wiring_manifests.py` `test_ai_renders_exactly_its_ingress_allow_list`
 
 ### Requirement: A nearline consumer keeps CTR signals fresh in the cluster
 
@@ -62,7 +62,7 @@ Service on DB 0, with resource requests and limits, a non-root security context,
 - **WHEN** the nearline manifest is rendered
 - **THEN** the Deployment has one replica, runs `python -m recsys.nearline` from the `recsys` image, and its env
   names the `redpanda` broker, topic `analytics.events` and Redis host `valkey`, which exist as Services in the cluster
-- **VERIFIED BY**: `platform-gitops/tests/test_recs_manifests.py` `test_nearline_consumer_is_wired_to_the_cluster_brokers`
+- **VERIFIED BY**: `infra/gitops/tests/test_recs_manifests.py` `test_nearline_consumer_is_wired_to_the_cluster_brokers`
 
 ### Requirement: Recommendation pods reach only the stores they need
 
@@ -75,7 +75,7 @@ _Migration note (recsys-auto-train): the recsys egress gains the model registry 
 
 - **WHEN** the recsys and nearline NetworkPolicies are rendered
 - **THEN** each allows no ingress, and its egress targets are DNS plus exactly the store pods and ports named above
-- **VERIFIED BY**: `platform-gitops/tests/test_recs_manifests.py` `test_recsys_and_nearline_reach_only_dns_and_their_stores`
+- **VERIFIED BY**: `infra/gitops/tests/test_recs_manifests.py` `test_recsys_and_nearline_reach_only_dns_and_their_stores`
 
 ### Requirement: The recommendation images are published to the local registry
 
@@ -87,15 +87,15 @@ local image-tag values, and publish ai from the image built with the recommendat
 - **WHEN** the image push script and the local values are read
 - **THEN** the push list names `agora-featurestore:local` and `agora-recsys:local`, the local values carry both image
   keys, and every `localhost:5001/` image the recsys and featurestore manifests use is on the push list
-- **VERIFIED BY**: `platform-gitops/tests/test_recs_manifests.py` `test_recommendation_images_are_on_the_push_list`
+- **VERIFIED BY**: `infra/gitops/tests/test_recs_manifests.py` `test_recommendation_images_are_on_the_push_list`
 
 ### Requirement: The new workloads are registered with ArgoCD
 
-The Qdrant manifest SHALL live in a directory synced by an Application under `argocd/apps/`, and so SHALL the nearline
+The Qdrant manifest SHALL live in a directory synced by an Application under `infra/gitops/apps/`, and so SHALL the nearline
 manifest.
 
 #### Scenario: Qdrant and nearline are synced by an Application
 
 - **WHEN** the manifest paths and the Applications are read
 - **THEN** an Application syncs the directory holding the Qdrant manifest and one syncs the directory holding the nearline manifest
-- **VERIFIED BY**: `platform-gitops/tests/test_recs_manifests.py` `test_qdrant_and_nearline_are_synced_by_an_application`
+- **VERIFIED BY**: `infra/gitops/tests/test_recs_manifests.py` `test_qdrant_and_nearline_are_synced_by_an_application`

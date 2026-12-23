@@ -55,7 +55,7 @@ func composeBlock(t *testing.T, compose, name string) string {
 		}
 	}
 	if start < 0 {
-		t.Fatalf("docker-compose.services.yaml has no service %s", name)
+		t.Fatalf("infra/compose/services.yaml has no service %s", name)
 	}
 	end := len(lines)
 	next := regexp.MustCompile(`^  [A-Za-z0-9_-]+:\s*$`)
@@ -72,7 +72,7 @@ func TestDeployFilesCarryNoRemovedFlag(t *testing.T) {
 	// scenario: Compose and gitops carry no removed flag
 	repo := filepath.Join(serviceRoot(t), "..", "..", "..")
 
-	block := composeBlock(t, readFile(t, filepath.Join(repo, "docker-compose.services.yaml")), "referral")
+	block := composeBlock(t, readFile(t, filepath.Join(repo, "infra/compose/services.yaml")), "referral")
 	if strings.Contains(block, "DATABASE_ENABLED") {
 		t.Error("compose referral still sets DATABASE_ENABLED")
 	}
@@ -85,8 +85,8 @@ func TestDeployFilesCarryNoRemovedFlag(t *testing.T) {
 	}
 
 	files := map[string]string{
-		"service": filepath.Join(repo, "platform-gitops", "services", "referral.yaml"),
-		"local":   filepath.Join(repo, "platform-gitops", "envs", "local.yaml"),
+		"service": filepath.Join(repo, "infra/gitops", "services", "referral.yaml"),
+		"local":   filepath.Join(repo, "infra/gitops", "envs", "local.yaml"),
 	}
 	envKey := regexp.MustCompile(`(?m)^\s*ENV:\s*["']?[A-Za-z]+["']?\s*(#.*)?$`)
 	portKey := regexp.MustCompile(`(?m)^\s*GRPC_PORT:\s*["']?50062["']?\s*(#.*)?$`)
@@ -141,15 +141,15 @@ func gitopsValue(content, key string) (string, bool) {
 func TestDeployFilesCarryKafkaSettings(t *testing.T) {
 	// scenario: The deploy files carry the Kafka and referral settings
 	repo := filepath.Join(serviceRoot(t), "..", "..", "..")
-	composeFile := readFile(t, filepath.Join(repo, "docker-compose.services.yaml"))
+	composeFile := readFile(t, filepath.Join(repo, "infra/compose/services.yaml"))
 	block := composeBlock(t, composeFile, "referral")
-	baseline := readFile(t, filepath.Join(repo, "platform-gitops", "services", "referral.yaml"))
+	baseline := readFile(t, filepath.Join(repo, "infra/gitops", "services", "referral.yaml"))
 
 	if !regexp.MustCompile(`(?m)^\s+redpanda-init:\s*$`).MatchString(block) {
 		t.Error("compose referral does not list redpanda-init in depends_on")
 	}
 
-	fields := strings.Fields(readFile(t, filepath.Join(repo, "platform-core", "infra", "topics.txt")))
+	fields := strings.Fields(readFile(t, filepath.Join(repo, "infra", "compose", "topics.txt")))
 	has := func(topic string) bool {
 		for _, f := range fields {
 			if f == topic {

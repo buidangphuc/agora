@@ -2,7 +2,7 @@
 # (change referral-attribution-reward).
 #
 # Layer it on top of the stack, from the workspace root (any compose project name):
-#   docker compose -f docker-compose.yaml -f platform-e2e/compose/standing.yaml \
+#   docker compose -f compose.yaml -f platform-e2e/compose/standing.yaml \
 #     -f platform-e2e/compose/referral-reward.override.yaml up -d
 #
 # referral sweeps every second and releases at most 2 rewards per inviter per day;

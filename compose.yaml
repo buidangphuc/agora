@@ -1,0 +1,15 @@
+# Single entrypoint for the whole local stack.
+#
+#   docker compose up -d --build      # ONE command: shared infra + every service
+#   docker compose --profile observability up -d   # add Grafana, Prometheus, Jaeger, Kafka UI, the OTel collector
+#   docker compose --profile '*' down               # stop everything
+#   docker compose --profile '*' down -v            # stop + wipe data (fresh DBs on next up)
+#
+# Brings up the SHARED infra once (a single Postgres with a logical DB per service,
+# plus Redpanda, Redis, OpenSearch, MinIO, Flipt, Qdrant) and then
+# every marketplace service + its migrate job, all on one project network.
+name: platform-core
+include:
+  - infra/compose/infra.yaml
+  - path: infra/compose/services.yaml
+    project_directory: .

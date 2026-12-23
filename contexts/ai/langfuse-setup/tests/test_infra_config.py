@@ -2,7 +2,7 @@ from pathlib import Path
 
 import yaml
 
-COMPOSE = Path(__file__).resolve().parents[4] / "platform-core" / "infra" / "docker-compose.yaml"
+COMPOSE = Path(__file__).resolve().parents[4] / "infra" / "compose" / "infra.yaml"
 LANGFUSE_SERVICES = [
     "langfuse-web",
     "langfuse-worker",

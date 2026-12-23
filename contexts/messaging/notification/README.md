@@ -75,7 +75,7 @@ The consumers always start with the service. Brokers are shared by all four; top
 
 Database `notification_db` on the shared Postgres (user `notification_svc`). One initial migration,
 `internal/store/migrations/0001_init.{up,down}.sql` (golang-migrate format), embedded in the binary. The service does not run it at boot; the
-`notification-migrate` job in `docker-compose.services.yaml` applies it (`up`) before the service starts.
+`notification-migrate` job in `infra/compose/services.yaml` applies it (`up`) before the service starts.
 
 | Table | Notes |
 |---|---|

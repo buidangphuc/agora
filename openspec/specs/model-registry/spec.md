@@ -34,19 +34,19 @@ The infra compose stack SHALL run an MLflow server of version 3.18.2 reachable a
 The gitops repo SHALL contain `platform/mlflow` manifests and an ArgoCD application `mlflow`. The manifests SHALL define a ClusterIP Service on port 5050, a `postgres-mlflow` backend, and SHALL define no Ingress. Database and S3 credentials SHALL come from Vault references, never as literals in a manifest.
 
 #### Scenario: No ingress is rendered
-- **WHEN** `kustomize build platform-gitops/platform/mlflow` is rendered
+- **WHEN** `kustomize build infra/gitops/platform/mlflow` is rendered
 - **THEN** the output contains zero resources of kind `Ingress` and exactly one Service of type ClusterIP exposing port 5050
-- **VERIFIED BY**: `platform-gitops/tests/test_mlflow_manifests.py::test_no_ingress_clusterip_only`
+- **VERIFIED BY**: `infra/gitops/tests/test_mlflow_manifests.py::test_no_ingress_clusterip_only`
 
 #### Scenario: Manifests without a literal secret
 - **WHEN** the rendered manifests are scanned for `password`, `secret` and `access_key` values
 - **THEN** every such value is a reference to a Secret or ExternalSecret and a literal credential string fails the test
-- **VERIFIED BY**: `platform-gitops/tests/test_mlflow_manifests.py::test_credentials_from_vault_refs`
+- **VERIFIED BY**: `infra/gitops/tests/test_mlflow_manifests.py::test_credentials_from_vault_refs`
 
 #### Scenario: ArgoCD application points at the manifests
-- **WHEN** `platform-gitops/argocd/apps/mlflow.yaml` is parsed
+- **WHEN** `infra/gitops/apps/mlflow.yaml` is parsed
 - **THEN** its source path is `platform/mlflow` and it defines a destination namespace
-- **VERIFIED BY**: `platform-gitops/tests/test_mlflow_manifests.py::test_argocd_app_source_path`
+- **VERIFIED BY**: `infra/gitops/tests/test_mlflow_manifests.py::test_argocd_app_source_path`
 
 ### Requirement: ADR-0017 records the decision
 

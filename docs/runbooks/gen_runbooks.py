@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Generate docs/runbooks/<service>.md for every service in platform-gitops/services from
+"""Generate docs/runbooks/<service>.md for every service in infra/gitops/services from
 _template.md. Offline; needs `yq` (mikefarah). Run: python3 docs/runbooks/gen_runbooks.py"""
 import json, re, subprocess
 from pathlib import Path
 from string import Template
 
 HERE = Path(__file__).resolve().parent
-GITOPS = HERE.parents[1] / "platform-gitops"
+GITOPS = HERE.parents[1] / "infra/gitops"
 PG = (GITOPS / "platform/postgres/postgres.yaml").read_text()
 PG_SERVICES = set(re.search(r'SERVICES:\s*"([^"]+)"', PG).group(1).split())
 
@@ -60,21 +60,21 @@ def main():
             alerts.append("- none specific. `HighErrorRate`/`HighLatencyP95` are measured at the gateway and can be caused by this service; `ServiceDown` only covers scraped jobs (ai, otel-collector).")
         if name == "gateway":
             rollback = ("Canary service (Rollout + AnalysisTemplate `gateway-canary`).\n"
-                        "- Stop a bad canary: `scripts/rollback.sh gateway --env staging --abort`\n"
-                        "- Previous revision now: `scripts/rollback.sh gateway --env staging`\n"
-                        "- Durable (survives ArgoCD selfHeal): `scripts/rollback.sh gateway --env staging --to <good-tag> && make -C deploy gitops-push`\n"
+                        "- Stop a bad canary: `infra/cluster/rollback.sh gateway --env staging --abort`\n"
+                        "- Previous revision now: `infra/cluster/rollback.sh gateway --env staging`\n"
+                        "- Durable (survives ArgoCD selfHeal): `infra/cluster/rollback.sh gateway --env staging --to <good-tag> && make -C infra/cluster gitops-push`\n"
                         "Details and drill: `docs/runbooks/rollback.md`.")
         else:
             staging_hint = "; with `--env staging` for the staging overlay" if name in staging_kind else ""
             rollback = (f"Plain Deployment (no canary). Revert the tag in git, then publish:\n"
-                        f"`scripts/rollback.sh {name} --env local --to <good-tag> && make -C deploy gitops-push`\n"
+                        f"`infra/cluster/rollback.sh {name} --env local --to <good-tag> && make -C infra/cluster gitops-push`\n"
                         f"(this edits `images.{name}`{staging_hint}). A bare `kubectl rollout undo` is reverted by ArgoCD selfHeal.")
         note = " (edge only)" if name in staging_kind else " (not deployed in the kind staging overlay)"
         (HERE / f"{name}.md").write_text(tpl.substitute(
             name=name, port=port, port_kind="gRPC" if grpc and port == grpc else "container port",
             health=health_s, deps="\n".join(deps), alerts="\n".join(alerts),
             rollback=rollback, staging_note=note,
-            staging_tag=", staging in `platform-gitops/envs/staging/values.yaml`" if name in staging_kind else ""))
+            staging_tag=", staging in `infra/gitops/envs/staging/values.yaml`" if name in staging_kind else ""))
         print("wrote", f"{name}.md")
 
 if __name__ == "__main__":

@@ -10,8 +10,8 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
-COMPOSE = ROOT / "docker-compose.services.yaml"
-TOPICS = ROOT / "platform-core/infra/topics.txt"
+COMPOSE = ROOT / "infra/compose/services.yaml"
+TOPICS = ROOT / "infra/compose/topics.txt"
 
 
 def _referral_env() -> dict:

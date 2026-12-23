@@ -6,9 +6,9 @@ from pathlib import Path
 
 import yaml
 
-ROOT = Path(__file__).resolve().parents[4] / "platform-core"
-COMPOSE = ROOT / "infra" / "docker-compose.yaml"
-INIT_SH = ROOT / "infra" / "postgres-init" / "10-create-service-databases.sh"
+ROOT = Path(__file__).resolve().parents[4]
+COMPOSE = ROOT / "infra" / "compose" / "infra.yaml"
+INIT_SH = ROOT / "infra" / "compose" / "postgres-init" / "10-create-service-databases.sh"
 
 
 def _services() -> dict:

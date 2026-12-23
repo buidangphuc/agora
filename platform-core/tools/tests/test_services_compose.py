@@ -1,7 +1,7 @@
 import re
 from pathlib import Path
 
-COMPOSE = Path(__file__).resolve().parents[3] / "docker-compose.services.yaml"
+COMPOSE = Path(__file__).resolve().parents[3] / "infra/compose/services.yaml"
 
 
 def service(name):

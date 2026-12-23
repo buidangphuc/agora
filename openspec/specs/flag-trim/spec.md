@@ -24,7 +24,7 @@ Settings SHALL NOT have these fields:
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/core/test_ai_runtime.py` `test_removed_flags_are_rejected_in_env_files`
 
 #### Scenario: gitops environment still validates
-- **WHEN** Settings are built from the values in `platform-gitops/services/ai.yaml` as OS environment variables, plus `AUTH_API_KEYS`
+- **WHEN** Settings are built from the values in `infra/gitops/services/ai.yaml` as OS environment variables, plus `AUTH_API_KEYS`
 - **THEN** validation passes
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/core/test_ai_runtime.py` `test_gitops_environment_validates`
 

@@ -1,0 +1,928 @@
+x-go-env: &go-env
+  ENV: local
+  GRPC_REFLECTION_ENABLED: "true"
+
+x-go-kafka-env: &go-kafka-env
+  <<: *go-env
+  KAFKA_BROKERS: redpanda:9092
+
+x-migrate: &migrate
+  restart: "no"
+  command: ["migrate", "up"]
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  # ── KAFKA TOPIC INIT ────────────────────────────────────────────────────────
+  # Redpanda does not reliably auto-create a topic on first produce, so this one-shot job creates every topic of
+  # infra/compose/topics.txt before a producer runs. `|| true` tolerates re-runs.
+  redpanda-init:
+    image: redpandadata/redpanda:v24.3.1
+    restart: on-failure
+    tmpfs:
+      - /var/lib/redpanda/data
+    volumes:
+      - ./infra/compose/topics.txt:/topics.txt:ro
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        until rpk cluster info -X brokers=redpanda:9092 >/dev/null 2>&1; do
+          echo "waiting for redpanda..."; sleep 2;
+        done
+        rpk topic create $$(cat /topics.txt) -X brokers=redpanda:9092 -p 1 -r 1 || true
+        rpk topic list -X brokers=redpanda:9092
+
+  minio:
+    environment:
+      MINIO_KMS_SECRET_KEY: "kyc-local-key:zaULdpMcZP89w0FUarNio8xrIvjkGPbt7I0hJzDILAY="
+
+  kyc-minio-init:
+    image: bitnamilegacy/minio-client:2025.5.21-debian-12-r4
+    restart: "no"
+    environment:
+      MC_CONFIG_DIR: /tmp/.mc
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 minioadmin minioadmin &&
+      mc mb --ignore-existing local/kyc-documents &&
+      mc anonymous set none local/kyc-documents &&
+      mc encrypt set sse-s3 local/kyc-documents
+      "
+
+  # ── MIGRATIONS: one job per database, on the shared postgres ──────────────────
+  identity-migrate:
+    <<: *migrate
+    image: agora-identity:local
+    environment:
+      ENV: local
+      DATABASE_URL: &identity-db postgres://identity_svc:identity_pass@postgres:5432/identity_db?sslmode=disable
+
+  listing-migrate:
+    <<: *migrate
+    image: agora-listing:local
+    environment:
+      ENV: local
+      DATABASE_URL: &listing-db postgres://listing_svc:listing_pass@postgres:5432/listing_db?sslmode=disable
+
+  engagement-migrate:
+    <<: *migrate
+    image: agora-engagement:local
+    environment:
+      ENV: local
+      DATABASE_URL: &engagement-db postgres://engagement_svc:engagement_pass@postgres:5432/engagement_db?sslmode=disable
+
+  order-migrate:
+    <<: *migrate
+    image: agora-order:local
+    environment:
+      ENV: local
+      DATABASE_URL: &order-db postgres://order_svc:order_pass@postgres:5432/order_db?sslmode=disable
+
+  search-migrate:
+    <<: *migrate
+    image: agora-search:local
+    environment:
+      ENV: local
+      DATABASE_URL: &search-db postgres://search_svc:search_pass@postgres:5432/search_db?sslmode=disable
+
+  payment-migrate:
+    <<: *migrate
+    image: agora-payment:local
+    environment:
+      ENV: local
+      DATABASE_URL: &payment-db postgres://payment_svc:payment_pass@postgres:5432/payment_db?sslmode=disable
+
+  chat-migrate:
+    <<: *migrate
+    image: agora-chat:local
+    environment:
+      ENV: local
+      DATABASE_URL: &chat-db postgres://chat_svc:chat_pass@postgres:5432/chat_db?sslmode=disable
+
+  promotion-migrate:
+    <<: *migrate
+    image: agora-promotion:local
+    environment:
+      ENV: local
+      DATABASE_URL: &promotion-db postgres://promotion_svc:promotion_pass@postgres:5432/promotion_db?sslmode=disable
+
+  notification-migrate:
+    <<: *migrate
+    image: agora-notification:local
+    environment:
+      ENV: local
+      DATABASE_URL: &notification-db postgres://notification_svc:notification_pass@postgres:5432/notification_db?sslmode=disable
+
+  referral-migrate:
+    <<: *migrate
+    image: agora-referral:local
+    environment:
+      ENV: local
+      DATABASE_URL: &referral-db postgres://referral_svc:referral_pass@postgres:5432/referral_db?sslmode=disable
+
+  verification-migrate:
+    <<: *migrate
+    image: agora-verification:local
+    environment:
+      ENV: local
+      DATABASE_URL: &verification-db postgres://verification_svc:verification_pass@postgres:5432/verification_db?sslmode=disable
+
+  audit-migrate:
+    <<: *migrate
+    image: agora-audit:local
+    environment:
+      ENV: local
+      DATABASE_URL: &audit-db postgres://audit_svc:audit_pass@postgres:5432/audit_db?sslmode=disable
+
+  eval-migrate:
+    <<: *migrate
+    image: agora-eval:local
+    environment:
+      ENV: local
+      DATABASE_URL: &eval-db postgres://eval_svc:eval_pass@postgres:5432/eval_db?sslmode=disable
+      EVAL_RO_PASSWORD: ${EVAL_RO_PASSWORD:-eval_ro_local}
+
+  identity:
+    build:
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/identity/identity
+    image: agora-identity:local
+    restart: on-failure:5
+    depends_on:
+      identity-migrate:
+        condition: service_completed_successfully
+      redpanda-init:
+        condition: service_completed_successfully
+    environment:
+      - DATABASE_URL=postgres://identity_svc:identity_pass@postgres:5432/identity_db?sslmode=disable
+      - JWT_PRIVATE_KEY='-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQCa9r1/pblm+mdm\nFH5EHODWz/KHexkPcE4uDN8Fw+FaZXlC8LwPwGLX1uuBbOHZ4Itd8leTvREihqfs\nGqtPh4Nuuw+MmZr78WtH96tI1LxFvdyZJ4D8F9L9t3VIW3HgV3acVjZNQefFQCd8\nIwF3uoeH29+eazdZsbWLN3ulkpkgaUW+CptBm4wZ55zlizR+ANy0bHjhA9Pipy5k\ncvha5t6u2wOISbLu7YTkLARouE1YP1C54FGMMFOffhPm1aJfftfwysrroZnb0nLT\nQBv2knsjm2tk9rdA4gkkUqM6C8MrsExjFyLH6dSbW1q25zY0gwulic0PPmCkJq0c\nbj00NXhlAgMBAAECggEABaZoa16J/4Cyw2yM3APniL2FPL5WwBLaruAmQ4oMTeT0\nQmYPnU1o7TC3Xn0vUOfYfQDog4j5tnYNalTgmSI6Pw/P9dLl7Ti0rieQFbQ39x0A\njY78q3Rc64ZEXvKCmOjneLTF/xQflLgNmH+YPprM9T2ljhufpYQOt/g6aGOLdLyD\nUpHTroKQP6Jifa7q+8UgGz/44QhLHwZI3oyO07a/OWhzhRDlpwsh4eMhWcJiKIde\nfWdXxhwk5nafUCf3hpedIA0418QRBWeCK5h9F1pVkiIiznhNsmp6jyEcQoYlV0W5\n7j7+b0pGS6igchb8ljj3raHvhnm+ukd1FbF9CFmsEwKBgQDT9UzHAyGyBx1fQFde\nMy0hQUpbwjVcJzqhoNSRv97z4x5ejFMJRPsuloEzqXq33VQ86lHhpg1K+ArY6XeA\nvzy3cd8HLA/9vES9oMgspMCHrNRyomJ+x9+jYehr/umHGzIqyFfu3ZriJpuVrGf4\nPY+RiOUNVGVuBxwjZxNzJQ9OVwKBgQC7KbyR8dkRR87H17oBm8GWBO+joNmzUaNO\nsm5q3KS3aGdRoYzX2HdoPxhxaIr/gAEXektnp5QdNmt8r/xnhofm//tdOJaB4NKW\nfd/xerND0ajRzhWRlfh9enSQ8UYjsyurOQwpArZ7+LHUtpBPrFNR+p2pPa8yWz1+\n0WqRS3HBowKBgQC3jkA+PJ0KopSyL3M59dHIcdVmX2p8ctCYtkJAMkxvIynisV0b\nsuxf7SDYz5Wh8v+HfVkJtBbg7KvgK1c9XN/E8c02VddHYqqZGcsgtlCxbl/RIoVv\ny8IFqL1yASDVyxyH5lYYWztNTCgC13p2hUF2xHmwMH1iaq/YjORQHDEEIwKBgG0A\naao1x82gnHUW1mWJaL0OMuKBE0i0CwASOuxRhDysuT95bqVmlGRKGtoxoIIc8oXR\n24iKuGArCX6cn8tLNmr6OlKYWk9ZuEudE4d3hl/BAyjtdPJM/WNWpfykB81S0+Ps\nXYCk69JXjHntuS4tlnjwFFI0coxJRw9Mt1vXLHExAoGBAMgolo3b0gEaH9W0Y6JV\nmCgz4IWbwv33zYsgWkDIRAqxC3Yb7+LOIWOh5WkHZ3xDv6rRu5K3jwPjtP4HgOcU\nq157I7U+g8YFCgczWUrDz9Ffcxf2mpBKGKuKFxY0vQxFijomHTPvR7m0BLronev/\nmgi+aqBmWK71t/t9R9551U39\n-----END PRIVATE KEY-----\n'
+      - JWT_KID=dev-2026
+      - REFRESH_TOKEN_HMAC_SECRET=local-dev-refresh-token-hmac-secret
+      - SELLER_TERMS_VERSIONS=2026-11-02
+      - LEGAL_TERMS_VERSIONS=2026-11
+      - PRIVACY_POLICY_VERSIONS=2026-11
+      - GRPC_PORT=50053
+      - ENV=local
+      # SessionRevoked outbox relayer (ADR-0003 addendum): RevokeSession writes the
+      # event in the same tx; the relayer publishes it to identity.events so the
+      # gateway denies the revoked session's token.
+      - KAFKA_BROKERS=redpanda:9092
+      # Local-only first-admin seed (dev password; override via SEED_ADMIN_PASSWORD).
+      # Deployment manifests must NOT enable this (platform-gitops check).
+      - SEED_ADMIN_ENABLED=true
+      - SEED_ADMIN_PASSWORD=${SEED_ADMIN_PASSWORD:-admin-dev-password-123}
+      # SetUserStatus audits through the audit service and fails closed without it.
+      - UPSTREAM_AUDIT_ADDR=audit:50066
+      - UPSTREAM_ORDER_ADDR=order:50055
+      - UPSTREAM_PAYMENT_ADDR=payment:50056
+      - ACCOUNT_DELETION_CANCEL_WINDOW=${ACCOUNT_DELETION_CANCEL_WINDOW:-48h}
+      - ACCOUNT_ERASURE_SWEEP_INTERVAL=${ACCOUNT_ERASURE_SWEEP_INTERVAL:-1h}
+      - GRPC_REFLECTION_ENABLED=true
+
+  listing:
+    build:
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/catalog/listing
+    image: agora-listing:local
+    restart: on-failure:5
+    depends_on:
+      listing-migrate:
+        condition: service_completed_successfully
+      redpanda:
+        condition: service_healthy
+      redpanda-init:
+        condition: service_completed_successfully
+      promotion:
+        condition: service_started
+    environment:
+      <<: *go-kafka-env
+      UPSTREAM_AUDIT_ADDR: audit:50066
+      UPSTREAM_AI_ADDR: ai:50060
+      UPSTREAM_PROMOTION_ADDR: promotion:50061
+      DATABASE_URL: *listing-db
+      GRPC_PORT: "50051"
+
+  search:
+    build:
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/catalog/search
+    image: agora-search:local
+    # it ensures the OpenSearch index at boot and exits if OpenSearch is not up yet
+    restart: unless-stopped
+    depends_on:
+      search-migrate:
+        condition: service_completed_successfully
+      opensearch:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+    environment:
+      <<: *go-kafka-env
+      DATABASE_URL: *search-db
+      OPENSEARCH_URL: http://opensearch:9200
+      GRPC_PORT: "50052"
+
+  search-indexer:
+    image: agora-search:local
+    entrypoint: ["/indexer"]
+    # without these the indexer can start before OpenSearch/Redpanda are ready and exit
+    restart: unless-stopped
+    depends_on:
+      search-migrate:
+        condition: service_completed_successfully
+      opensearch:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+      ai:
+        condition: service_started
+    environment:
+      <<: *go-kafka-env
+      DATABASE_URL: *search-db
+      OPENSEARCH_URL: http://opensearch:9200
+      # Tag classification during ingestion (AIService.ClassifyTags, service principal, scope ai.classify).
+      # A failed call never blocks ingestion: the listing is indexed with tags_pending.
+      UPSTREAM_AI_ADDR: ai:50060
+      GRPC_PORT: "50052"
+
+  engagement:
+    build:
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/community/engagement
+    image: agora-engagement:local
+    restart: on-failure:5
+    depends_on:
+      engagement-migrate:
+        condition: service_completed_successfully
+      redpanda-init:
+        condition: service_completed_successfully
+    environment:
+      <<: *go-kafka-env
+      DATABASE_URL: *engagement-db
+      # verified-purchase check: engagement calls order to confirm a delivered order (no cross-DB join)
+      UPSTREAM_ORDER_ADDR: order:50055
+      # HideReview writes an audit record via audit; fails closed (Unavailable) when unset
+      UPSTREAM_AUDIT_ADDR: audit:50066
+      OUTBOX_POLL_INTERVAL: 500ms
+      GRPC_PORT: "50054"
+      LOG_KEY_FP_SECRET: local-e2e-log-key-fp-secret
+
+  order:
+    build:
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/ordering/order
+    image: agora-order:local
+    restart: on-failure:5
+    depends_on:
+      order-migrate:
+        condition: service_completed_successfully
+      redpanda-init:
+        condition: service_completed_successfully
+    environment:
+      <<: *go-kafka-env
+      UPSTREAM_AUDIT_ADDR: audit:50066
+      DATABASE_URL: *order-db
+      UPSTREAM_LISTING_ADDR: listing:50051
+      UPSTREAM_IDENTITY_ADDR: identity:50053
+      FLIPT_ADDR: flipt:9000
+      UPSTREAM_PROMOTION_ADDR: promotion:50061
+      GRPC_PORT: "50055"
+      LOG_KEY_FP_SECRET: local-dev-key-fp-secret
+
+  promotion:
+    build:
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/growth/promotion
+    image: agora-promotion:local
+    restart: on-failure:5
+    depends_on:
+      promotion-migrate:
+        condition: service_completed_successfully
+      redpanda-init:
+        condition: service_completed_successfully
+      order:
+        condition: service_started
+    environment:
+      <<: *go-kafka-env
+      UPSTREAM_AUDIT_ADDR: audit:50066
+      DATABASE_URL: *promotion-db
+      FLIPT_ADDR: flipt:9000
+      # CreateCampaign checks listing ownership against the listing service (fails closed if unset).
+      UPSTREAM_LISTING_ADDR: listing:50051
+      UPSTREAM_ORDER_ADDR: order:50055
+      UPSTREAM_ORDER_TIMEOUT: 500ms
+      UPSTREAM_PAYMENT_ADDR: payment:50056
+      GRPC_PORT: "50061"
+
+  payment:
+    build:
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/payment/payment
+    image: agora-payment:local
+    restart: on-failure:5
+    depends_on:
+      payment-migrate:
+        condition: service_completed_successfully
+      verification:
+        condition: service_started
+      redpanda-init:
+        condition: service_completed_successfully
+    environment:
+      <<: *go-kafka-env
+      UPSTREAM_AUDIT_ADDR: audit:50066
+      DATABASE_URL: *payment-db
+      UPSTREAM_ORDER_ADDR: order:50055
+      UPSTREAM_VERIFICATION_ADDR: verification:50064
+      # The payout hold stays at its 7-day default; platform-e2e/compose/standing.yaml shortens it.
+      GRPC_PORT: "50056"
+      # local/e2e only: enables ProcessMockPayment (refused at boot in staging/prod)
+      MOCK_DATA: payment-provider
+
+  chat:
+    build:
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/messaging/chat
+    image: agora-chat:local
+    restart: on-failure:5
+    depends_on:
+      chat-migrate:
+        condition: service_completed_successfully
+      redpanda-init:
+        condition: service_completed_successfully
+      listing:
+        condition: service_started
+    environment:
+      <<: *go-kafka-env
+      DATABASE_URL: *chat-db
+      UPSTREAM_LISTING_ADDR: listing:50051
+      # The chat service builds its DB config from POSTGRES_* (default host postgres-chat);
+      # point it at the shared instance.
+      POSTGRES_HOST: postgres
+      GRPC_PORT: "50057"
+
+  notification:
+    build:
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/messaging/notification
+    image: agora-notification:local
+    restart: on-failure:5
+    depends_on:
+      notification-migrate:
+        condition: service_completed_successfully
+      redpanda-init:
+        condition: service_completed_successfully
+    environment:
+      <<: *go-kafka-env
+      DATABASE_URL: *notification-db
+      # Chat sender names: shop display name from the listing service, user display name from
+      # the identity service (service principal; any failure falls back to a neutral label).
+      UPSTREAM_LISTING_ADDR: listing:50051
+      UPSTREAM_IDENTITY_ADDR: identity:50053
+      GRPC_PORT: "50058"
+
+  # ── gRPC services that mirror the notification wiring ─────────────────────
+  referral:
+    build:
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/growth/referral
+    image: agora-referral:local
+    restart: on-failure:5
+    depends_on:
+      referral-migrate:
+        condition: service_completed_successfully
+      redpanda-init:
+        condition: service_completed_successfully
+    environment:
+      <<: *go-kafka-env
+      DATABASE_URL: *referral-db
+      LOG_KEY_FP_SECRET: local-dev-log-key-fp-secret
+      GRPC_PORT: "50062"
+
+  verification:
+    build:
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/identity/verification
+    image: agora-verification:local
+    restart: on-failure:5
+    depends_on:
+      verification-migrate:
+        condition: service_completed_successfully
+      kyc-minio-init:
+        condition: service_completed_successfully
+      redpanda-init:
+        condition: service_completed_successfully
+    environment:
+      <<: *go-kafka-env
+      UPSTREAM_AUDIT_ADDR: audit:50066
+      DATABASE_URL: *verification-db
+      IDENTITY_EVENTS_TOPIC: identity.events
+      STORAGE_ENDPOINT: minio:9000
+      STORAGE_BUCKET: kyc-documents
+      STORAGE_ACCESS_KEY: minioadmin
+      STORAGE_SECRET_KEY: minioadmin
+      STORAGE_PUBLIC_ENDPOINT: http://localhost:9000
+      GRPC_PORT: "50064"
+
+  audit:
+    build:
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/audit/audit
+    image: agora-audit:local
+    restart: on-failure:5
+    depends_on:
+      audit-migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *go-env
+      DATABASE_URL: *audit-db
+      GRPC_PORT: "50066"
+
+  eval:
+    build:
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/ai/eval
+    image: agora-eval:local
+    restart: on-failure:5
+    depends_on:
+      eval-migrate:
+        condition: service_completed_successfully
+      redpanda-init:
+        condition: service_completed_successfully
+    environment:
+      <<: *go-kafka-env
+      DATABASE_URL: *eval-db
+      GRPC_PORT: "50067"
+      UPSTREAM_IDENTITY_ADDR: identity:50053
+      LANGFUSE_BASE_URL: http://langfuse-web:3000
+      LANGFUSE_PUBLIC_KEY: pk-lf-agora-local
+      LANGFUSE_SECRET_KEY: sk-lf-agora-local
+      EVAL_USER_HMAC_KEY: agora-local-langfuse-hmac
+      EVAL_PSEUDONYM_KEY: agora-local-eval-pseudonym
+      EVAL_RO_PASSWORD: ${EVAL_RO_PASSWORD:-eval_ro_local}
+    expose:
+      - "9467"
+
+  gateway:
+    build:
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: edge/gateway
+    image: agora-gateway:local
+    restart: on-failure:5
+    environment:
+      - GRPC_PORT=8080
+      - UPSTREAM_IDENTITY_ADDR=identity:50053
+      - UPSTREAM_LISTING_ADDR=listing:50051
+      - UPSTREAM_SEARCH_ADDR=search:50052
+      - UPSTREAM_ENGAGEMENT_ADDR=engagement:50054
+      - UPSTREAM_ORDER_ADDR=order:50055
+      - UPSTREAM_PAYMENT_ADDR=payment:50056
+      - UPSTREAM_CHAT_ADDR=chat:50057
+      - UPSTREAM_NOTIFICATION_ADDR=notification:50058
+      - UPSTREAM_PROMOTION_ADDR=promotion:50061
+      - UPSTREAM_AI_ADDR=ai:50060
+      - UPSTREAM_RECOMMENDATION_ADDR=ai:50060
+      - JWKS_URL=http://identity:50063/.well-known/jwks.json
+      - CORS_ORIGINS=http://localhost:3000,http://buyer:3000,http://127.0.0.1:3000,http://localhost:3001,http://seller:3001,http://localhost:3002,http://admin:3002
+      - RATE_LIMIT_RPS=1000
+      - RATE_LIMIT_BURST=2000
+      # Every e2e browser shares the docker host IP, so the per-IP collector limit is raised
+      # locally too (shipped default 5 rps / burst 20; the flood scenario uses its own gateway).
+      - TRACK_RATE_LIMIT_RPS=1000
+      - TRACK_RATE_LIMIT_BURST=2000
+      - KAFKA_BROKERS=redpanda:9092
+      # Trusted client context (ADR-0003 addendum): the frontend's Next.js server is
+      # the gateway's peer for browser traffic, so ONLY it (by service name,
+      # re-resolved) may supply X-Forwarded-For. Everything else (e.g. the e2e
+      # runner on the same network) is untrusted: its XFF is ignored.
+      - TRUSTED_PROXIES=buyer,seller,admin
+      - OTEL_ENABLED=true
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+      - OTEL_SERVICE_NAME=gateway
+      # Local only: export metrics every 10 s (SDK default 60 s) so the admin cockpit
+      # reflects traffic quickly; the PeriodicReader reads this standard variable.
+      - OTEL_METRIC_EXPORT_INTERVAL=10000
+      - PROMETHEUS_URL=http://prometheus:9090
+      - LOG_KEY_FP_SECRET=local-dev-log-key-fp-secret
+      - JAEGER_QUERY_URL=http://jaeger:16686
+      - JAEGER_UI_URL=http://localhost:16686
+      - ENV=local
+      - UPSTREAM_ANALYTICS_ADDR=analytics:50059
+      - UPSTREAM_REFERRAL_ADDR=referral:50062
+      - UPSTREAM_VERIFICATION_ADDR=verification:50064
+      - UPSTREAM_AUDIT_ADDR=audit:50066
+      - UPSTREAM_EVAL_ADDR=eval:50067
+    ports:
+      - "8080:8080"
+
+  ai:
+    build:
+      context: ./contexts/ai/ai
+      dockerfile: Dockerfile
+      additional_contexts:
+        contract: ./contracts
+      args:
+        # qdrant-client is core (trained-recommendations reader + RAG store).
+        # ai: llama-index + the qdrant vector store. kafka: aiokafka (+ snappy) for the listing indexer.
+        UV_EXTRAS: "ai kafka"
+    image: agora-ai:local
+    restart: on-failure:5
+    depends_on:
+      search:
+        condition: service_started
+      listing:
+        condition: service_started
+      modelserve:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+      redpanda-init:
+        condition: service_completed_successfully
+    environment:
+      - ENVIRONMENT=local
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50060
+      - IDENTITY_EVENTS_TOPIC=identity.events
+      - ERASURE_CONSUMER_GROUP=ai.user-erasure
+      - ERASURE_DLQ_TOPIC=identity.events.ai.dlq
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      # Internal tag routes (/api/v1/ai/tags/*, tag-routes-authz): a service key (scope ai.classify) for
+      # reads and an admin key (admin|ai.classify) for explore/promote. ai stores only sha256 hashes
+      # and compose cannot hash, so the default holds the hashes of the local tokens
+      # agora-local-ai-service / agora-local-ai-admin. Override the whole value via
+      # AI_AUTH_API_KEYS in .env (see .env.example).
+      - AUTH_API_KEYS=${AI_AUTH_API_KEYS:-ai-service:ai.classify:e9c9331c9fd4619eae0c0be8f35ac953bb07b9d7a012744339280284904fb80b,ai-admin:admin|ai.classify:74bd87be1bc174206497c345e7e4af4bd74eae1b40ab451e605f5a18ffd9f0a8}
+      # Promoted/explored tags always survive restarts (tag-taxonomy-persistence): Redis DB 5, tagtax:v1:*.
+      # The gRPC rate limit, the per-principal HTTP rate limit and the chat quota are always on, in this Redis.
+      - CHAT_BACKEND=mock
+      # Recommendations (serve-recommendations-teamai) — reuses GRPC_PORT, no new
+      # port. Served from what the recsys job (below, profile "jobs")
+      # writes to Qdrant + Redis; until it has run, Recommend answers empty and the
+      # home row stays hidden.
+      - RECS_QDRANT_URL=http://qdrant:6333
+      - RECS_QDRANT_COLLECTION=item_als_vectors
+      - RECS_CACHE_PREFIX=recs
+      - RECS_CACHE_SCHEMA_VERSION=v1
+      # Online item features from featurestore (its own Redis DB 2), recs-serving-safeguards.
+      - RECS_FEATURESTORE_REDIS_URL=redis://redis:6379/2
+      # Nearline position-debiased CTR written by recsys-nearline (add-recsys-nearline-signals),
+      # read per request for GBDT placements; an outage leaves the request on prior CTRs.
+      - RECS_NEARLINE_REDIS_URL=redis://redis:6379/0
+      - RECS_RETRIEVE_TIMEOUT_MS=15
+      - RECS_FLIPT_URL=http://flipt:8080
+      - RECS_EXPERIMENT_SALT=${RECS_EXPERIMENT_SALT:-local-experiment-salt}
+      - RECS_SEARCH_ADDR=search:50052
+      - RECS_SEARCH_PRINCIPAL_ID=service-ai
+      - RECS_SEARCH_PRINCIPAL_SCOPES=search:read
+      - ASSISTANT_BACKEND=mock
+      - ASSISTANT_LISTING_ADDR=listing:50051
+      # Shopping assistant grounding (assistant-rag-default-on): ON by default. RAG_ENABLED also starts the Kafka
+      # listing indexer and requires RAG_QDRANT_URL, RAG_EMBED_SERVER_URL and KAFKA_BROKERS. The indexer feeds a
+      # Qdrant RAG collection (embedded through modelserve -> tei-fake, below) and ShoppingAssistant
+      # answers with real listings. The e2e stack turns it off (platform-e2e/compose/standing.yaml).
+      - RAG_ENABLED=true
+      - RAG_QDRANT_URL=http://qdrant:6333
+      - RAG_QDRANT_COLLECTION=rag_documents
+      - RAG_EMBED_SERVER_URL=http://modelserve:8100
+      - RAG_EMBED_DIM=384
+      - KAFKA_BROKERS=redpanda:9092
+    ports:
+      - "${AI_HOST_PORT:-8001}:8000"   # override when 8001 is taken on the host
+      - "50060:50060"
+
+  # Embedding path for ai's RAG store (assistant-rag-default-on). tei-fake is a lightweight deterministic
+  # stand-in for Hugging Face TEI (dim 384, no model download); swap TEI_*_URL for a real TEI to use real embeddings.
+  # No host ports here; platform-e2e/compose/standing.yaml publishes them for the tests.
+  tei-fake:
+    build:
+      context: ./platform-e2e/fakes/tei_fake
+    image: tei-fake:local
+
+  modelserve:
+    build:
+      context: ./contexts/ai/modelserve
+    image: agora-modelserve:local
+    depends_on:
+      tei-fake:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      ROUTER_PORT: "8100"
+      TEI_EMBED_URL: http://tei-fake:8110
+      TEI_RERANK_URL: http://tei-fake:8110
+      VLLM_URL: http://tei-fake:8110
+      REDIS_URL: redis://redis:6379/4   # embedding cache (DB 0 serving, 2 features, 3 ofb tests, 10-13 fsm are taken)
+      EMBED_CACHE_ENABLED: "true"
+      EMBED_CACHE_TTL_SECONDS: "3600"
+      MODEL_VERSION: tei-fake-v1
+      UPSTREAM_TIMEOUT_SECONDS: "30"
+
+  # Offline ALS training job (serve-trained-recs-locally) — a batch, not a server:
+  #   docker compose --profile jobs run --rm recsys
+  # Reads the als_interactions dataset from the featurestore volume (read-only,
+  # built by featurestore-dataset) and writes
+  # item/user vectors to Qdrant and the recs:v1:* lists to Redis for ai.
+  # Nearline signals: consumes analytics.events into recs:nearline:* (Redis DB 0, TTL 24 h); the contract ai
+  # reads is in openspec/changes/add-recsys-nearline-signals/design.md. Same image as the batch job.
+  recsys-nearline:
+    build:
+      context: .
+      dockerfile: contexts/ai/recsys/Dockerfile
+    image: agora-recsys:local
+    entrypoint: ["python", "-m", "recsys.nearline"]
+    restart: unless-stopped
+    environment:
+      - KAFKA_BROKERS=redpanda:9092
+      - KAFKA_ANALYTICS_TOPIC=analytics.events
+      - NEARLINE_CONSUMER_GROUP=recsys.nearline
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      redis:
+        condition: service_started
+      redpanda:
+        condition: service_healthy
+
+  recsys-erasure:
+    build:
+      context: .
+      dockerfile: contexts/ai/recsys/Dockerfile
+    image: agora-recsys:local
+    entrypoint: ["python", "-m", "recsys.erasure"]
+    restart: unless-stopped
+    environment:
+      - KAFKA_BROKERS=redpanda:9092
+      - IDENTITY_EVENTS_TOPIC=identity.events
+      - ERASURE_CONSUMER_GROUP=recsys.erasure
+      - ERASURE_DLQ_TOPIC=identity.events.recsys.dlq
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - QDRANT_URL=http://qdrant:6333
+    depends_on:
+      redis:
+        condition: service_started
+      qdrant:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+      redpanda-init:
+        condition: service_completed_successfully
+
+  recsys:
+    build:
+      context: .
+      dockerfile: contexts/ai/recsys/Dockerfile
+    image: agora-recsys:local
+    profiles: ["jobs"]
+    environment:
+      - DATASET_DIR=/features/datasets/als_interactions/v1
+      - QDRANT_URL=http://qdrant:6333
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - MLFLOW_TRACKING_URI=http://mlflow:5050
+      - ENABLE_GBDT=true
+      - ENABLE_TWO_TOWER=true
+      - ITEM_FEATURES_DIR=/features/item_popularity/v1
+      - USER_FEATURES_DIR=/features/user_activity/v2
+      - ITEM_ATTRIBUTES_DIR=/features/item_attributes/v1
+      - USER_PREFERENCES_DIR=/features/user_preferences/v1
+      - RANK_DATASET_DIR=/features/datasets/rank_training/v1
+    volumes:
+      - featurestore_data:/features:ro
+    depends_on:
+      - qdrant
+      - redis
+      - mlflow
+
+  # Weekly fine-tuning job (add-platform-finetune) — a batch, not a server:
+  #   docker compose --profile jobs run --rm finetune
+  # Trains on a GPU in the cluster (CronJob platform/finetune); here it runs on CPU. Tracks to the agora
+  # MLflow, artifacts to MinIO, and publishes through the shared modelregistry gate. modelregistry
+  # is outside the build context, hence the named additional context.
+  finetune:
+    build:
+      context: ./contexts/ai/finetune
+      additional_contexts:
+        modelregistry: ./packages/python/modelregistry
+    image: agora-finetune:local
+    profiles: ["jobs"]
+    environment:
+      - MLFLOW_TRACKING_URI=http://mlflow:5050
+      - MLFLOW_S3_ENDPOINT_URL=http://minio:9000
+      - AWS_ACCESS_KEY_ID=minioadmin
+      - AWS_SECRET_ACCESS_KEY=minioadmin
+    depends_on:
+      - mlflow
+
+  # Feature materialisation job (featurestore-materialization) — a batch, not a server:
+  #   docker compose --profile featurestore run --rm featurestore
+  # Reads the Parquet that analytics exports to the shared volume, writes an
+  # offline snapshot + manifest to /features and the fs:<view>:* keys to Redis DB 2.
+  # AS_OF (RFC 3339) pins the point in time; unset means now.
+  featurestore:
+    build:
+      context: ./contexts/ai/featurestore
+      dockerfile: Dockerfile
+    image: agora-featurestore:local
+    profiles: ["featurestore"]
+    environment:
+      - FEATURESTORE_INPUT_DIR=/data
+      - FEATURESTORE_OFFLINE_DIR=/features
+      - FEATURESTORE_REDIS_URL=redis://redis:6379/2
+      - FEATURESTORE_ONLINE_TTL_SECONDS=172800
+      - FEATURESTORE_PARITY_SAMPLE=200
+      - FEATURESTORE_MAX_ROW_DROP_PCT=${FEATURESTORE_MAX_ROW_DROP_PCT:-50}
+      - AS_OF=${AS_OF:-}
+    command: ["materialize"]
+    volumes:
+      - analytics_data:/data:ro
+      - featurestore_data:/features
+    depends_on:
+      - redis
+
+  # Dataset build (featurestore-datasets) — run after featurestore; writes
+  # /features/datasets/<name>/<version>/ that the recsys job reads:
+  #   docker compose --profile featurestore run --rm featurestore-dataset
+  featurestore-dataset:
+    build:
+      context: ./contexts/ai/featurestore
+      dockerfile: Dockerfile
+    image: agora-featurestore:local
+    profiles: ["featurestore"]
+    environment:
+      - FEATURESTORE_INPUT_DIR=/data
+      - FEATURESTORE_OFFLINE_DIR=/features
+      - FEATURESTORE_REDIS_URL=redis://redis:6379/2
+      - FEATURESTORE_ONLINE_TTL_SECONDS=172800
+      - FEATURESTORE_PARITY_SAMPLE=200
+      - FEATURESTORE_MAX_ROW_DROP_PCT=${FEATURESTORE_MAX_ROW_DROP_PCT:-50}
+      - AS_OF=${AS_OF:-}
+    command: ["dataset"]
+    volumes:
+      - analytics_data:/data:ro
+      - featurestore_data:/features
+    depends_on:
+      - redis
+
+  langfuse-setup:
+    build:
+      context: ./contexts/ai/langfuse-setup
+      dockerfile: Dockerfile
+      target: job
+    image: agora-langfuse-setup:local
+    profiles: ["langfuse"]
+    restart: "no"
+    environment:
+      - LANGFUSE_BASE_URL=http://langfuse-web:3000
+      - LANGFUSE_PUBLIC_KEY=pk-lf-agora-local
+      - LANGFUSE_SECRET_KEY=sk-lf-agora-local
+      - LLM_FAKE_BASE_URL=http://llm-fake:8099/v1
+    command: ["bootstrap"]
+    depends_on:
+      langfuse-web:
+        condition: service_healthy
+
+  # Nightly demand forecast (forecast-nightly-job) — a batch, not a server:
+  #   docker compose --profile forecast run --rm forecast
+  # Reads order_facts.parquet from the analytics export volume (read-only) and writes the
+  # fc:v1:* keys to Redis DB 3. AS_OF (RFC 3339) pins the point in time; unset means now.
+  forecast:
+    build:
+      context: ./contexts/analytics/forecast
+      dockerfile: Dockerfile
+      target: job
+    image: agora-forecast:local
+    profiles: ["forecast"]
+    environment:
+      - INPUT_DIR=/data
+      - REDIS_URL=redis://redis:6379/3
+      - AS_OF=${AS_OF:-}
+    volumes:
+      - analytics_data:/data:ro
+    depends_on:
+      - redis
+
+  analytics:
+    build:
+      context: .
+      dockerfile: contexts/analytics/analytics/Dockerfile
+    image: agora-analytics:local
+    restart: on-failure:5
+    depends_on:
+      redpanda-init:
+        condition: service_completed_successfully
+    environment:
+      <<: *go-kafka-env
+      GRPC_PORT: "50059"
+      # On the volume so tracking events survive restarts; the export feeds the
+      # recsys training job (serve-trained-recs-locally).
+      PARQUET_EXPORT_PATH: /data/tracking_events.parquet
+      PARQUET_EXPORT_INTERVAL_SECONDS: "300"
+      FORECAST_REDIS_URL: redis://redis:6379/3
+    volumes:
+      - analytics_data:/data
+
+  # GA4 purchase relay worker (cmd/ga4-relay). No GA4_API_SECRET / GA4_MEASUREMENT_ID: runs disabled.
+  ga4-relay:
+    build:
+      context: .
+      dockerfile: contexts/analytics/analytics/Dockerfile
+    image: agora-analytics:local
+    entrypoint: ["/ga4-relay"]
+    environment:
+      <<: *go-kafka-env
+      DUCKDB_PATH: /data/ga4-relay.duckdb
+      GRPC_PORT: "50059"
+    volumes:
+      - ga4_relay_data:/data
+    depends_on:
+      - redpanda-init
+
+  buyer:
+    build:
+      context: .
+      dockerfile: apps/buyer/Dockerfile
+      args:
+        NEXT_PUBLIC_LEGAL_TERMS_VERSION: "2026-11"
+        NEXT_PUBLIC_PRIVACY_POLICY_VERSION: "2026-11"
+    image: agora-buyer:local
+    restart: on-failure:5
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - NEXT_PUBLIC_GATEWAY_URL=http://localhost:8080
+      - NEXT_PUBLIC_SITE_URL=http://localhost:3000
+      - GATEWAY_URL=http://gateway:8080
+      - FEATURE_FLAGS_ENABLED=true
+      - FLIPT_ADDR=flipt:8080
+    ports:
+      - "3000:3000"
+
+  seller:
+    build:
+      context: .
+      dockerfile: apps/seller/Dockerfile
+    image: agora-seller:local
+    restart: on-failure:5
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - NEXT_PUBLIC_GATEWAY_URL=http://localhost:8080
+      - NEXT_PUBLIC_BUYER_APP_URL=http://localhost:3000
+      - GATEWAY_URL=http://gateway:8080
+    ports:
+      - "3001:3001"
+
+  admin:
+    build:
+      context: .
+      dockerfile: apps/admin/Dockerfile
+    image: agora-admin:local
+    restart: on-failure:5
+    environment:
+      - NODE_ENV=production
+      - PORT=3002
+      - NEXT_PUBLIC_GATEWAY_URL=http://localhost:8080
+      - GATEWAY_URL=http://gateway:8080
+    ports:
+      - "3002:3002"
+
+volumes:
+  analytics_data:
+  ga4_relay_data:
+  featurestore_data:

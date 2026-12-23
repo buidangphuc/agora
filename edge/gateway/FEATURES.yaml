@@ -3169,7 +3169,7 @@ features:
       - "GW-FP-12a compose and example env declare the key"
     tags: [security, gateway, unit]
     status: not-testable
-    notes: "VERIFIED BY a repo lint test over docker-compose.services.yaml and edge/gateway/.env.example. Not producible end to end through the stack (unit or lint level)."
+    notes: "VERIFIED BY a repo lint test over infra/compose/services.yaml and edge/gateway/.env.example. Not producible end to end through the stack (unit or lint level)."
 
   - id: gateway.fp-12b
     title: "GW-FP-12b README documents the key"

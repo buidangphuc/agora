@@ -45,7 +45,7 @@ func TestRefreshTokenSecretRequiredInEveryEnv(t *testing.T) {
 }
 
 func TestStrictEnvRefusesDevRefreshTokenSecret(t *testing.T) {
-	for _, path := range []string{"../../.env.example", "../../../../../docker-compose.services.yaml"} {
+	for _, path := range []string{"../../.env.example", "../../../../../infra/compose/services.yaml"} {
 		dev := committedRefreshSecret(t, path)
 		for _, env := range []string{"staging", "production"} {
 			strictEnv(t, env)

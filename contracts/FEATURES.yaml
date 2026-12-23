@@ -967,7 +967,7 @@ features:
     services:
     - contracts
     acceptance:
-    - When `kustomize build platform-gitops/platform/mlflow` is rendered
+    - When `kustomize build infra/gitops/platform/mlflow` is rendered
     - Then the output contains zero resources of kind `Ingress` and exactly one Service of type ClusterIP
       exposing port 5050
     tags:
@@ -975,7 +975,7 @@ features:
     - registry
     - unit
     status: not-testable
-    notes: 'add-model-registry: verified by platform-gitops/tests/test_mlflow_manifests.py::test_no_ingress_clusterip_only.
+    notes: 'add-model-registry: verified by infra/gitops/tests/test_mlflow_manifests.py::test_no_ingress_clusterip_only.
       Platform library / infra / docs behaviour with no user journey; not producible end to end.'
 
   - id: model-registry.unit-manifests-without-a-literal-secret
@@ -994,7 +994,7 @@ features:
     - registry
     - unit
     status: not-testable
-    notes: 'add-model-registry: verified by platform-gitops/tests/test_mlflow_manifests.py::test_credentials_from_vault_refs.
+    notes: 'add-model-registry: verified by infra/gitops/tests/test_mlflow_manifests.py::test_credentials_from_vault_refs.
       Platform library / infra / docs behaviour with no user journey; not producible end to end.'
 
   - id: model-registry.unit-argocd-application-points-at-the-manifests
@@ -1005,14 +1005,14 @@ features:
     services:
     - contracts
     acceptance:
-    - When `platform-gitops/argocd/apps/mlflow.yaml` is parsed
+    - When `infra/gitops/apps/mlflow.yaml` is parsed
     - Then its source path is `platform/mlflow` and it defines a destination namespace
     tags:
     - model-registry
     - registry
     - unit
     status: not-testable
-    notes: 'add-model-registry: verified by platform-gitops/tests/test_mlflow_manifests.py::test_argocd_app_source_path.
+    notes: 'add-model-registry: verified by infra/gitops/tests/test_mlflow_manifests.py::test_argocd_app_source_path.
       Platform library / infra / docs behaviour with no user journey; not producible end to end.'
 
   - id: model-registry.unit-supersession-is-visible-from-the-old-adrs
@@ -2799,7 +2799,7 @@ features:
     - audit-query-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: rendered-config assertion script run in tasks 3.1 (reads only the root `docker-compose.services.yaml`)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: rendered-config assertion script run in tasks 3.1 (reads only the root `infra/compose/services.yaml`)"
 
   - id: audit-query-contract.compose-file-stays-valid
     title: "Compose file stays valid"
@@ -12445,7 +12445,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_l1_pass_rate_is_one_point_per_feature_and_day"
+        - "infra/observability/tests/test_dashboard_queries.py::test_l1_pass_rate_is_one_point_per_feature_and_day"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.the-l1-tooltip-shows-passed-and-total
@@ -12466,7 +12466,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_l1_pass_rate_is_one_point_per_feature_and_day"
+        - "infra/observability/tests/test_dashboard_queries.py::test_l1_pass_rate_is_one_point_per_feature_and_day"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.judge-pass-rate-per-criterion
@@ -12487,7 +12487,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_judge_pass_rate_is_a_series_per_criterion"
+        - "infra/observability/tests/test_dashboard_queries.py::test_judge_pass_rate_is_a_series_per_criterion"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.an-empty-window-shows-no-data
@@ -12529,7 +12529,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_judge_alignment_panels_show_precision_recall_and_trace_count"
+        - "infra/observability/tests/test_dashboard_queries.py::test_judge_alignment_panels_show_precision_recall_and_trace_count"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.compared-trace-count-is-shown
@@ -12550,7 +12550,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_judge_alignment_panels_show_precision_recall_and_trace_count"
+        - "infra/observability/tests/test_dashboard_queries.py::test_judge_alignment_panels_show_precision_recall_and_trace_count"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.a-judge-without-human-labels-is-not-drawn-as-zero
@@ -12593,7 +12593,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_labeler_reliability_table_has_the_latest_row_per_pseudonym"
+        - "infra/observability/tests/test_dashboard_queries.py::test_labeler_reliability_table_has_the_latest_row_per_pseudonym"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.outcome-rates
@@ -12614,7 +12614,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_guard_outcome_panels_rate_each_feature_in_every_mode"
+        - "infra/observability/tests/test_dashboard_queries.py::test_guard_outcome_panels_rate_each_feature_in_every_mode"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.a-flag-feature-appears-in-the-outcome-panels
@@ -12635,7 +12635,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_guard_outcome_panels_rate_each_feature_in_every_mode"
+        - "infra/observability/tests/test_dashboard_queries.py::test_guard_outcome_panels_rate_each_feature_in_every_mode"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.a-flag-feature-has-no-safe-answer-series
@@ -12656,7 +12656,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_guard_outcome_panels_rate_each_feature_in_every_mode"
+        - "infra/observability/tests/test_dashboard_queries.py::test_guard_outcome_panels_rate_each_feature_in_every_mode"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.no-guarded-replies-in-the-window
@@ -12697,7 +12697,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_ab_panels_show_exactly_the_arms_in_the_data"
+        - "infra/observability/tests/test_dashboard_queries.py::test_ab_panels_show_exactly_the_arms_in_the_data"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.an-arm-missing-from-the-data-is-not-invented
@@ -12719,7 +12719,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_ab_panels_show_exactly_the_arms_in_the_data"
+        - "infra/observability/tests/test_dashboard_queries.py::test_ab_panels_show_exactly_the_arms_in_the_data"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.the-breach-column-is-computed-in-sql
@@ -12741,7 +12741,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_p95_panel_flags_an_arm_more_than_a_fifth_slower_than_control"
+        - "infra/observability/tests/test_dashboard_queries.py::test_p95_panel_flags_an_arm_more_than_a_fifth_slower_than_control"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.a-business-gain-stays-visible-beside-a-breach
@@ -12764,7 +12764,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_card_click_gain_is_shown_beside_a_latency_breach"
+        - "infra/observability/tests/test_dashboard_queries.py::test_card_click_gain_is_shown_beside_a_latency_breach"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.a-small-latency-gap-is-not-a-breach
@@ -12785,7 +12785,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_p95_panel_flags_an_arm_more_than_a_fifth_slower_than_control"
+        - "infra/observability/tests/test_dashboard_queries.py::test_p95_panel_flags_an_arm_more_than_a_fifth_slower_than_control"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.an-arm-with-0-replies
@@ -12937,7 +12937,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "platform-core/infra/observability/tests/test_dashboard_queries.py::test_evaldb_health_check_reports_a_wrong_password"
+        - "infra/observability/tests/test_dashboard_queries.py::test_evaldb_health_check_reports_a_wrong_password"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: eval-dashboards.a-missing-eval-db-affects-only-its-panels
@@ -13161,7 +13161,7 @@ features:
       - "A dashboard referring to an unknown datasource fails the gate"
     tags: [observability, eval-dashboards, unit]
     status: not-testable
-    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_check_dashboards.py::test_unknown_datasource_fails_gate__scenario_unknown_datasource`"
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `infra/observability/tests/test_check_dashboards.py::test_unknown_datasource_fails_gate__scenario_unknown_datasource`"
 
   - id: eval-dashboards.unit-a-malformed-dashboard-file-fails-the-gate
     title: "A malformed dashboard file fails the gate"
@@ -13173,7 +13173,7 @@ features:
       - "A malformed dashboard file fails the gate"
     tags: [observability, eval-dashboards, unit]
     status: not-testable
-    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_check_dashboards.py::test_invalid_json_fails_gate_naming_file__scenario_malformed_file`"
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `infra/observability/tests/test_check_dashboards.py::test_invalid_json_fails_gate_naming_file__scenario_malformed_file`"
 
   - id: eval-dashboards.unit-a-panel-query-reads-views-only
     title: "A panel query reads views only"
@@ -13185,7 +13185,7 @@ features:
       - "A panel query reads views only"
     tags: [observability, eval-dashboards, unit]
     status: not-testable
-    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_check_dashboards.py::test_relation_outside_eval_dash_fails_gate__scenario_views_only`"
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `infra/observability/tests/test_check_dashboards.py::test_relation_outside_eval_dash_fails_gate__scenario_views_only`"
 
   - id: eval-dashboards.unit-default-ranges-are-set
     title: "Default ranges are set"
@@ -13197,7 +13197,7 @@ features:
       - "Default ranges are set"
     tags: [observability, eval-dashboards, unit]
     status: not-testable
-    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_inline_guard_file.py::test_default_range_is_six_hours__scenario_default_ranges_are_set`"
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `infra/observability/tests/test_inline_guard_file.py::test_default_range_is_six_hours__scenario_default_ranges_are_set`"
 
   - id: eval-dashboards.unit-refresh-is-at-least-one-minute
     title: "Refresh is at least one minute"
@@ -13209,7 +13209,7 @@ features:
       - "Refresh is at least one minute"
     tags: [observability, eval-dashboards, unit]
     status: not-testable
-    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_check_dashboards.py::test_refresh_below_one_minute_fails_gate__scenario_refresh`"
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `infra/observability/tests/test_check_dashboards.py::test_refresh_below_one_minute_fails_gate__scenario_refresh`"
 
   - id: eval-dashboards.unit-a-wrong-default-range-fails-the-gate
     title: "A wrong default range fails the gate"
@@ -13221,7 +13221,7 @@ features:
       - "A wrong default range fails the gate"
     tags: [observability, eval-dashboards, unit]
     status: not-testable
-    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_check_dashboards.py::test_inline_guard_wrong_range_fails_gate__scenario_default_ranges`"
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `infra/observability/tests/test_check_dashboards.py::test_inline_guard_wrong_range_fails_gate__scenario_default_ranges`"
 
   - id: eval-dashboards.unit-identity-columns-are-absent-from-every-query
     title: "Identity columns are absent from every query"
@@ -13233,7 +13233,7 @@ features:
       - "Identity columns are absent from every query"
     tags: [observability, eval-dashboards, unit]
     status: not-testable
-    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_check_dashboards.py::test_identity_column_in_query_fails_gate__scenario_identity_columns`"
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `infra/observability/tests/test_check_dashboards.py::test_identity_column_in_query_fails_gate__scenario_identity_columns`"
 
   - id: eval-dashboards.unit-guardrails-per-arm-come-from-the-same-view
     title: "Guardrails per arm come from the same view"
@@ -13245,7 +13245,7 @@ features:
       - "Guardrails per arm come from the same view"
     tags: [observability, eval-dashboards, unit]
     status: not-testable
-    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_ab_arms_file.py::test_every_panel_reads_its_column_from_the_view__scenario_guardrails_per_arm_come_from_the_same_view`"
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `infra/observability/tests/test_ab_arms_file.py::test_every_panel_reads_its_column_from_the_view__scenario_guardrails_per_arm_come_from_the_same_view`"
 
   - id: eval-dashboards.unit-datasource-limits-are-set
     title: "Datasource limits are set"
@@ -13257,7 +13257,7 @@ features:
       - "Datasource limits are set"
     tags: [observability, eval-dashboards, unit]
     status: not-testable
-    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_datasources_file.py::test_evaldb_limits_are_set__scenario_datasource_limits`"
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `infra/observability/tests/test_datasources_file.py::test_evaldb_limits_are_set__scenario_datasource_limits`"
 
   - id: eval-dashboards.unit-the-password-is-not-in-the-repository
     title: "The password is not in the repository"
@@ -13269,7 +13269,7 @@ features:
       - "The password is not in the repository"
     tags: [observability, eval-dashboards, unit]
     status: not-testable
-    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `platform-core/infra/observability/tests/test_datasources_file.py::test_evaldb_password_comes_from_env_not_repository__scenario_password_not_in_repo`"
+    notes: "eval-dashboards: unit-verified, not producible end to end (dashboard-as-code gate and provisioning file checks run on the repository, not on the stack). VERIFIED BY `infra/observability/tests/test_datasources_file.py::test_evaldb_password_comes_from_env_not_repository__scenario_password_not_in_repo`"
 
   - id: eval-dashboards.unit-the-l1-tooltip-lists-passed-and-total
     title: "The L1 tooltip lists passed and total"
@@ -13281,7 +13281,7 @@ features:
       - "The L1 tooltip lists passed and total"
     tags: [observability, eval-dashboards, unit]
     status: not-testable
-    notes: "eval-dashboards: unit-verified, not producible end to end (the tooltip field list is a property of the provisioned dashboard file; the queried fields are covered by The L1 tooltip shows passed and total). VERIFIED BY `platform-core/infra/observability/tests/test_check_dashboards.py::test_l1_tooltip_without_passed_and_total_fails_gate__scenario_l1_tooltip_lists_fields`"
+    notes: "eval-dashboards: unit-verified, not producible end to end (the tooltip field list is a property of the provisioned dashboard file; the queried fields are covered by The L1 tooltip shows passed and total). VERIFIED BY `infra/observability/tests/test_check_dashboards.py::test_l1_tooltip_without_passed_and_total_fails_gate__scenario_l1_tooltip_lists_fields`"
 
   - id: protosource.second-proto-file
     title: "A second proto file is rejected"

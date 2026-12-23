@@ -54,7 +54,7 @@ docker compose --profile forecast run --rm forecast
 ```
 
 Mounts `analytics_data` read-only at `/data`, runs as uid 1001, writes Redis DB 3. In the cluster the
-CronJob `platform-gitops/platform/forecast` runs it at `45 2 * * *`, after the analytics export.
+CronJob `infra/gitops/platform/forecast` runs it at `45 2 * * *`, after the analytics export.
 Without the stack: `make run` (set `INPUT_DIR` and `REDIS_URL`).
 
 ## 6. Build, test and lint

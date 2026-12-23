@@ -247,7 +247,7 @@ docker compose up -d --build            # whole stack: shared infra + services +
 docker compose up -d --build order # this service and its dependencies (order-migrate, redpanda-init, Postgres)
 ```
 
-`order` is wired in `docker-compose.services.yaml` with Flipt at `flipt:9000`, promotion at `promotion:50061`, and topics created by `redpanda-init`. Its gRPC port is reachable only on the compose network as `order:50055`; use the gateway from the host.
+`order` is wired in `infra/compose/services.yaml` with Flipt at `flipt:9000`, promotion at `promotion:50061`, and topics created by `redpanda-init`. Its gRPC port is reachable only on the compose network as `order:50055`; use the gateway from the host.
 
 Standalone (no compose): generate code (below), run `make migrate UNIT=contexts/ordering/order` against a Postgres, then:
 

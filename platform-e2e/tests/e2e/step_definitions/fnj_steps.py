@@ -28,7 +28,7 @@ from tests.e2e.flows import fnj_job_flow as job
 from tests.e2e.step_definitions import ofb_steps as ofb
 
 ROOT = Path(__file__).resolve().parents[3].parent
-GITOPS = ROOT / "platform-gitops"
+GITOPS = ROOT / "infra/gitops"
 LGBM = "lgbm_quantile_v1"
 BASELINE = "seasonal_naive_v1"
 AS_OF_DAY = date(2026, 11, 10)
@@ -209,7 +209,7 @@ def label_never_overstates(fnj):
 def _compose(project: str, *args: str, timeout: int = 1800) -> subprocess.CompletedProcess:
     if shutil.which("docker") is None:
         pytest.fail("docker is not installed")
-    cmd = ["docker", "compose", "-p", project, "-f", "docker-compose.yaml", *args]
+    cmd = ["docker", "compose", "-p", project, "-f", "compose.yaml", *args]
     return subprocess.run(
         cmd, cwd=ROOT, capture_output=True, text=True, timeout=timeout, check=False
     )

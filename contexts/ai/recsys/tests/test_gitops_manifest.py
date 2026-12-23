@@ -1,4 +1,4 @@
-"""Static checks for recsys-auto-train task 1.12: platform-gitops/platform/recsys/cronjob.yaml.
+"""Static checks for recsys-auto-train task 1.12: infra/gitops/platform/recsys/cronjob.yaml.
 
 Scenarios RAT-33, RAT-36 and the recs-on-cluster egress requirement (recsys egress gains MLflow).
 """
@@ -10,7 +10,7 @@ from pathlib import Path
 
 import yaml
 
-GITOPS = Path(__file__).resolve().parents[4] / "platform-gitops"
+GITOPS = Path(__file__).resolve().parents[4] / "infra/gitops"
 CRONJOB = GITOPS / "platform/recsys/cronjob.yaml"
 WANT_ENV = {
     "ENABLE_GBDT": "true",

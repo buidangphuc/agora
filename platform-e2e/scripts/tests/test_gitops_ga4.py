@@ -15,7 +15,7 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
-GITOPS = ROOT / "platform-gitops"
+GITOPS = ROOT / "infra/gitops"
 ALERTS = GITOPS / "platform/monitoring/alerts.yaml"
 PROM = GITOPS / "platform/monitoring/prometheus.yaml"
 

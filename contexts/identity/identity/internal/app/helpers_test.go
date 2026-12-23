@@ -71,13 +71,13 @@ var composeKey = regexp.MustCompile(`JWT_PRIVATE_KEY='(-----BEGIN [^']+)'`)
 
 func committedDevPEM(t testing.TB) string {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "..", "docker-compose.services.yaml"))
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "..", "infra/compose/services.yaml"))
 	if err != nil {
 		t.Fatalf("compose file with the committed development key: %v", err)
 	}
 	m := composeKey.FindSubmatch(raw)
 	if m == nil {
-		t.Fatal("no JWT_PRIVATE_KEY in docker-compose.services.yaml")
+		t.Fatal("no JWT_PRIVATE_KEY in infra/compose/services.yaml")
 	}
 	return strings.ReplaceAll(string(m[1]), `\n`, "\n")
 }

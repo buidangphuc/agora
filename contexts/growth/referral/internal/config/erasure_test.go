@@ -85,7 +85,7 @@ func TestErasureReadmeDocumentsConsumer(t *testing.T) {
 
 func composeService(t *testing.T, name string) string {
 	t.Helper()
-	b, err := os.ReadFile("../../../../../docker-compose.services.yaml")
+	b, err := os.ReadFile("../../../../../infra/compose/services.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,7 +104,7 @@ func composeService(t *testing.T, name string) string {
 func TestErasureComposeTopicsAreCreated(t *testing.T) {
 	// REF-6, PRO-5: the three new DLQ topics exist in the topic init
 	have := map[string]bool{}
-	for _, f := range strings.Fields(readFile(t, "../../../../../platform-core/infra/topics.txt")) {
+	for _, f := range strings.Fields(readFile(t, "../../../../../infra/compose/topics.txt")) {
 		have[f] = true
 	}
 	for _, topic := range []string{"identity.events.order.dlq", "identity.events.payment.dlq", "identity.events.referral.dlq", "identity.events.promotion.dlq"} {

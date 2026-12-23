@@ -90,12 +90,12 @@ The `WriteAuditEventRequest` comment SHALL state the action naming rule `<entity
 
 ### Requirement: Producers receive the audit address in compose
 
-The root `docker-compose.services.yaml` SHALL set `UPSTREAM_AUDIT_ADDR=audit:50066` in the environment of `verification`, `listing`, `order`, `payment` and `promotion`, and SHALL keep the existing value on `engagement`. No other service SHALL gain the variable.
+The root `infra/compose/services.yaml` SHALL set `UPSTREAM_AUDIT_ADDR=audit:50066` in the environment of `verification`, `listing`, `order`, `payment` and `promotion`, and SHALL keep the existing value on `engagement`. No other service SHALL gain the variable.
 
 #### Scenario: Six producers have the audit address
 - **WHEN** `docker compose config --format json` is rendered and each service environment is read
 - **THEN** `verification`, `listing`, `order`, `payment`, `promotion` and `engagement` each have `UPSTREAM_AUDIT_ADDR` equal to `audit:50066`, and exactly those six services have it
-- **VERIFIED BY**: rendered-config assertion script run in tasks 3.1 (reads only the root `docker-compose.services.yaml`)
+- **VERIFIED BY**: rendered-config assertion script run in tasks 3.1 (reads only the root `infra/compose/services.yaml`)
 
 #### Scenario: Compose file stays valid
 - **WHEN** `docker compose config -q` runs

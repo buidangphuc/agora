@@ -23,7 +23,7 @@ that holds the change, before the pre-commit-ci skill.
    | `migrations/NNNN_*.up.sql` | owner README Data/Migrations table |
    | env var read in config (`config.go` env tags, `settings`/`config/*.py`) | owner README Config table **and** `<repo>/.env.example` (CI `check-env`) |
    | Kafka topic, event type produced/consumed, DLQ | owner README Events; `platform-core/docs/DATA_ARCHITECTURE.md` topic catalog |
-   | gRPC/HTTP/host port, new service | `AGENTS.md` §2 ports + service table; `docker-compose*.yaml` is the source of truth |
+   | gRPC/HTTP/host port, new service | `AGENTS.md` §2 ports + service table; `infra/compose/*.yaml` is the source of truth |
    | gateway route, admin procedure | `edge/gateway/README.md` route/gate tables |
    | frontend page or API route | README of the app that owns the route (`apps/buyer`, `apps/seller`, `apps/admin`): pages/surface tables |
    | Make target, script, flag | the README that lists targets/scripts |

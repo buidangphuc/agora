@@ -13,7 +13,7 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[4]
-COMPOSE = ROOT / "docker-compose.services.yaml"
+COMPOSE = ROOT / "infra/compose/services.yaml"
 DOCKERIGNORE = ROOT / "contexts/ai/recsys/Dockerfile.dockerignore"
 
 
@@ -23,8 +23,8 @@ def services() -> dict:
 
 
 def _all_services() -> dict:
-    """Services of docker-compose.yaml merged with every file it `include`s."""
-    top = yaml.safe_load((ROOT / "docker-compose.yaml").read_text())
+    """Services of compose.yaml merged with every file it `include`s."""
+    top = yaml.safe_load((ROOT / "compose.yaml").read_text())
     merged = dict(top.get("services") or {})
     for entry in top.get("include", []):
         path = entry if isinstance(entry, str) else entry["path"]

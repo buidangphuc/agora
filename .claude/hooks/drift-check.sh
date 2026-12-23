@@ -11,7 +11,7 @@ f="$(printf '%s' "$payload" | jq -r '.tool_input.file_path // empty' 2>/dev/null
 [ -z "$f" ] && exit 0
 
 case "$f" in
-  *docker-compose.services.yaml|*/AGENTS.md|*/units.yaml|*.proto|*buf.gen.yaml) ;;
+  *infra/compose/services.yaml|*/AGENTS.md|*/units.yaml|*.proto|*buf.gen.yaml) ;;
   *) exit 0 ;;
 esac
 

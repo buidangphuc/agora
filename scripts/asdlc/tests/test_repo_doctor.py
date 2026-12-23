@@ -13,7 +13,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[3]
 DOCTOR = ROOT / "scripts/repo_doctor.py"
 GHOST = "E2E_GHOST_SETTING"
-COMPOSE = "docker-compose.services.yaml"
+COMPOSE = "infra/compose/services.yaml"
 CONTEXTS = "units.yaml"
 HOOK = ROOT / ".claude/hooks/drift-check.sh"
 
@@ -327,7 +327,7 @@ def add_compose_file(root: Path, name: str, services: dict) -> None:
     path.write_text(yaml.safe_dump({"services": services}), encoding="utf-8")
 
 
-INFRA_COMPOSE = "platform-core/infra/docker-compose.yaml"
+INFRA_COMPOSE = "infra/compose/infra.yaml"
 
 
 @pytest.mark.parametrize(

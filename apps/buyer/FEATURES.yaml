@@ -10457,7 +10457,7 @@ features:
       - "Cookie secure: staging and prod set it"
     tags: [auth, session, unit]
     status: not-testable
-    notes: "frontend-cookie-secure: unit-verified, not producible end to end (the e2e stack runs with COOKIE_SECURE unset by design). Verified by: `platform-gitops/tests/test_frontend_cookie_secure_manifests.py`"
+    notes: "frontend-cookie-secure: unit-verified, not producible end to end (the e2e stack runs with COOKIE_SECURE unset by design). Verified by: `infra/gitops/tests/test_frontend_cookie_secure_manifests.py`"
 
   - id: auth.cookie-secure-local-compose-leaves-it-unset-boundary
     title: "Cookie secure: local compose leaves it unset (boundary)"
@@ -10469,7 +10469,7 @@ features:
       - "Cookie secure: local compose leaves it unset (boundary)"
     tags: [auth, session, unit]
     status: not-testable
-    notes: "frontend-cookie-secure: unit-verified, not producible end to end (the e2e stack runs with COOKIE_SECURE unset by design). Verified by: `platform-gitops/tests/test_frontend_cookie_secure_manifests.py`"
+    notes: "frontend-cookie-secure: unit-verified, not producible end to end (the e2e stack runs with COOKIE_SECURE unset by design). Verified by: `infra/gitops/tests/test_frontend_cookie_secure_manifests.py`"
 
   # ── frontend-session-client-context (openspec/changes/archive/2026-10-22-frontend-session-client-context) ──
 

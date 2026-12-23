@@ -154,7 +154,7 @@ carry a `FEATURES.yaml`, a services-ci job and a `.env.example` that matches the
 
 - **WHEN** the platform-gitops forecast manifests are rendered
 - **THEN** the CronJob schedule is `45 2 * * *`, `concurrencyPolicy` is `Forbid`, the pod has `runAsNonRoot` true and `readOnlyRootFilesystem` true, the `analytics-data` volume is `readOnly`, and the NetworkPolicy has no ingress and egress only to DNS and valkey port 6379
-- **VERIFIED BY**: `platform-gitops/tests/test_forecast_manifests.py` `test_cronjob_runs_after_the_export_locked_down_on_a_read_only_volume`
+- **VERIFIED BY**: `infra/gitops/tests/test_forecast_manifests.py` `test_cronjob_runs_after_the_export_locked_down_on_a_read_only_volume`
 
 #### Scenario: FNJ-20 A settings drift fails the gate
 

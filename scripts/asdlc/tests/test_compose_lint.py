@@ -6,9 +6,9 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
-INFRA = ROOT / "platform-core/infra/docker-compose.yaml"
-SERVICES = ROOT / "docker-compose.services.yaml"
-TOPICS = ROOT / "platform-core/infra/topics.txt"
+INFRA = ROOT / "infra/compose/infra.yaml"
+SERVICES = ROOT / "infra/compose/services.yaml"
+TOPICS = ROOT / "infra/compose/topics.txt"
 OVERLAYS = ROOT / "platform-e2e/compose"
 OBSERVABILITY = {"kafka-ui", "jaeger", "prometheus", "grafana", "otel-collector"}
 LANGFUSE = {"postgres-langfuse", "clickhouse", "redis-langfuse", "langfuse-worker", "langfuse-web"}
@@ -26,7 +26,7 @@ def test_no_healthcheck_probes_dev_tcp_through_sh():
         if "healthcheck" in svc
     }
     assert [k for k, t in checks.items() if t[0] == "CMD-SHELL" and "/dev/tcp" in " ".join(t)] == []
-    assert checks["docker-compose.yaml:qdrant"][:3] == ["CMD", "bash", "-c"]
+    assert checks["compose.yaml:qdrant"][:3] == ["CMD", "bash", "-c"]
 
 
 def test_every_map_form_qdrant_dependency_waits_for_health():
@@ -100,7 +100,7 @@ def test_a_plain_up_is_complete_on_its_own():
 
 def test_the_topic_job_creates_the_topics_of_the_mounted_file():
     job = services(SERVICES)["redpanda-init"]
-    assert "./platform-core/infra/topics.txt:/topics.txt:ro" in job["volumes"]
+    assert "./infra/compose/topics.txt:/topics.txt:ro" in job["volumes"]
     assert "rpk topic create $$(cat /topics.txt) " in "\n".join(job["command"])
     topics = TOPICS.read_text().splitlines()
     assert topics == sorted(set(topics))

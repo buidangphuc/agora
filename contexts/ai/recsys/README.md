@@ -85,7 +85,7 @@ The **erasure consumer** (`python -m recsys.erasure`, change `analytics-user-era
 collection. Deletes are idempotent and the offset is committed after them; a Redis or Qdrant failure exits 1 and the
 restart replays. A poison record (undecodable, or no user id) is published to `ERASURE_DLQ_TOPIC`
 (`identity.events.recsys.dlq`) before the commit. The user id is never logged. It runs as the long-running
-`recsys-erasure` service in the root `docker-compose.services.yaml`.
+`recsys-erasure` service in the root `infra/compose/services.yaml`.
 
 ## 3. Data
 
@@ -227,12 +227,12 @@ docker compose up -d --build        # stack incl. qdrant, redis, analytics
 docker compose --profile jobs run --rm recsys
 ```
 
-The job service (`docker-compose.services.yaml`) builds from the monorepo root (`context: .`,
+The job service (`infra/compose/services.yaml`) builds from the monorepo root (`context: .`,
 `dockerfile: contexts/ai/recsys/Dockerfile`; `Dockerfile.dockerignore` keeps the context to `contexts/ai/recsys` and
 `packages/python/modelregistry`), mounts `featurestore_data` at `/features:ro`, and sets `DATASET_DIR`,
 `QDRANT_URL=http://qdrant:6333`, `REDIS_HOST=redis`, `REDIS_PORT`, `MLFLOW_TRACKING_URI=http://mlflow:5050`,
 `ENABLE_GBDT=true`, `ENABLE_TWO_TOWER=true` and the five snapshot dirs under `/features/`; it depends on `qdrant`,
-`redis` and `mlflow`. The nearline service uses the same build. The CronJob in `platform-gitops/platform/recsys` sets
+`redis` and `mlflow`. The nearline service uses the same build. The CronJob in `infra/gitops/platform/recsys` sets
 the same variables, has `activeDeadlineSeconds: 3600` and egress to `mlflow:5050`. Run
 order: the featurestore builds the dataset, then the job. When the featurestore refuses a run for its row counts it
 publishes no snapshot, so this job resolves the last accepted ones; the cluster then builds no dataset either, and the
@@ -291,7 +291,7 @@ Java is required; the former bitnami/spark base is gone). `pyproject.toml` requi
 
 - `pipeline.py` calls the GBDT ranker stage (`recsys/ranker/stage.py`) only when `ENABLE_GBDT=true` (see "GBDT ranker" below).
   `recsys/ranker/cvr.py` (CVR / eGMV) is still a library module with unit tests that the pipeline does not call. `recsys/nearline/`
-  runs as its own process (section 2), as the `recsys-nearline` service in the root `docker-compose.services.yaml`. There is
+  runs as its own process (section 2), as the `recsys-nearline` service in the root `infra/compose/services.yaml`. There is
   no online reranker here and `lightgbm` is not a dependency.
 - Two-Tower trains on featurestore snapshots and the dataset's pairs and is published with the generation; a zero
   vector is refused and if none is usable the candidate is rejected (nothing published).

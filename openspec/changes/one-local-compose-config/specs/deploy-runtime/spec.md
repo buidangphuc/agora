@@ -22,7 +22,7 @@
 
 ### Requirement: The local topics have one list
 
-`platform-core/infra/topics.txt` SHALL list every Kafka topic, one per line, sorted and without duplicates. `redpanda-init` SHALL mount the file and create its topics.
+`infra/compose/topics.txt` SHALL list every Kafka topic, one per line, sorted and without duplicates. `redpanda-init` SHALL mount the file and create its topics.
 
 #### Scenario: The topic job reads the topic list
 
@@ -32,13 +32,13 @@
 
 ### Requirement: Compose repeats no code default of a Go service
 
-A Go service in `docker-compose.services.yaml` SHALL NOT set a key to its code default. `UPSTREAM_*`, the observability URLs of `gateway` and values that a host variable can override are exempt.
+A Go service in `infra/compose/services.yaml` SHALL NOT set a key to its code default. `UPSTREAM_*`, the observability URLs of `gateway` and values that a host variable can override are exempt.
 
 #### Scenario: A repeated default fails the test
 
 - **WHEN** the environment of each Go service is compared with the defaults in its code
 - **THEN** no key outside the exemptions equals its default
-- **VERIFIED BY**: `platform-gitops/tests/test_config_agreement.py` `test_no_compose_value_of_a_go_service_repeats_a_code_default`
+- **VERIFIED BY**: `infra/gitops/tests/test_config_agreement.py` `test_no_compose_value_of_a_go_service_repeats_a_code_default`
 
 ### Requirement: The e2e stack runs one standing overlay
 

@@ -360,7 +360,7 @@ Each run SHALL write its quantile sketches (`weight`, `user_items`, `item_users`
 The gitops CronJob `recsys` SHALL set `ENABLE_GBDT=true`, `ENABLE_TWO_TOWER=true` and `MLFLOW_TRACKING_URI=http://mlflow:5050`, SHALL allow egress to MLflow TCP 5050, SHALL keep the schedule `0 3 * * *` after the featurestore `15 2 * * *` run, and SHALL set `activeDeadlineSeconds: 3600` so that the whole job is bounded to 60 minutes. The compose `recsys` job service SHALL set the same three variables.
 
 #### Scenario: RAT-33 The manifest enables all three models and reaches MLflow
-- **WHEN** the manifests under `platform-gitops/platform/recsys/` are rendered
+- **WHEN** the manifests under `infra/gitops/platform/recsys/` are rendered
 - **THEN** the `recsys-config` ConfigMap has `ENABLE_GBDT=true`, `ENABLE_TWO_TOWER=true` and `MLFLOW_TRACKING_URI=http://mlflow:5050`, the NetworkPolicy has an egress rule to pods labelled `app: mlflow` on TCP 5050, the schedule is `0 3 * * *` and `activeDeadlineSeconds` is 3600
 - **VERIFIED BY**: `contexts/ai/recsys/tests/test_gitops_manifest.py::test_cronjob_enables_chain`
 

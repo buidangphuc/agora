@@ -1,10 +1,10 @@
 """Steps for model_registry/model_registry.feature (change add-model-registry).
 
-Stack: platform-core/infra compose services postgres-mlflow, minio, minio-init, mlflow.
+Stack: infra/compose compose services postgres-mlflow, minio, minio-init, mlflow.
 
     MLFLOW_URL            default http://localhost:5050
     MINIO_URL             default http://localhost:9000  (minioadmin / minioadmin)
-    MODELREGISTRY_COMPOSE_FILE     default <repo>/platform-core/infra/docker-compose.yaml
+    MODELREGISTRY_COMPOSE_FILE     default <repo>/infra/compose/infra.yaml
     MODELREGISTRY_COMPOSE_PROJECT  default agora   (compose project the stack runs under)
 
 mlflow and boto3 are imported lazily, after the server was reached, so a missing stack shows up
@@ -173,7 +173,7 @@ def run_stored(rctx: dict, bucket: str, tmp_path: Path) -> None:
 @when("the minio-init job runs a second time")
 def rerun_init(rctx: dict) -> None:
     compose = os.getenv(
-        "MODELREGISTRY_COMPOSE_FILE", str(REPO / "platform-core" / "infra" / "docker-compose.yaml")
+        "MODELREGISTRY_COMPOSE_FILE", str(REPO / "infra" / "compose" / "infra.yaml")
     )
     project = os.getenv("MODELREGISTRY_COMPOSE_PROJECT", "agora")
     rctx["init"] = subprocess.run(

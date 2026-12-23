@@ -31,7 +31,7 @@ def _need(tool: str) -> None:
 
 def _compose(*args: str) -> str:
     _need("docker")
-    res = run(["docker", "compose", "-f", "docker-compose.yaml", *args], timeout=180)
+    res = run(["docker", "compose", "-f", "compose.yaml", *args], timeout=180)
     assert res.returncode == 0, f"docker compose {' '.join(args)}: {res.stderr[:400]}"
     return res.stdout
 
@@ -39,7 +39,7 @@ def _compose(*args: str) -> str:
 @pytest.fixture(scope="module")
 def rendered() -> list[dict]:
     _need("kubectl")
-    assert (GITOPS / MANIFEST_DIR).is_dir(), f"platform-gitops/{MANIFEST_DIR} does not exist"
+    assert (GITOPS / MANIFEST_DIR).is_dir(), f"infra/gitops/{MANIFEST_DIR} does not exist"
     res = run(["kubectl", "kustomize", MANIFEST_DIR], cwd=GITOPS, timeout=120)
     assert res.returncode == 0, f"kustomize render failed: {res.stderr[:400]}"
     return [d for d in yaml.safe_load_all(res.stdout) if d]
@@ -114,8 +114,8 @@ def test_cronjob_weekly_forbid(rendered):
             cm_data.update(d.get("data") or {})
     env = _env_of(_pod_spec(cron)["containers"][0], cm_data)
     assert env.get("MLFLOW_TRACKING_URI") == "http://mlflow:5050", env.get("MLFLOW_TRACKING_URI")
-    argo = ROOT / "platform-gitops" / "argocd" / "apps" / "finetune.yaml"
-    assert argo.is_file(), "ArgoCD Application argocd/apps/finetune.yaml does not exist"
+    argo = ROOT / "infra" / "gitops" / "apps" / "finetune.yaml"
+    assert argo.is_file(), "ArgoCD Application infra/gitops/apps/finetune.yaml does not exist"
     app = yaml.safe_load(argo.read_text("utf-8"))
     assert app["kind"] == "Application" and app["spec"]["source"]["path"] == MANIFEST_DIR
 

@@ -9,11 +9,11 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 KEY = "LOG_KEY_FP_SECRET"
-COMPOSE = ROOT / "docker-compose.services.yaml"
+COMPOSE = ROOT / "infra/compose/services.yaml"
 ENV_EXAMPLE = ROOT / "edge/gateway" / ".env.example"
 README = ROOT / "edge/gateway" / "README.md"
-VAULT = ROOT / "platform-gitops" / "platform" / "vault-config" / "vault-config.yaml"
-ENV_VALUES = ROOT / "platform-gitops" / "services" / "gateway.yaml"
+VAULT = ROOT / "infra/gitops" / "platform" / "vault-config" / "vault-config.yaml"
+ENV_VALUES = ROOT / "infra/gitops" / "services" / "gateway.yaml"
 
 
 def _compose_gateway_env() -> dict:

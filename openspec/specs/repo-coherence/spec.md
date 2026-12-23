@@ -93,7 +93,7 @@ or codegen files is under the number in `scripts/asdlc/floor.yaml`, or when that
 
 ### Requirement: Synchronous calls between units are declared
 
-`scripts/repo_doctor.py` SHALL exit non-zero when `docker-compose.services.yaml` gives a unit an address setting
+`scripts/repo_doctor.py` SHALL exit non-zero when `infra/compose/services.yaml` gives a unit an address setting
 (`*_ADDR` or `*_URL`) of another unit and `units.yaml` does not declare that call, when an `UPSTREAM_*_ADDR` names no
 unit, when `ai` code reads an `*_ADDR` setting that no declared `ai` call names, or when the default of an
 `*_ADDR` or `*_URL` setting in `ai` code names a unit that `ai` has no declared call to. An `*_ADDR` whose only

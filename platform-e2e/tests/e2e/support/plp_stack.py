@@ -133,7 +133,7 @@ def require_hold_wait(margin_s: float = 4.0) -> float:
         raise AssertionError(
             f"the payout hold window is {window:.0f}s (wait {wait:.0f}s > PLP_MAX_WAIT_S="
             f"{max_wait_s():.0f}s): the short-window overlay is not active on payment; start "
-            f"the stack with `docker compose -f docker-compose.yaml -f {OVERLAY} up -d` "
+            f"the stack with `docker compose -f compose.yaml -f {OVERLAY} up -d` "
             f"(or raise PLP_MAX_WAIT_S to wait out the default 7-day hold)"
         )
     return window

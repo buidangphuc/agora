@@ -65,7 +65,7 @@ job_proto() {
     && git archive --format=tar "$BASE_SHA" "$base_dir" | buf breaking "$dir" --against "-#format=tar,subdir=$base_dir"
 }
 job_tests_asdlc() {
-  local dirs="scripts/asdlc/tests platform-e2e/scripts/tests platform-core/tools/tests platform-core/infra/observability/tests"
+  local dirs="scripts/asdlc/tests platform-e2e/scripts/tests platform-core/tools/tests infra/observability/tests"
   [ -d scripts/asdlc/kev_eval/tests ] && dirs="$dirs scripts/asdlc/kev_eval/tests"
   $PY -m pytest -q --ignore-glob="*/fixtures/*" $dirs
   bash .claude/hooks/tests/test_guard_tests.sh

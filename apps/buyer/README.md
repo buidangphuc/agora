@@ -148,7 +148,7 @@ Three tiers, documented in `platform-core/docs/UI_SYSTEM_DESIGN.md`: primitives 
 - `/seller*` and `/sell` moved to `apps/seller` (`:3001`) and are a 404 here (`src/app/sellerRoutes.test.ts`).
 - `/listing/[id]` still shows the admin review-moderation controls when the buyer session carries scope `admin`.
 - SSO covers the buyer and seller apps only (one-time hand-off code); the admin app is excluded by design, and logout still clears only this app's cookies.
-- `NEXT_PUBLIC_SITE_URL` is a Dockerfile build arg that only `scripts/devenv/agora_env.py` passes; a plain `docker compose build` leaves it empty, so that image bakes `http://localhost:3000` into `/robots.txt` and every canonical and sitemap URL (`src/lib/seo.ts:9`), and the runtime `environment` entry (`docker-compose.services.yaml:899`) has no effect on them.
+- `NEXT_PUBLIC_SITE_URL` is a Dockerfile build arg that only `scripts/devenv/agora_env.py` passes; a plain `docker compose build` leaves it empty, so that image bakes `http://localhost:3000` into `/robots.txt` and every canonical and sitemap URL (`src/lib/seo.ts:9`), and the runtime `environment` entry (`infra/compose/services.yaml:899`) has no effect on them.
 - `NEXT_PUBLIC_BUYER_APP_URL` is not in `.env.example` and not a Dockerfile build arg. It is read at runtime and defaults to `http://localhost:3000`: any other host must set it in the container environment, or every hand-off `POST` is refused (`src/features/handoff/config.ts`; `scripts/devenv/agora_env.py` sets it for feature environments).
 
 ## 10. Links

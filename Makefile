@@ -75,7 +75,7 @@ contract-proto: contract-lint contract-breaking proto ## Lint, compare and gener
 
 .PHONY: dashboards-check
 dashboards-check: ## Validate the provisioned Grafana dashboards and datasources
-	$(PYTHON) platform-core/infra/observability/check_dashboards.py
+	$(PYTHON) infra/observability/check_dashboards.py
 
 .PHONY: contract-check
 contract-check: contract-lint contract-breaking dashboards-check ## Gate of the contract and the dashboards

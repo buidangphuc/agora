@@ -162,7 +162,7 @@ def save_state(st):
 
 
 def compose_files(st):
-    files = ["docker-compose.yaml", *st.get("overlays", [])]
+    files = ["compose.yaml", *st.get("overlays", [])]
     if st["env"] != MAIN:
         files.append(str(state_dir(st["env"]) / "override.yaml"))
     return [a for f in files for a in ("-f", f)]
@@ -181,7 +181,7 @@ def compose_up(st, services, retry_wait=UP_RETRY_WAIT):
 
 
 def config(src, overlays):
-    files = [a for f in ["docker-compose.yaml", *overlays] for a in ("-f", f)]
+    files = [a for f in ["compose.yaml", *overlays] for a in ("-f", f)]
     raw = out(["docker", "compose", *files, "--profile", "*", "config", "--format", "json"], cwd=src)
     return json.loads(raw)["services"]
 

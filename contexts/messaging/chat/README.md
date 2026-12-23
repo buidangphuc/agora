@@ -6,7 +6,7 @@ participant-scoped message search, and seller quick-reply templates. It also pro
 `chat.events` Kafka stream (one `ChatMessage` event per stored message) through a transactional
 outbox. It owns the `chat_db` database and serves `platform.chat.v1.ChatService` on `:50057`.
 
-Status: deployed service, wired in the root `docker-compose.services.yaml`.
+Status: deployed service, wired in the root `infra/compose/services.yaml`.
 
 ## 1. Contract
 

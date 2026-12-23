@@ -43,7 +43,7 @@ Run **one broker, Kafka**:
 
 ## Consequences
 
-- `infra/docker-compose.yaml` runs `redpanda` and `opensearch` (the first search
+- `infra/compose/infra.yaml` runs `redpanda` and `opensearch` (the first search
   read-model, ADR-0005). Both start with the root compose stack.
 - A command to one named consumer sent as an event is a review smell: call its gRPC.
 - Redpanda→Kafka is a config/runtime swap, not a code rewrite.

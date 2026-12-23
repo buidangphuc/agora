@@ -2,7 +2,7 @@
 
 Go gRPC service that owns the marketplace **listing write-model**: listings and variants, categories, seller storefronts (shop display name, tagline, banner, theme, featured listings), bundles, and stock reservations. It is the bounded context behind `platform.listing.v1.ListingService` (CQRS write side, ADR-0005). Every listing write also records a `ListingChanged` event in a transactional outbox (ADR-0002) that a background relayer publishes to Kafka for read models such as `search`.
 
-Status: deployed service (root `docker-compose.services.yaml`, `listing:50051`). Only this service connects to its Postgres `listing_db`.
+Status: deployed service (root `infra/compose/services.yaml`, `listing:50051`). Only this service connects to its Postgres `listing_db`.
 
 ## Contract
 
@@ -113,7 +113,7 @@ back to the default with a WARN naming the variable. The sweeper logs `reservati
 
 ## Run locally
 
-Full stack (from the repo root; `docker-compose.yaml` includes `platform-core/infra` for Postgres and Redpanda plus `docker-compose.services.yaml`):
+Full stack (from the repo root; `compose.yaml` includes `infra/compose` for Postgres and Redpanda plus `infra/compose/services.yaml`):
 
 ```
 docker compose up -d --build listing

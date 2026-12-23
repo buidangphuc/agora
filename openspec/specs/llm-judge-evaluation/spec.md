@@ -8,7 +8,7 @@ in compose only, against the `llm-fake` mock provider.
 
 ### Requirement: Langfuse runs on the infra stack behind an opt-in profile
 
-THE SYSTEM SHALL define a Langfuse v4 stack in `platform-core/infra/docker-compose.yaml` under the compose profile
+THE SYSTEM SHALL define a Langfuse v4 stack in `infra/compose/infra.yaml` under the compose profile
 `langfuse`. The stack is `langfuse-web`, `langfuse-worker`, `postgres-langfuse`, `clickhouse`, `redis-langfuse` and a
 MinIO bucket `langfuse-events`. Every image SHALL be pinned to an explicit tag other than `latest`. `langfuse-web` SHALL be
 reachable inside the stack at `http://langfuse-web:3000` and on host port 3030. Langfuse SHALL NOT use the shared
@@ -23,7 +23,7 @@ these containers.
 #### Scenario: The profile is off by default
 - **WHEN** `docker compose config --services` is rendered for the infra stack without any profile
 - **THEN** the output SHALL contain none of `langfuse-web`, `langfuse-worker`, `postgres-langfuse`, `clickhouse`,
-  `redis-langfuse`, and the root `docker-compose.services.yaml` rendered without a profile SHALL NOT contain
+  `redis-langfuse`, and the root `infra/compose/services.yaml` rendered without a profile SHALL NOT contain
   `langfuse-setup`
 - **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_infra_config.py::test_profile_off_by_default`
 

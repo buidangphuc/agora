@@ -38,7 +38,7 @@ func composeServiceBlock(t *testing.T, compose, name string) string {
 		}
 	}
 	if start < 0 {
-		t.Fatalf("docker-compose.services.yaml has no service %s", name)
+		t.Fatalf("infra/compose/services.yaml has no service %s", name)
 	}
 	end := len(lines)
 	next := regexp.MustCompile(`^  [A-Za-z0-9_-]+:\s*$`)
@@ -81,7 +81,7 @@ func TestEnvExampleCoversNewUserSettings(t *testing.T) {
 }
 
 func TestComposeWiresNewUserVouchers(t *testing.T) {
-	compose := repoFile(t, "docker-compose.services.yaml")
+	compose := repoFile(t, "infra/compose/services.yaml")
 	block := composeServiceBlock(t, compose, "promotion")
 
 	if v, ok := composeEnv(block, "UPSTREAM_ORDER_ADDR"); !ok || v != "order:50055" {
@@ -103,7 +103,7 @@ func TestComposeWiresNewUserVouchers(t *testing.T) {
 		t.Error("compose promotion sets a retired enable flag")
 	}
 
-	fields := strings.Fields(repoFile(t, "platform-core", "infra", "topics.txt"))
+	fields := strings.Fields(repoFile(t, "infra", "compose", "topics.txt"))
 	for _, topic := range []string{"identity.events", "referral.events", "identity.events.promotion.dlq", "referral.events.promotion.dlq"} {
 		found := false
 		for _, f := range fields {
@@ -118,14 +118,14 @@ func TestComposeWiresNewUserVouchers(t *testing.T) {
 }
 
 func TestGitopsWiresNewUserVouchers(t *testing.T) {
-	values := repoFile(t, "platform-gitops", "services", "promotion.yaml")
+	values := repoFile(t, "infra/gitops", "services", "promotion.yaml")
 	if v, ok := yamlEnv(values, "UPSTREAM_ORDER_ADDR"); !ok || !strings.HasPrefix(v, "order:") {
 		t.Errorf("UPSTREAM_ORDER_ADDR = %q, want order:<port>", v)
 	}
 }
 
 func TestOrderNetworkPolicyAllowsPromotion(t *testing.T) {
-	order := repoFile(t, "platform-gitops", "services", "order.yaml")
+	order := repoFile(t, "infra/gitops", "services", "order.yaml")
 	m := regexp.MustCompile(`(?m)^\s*allowFrom:\s*\[([^\]]*)\]`).FindStringSubmatch(order)
 	if m == nil {
 		t.Fatal("order.yaml has no networkPolicy.allowFrom list")

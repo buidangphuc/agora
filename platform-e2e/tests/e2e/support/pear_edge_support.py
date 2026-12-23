@@ -94,7 +94,7 @@ def compose_env(service: str) -> dict[str, str]:
     """The environment the root compose file gives `service` (KEY=VALUE list entries)."""
     import yaml
 
-    compose = yaml.safe_load((REPO_ROOT / "docker-compose.services.yaml").read_text())
+    compose = yaml.safe_load((REPO_ROOT / "infra/compose/services.yaml").read_text())
     entries = compose["services"][service]["environment"]
     return {
         key: _expand_compose_vars(value)

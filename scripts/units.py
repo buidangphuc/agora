@@ -28,7 +28,7 @@ import yaml
 MAP = "units.yaml"
 FLOOR = "scripts/asdlc/floor.yaml"
 ROUTED = "routed_files"
-COMPOSE = "docker-compose.services.yaml"
+COMPOSE = "infra/compose/services.yaml"
 KINDS = ("go", "python", "web", "web-packages", "contract", "gitops", "e2e")
 SERVICE_KINDS = ("go", "python", "web")
 CLUSTERS = ("chart", "manifest", "none")

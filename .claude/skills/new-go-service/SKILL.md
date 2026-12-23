@@ -63,7 +63,7 @@ the existing ones (`contexts/audit/audit`, `contexts/ordering/order`). **Read `A
    (§3 rule 3).
    → verify: migrations apply; no other service's connection string appears.
 
-5. **Register in the stack.** Add the service to `docker-compose.services.yaml`
+5. **Register in the stack.** Add the service to `infra/compose/services.yaml`
    (its port + env, its DB if it owns one, and a build of `infra/docker/go.Dockerfile` with `UNIT`; no `container_name`) and to the port table in `AGENTS.md` §2.
    In `units.yaml`, add the unit: path under its context, runtime name, kind, port, db,
    cluster, risk tags, specs, and under `calls` every synchronous call it makes (and, in its

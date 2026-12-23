@@ -1,4 +1,4 @@
-"""Static checks of docker-compose.services.yaml for analytics-user-erasure task 1.12.
+"""Static checks of infra/compose/services.yaml for analytics-user-erasure task 1.12.
 
 Scenarios AUE-33 (DLQs created, consumer env, recsys erasure service) and AUE-34 (topic-init before the
 consumer becomes healthy, non-root long-running service).
@@ -13,8 +13,8 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[4]
-COMPOSE = ROOT / "docker-compose.services.yaml"
-TOPICS = ROOT / "platform-core/infra/topics.txt"
+COMPOSE = ROOT / "infra/compose/services.yaml"
+TOPICS = ROOT / "infra/compose/topics.txt"
 ANALYTICS_CONFIG = ROOT / "contexts/analytics/analytics/internal/config/config.go"
 DLQS = ["identity.events.analytics.dlq", "identity.events.recsys.dlq", "identity.events.ai.dlq"]
 

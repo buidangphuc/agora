@@ -35,7 +35,7 @@ try:
 except ImportError:
     units = yaml = None
 
-COMPOSE = "docker-compose.services.yaml"
+COMPOSE = "infra/compose/services.yaml"
 AGENTS = "AGENTS.md"
 CONTEXTS = "units.yaml"
 
@@ -303,9 +303,9 @@ def published_ports(service: dict) -> set[tuple[int, str]]:
 
 def check_host_ports(m: "units.UnitMap") -> None:
     overlays = sorted((m.root / m.path("e2e") / "compose").glob("*.yaml"))
-    infra = sorted((m.root / m.path("compose")).glob("docker-compose*.yaml"))
+    infra = sorted((m.root / m.path("compose")).glob("infra/compose/*.yaml"))
     owners: dict[tuple[int, str], dict[str, str]] = {}
-    for path in (*sorted(m.root.glob("docker-compose*.yaml")), *infra, *overlays):
+    for path in (*sorted(m.root.glob("infra/compose/*.yaml")), *infra, *overlays):
         services = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("services") or {}
         for name, service in services.items():
             for port in published_ports(service or {}):

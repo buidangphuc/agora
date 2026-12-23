@@ -374,8 +374,7 @@ units:
     calls: {}
     specs: []
   platform-gitops:
-    path: platform-gitops
-    target_path: infra/gitops
+    path: infra/gitops
     target_id: gitops
     kind: gitops
     cluster: none
@@ -424,15 +423,16 @@ shared:
     kind: python
     risk: []
   compose:
-    path: platform-core/infra
-    target_path: infra/compose
+    path: infra/compose
+    risk: []
+  observability:
+    path: infra/observability
     risk: []
   web-contract:
     path: packages/web/contract
     risk: []
   cluster:
-    path: deploy
-    target_path: infra/cluster
+    path: infra/cluster
     risk: []
 
 inputs:

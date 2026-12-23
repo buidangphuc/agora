@@ -1,6 +1,6 @@
 # langfuse-setup
 
-Content and tooling for the self-hosted Langfuse that observes and judges the chatbot (ADR-0019). The Langfuse stack itself is the compose profile `langfuse` in `platform-core/infra/docker-compose.yaml`; this directory holds only the setup CLI, the judge prompts and the datasets.
+Content and tooling for the self-hosted Langfuse that observes and judges the chatbot (ADR-0019). The Langfuse stack itself is the compose profile `langfuse` in `infra/compose/infra.yaml`; this directory holds only the setup CLI, the judge prompts and the datasets.
 
 MLflow tracks training runs and the model registry; Langfuse handles LLM runtime tracing, prompts and judging.
 

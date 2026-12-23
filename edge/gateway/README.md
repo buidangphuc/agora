@@ -8,7 +8,7 @@ to the owning upstream service. It also hosts a few edge-only HTTP endpoints (`/
 
 **Bounded context:** edge routing and identity resolution. It owns **no database** and **no
 domain logic** (AGENTS.md rules 1-3). Status: deployed service, part of the root
-`docker-compose.services.yaml`.
+`infra/compose/services.yaml`.
 
 ## Contract
 

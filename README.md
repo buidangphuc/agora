@@ -67,7 +67,7 @@ flowchart LR
 | 5 | Verify | CI green | all jobs in `asdlc-gates.yml` | `scripts/asdlc/ci_local.sh` locally, GitHub Actions on PR |
 | 6 | Review | decision table per `FEATURES.yaml` entry | Feature gate: no veto | `feature-reviewer` (+ `privacy-reviewer` when routing flags PII) |
 | 7 | Integrate | branch merged, one fix = one commit, change archived | features-check + full e2e | human: merge, `openspec archive` |
-| 8 | Release | commit-sha image tag, staging overlay, canary | Release gate (SRE PRR); rollback tried once | skill `release`, `make -C deploy release-tag gitops-push smoke-staging` |
+| 8 | Release | commit-sha image tag, staging overlay, canary | Release gate (SRE PRR); rollback tried once | skill `release`, `make -C infra/cluster release-tag gitops-push smoke-staging` |
 | 9 | Operate | health, logs, alerts, runbooks | alert reaches the local receiver | `incident-triager` (read-only), [`docs/runbooks/`](docs/runbooks) |
 | 10 | Learn | proposed `AGENTS.md` / ADR diffs from incidents and metrics | human approves | `scripts/asdlc/metrics.py` vs `metrics/baseline.json` |
 
@@ -209,7 +209,7 @@ and ADRs; each service (`contexts/<context>/<unit>`) owns its own database and b
 Browsers reach services only through `gateway`. Write-side services publish Kafka events
 through a transactional outbox, and read-side services build projections (CQRS). The AI side is
 a RAG assistant plus an ALS recommender trained offline from tracked events. Deployment is
-local GitOps: kind + ArgoCD + Argo Rollouts, fed from a local Gitea (`deploy/`, `platform-gitops/`).
+local GitOps: kind + ArgoCD + Argo Rollouts, fed from a local Gitea (`infra/cluster/`, `infra/gitops/`).
 
 - Architecture: [`platform-core/docs/ARCHITECTURE.md`](platform-core/docs/ARCHITECTURE.md) · Decisions: [`platform-core/docs/ADR/`](platform-core/docs/ADR)
 - Repository map, ports and rules: [`AGENTS.md`](AGENTS.md) · Ownership: [`CODEOWNERS`](CODEOWNERS)
@@ -238,10 +238,10 @@ $PY scripts/devenv/agora_env.py preview up <id> --slices plans/<id>/slices.yaml 
 $PY scripts/devenv/agora_env.py preview e2e <id>
 
 # 8-9  Release to local staging, roll back
-make -C deploy cluster-up
-make -C deploy release-tag TAG=<sha> RELEASE_ENV=staging
-make -C deploy gitops-push smoke-staging
-scripts/rollback.sh <service> --env staging --to <sha>
+make -C infra/cluster cluster-up
+make -C infra/cluster release-tag TAG=<sha> RELEASE_ENV=staging
+make -C infra/cluster gitops-push smoke-staging
+infra/cluster/rollback.sh <service> --env staging --to <sha>
 
 # 7    After the human merges: main env, full suite, teardown, archive
 $PY scripts/devenv/agora_env.py promote

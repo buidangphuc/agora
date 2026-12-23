@@ -92,7 +92,7 @@ Run every test/coverage/gate command below through the `gate-digest` skill (`scr
    $PY scripts/devenv/agora_env.py promote                 # rebuild only services changed since the last promote, recreate them, drop old images
    $PY scripts/devenv/agora_env.py e2e main --all          # full regression on main
    $PY scripts/devenv/agora_env.py down <id>               # initiative env: containers, volumes, :<id> images
-   $PY scripts/devenv/agora_env.py preview down <id>       # Argo prunes e2e-<id>; then `make -C deploy cluster-down` if nothing else uses kind
+   $PY scripts/devenv/agora_env.py preview down <id>       # Argo prunes e2e-<id>; then `make -C infra/cluster cluster-down` if nothing else uses kind
    ```
    Then the `dev-cleanup` skill (slice and integration worktrees, branches, build cache). A
    regression on main → fix forward or revert; bisect by merge commit to find the slice.

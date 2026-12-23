@@ -1,7 +1,7 @@
 # local-compose-infra Specification
 
 ## Purpose
-The local compose infra stack (`platform-core/infra/docker-compose.yaml` and the root compose files) reports real health and pulls only pinned third-party images, so dependents can wait on `service_healthy`.
+The local compose infra stack (`infra/compose/infra.yaml` and the root compose files) reports real health and pulls only pinned third-party images, so dependents can wait on `service_healthy`.
 
 ## Requirements
 
@@ -25,11 +25,11 @@ root compose SHALL use `condition: service_healthy`.
 
 ### Requirement: Compose third-party images are pinned
 
-Every image in `platform-core/infra/docker-compose.yaml` SHALL carry an explicit tag other than `latest`, and none SHALL
+Every image in `infra/compose/infra.yaml` SHALL carry an explicit tag other than `latest`, and none SHALL
 be `minio/mc`, which is no longer published. Exceptions SHALL be listed by name in the test.
 
 #### Scenario: No compose infra image floats on latest
 
-- **WHEN** the images of platform-core/infra/docker-compose.yaml are read
+- **WHEN** the images of infra/compose/infra.yaml are read
 - **THEN** each has a tag that is not `latest` (known exceptions: none), and `minio-init` runs `bitnamilegacy/minio-client`
 - **VERIFIED BY**: `scripts/asdlc/tests/test_compose_lint.py` `test_no_infra_image_floats_on_latest`

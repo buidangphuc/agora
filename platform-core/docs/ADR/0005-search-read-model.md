@@ -34,7 +34,7 @@ hybrid without a rewrite or a contract change.
 
 ## Consequences
 
-- `infra/docker-compose.yaml` runs `opensearch` (local, security disabled).
+- `infra/compose/infra.yaml` runs `opensearch` (local, security disabled).
 - `search.proto` header + ownership move to team-search; it gains a `Suggest` RPC.
   `SearchListings` already carried `query` + `filters` + pagination — enough for
   lexical.

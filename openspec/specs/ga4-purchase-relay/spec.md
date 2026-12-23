@@ -156,7 +156,7 @@ The relay SHALL expose no inbound endpoint other than the gRPC health service `g
 #### Scenario: Forged OrderPaidEvent from another principal is rejected
 - **WHEN** a principal other than the order service's producer credentials tries to produce an `OrderPaidEvent` to `order.events`
 - **THEN** the broker denies the write with an authorization error and the GA4 mock receives 0 requests
-- **VERIFIED BY**: `platform-gitops/platform/infra/redpanda.yaml` ACL granting `order.events` write only to the order service principal, checked at review; not testable on the local plaintext Redpanda (Clarifications R1 Q1)
+- **VERIFIED BY**: `infra/gitops/platform/infra/redpanda.yaml` ACL granting `order.events` write only to the order service principal, checked at review; not testable on the local plaintext Redpanda (Clarifications R1 Q1)
 
 ### Requirement: Disabled without secret
 WHILE `ENV` is `local` or `test` and `GA4_API_SECRET` or `GA4_MEASUREMENT_ID` is unset, THE SYSTEM SHALL make no outbound HTTP call to Google, SHALL NOT subscribe to Kafka topics, SHALL NOT open the relay's DuckDB file, SHALL report SERVING on `grpc.health.v1.Health` overall and `liveness`, and SHALL log one `ga4 relay disabled` line; WHILE `ENV` is strict, an unset `GA4_API_SECRET` or `GA4_MEASUREMENT_ID` SHALL fail `config.Load`, so a deployed relay is never disabled.

@@ -11,7 +11,7 @@ invent contracts.
 
 ```bash
 brew install bufbuild/buf/buf                                      # + docker
-docker compose -f platform-core/infra/docker-compose.yaml up -d   # local infra, from the repository root
+docker compose -f infra/compose/infra.yaml up -d   # local infra, from the repository root
 ```
 
 ## Contract workflow

@@ -19,7 +19,7 @@ Agentic SDLC for this polyrepo. Where a file differs from this doc, the file win
 | 5 | Verify | CI green | all `asdlc-gates.yml` jobs | `scripts/asdlc/ci_local.sh` (or `act`); `make -C platform-e2e features-check`, `make -C platform-e2e spec-check CHANGE=<id>` |
 | 6 | Review | decision table per FEATURES.yaml entry / scenario | Feature gate: no veto | `feature-reviewer` (+ `privacy-reviewer` if routing flags PII); `decide.py --gate gates/feature.v1.yaml` |
 | 7 | Integrate | branch `asdlc/<change>` merged; one fix = one commit | converge: features-check + full e2e | `openspec archive <change>` (human) |
-| 8 | Release | commit-sha image tag, staging overlay on kind, smoke | Release gate; rollback tried once | skill `release`; `make -C deploy release-tag`, `make -C deploy gitops-push`, `make -C deploy smoke-staging` ([release.md](release.md)) |
+| 8 | Release | commit-sha image tag, staging overlay on kind, smoke | Release gate; rollback tried once | skill `release`; `make -C infra/cluster release-tag`, `make -C infra/cluster gitops-push`, `make -C infra/cluster smoke-staging` ([release.md](release.md)) |
 | 9 | Operate | health, logs, alerts, runbooks | alert reaches local webhook-logger | `kubectl -n marketplace logs deploy/webhook-logger`; `incident-triager`; [runbooks/](../runbooks/) |
 | 10 | Learn | proposed `AGENTS.md` / ADR diffs from incidents and `metrics/` | human approves | `$PY scripts/asdlc/metrics.py` ([metrics/README.md](../../metrics/README.md)) |
 
@@ -132,7 +132,7 @@ Enforced by `platform-e2e/scripts/features.py` (`make -C platform-e2e features-c
 | Spec template (NFR, Data classification, Threat model) | `openspec/schemas/spec-driven/templates/proposal.md`, `openspec/config.yaml` |
 | Initiatives and run state | `plans/<id>/` (`00-spec.md`, `slices.yaml`, `LOCK.md`, `run/`) |
 | Metrics and baseline | `metrics/`, `metrics/baseline.json`, `docs/asdlc/baseline.md` |
-| Release, rollback, runbooks | `docs/asdlc/release.md`, `scripts/rollback.sh`, `docs/runbooks/`, `platform-gitops/`, `deploy/` |
+| Release, rollback, runbooks | `docs/asdlc/release.md`, `infra/cluster/rollback.sh`, `docs/runbooks/`, `infra/gitops/`, `infra/cluster/` |
 | Ownership | `CODEOWNERS` (review owner); capability -> owning unit in `units.yaml` |
 | Experiments | `metrics/kev-eval/` |
 

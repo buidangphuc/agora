@@ -105,7 +105,7 @@ func TestErasurePoisonEventDoesNotBlockSellerHold(t *testing.T) {
 
 func TestErasureComposeWiring(t *testing.T) {
 	// scenario: Malformed event goes to the DLQ (DLQ topic created by topic init)
-	raw, err := os.ReadFile(filepath.Join(serviceRoot(t), "..", "..", "..", "platform-core", "infra", "topics.txt"))
+	raw, err := os.ReadFile(filepath.Join(serviceRoot(t), "..", "..", "..", "infra", "compose", "topics.txt"))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -119,7 +119,7 @@ fails the subcommand and needs manual repair. A database created before the sing
 version there and cannot be migrated; drop and recreate it.
 
 Deploy order: `REFRESH_TOKEN_HMAC_SECRET` must be in `identity-env` first (on an existing cluster `vault-config` syncs before
-this service, `platform-gitops/docs/runbooks/refresh-token-key-rollout.md`), then run `migrate up`, then roll out the service. To requeue outbox rows
+this service, `docs/runbooks/refresh-token-key-rollout.md`), then run `migrate up`, then roll out the service. To requeue outbox rows
 parked as `failed` by hand:
 
 ```sql

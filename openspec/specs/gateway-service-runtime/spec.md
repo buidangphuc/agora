@@ -432,7 +432,7 @@ WHEN `ENV` is staging, stage, prod or production, `config.Load` SHALL refuse a m
 
 ### Requirement: The eval upstream address is required
 
-`internal/config` SHALL declare `UPSTREAM_EVAL_ADDR` (`eval` gRPC port `50067`) for `eval`'s `LabelingService`, `EvalAdminService` and `FeedbackService`. The key SHALL be required in every `ENV`: an empty value SHALL be refused naming the key, with no default substituted and no disabled mode. `.env.example` SHALL list it, and the gateway service in `docker-compose.services.yaml` SHALL set it.
+`internal/config` SHALL declare `UPSTREAM_EVAL_ADDR` (`eval` gRPC port `50067`) for `eval`'s `LabelingService`, `EvalAdminService` and `FeedbackService`. The key SHALL be required in every `ENV`: an empty value SHALL be refused naming the key, with no default substituted and no disabled mode. `.env.example` SHALL list it, and the gateway service in `infra/compose/services.yaml` SHALL set it.
 
 #### Scenario: An empty eval address is rejected
 - **WHEN** config loads with `UPSTREAM_EVAL_ADDR` set to the empty string
@@ -445,7 +445,7 @@ WHEN `ENV` is staging, stage, prod or production, `config.Load` SHALL refuse a m
 - **VERIFIED BY**: `gateway` `internal/config` `TestEvalAddrListedInEnvExample_gatewayServiceRuntime_EnvExampleListsIt`
 
 #### Scenario: The eval address is set in the compose file
-- **WHEN** the gateway service block in `docker-compose.services.yaml` is read
+- **WHEN** the gateway service block in `infra/compose/services.yaml` is read
 - **THEN** it sets `UPSTREAM_EVAL_ADDR` to the `eval` service address on port 50067
 - **VERIFIED BY**: platform-e2e `security/eval_gateway_routes.feature` (stack starts and eval routes answer)
 
